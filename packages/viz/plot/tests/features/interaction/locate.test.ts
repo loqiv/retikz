@@ -165,8 +165,13 @@ const pieSpec = (over: { id?: string } = {}): IRPlot =>
     marks: [
       {
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'k' },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: {
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
+          color: 'k',
+        },
       },
     ],
   });
@@ -293,7 +298,7 @@ describe('基准定位器 - 快乐路径', () => {
         { type: 'linear', name: 'yScale' },
         { type: 'ordinal', name: 'colorScale' },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
         arrangements: [{ kind: 'facet', id: 'panel', view: 'root', column: { field: 'panel' } }],
@@ -388,7 +393,11 @@ describe('基准定位器 — 边界', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       // series-bearing mark：point 无 series 字段（schema 会剥离），改用 line（含 series）
       marks: [
-        { type: 'path', encodings: { series: 'city', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        {
+          type: 'path',
+          encodings: { series: 'city', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          properties: { connectNulls: true },
+        },
       ],
     });
     const locator = createPlotLocator(spec, { sales: rows }, { ...opts, environment: {} });
@@ -807,7 +816,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
             bounds: { x: { group: 'g' } },
             position: { x: { field: 'cat' }, y: { field: 'v' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });
@@ -837,9 +845,8 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
           encodings: {
             series: 'g',
             bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
-            position: { x: { field: 'cat' }, y: { field: 'v' } },
+            position: { x: { field: 'cat' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });
@@ -870,7 +877,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
             bounds: { x: { group: 'g' } },
             position: { x: { field: 'cat' }, y: { field: 'v' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });

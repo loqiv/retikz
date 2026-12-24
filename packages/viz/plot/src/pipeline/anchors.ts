@@ -56,24 +56,19 @@ export const createAnchorRegistry = (options: {
     return options.plotId === undefined ? scoped : `${options.plotId}.${scoped}`;
   };
 
-  const identify = (
-    spec: IRPlotAnchorId,
-    instance: MarkInstance,
-    owner: AnchorOwner,
-    field?: string,
-  ): MarkAnchorIdentity => {
-    const prefix = spec.prefix ?? defaultPrefix(owner);
-    if (field !== undefined) {
+  const identify = (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner): MarkAnchorIdentity => {
+    if ('field' in spec) {
       if (instance.kind === 'single') throw new RetikzPlotError('Anchor field requires a row instance');
-      const raw = readFieldPath(instance.row, field);
+      const raw = readFieldPath(instance.row, spec.field);
       if (raw === undefined) {
-        throw new RetikzPlotError(`plot: anchorId field "${field}" missing for ${ownerText(owner)}`);
+        throw new RetikzPlotError(`plot: anchorId field "${spec.field}" missing for ${ownerText(owner)}`);
       }
 
+      const prefix = spec.prefix ?? defaultPrefix(owner);
       return { id: formatScopedId(prefix, raw), key: raw };
     }
 
-    if (spec.template !== undefined) {
+    if ('template' in spec) {
       const rendered = renderTemplate(spec.template, instance, owner, options.plotId);
       if (rendered.length === 0) {
         throw new RetikzPlotError(`plot: anchorId template produced an empty id for ${ownerText(owner)}`);
@@ -85,39 +80,36 @@ export const createAnchorRegistry = (options: {
       };
     }
 
-    if (spec.generator !== undefined) {
-      const generator = options.generators?.[spec.generator];
-      if (generator === undefined) {
-        throw new RetikzPlotError(
-          `plot: anchorId generator "${spec.generator}" is not registered for ${ownerText(owner)}`,
-        );
-      }
-
-      let generated: string;
-      try {
-        generated = generator(instance, {
-          plotId: options.plotId,
-          markId: owner.markId,
-          markIndex: owner.markIndex,
-          prefix,
-          role: owner.role,
-        });
-      } catch (cause) {
-        throw new RetikzPlotError(`Anchor generator "${spec.generator}" failed for ${ownerText(owner)}`, { cause });
-      }
-      if (generated.length === 0) {
-        throw new RetikzPlotError(
-          `plot: anchorId generator "${spec.generator}" produced an empty id for ${ownerText(owner)}`,
-        );
-      }
-
-      return {
-        id: generated.includes('.') || options.plotId === undefined ? generated : `${options.plotId}.${generated}`,
-        key: generated,
-      };
+    const generator = options.generators?.[spec.generator];
+    if (generator === undefined) {
+      throw new RetikzPlotError(
+        `plot: anchorId generator "${spec.generator}" is not registered for ${ownerText(owner)}`,
+      );
     }
 
-    throw new RetikzPlotError(`plot: anchorId requires field, template, or generator for ${ownerText(owner)}`);
+    const prefix = spec.prefix ?? defaultPrefix(owner);
+    let generated: string;
+    try {
+      generated = generator(instance, {
+        plotId: options.plotId,
+        markId: owner.markId,
+        markIndex: owner.markIndex,
+        prefix,
+        role: owner.role,
+      });
+    } catch (cause) {
+      throw new RetikzPlotError(`Anchor generator "${spec.generator}" failed for ${ownerText(owner)}`, { cause });
+    }
+    if (generated.length === 0) {
+      throw new RetikzPlotError(
+        `plot: anchorId generator "${spec.generator}" produced an empty id for ${ownerText(owner)}`,
+      );
+    }
+
+    return {
+      id: generated.includes('.') || options.plotId === undefined ? generated : `${options.plotId}.${generated}`,
+      key: generated,
+    };
   };
 
   const register = (id: string, owner: AnchorOwner): void => {

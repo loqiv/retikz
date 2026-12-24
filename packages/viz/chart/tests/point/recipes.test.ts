@@ -909,7 +909,7 @@ describe('点 Chart 配方定义', () => {
     expect(result.semanticMarks).toHaveLength(1);
     expect(result.semanticMarks[0].plotMarks).toMatchObject([
       {
-        type: 'path',
+        type: 'link',
         encodings: {
           from: { x: { field: 'before' }, y: { field: 'country' } },
           to: { x: { field: 'after' }, y: { field: 'country' } },
@@ -981,7 +981,7 @@ describe('点 Chart 配方定义', () => {
     });
 
     expect(result.plot.marks).toEqual([
-      expect.objectContaining({ type: 'path', defaultColorGroup: '__chart.default-color.0' }),
+      expect.objectContaining({ type: 'link', defaultColorGroup: '__chart.default-color.0' }),
       expect.objectContaining({ type: 'point', defaultColorGroup: '__chart.default-color.0' }),
       expect.objectContaining({ type: 'point', defaultColorGroup: '__chart.default-color.0' }),
     ]);

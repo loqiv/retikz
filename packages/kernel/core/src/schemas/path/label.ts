@@ -54,6 +54,9 @@ export const PathLabelSchema = strictObject({
       'Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true.',
     ),
   sloped: boolean().optional().describe('Rotate along the sampled tangent.'),
+  keepUpright: boolean()
+    .optional()
+    .describe('Flip upside-down sloped labels by 180° before applying side offset. Defaults to true.'),
   interrupt: boolean()
     .optional()
     .describe('Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.'),

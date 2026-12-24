@@ -1,16 +1,38 @@
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { AnyChannelDefinition, ScaleDescriptor } from '../contract';
+import type { AnyChannelDefinition, ChannelOutputSpace, ChannelScaleResolution, ScaleDescriptor } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
 import { findChannelDefinition } from './channel';
 import { requireScaleDefinition } from './scale';
 
+/** 叠加分类颜色图例中的单层符号绑定 */
+export type LegendColorOverlayLayer = Readonly<{
+  symbol: NonNullable<IRPlotLegendGuide['symbols']>[number];
+  colors: ChannelScaleResolution | undefined;
+}>;
+
+/** 图例解析后的绑定结果：颜色比例尺或普通非位置通道 */
+export type LegendBindingResolution =
+  | Readonly<{
+      kind: 'color';
+      descriptor: ScaleDescriptor;
+      layers?: Array<LegendColorOverlayLayer>;
+    }>
+  | Readonly<{
+      kind: 'channel';
+      descriptor: ScaleDescriptor;
+      legendForm: 'swatch' | 'ramp' | 'size' | 'symbol';
+      channelOutput: ChannelOutputSpace | undefined;
+      opacityColor: string;
+    }>;
+
+/** 解析图例的停靠方位与默认排列方向 */
 export const resolveLegendPlacement = (guide: IRPlotLegendGuide) => {
   const position = guide.position ?? 'right';
-  const orient = guide.orient ?? (position === 'top' || position === 'bottom' ? 'horizontal' : 'vertical');
-  return { position, orient } as const;
+  const direction = guide.direction ?? (position === 'top' || position === 'bottom' ? 'horizontal' : 'vertical');
+  return { position, direction } as const;
 };
 
 /** 判断两个 descriptor 数组字段是否逐项一致 */
@@ -43,6 +65,7 @@ const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescrip
   }
 };
 
+/** 按图例目标通道与可选比例尺名称筛选唯一的活动通道描述符，存在多比例尺歧义时抛出错误 */
 const selectLegendDescriptor = (
   guide: IRPlotLegendGuide,
   descriptors: ReadonlyArray<ScaleDescriptor>,
@@ -94,6 +117,7 @@ const selectLegendDescriptor = (
   return matched[0];
 };
 
+/** 解析图例绑定的颜色比例尺或非位置通道形态，并在多比例尺歧义或缺失绑定时报错 */
 export const resolveLegendBinding = (
   guide: IRPlotLegendGuide,
   channelDescriptors: ReadonlyArray<ScaleDescriptor>,
@@ -102,7 +126,7 @@ export const resolveLegendBinding = (
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
     channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   },
-) => {
+): LegendBindingResolution => {
   const { scaleByName, scaleRegistry, channelRegistry } = context;
   const descriptor = selectLegendDescriptor(guide, channelDescriptors, scaleByName, scaleRegistry);
   if (descriptor?.colorScale !== undefined) {
@@ -151,7 +175,7 @@ export const resolveLegendBinding = (
   // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
   if (!descriptor) {
     throw new RetikzPlotError(
-      `plot: legend channel "${guide.channel}" has no bound scale (no mark encodes ${guide.channel} by field); cannot derive a legend`,
+      `plot: legend channel "${guide.channel}" has no bound scale or active channel descriptor; cannot derive a legend`,
     );
   }
 

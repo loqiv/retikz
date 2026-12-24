@@ -17,9 +17,12 @@ Control: <human-directed|llm-autonomous>[; llm=<模型 id>[,...]]
 
 ## 分批提交
 
-- 提交前主动检查每批暂存内容。超过 50 个文件或 2 个 workspace 包时，LLM 在已有提交授权内按独立目的和依赖关系自行判断是否拆分；可拆则逐批暂存、核对并提交，无需另询分批意见。
-- `docs`、`layout`、`layout-vanilla` 各算一个包；包外文件只计文件数。Git 识别的重命名算一个文件，跨包移动计入源包和目标包。
-- 确需整体提交时，说明理由后使用 `git -c retikz.allowLargeCommit=true commit ...`，仅豁免本次规模检查。不得用 `--no-verify` 跳过其他校验。
+- **原子性优先于阈值**：同一功能的实现与对应单测、破坏性契约变更与其紧耦合适配层（如 `plot` / `plot-vanilla` / `plot-react`）及对应 `apps/docs` 文档保持同批提交，禁止按源码 / 测试 / 文档横切出无法编译或测试失败的中间提交。
+- **单提交单主题**：评审或复审修复按独立缺陷或独立重构目标拆分，禁止把多个无关联修复打包进同一提交。
+- **统计口径与两级门禁**：规模校验仅统计有效业务源码（排除 `apps/docs`、测试 / `evals` / `tasks` / `benchmarks`、`skills` / `.agents` / `*.md` / `*.mdx`、`pnpm-lock.yaml` 与同族纯重命名）；包按耦合族归并（去掉 `-react` / `-vanilla` 后缀，`core` / `reconciler` / `react` / `vanilla` 归为 `core` 族，`apps/docs` 不占包族配额）。自动生成的 `Merge` / `Revert` 等提交跳过规模检查。
+  - **提醒（Warn，不阻断）**：有效源码 > 25 个文件、或 > 800 行变更、或 > 2 个无关包族。
+  - **拦截（Block）**：有效源码 > 50 个文件、或 > 1500 行变更、或 > 3 个无关包族。
+- 触发提醒或拦截时，LLM 在已有提交授权内按独立目的和纵向能力判断是否拆分；可拆则逐批暂存、核对并提交，无需另询分批意见。确需整体提交时，说明理由后使用 `git -c retikz.allowLargeCommit=true commit ...`，仅豁免本次规模检查，不得用 `--no-verify` 跳过其他校验。
 
 ## 提交类型
 

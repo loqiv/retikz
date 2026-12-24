@@ -1,16 +1,20 @@
-export { AnchorIdSchema, MarkKeySchema, MarkTargetSchema, PathEndpointSchema } from './anchor';
-export type { IRPlotAnchorId, IRPlotMarkTarget, IRPlotPathEndpoint } from './anchor';
-export { PlotMark, MarkTransformSchema, MarkValueKind } from './base';
-export type { IRPlotMarkTransform } from './base';
-export * from './interval';
-export { MarkNodeLabelListSchema, MarkNodeLabelSchema, MarkPathLabelListSchema, MarkPathLabelSchema } from './label';
+export {
+  AnchorIdSchema,
+  MarkNodeLabelListSchema,
+  MarkNodeLabelSchema,
+  MarkPathLabelListSchema,
+  MarkPathLabelSchema,
+  PlotMark,
+} from './_shared';
 export type {
+  IRPlotAnchorId,
   IRPlotMarkNodeLabel,
   IRPlotMarkNodeLabelList,
   IRPlotMarkPathLabel,
   IRPlotMarkPathLabelList,
-} from './label';
-export * from './mark';
+} from './_shared';
+export * from './interval';
+export * from './link';
 export * from './path';
-export * from './path-step';
 export * from './point';
+export * from './schema';

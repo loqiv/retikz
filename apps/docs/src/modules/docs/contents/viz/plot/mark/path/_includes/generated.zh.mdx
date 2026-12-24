@@ -2,20 +2,129 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={17}>PathMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={18}>PathMarkProps</ApiSourceLink>
+
+**公共属性**
+
+<ApiTable>
+
+| 成员                  | 类型                                                                                                                                | 默认值 | 说明                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —      | —                                                                 |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —      | —                                                                 |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —      | —                                                                 |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
+| `encodings`           | `InputPlotPathMark['encodings']`                                                                                                    | —      | —                                                                 |
+| `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
+| `properties?`         | `InputPlotPathMark['properties']`                                                                                                   | —      | —                                                                 |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
+| `transforms?`         | `InputPlotPathMark['transforms']`                                                                                                   | —      | —                                                                 |
+| `zIndex?`             | `number`                                                                                                                            | —      | —                                                                 |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="属性 · 坐标视图">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `string` | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="属性 · 分面">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `string` | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="属性 · 轨道">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `string` | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="xAxisId" label="属性 · X 轴">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `string` | —      | —    |
+| `yAxisId?`        | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="yAxisId" label="属性 · Y 轴">
+
+<ApiTable>
+
+| 成员              | 类型     | 默认值 | 说明 |
+| ----------------- | -------- | ------ | ---- |
+| `coordinateView?` | `never`  | —      | —    |
+| `facetId?`        | `never`  | —      | —    |
+| `trackId?`        | `never`  | —      | —    |
+| `xAxisId?`        | `never`  | —      | —    |
+| `yAxisId?`        | `string` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
 
 ```ts
-export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
+export type PathMarkProps = InputPlotPathMark;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={308}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={229}>PathMarkSchema</ApiSourceLink>
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={160}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={130}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
+export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;
 ```
 
 </DocTab>
@@ -24,18 +133,18 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 <ZodSchema
   name="PathMarkSchema"
-  description="连接有序数据点，或按端点与步骤绘制路径。"
+  description="将多行有序顶点（N-to-1）连接为折线、平滑曲线、面积或雷达轮廓。"
   descriptions={{
     type: '路径图元的类型标识。',
     id: '供图层和锚点引用的图元标识。',
     coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
-    layer: '调整整个图元图层的绘制顺序。',
+    zIndex: '调整整个图元图层的绘制顺序。',
     defaultColorGroup: '同组图元共享默认颜色。',
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '路径位置、排序、系列或端点与步骤的绑定。',
-    properties: '连接、闭合、描边与标签等设置。',
+    encodings: '顶点位置、排序、系列、逐行闭合基线与视觉外观绑定。',
+    properties: '轨迹路径的静态配置，含曲线、闭合、缺值连接、坐标系投影覆盖（projection）、箭头、路径标记与标签。',
   }}
 />
 
@@ -43,20 +152,21 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path-step.ts"} startLine={38}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={90}>PathPropertiesSchema</ApiSourceLink>
 
 <ZodSchema
-  name="PlotPathStepSchema"
-  description="数据位置先投影，再沿用 Core 步骤构造路径。每项用 kind 区分，不需要 type 字段。"
+  name="PathPropertiesSchema"
+  description="有序轨迹与闭合区域路径的静态属性，不含端点连接或丝带字段；properties.projection 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionSchema）。"
 />
 
-目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/path#路径构造)。
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={82}>PathClosureSchema</ApiSourceLink>
 
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={140}>PathClosureSchema</ApiSourceLink>
+<ZodSchema
+  name="PathClosureSchema"
+  description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
+/>
 
-<ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
-
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={21}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={109}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPathLabelSchema"
@@ -68,6 +178,7 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
     position: '沿 host 的关键词或 0..1 归一化位置。',
     side: '相对标签锚点的标准侧。',
     sloped: '是否沿采样切线旋转。',
+    keepUpright: '是否在 sloped 为 true 且切向朝左时先翻转 180° 保持文字正立再按 side 偏移；默认 true。',
     interrupt: '是否请求在兼容宿主的描边中形成断口；省略时由宿主策略决定。',
     gap: '断口两侧的额外留白，单位为用户单位，默认 4。',
     placement: '外侧偏移或区域 host 内部放置。',

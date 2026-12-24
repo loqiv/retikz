@@ -13,14 +13,14 @@
 | Member        | Type                                     | Default   | Description                                                                                                   |
 | ------------- | ---------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
 | `channel`     | `string`                                 | —         | Non-position channel to show, such as `color`, `size`, `opacity` or `shape`                                   |
-| `layer?`      | `IRPlotLegendGuide['layer']`             | —         | Layer override for the `zIndex` of the outer legend scope                                                     |
-| `orient?`     | `'vertical' \| 'horizontal'`             | —         | Entry direction. Left and right default to `vertical`, top and bottom to `horizontal`.                        |
+| `direction?`  | `'vertical' \| 'horizontal'`             | —         | Entry direction. Left and right default to `vertical`, top and bottom to `horizontal`.                        |
 | `position?`   | `'right' \| 'left' \| 'top' \| 'bottom'` | `'right'` | Side on which to place the legend                                                                             |
 | `scale?`      | `string`                                 | —         | Scale name. Required when multiple scales drive the channel or lowering fails.                                |
 | `style?`      | `IRPlotLegendGuide['style']`             | —         | Local style tokens overriding the Plot legend defaults                                                        |
 | `tickLabels?` | `IRPlotLegendGuide['tickLabels']`        | —         | Labels are visible when omitted. Use `false` to hide them or an object to format continuous ramp tick labels. |
 | `ticks?`      | `IRPlotLegendGuide['ticks']`             | —         | Continuous ramp ticks. Size legends read only `count`. Discrete swatches and shapes ignore this field.        |
 | `title?`      | `IRPlotLegendGuide['title']`             | —         | Legend title with plain, multiline or rich text                                                               |
+| `zIndex?`     | `IRPlotLegendGuide['zIndex']`            | —         | Layer override for the `zIndex` of the outer legend scope                                                     |
 
 </ApiTable>
 
@@ -36,7 +36,7 @@ export type PlotLegendProps = InputPlotLegend;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/types.ts"} startLine={36}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={676}>LegendGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLegendGuide"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={101}>IRPlotLegendGuide</ApiSourceLink> / <ApiSourceLink label={"LegendGuideSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={49}>LegendGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -56,6 +56,6 @@ export type IRPlotLegendGuide = ZodInfer<typeof LegendGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/schema.ts"} startLine={524}>LegendGuideStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LegendGuideStyleSchema"} path={"packages/viz/plot/src/schemas/guide/legend.ts"} startLine={24}>LegendGuideStyleSchema</ApiSourceLink>
 
 <ZodSchema name="LegendGuideStyleSchema" />

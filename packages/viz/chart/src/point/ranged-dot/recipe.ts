@@ -1,6 +1,7 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
-import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
+import { PlotGuide } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -45,7 +46,7 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
     scale: {
       family: 'position',
       positionRole: 'y',
-      recipeFallback: { name: yScaleName, type: BuiltinPlotScale.Point },
+      recipeFallback: { name: yScaleName, type: BuiltinDataScale.Point },
     },
   },
   {
@@ -54,7 +55,7 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
     scale: {
       family: 'position',
       positionRole: 'x',
-      recipeFallback: { name: xScaleName, type: BuiltinPlotScale.Linear },
+      recipeFallback: { name: xScaleName, type: BuiltinDataScale.Linear },
     },
   },
   {
@@ -63,15 +64,15 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
     scale: {
       family: 'position',
       positionRole: 'x',
-      recipeFallback: { name: xScaleName, type: BuiltinPlotScale.Linear },
+      recipeFallback: { name: xScaleName, type: BuiltinDataScale.Linear },
     },
   },
   {
     slot: 'color',
     scale: {
       family: 'channel',
-      type: BuiltinPlotScale.Ordinal,
-      recipeFallback: { name: colorScaleName, type: BuiltinPlotScale.Ordinal },
+      type: BuiltinDataScale.Ordinal,
+      recipeFallback: { name: colorScaleName, type: BuiltinDataScale.Ordinal },
     },
   },
 ];
@@ -117,8 +118,8 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
     const cartesian = chartCartesian2DOf(PointChartType.RangedDot);
     const scales = [
       { value: cartesian.scales[0], replaceable: true },
-      { value: { type: BuiltinPlotScale.Point, name: yScaleName }, replaceable: true },
-      ...(hasColor ? [{ value: { type: BuiltinPlotScale.Ordinal, name: colorScaleName }, replaceable: true }] : []),
+      { value: { type: BuiltinDataScale.Point, name: yScaleName }, replaceable: true },
+      ...(hasColor ? [{ value: { type: BuiltinDataScale.Ordinal, name: colorScaleName }, replaceable: true }] : []),
     ];
     const guides: Array<IRPlotGuide> = [
       ...chartAxisGuidesOf(),

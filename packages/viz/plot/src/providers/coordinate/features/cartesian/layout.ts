@@ -1,70 +1,120 @@
-import type { IRNode } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import type { PlotLabelMeasure } from '../../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextSourceProps } from '../../../../shared';
+import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../../schemas';
+import { AxisPlacementKind } from '../../../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { assertNonNegativeMargins } from '../../_shared';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
-/** 一组 label 中最宽的测量像素宽（空集 0） */
-const maxLabelWidth = (
-  labels: ReadonlyArray<string>,
-  fontSize: number,
-  measure: PlotLabelMeasure,
-  node?: IRNode,
-): number =>
-  labels.length === 0 ? 0 : Math.max(...labels.map(text => measure({ type: 'node', ...node, text }, fontSize).width));
-
-/** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
-export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
-  const { width, height } = context.size;
-  const xAxis = context.axes.find(axis => axis.guide.dimension === 'x');
-  const yAxis = context.axes.find(axis => axis.guide.dimension === 'y');
-  const xLabels = xAxis?.ticks.labels ?? [];
-  const yLabels = yAxis?.ticks.labels ?? [];
-  const xLabelNode: IRNode = { type: 'node', ...guideTextSourceProps(xAxis?.guide.tickLabels || {}) };
-  const yLabelNode: IRNode = { type: 'node', ...guideTextSourceProps(yAxis?.guide.tickLabels || {}) };
-  const fontSize = context.text.fontSize;
-  const measure = context.text.measure;
-  const xLabelHeight = Math.max(0, ...xLabels.map(text => measure({ ...xLabelNode, text }, fontSize).height));
-  const yLabelHeight = Math.max(0, ...yLabels.map(text => measure({ ...yLabelNode, text }, fontSize).height));
-  const reserve = context.reserve ?? {};
-
-  // 额外预留叠加在基础轴留白之外，显式 margin 仍逐边覆盖最终结果
-  const auto: BoundsInsets = {
-    top: (yAxis !== undefined ? yLabelHeight * 0.5 : 0) + (reserve.top ?? 0),
-    right:
-      (xAxis !== undefined ? maxLabelWidth(xLabels.slice(-1), fontSize, measure, xLabelNode) * 0.5 : 0) +
-      (reserve.right ?? 0),
-    bottom:
-      (xAxis !== undefined ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + xLabelHeight : 0) +
-      (reserve.bottom ?? 0),
-    left:
-      (yAxis !== undefined
-        ? DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP + maxLabelWidth(yLabels, fontSize, measure, yLabelNode)
-        : 0) + (reserve.left ?? 0),
-  };
-  const margins: BoundsInsets = { ...auto, ...context.margin };
-
-  // 用户 margin 可能传入 NaN / 负值——会一路污染出坏坐标，逐边校验有限非负（与 width/height 入口校验同思路）
-  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const value = margins[side];
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
-    }
-  }
-
-  const plotArea: BoundsRect = {
+/** 按四边留白从整图尺寸扣出可用矩形；任一边非法或扣减后宽高非正时抛出错误 */
+export const rectFromInsets = (width: number, height: number, margins: BoundsInsets): BoundsRect => {
+  assertNonNegativeMargins(margins);
+  const rect: BoundsRect = {
     x: margins.left,
     y: margins.top,
     width: width - margins.left - margins.right,
     height: height - margins.top - margins.bottom,
   };
-  if (plotArea.width <= 0 || plotArea.height <= 0) {
+  if (rect.width <= 0 || rect.height <= 0) {
     throw new RetikzPlotError(
       `plot: margins (left ${margins.left} + right ${margins.right}, top ${margins.top} + bottom ${margins.bottom}) exceed the ${width}×${height} canvas, leaving no plot area`,
     );
   }
+
+  return rect;
+};
+
+/** 单遍汇总一组刻度标签的最大宽、最大高与末标签宽，避免重复测量与中间数组分配 */
+const measureLabelBand = (
+  labels: ReadonlyArray<string>,
+  fontSize: number,
+  measure: TextBlockMeasurer,
+  style: IRPlotGuideTextStyle,
+): { maxWidth: number; maxHeight: number; lastWidth: number } => {
+  let maxWidth = 0;
+  let maxHeight = 0;
+  let lastWidth = 0;
+
+  for (const text of labels) {
+    const { width, height } = measure(guideTextMeasurementOf(text, style, fontSize));
+    if (width > maxWidth) maxWidth = width;
+    if (height > maxHeight) maxHeight = height;
+    lastWidth = width;
+  }
+
+  return { maxWidth, maxHeight, lastWidth };
+};
+
+const axisSideOf = (guide: IRPlotAxisGuide): 'top' | 'right' | 'bottom' | 'left' | 'origin' => {
+  if (guide.placement?.kind === AxisPlacementKind.Origin) return 'origin';
+  if (guide.placement?.kind === AxisPlacementKind.Side) return guide.placement.side;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    const edge = guide.placement.edge;
+    if (edge === 'top' || edge === 'right' || edge === 'bottom' || edge === 'left') return edge;
+  }
+  return guide.dimension === 'x' ? 'bottom' : 'left';
+};
+
+/** 根据整图尺寸、坐标轴刻度占位、额外预留与用户边距覆盖计算绘图区矩形和最终四边留白；任一边留白非法或超出画布尺寸时抛出错误 */
+export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout => {
+  const { width, height } = context.size;
+  const fontSize = context.text.fontSize;
+  const measure = context.text.measure;
+  let top = 0;
+  let right = 0;
+  let bottom = 0;
+  let left = 0;
+
+  for (const axis of context.axes) {
+    const side = axisSideOf(axis.guide);
+    if (side === 'origin') continue;
+
+    const tickMark = axis.guide.ticks?.mark;
+    const showTicks = tickMark !== false;
+    const tickLength = !showTicks
+      ? 0
+      : typeof tickMark === 'object' && tickMark.kind === 'line' && tickMark.length !== undefined
+        ? tickMark.length
+        : DEFAULT_AXIS_TICK_LENGTH;
+    const showLabels = axis.guide.tickLabels !== false;
+    const band = showLabels
+      ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})
+      : { maxWidth: 0, maxHeight: 0, lastWidth: 0 };
+    const horizontalGap = showLabels ? DEFAULT_AXIS_LABEL_GAP : 0;
+
+    switch (side) {
+      case 'bottom':
+        bottom = Math.max(bottom, tickLength + horizontalGap + band.maxHeight);
+        right = Math.max(right, band.lastWidth * 0.5);
+        break;
+      case 'top':
+        top = Math.max(top, tickLength + horizontalGap + band.maxHeight);
+        right = Math.max(right, band.lastWidth * 0.5);
+        break;
+      case 'left':
+        left = Math.max(left, tickLength + horizontalGap + band.maxWidth);
+        top = Math.max(top, band.maxHeight * 0.5);
+        break;
+      case 'right':
+        right = Math.max(right, tickLength + horizontalGap + band.maxWidth);
+        top = Math.max(top, band.maxHeight * 0.5);
+        break;
+    }
+  }
+
+  const reserve = context.reserve ?? {};
+
+  // 额外预留叠加在基础轴留白之外，显式 margin 仍逐边覆盖最终结果
+  const auto: BoundsInsets = {
+    top: top + (reserve.top ?? 0),
+    right: right + (reserve.right ?? 0),
+    bottom: bottom + (reserve.bottom ?? 0),
+    left: left + (reserve.left ?? 0),
+  };
+  const margins: BoundsInsets = { ...auto, ...context.margin };
+  const plotArea = rectFromInsets(width, height, margins);
 
   return { margins, plotArea };
 };

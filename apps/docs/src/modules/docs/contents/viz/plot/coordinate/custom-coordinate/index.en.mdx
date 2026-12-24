@@ -104,6 +104,7 @@ Tangents need not be normalized, but must be finite and nonzero. Return `null` a
 - Ordinary point-like marks only require `projectRoles`. Point placement requires `roleScales`, `mapRoles`, and `projectMappedRoles`; containment additionally requires `placementBoundary`.
 - Interval-like marks require matching `roleScales` and `projectCell`.
 - A custom coordinate uses the `plotArea` returned by its definition and does not automatically inherit cartesian margin and legend reservation.
+- Both `CoordinateDefinitionResolveContext.textMeasurer` and `GuideContext.textMeasurer` use Core's public `TextBlockMeasurer`, bound to the Plot composite's entry scope and returning unrotated logical text-block dimensions (`text` is required, explicit empty strings occupy logical line height, and pathless TeX formulas still contribute logical size). If a custom coordinate overrides node font or text-width defaults on a nested `IRScope`, sync those fields explicitly on emitted nodes or derive a scoped context with `withScope` inside its own composite.
 - Curved axes can be generated through `lowerCustomAxis`; grids, 3D spaces, and multi-plot composition require explicit definition capabilities.
 
 This operation fails because its config key is misspelled:

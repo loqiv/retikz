@@ -366,6 +366,8 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
       const { namespace: _namespace, type: _type, title, content, ...input } = LegendSchema.parse(child);
       void _namespace;
       void _type;
+      const convertTextOrChild = (value: string | IRChild) =>
+        typeof value === 'string' ? value : convertPreviewChild(value, state);
       const normalizedContent =
         content.kind === 'items'
           ? {
@@ -373,7 +375,7 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
               items: content.items.map(item => ({
                 ...item,
                 sample: convertPreviewChild(item.sample, state),
-                ...(item.label === undefined ? {} : { label: convertPreviewChild(item.label, state) }),
+                ...(item.label === undefined ? {} : { label: convertTextOrChild(item.label) }),
               })),
             }
           : {
@@ -381,13 +383,13 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
               sample: convertPreviewChild(content.sample, state),
               ticks: content.ticks.map(tick => ({
                 ...tick,
-                ...(tick.label === undefined ? {} : { label: convertPreviewChild(tick.label, state) }),
+                ...(tick.label === undefined ? {} : { label: convertTextOrChild(tick.label) }),
               })),
             };
 
       return legend({
         ...input,
-        ...(title === undefined ? {} : { title: convertPreviewChild(title, state) }),
+        ...(title === undefined ? {} : { title: convertTextOrChild(title) }),
         content: normalizedContent,
       });
     }

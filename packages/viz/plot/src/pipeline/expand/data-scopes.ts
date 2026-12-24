@@ -1,4 +1,11 @@
-import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, Datasets } from '@retikz/data';
+import type {
+  DataLineageOptions,
+  DataLineageRun,
+  DataTransformResult,
+  DataView,
+  Datasets,
+  FieldModel,
+} from '@retikz/data';
 import {
   applyDataTransforms,
   createDataView,
@@ -6,20 +13,82 @@ import {
   assertBoundData,
   assertFieldOrders,
   mergeDataExecution,
+  resolveDataTransforms,
   tagSourceIndex,
 } from '@retikz/data';
 
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { createFieldCollector } from '../../providers';
-import { isSingleMark } from '../../resolve';
-import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
-import type { MarkDataView } from '../../resolve/coordinate';
-import { collectMarkFields } from '../../resolve/mark';
-import type { IRPlot, IRPlotMark } from '../../schemas';
+import type { AnyMarkDefinition } from '../../providers';
+import type { FacetPanel, MarkDataView } from '../../resolve';
+import {
+  assertMarkEncodingFieldsAvailable,
+  bindPositionFields,
+  doesItemMatchFacet,
+  isSingleMark,
+  resolveFacetPanels,
+  resolveView,
+} from '../../resolve';
+import type { IRPlot, IRPlotMark, PlotMark } from '../../schemas';
+import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
-import type { PlotsLoweringOptions } from './types';
+import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
+
+/** 静态推导单个图元局部变换链的输出字段模型，避免零面板时为取模型而执行变换 */
+export const resolveMarkOutputModel = (
+  mark: IRPlotMark,
+  inputModel: FieldModel,
+  registries: PreparedPlotRegistries,
+): FieldModel => {
+  const declarations = plotMarkTransformsOf(mark);
+  if (declarations.length === 0) return inputModel;
+  const resolution = resolveDataTransforms(declarations, inputModel, {
+    registries: {
+      transforms: registries.dataTransforms,
+      reducers: registries.transformContext.registries?.reducers,
+      selectors: registries.transformContext.registries?.selectors,
+      regressions: registries.transformContext.registries?.regressions,
+    },
+  });
+  return resolution.stages.at(-1)?.outputModel ?? resolution.inputModel;
+};
+
+/** 校验预准备数据与当前 Plot 作用域、分面面板及应执行图元槽位的一致性 */
+export const assertPreparedPlotDataMatchesScopes = (
+  node: IRPlot,
+  preparedData: PreparedPlotData,
+  panels: ReadonlyArray<FacetPanel> | undefined,
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
+): void => {
+  if (preparedData.marks.length !== node.marks.length) {
+    throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
+  }
+  if (panels === undefined) {
+    for (const [markIndex, mark] of node.marks.entries()) {
+      if (isSingleMark(mark, { registry: markRegistry })) continue;
+      if (preparedData.marks[markIndex] === undefined) {
+        throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
+      }
+    }
+    return;
+  }
+  if (preparedData.panels.length !== panels.length) {
+    throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+  }
+  for (const [panelIndex, panel] of panels.entries()) {
+    const preparedPanel = preparedData.panels[panelIndex];
+    if (preparedPanel.length !== node.marks.length) {
+      throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+    }
+    for (const [markIndex, mark] of node.marks.entries()) {
+      if (isSingleMark(mark, { registry: markRegistry }) || !doesItemMatchFacet(mark, panel.facet)) continue;
+      if (preparedPanel[markIndex] === undefined) {
+        throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
+      }
+    }
+  }
+};
 
 /** 一个作用域内单个图元的确定数据与可选事件 */
 type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun };
@@ -95,6 +164,9 @@ export const preparePlotDataScopes = (
   } = registries;
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
+  if (preparedData !== undefined && !skipRootMarks) {
+    assertPreparedPlotDataMatchesScopes(node, preparedData, undefined, markRegistry);
+  }
 
   // 调色板解析器共用内置色带与 options.colorSchemes，供通道比例尺取色与图例色带使用
 
@@ -171,7 +243,12 @@ export const preparePlotDataScopes = (
     };
   };
 
-  // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除字段
+  // 按声明槽缓存每个图元的 encoding 字段集合，避免在多分面作用域重复收集
+  const markEncodingFieldsByIndex = node.marks.map(mark => collectMarkEncodingFields(mark, markRegistry));
+  const hasRootTransforms = (node.transform?.length ?? 0) > 0;
+  const hasExplicitModel = node.data.model !== undefined;
+
+  // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除或不存在的字段；空数据且无显式模型时放行
   const executeMarkTransform = (
     mark: IRPlotMark,
     markIndex: number,
@@ -179,14 +256,15 @@ export const preparePlotDataScopes = (
     prepared?: DataTransformResult,
   ): PlotMarkDataResult => {
     const result = transformMarkData(mark, markIndex, inputDataView, prepared);
-    const fields = new Set<string>();
-    collectMarkFields(mark, createFieldCollector(fields), { registry: markRegistry });
-    const available = new Set(result.markDataView.dataView.model.map(field => field.name));
-    for (const field of fields) {
-      if (!available.has(field)) {
-        throw new RetikzPlotError(`Mark ${markIndex} references field "${field}" absent from its final data model`);
-      }
-    }
+    const hasMarkTransforms = plotMarkTransformsOf(mark).length > 0;
+    assertMarkEncodingFieldsAvailable({
+      markIndex,
+      fields: markEncodingFieldsByIndex[markIndex] ?? collectMarkEncodingFields(mark, markRegistry),
+      model: result.markDataView.dataView.model,
+      rows: result.markDataView.dataView.rows,
+      hasTransforms: hasRootTransforms || hasMarkTransforms,
+      hasExplicitModel,
+    });
     return result;
   };
 
@@ -217,27 +295,32 @@ export const preparePlotDataScopes = (
  * @throws {RetikzPlotError} 缺少目标数据集、遇到非内置执行模式变换或引用不存在字段时抛出
  */
 export const preparePlotLineageData = (
-  node: IRPlot,
+  rawNode: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
+  const node = bindPositionFields(rawNode, options.definitions?.channels);
+  const viewResolution = resolveView(node);
+  const hasFacets = viewResolution.facets.length > 0;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
-    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage });
-  const composition = resolveComposition(node);
-  const reserved = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
-  const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
+    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage, skipRootMarks: hasFacets });
+  const reserved = new Set(viewResolution.coordinateScopes.scopes.map(scope => scope.id));
+  const panels = viewResolution.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
   const asResult = (result: PlotMarkDataResult): DataTransformResult | undefined => {
     if (isSingleMark(result.markDataView.mark, { registry: registries.marks })) return undefined;
     const { rows, model } = result.markDataView.dataView;
     return { rows, model, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
   };
+  const marks = hasFacets ? node.marks.map(() => undefined) : rootMarkResults.map(asResult);
   return {
     root: { rows: rootDataView.rows, model: rootDataView.model, lineage: rootTransformResult.lineage },
-    marks: rootMarkResults.map(asResult),
+    marks,
     panels: panels.map(panel => {
       const view = createDataView(panel.rows, rootDataView.model);
-      return node.marks.map((mark, index) => asResult(executeMarkTransform(mark, index, view)));
+      return node.marks.map((mark, index) =>
+        doesItemMatchFacet(mark, panel.facet) ? asResult(executeMarkTransform(mark, index, view)) : undefined,
+      );
     }),
   };
 };

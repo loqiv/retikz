@@ -1,4 +1,4 @@
-import type { CssColorValue, ThemeMode } from '@retikz/core';
+import type { CssColorValue, IRShapeValue, ThemeMode } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type {
@@ -12,22 +12,26 @@ import type {
 import { BuiltinPlotColorScheme, LegendSymbolFit, PlotShapePaletteSchema } from '../../schemas';
 
 /** shape 分类通道的默认八项有序调色板 */
-export const PLOT_SHAPE_PALETTE = PlotShapePaletteSchema.parse([
-  'circle',
-  'rectangle',
-  'diamond',
-  { type: 'polygon', params: { sides: 4, rotate: 45 } },
-  { type: 'polygon', params: { sides: 3, rotate: -90 } },
-  { type: 'polygon', params: { sides: 3, rotate: 90 } },
-  { type: 'polygon', params: { sides: 5, rotate: -90 } },
-  { type: 'polygon', params: { sides: 6, rotate: 0 } },
-]);
+export const PLOT_SHAPE_PALETTE: ReadonlyArray<IRShapeValue> = Object.freeze(
+  PlotShapePaletteSchema.parse([
+    'circle',
+    'rectangle',
+    'diamond',
+    { type: 'polygon', params: { sides: 4, rotate: 45 } },
+    { type: 'polygon', params: { sides: 3, rotate: -90 } },
+    { type: 'polygon', params: { sides: 3, rotate: 90 } },
+    { type: 'polygon', params: { sides: 5, rotate: -90 } },
+    { type: 'polygon', params: { sides: 6, rotate: 0 } },
+  ]).map(shape =>
+    typeof shape === 'string' ? shape : Object.freeze({ ...shape, params: Object.freeze({ ...shape.params }) }),
+  ),
+);
 
 /** 返回指定主题模式下的中性坐标轴视觉默认配置 */
 export const getNeutralAxisDefaults = (mode: ThemeMode): IRPlotAxisDefaults => {
   void mode;
   return {
-    line: { stroke: 'currentColor', strokeWidth: 1, drawOpacity: 1 },
+    line: { stroke: 'currentColor', strokeWidth: 1, opacity: 1 },
     ticks: {
       mark: {
         kind: 'line',
@@ -57,7 +61,7 @@ export const getNeutralAxisRules = (): IRPlotAxisRules => [
       grid: {
         stroke: 'currentColor',
         strokeWidth: 1,
-        drawOpacity: 0.15,
+        opacity: 0.15,
         includeDomain: true,
       },
     },
@@ -77,8 +81,8 @@ export const getNeutralLegendDefaults = (mode: ThemeMode): NonNullable<IRPlotDef
       textColor: 'currentColor',
     },
     swatchSize: 14,
-    swatchGap: 6,
-    entryGap: 6,
+    sampleGap: 6,
+    gap: 6,
     titleGap: 6,
     rampLength: 100,
     rampThickness: 12,
@@ -96,7 +100,7 @@ export const getNeutralPaletteDefaults = (
   series: [...categorical],
   sequential: BuiltinPlotColorScheme.Viridis,
   diverging: BuiltinPlotColorScheme.RdBu,
-  shape: structuredClone(PLOT_SHAPE_PALETTE),
+  shape: [...PLOT_SHAPE_PALETTE],
 });
 
 /** 返回指定主题模式下的中性绘图区视觉默认配置 */

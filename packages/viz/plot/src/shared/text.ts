@@ -1,92 +1,66 @@
-import type { IRNode, IRPath, CompositeLayoutContext } from '@retikz/core';
-import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { InputTextBlockMeasurement, IRFont, IRNode, IRTextBlock, LabelVisualStyleSchema } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
+import type { infer as ZodInfer } from 'zod';
 
-/** 绘制辅助线时可直接交给 Core 路径的样式 */
-export type GuidePathStyle = Partial<
-  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
->;
+type GuideTextVisualInput = ZodInfer<typeof LabelVisualStyleSchema> & Pick<IRNode, 'rotate'>;
 
-/** 合并主题和轴配置时还需保留独立的描边不透明度 */
-export type GuideLineStyle = GuidePathStyle & {
-  drawOpacity?: number;
+const TEXT_MEASUREMENT_KEYS = ['lineHeight', 'maxTextWidth', 'textWrap', 'textOverflow'] as const;
+const GUIDE_LAYOUT_KEYS = ['textAlign', ...TEXT_MEASUREMENT_KEYS] as const;
+const GUIDE_STYLE_KEYS = ['textColor', 'opacity'] as const;
+
+const resolveFontWithFallback = (font: IRFont | undefined, fallbackFontSize?: number): IRFont | undefined =>
+  fallbackFontSize === undefined ? font : { ...font, size: font?.size ?? fallbackFontSize };
+
+/** 判断文本块是否包含非空文本或 TeX 片段 */
+export const hasTextBlockContent = (value: IRTextBlock): boolean => {
+  if (typeof value === 'string') return value.length > 0;
+  return value.some(line => {
+    if (typeof line === 'string') return line.length > 0;
+    if ('text' in line) return line.text.length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).length > 0);
+  });
 };
 
-/** 使用当前 Core 编译环境测量标签的未旋转尺寸，保留字体、富文本和换行配置 */
-export type PlotLabelMeasure = (node: IRNode, fontSize: number) => Pick<BoundsRect, 'width' | 'height'>;
-
-/** 隔离标签身份、位置和外框颜色，只测量文字几何 */
-const textProbeOf = (node: IRNode, fontSize: number): IRNode => ({
-  type: 'node',
-  position: [0, 0],
-  text: node.text,
-  style: {
-    font: { ...node.style?.font, size: node.style?.font?.size ?? fontSize },
-    color: 'black',
-    textColor: 'black',
-    stroke: 'none',
-    fill: 'none',
-    strokeWidth: 0,
-  },
-  layout: { ...node.layout, padding: 0, minimumSize: 0 },
-});
-
-/** 创建绑定当前编译环境与宿主测量器的未旋转标签尺寸测量函数，并按文本与样式键缓存结果 */
-export const createPlotTextMeasurer = (context: CompositeLayoutContext): PlotLabelMeasure => {
-  const cache = new Map<string, Pick<BoundsRect, 'width' | 'height'>>();
-
-  return (node, fontSize) => {
-    const font = node.style?.font;
-    const layout = node.layout;
-    const key =
-      typeof node.text === 'string' && font === undefined && layout === undefined
-        ? `s:${fontSize}:${node.text}`
-        : JSON.stringify([node.text, font === undefined ? fontSize : { ...font, size: font.size ?? fontSize }, layout]);
-    const cached = cache.get(key);
-    if (cached !== undefined) return cached;
-
-    const sample = context.getOrCreateChild('text-sample:' + key, () => textProbeOf(node, fontSize));
-    const probe = context.tryLayoutChild(sample, naturalLayoutProposal);
-    if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-    const visual = context.tryMeasureVisualBounds(probe.result);
-    if (visual.kind === 'failed') return context.raise(visual.failure);
-    const bounds = visual.result ?? { width: 0, height: 0 };
-    cache.set(key, bounds);
-    return bounds;
+/** 将轴或图例的文本外观配置投影为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
+export const guideTextMeasurementOf = (
+  text: IRTextBlock,
+  value: GuideTextVisualInput,
+  fontSize?: number,
+): InputTextBlockMeasurement => {
+  const font = resolveFontWithFallback(value.font, fontSize);
+  return {
+    text,
+    ...(font === undefined ? {} : { font }),
+    ...pickDefined(value, TEXT_MEASUREMENT_KEYS),
   };
 };
 
-/** 轴与图例共用的文字外观配置 */
-export type GuideTextStyle = Partial<
-  Pick<
-    NonNullable<IRNode['style']> & NonNullable<IRNode['layout']> & Pick<IRNode, 'rotate'>,
-    | 'font'
-    | 'textColor'
-    | 'opacity'
-    | 'textAlign'
-    | 'lineHeight'
-    | 'maxTextWidth'
-    | 'textWrap'
-    | 'textOverflow'
-    | 'rotate'
-  >
->;
+/** 从已构造的节点提取 Core 无槽位文本块测量输入；无正文时返回 `undefined`，未指定字号时按给定回退字号补齐 */
+export const nodeTextMeasurementOf = (
+  node: IRNode,
+  fallbackFontSize?: number,
+): InputTextBlockMeasurement | undefined => {
+  if (node.text === undefined) return undefined;
+  const font = resolveFontWithFallback(node.style?.font, fallbackFontSize);
+  return {
+    text: node.text,
+    ...(font === undefined ? {} : { font }),
+    ...(node.layout === undefined ? {} : pickDefined(node.layout, TEXT_MEASUREMENT_KEYS)),
+  };
+};
 
 /** 将轴或图例的文本外观配置转换为 Core Node 的样式、布局与旋转字段，未指定字号时回退到给定字号 */
 export const guideTextSourceProps = (
-  value: GuideTextStyle,
+  value: GuideTextVisualInput,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {
-  const { rotate, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth, ...style } = value;
+  const font = resolveFontWithFallback(value.font, fontSize);
   return {
-    style: { ...style, font: { ...style.font, size: style.font?.size ?? fontSize } },
-    layout: {
-      ...(textAlign === undefined ? {} : { textAlign }),
-      ...(textWrap === undefined ? {} : { textWrap }),
-      ...(textOverflow === undefined ? {} : { textOverflow }),
-      ...(lineHeight === undefined ? {} : { lineHeight }),
-      ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
+    style: {
+      ...pickDefined(value, GUIDE_STYLE_KEYS),
+      ...(font === undefined ? {} : { font }),
     },
-    ...(rotate === undefined ? {} : { rotate }),
+    layout: pickDefined(value, GUIDE_LAYOUT_KEYS),
+    ...pickDefined(value, ['rotate']),
   };
 };

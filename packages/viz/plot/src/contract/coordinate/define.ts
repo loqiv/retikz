@@ -1,10 +1,11 @@
-import type { IRScope } from '@retikz/core';
+import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, IRDataScalarValue } from '@retikz/data';
+import type { JsonObject } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
+import type { AnyChannelDefinition, PositionChannelDefinition } from '../channel';
 import type { CoordinateDomainPaddingCapability } from '../domain-padding';
 import type { GuideContext, LoweredGuide } from '../guide';
 import type { ProvenanceContext } from '../provenance';
@@ -48,8 +49,8 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
  * @description 暴露坐标系无关的画布尺寸、数据收集、比例尺解析、引导组件下沉与来源追踪能力
  */
 export type CoordinateDefinitionResolveContext = {
-  /** 当前 Core 编译环境的标签测量 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步 */
+  textMeasurer: TextBlockMeasurer;
   /** 画布宽度 */
   width: number;
   /** 画布高度 */
@@ -66,7 +67,7 @@ export type CoordinateDefinitionResolveContext = {
   legendReserve: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
   plotAreaOverride?: BoundsRect;
-  /** 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band */
+  /** 指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围 */
   roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
@@ -126,6 +127,14 @@ export type CoordinateDefinitionResolveContext = {
   marks: ReadonlyArray<IRPlotMark>;
 };
 
+/** 坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约 */
+export type CoordinateProjectionSchemas = Readonly<{
+  /** 校验 `projectCell` 类图元（如 `interval`）的 `properties.projection` */
+  cell?: ZodType<JsonObject>;
+  /** 校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection` */
+  segment?: ZodType<JsonObject>;
+}>;
+
 /**
  * 坐标系运行时定义
  * @description definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ type, ...config }` 形态的 coordinate operation
@@ -146,15 +155,27 @@ export type CoordinateDefinition<
   roles: ReadonlyArray<DimensionRole>;
   /** operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段 */
   scaleBinding?: CoordinateScaleBinding<TCoordinateOperation>;
+  /** 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约） */
+  projectionSchemas?: CoordinateProjectionSchemas;
+  /** 该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用） */
+  channels?: ReadonlyArray<Exclude<AnyChannelDefinition, PositionChannelDefinition>>;
+  /** 伴生单元投影通道名到 `projectCell` 投影参数键的映射表 */
+  cellProjectionChannels?: Readonly<Record<string, string>>;
   /** 将 coordinate operation 解析成运行时 frame 与 guide 层 */
   resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 
-type CoordinateScaleBindingDefinition = Readonly<{
+/** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
+export type CoordinateScaleBindingDefinition = Readonly<{
+  /** 坐标系支持的位置角色列表 */
   roles: ReadonlyArray<DimensionRole>;
+  /** 校验坐标操作的 Zod schema */
   schema: ZodType;
+  /** 可选的比例尺名称读写钩子；省略时按角色同名字段读写 */
   scaleBinding?: Readonly<{
+    /** 从已解析坐标操作读取各角色的比例尺名称 */
     read: (operation: never) => CoordinateScaleNames;
+    /** 将角色比例尺名称写回坐标操作 */
     bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
 }>;
@@ -234,6 +255,21 @@ export type CoordinateFrameOptions = {
    * @default true
    */
   supportsPlotArea?: boolean;
+  /**
+   * 是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）
+   * @default false
+   */
+  supportsClosedPath?: boolean;
+  /**
+   * 当 `PathMark` 未显式指定 `closed` 时是否默认闭合首尾
+   * @default false
+   */
+  defaultPathClosed?: boolean;
+  /**
+   * 是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`
+   * @default true
+   */
+  supportsAxisMonotoneCurve?: boolean;
   /** 各角色位置比例尺，供引导组件绘制坐标轴；省略表示该坐标系不绘制坐标轴 */
   roleScales?: Partial<Record<DimensionRole, PositionScale>>;
   /** 映射后角色递增的屏幕切向；提供时必须同时提供两段投影 */
@@ -242,6 +278,8 @@ export type CoordinateFrameOptions = {
   projectCell?: CoordinateFrame['projectCell'];
   /** 映射后的角色端点沿坐标几何连接 */
   projectSegment?: CoordinateFrame['projectSegment'];
+  /** 沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖 */
+  projectPolyline?: CoordinateFrame['projectPolyline'];
   /** 原始角色值经位置比例尺映射；支持角色空间位置调整时须与 `projectMappedRoles` 一同提供 */
   mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
   /** 已映射角色值投影到屏幕；支持角色空间位置调整时须与 `mapRoles` 一同提供 */
@@ -251,16 +289,17 @@ export type CoordinateFrameOptions = {
 };
 
 /**
- * 建通用坐标帧
+ * 创建通用坐标帧
  * @description 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
- *   不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：
+ *   不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：
  *   roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，
- *   placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。
+ *   placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，
+ *   supportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。
  *   supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
  * @param projectRoles 原始角色值到屏幕位置的投影函数
- * @param options 按需声明比例尺、分段投影与单元几何等能力
+ * @param options 按需声明比例尺、分段投影、路径闭合与单元几何等能力
  * @returns 供图元、坐标轴与定位器共用的坐标帧
  */
 export const createCoordinateFrame = (
@@ -271,15 +310,21 @@ export const createCoordinateFrame = (
 ): CoordinateFrame => ({
   type,
   roles,
-  project: () => null,
+  project: roles.length === 2 ? (x, y) => projectRoles([x, y]) : () => null,
   projectRoles,
   ...(options?.supportsPlotArea !== undefined ? { supportsPlotArea: options.supportsPlotArea } : {}),
+  ...(options?.supportsClosedPath !== undefined ? { supportsClosedPath: options.supportsClosedPath } : {}),
+  ...(options?.defaultPathClosed !== undefined ? { defaultPathClosed: options.defaultPathClosed } : {}),
+  ...(options?.supportsAxisMonotoneCurve !== undefined
+    ? { supportsAxisMonotoneCurve: options.supportsAxisMonotoneCurve }
+    : {}),
   ...(options?.roleScales !== undefined ? { roleScales: options.roleScales } : {}),
   ...(options?.mapRoles !== undefined ? { mapRoles: options.mapRoles } : {}),
   ...(options?.projectMappedRoles !== undefined ? { projectMappedRoles: options.projectMappedRoles } : {}),
   ...(options?.placementBoundary !== undefined ? { placementBoundary: options.placementBoundary } : {}),
   ...(options?.tangentAt !== undefined ? { tangentAt: options.tangentAt } : {}),
   ...(options?.projectSegment !== undefined ? { projectSegment: options.projectSegment } : {}),
+  ...(options?.projectPolyline !== undefined ? { projectPolyline: options.projectPolyline } : {}),
   ...(options?.projectCell !== undefined ? { projectCell: options.projectCell } : {}),
 });
 

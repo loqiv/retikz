@@ -366,4 +366,261 @@ describe('宿主无关的值映射', () => {
       }),
     ).toThrow(RetikzDataError);
   });
+
+  describe('reverse 方向反转契约', () => {
+    it('D-01: parseScaleOperation 校验布尔 reverse 并拒绝非布尔输入', () => {
+      expect(parseScaleOperation({ kind: 'linear', reverse: true }).reverse).toBe(true);
+      expect(parseScaleOperation({ kind: 'linear', reverse: false }).reverse).toBe(false);
+      expect(parseScaleOperation({ kind: 'linear' }).reverse).toBeUndefined();
+      expect(() => parseScaleOperation({ kind: 'linear', reverse: 'yes' })).toThrow(RetikzDataError);
+      expect(() => parseScaleOperation({ kind: 'linear', reverse: 1 })).toThrow(RetikzDataError);
+    });
+
+    it('D-02: operation.reverse 优先于 context.reverse，省略时回落 context.reverse', () => {
+      const overridden = resolveScale(
+        { kind: 'linear', domain: [0, 10], range: [0, 100], reverse: false },
+        { reverse: true },
+      );
+      expect(overridden.range).toEqual([0, 100]);
+      expect(overridden.map(0)).toBe(0);
+
+      const inherited = resolveScale({ kind: 'linear', domain: [0, 10], range: [0, 100] }, { reverse: true });
+      expect(inherited.range).toEqual([100, 0]);
+      expect(inherited.map(0)).toBe(100);
+    });
+
+    it.each([
+      ['linear', [0, 10], 2, 80],
+      ['log', [1, 100], 10, 50],
+      ['pow', [0, 10], 5, 75],
+      ['sqrt', [0, 100], 25, 50],
+      ['symlog', [-10, 10], -10, 100],
+      ['radial', [0, 100], 100, 0],
+    ])(
+      'D-03: 连续数值比例尺 %s 支持 reverse 并保留 domain / nice / clamp / invert / ticks',
+      (kind, domain, input, expected) => {
+        const scale = resolveScale({
+          kind,
+          domain,
+          range: [0, 100],
+          reverse: true,
+          params: { nice: true, clamp: true },
+        });
+        expect(scale.domain[0]).toBeLessThan(Number(scale.domain[1]));
+        expect(scale.range).toEqual([100, 0]);
+        expect(scale.map(scale.domain[0])).toBeCloseTo(100);
+        expect(scale.map(scale.domain[1])).toBeCloseTo(0);
+        expect(scale.map(input)).toBeCloseTo(expected);
+        expect(scale.invert?.(expected)).toBeCloseTo(input);
+        expect(scale.map(Number(scale.domain[1]) * 2 + 10)).toBeCloseTo(0);
+        if (kind !== 'log' && kind !== 'sqrt' && kind !== 'radial') {
+          expect(scale.map(Number(scale.domain[0]) - 10)).toBeCloseTo(100);
+        }
+        expect((scale.ticks?.(5) ?? []).length).toBeGreaterThan(0);
+      },
+    );
+
+    it('D-04: linear 颜色插值支持 reverse', () => {
+      const scale = resolveScale({
+        kind: 'linear',
+        domain: [0, 10],
+        range: ['#000000', '#ffffff'],
+        reverse: true,
+        params: { interpolation: 'color', clamp: true },
+      });
+      expect(scale.range).toEqual(['#ffffff', '#000000']);
+      expect(scale.map(0)).toBe('rgb(255, 255, 255)');
+      expect(scale.map(10)).toBe('rgb(0, 0, 0)');
+    });
+
+    it('D-05: time 比例尺支持 reverse 并保留 ticks 与 invert', () => {
+      const start = Date.UTC(2025, 0, 1);
+      const mid = Date.UTC(2025, 0, 2);
+      const end = Date.UTC(2025, 0, 3);
+      const scale = resolveScale({ kind: 'time', domain: [start, end], range: [0, 200], reverse: true });
+      expect(scale.range).toEqual([200, 0]);
+      expect(scale.map(start)).toBe(200);
+      expect(scale.map(mid)).toBe(100);
+      expect(scale.map(end)).toBe(0);
+      expect(scale.invert?.(200)).toBe(start);
+      expect(scale.ticks?.(2)).toEqual([start, mid, end]);
+    });
+
+    it('D-06: 显式倒序 range 与 reverse 满足异或双翻且不原地修改入参', () => {
+      const inputRange = [100, 0];
+      const scale = resolveScale({ kind: 'linear', domain: [0, 10], range: inputRange, reverse: true });
+      expect(inputRange).toEqual([100, 0]);
+      expect(scale.range).toEqual([0, 100]);
+      expect(scale.map(0)).toBe(0);
+      expect(scale.map(10)).toBe(100);
+    });
+
+    it('D-07: band / point 反转镜像排列、保留非负带宽与步长及 D3 规范 align 语义', () => {
+      const bandAlign0 = resolveScale({
+        kind: 'band',
+        domain: ['A', 'B', 'C'],
+        range: [0, 300],
+        reverse: true,
+        params: { paddingInner: 0, paddingOuter: 1, align: 0 },
+      });
+      const bandAlign1 = resolveScale({
+        kind: 'band',
+        domain: ['A', 'B', 'C'],
+        range: [0, 300],
+        reverse: true,
+        params: { paddingInner: 0, paddingOuter: 1, align: 1 },
+      });
+      expect(bandAlign0.domain).toEqual(['A', 'B', 'C']);
+      expect(bandAlign0.range).toEqual([300, 0]);
+      expect(bandAlign0.bandwidth).toBeGreaterThan(0);
+      expect(bandAlign0.step).toBeGreaterThan(0);
+      expect(Number(bandAlign0.map('A'))).toBeGreaterThan(Number(bandAlign0.map('B')));
+      expect(Number(bandAlign0.map('B'))).toBeGreaterThan(Number(bandAlign0.map('C')));
+      // align: 0 贴靠 Math.min(r0, r1)=0 端，align: 1 贴靠 Math.max(r0, r1)=300 端
+      expect(Number(bandAlign0.map('C'))).toBeLessThan(Number(bandAlign1.map('C')));
+      expect(Number(bandAlign1.map('A'))).toBeGreaterThan(Number(bandAlign0.map('A')));
+
+      const point = resolveScale({
+        kind: 'point',
+        domain: ['A', 'B', 'C'],
+        range: [0, 300],
+        reverse: true,
+        params: { padding: 0.5, align: 0.5 },
+      });
+      expect(point.range).toEqual([300, 0]);
+      expect(point.bandwidth).toBeUndefined();
+      expect(point.step).toBeGreaterThan(0);
+      expect(Number(point.map('A'))).toBeGreaterThan(Number(point.map('C')));
+    });
+
+    it('D-08: sequential 显式 range 与 scheme 插值器均支持 reverse', () => {
+      const rangeInput = ['#000000', '#ffffff'];
+      const byRange = resolveScale({ kind: 'sequential', domain: [0, 10], range: rangeInput, reverse: true });
+      expect(rangeInput).toEqual(['#000000', '#ffffff']);
+      expect(byRange.domain).toEqual([0, 10]);
+      expect(byRange.range).toEqual(['#ffffff', '#000000']);
+      expect(byRange.map(0)).toBe('rgb(255, 255, 255)');
+      expect(byRange.map(10)).toBe('rgb(0, 0, 0)');
+
+      const byScheme = resolveScale(
+        { kind: 'sequential', domain: [0, 10], reverse: true, params: { scheme: 'unit' } },
+        { interpolators: new Map([['unit', (t: number) => `c(${t.toFixed(2)})`]]) },
+      );
+      expect(byScheme.map(0)).toBe('c(1.00)');
+      expect(byScheme.map(2.5)).toBe('c(0.75)');
+      expect(byScheme.map(10)).toBe('c(0.00)');
+      expect(byScheme.range).toEqual(['c(1.00)', 'c(0.00)']);
+    });
+
+    it('D-09: diverging 非对称中点在 reverse 下保持中点为 0.5 且两端互换', () => {
+      const byRange = resolveScale({
+        kind: 'diverging',
+        domain: [0, 20, 100],
+        range: ['#ff0000', '#ffffff', '#0000ff'],
+        reverse: true,
+      });
+      expect(byRange.domain).toEqual([0, 20, 100]);
+      expect(byRange.range).toEqual(['#0000ff', '#ffffff', '#ff0000']);
+      expect(byRange.map(0)).toBe('rgb(0, 0, 255)');
+      expect(byRange.map(20)).toBe('rgb(255, 255, 255)');
+      expect(byRange.map(100)).toBe('rgb(255, 0, 0)');
+
+      const byScheme = resolveScale(
+        { kind: 'diverging', domain: [0, 20, 100], reverse: true, params: { scheme: 'div' } },
+        { interpolators: new Map([['div', (t: number) => `t=${t.toFixed(2)}`]]) },
+      );
+      expect(byScheme.map(0)).toBe('t=1.00');
+      expect(byScheme.map(20)).toBe('t=0.50');
+      expect(byScheme.map(100)).toBe('t=0.00');
+      expect(byScheme.range).toEqual(['t=1.00', 't=0.50', 't=0.00']);
+    });
+
+    it('D-10: quantize / quantile / threshold 分档保持递增阈值并反转输出 range', () => {
+      const quantize = resolveScale({
+        kind: 'quantize',
+        domain: [0, 90],
+        range: ['low', 'mid', 'high'],
+        reverse: true,
+      });
+      expect(quantize.thresholds).toEqual([30, 60]);
+      expect(quantize.range).toEqual(['high', 'mid', 'low']);
+      expect([quantize.map(10), quantize.map(45), quantize.map(80)]).toEqual(['high', 'mid', 'low']);
+
+      const quantile = resolveScale(
+        { kind: 'quantile', range: ['q1', 'q2', 'q3'], reverse: true },
+        { values: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+      );
+      expect(quantile.thresholds).toEqual([3 + 2 / 3, 6 + 1 / 3]);
+      expect(quantile.range).toEqual(['q3', 'q2', 'q1']);
+      expect([quantile.map(1), quantile.map(5), quantile.map(9)]).toEqual(['q3', 'q2', 'q1']);
+
+      const threshold = resolveScale({
+        kind: 'threshold',
+        range: ['a', 'b', 'c'],
+        reverse: true,
+        params: { breakpoints: [30, 70] },
+      });
+      expect(threshold.thresholds).toEqual([30, 70]);
+      expect(threshold.range).toEqual(['c', 'b', 'a']);
+      expect([threshold.map(10), threshold.map(30), threshold.map(70)]).toEqual(['c', 'b', 'a']);
+    });
+
+    it('D-11: ordinal 先按 step/offset 派生索引序列再整体反转，兼容 unknown extend 且不改入参', () => {
+      const inputRange = ['r', 'g', 'b'];
+      const scale = resolveScale({
+        kind: 'ordinal',
+        domain: ['A', 'B'],
+        range: inputRange,
+        reverse: true,
+        params: { step: 2, offset: 1, unknown: 'extend' },
+      });
+      // indexedRange = ['g', 'r', 'b'] -> reversed = ['b', 'r', 'g']
+      // (若错误地先反转再索引则会得到 ['g', 'b', 'r'])
+      expect(inputRange).toEqual(['r', 'g', 'b']);
+      expect(scale.range).toEqual(['b', 'r', 'g']);
+      expect([scale.map('A'), scale.map('B'), scale.map('C')]).toEqual(['b', 'r', 'g']);
+      expect(scale.domain).toEqual(['A', 'B', 'C']);
+    });
+
+    it('D-12: rebuild({ range }) 保持字面范围语义不隐式二次翻转', () => {
+      const linear = resolveScale({ kind: 'linear', domain: [0, 10], range: [0, 100], reverse: true });
+      const rebuiltLinear = linear.rebuild?.({ range: [0, 1] });
+      expect(rebuiltLinear?.range).toEqual([0, 1]);
+      expect(rebuiltLinear?.map(0)).toBe(0);
+      expect(rebuiltLinear?.map(10)).toBe(1);
+
+      const band = resolveScale({ kind: 'band', domain: ['A', 'B'], range: [0, 100], reverse: true });
+      const rebuiltBand = band.rebuild?.({ range: [0, 1] });
+      expect(rebuiltBand?.range).toEqual([0, 1]);
+      expect(Number(rebuiltBand?.map('A'))).toBeLessThan(Number(rebuiltBand?.map('B')));
+
+      const start = Date.UTC(2025, 0, 1);
+      const end = Date.UTC(2025, 0, 3);
+      const time = resolveScale({ kind: 'time', domain: [start, end], range: [0, 100], reverse: true });
+      const rebuiltTime = time.rebuild?.({ range: [0, 1] });
+      expect(rebuiltTime?.range).toEqual([0, 1]);
+      expect(rebuiltTime?.map(start)).toBe(0);
+    });
+
+    it('D-13: 自定义 ScaleDefinition 通过 ScaleResolveContext 准确接收 reverse 且框架不篡改输出', () => {
+      const received: Array<boolean | undefined> = [];
+      const custom = defineScale({
+        kind: 'echo-reverse',
+        paramsSchema: strictObject({}),
+        isFieldCompatible: () => true,
+        resolve: context => {
+          received.push(context.reverse);
+          return {
+            domain: [0, 1],
+            range: context.reverse ? [10, 0] : [0, 10],
+            map: value => (typeof value === 'number' ? (context.reverse ? 10 - value : value) : undefined),
+          };
+        },
+      });
+      const registry = resolveScaleRegistry([custom]);
+      expect(resolveScale({ kind: 'echo-reverse', reverse: true }, {}, registry).map(2)).toBe(8);
+      expect(resolveScale({ kind: 'echo-reverse', reverse: false }, {}, registry).map(2)).toBe(2);
+      expect(received).toEqual([true, false]);
+    });
+  });
 });

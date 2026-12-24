@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "type": "scene",
+  "children": [
+    {
+      "type": "node",
+      "position": [54, 56],
+      "shape": {
+        "type": "cylinder",
+        "params": {
+          "capDepth": 9
+        }
+      },
+      "style": {
+        "stroke": "#16425b",
+        "strokeWidth": 2,
+        "fill": "#c6ebeb"
+      },
+      "id": "store",
+      "boundary": {
+        "type": "horizontalPorts",
+        "params": {
+          "gap": 4
+        }
+      },
+      "layout": {
+        "minimumSize": {
+          "width": 82,
+          "height": 76
+        }
+      },
+      "text": "Store"
+    },
+    {
+      "type": "node",
+      "position": [335, 56],
+      "shape": {
+        "type": "hexagon",
+        "params": {
+          "shoulderDepth": 20,
+          "cornerRadius": 6
+        }
+      },
+      "style": {
+        "stroke": "#16425b",
+        "strokeWidth": 2,
+        "fill": "#fce2aa"
+      },
+      "id": "queue",
+      "boundary": "cardinal",
+      "layout": {
+        "minimumSize": {
+          "width": 116,
+          "height": 64
+        }
+      },
+      "text": "Queue"
+    },
+    {
+      "type": "path",
+      "children": [
+        {
+          "type": "step",
+          "kind": "move",
+          "to": {
+            "id": "store"
+          }
+        },
+        {
+          "type": "step",
+          "kind": "line",
+          "to": {
+            "id": "queue"
+          }
+        }
+      ],
+      "style": {
+        "stroke": "#16425b",
+        "strokeWidth": 2
+      },
+      "arrow": {
+        "start": {
+          "shape": "openDiamond"
+        },
+        "end": {
+          "shape": "kite"
+        }
+      },
+      "marks": [
+        {
+          "position": 0.35,
+          "shape": "ticks",
+          "params": {
+            "count": 2,
+            "angle": 20
+          }
+        },
+        {
+          "position": 0.65,
+          "shape": "chevrons",
+          "params": {
+            "count": 3
+          }
+        }
+      ]
+    }
+  ]
+}

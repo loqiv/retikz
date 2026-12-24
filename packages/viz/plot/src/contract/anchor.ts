@@ -2,6 +2,7 @@ import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
 import type { IRPlotAnchorId, IRPlotMarkTarget } from '../schemas';
+import type { PlotWarningReporter } from './diagnostics';
 import type { MarkInstance } from './mark';
 import type { MarkPositionResolution } from './position-adjustment';
 import type { MarkProvenance } from './provenance';
@@ -33,7 +34,18 @@ export type AnchorOwner = {
   markIndex: number;
   /** 同一数据目标中需要区分的锚点角色 */
   role?: string;
-} & ({ kind: 'single' } | { kind: 'row'; transformedIndex: number });
+} & (
+  | {
+      /** 归属种类：独立实例 */
+      kind: 'single';
+    }
+  | {
+      /** 归属种类：数据行实例 */
+      kind: 'row';
+      /** 变换后的数据行索引 */
+      transformedIndex: number;
+    }
+);
 
 /** 目标侧身份求值结果，不持久化 */
 export type MarkAnchorIdentity = {
@@ -46,7 +58,7 @@ export type MarkAnchorIdentity = {
 /** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
 export type AnchorRegistry = {
   /** 一次求值同时取得实例身份和 Core 标识 */
-  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner, field?: string) => MarkAnchorIdentity;
+  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner) => MarkAnchorIdentity;
   /** 登记锚点归属，并拒绝重复标识 */
   register: (id: string, owner: AnchorOwner) => void;
   /** 登记锚点并生成给定位置的 Core Coordinate */
@@ -75,4 +87,8 @@ export type MarkLoweringContext = {
   targets?: MarkTargetResolution;
   /** Mark Placement pipeline 已解析的最终屏幕位置 */
   positions?: MarkPositionResolution;
+  /** 当前图元的运行期数据异常诊断上报器 */
+  diagnostics?: PlotWarningReporter;
+  /** 当前图元视图在按分面展平行序列中的起始 0-based 偏移量 */
+  rowIndexOffset?: number;
 };

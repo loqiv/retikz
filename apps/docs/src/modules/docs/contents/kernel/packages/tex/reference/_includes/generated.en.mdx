@@ -164,9 +164,7 @@ export type MathJaxSvgEngine = {
 
 ## Configuration and diagnostics
 
-#### <ApiSourceLink label={"MathJaxProfile"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={7}>MathJaxProfile</ApiSourceLink>
-
-`base` enables only the base TeX configuration, while `math` additionally enables common math extensions. It selects an extension set recognized by `createMathJaxEngine` and lowerer factories; it neither creates nor changes an engine instance.
+#### <ApiSourceLink label={"MathJaxProfile"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={4}>MathJaxProfile</ApiSourceLink>
 
 ```ts
 export const MathJaxProfile = {
@@ -177,9 +175,7 @@ export const MathJaxProfile = {
 export type MathJaxProfile = ValueOf<typeof MathJaxProfile>;
 ```
 
-#### <ApiSourceLink label={"MathJaxExtension"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={18}>MathJaxExtension</ApiSourceLink>
-
-Values match MathJax configuration extension identifiers and are validated, deduplicated, and loaded together during profile resolution. It provides stable extension identifiers for engine configuration.
+#### <ApiSourceLink label={"MathJaxExtension"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={12}>MathJaxExtension</ApiSourceLink>
 
 ```ts
 export const MathJaxExtension = {
@@ -450,11 +446,11 @@ export type MathJaxLowerTexState =
 
 <ApiTable variant="methods">
 
-| Member        | Signature                                                                                                                                                                                                            | Description                                                                                                                                                                                 |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `constructor` | `(message: string)`                                                                                                                                                                                                  | Creates a TeX error with the default error code<br />`message`: Error message for callers                                                                                                   |
-|               | `(options: RetikzTexErrorOptions)`                                                                                                                                                                                   | Creates a TeX error from structured options<br />`options`: Error code, message, details, and optional underlying cause                                                                     |
-|               | `(code: RetikzTexErrorCode, message: string, options?: Readonly<Pick<Readonly<{ cause?: unknown; code: RetikzTexErrorCode; details?: Readonly<Record<string, unknown>>; message: string }>, 'details' \| 'cause'>>)` | Creates a TeX error with an explicit error code and message<br />`code`: Stable error code<br />`message`: Error message for callers<br />`options?`: Optional details and underlying cause |
+| Member        | Signature                                                                           | Description                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `constructor` | `(message: string)`                                                                 | Creates a TeX error with the default error code<br />`message`: Error message for callers                                                                                                   |
+|               | `(options: RetikzTexErrorOptions)`                                                  | Creates a TeX error from structured options<br />`options`: Error code, message, details, and optional underlying cause                                                                     |
+|               | `(code: RetikzTexErrorCode, message: string, options?: RetikzTexErrorCauseOptions)` | Creates a TeX error with an explicit error code and message<br />`code`: Stable error code<br />`message`: Error message for callers<br />`options?`: Optional details and underlying cause |
 
 </ApiTable>
 

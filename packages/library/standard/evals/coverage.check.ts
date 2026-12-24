@@ -160,11 +160,9 @@ function checkMembers(name: string, schema: ZodType, samples: Array<JsonValue>) 
   }
 }
 
-const artifacts = new Set<ZodType>([presentation.LegendArtifactSchema]);
-
 for (const [family, api] of Object.entries(families))
   for (const [name, schema] of Object.entries(api)) {
-    if (!(schema instanceof ZodType) || artifacts.has(schema)) continue;
+    if (!(schema instanceof ZodType)) continue;
     it(family + ' / ' + name + ' 有经判分的输入及各联合分支', () => {
       const direct = bySchema.get(schema);
       let samples: Array<JsonValue>;

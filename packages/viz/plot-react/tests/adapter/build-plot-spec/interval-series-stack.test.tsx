@@ -26,7 +26,6 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'span' } } },
         },
       ],
       guides: [],
@@ -97,7 +96,6 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
     expect(mark).toMatchObject({
       type: 'interval',
       encodings: { series: 'product', bounds: { x: { group: 'product' } } },
-      properties: { bounds: { x: { kind: 'band' } } },
     });
 
     // color 缺省取 series
@@ -116,8 +114,11 @@ describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
 
     expect(spec.marks[0]).toMatchObject({
       type: 'interval',
-      encodings: { series: 'product', bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-      properties: { bounds: { y: { kind: 'extent' } } },
+      encodings: {
+        series: 'product',
+        position: { x: { field: 'month' } },
+        bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
+      },
     });
     expect(spec.transform).toEqual([
       { operation: { kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'product' } } },

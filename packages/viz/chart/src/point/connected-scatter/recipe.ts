@@ -1,5 +1,6 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type { IRPlotGuide } from '@retikz/plot';
-import { OrdinalScaleSchema, PlotGuide, BuiltinPlotScale, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
+import { OrdinalScaleSchema, PlotGuide, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -38,8 +39,8 @@ const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatt
     slot: 'series',
     scale: {
       family: 'channel',
-      type: BuiltinPlotScale.Ordinal,
-      recipeFallback: { name: seriesScaleName, type: BuiltinPlotScale.Ordinal },
+      type: BuiltinDataScale.Ordinal,
+      recipeFallback: { name: seriesScaleName, type: BuiltinDataScale.Ordinal },
     },
   },
 ];
@@ -76,7 +77,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
         },
       ],
       {
-        scales: hasSeries ? [{ type: BuiltinPlotScale.Ordinal, name: seriesScaleName }] : [],
+        scales: hasSeries ? [{ type: BuiltinDataScale.Ordinal, name: seriesScaleName }] : [],
         guides,
       },
     );
@@ -93,7 +94,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     const name =
       typeof series === 'string' ? seriesScaleName : ((series as { scale?: string }).scale ?? seriesScaleName);
     const original = scales.find(scale => scale.name === name);
-    if (original === undefined || !isBuiltinScaleOperation(original) || original.type !== BuiltinPlotScale.Ordinal) {
+    if (original === undefined || !isBuiltinScaleOperation(original) || original.type !== BuiltinDataScale.Ordinal) {
       throw new RetikzChartError({
         code: RetikzChartErrorCode.ResolvePlotInvalid,
         message: 'Connected Scatter mark colors require an ordinal series scale',

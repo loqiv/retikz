@@ -19,7 +19,7 @@ const cartesianScaffoldSpec = {
     { type: 'linear', name: 'xShared' },
     { type: 'linear', name: 'yLane' },
   ],
-  composition: {
+  view: {
     defaultView: 'events',
     arrangements: [
       {
@@ -65,7 +65,7 @@ const polarScaffoldSpec = {
     { type: 'linear', name: 'angleShared' },
     { type: 'linear', name: 'radiusTrack' },
   ],
-  composition: {
+  view: {
     defaultView: 'inner',
     arrangements: [
       {
@@ -138,11 +138,11 @@ const distancesFromCenter = (scope: IRScope, center: [number, number]): Array<nu
 describe('共享基础结构跟踪 schema', () => {
   it('显式视图的命名槽位与直接绑定轨道投影一致', () => {
     const spec = cartesianScaffoldSpec;
-    const coordinate = spec.composition.arrangements[0].coordinate;
+    const coordinate = spec.view.arrangements[0].coordinate;
     const slotted = {
       ...spec,
-      composition: {
-        ...spec.composition,
+      view: {
+        ...spec.view,
         views: [{ id: 'placed', coordinate, placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' } }],
       },
       marks: [{ ...spec.marks[0], coordinateView: 'placed' }, spec.marks[1]],
@@ -159,7 +159,7 @@ describe('共享基础结构跟踪 schema', () => {
 
   it('轨迹视图可以继承基础结构坐标', () => {
     const parsed = parsePlotIR(cartesianScaffoldSpec);
-    const tracks = parsed.composition?.arrangements?.find(arrangement => arrangement.kind === 'tracks')?.tracks ?? [];
+    const tracks = parsed.view?.arrangements?.find(arrangement => arrangement.kind === 'tracks')?.tracks ?? [];
 
     expect(tracks.every(track => track.coordinate === undefined)).toBe(true);
   });
@@ -171,11 +171,11 @@ describe('共享基础结构跟踪 schema', () => {
   it('不良频带范围被拒绝', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             tracks: [{ id: 'events', band: { role: 'y', start: 0.8, end: 0.2 } }],
           },
         ],
@@ -188,11 +188,11 @@ describe('共享基础结构跟踪 schema', () => {
   it('同一角色上的重叠带被拒绝', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             tracks: [
               { id: 'a', band: { role: 'y', start: 0, end: 0.6 } },
               { id: 'b', band: { role: 'y', start: 0.5, end: 1 } },
@@ -208,11 +208,11 @@ describe('共享基础结构跟踪 schema', () => {
   it('重复的轨道 ID 被拒绝', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             tracks: [
               { id: 'events', band: { role: 'y', start: 0, end: 0.4 } },
               { id: 'events', band: { role: 'y', start: 0.6, end: 1 } },
@@ -228,11 +228,11 @@ describe('共享基础结构跟踪 schema', () => {
   it('本地频段角色不得共享', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             sharedRoles: ['x', 'y'],
           },
         ],
@@ -265,7 +265,7 @@ describe('共用基础结构轨道下降', () => {
   it('单轨基础结构像本地带一样下沉', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
+      view: {
         defaultView: 'events',
         arrangements: [
           {
@@ -287,11 +287,11 @@ describe('共用基础结构轨道下降', () => {
   it('空 sharedRoles 只能共用基础结构框架', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             sharedRoles: [],
             frame: 'shared',
           },
@@ -322,11 +322,11 @@ describe('共用基础结构轨道下降', () => {
   it('未知的共享角色在下降过程中失败', () => {
     const spec = {
       ...cartesianScaffoldSpec,
-      composition: {
-        ...cartesianScaffoldSpec.composition,
+      view: {
+        ...cartesianScaffoldSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.composition.arrangements[0],
+            ...cartesianScaffoldSpec.view.arrangements[0],
             sharedRoles: ['theta'],
           },
         ],

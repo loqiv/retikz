@@ -45,7 +45,7 @@ describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', (
     expect(spec.scales.find(s => s.name === '__x')?.type).not.toBe('band');
   });
 
-  it('条形宽度成比例，将 x 保持为轴标签字段', () => {
+  it('条形宽度糖展开为 stack 变换与显式区间，并保留 x 作为轴标签字段', () => {
     const spec = buildPlotIR(
       <IntervalMark
         width="gdp"
@@ -56,16 +56,43 @@ describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', (
     );
     const mark = spec.marks[0];
 
+    expect(spec.transform).toEqual([
+      { operation: { kind: 'stack', params: { y: 'gdp', startField: 'x0', endField: 'x1' } } },
+    ]);
     expect(mark).toMatchObject({
       type: 'interval',
       encodings: {
-        bounds: { x: { weight: 'gdp' } },
+        bounds: { x: { from: { field: 'x0' }, to: { field: 'x1' } } },
         color: { field: 'country', scale: '__color' },
         position: { x: { field: 'country' }, y: { field: 'cost' } },
       },
-      properties: { bounds: { x: { kind: 'proportional' } } },
     });
     expect(spec.scales.find(scale => scale.name === '__x')?.type).toBe('linear');
+  });
+
+  it('显式 bounds 与 angle 拒绝与排布糖、常量位置或空 bounds 混用', () => {
+    expect(() =>
+      buildPlotIR(
+        <IntervalMark
+          stack
+          group="s"
+          encodings={{
+            bounds: { x: { from: { value: 0 }, to: { value: 10 } }, y: { from: { value: 0 }, to: { value: 5 } } },
+          }}
+        />,
+        '__plot',
+      ),
+    ).toThrow(/explicit bounds/i);
+
+    expect(() => buildPlotIR(<IntervalMark encodings={{ bounds: {} }} />, '__plot')).toThrow(
+      /requires value and category/i,
+    );
+
+    expect(() =>
+      buildPlotIR(<IntervalMark angle="value" encodings={{ position: { x: { value: 1 } } }} />, '__plot', {
+        coordinate: 'polar2D',
+      }),
+    ).toThrow(/angle cannot be mixed/i);
   });
 
   it('声明为 ir 的变换汇总', () => {
@@ -152,11 +179,10 @@ describe('buildPlotIR 的 PlotTransform、bin、summarize 及 x0x1 直方图', (
 
     expect(stacks).toHaveLength(1);
 
-    // mark 仍标记为 stack 排布（bounds.y extent 读 y0/y1）
+    // mark 仍标记为 stack 排布（bounds.y 显式读 y0/y1）
     expect(spec.marks[0]).toMatchObject({
       type: 'interval',
       encodings: { bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-      properties: { bounds: { y: { kind: 'extent' } } },
     });
   });
 

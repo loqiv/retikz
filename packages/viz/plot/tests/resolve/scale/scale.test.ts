@@ -2,7 +2,7 @@ import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzPlotError } from '../../../src';
-import { DEFAULT_TICK_COUNT, resolvePlotScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
 
@@ -248,6 +248,29 @@ describe('resolvePositionScale 域填充单元', () => {
     expect(scale.domain()).toEqual([3.75, 6.25]);
   });
 
+  it('反转域的非负比例尺按比例留白时同时钳位上端至 0，线性比例尺仍允许负向扩展', () => {
+    const sqrtScale = resolvePositionScale(
+      { type: 'sqrt', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
+      [],
+      [0, 100],
+    );
+    expect(sqrtScale.domain()).toEqual([10, 0]);
+
+    const radialScale = resolvePositionScale(
+      { type: 'radial', name: 'r', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.2 } },
+      [],
+      [0, 100],
+    );
+    expect(radialScale.domain()).toEqual([10, 0]);
+
+    const linearScale = resolvePositionScale(
+      { type: 'linear', name: 'y', domain: [10, 0], domainPadding: { kind: 'ratio', upper: 0.1 } },
+      [],
+      [0, 100],
+    );
+    expect(linearScale.domain()).toEqual([10, -1]);
+  });
+
   it('先在未限幅的原始映射上反算留白，再对最终定义域取整并限幅', () => {
     const scale = resolvePositionScale(
       {
@@ -283,7 +306,7 @@ describe('scaleTicks（契约）', () => {
   it('scaleticks 默认计数', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 100] }, [], [0, 100]);
     const withDefault = scale.ticks();
-    const explicit = scale.ticks(DEFAULT_TICK_COUNT);
+    const explicit = scale.ticks(5);
 
     expect(withDefault.values).toEqual(explicit.values);
   });
@@ -389,7 +412,7 @@ describe('resolvePositionScale 线性后兼容（契约）', () => {
     expect(pos.coordinate(1)).toBe(240);
     expect(pos.bandwidth).toBe(0);
 
-    expect(pos.ticks(DEFAULT_TICK_COUNT).values).toContain(2);
+    expect(pos.ticks(5).values).toContain(2);
   });
 
   it('linear 跳过非数值', () => {

@@ -70,7 +70,7 @@ export const BlockSchema = BlockRegionSchema.extend({
   note: string()
     .optional()
     .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
-}).describe('Card shell that stacks its children in order and sets the theme color for header accents.');
+}).describe('Stacked card. Its id identifies the entire card, not its title. The card color supplies header accents.');
 
 /** 卡片头部区域 Schema，横向排布可选前置装饰、纵向内容栈与可选后置装饰 */
 export const BlockHeaderSchema = BlockRegionSchema.extend({
@@ -78,16 +78,18 @@ export const BlockHeaderSchema = BlockRegionSchema.extend({
   prefix: BlockDrawingSchema.optional(),
   suffix: BlockDrawingSchema.optional(),
   contentGap: flexShape.gap.unwrap().optional(),
-}).describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
+}).describe(
+  'Header row. Each of prefix and suffix holds one drawing. A plain text drawing is a Core node with text and position, without a Standard namespace. Title and description parts belong in children.',
+);
 
 /** 卡片主体内容区 Schema，按声明顺序纵向堆叠分区及其他子图 */
 export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockContent) }).describe(
-  'Body of a card that stacks sections and other drawings in declaration order.',
+  'Card body (type blockContent) with gap between children. Plain text drawings use type node with text and position; omit namespace on Core nodes.',
 );
 
 /** 卡片底部区域 Schema，默认横向排列并靠末端对齐放置操作或附加子图 */
 export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockFooter) }).describe(
-  'Footer row for actions or other drawings, aligned to the end by default.',
+  'Row of actions. Set justifyContent for explicit main-axis alignment. Core text nodes retain their positions and do not inherit the Standard namespace.',
 );
 
 /** 卡片内容分区 Schema，支持可选标题、行内摘要、底部附注以及直接子字段的默认排版配置 */
@@ -104,7 +106,7 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
   summary: union([string(), BlockDrawingSchema]).optional(),
   footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
 }).describe(
-  'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
+  'Section with optional heading and inline summary. No heading means omitting title, not hiding one. A plain drawn summary is a positioned Core node without a Standard namespace.',
 );
 
 /** 键值字段行 Schema，支持双列或上下堆叠排布，具名时在首行中点处提供 `in` 与 `out` 连线锚点 */
@@ -115,7 +117,7 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
       'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
     ),
     direction: BlockFieldDirectionSchema.describe(
-      "Label and value layout direction ('row' or 'column'). Defaults to the section fieldDirection or 'row'.",
+      'Use row for side by side, column for a vertical stack. Omission inherits the section fieldDirection, otherwise row.',
     ),
     anchorOutset: strictObject({ left: NonNegativeNumberSchema, right: NonNegativeNumberSchema })
       .optional()
@@ -128,7 +130,7 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
     value: BlockFieldTextSchema.describe('Required value string or text node options without a type discriminator.'),
   })
   .describe(
-    'Two-column text row. A named field exposes in and out relative to its left and right edges at the first line centers. If the label is absent both follow the value.',
+    'An id gives the field in/out anchors on its left/right edges at first-line centers. Without a label, both follow the value. Text objects use style.textColor for lettering.',
   );
 
 /** 卡片主标题文本 Schema，默认采用 14px、字重 600 与单行省略样式 */

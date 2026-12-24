@@ -31,7 +31,10 @@ const specWithChannel = (channel: string) =>
       { type: 'linear', name: 'val' },
     ],
     marks: [
-      { type: 'point', encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } }, [channel]: 'intensity' } },
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } }, channels: { [channel]: 'intensity' } },
+      },
     ],
   });
 

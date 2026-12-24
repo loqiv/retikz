@@ -2,7 +2,7 @@ import type { Position } from '@retikz/math';
 
 import type { TextContentLine } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
-import { ASCENT_FACTOR, DESCENT_FACTOR, getOrCreateGraphemeSegmenter, getOrCreateWordSegmenter } from './metrics';
+import { ASCENT_FACTOR, getOrCreateGraphemeSegmenter, getOrCreateWordSegmenter } from './metrics';
 import { applyTextOverflow } from './overflow';
 import { lowerTexSegment } from './tex';
 import type {
@@ -70,7 +70,7 @@ const layoutTextLine = (
   // 全部 segment 被跳过 / 空行：给一个 fontSize 高度的空盒，避免 0 高行
   if (ascent === 0 && descent === 0) {
     ascent = context.font.size * ASCENT_FACTOR;
-    descent = context.font.size * DESCENT_FACTOR;
+    descent = context.font.size - ascent;
   }
 
   return {
@@ -129,8 +129,8 @@ export const layoutTextBlock = (
       sourceText += 'tex' in segment ? '\ufffc' : segment.text;
       return { segment, segmentIndex, start, end: sourceText.length };
     });
-    // 当前作者行按片段索引缓存公式布局，避免折行候选重复降解
-    const texLayoutCache = new Map<number, CompiledTextLineLayout>();
+    // 当前作者行按片段索引按需缓存公式布局，纯文本行不分配 Map
+    let texLayoutCache: Map<number, CompiledTextLineLayout> | undefined;
     let lineSpan = 0;
     let tokenSpan = 0;
     // 布局作者行的指定范围，复用本行已降解的公式
@@ -154,11 +154,12 @@ export const layoutTextBlock = (
                 ...span.segment,
                 text: sourceText.slice(Math.max(start, span.start), Math.min(end, span.end)),
               };
-        let lineLayout = 'tex' in segment ? texLayoutCache.get(span.segmentIndex) : undefined;
+        let lineLayout = 'tex' in segment ? texLayoutCache?.get(span.segmentIndex) : undefined;
         if (lineLayout === undefined) {
           lineLayout = layoutTextLine([segment], context);
-          if ('tex' in segment) texLayoutCache.set(span.segmentIndex, lineLayout);
+          if ('tex' in segment) (texLayoutCache ??= new Map()).set(span.segmentIndex, lineLayout);
         }
+        if (lineLayout.pieces.length === 0) continue;
         for (const piece of lineLayout.pieces)
           result.pieces.push({ ...piece, segmentIndex: span.segmentIndex, x: piece.x + result.width });
         result.width += lineLayout.width;

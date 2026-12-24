@@ -1,0 +1,37 @@
+{
+  "id": "standard.code-block",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "画一张 SVG 展示 @demo/counter 包的代码结构。每个实体一张卡，卡头写名称和实体类别，卡内按角色分区，字段和值对齐。每行三张，左上角 x 依次为 12、332、652 px。不加连线或总标题。",
+  "variants": [
+    {
+      "frame": [972, 1000],
+      "prompt": "第一行 y=12：① 发布包 @demo/counter，版本 v1.2，依赖 @demo/core，公开入口 /count、/reset，导出 Counter 和 Options。② 模块 count，导入 clamp，导出 inc，内部成员 limit。③ 包入口清单：卡头标题 exports、副标题 ESM；正文分 /count 和 /reset 两区，每区列两条独立字段。/count 区为 JS: count.js、类型声明: count.d.ts，/reset 区为 JS: reset.js、类型声明: reset.d.ts；独立页脚写 Node 22。第二行 y=360：④ 类型 Options，字段 step: number、enabled: boolean。⑤ 类 Counter，私有属性 count: number，公开方法 inc(step: number): number 和 reset(): void。⑥ 函数 inc(value: number, step: number = 1): number。第三行 y=700：⑦ 对象 options，属性 step 为 1、enabled 为 false。⑧ 实例 hits 属于 Counter，属性 count 为 0。⑨ 逻辑步骤 Guard，内容为“拒绝负步长”。",
+      "coverage": [
+        "packageBlock",
+        "moduleBlock",
+        "functionBlock",
+        "logicBlock",
+        "block",
+        "blockTitle",
+        "blockHeader",
+        "blockDescription",
+        "blockContent",
+        "blockSection",
+        "blockField",
+        "blockFooter",
+        "typeBlock",
+        "classBlock",
+        "objectBlock",
+        "instanceBlock"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "依赖、公开入口、包导出 Counter 和 Options、模块导入/导出/内部成员不混列，函数保留参数类型、默认值和返回类型，逻辑内容不丢失。",
+      "包入口清单保留标题、副标题、两个分区及各自的两条独立字段，页脚独立。",
+      "区分类型声明、类定义、对象值和实例所属类；访问级别、方法签名、false 和 0 正确。"
+    ],
+    "visual": ["九张卡按指定位置排列，顶边逐行对齐，角色分区可辨；长签名和文件名不截断、不遮挡。"]
+  }
+}

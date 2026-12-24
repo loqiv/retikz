@@ -62,6 +62,7 @@ export {
   doReferencesMatch,
   isReferenceGeometryEqual,
   compileWarningOccurrenceOf,
+  compileWarningPublishHookOf,
   createCompileChildPath,
   createDuplicateWarning,
   visitDuplicateSiblingKeys,

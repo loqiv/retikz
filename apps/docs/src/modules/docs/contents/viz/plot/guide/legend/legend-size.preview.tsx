@@ -8,7 +8,7 @@ import { cities } from './legend.data';
 /** 图形参数 */
 export type LegendSizePreviewValues = {
   position: 'right' | 'left' | 'top' | 'bottom';
-  orient: 'auto' | 'vertical' | 'horizontal';
+  direction: 'auto' | 'vertical' | 'horizontal';
   symbolSize: number;
   symbolFit: 'fit' | 'preserve';
 };
@@ -31,7 +31,7 @@ export const LegendSizePreview = (values: LegendSizePreviewValues, lang: Lang) =
       <PlotLegend
         channel="size"
         position={values.position}
-        orient={values.orient === 'auto' ? undefined : values.orient}
+        direction={values.direction === 'auto' ? undefined : values.direction}
         title={i18n.population}
         style={{ symbolSize: values.symbolSize, symbolFit: values.symbolFit }}
       />

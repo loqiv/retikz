@@ -49,12 +49,12 @@ describe('Plot scale padding', () => {
     const padded = createDomainPaddingScale(mapping, 'test', {
       continuity: 'continuous',
       allowsBaseline: true,
-      tickKind: 'time',
+      tickKind: 'temporal',
     }).createScale({ lower: 0.1, upper: 0.1 }, [0, 100]);
     expect(padded.domain()).toEqual([-0.125, 1.125]);
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(padded.coordinate(1)).toBeCloseTo(90);
-    expect(padded.tickKind).toBe('time');
+    expect(padded.tickKind).toBe('temporal');
   });
 
   it('分类留白改变范围与带宽，不增加类别', () => {

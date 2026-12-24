@@ -91,7 +91,6 @@ describe('位置调整方案', () => {
         type: 'interval',
         encodings: { position: { x: { field: 'category' }, y: { field: 'value' } } },
         properties: {
-          bounds: { x: { kind: 'band' }, y: { kind: 'extent', start: 0, end: 'value' } },
           placement: { adjustments: [{ kind: 'jitter', role: 'x' }] },
         },
       }),

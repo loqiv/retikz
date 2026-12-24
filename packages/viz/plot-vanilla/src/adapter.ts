@@ -33,8 +33,17 @@ export const plotInputEmbedAdapter = {
           };
     const node = wrapPlotPanel(spec, props.panel);
     const { preparedData, datasets, lowerOptions } = props;
-    const { resolveLabel, ...sharedOptions } = lowerOptions ?? {};
-    const input = resolveLabel === undefined ? preparedData : { resolveLabel, preparedData };
+    const hasWarnings = lowerOptions !== undefined && Object.hasOwn(lowerOptions, 'warnings');
+    const { resolveLabel, warnings, onWarning, ...sharedOptions } = lowerOptions ?? {};
+    const hasEnvelope = resolveLabel !== undefined || hasWarnings || onWarning !== undefined;
+    const input = hasEnvelope
+      ? {
+          ...(preparedData === undefined ? {} : { preparedData }),
+          ...(resolveLabel === undefined ? {} : { resolveLabel }),
+          ...(hasWarnings ? { hasWarnings: true, warnings } : {}),
+          ...(onWarning === undefined ? {} : { onWarning }),
+        }
+      : preparedData;
     return {
       node,
       providerDependencies: createPlotProviderContribution(datasets ?? {}, sharedOptions),

@@ -57,7 +57,7 @@ const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentL
       observeLineWidth: input.observeLineWidth,
       measureText,
       lowerTex: texLowering?.lowerTex,
-      warn: texLowering?.warn ?? (() => {}),
+      warn: texLowering?.warn,
     },
   );
   return {
@@ -93,7 +93,6 @@ const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLa
       font: canon.font,
       observeLineWidth: input.observeLineWidth,
       measureText,
-      warn: () => {},
     },
   );
   if (canon.textOverflow?.mode === 'clip' && block.lines.some(line => line.lineLayout.clipHeight !== undefined)) {

@@ -38,7 +38,7 @@ export const renderConnectedScatterGapsPreview = (
             connectNulls: values.connectNulls
               ? {
                   strokeWidth: values.bridgeWidth,
-                  strokeOpacity: values.bridgeOpacity,
+                  opacity: values.bridgeOpacity,
                   dashPattern: [values.dashLength, 4],
                 }
               : false,

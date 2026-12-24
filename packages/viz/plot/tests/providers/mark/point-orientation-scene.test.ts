@@ -20,18 +20,18 @@ it('坐标对齐共享旋转节点几何形状、连接端点和来源追溯', (
         {
           type: 'point',
           id: 'points',
-          encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } }, anchorId: 'name' },
+          anchorId: { field: 'name', prefix: 'point' },
+          encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
           properties: {
             ...(aligned ? { orientation: { kind: 'coordinate', role: 'y', align: 'tangent' } } : {}),
             autoPadding: false,
-            anchorId: { prefix: 'point' },
             shape: 'rectangle',
             minimumSize: { width: 40, height: 10 },
             rotate: aligned ? 15 : 105,
           },
         },
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { mark: 'points', key: { field: 'name' } },
             to: { mark: 'points', key: { field: 'next' } },

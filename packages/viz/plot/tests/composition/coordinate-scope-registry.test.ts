@@ -39,7 +39,7 @@ const compositionSpec = {
     { type: 'linear', name: 'xMonth' },
     { type: 'linear', name: 'yValue' },
   ],
-  composition: {
+  view: {
     defaultView: 'timeline',
     views: [
       {
@@ -102,7 +102,7 @@ describe('坐标组合注册表 schema', () => {
   it('单个显式根范围与 schema 契约匹配', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'main',
         views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' } }],
       },
@@ -122,7 +122,7 @@ describe('坐标组合注册表 schema', () => {
   it('自定义坐标范围 schemaschema 传递和往返行程', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'arch',
         views: [{ id: 'arch', coordinate: { type: 'arch', x: 'xMonth', archHeight: 30 } }],
       },
@@ -134,7 +134,7 @@ describe('坐标组合注册表 schema', () => {
   });
 
   it('空的组合范围被拒绝', () => {
-    const spec = { ...compositionSpec, composition: { defaultView: 'main', views: [] } };
+    const spec = { ...compositionSpec, view: { defaultView: 'main', views: [] } };
 
     expect(() => parsePlotIR(spec)).toThrow();
   });
@@ -142,7 +142,7 @@ describe('坐标组合注册表 schema', () => {
   it('重复范围 ID 被拒绝', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'main',
         views: [
           { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' } },
@@ -157,7 +157,7 @@ describe('坐标组合注册表 schema', () => {
   it('缺少默认范围被拒绝', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'missing',
         views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' } }],
       },
@@ -219,13 +219,13 @@ describe('坐标组合注册表 schema', () => {
   it('坐标和组合共存被拒绝', () => {
     const spec = { ...compositionSpec, coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' } };
 
-    expect(() => parsePlotIR(spec)).toThrow(/composition/);
+    expect(() => parsePlotIR(spec)).toThrow(/view/);
   });
 
   it('覆盖目标必须引用注册范围', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'main',
         views: [
           { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' } },
@@ -252,7 +252,7 @@ describe('坐标组合注册表 schema', () => {
   it('覆盖目标无法引用自身', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'main',
         views: [
           {
@@ -270,7 +270,7 @@ describe('坐标组合注册表 schema', () => {
   it('轨道布置需要轨道视图', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'main',
         arrangements: [
           {
@@ -298,7 +298,7 @@ describe('坐标合成注册表下沉', () => {
   it('轴范围绑定可以使用仅存在于绑定范围上的维度', () => {
     const spec = {
       ...compositionSpec,
-      composition: {
+      view: {
         defaultView: 'line',
         views: [
           { id: 'line', coordinate: { type: 'cartesian1D', x: 'xMonth' } },

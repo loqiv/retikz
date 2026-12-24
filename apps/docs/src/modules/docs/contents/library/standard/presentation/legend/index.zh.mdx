@@ -32,8 +32,8 @@ import { Legend, LegendItem } from '@retikz/standard-react/presentation';
 export const Example = () => (
   <Layout>
     <Legend kind="items">
-      <LegendItem itemKey="a" sample={<Node position={[0, 0]} text="●" />}>
-        <Node position={[0, 0]} text="A" />
+      <LegendItem sample={<Node position={[0, 0]} text="●" style={{ stroke: 'none' }} layout={{ padding: 0 }} />}>
+        A
       </LegendItem>
     </Legend>
   </Layout>
@@ -60,9 +60,8 @@ const ir: IRScene = {
         kind: 'items',
         items: [
           {
-            key: 'a',
-            sample: { type: 'node', position: [0, 0], text: '●' },
-            label: { type: 'node', position: [0, 0], text: 'A' },
+            sample: { type: 'node', position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } },
+            label: 'A',
           },
         ],
       },
@@ -85,7 +84,10 @@ const input = scene({
       content: {
         kind: 'items',
         items: [
-          { key: 'a', sample: node({ position: [0, 0], text: '●' }), label: node({ position: [0, 0], text: 'A' }) },
+          {
+            sample: node({ position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } }),
+            label: 'A',
+          },
         ],
       },
     }),
@@ -116,9 +118,8 @@ const ir: IRScene = {
         kind: 'items',
         items: [
           {
-            key: 'a',
-            sample: { type: 'node', position: [0, 0], text: '●' },
-            label: { type: 'node', position: [0, 0], text: 'A' },
+            sample: { type: 'node', position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } },
+            label: 'A',
           },
         ],
       },
@@ -137,17 +138,17 @@ console.log(svg);
 
 ### 离散样本
 
-`itemKey` 会映射为当前 Legend 内稳定且唯一的 canonical `key`。下面用真实 Path 样本表达逻辑图中的直接、间接与参考关系；实线、虚线、点线的含义来自调用方，Legend 不为线型硬编码领域解释。
+`itemKey` 可选：显式传入时会映射为当前 Legend 内稳定且唯一的 canonical `key`，省略时在解析期自动生成唯一键。下面用真实 Path 样本表达逻辑图中的直接、间接与参考关系；实线、虚线、点线的含义来自调用方，Legend 不为线型硬编码领域解释。
 
 <ComponentPreview files="legend-basic" size="md" />
 
 ### 连续样本
 
-`ramp` 保留一个连续 Core child，并把每个 `offset` 映射到样本物理主轴。端点标签可以超出样本 slot，类型化产物会同时记录真实 allocation 与 visual bounds。
+`ramp` 保留一个连续 Core child，并把每个 `offset` 映射到样本物理主轴。端点标签可以超出样本 slot，并在布局时自动归一化原点。
 
 <ComponentPreview files="legend-ramp" size="xs" />
 
-标题通过 `LegendTitle` 内的真实 Node 设置字体与对齐。Vanilla 的 `legend(input)` 接收 `InputLegend`，样本和标签可使用 Vanilla child；直接 IR 使用 JSON-safe `IRLegend`，并显式注册其 Definition 与嵌套组件依赖。
+标题与标签支持直接传入纯文本字符串（下沉为无框、零边距的文本 Node，字体与颜色继承图例根级默认值），也可传入真实 Node 或其他 Core child 自定义样式与排版。Vanilla 的 `legend(input)` 接收 `InputLegend`，样本可使用 Vanilla child，标题和标签支持字符串或 Vanilla child；直接 IR 使用 JSON-safe `IRLegend`，并显式注册其 Definition 与嵌套组件依赖。
 
 ## 扩展用法
 
@@ -164,18 +165,19 @@ console.log(svg);
 
 ## 错误与限制
 
-Legend 不读取领域数据或 scale，也不持有筛选、选择和点击状态。key 必须非空白且在当前 items / ticks 内唯一；tick offset 在 `[0, 1]` 内，按声明顺序非递减。嵌套组件的探测失败会终止当前 Legend，不会留下空样本。
+Legend 不读取领域数据或 scale，也不持有筛选、选择和点击状态。显式提供的 key 必须非空白且在当前 items / ticks 内唯一（省略时在解析期自动生成唯一键）；tick offset 在 `[0, 1]` 内，按声明顺序非递减。嵌套组件的探测失败会终止当前 Legend，不会留下空样本。
 
 ### React 组合边界
 
 `Legend` 只把直属 children 解释为 marker list；数组与 Fragment 会在当前层透明展开，`null`、`undefined` 和 boolean 作为 empty node 忽略。marker 与 slot 都按下表同步校验，失败时会抛出带 marker / slot 名称的错误，不会静默丢弃输入。
 
-| 位置                  | 合法结构                                                                                                                    | fail-loud 条件                                                                                                                |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `kind="items"` 直属层 | `LegendTitle` 0 或 1 个、`LegendItem` 0 个或多个；empty node 可出现在 marker 之间                                           | 重复 title、`LegendRamp` / `LegendTick`、裸文本、数字、DOM element 或未知 wrapper                                             |
-| `kind="ramp"` 直属层  | `LegendTitle` 0 或 1 个；`LegendRamp` 必须且只能有 1 个；`LegendTick` 0 个或多个                                            | 缺失 / 重复 ramp、`LegendItem`、重复 title，以及其它非 marker sibling                                                         |
-| required slot         | `LegendTitle.children`、`LegendItem.sample`、`LegendRamp.children` 展开数组 / Fragment 并去除 empty node 后恰好一个 element | 零个或多个 element、非 element / DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild` |
-| optional label        | `LegendItem.children`、`LegendTick.children` 仅含 empty node 时省略；否则必须恰好一个可转换的函数 element                   | 多个 element、非 element / DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild`       |
+| 位置                  | 合法结构                                                                                                          | fail-loud 条件                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `kind="items"` 直属层 | `LegendTitle` 0 或 1 个、`LegendItem` 0 个或多个；empty node 可出现在 marker 之间                                 | 重复 title、`LegendRamp` / `LegendTick`、裸文本、数字、DOM element 或未知 wrapper                                              |
+| `kind="ramp"` 直属层  | `LegendTitle` 0 或 1 个；`LegendRamp` 必须且只能有 1 个；`LegendTick` 0 个或多个                                  | 缺失 / 重复 ramp、`LegendItem`、重复 title，以及其它非 marker sibling                                                          |
+| required sample       | `LegendItem.sample`、`LegendRamp.children` 展开数组 / Fragment 并去除 empty node 后恰好一个可转换的函数 element   | 零个或多个 element、裸文本、数字、DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、混合 sibling，或转换结果不是一个 `IRChild` |
+| required title        | `LegendTitle.children` 展开数组 / Fragment 并去除 empty node 后为纯文本，或恰好一个可转换的函数 element           | 空内容、多个 element、数字、DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、文本与元素混合，或转换结果不是一个 `IRChild`     |
+| optional label        | `LegendItem.children`、`LegendTick.children` 仅含 empty node 时省略；否则为纯文本，或恰好一个可转换的函数 element | 多个 element、数字、DOM / 对象型 wrapper（如 `memo` / `forwardRef`）、文本与元素混合，或转换结果不是一个 `IRChild`             |
 
 marker 脱离 `Legend` 单独使用、marker 与 form 不匹配或基数不合法都会立即失败。slot 中的函数 Sugar 仍交给公共 React builder；只有它最终贡献恰好一个 `IRChild` 时才有效。
 
@@ -184,7 +186,7 @@ marker 脱离 `Legend` 单独使用、marker 与 form 不匹配或基数不合�
 <ComponentAlert
   type="tip"
   title="日常使用可以跳过本节"
-  description="直接读写 Legend IR、排查嵌套能力或消费类型化产物时，再了解 probe 与 replay。"
+  description="直接读写 Legend IR 或排查嵌套能力依赖时，再了解 probe 与 replay。"
 />
 
 ### 从 Legend IR 到 Core 输出
@@ -193,27 +195,13 @@ marker 脱离 `Legend` 单独使用、marker 与 form 不匹配或基数不合�
 
 <ComponentPreview files="legend-pipeline" mode="simple" type="flow" />
 
-`legendDefinition` 返回普通 Core IR children，并在同次编译并列返回 `LegendArtifact`。Core 随后把这些 children 编译进 Scene，而 artifact 保持为独立产物；SVG 与 Canvas renderer 不认识 `standard.legend`，也不提供专属分支。
+`legendDefinition` 返回普通 Core IR children，由 Core 直接编译进 Scene；SVG 与 Canvas renderer 不认识 `standard.legend`，也不提供专属分支。
 
 ### 嵌套能力与失败
 
 直接编译非空离散图例时，同时注册 `@retikz/standard/presentation` 的 `legendDefinition` 和 `@retikz/layout` 的 `trackLayoutDefinition`。外层 Flex 直接调用编译入口，无需另行注册。React 与 Vanilla 的图例组件自动提供所需依赖。样本和标签若使用其他复合组件，仍需提供相应的 Definition。
 
 未注册 Legend 会产生 `COMPOSITE_NOT_REGISTERED`。内嵌 composite 的 probe 失败会保留原始 occurrence 并终止当前 Legend，而不是用空样本继续。重复 `items[].key` / `ticks[].key`、纯空白 key、越界或逆序 tick offset 会在 schema 边界 fail-loud。
-
-### 类型化产物
-
-`LegendArtifact` 按 `items | ramp` 区分两种产物。离散图例记录容器、标题、正文块的分配边界 `bodyBounds`（无条目时为 `null`），以及按声明顺序排列的 `key` 和 `sourceIndex`。样本和标签的槽位几何在单独的 `TrackLayoutArtifact` 中，使用正文局部坐标，不是图例坐标。不要用产物数组的顺序推断归属。连续色带仍记录样本位置与各刻度的物理锚点。
-
-### LegendArtifactSchema
-
-Core composite artifact envelope 另行保存 occurrence、namespace 与 type；本 schema 只解析 envelope 的 `value`。
-
-<details>
-  <summary>查看完整 LegendArtifactSchema 字段</summary>
-
-  <ZodSchema name="LegendArtifactSchema" expandNested />
-</details>
 
 ## API 参考
 

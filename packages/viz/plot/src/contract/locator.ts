@@ -42,6 +42,6 @@ export type PlotLocator = {
   datum: (transformedIndex: number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
   /** 按系列值定位，取同一布局上下文中匹配锚点的平均位置。未命中或跨视图、轨道或分面时返回 `null` */
   series: (value: string | number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
-  /** 按点路径字符串解析锚点 */
+  /** 按点路径字符串解析锚点；一维分面键支持普通字符串及类型前缀编码（`~n:`、`~b:`、`~null`、`~s:`、`~t:`） */
   resolve: (address: string) => PlotAnchorResolution | null;
 };

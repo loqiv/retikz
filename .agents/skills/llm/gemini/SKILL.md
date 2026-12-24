@@ -2,15 +2,15 @@
 
 ## 模型与角色
 
-| 角色     | 参考模型代号        | 使用场景                                                           |
-| -------- | ------------------- | ------------------------------------------------------------------ |
-| Carbon   | `Gemini 4 Carbon`   | 高难度问题：高不确定性的架构决策、跨层疑难问题和关键算法           |
-| Neon     | `Gemini 4 Neon`     | 常规问题：常规工程主控、跨层诊断、整体或专项评审                   |
-| Hydrogen | `Gemini 4 Hydrogen` | 简单问题与文档：边界明确的实现、文档撰写与重写、视觉核验及局部评审 |
+| 角色   | `agy` 模型 ID     | 使用场景                                                     |
+| ------ | ----------------- | ------------------------------------------------------------ |
+| Carbon | `gemini-4-carbon` | 高不确定性的架构决策、跨层疑难问题和关键算法                 |
+| Neon   | `gemini-4-neon`   | 常规工程主控、跨层诊断、整体或专项评审                       |
+| Helium | `gemini-helium`   | 边界明确的实现、并行执行、文档撰写与重写、视觉核验及局部评审 |
 
-- Gemini 默认使用 Neon（`high`）；调度其他 Gemini 档位或角色时默认也显式使用 `high` 思考强度，用户指定强度优先。
+- `agy` 用 `--model` 指定模型 ID，用 `--effort` 单独指定思考强度。默认 `--model gemini-4-neon --effort high`，其他模型也默认显式指定 `high`，用户指定强度优先。
 - 评审按[角色与委派](../SKILL.md#角色与委派)选型；Neon 主控时常规评审优先 Sol，文档评审仍用 Gemini。
-- 已授权最终交叉评审时，Carbon 主控优先 Neon + Hydrogen，Neon 主控优先 Carbon + Hydrogen；独立性与降级条件按 [多模型交叉评审](../../flow/cross-review.md)。
+- 已授权最终交叉评审时，Carbon 主控优先 Neon + Helium，Neon 主控优先 Carbon + Helium；独立性与降级条件按 [多模型交叉评审](../../flow/cross-review.md)。
 - 启用[多 Agent 阶段协同](../collaboration.md)时，文档阶段固定由 Gemini 承担（仍按 `docs` 决定读者评审）；Gemini 也可承担设计或对 GPT 的设计与实现交叉审阅（审阅 GPT 实现时重点排查过度防御代码），担任审阅方时按已批准计划调度独立专项 reviewer，将阶段交由 GPT 时不再派同源 subagent 重复执行。
 
 ## 文档写作与重写

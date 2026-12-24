@@ -61,7 +61,7 @@ describe('文档拥有的主题预设', () => {
 
       if (definition.name === PreviewTheme.Academic) {
         expect(resolved.defaults.axis?.grid).toBe(false);
-        expect(resolved.defaults.plotArea?.border).toEqual({ stroke: 'currentColor', strokeWidth: 1, drawOpacity: 1 });
+        expect(resolved.defaults.plotArea?.border).toEqual({ stroke: 'currentColor', strokeWidth: 1, opacity: 1 });
 
         const sourceOverride = resolvePlotTheme(
           { name: definition.name, mode, colors },
@@ -88,7 +88,7 @@ describe('文档拥有的主题预设', () => {
                     grid: {
                       stroke: mode === ThemeMode.Light ? '#FFFFFF' : '#000000',
                       strokeWidth: 1,
-                      drawOpacity: 1,
+                      opacity: 1,
                       includeDomain: false,
                     },
                   },
@@ -98,7 +98,7 @@ describe('文档拥有的主题预设', () => {
                 {
                   select: { dimension: 'x' },
                   axis: {
-                    grid: { stroke: 'currentColor', strokeWidth: 1, drawOpacity: 0.15, includeDomain: false },
+                    grid: { stroke: 'currentColor', strokeWidth: 1, opacity: 0.15, includeDomain: false },
                   },
                 },
                 {
@@ -107,7 +107,7 @@ describe('文档拥有的主题预设', () => {
                     grid: {
                       stroke: 'currentColor',
                       strokeWidth: 1,
-                      drawOpacity: 0.15,
+                      opacity: 0.15,
                       dashPattern: [4, 4],
                       includeDomain: false,
                     },

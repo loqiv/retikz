@@ -58,7 +58,7 @@ describe('Array / Map 容器标签契约', () => {
           : (input: unknown) => MapSchema.safeParse(input).success;
 
       expect(parse(JSON.parse(JSON.stringify({ ...source, label })))).toEqual(label);
-      expect(accepts({ ...source, label: { text: 'label', placement: 'inside', pin: true } })).toBe(false);
+      expect(accepts({ ...source, label: { text: 'label', placement: 'inside', pin: true } })).toBe(true);
     }
   });
 

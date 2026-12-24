@@ -448,11 +448,11 @@ describe('custom coordinate — 契约 / fail-loud', () => {
   });
 
   it.each([
-    ['closed cycle', { closed: true }],
-    ['cycle closure', { closure: { kind: 'cycle' } }],
-    ['baseline closure', { closure: { kind: 'baseline' } }],
-    ['stack closure', { closure: { kind: 'stack' } }],
-  ])('自定义路径 %s 仍然失败', (_label, pathShape) => {
+    ['closed cycle', { closed: true }, undefined],
+    ['cycle closure', { closure: { kind: 'cycle' as const } }, undefined],
+    ['baseline closure', { closure: { kind: 'baseline' as const } }, undefined],
+    ['stack closure', undefined, { baseline: 'baseline' }],
+  ])('自定义路径 %s 仍然失败', (_label, pathShape, encodingClosure) => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -462,8 +462,11 @@ describe('custom coordinate — 契约 / fail-loud', () => {
       marks: [
         {
           type: 'path',
-          properties: pathShape,
-          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, closure: { baseline: 'baseline' } },
+          ...(pathShape === undefined ? {} : { properties: pathShape }),
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            ...(encodingClosure === undefined ? {} : { closure: encodingClosure }),
+          },
         },
       ],
     });
@@ -473,8 +476,8 @@ describe('custom coordinate — 契约 / fail-loud', () => {
         spec,
         {
           d: [
-            { x: 0, y: 0 },
-            { x: 10, y: 10 },
+            { x: 0, y: 0, baseline: 0 },
+            { x: 10, y: 10, baseline: 0 },
           ],
         },
         opts([bridgeCoordinate]),

@@ -29,8 +29,8 @@ export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaf
   placement?: IRPlotAxisGuide['placement'];
   /** 坐标轴标题的内容与外观 */
   title?: IRPlotAxisGuide['title'];
-  /** 语义图层覆盖，控制坐标轴外层作用域在 Plot 内的 `zIndex` */
-  layer?: IRPlotAxisGuide['layer'];
+  /** 坐标轴外层作用域在 Plot 内的 `zIndex` 覆盖；网格仍保持独立的网格层 */
+  zIndex?: IRPlotAxisGuide['zIndex'];
   /** 可选引导元素句柄，用于稳定标识生成的坐标轴 */
   id?: string;
 };
@@ -49,7 +49,7 @@ export type InputPlotLegend = {
    */
   position?: 'right' | 'left' | 'top' | 'bottom';
   /** 条目排布方向；省略时左右边默认 `vertical`，上下边默认 `horizontal` */
-  orient?: 'vertical' | 'horizontal';
+  direction?: 'vertical' | 'horizontal';
   /** 连续色带的刻度来源；尺寸图例仅读取 `count`，离散色块与形状图例忽略此字段 */
   ticks?: IRPlotLegendGuide['ticks'];
   /**
@@ -58,6 +58,6 @@ export type InputPlotLegend = {
   tickLabels?: IRPlotLegendGuide['tickLabels'];
   /** 图例本地视觉令牌，覆盖 Plot 主题中的图例默认值 */
   style?: IRPlotLegendGuide['style'];
-  /** 语义图层覆盖，控制图例外层作用域在 Plot 内的 `zIndex` */
-  layer?: IRPlotLegendGuide['layer'];
+  /** 图例外层作用域在 Plot 内的 `zIndex` 覆盖 */
+  zIndex?: IRPlotLegendGuide['zIndex'];
 };

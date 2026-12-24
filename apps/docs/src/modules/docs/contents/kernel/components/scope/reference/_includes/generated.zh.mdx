@@ -27,11 +27,11 @@
 |        | `paintOnly?`        | `true`                                                                                                                                        | —      | —                                                                                                           |
 |        | `pointerEvents?`    | `"none"`                                                                                                                                      | —      | —                                                                                                           |
 | 几何   | `boundingShape?`    | <ApiValues name="ScopeBoundingShape" />                                                                                                       | —      | —                                                                                                           |
-|        | `clip?`             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | —                                                                                                           |
+|        | `clip?`             | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —      | —                                                                                                           |
 |        | `position?`         | `ScopeOptions['position']`                                                                                                                    | —      | —                                                                                                           |
 |        | `transforms?`       | `ScopeOptions['transforms']`                                                                                                                  | —      | —                                                                                                           |
 | 样式   | `defaults?`         | `ScopeOptions['defaults']`                                                                                                                    | —      | —                                                                                                           |
-|        | `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —      | —                                                                                                           |
+|        | `theme?`            | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —      | —                                                                                                           |
 |        | `zIndex?`           | `number`                                                                                                                                      | —      | —                                                                                                           |
 | 回调   | `onClick?`          | `HydrationHandler`                                                                                                                            | —      | 单击该图元（对应 DOM `click`）                                                                              |
 |        | `onDoubleClick?`    | `HydrationHandler`                                                                                                                            | —      | 双击该图元（对应 DOM `dblclick`）                                                                           |
@@ -45,6 +45,8 @@
 | 动画   | `animations?`       | `Array<IRAnimationTrack>`                                                                                                                     | —      | —                                                                                                           |
 | 运行时 | `authoring?`        | `unknown`                                                                                                                                     | —      | 归一化时保留的作者元数据，不进入 Core IR                                                                    |
 |        | `meta?`             | `Record<string, JsonValue>`                                                                                                                   | —      | —                                                                                                           |
+|        | `props` (参数)      | `P`                                                                                                                                           | —      | —                                                                                                           |
+|        | `context?` (参数)   | `any`                                                                                                                                         | —      | —                                                                                                           |
 
 </ApiTable>
 
@@ -113,12 +115,12 @@ export type ScopeStyleProps = Pick<ScopeOptions, 'defaults'>;
 |        | `paintOnly?`      | `true`                                                                                                                                        | —       | 绘制子树但不发布名称或布局贡献                                                                |
 |        | `pointerEvents?`  | `"none"`                                                                                                                                      | —       | 禁用子树命中，独立于布局                                                                      |
 |        | `type`            | `'scope'`                                                                                                                                     | —       | 固定为 scope 的容器判别字段                                                                   |
-| 几何   | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-|        | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
+| 几何   | `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
+|        | `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
 |        | `position?`       | `IRScope['position']`                                                                                                                         | `[0,0]` | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                                   |
 |        | `transforms?`     | `IRScope['transforms']`                                                                                                                       | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
 | 样式   | `defaults?`       | `IRScope['defaults']`                                                                                                                         | —       | 后代默认值通道及继承屏障                                                                      |
-|        | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
+|        | `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 |        | `zIndex?`         | `number`                                                                                                                                      | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
 | 动画   | `animations?`     | `IRScope['animations']`                                                                                                                       | —       | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
 | 运行时 | `authoring?`      | `unknown`                                                                                                                                     | —       | 归一化时保留的作者元数据，不进入 Core IR                                                      |
@@ -154,7 +156,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={112}>IRScope</ApiSourceLink>
+#### <ApiSourceLink label={"IRScope"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={111}>IRScope</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -171,12 +173,12 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 |        | `paintOnly?`      | `true`                                                                                                                                        | —       | 绘制子树但不发布名称或布局贡献                                                                |
 |        | `pointerEvents?`  | `"none"`                                                                                                                                      | —       | 禁用子树命中，独立于布局                                                                      |
 |        | `type`            | `'scope'`                                                                                                                                     | —       | 固定为 scope 的容器判别字段                                                                   |
-| 几何   | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-|        | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
+| 几何   | `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
+|        | `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
 |        | `position?`       | `IRScopeProperties['position']`                                                                                                               | `[0,0]` | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                                   |
 |        | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
 | 样式   | `defaults?`       | `IRScopeProperties['defaults']`                                                                                                               | —       | 后代默认值通道及继承屏障                                                                      |
-|        | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
+|        | `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 |        | `zIndex?`         | `number`                                                                                                                                      | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
 | 动画   | `animations?`     | `IRScopeProperties['animations']`                                                                                                             | —       | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
 | 运行时 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
@@ -210,7 +212,7 @@ export type IRScope = IRScopeProperties & {
 | -------- | ----------------------------------------------------- | ------ | --------------------------------------------------------------- |
 | `node?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["node"]>`  | —      | 节点默认样式，与其他通道独立                                    |
 | `path?`  | `ZodInfer<typeof ScopeDefaultsSchema.shape["path"]>`  | —      | 路径主体、已有标签与箭头的默认配置                              |
-| `reset?` | `false \| true \| Array<"path" \| "node">`            | —      | 继承屏障：true 重置全部通道，或列出 node、path 中需要重置的通道 |
+| `reset?` | `false \| true \| Array<"node" \| "path">`            | —      | 继承屏障：true 重置全部通道，或列出 node、path 中需要重置的通道 |
 | `style?` | `ZodInfer<typeof ScopeDefaultsSchema.shape["style"]>` | —      | 后代共享视觉默认值，逐字段继承与覆盖                            |
 
 </ApiTable>
@@ -245,7 +247,7 @@ export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={106}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={51}>ScopePositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePosition"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={105}>IRScopePosition</ApiSourceLink> / <ApiSourceLink label={"ScopePositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={50}>ScopePositionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -265,13 +267,13 @@ export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={103}>IRScopePositionTarget</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopePositionTarget"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={102}>IRScopePositionTarget</ApiSourceLink>
 
 ```ts
 export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 ```
 
-#### <ApiSourceLink label={"IRScopeProperties"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={109}>IRScopeProperties</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeProperties"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={108}>IRScopeProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -282,8 +284,8 @@ export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 | 成员              | 类型                                                                                                                                          | 默认值  | 说明                                                                                          |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
 | `animations?`     | `ZodInput<typeof ScopePropertiesSchema.shape["animations"]>`                                                                                  | —       | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | 以 scope 局部坐标描述的裁剪区域                                                               |
 | `defaults?`       | `ZodInput<typeof ScopePropertiesSchema.shape["defaults"]>`                                                                                    | —       | 后代默认值通道及继承屏障                                                                      |
 | `id?`             | `string`                                                                                                                                      | —       | 可选引用 id；非纯绘制时注册到父级命名空间                                                     |
 | `key?`            | `string`                                                                                                                                      | —       | 同级子项协调身份，缺省时使用字符串索引                                                        |
@@ -292,7 +294,7 @@ export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 | `paintOnly?`      | `true`                                                                                                                                        | —       | 绘制子树但不发布名称或布局贡献                                                                |
 | `pointerEvents?`  | `"none"`                                                                                                                                      | —       | 禁用子树命中，独立于布局                                                                      |
 | `position?`       | `ZodInput<typeof ScopePropertiesSchema.shape["position"]>`                                                                                    | `[0,0]` | 父坐标系中的原点位置，或局部变换后的锚点对齐；缺省为 [0, 0]                                   |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
+| `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 | `transforms?`     | `ZodInput<typeof ScopePropertiesSchema.shape["transforms"]>`                                                                                  | —       | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
 | `zIndex?`         | `number`                                                                                                                                      | —       | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
 
@@ -310,7 +312,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={92}>ScopeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={91}>ScopeSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -351,7 +353,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
 
 `Scope.theme` 只包含稀疏的 `name` / `mode` 环境选择器，逐字段继承。Core 解析共享颜色，后代 Composite 按自身契约消费该环境；`defaults.reset` 不重置 Theme。
 
-#### <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={42}>ScopeAnchorPositionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeAnchorPositionSchema"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={41}>ScopeAnchorPositionSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

@@ -64,6 +64,12 @@ export const scaleBandControls = definePreviewControls({
           step: 0.05,
           visibleWhen: { controlId: 'scaleType', oneOf: ['point'] },
         },
+        {
+          kind: 'switch',
+          id: 'reverse',
+          label: 'Reverse direction',
+          defaultValue: false,
+        },
       ],
     },
   ],
@@ -77,6 +83,7 @@ export const previewControlContract = {
     paddingInner: 0,
     paddingOuter: 0,
     padding: 0.5,
+    reverse: false,
   },
-  relatedApis: ['PlotScale.paddingInner', 'PlotScale.paddingOuter', 'PlotScale.padding'],
+  relatedApis: ['PlotScale.paddingInner', 'PlotScale.paddingOuter', 'PlotScale.padding', 'PlotScale.reverse'],
 } satisfies PreviewControlContract;

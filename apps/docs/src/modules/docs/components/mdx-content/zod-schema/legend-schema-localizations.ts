@@ -20,39 +20,6 @@ const childPath = (path: ReadonlyArray<SchemaPathSegment>, key: string): Array<S
   field(key),
 ];
 
-const addRectDescriptions = (
-  target: DescriptionMap,
-  path: ReadonlyArray<SchemaPathSegment>,
-  description: string,
-): void => {
-  setDescription(target, path, description);
-  setDescription(target, childPath(path, 'x'), '容器分配坐标中的水平原点');
-  setDescription(target, childPath(path, 'y'), '容器分配坐标中的垂直原点');
-  setDescription(target, childPath(path, 'width'), '有限且非负的矩形宽度');
-  setDescription(target, childPath(path, 'height'), '有限且非负的矩形高度');
-};
-
-const addContainerDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {
-  setDescription(target, path, '求解后的 Legend 容器几何');
-  addRectDescriptions(target, childPath(path, 'allocationBounds'), '容器最终的分配矩形');
-  addRectDescriptions(target, childPath(path, 'contentBounds'), '扣除内边距后的内容矩形');
-};
-
-const addPlacedChildDescriptions = (
-  target: DescriptionMap,
-  path: ReadonlyArray<SchemaPathSegment>,
-  description: string,
-): void => {
-  setDescription(target, path, description);
-  addRectDescriptions(target, childPath(path, 'slotBounds'), '父级分配且不含外边距的区域');
-  addRectDescriptions(target, childPath(path, 'allocationBounds'), '子图形接受或拒绝 slot 后的真实布局占用');
-  addRectDescriptions(target, childPath(path, 'visualBounds'), '包含描边与标签等效果的保守视觉包络');
-  const translation = childPath(path, 'translation');
-  setDescription(target, translation, 'replay 前应用到子图形的最终平移');
-  setDescription(target, childPath(translation, 'x'), '容器局部坐标中的水平平移');
-  setDescription(target, childPath(translation, 'y'), '容器局部坐标中的垂直平移');
-};
-
 const addCompositeChildDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {
   const composite = [...path, union(1)];
   setDescription(target, childPath(composite, 'paintOnly'), '绘制子树但不发布名称或布局贡献');
@@ -85,7 +52,7 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   setDescription(descriptions, [field('paintOnly')], '绘制子树但不发布名称或布局贡献');
   setDescription(descriptions, [field('pointerEvents')], '禁用子树命中，独立于布局');
   setDescription(descriptions, [field('animations')], '声明式动画轨道；不参与布局');
-  setDescription(descriptions, [field('title')], '显示在图例主体上方的可选 JSON-safe Core child');
+  setDescription(descriptions, [field('title')], '显示在图例主体上方的可选纯文本或 JSON-safe Core child');
   setDescription(descriptions, [field('titleGap')], '仅在标题与非空主体同时存在时使用的垂直间距');
   setDescription(descriptions, [field('contentAlign')], '标题与主体结构块在 Legend 内容框物理 x 轴上的独立对齐方式');
   setDescription(descriptions, [field('size')], '包含内边距的容器分配尺寸');
@@ -113,11 +80,11 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   const itemList = childPath(items, 'items');
   setDescription(descriptions, itemList, '按稳定编写顺序保存的离散图例条目');
   const item = [...itemList, array()];
-  setDescription(descriptions, childPath(item, 'key'), '当前 Legend 容器内稳定且唯一的条目标识');
+  setDescription(descriptions, childPath(item, 'key'), '当前 Legend 容器内可选的稳定唯一条目标识；省略时自动生成');
   const itemSample = childPath(item, 'sample');
   setDescription(descriptions, itemSample, '直观展示该条目含义的 JSON-safe Core child');
   addCompositeChildDescriptions(descriptions, itemSample);
-  setDescription(descriptions, childPath(item, 'label'), '解释样本含义的可选 JSON-safe Core child');
+  setDescription(descriptions, childPath(item, 'label'), '解释样本含义的可选纯文本或 JSON-safe Core child');
 
   const ramp = [field('content'), caseOf('ramp')];
   setDescription(descriptions, childPath(ramp, 'kind'), '连续样本与归一化刻度的判别字段');
@@ -129,42 +96,9 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   const tickList = childPath(ramp, 'ticks');
   setDescription(descriptions, tickList, '按非递减编写顺序保存的归一化刻度');
   const tick = [...tickList, array()];
-  setDescription(descriptions, childPath(tick, 'key'), '当前 Legend 容器内稳定且唯一的刻度标识');
+  setDescription(descriptions, childPath(tick, 'key'), '当前 Legend 容器内可选的稳定唯一刻度标识；省略时自动生成');
   setDescription(descriptions, childPath(tick, 'offset'), '沿样本主轴的归一化编写位置，范围为 0 到 1');
-  setDescription(descriptions, childPath(tick, 'label'), '解释刻度位置的可选 JSON-safe Core child');
-
-  return Object.freeze(descriptions);
-};
-
-const createLegendArtifactDescriptions = (): Readonly<DescriptionMap> => {
-  const descriptions: DescriptionMap = {};
-
-  const items = [caseOf('items')];
-  setDescription(descriptions, childPath(items, 'kind'), '离散条目 Legend 产物的判别字段');
-  addContainerDescriptions(descriptions, childPath(items, 'container'));
-  setDescription(descriptions, childPath(items, 'title'), '求解后的标题 placement；省略标题时为 null');
-  setDescription(descriptions, childPath(items, 'bodyBounds'), '正文布局块的分配边界；没有条目时为 null');
-  const itemList = childPath(items, 'items');
-  setDescription(descriptions, itemList, '按稳定编写顺序发布的离散条目产物');
-  const item = [...itemList, array()];
-  setDescription(descriptions, childPath(item, 'key'), '稳定的条目编写标识');
-  setDescription(descriptions, childPath(item, 'sourceIndex'), '从零开始的条目编写顺序');
-  const ramp = [caseOf('ramp')];
-  setDescription(descriptions, childPath(ramp, 'kind'), '连续样本 Legend 产物的判别字段');
-  addContainerDescriptions(descriptions, childPath(ramp, 'container'));
-  setDescription(descriptions, childPath(ramp, 'title'), '求解后的标题 placement；省略标题时为 null');
-  addRectDescriptions(descriptions, childPath(ramp, 'bodyBounds'), '最终样本与非空刻度标签分配的并集');
-  addPlacedChildDescriptions(descriptions, childPath(ramp, 'sample'), '求解后的连续样本 placement');
-  const tickList = childPath(ramp, 'ticks');
-  setDescription(descriptions, tickList, '按稳定编写顺序发布的刻度 anchor 与标签');
-  const tick = [...tickList, array()];
-  setDescription(descriptions, childPath(tick, 'key'), '稳定的刻度编写标识');
-  setDescription(descriptions, childPath(tick, 'sourceIndex'), '从零开始的刻度编写顺序');
-  const anchor = childPath(tick, 'anchor');
-  setDescription(descriptions, anchor, '由样本和归一化 offset 求得的物理 anchor');
-  setDescription(descriptions, childPath(anchor, 'x'), 'Legend 分配坐标中的有限水平 anchor');
-  setDescription(descriptions, childPath(anchor, 'y'), 'Legend 分配坐标中的有限垂直 anchor');
-  setDescription(descriptions, childPath(tick, 'label'), '求解后的刻度标签 placement；省略标签时为 null');
+  setDescription(descriptions, childPath(tick, 'label'), '解释刻度位置的可选纯文本或 JSON-safe Core child');
 
   return Object.freeze(descriptions);
 };
@@ -173,10 +107,4 @@ const createLegendArtifactDescriptions = (): Readonly<DescriptionMap> => {
 export const LegendSchemaZhLocalization = Object.freeze({
   description: '可序列化、已解析呈现语义的 Standard Legend composite',
   descriptions: createLegendSchemaDescriptions(),
-});
-
-/** Legend 类型化产物 schema 的中文 docs 本地化 */
-export const LegendArtifactSchemaZhLocalization = Object.freeze({
-  description: '由 kind 判别的 Standard Legend 类型化编译产物',
-  descriptions: createLegendArtifactDescriptions(),
 });

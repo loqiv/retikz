@@ -1,4 +1,4 @@
-import type { CompileWarning, IRChild, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
+import type { CompileWarning, IRChild, IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -19,11 +19,11 @@ const rows = [
 const nodes = {
   type: 'point',
   id: 'nodes',
-  encodings: { anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } } },
-  properties: { anchorId: { prefix: 'custom' } },
+  anchorId: { field: 'id', prefix: 'custom' },
+  encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
 };
 const connection = {
-  type: 'path',
+  type: 'link',
   id: 'links',
   encodings: {
     from: { mark: 'nodes', key: { field: 'source' } },
@@ -51,7 +51,7 @@ const flatten = (items: Array<ScenePrimitive>): Array<ScenePrimitive> =>
 describe('标记目标连接', () => {
   it('跳过不可映射的字段端点，保留有效行和独立点', () => {
     const endpoints = {
-      type: 'path',
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { field: 'start' } }, to: { x: { value: 10 }, y: { field: 'end' } } },
     };
     const data = [
@@ -76,7 +76,7 @@ describe('标记目标连接', () => {
 
   it('缺值坐标不会掩盖另一端的无效引用', () => {
     const mixed = {
-      type: 'path',
+      type: 'link',
       encodings: {
         from: { x: { value: 0 }, y: { field: 'missingValue' } },
         to: { mark: 'nodes', key: { value: 'a' } },
@@ -97,7 +97,7 @@ describe('标记目标连接', () => {
 
   it('解析步骤目标并拒绝其前向声明，即使对于空数据也是如此', () => {
     const stepped = {
-      type: 'path',
+      type: 'link',
       encodings: {
         steps: [
           { kind: 'move', to: connection.encodings.from },
@@ -143,16 +143,16 @@ describe('标记目标连接', () => {
 
   it('拒绝重复的声明和目标而不暴露身份', () => {
     expect(() => lower(plot([nodes, nodes, connection]), { data: rows })).toThrow(/Duplicate mark id/);
-    const unnamedIdentity = { ...nodes, encodings: { position: nodes.encodings.position }, properties: {} };
+    const unnamedIdentity = { ...nodes, anchorId: undefined };
     expect(() => lower(plot([unnamedIdentity, connection]), { data: rows })).toThrow(/does not expose anchorId/);
   });
 
-  it('不将整个端点路径视为节点目标', () => {
+  it('不将整个端点链接视为节点目标', () => {
     const target = {
-      type: 'path',
+      type: 'link',
       id: 'nodes',
+      anchorId: { template: 'a' },
       encodings: { from: { x: { value: 0 }, y: { value: 0 } }, to: { x: { value: 1 }, y: { value: 1 } } },
-      properties: { anchorId: { template: 'a' } },
     };
     expect(() => lower(plot([target, connection]), { data: rows })).toThrow(/whole-path/);
   });
@@ -216,8 +216,8 @@ describe('标记目标连接', () => {
     const generator = vi.fn(() => 'generated');
     const target = {
       ...nodes,
+      anchorId: { generator: 'identity' },
       encodings: { position: { x: { value: 2 }, y: { value: 3 } } },
-      properties: { anchorId: { generator: 'identity' } },
     };
     const fixed = {
       ...connection,
@@ -231,8 +231,8 @@ describe('标记目标连接', () => {
   it('使用常量模板标识，而不创建数据行', () => {
     const target = {
       ...nodes,
+      anchorId: { template: 'fixed' },
       encodings: { position: { x: { value: 2 }, y: { value: 3 } } },
-      properties: { anchorId: { template: 'fixed' } },
     };
     const fixed = {
       ...connection,
@@ -263,7 +263,7 @@ describe('标记目标连接', () => {
   });
 
   it('引用路径顶点但拒绝其上的形状边界', () => {
-    const vertices = { type: 'path', id: 'nodes', encodings: nodes.encodings };
+    const vertices = { type: 'path', id: 'nodes', anchorId: nodes.anchorId, encodings: nodes.encodings };
     expect(paths(lower(plot([vertices, connection]), { data: rows }))).toHaveLength(3);
     const bounded = {
       ...connection,
@@ -276,11 +276,10 @@ describe('标记目标连接', () => {
     const intervals = {
       type: 'interval',
       id: 'nodes',
+      anchorId: { field: 'id' },
       encodings: {
-        anchorId: 'id',
         bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
     };
     const lowered = lower(plot([intervals, connection]), { data: rows });
     const warnings: Array<CompileWarning> = [];
@@ -297,7 +296,7 @@ describe('标记目标连接', () => {
     const faceted = PlotSchema.parse({
       ...source,
       coordinate: undefined,
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],
@@ -320,8 +319,40 @@ describe('标记目标连接', () => {
   });
 });
 
-it('Interval 固定文本策略透传到每个区域节点', () => {
-  const flow = { textWrap: 'nowrap', textOverflow: { mode: 'clip' } } as const;
+it('Interval 拒绝无正文宿主的文本排版字段，并透传 Core 宿主外观与实例属性', () => {
+  for (const rejected of [
+    { font: { size: 12 } },
+    { textAlign: 'start' },
+    { lineHeight: 16 },
+    { maxTextWidth: 80 },
+    { textWrap: 'nowrap' },
+    { textOverflow: { mode: 'clip' } },
+  ]) {
+    expect(() =>
+      PlotSchema.parse(
+        plot([
+          {
+            type: 'interval',
+            encodings: {
+              bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
+            },
+            properties: { ...rejected },
+          },
+        ]),
+      ),
+    ).toThrow();
+  }
+
+  const animations = [
+    {
+      property: 'opacity',
+      duration: 200,
+      keyframes: [
+        { at: 0, value: 0 },
+        { at: 1, value: 1 },
+      ],
+    },
+  ] as const;
   const tree = lower(
     plot([
       {
@@ -329,18 +360,34 @@ it('Interval 固定文本策略透传到每个区域节点', () => {
         encodings: {
           bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
         },
-        properties: { ...flow, bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: {
+          fillRule: 'evenodd',
+          rotate: 15,
+          zIndex: 7,
+          animations: [...animations],
+          paintOnly: true,
+          pointerEvents: 'none',
+        },
       },
     ]),
     { data: rows },
   );
-  const layouts = (child: IRChild): Array<unknown> =>
-    child.type === 'node' && 'layout' in child
-      ? [child.layout]
+  const nodesOf = (child: IRChild): Array<IRNode> =>
+    child.type === 'node' && !('namespace' in child)
+      ? [child]
       : child.type === 'scope'
-        ? (child as IRScope).children.flatMap(layouts)
+        ? (child as IRScope).children.flatMap(nodesOf)
         : [];
-  expect(layouts(tree).filter(layout => layout && typeof layout === 'object' && 'textOverflow' in layout)).toEqual(
-    rows.map(() => expect.objectContaining(flow)),
-  );
+  const intervalNodes = nodesOf(tree).filter(node => node.zIndex === 7);
+  expect(intervalNodes).toHaveLength(rows.length);
+  for (const node of intervalNodes) {
+    expect(node).toMatchObject({
+      rotate: 15,
+      zIndex: 7,
+      animations,
+      paintOnly: true,
+      pointerEvents: 'none',
+      style: { fillRule: 'evenodd' },
+    });
+  }
 });

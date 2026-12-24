@@ -76,21 +76,20 @@ const cardinalSegments = (
   return segments;
 };
 
-const basisSegments = (points: ReadonlyArray<Position>): Array<Extract<IRStep, { kind: 'cubic' }>> => {
-  if (points.length < 3) return cardinalSegments(points, 0);
+const basisSegments = (points: ReadonlyArray<Position>): Array<IRStep> => {
+  if (points.length < 3) return [{ type: 'step', kind: 'line', to: points[1] }];
 
-  const segments: Array<Extract<IRStep, { kind: 'cubic' }>> = [];
+  const segments: Array<IRStep> = [
+    {
+      type: 'step',
+      kind: 'line',
+      to: [(5 * points[0][0] + points[1][0]) / 6, (5 * points[0][1] + points[1][1]) / 6],
+    },
+  ];
   let p0 = points[0];
   let p1 = points[1];
-  segments.push(
-    cubicStep(
-      [(2 * p0[0] + p1[0]) / 3, (2 * p0[1] + p1[1]) / 3],
-      [(p0[0] + 2 * p1[0]) / 3, (p0[1] + 2 * p1[1]) / 3],
-      [(p0[0] + 4 * p1[0] + points[2][0]) / 6, (p0[1] + 4 * p1[1] + points[2][1]) / 6],
-    ),
-  );
 
-  for (let i = 2; i < points.length - 1; i++) {
+  for (let i = 2; i < points.length; i++) {
     const p2 = points[i];
     segments.push(
       cubicStep(
@@ -103,13 +102,13 @@ const basisSegments = (points: ReadonlyArray<Position>): Array<Extract<IRStep, {
     p1 = p2;
   }
 
-  const last = points[points.length - 1];
   segments.push(
     cubicStep(
       [(2 * p0[0] + p1[0]) / 3, (2 * p0[1] + p1[1]) / 3],
       [(p0[0] + 2 * p1[0]) / 3, (p0[1] + 2 * p1[1]) / 3],
-      last,
+      [(p0[0] + 5 * p1[0]) / 6, (p0[1] + 5 * p1[1]) / 6],
     ),
+    { type: 'step', kind: 'line', to: p1 },
   );
 
   return segments;

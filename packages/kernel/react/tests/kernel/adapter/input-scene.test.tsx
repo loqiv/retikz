@@ -342,20 +342,25 @@ describe('React JSX Input 场景', () => {
         {
           type: 'path',
           id: 'edge',
-          label: { text: 'host', sloped: true },
+          label: { text: 'host', sloped: true, keepUpright: false },
           children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [100, 0], label: { text: 'step', sloped: true } },
+            { type: 'step', kind: 'move', to: [100, 0] },
+            { type: 'step', kind: 'line', to: [0, 0], label: { text: 'step', sloped: true, keepUpright: false } },
           ],
           style: { stroke: '#13579b' },
         },
       ],
     };
     const reactInput = convertReactToInputScene(
-      <Path id="edge" label={{ text: 'host', sloped: true }} style={{ stroke: '#13579b' }}>
-        <Step kind="move" to={[0, 0]} />
-        <Step kind="line" to={[100, 0]}>
-          <StepLabel sloped>step</StepLabel>
+      <Path id="edge" style={{ stroke: '#13579b' }}>
+        <PathLabel sloped keepUpright={false}>
+          host
+        </PathLabel>
+        <Step kind="move" to={[100, 0]} />
+        <Step kind="line" to={[0, 0]}>
+          <StepLabel sloped keepUpright={false}>
+            step
+          </StepLabel>
         </Step>
       </Path>,
     );
@@ -431,21 +436,27 @@ describe('显式 undefined 与嵌套 Tier 2 闭环', () => {
           </NodeLabel>
         </Node>
         <Path>
-          <PathLabel position={undefined} sloped={undefined}>
+          <PathLabel position={undefined} sloped={undefined} keepUpright={undefined}>
             path-tag
           </PathLabel>
           <Step kind="move" to={[0, 0]} />
-          <Step kind="line" to={[10, 0]} />
+          <Step kind="line" to={[10, 0]}>
+            <StepLabel keepUpright={undefined}>step-tag</StepLabel>
+          </Step>
         </Path>
       </>,
     );
 
     const nodeLabel = (input.children[0] as { label?: Record<string, unknown> }).label!;
     const pathLabel = (input.children[1] as { label?: Record<string, unknown> }).label!;
+    const stepLabel = (input.children[1] as { children?: Array<{ label?: Record<string, unknown> }> }).children![1]
+      .label!;
     expect(Object.hasOwn(nodeLabel, 'position')).toBe(false);
     expect(Object.hasOwn(nodeLabel, 'distance')).toBe(false);
     expect(Object.hasOwn(pathLabel, 'position')).toBe(false);
     expect(Object.hasOwn(pathLabel, 'sloped')).toBe(false);
+    expect(Object.hasOwn(pathLabel, 'keepUpright')).toBe(false);
+    expect(Object.hasOwn(stepLabel, 'keepUpright')).toBe(false);
 
     expect(() => SceneSchema.parse(normalizeScene(input).ir)).not.toThrow();
   });

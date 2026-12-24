@@ -48,7 +48,6 @@ export const resolveLineMarkGroup = (
       ...pathProperties,
       closed: false,
       strokeWidth: pathProperties.strokeWidth ?? DEFAULT_STROKE_WIDTH,
-      ...(typeof pathProperties.opacity === 'number' ? { opacity: { overall: pathProperties.opacity } } : {}),
     },
   };
   const pointOption = properties.point ?? DEFAULT_POINT;
@@ -62,7 +61,6 @@ export const resolveLineMarkGroup = (
     },
     properties: {
       ...pointProperties,
-      ...(typeof pointProperties.opacity === 'number' ? { opacity: { overall: pointProperties.opacity } } : {}),
     },
   };
   return [path, point];

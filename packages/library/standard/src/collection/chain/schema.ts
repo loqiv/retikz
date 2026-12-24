@@ -110,9 +110,13 @@ const ChainSkeletonSchema = union([
 
 const ChainBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
-  type: literal(StandardCollectionType.Chain).describe('Series-parallel chain discriminator.'),
+  type: literal(StandardCollectionType.Chain).describe(
+    'A schematic chain uses skeleton (labels, count or branching items), not explicit items. Keep global defaultConnection separate from branch overrides.',
+  ),
   ...ScopePropertiesSchema.shape,
-  defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
+  defaultConnection: ChainConnectionSchema.optional().describe(
+    'The connection owns path.style.stroke. Preserve route literally: - is horizontal and | vertical. A branch overrides only the settings it supplies.',
+  ),
   label: NodeSchema.shape.label,
   layout: ChainLayoutSchema.optional().describe('Chain direction, branch placement and spacing.'),
   defaultCell: CellDefaultSchema.optional(),

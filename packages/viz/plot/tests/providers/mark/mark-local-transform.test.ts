@@ -7,7 +7,7 @@ import { object } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 import { measureLabel } from '../../helpers/text-measurement';
@@ -136,7 +136,7 @@ describe('标记局部变换', () => {
   });
 
   it('标记本地转换字段馈送源字段集合', () => {
-    const fields = collectSourceFields(groupPointSpec());
+    const fields = collectSourceFieldSets(groupPointSpec()).sourceFields;
 
     expect([...fields].sort()).toEqual(['category', 'value']);
   });
@@ -160,7 +160,7 @@ describe('标记局部变换', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec)].sort()).toEqual(['value', 'x']);
+    expect([...collectSourceFieldSets(spec).sourceFields].sort()).toEqual(['value', 'x']);
   });
 
   it('标记数据视图包含本地变换行', () => {
@@ -264,7 +264,7 @@ describe('标记局部变换', () => {
       ],
     });
 
-    const fields = collectSourceFields(spec, resolveDataTransformRegistry([doubleTransform]));
+    const fields = collectSourceFieldSets(spec, resolveDataTransformRegistry([doubleTransform])).sourceFields;
 
     expect([...fields].sort()).toEqual(['value', 'x']);
   });

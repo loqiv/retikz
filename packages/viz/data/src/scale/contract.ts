@@ -11,7 +11,7 @@ export type ScaleValue = number | string;
 export type ScaleRebuildOptions = {
   /** 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域 */
   domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
-  /** 替换输出范围，省略时保留当前范围 */
+  /** 替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围 */
   range?: readonly [number, number];
   /** 替换钳位设置，省略时保留当前设置 */
   clamp?: boolean;
@@ -29,7 +29,7 @@ export type ScaleResolution = {
   ticks?: (count?: number) => ReadonlyArray<number>;
   /** 数值输出的反向映射；超出算法合法输入域时返回 undefined */
   invert?: (value: number) => number | undefined;
-  /** 使用替换配置创建独立映射，不修改当前映射 */
+  /** 使用替换配置创建独立映射，不修改当前映射；传入 `range` 时按字面范围重建，不做隐式二次翻转 */
   rebuild?: (options: ScaleRebuildOptions) => ScaleResolution;
   /** 分类区间的宽度，仅区间映射提供 */
   bandwidth?: number;
@@ -49,6 +49,11 @@ export type ScaleResolveContext = {
   range?: IRDataScaleOperation['range'];
   /** 宿主选定的缺省范围 */
   defaultRange?: IRDataScaleOperation['range'];
+  /**
+   * 是否反转输出映射方向；省略或 false 时保持原方向
+   * @default false
+   */
+  reverse?: boolean;
   /** 命名字符串插值器；不携带主题对象 */
   interpolators?: ReadonlyMap<string, (fraction: number) => string>;
 };

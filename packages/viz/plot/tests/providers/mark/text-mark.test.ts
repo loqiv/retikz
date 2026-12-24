@@ -248,7 +248,7 @@ describe('contract priority-2 兜底自由 TextMark（新建带 text 的 Node）
     const layer = expandOf(
       textSpec({ encodings: { position: { x: { field: 'px' }, y: { field: 'py' } }, text: 'label' } }),
       {
-        d: [{ px: 1, py: 2 }],
+        d: [{ px: 1, py: 2, label: null }],
       },
     );
 

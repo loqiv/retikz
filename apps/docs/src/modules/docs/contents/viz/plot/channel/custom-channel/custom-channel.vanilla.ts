@@ -17,7 +17,7 @@ const spec = PlotSchema.parse({
     {
       type: 'point',
 
-      encodings: { intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } },
+      encodings: { channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { size: 8, color: '#2563eb' },
     },
   ],

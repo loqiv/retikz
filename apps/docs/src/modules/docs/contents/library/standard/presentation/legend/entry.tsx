@@ -6,8 +6,8 @@ import type { FC } from 'react';
 const Demo: FC = () => (
   <Layout>
     <Legend kind="items">
-      <LegendItem itemKey="a" sample={<Node position={[0, 0]} text="●" />}>
-        <Node position={[0, 0]} text="A" />
+      <LegendItem sample={<Node position={[0, 0]} text="●" style={{ stroke: 'none' }} layout={{ padding: 0 }} />}>
+        A
       </LegendItem>
     </Legend>
   </Layout>

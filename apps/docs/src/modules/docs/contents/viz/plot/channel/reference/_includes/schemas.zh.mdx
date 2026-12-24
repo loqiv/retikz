@@ -9,6 +9,13 @@
   }}
 />
 
+## CustomChannelBindingsSchema
+
+<ZodSchema
+  name="CustomChannelBindingsSchema"
+  description="自定义扩展通道的显式命名空间（encodings.channels / label.channels），键为非空注册通道名。"
+/>
+
 ## PositionEncodingSchema
 
 由以下三个严格对象 Schema 组成联合，拒绝跳过位置角色或加入未知角色。
@@ -58,7 +65,7 @@ x、y、z 全部必填。
   name="PlotPointMarkEncodingSchema"
   description="PointMark 的位置、文本和扩展通道编码。"
   descriptions={{
-    position: '坐标角色到字段名的映射。',
+    position: '坐标角色到位置输入（{ field }、{ value } 或 { edge }）的映射。',
     text: '存在时把点 lowering 为承载文本的无边框 Node，而非 glyph。',
     color: '图元 fill / stroke 颜色通道。',
 
@@ -67,9 +74,15 @@ x、y、z 全部必填。
 
 ## PathMarkEncodingSchema
 
-顶点序列与完整端点两种输入互斥。
+多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`closure.baseline` 及共享路径外观与 `channels`）。
 
 <ZodSchema name="PathMarkEncodingSchema" />
+
+## LinkMarkEncodingSchema
+
+逐行链接图元的编码结构：成对端点（`from` / `to`）与显式步骤（`steps`）互斥，并支持 `ribbon` 宽度与共享路径外观及 `channels`。
+
+<ZodSchema name="LinkMarkEncodingSchema" />
 
 ## IntervalMarkEncodingSchema
 
@@ -81,7 +94,7 @@ x、y、z 全部必填。
 
 <ZodSchema
   name="OpacityEncodingSchema"
-  description="透明度的 overall、fill、stroke 因子独立绑定字段。"
+  description="整体透明度通道简写，或 overall、fill、stroke 因子独立字段绑定。"
   descriptions={{ overall: '整体透明度字段。', fill: '填充透明度字段。', stroke: '描边透明度字段。' }}
 />
 
@@ -95,27 +108,23 @@ x、y、z 全部必填。
 
 `encodings.label: 'name'` 等价于 `{ text: 'name' }`，表示字段绑定；`properties.label: '重点'` 表示固定文字。需要细化时改用对象，非空数组可混合字符串与对象，每一项对应一个标签。
 
-| 目标                        | 编码形式                                    |
-| --------------------------- | ------------------------------------------- |
-| `text`                      | 字段名，格式由固定属性 `displayFormat` 控制 |
-| `font.size`、`font.weight`  | 字段名，或 `{ field, scale }` 数值映射      |
-| `font.family`、`font.style` | 字段名，直接读取字体族或字形                |
-| `textColor`、`opacity`      | 字段名或显式尺度；透明度为标签自身的标量    |
-| 宿主附着属性                | 字段名；Node 与 Geometry 各自限制可用属性   |
+| 目标                       | 编码形式                                          |
+| -------------------------- | ------------------------------------------------- |
+| `text`                     | 字段名，格式由固定属性 `displayFormat` 控制       |
+| `font.size`、`font.weight` | 字段名，或 `{ field, scale }` 数值映射            |
+| `textColor`、`opacity`     | 字段名或显式尺度；透明度为标签自身的标量          |
+| `position`                 | 字段名；Node 与 Geometry 各自校验宿主附着位置契约 |
+| 节点专属附着属性           | `placement`、`rotate` 字段名（仅 Node 宿主支持）  |
 
-未编码的字体叶子保留固定配置及继承；编码失败不会回退固定值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签使用实际线段首行，不为每个顶点生成标签。
+未编码的字体叶子保留固定配置及继承；单行缺测或非法值按告警配置发出诊断并回退到 `properties.label` / 主题 / 默认值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签直接复用 `LabelEncodingSchema` 并使用实际线段首行，不为每个顶点生成标签。
 
 ## LabelFontEncodingSchema
 
-<ZodSchema name="LabelFontEncodingSchema" description="字号、字重、字体族和字形的独立字段编码。" />
+<ZodSchema name="LabelFontEncodingSchema" description="字号与字重的独立字段编码。" />
 
 ## NodeLabelEncodingSchema
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="节点标签额外支持 placement、align、rotate、keepUpright，并复用共同的 position、distance 字段。"
+  description="节点标签额外支持 placement 与 rotate，并复用共同的 text、font、textColor、opacity、position 字段。"
 />
-
-## PathLabelEncodingSchema
-
-<ZodSchema name="PathLabelEncodingSchema" description="几何标签额外支持 side、sloped；position 表示沿路径的位置。" />

@@ -44,28 +44,15 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
     if (next !== undefined) merged[key] = next;
   }
 
+  if (field === 'tickLabels' || field === 'title') {
+    return stripConflictingAxisTextRotation(merged, override);
+  }
+
   return merged;
 };
 
-/** 判断 defaults 片段是否包含至少一个有意义的 Source 值 */
 const hasPlotDefaultsValue = (defaults: IRPlotDefaults | undefined): boolean =>
   defaults !== undefined && hasDefinedValue(defaults);
-
-/**
- * 按字段粒度合并两份 Plot 视觉默认配置
- * @description 数组、标量、`false`、`null`、`font`、`textOverflow` 以及不同判别值的对象整体替换；其余对象逐字段深合并，空对象与空 `font` 不覆盖基线
- * @param base 基础 Plot 默认配置
- * @param override 稀疏覆盖配置
- * @returns 合并后的新 Plot 默认配置对象
- */
-export const mergePlotDefaults = (
-  base: IRPlotDefaults | undefined,
-  override: IRPlotDefaults | undefined,
-): IRPlotDefaults => mergeSourceValue(base ?? {}, override) ?? {};
-
-/** 合并 guide 文本样式；非空 font 与 textOverflow 作为原子字段整体替换 */
-export const mergeGuideTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
-  (mergeSourceValue(base ?? {}, override) ?? {}) as T;
 
 const typographyAppliedToAxis = (
   axis: IRPlotAxisDefaults | undefined,
@@ -97,6 +84,42 @@ const typographyAppliedToLegend = (
     ...(legend.label === undefined ? {} : { label: mergeGuideTextStyle(legend.label, typography) }),
   };
 };
+
+/** 根据覆盖层的 orientation / rotate 显式配置，清除基线中会被取代的互斥旋转字段 */
+export const stripConflictingAxisTextRotation = <TBase extends { orientation?: unknown; rotate?: unknown }>(
+  base: TBase,
+  override: { orientation?: unknown; rotate?: unknown } | undefined,
+): TBase => {
+  if (override === undefined) return base;
+  if (override.orientation !== undefined && override.rotate === undefined) {
+    const next = { ...base };
+    delete next.rotate;
+    return next;
+  }
+  if (override.rotate !== undefined && override.orientation === undefined) {
+    const next = { ...base };
+    delete next.orientation;
+    return next;
+  }
+
+  return base;
+};
+
+/**
+ * 按字段粒度合并两份 Plot 视觉默认配置
+ * @description 数组、标量、`false`、`null`、`font`、`textOverflow` 以及不同判别值的对象整体替换；其余对象逐字段深合并，空对象与空 `font` 不覆盖基线
+ * @param base 基础 Plot 默认配置
+ * @param override 稀疏覆盖配置
+ * @returns 合并后的新 Plot 默认配置对象
+ */
+export const mergePlotDefaults = (
+  base: IRPlotDefaults | undefined,
+  override: IRPlotDefaults | undefined,
+): IRPlotDefaults => mergeSourceValue(base ?? {}, override) ?? {};
+
+/** 合并 guide 文本样式；非空 font 与 textOverflow 作为原子字段整体替换 */
+export const mergeGuideTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
+  (mergeSourceValue(base ?? {}, override) ?? {}) as T;
 
 /** 按单来源内部顺序应用 Plot defaults；先以 typography 覆盖先前来源文字样式，再应用本来源专用字段 */
 export const applyPlotDefaults = (

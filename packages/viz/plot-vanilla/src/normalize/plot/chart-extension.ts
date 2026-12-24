@@ -28,8 +28,13 @@ import {
 import { assembledTransformsOf } from './topology';
 
 const GUIDE_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['axis', 'legend']);
-const COMPOSITION_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['facet', 'scaffold']);
-const MARK_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['path-mark', 'point-mark', 'interval-mark']);
+const VIEW_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['facet', 'scaffold']);
+const MARK_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set([
+  'path-mark',
+  'link-mark',
+  'point-mark',
+  'interval-mark',
+]);
 
 /** 创建携带稳定来源路径的 Plot declaration 错误 */
 const plotDeclarationError = (
@@ -98,13 +103,13 @@ export const assertChartExtensionCollection = (
     if (guideDeclaration !== undefined) throwDuplicateDeclarationSource(guideDeclaration, context.guides.path);
   }
 
-  if (context.composition !== undefined || context.coordinate !== undefined) {
-    const compositionDeclaration = firstDeclarationOf(collection, COMPOSITION_DECLARATION_KINDS);
-    if (context.composition !== undefined && compositionDeclaration !== undefined) {
-      throwDuplicateDeclarationSource(compositionDeclaration, context.composition.path);
+  if (context.view !== undefined || context.coordinate !== undefined) {
+    const viewDeclaration = firstDeclarationOf(collection, VIEW_DECLARATION_KINDS);
+    if (context.view !== undefined && viewDeclaration !== undefined) {
+      throwDuplicateDeclarationSource(viewDeclaration, context.view.path);
     }
-    if (context.coordinate !== undefined && compositionDeclaration !== undefined) {
-      throwDuplicateDeclarationSource(compositionDeclaration, context.coordinate.path);
+    if (context.coordinate !== undefined && viewDeclaration !== undefined) {
+      throwDuplicateDeclarationSource(viewDeclaration, context.coordinate.path);
     }
   }
 
@@ -113,10 +118,10 @@ export const assertChartExtensionCollection = (
     if (markDeclaration !== undefined) throwDuplicateDeclarationSource(markDeclaration, context.marks.path);
   }
 
-  if (context.coordinate !== undefined && context.composition !== undefined) {
+  if (context.coordinate !== undefined && context.view !== undefined) {
     throw plotDeclarationError(
       RetikzPlotVanillaErrorCode.NormalizeDeclarationSourceDuplicate,
-      context.composition.path,
+      context.view.path,
       context.coordinate.path,
     );
   }
@@ -174,7 +179,7 @@ export const normalizeChartExtension = (
     guides: declaredGuides,
     scales,
     coordinate: chartExtensionCoordinateOf(context.coordinate),
-    composition: context.composition?.value,
+    view: context.view?.value,
     facets: collected.facets,
     scaffolds: collected.scaffolds,
   });
@@ -184,8 +189,8 @@ export const normalizeChartExtension = (
   return {
     ...(context.dataTransforms !== undefined || transforms.length > 0 ? { transform: transforms } : {}),
     ...(ownsScales ? { scales: normalized.scales } : {}),
-    ...(normalized.composition !== undefined
-      ? { composition: normalized.composition }
+    ...(normalized.view !== undefined
+      ? { view: normalized.view }
       : normalized.coordinate !== undefined
         ? { coordinate: normalized.coordinate }
         : {}),

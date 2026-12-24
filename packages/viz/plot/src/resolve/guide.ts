@@ -1,13 +1,12 @@
-import { coerceTimestamp } from '@retikz/data';
+import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import { DEFAULT_EPSILON } from '@retikz/math';
-import { format as d3Format } from 'd3-format';
-import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
 import type { PositionScale, TickSet } from '../contract';
 import { RetikzPlotError } from '../error';
-import { AxisTickDensityKind, GuideTickIntervalKind, GuideTickTimeUnit } from '../schemas';
+import { AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
+import { createScalarFormatter } from '../shared';
 
 /** 坐标轴网格启用且以对象配置时可用的字段 */
 export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
@@ -19,12 +18,12 @@ type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['densi
 type GuideTickVisibilitySource = IRPlotGuideTickSource & { density?: GuideTickDensity };
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
-  if (scale.tickKind === 'category') return value;
-  if (scale.tickKind === 'time') {
+  if (scale.tickKind === FieldMeasurementType.Categorical) return value;
+  if (scale.tickKind === FieldMeasurementType.Temporal) {
     const stamp = coerceTimestamp(value);
     if (stamp === undefined) {
       throw new RetikzPlotError(
-        `plot: time guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
+        `plot: temporal guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
       );
     }
 
@@ -33,21 +32,26 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
 
   if (scale.tickKind === undefined) return value;
   if (typeof value !== 'number') {
-    throw new RetikzPlotError(`plot: numeric guide tick value must be a number (got "${value}")`);
+    throw new RetikzPlotError(`plot: continuous guide tick value must be a number (got "${value}")`);
   }
 
   return value;
 };
 
-const formatLabel = (
+const createLabelFormatter = (
   scale: PositionScale,
   format: string | undefined,
-  value: IRDataScalarValue,
-  fallback: string,
-): string => {
-  if (format === undefined || scale.tickKind === undefined || scale.tickKind === 'category') return fallback;
-  if (scale.tickKind === 'time') return d3UtcFormat(format)(new Date(Number(value)));
-  return d3Format(format)(Number(value));
+): ((value: IRDataScalarValue, fallback: string) => string) => {
+  if (format === undefined || scale.tickKind === undefined || scale.tickKind === FieldMeasurementType.Categorical) {
+    return (_value, fallback) => fallback;
+  }
+
+  try {
+    const formatter = createScalarFormatter(format, scale.tickKind === FieldMeasurementType.Temporal);
+    return value => formatter(Number(value));
+  } catch (cause) {
+    throw new RetikzPlotError(`plot: invalid guide tick label format "${format}"`, { cause });
+  }
 };
 
 const intervalDomain = (scale: PositionScale): [number, number] => {
@@ -62,9 +66,9 @@ const intervalDomain = (scale: PositionScale): [number, number] => {
 };
 
 const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number | undefined): Array<number> => {
-  if (scale.tickKind !== 'number') {
+  if (scale.tickKind !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(
-      `plot: number guide tick interval requires a numeric scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: continuous guide tick interval requires a continuous scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -102,28 +106,36 @@ const TIME_UNIT_MS: Record<'millisecond' | 'second' | 'minute' | 'hour' | 'day' 
   [GuideTickTimeUnit.Week]: 604_800_000,
 };
 
-const addUtcMonths = (stamp: number, months: number): number => {
-  const date = new Date(stamp);
-  return Date.UTC(
-    date.getUTCFullYear(),
-    date.getUTCMonth() + months,
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-    date.getUTCSeconds(),
-    date.getUTCMilliseconds(),
-  );
+const daysInUtcMonth = (year: number, month: number): number => {
+  const probe = new Date(0);
+  probe.setUTCFullYear(year, month + 1, 0);
+  return probe.getUTCDate();
 };
 
-const addTimeInterval = (stamp: number, unit: GuideTickTimeUnit, step: number): number => {
-  if (unit in TIME_UNIT_MS) return stamp + TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
+const addUtcMonthsFromAnchor = (anchorDate: Date, totalMonths: number): number => {
+  const zeroBasedMonth = anchorDate.getUTCFullYear() * 12 + anchorDate.getUTCMonth() + totalMonths;
+  const targetYear = Math.floor(zeroBasedMonth / 12);
+  const targetMonth = zeroBasedMonth - targetYear * 12;
+  const clampedDay = Math.min(anchorDate.getUTCDate(), daysInUtcMonth(targetYear, targetMonth));
+  const result = new Date(0);
+  result.setUTCFullYear(targetYear, targetMonth, clampedDay);
+  result.setUTCHours(
+    anchorDate.getUTCHours(),
+    anchorDate.getUTCMinutes(),
+    anchorDate.getUTCSeconds(),
+    anchorDate.getUTCMilliseconds(),
+  );
+  return result.getTime();
+};
+
+const calendarUnitMonths = (unit: GuideTickTimeUnit): number => {
   switch (unit) {
     case GuideTickTimeUnit.Month:
-      return addUtcMonths(stamp, step);
+      return 1;
     case GuideTickTimeUnit.Quarter:
-      return addUtcMonths(stamp, step * 3);
+      return 3;
     default:
-      return addUtcMonths(stamp, step * 12);
+      return 12;
   }
 };
 
@@ -133,9 +145,9 @@ const timeIntervalTicks = (
   step: number,
   anchor: string | number | undefined,
 ): Array<number> => {
-  if (scale.tickKind !== 'time') {
+  if (scale.tickKind !== FieldMeasurementType.Temporal) {
     throw new RetikzPlotError(
-      `plot: time guide tick interval requires a time scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: temporal guide tick interval requires a temporal scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -147,52 +159,95 @@ const timeIntervalTicks = (
     );
   }
 
-  let value = anchorStamp;
-  let guard = 0;
-
-  while (value > lo) {
-    if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-
-    const previous = value;
-    value = addTimeInterval(value, unit, -step);
-    if (value === previous) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-
-    guard += 1;
-  }
-
-  while (addTimeInterval(value, unit, step) <= lo) {
-    if (guard >= MAX_INTERVAL_TICKS) {
-      throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
-    }
-
-    const next = addTimeInterval(value, unit, step);
-    if (next === value) {
-      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
-    }
-
-    value = next;
-    guard += 1;
-  }
-
   const values: Array<number> = [];
 
-  while (value <= hi) {
+  if (unit in TIME_UNIT_MS) {
+    const unitMs = TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
+    if (!Number.isFinite(unitMs) || unitMs <= 0) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+
+    let stepIndex = Math.ceil((lo - anchorStamp) / unitMs);
+    if (!Number.isFinite(stepIndex)) {
+      throw new RetikzPlotError('plot: guide tick interval step cannot advance from the given anchor');
+    }
+    while (Number.isFinite(anchorStamp + (stepIndex - 1) * unitMs) && anchorStamp + (stepIndex - 1) * unitMs >= lo) {
+      const prev = stepIndex - 1;
+      if (prev === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = prev;
+    }
+    while (Number.isFinite(anchorStamp + stepIndex * unitMs) && anchorStamp + stepIndex * unitMs < lo) {
+      const next = stepIndex + 1;
+      if (next === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = next;
+    }
+
+    for (;;) {
+      const value = anchorStamp + stepIndex * unitMs;
+      if (!Number.isFinite(value) || value > hi) break;
+      if (values.length >= MAX_INTERVAL_TICKS) {
+        throw new RetikzPlotError(
+          `plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`,
+        );
+      }
+      if (values.length > 0 && value === values[values.length - 1]) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      if (value >= lo) values.push(value);
+      const nextIndex = stepIndex + 1;
+      if (nextIndex === stepIndex) {
+        throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+      }
+      stepIndex = nextIndex;
+    }
+
+    return values;
+  }
+
+  const anchorDate = new Date(anchorStamp);
+  const loDate = new Date(lo);
+  const monthStep = calendarUnitMonths(unit) * step;
+  if (!Number.isFinite(monthStep) || monthStep <= 0) {
+    throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+  }
+  const monthSpan =
+    (loDate.getUTCFullYear() - anchorDate.getUTCFullYear()) * 12 + (loDate.getUTCMonth() - anchorDate.getUTCMonth());
+  let stepIndex = Math.floor(monthSpan / monthStep);
+
+  for (;;) {
+    const prevIndex = stepIndex - 1;
+    if (prevIndex === stepIndex) break;
+    const prevValue = addUtcMonthsFromAnchor(anchorDate, prevIndex * monthStep);
+    if (!Number.isFinite(prevValue) || prevValue < lo) break;
+    stepIndex = prevIndex;
+  }
+  for (;;) {
+    const currentValue = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
+    if (!Number.isFinite(currentValue) || currentValue >= lo) break;
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) break;
+    stepIndex = nextIndex;
+  }
+
+  for (;;) {
+    const value = addUtcMonthsFromAnchor(anchorDate, stepIndex * monthStep);
+    if (!Number.isFinite(value) || value > hi) break;
     if (values.length >= MAX_INTERVAL_TICKS) {
       throw new RetikzPlotError(`plot: guide tick interval generated more than ${MAX_INTERVAL_TICKS} candidate ticks`);
     }
-
-    if (value >= lo) values.push(value);
-    const next = addTimeInterval(value, unit, step);
-    if (next === value) {
+    if (values.length > 0 && value === values[values.length - 1]) {
       throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
     }
-
-    value = next;
-    guard += 1;
+    if (value >= lo) values.push(value);
+    const nextIndex = stepIndex + 1;
+    if (nextIndex === stepIndex) {
+      throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
+    }
+    stepIndex = nextIndex;
   }
 
   return values;
@@ -203,9 +258,9 @@ const categoryIntervalTicks = (
   step: number,
   offset: number | undefined,
 ): Array<string | number> => {
-  if (scale.tickKind !== 'category') {
+  if (scale.tickKind !== FieldMeasurementType.Categorical) {
     throw new RetikzPlotError(
-      `plot: category guide tick interval requires a category scale (got "${scale.tickKind ?? 'unknown'}")`,
+      `plot: categorical guide tick interval requires a categorical scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
@@ -225,9 +280,9 @@ const calculateIntervalTicks = (
   source: NonNullable<IRPlotGuideTickSource['interval']>,
 ): Array<IRDataScalarValue> => {
   switch (source.kind) {
-    case GuideTickIntervalKind.Number:
+    case FieldMeasurementType.Continuous:
       return numberIntervalTicks(scale, source.step, source.anchor);
-    case GuideTickIntervalKind.Time:
+    case FieldMeasurementType.Temporal:
       return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
     default:
       return categoryIntervalTicks(scale, source.step, source.offset);
@@ -240,11 +295,11 @@ export const resolveGuideTicks = (
   source?: IRPlotGuideTickSource,
   labelFormat?: IRPlotGuideTickLabelFormat,
 ): TickSet => {
+  const format = createLabelFormatter(scale, labelFormat?.format);
+
   if (source?.values !== undefined) {
     const values = source.values.map(value => parseExplicitTick(scale, value));
-    const labels = values.map((value, index) =>
-      formatLabel(scale, labelFormat?.format, value, String(source.values?.[index] ?? value)),
-    );
+    const labels = values.map((value, index) => format(value, String(source.values?.[index] ?? value)));
 
     return { values, labels };
   }
@@ -253,7 +308,7 @@ export const resolveGuideTicks = (
     const values = calculateIntervalTicks(scale, source.interval);
     return {
       values,
-      labels: values.map(value => formatLabel(scale, labelFormat?.format, value, String(value))),
+      labels: values.map(value => format(value, String(value))),
     };
   }
 
@@ -262,7 +317,7 @@ export const resolveGuideTicks = (
 
   return {
     values: ticks.values,
-    labels: ticks.values.map((value, index) => formatLabel(scale, labelFormat.format, value, ticks.labels[index])),
+    labels: ticks.values.map((value, index) => format(value, ticks.labels[index])),
   };
 };
 

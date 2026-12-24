@@ -6,7 +6,7 @@
 
 - **解决的问题**：用稳定 family 帮助人类、文档和 LLM 分类，再把具体 chartType 的精确高层意图解析为完整 `IRPlot`
 - **拥有的契约**：Chart Source shell、逐 chartType 精确 schema、recipe / mark / Theme Definition、shared scaffold、built-in semantic mark、recipe-local Chart mark binding、Chart shell / recipe Theme、presentation 与内部 Chart 汇合结果，以及当前 compile 边界的 active provider registry
-- **不拥有的能力**：Plot mark / scale / coordinate / composition / guide schema 与 registry、Plot lowering / identity / provenance / lineage / locator / diagnostics、Data 算法、Standard / Layout lowering、Vanilla Input / normalize、React authoring、Core compile、renderer
+- **不拥有的能力**：Plot mark / scale / coordinate / view / guide schema 与 registry、Plot lowering / identity / provenance / lineage / locator / diagnostics、Data 算法、Standard / Layout lowering、Vanilla Input / normalize、React authoring、Core compile、renderer
 - **输入与输出**：接收精确 Chart Source IR，按 `namespace + type + recipe.chartType` 查找 Definition 并 parse 一次，输出完整 `IRPlot` 与 Chart presentation 所需的内部结果
 - **缺口流向**：数据能力下沉 `@retikz/data`；GoG operation 与 lowering 进入 `@retikz/plot`；通用布局进入 Layout owner；跨领域 presentation composite 进入 `@retikz/standard`；React / Vanilla authoring 进入对应 adapter
 
@@ -16,7 +16,7 @@
 - `namespace` 精确为 `chart`；`type` 是 family，`recipe.chartType` 是全局唯一 recipe key
 - 每个 chartType 必须唯一属于一个 family；family mismatch 定位到 `type` / `recipe.chartType` 并 fail-loud
 - `layout` 只拥有 Chart 外部 `width` / `height`，不得承载 Plot facet、track、coordinate、guide 或内部尺寸
-- `coordinate` 只选择 Plot coordinate operation；Chart 不复制 coordinate Definition、registry、resolve 或 lowering。它可作为 facet panel template，但不得与 `plotExtension.composition` 同时存在
+- `coordinate` 只选择 Plot coordinate operation；Chart 不复制 coordinate Definition、registry、resolve 或 lowering。它可作为 facet panel template，但不得与 `plotExtension.view` 同时存在
 - `recipe` 必填并包含精确 `encodings`、可选 `properties` 与有序 `marks`
 - `plotExtension` 可省略且只保存用户显式声明的 Plot-owned fragment；不得承载 data、layout、coordinate、Chart encodings / properties 或 recipe 生成内容
 - normalizer 不创建用户未声明的 `plotExtension`，也不得把 recipe 展开的 `IRPlot` 作为 Source IR

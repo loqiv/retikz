@@ -49,7 +49,7 @@ describe('Line 序列契约', () => {
     }
     expect(plotOf({ point: { size: 0, fill: '#123456', opacity: 0 } }).marks[1]).toMatchObject({
       type: 'point',
-      properties: { size: 0, fill: '#123456', opacity: { overall: 0 } },
+      properties: { size: 0, fill: '#123456', opacity: 0 },
     });
     expect(() => plotOf({ showPoints: true })).toThrow();
   });
@@ -90,7 +90,7 @@ describe('Line 序列契约', () => {
       { x: 'C', y: 3, panel: 'b' },
     ];
     const plot = plotOf({}, encodings);
-    expect(plot.composition).toBeDefined();
+    expect(plot.view).toBeDefined();
     const paths = render(plot, rows);
     expect(paths).toHaveLength(2);
     expect(paths.map(path => path.children.length).sort()).toEqual([2, 3]);

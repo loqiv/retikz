@@ -60,6 +60,82 @@ describe('LegendSchema 与 resolveLegend 契约', () => {
     expect(resolveLegend(independent).content).toMatchObject({ gap: { row: 6, column: 5 } });
   });
 
+  it('允许省略条目与刻度 key，并在解析期自动生成避开显式冲突的容器内唯一键', () => {
+    const itemsSource = createLegend({
+      content: {
+        kind: LegendContentKind.Items,
+        items: [{ sample, label }, { key: 'item:0', sample }, { sample }],
+      },
+    });
+    expect(LegendSchema.parse(itemsSource).content).toMatchObject({
+      items: [{ sample, label }, { key: 'item:0', sample }, { sample }],
+    });
+    expect(resolveLegend(itemsSource).content).toMatchObject({
+      items: [
+        { key: 'item:0:1', sample, label },
+        { key: 'item:0', sample },
+        { key: 'item:2', sample },
+      ],
+    });
+
+    const rampSource = createLegend({
+      content: {
+        kind: LegendContentKind.Ramp,
+        sample,
+        ticks: [{ offset: 0, label }, { key: 'tick:0', offset: 0.5 }, { offset: 1 }],
+      },
+    });
+    expect(LegendSchema.parse(rampSource).content).toMatchObject({
+      ticks: [{ offset: 0, label }, { key: 'tick:0', offset: 0.5 }, { offset: 1 }],
+    });
+    expect(resolveLegend(rampSource).content).toMatchObject({
+      ticks: [
+        { key: 'tick:0:1', offset: 0, label },
+        { key: 'tick:0', offset: 0.5 },
+        { key: 'tick:2', offset: 1 },
+      ],
+    });
+  });
+
+  it('允许 title、items[].label 与 ticks[].label 使用纯文本字符串简写', () => {
+    const itemsSource = createLegend({
+      title: 'Status',
+      content: {
+        kind: LegendContentKind.Items,
+        items: [{ sample, label: 'Active' }, { sample }],
+      },
+    });
+    expect(LegendSchema.parse(itemsSource)).toMatchObject({
+      title: 'Status',
+      content: {
+        kind: 'items',
+        items: [{ sample, label: 'Active' }, { sample }],
+      },
+    });
+
+    const rampSource = createLegend({
+      title: 'Intensity',
+      content: {
+        kind: LegendContentKind.Ramp,
+        sample,
+        ticks: [
+          { offset: 0, label: 'Low' },
+          { offset: 1, label: 'High' },
+        ],
+      },
+    });
+    expect(LegendSchema.parse(rampSource)).toMatchObject({
+      title: 'Intensity',
+      content: {
+        kind: 'ramp',
+        ticks: [
+          { offset: 0, label: 'Low' },
+          { offset: 1, label: 'High' },
+        ],
+      },
+    });
+  });
+
   it('复用完整 Core Scope 属性，ramp 与显式配置往返等价', () => {
     const scoped = LegendSchema.parse({
       namespace: 'standard',

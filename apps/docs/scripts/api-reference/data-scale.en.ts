@@ -1,12 +1,16 @@
 const translations: Readonly<Partial<Record<string, string>>> = {
   独立重建数值映射时替换的数学配置: 'Mathematical configuration replaced when rebuilding a numeric mapping',
   '替换输入域，省略时保留当前域': 'Replacement domain; omitted values retain the current domain',
+  '替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围':
+    'Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range',
   '替换输出范围，省略时保留当前范围': 'Replacement range; omitted values retain the current range',
   '替换钳位设置，省略时保留当前设置': 'Replacement clamping; omitted values retain the current setting',
   '算法生成的代表性输入值；不包含标签或坐标轴语义':
     'Representative input values computed by the algorithm, without labels or axis semantics',
   '数值输出的反向映射；超出算法合法输入域时返回 undefined':
     'Inverse numeric mapping; returns undefined outside the algorithm input constraints',
+  '使用替换配置创建独立映射，不修改当前映射；传入 `range` 时按字面范围重建，不做隐式二次翻转':
+    'Creates an independent mapping with replacement settings without changing the current mapping; supplied `range` values are applied literally without an implicit second flip',
   '使用替换配置创建独立映射，不修改当前映射':
     'Creates an independent mapping with replacement settings without changing the current mapping',
   '分类区间的宽度，仅区间映射提供': 'Category interval width, provided only by interval mappings',
@@ -32,6 +36,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   显式域优先于样本推断: 'An explicit domain takes precedence over sample inference',
   显式范围: 'Explicit range',
   宿主选定的缺省范围: 'Default range selected by the host',
+  '是否反转输出映射方向；省略或 false 时保持原方向':
+    'Whether to reverse the output mapping direction; keeps the original direction when omitted or false',
   '命名字符串插值器；不携带主题对象': 'Named string interpolators without theme objects',
   内置与自定义映射共同实现的定义: 'Definition shared by built-in and custom mappings',
   '实例参数的 JSON 对象类型': 'JSON object type of instance parameters',
@@ -74,10 +80,14 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Input shape is invalid, scale type is unregistered, or algorithm-specific parameter validation fails',
   根据映射声明与样本数据构建可执行的标量映射:
     'Builds an executable scalar mapping from a scale declaration and sample data',
+  '`operation` 中显式提供的 `domain` / `range` / `reverse` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`':
+    'Explicit `domain` / `range` / `reverse` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`',
   '`operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`':
     'Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`',
   '已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换':
     'Typed scale declaration. Direct calls parse parameters with `paramsSchema`. Reusing the parameter object returned by `parseScaleOperation` with the same schema skips a second conversion.',
+  '可选运行时上下文（样本值、默认范围、方向反转与插值器）；省略 `values` 时按空数组处理':
+    'Optional runtime context (sample values, default range, direction reversal, and interpolators); omitting `values` defaults to an empty array',
   '可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理':
     'Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array',
   独立的标量映射结果对象: 'Independent scalar scale resolution object',

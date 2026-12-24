@@ -8,7 +8,7 @@ import type {
 } from '@retikz/core';
 import { defineComposite, LayoutAxisProposalKind, LayoutChildProbeKind } from '@retikz/core';
 import { flexLayoutProvider } from '@retikz/layout';
-import type { PlotsLoweringOptions, PreparedPlotData } from '@retikz/plot';
+import type { PlotsLoweringOptions } from '@retikz/plot';
 import { plotProviderKey } from '@retikz/plot';
 import { surfaceProvider } from '@retikz/standard/presentation';
 
@@ -98,9 +98,9 @@ export const createChartDefinition = (
       }
 
       const proposal = chartProposalOf(source, resolution.presentation.layout, request.proposal);
-      const prepared = context.runtimeInput as PreparedPlotData | undefined;
+      const plotRuntimeInput = context.runtimeInput;
       const surface =
-        prepared === undefined
+        plotRuntimeInput === undefined
           ? resolution.presentation.surface
           : context.bindChild(resolution.presentation.surface, [
               {
@@ -108,7 +108,7 @@ export const createChartDefinition = (
                   source.presentation === undefined
                     ? ['child']
                     : ['child', 'children', resolution.presentation.slots.indexOf('plot'), 'child'],
-                input: prepared,
+                input: plotRuntimeInput,
               },
             ]);
       const probe = context.tryLayoutChild(

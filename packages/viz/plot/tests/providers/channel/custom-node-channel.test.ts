@@ -173,7 +173,15 @@ const scatterSpec = (channels?: Record<string, IRPlotChannel>): IRPlot =>
       { type: 'linear', name: 'y' },
     ],
     coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-    marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, ...channels } }],
+    marks: [
+      {
+        type: 'point',
+        encodings: {
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+          ...(channels === undefined ? {} : { channels }),
+        },
+      },
+    ],
   });
 
 const nodesOf = (scope: IRScope): Array<IRNode> => {
@@ -311,7 +319,11 @@ describe('自定义节点通道注册表', () => {
       marks: [
         {
           type: 'point',
-          encodings: { size: 'score', intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } },
+          encodings: {
+            size: 'score',
+            channels: { intensity: 'score' },
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+          },
         },
       ],
     });
@@ -339,7 +351,10 @@ describe('自定义节点通道注册表', () => {
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
-        { type: 'path', encodings: { lineWeight: 'weight', position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        {
+          type: 'path',
+          encodings: { channels: { lineWeight: 'weight' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
       ],
     });
     const layer = firstLayer(
@@ -367,7 +382,12 @@ describe('自定义节点通道注册表', () => {
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      marks: [{ type: 'point', encodings: { intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      marks: [
+        {
+          type: 'point',
+          encodings: { channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
       guides: [{ type: 'legend', channel: 'intensity' }],
     });
     const root = expandOf(spec, { d: rows }, opts([intensityChannel]));
@@ -402,7 +422,10 @@ describe('自定义节点通道注册表', () => {
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
-        { type: 'point', encodings: { categoryColor: 'tone', position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        {
+          type: 'point',
+          encodings: { channels: { categoryColor: 'tone' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
       ],
       guides: [{ type: 'legend', channel: 'categoryColor' }],
     });
@@ -485,6 +508,6 @@ describe('自定义节点通道注册表', () => {
     const back = PlotSchema.parse(JSON.parse(JSON.stringify(spec)));
     const mark = back.marks[0];
 
-    expect(mark.encodings?.intensity).toEqual('score');
+    expect(mark.encodings?.channels?.intensity).toEqual('score');
   });
 });

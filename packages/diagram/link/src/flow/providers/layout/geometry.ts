@@ -1,13 +1,13 @@
 import type { PathCommand } from '@retikz/core';
 import {
-  allocationPointsOf,
   bendControlPoints,
   outInControlPoints,
+  placePathLabel,
   resolvePathLabelPlacement,
   samplePathRoute,
 } from '@retikz/core';
-import type { AffineMatrix, BoundsRect, CurveSegment, Position } from '@retikz/math';
-import { applyAffine, boundsOf, boundsToRect, curve } from '@retikz/math';
+import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
+import { boundsOf, boundsToRect, curve } from '@retikz/math';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
@@ -212,23 +212,9 @@ export const flowRouteLabelBounds = (route: FlowLayoutRoute, relation: InputFlow
   );
   if (sample === undefined) return undefined;
 
-  const { width, height } = relation.labelSize;
-  const distance = placement.distance;
-  const [x, y] = sample.point;
-  const rectangle = { x: x - width / 2, y: y - height / 2, width, height };
-  if (placement.side === 'top') rectangle.y = y - distance - height;
-  if (placement.side === 'bottom') rectangle.y = y + distance;
-  if (placement.side === 'left') rectangle.x = x - distance - width;
-  if (placement.side === 'right') rectangle.x = x + distance;
-  if (!placement.sloped) return rectangle;
+  const placed = placePathLabel(placement, sample, relation.labelSize);
 
-  const angle = Math.atan2(sample.tangent[1], sample.tangent[0]);
-  const cosine = Math.cos(angle),
-    sine = Math.sin(angle);
-  const rotation: AffineMatrix = [cosine, sine, -sine, cosine, x - cosine * x + sine * y, y - sine * x - cosine * y];
-  const corners = allocationPointsOf(rectangle).map(point => applyAffine(rotation, point));
-
-  return boundsToRect(boundsOf(corners)!);
+  return boundsToRect(boundsOf(placed.boundsPoints)!);
 };
 
 /** 按碰撞障碍数量与累计接触参数跨度为一条弯曲候选路线评分，返回 `[冲突障碍数, 累计接触参数跨度]` */

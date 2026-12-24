@@ -120,8 +120,8 @@ export type ChartScaleDefaultsResolveContext = Readonly<{
   chartMarks: ReadonlyArray<IRPlotMark>;
   /** recipe、encoding 与 Plot extension 合并后的 scale operations */
   scales: ReadonlyArray<IRPlotScaleOperation>;
-  /** 最终生效的 coordinate 或 composition */
-  spatial: Pick<IRPlot, 'coordinate' | 'composition'>;
+  /** 最终生效的 coordinate 或 view */
+  spatial: Pick<IRPlot, 'coordinate' | 'view'>;
 }>;
 
 /** Recipe 在最终 Plot scaffold 已合并后补齐 guide 默认值的窄上下文 */
@@ -134,8 +134,8 @@ export type ChartGuideDefaultsResolveContext = Readonly<{
   chartMarks: ReadonlyArray<IRPlotMark>;
   /** scale 默认值补齐后的最终 scale operations */
   scales: ReadonlyArray<IRPlotScaleOperation>;
-  /** 最终生效的 coordinate 或 composition */
-  spatial: Pick<IRPlot, 'coordinate' | 'composition'>;
+  /** 最终生效的 coordinate 或 view */
+  spatial: Pick<IRPlot, 'coordinate' | 'view'>;
   /** recipe 与 Plot extension 合并后的 guides */
   guides: ReadonlyArray<IRPlotGuide>;
   /** 与 Plot lowering 共享的 Definition 注册表 */
@@ -155,7 +155,7 @@ type ChartRecipeScaffold = Readonly<{
       replaceable: boolean;
     }>
   >;
-  /** Recipe 生成的唯一 coordinate 或 composition 及其可覆盖策略 */
+  /** Recipe 生成的唯一 coordinate 或 view 及其可覆盖策略 */
   spatial: Readonly<
     | Readonly<{
         /** 绘图坐标系操作 */
@@ -164,9 +164,9 @@ type ChartRecipeScaffold = Readonly<{
         replaceable: boolean;
       }>
     | Readonly<{
-        /** Plot composition 配置 */
-        composition: NonNullable<IRPlot['composition']>;
-        /** 是否允许 plotExtension 覆盖该 composition */
+        /** Plot view 配置 */
+        view: NonNullable<IRPlot['view']>;
+        /** 是否允许 plotExtension 覆盖该 view */
         replaceable: boolean;
       }>
   >;

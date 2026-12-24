@@ -1,4 +1,4 @@
-import { BuiltinPlotScale } from '@retikz/plot';
+import { BuiltinDataScale } from '@retikz/data';
 
 import { ChartType } from '../../_chart';
 import type { ChartRecipeDefinition, CanonicalChartFieldMapping } from '../../_chart/contract';
@@ -39,7 +39,7 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
         scale: {
           family: 'position' as const,
           positionRole: role,
-          recipeFallback: { name: chartRecipeId(LineChartType.Line, `scale.${role}`), type: BuiltinPlotScale.Linear },
+          recipeFallback: { name: chartRecipeId(LineChartType.Line, `scale.${role}`), type: BuiltinDataScale.Linear },
         },
       })),
       { slot: 'order' },
@@ -47,8 +47,8 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
         slot: 'series',
         scale: {
           family: 'channel',
-          type: BuiltinPlotScale.Ordinal,
-          recipeFallback: { name: seriesScaleName, type: BuiltinPlotScale.Ordinal },
+          type: BuiltinDataScale.Ordinal,
+          recipeFallback: { name: seriesScaleName, type: BuiltinDataScale.Ordinal },
         },
       },
     ]);
@@ -67,7 +67,7 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
       !Object.hasOwn(context.encodings, 'series')
         ? {}
         : {
-            scales: [{ type: BuiltinPlotScale.Ordinal, name: seriesScaleName }],
+            scales: [{ type: BuiltinDataScale.Ordinal, name: seriesScaleName }],
             guides: [{ type: 'legend', channel: 'color' }],
           },
     ),

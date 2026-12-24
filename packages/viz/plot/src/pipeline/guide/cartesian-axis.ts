@@ -1,21 +1,35 @@
+import { Side } from '@retikz/core';
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
+import { vector2 } from '@retikz/math';
 import type { BoundsRect, Position, Vector2 } from '@retikz/math';
 
-import type { GuideContext, LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../contract';
+import type {
+  Cartesian1DCoordinateFrame,
+  GuideContext,
+  LoweredGuide,
+  PositionScale,
+  ProvenanceContext,
+  TickSet,
+} from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import {
-  AxisCardinalSide,
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
-  AxisLineExtentTarget,
   AxisPlacementKind,
   AxisTickEndpointAffect,
 } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
+import {
+  DEFAULT_AXIS_LABEL_GAP,
+  guideTextMeasurementOf,
+  guideTextSourceProps,
+  rightHandNormalOf,
+  rotatedBoxSizeOf,
+  unitDirectionOf,
+} from '../../shared';
 import type { Segment, AxisLineToken, AxisTicksToken } from './axis-shared';
 import {
   axisLineStyleOf,
@@ -40,7 +54,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { rotatedLabelSizeOf, nodePointOf, layoutTickLabelNodes } from './tick-label';
+import { fixedAxisTickLabelRotateOf, rotatedLabelSizeOf, nodePointOf, layoutTickLabelNodes } from './tick-label';
 
 /** 将显式启用的坐标轴端点转换为 Core 箭头 */
 const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPath['arrow'] => {
@@ -139,20 +153,10 @@ const shouldHideEndpointTickLabel = (
   axisTickEndpointPolicyOf(guide)?.affect === AxisTickEndpointAffect.MarkAndLabel &&
   shouldHideEndpointTickMark(guide, projected, range, tickLength);
 
-const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => {
-  const length = Math.hypot(vector[0], vector[1]) || 1;
-  return [vector[0] / length, vector[1] / length];
-};
+const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => vector2.normalize([vector[0], vector[1]], [0, 0]);
 
-type CartesianAxisSide = 'top' | 'right' | 'bottom' | 'left';
-
-const cartesianAxisSideFromEdge = (edge: string): CartesianAxisSide => {
-  if (
-    edge !== AxisCardinalSide.Top &&
-    edge !== AxisCardinalSide.Right &&
-    edge !== AxisCardinalSide.Bottom &&
-    edge !== AxisCardinalSide.Left
-  ) {
+const cartesianAxisSideFromEdge = (edge: string): Side => {
+  if (edge !== Side.Top && edge !== Side.Right && edge !== Side.Bottom && edge !== Side.Left) {
     throw new RetikzPlotError(
       `plot: cartesian axis edge placement must be one of top, right, bottom, or left (got "${edge}")`,
     );
@@ -161,20 +165,20 @@ const cartesianAxisSideFromEdge = (edge: string): CartesianAxisSide => {
   return edge;
 };
 
-const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): CartesianAxisSide => {
-  const assertCartesianAxisSideCompatible = (side: CartesianAxisSide, isXAxis: boolean): void => {
-    if (isXAxis && side !== AxisCardinalSide.Top && side !== AxisCardinalSide.Bottom) {
+const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
+  const assertCartesianAxisSideCompatible = (side: Side, isXAxis: boolean): void => {
+    if (isXAxis && side !== Side.Top && side !== Side.Bottom) {
       throw new RetikzPlotError(`plot: cartesian x axis only supports top or bottom side placement (got "${side}")`);
     }
 
-    if (!isXAxis && side !== AxisCardinalSide.Left && side !== AxisCardinalSide.Right) {
+    if (!isXAxis && side !== Side.Left && side !== Side.Right) {
       throw new RetikzPlotError(`plot: cartesian y axis only supports left or right side placement (got "${side}")`);
     }
   };
 
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
-    return isX ? AxisCardinalSide.Bottom : AxisCardinalSide.Left;
+    return isX ? Side.Bottom : Side.Left;
   }
 
   const side =
@@ -184,11 +188,11 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): CartesianAxi
         ? (placement.tickSide ?? defaultOriginAxisTickSideOf(isX ? 'x' : 'y'))
         : placement.side;
   if (placement.kind === AxisPlacementKind.Origin) {
-    if (isX && side !== AxisCardinalSide.Top && side !== AxisCardinalSide.Bottom) {
+    if (isX && side !== Side.Top && side !== Side.Bottom) {
       throw new RetikzPlotError(`plot: cartesian x origin axis tickSide must be top or bottom (got "${side}")`);
     }
 
-    if (!isX && side !== AxisCardinalSide.Left && side !== AxisCardinalSide.Right) {
+    if (!isX && side !== Side.Left && side !== Side.Right) {
       throw new RetikzPlotError(`plot: cartesian y origin axis tickSide must be left or right (got "${side}")`);
     }
   }
@@ -206,7 +210,200 @@ const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
     : 0;
 
 /** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
-const cartesianYAxisTitleRotateOf = (side: CartesianAxisSide): number => (side === AxisCardinalSide.Right ? -90 : 90);
+const cartesianYAxisTitleRotateOf = (side: Side): number => (side === Side.Right ? -90 : 90);
+
+type CartesianTickEntry = {
+  value: AxisGuideValue;
+  label: string;
+  projected: number;
+};
+
+type Cartesian1DGeometry = Readonly<{
+  tangent: Readonly<Vector2>;
+  normal: Readonly<Vector2>;
+  shiftedOrigin: Readonly<Position>;
+  axisRange: readonly [number, number];
+  pointAtScalar: (scalar: number) => Position;
+}>;
+
+const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
+  const placement = guide.placement;
+  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
+    return { sideSign: 1, offset: 0 };
+  }
+
+  if (placement.kind === AxisPlacementKind.Edge) {
+    if (placement.edge === 'positive') return { sideSign: 1, offset: placement.offset ?? 0 };
+    if (placement.edge === 'negative') return { sideSign: -1, offset: placement.offset ?? 0 };
+
+    throw new RetikzPlotError(
+      `plot: cartesian1D axis edge placement only supports "positive" or "negative" (got "${placement.edge}")`,
+    );
+  }
+
+  throw new RetikzPlotError(
+    `plot: cartesian1D axis only supports "auto" or edge placement ("positive" | "negative") (got "${placement.kind}")`,
+  );
+};
+
+const buildAxisLinePath = (guide: IRPlotAxisGuide, axisLine: Segment): IRPath | null => {
+  const axisLineStyle = axisLineStyleOf(guide);
+  if (axisLineStyle === false) return null;
+
+  const path = segmentsToPath([axisLine], axisLineStyle);
+  const arrow = axisLineArrowsOf(guide);
+  return path !== null && arrow !== undefined ? { ...path, arrow } : path;
+};
+
+const collectVisibleTickMarkEntries = (
+  guide: IRPlotAxisGuide,
+  entries: ReadonlyArray<CartesianTickEntry>,
+  axisRange: readonly [number, number],
+  tickLength: number,
+): Array<CartesianTickEntry> =>
+  entries.filter(entry => {
+    if (shouldHideCrossingTickMark(guide, entry.value)) return false;
+    return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
+  });
+
+const buildAxisLayerScope = (
+  guide: IRPlotAxisGuide,
+  children: Array<IRPath | IRNode>,
+  context: ProvenanceContext | undefined,
+): IRScope | null =>
+  children.length > 0
+    ? {
+        type: 'scope',
+        ...guideScopeProps(guide, 'axis', context),
+        children,
+        defaults: {
+          path: { style: { stroke: 'currentColor' } },
+          node: { style: { stroke: 'none', fill: 'none' }, layout: { padding: 0 } },
+        },
+      }
+    : null;
+
+const buildCartesian1DTickLabels = (
+  guide: IRPlotAxisGuide,
+  ctx: GuideContext,
+  entries: ReadonlyArray<CartesianTickEntry>,
+  geometry: Cartesian1DGeometry,
+): Array<IRNode> => {
+  const tickLabelStyle = axisTickLabelStyleOf(guide);
+  if (tickLabelStyle === false) return [];
+
+  const measure = ctx.textMeasurer;
+  const { fontSize } = ctx;
+  const tickLength = axisTickLengthOf(guide);
+  const tickLabelGap = axisTickLabelGapOf(guide);
+  const fixedRotate = fixedAxisTickLabelRotateOf(guide, geometry.tangent) ?? 0;
+  const cornerLabels: Array<IRNode> = [];
+  const layoutLabels: Array<IRNode> = [];
+
+  for (const entry of entries) {
+    if (shouldHideCrossingTickLabel(guide, entry.value)) continue;
+    if (shouldHideEndpointTickLabel(guide, entry.projected, geometry.axisRange, tickLength)) continue;
+
+    const point = geometry.pointAtScalar(entry.projected);
+    const isCornerLabel = shouldUseCrossingCornerLabel(guide, entry.value);
+    const position: Position = isCornerLabel
+      ? (() => {
+          const vector = crossingCornerVectorOf(axisCrossingTokenOf(guide)?.corner);
+          const distance = tickLength + tickLabelGap + fontSize / 2;
+          return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
+        })()
+      : (() => {
+          const rotated = rotatedBoxSizeOf(
+            measure(guideTextMeasurementOf(entry.label, tickLabelStyle, fontSize)),
+            fixedRotate,
+          );
+          const support =
+            (Math.abs(geometry.normal[0]) * rotated.width + Math.abs(geometry.normal[1]) * rotated.height) / 2;
+          const distance = tickLength + tickLabelGap + support;
+          return [point[0] + geometry.normal[0] * distance, point[1] + geometry.normal[1] * distance];
+        })();
+    const node: IRNode = {
+      type: 'node',
+      position,
+      text: entry.label,
+      ...guideTextSourceProps(tickLabelStyle, fontSize),
+    };
+
+    if (isCornerLabel) cornerLabels.push(node);
+    else layoutLabels.push(node);
+  }
+
+  return [
+    ...layoutTickLabelNodes(guide, layoutLabels, {
+      fontSize,
+      textMeasurer: measure,
+      mode: 'generic',
+      axis: 'both',
+      axisTangent: geometry.tangent,
+      autoRotateNormal: geometry.normal,
+    }),
+    ...cornerLabels,
+  ];
+};
+
+const buildCartesian1DTitleNode = (
+  guide: IRPlotAxisGuide,
+  ctx: GuideContext,
+  labels: ReadonlyArray<IRNode>,
+  geometry: Cartesian1DGeometry,
+): IRNode | null => {
+  const title = axisTitleOf(guide);
+  if (title === null) return null;
+
+  const measure = ctx.textMeasurer;
+  const { fontSize, labelGap: configuredLabelGap } = ctx;
+  const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
+  const tickLength = axisTickLengthOf(guide);
+
+  const lineTangent: Readonly<Vector2> =
+    geometry.axisRange[1] >= geometry.axisRange[0] ? geometry.tangent : [-geometry.tangent[0], -geometry.tangent[1]];
+
+  // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变；旋转基于正立轴向，锚点与沿轴偏移跟随数据递增方向
+  const rotate = axisTitleRotateOf(title, undefined, geometry.tangent);
+  const titleStyle = axisTitleTextStyleOf(title, lineTangent);
+  const titlePadding = title.padding ?? labelGap;
+  const titleSize =
+    title.text === undefined
+      ? { width: 0, height: 0 }
+      : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+
+  let labelBand = 0;
+  for (const node of labels) {
+    const size = rotatedLabelSizeOf(node, fontSize, node.rotate ?? 0, measure);
+    const position = nodePointOf(node);
+    const normalDistance =
+      (position[0] - geometry.shiftedOrigin[0]) * geometry.normal[0] +
+      (position[1] - geometry.shiftedOrigin[1]) * geometry.normal[1];
+    const halfExtent = (Math.abs(geometry.normal[0]) * size.width + Math.abs(geometry.normal[1]) * size.height) / 2;
+    const band = Math.max(0, normalDistance) + halfExtent;
+    if (band > labelBand) labelBand = band;
+  }
+
+  const titleSupport =
+    (Math.abs(geometry.normal[0]) * titleSize.width + Math.abs(geometry.normal[1]) * titleSize.height) / 2;
+  const labelOffset = Math.max(tickLength, labelBand) + titlePadding + titleSupport;
+  const placementRatio = axisTitlePlacementRatioOf(title.placement);
+  const baseScalar = geometry.axisRange[0] + (geometry.axisRange[1] - geometry.axisRange[0]) * placementRatio;
+  const basePoint = geometry.pointAtScalar(baseScalar);
+  const basePosition: Position = [
+    basePoint[0] + geometry.normal[0] * labelOffset,
+    basePoint[1] + geometry.normal[1] * labelOffset,
+  ];
+  const position = shiftedAxisTitlePosition(basePosition, lineTangent, geometry.normal, title.shift);
+
+  return {
+    type: 'node',
+    position,
+    text: title.text,
+    ...guideTextSourceProps(titleStyle, fontSize),
+    ...(rotate !== undefined ? { rotate } : {}),
+  };
+};
 
 type InputCartesianGridLowering = Readonly<{
   guide: IRPlotAxisGuide;
@@ -237,7 +434,7 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
           [plotArea.x + plotArea.width, position],
         ];
   const gridSegments = majorCoordinates.map(segmentAt);
-  const gridPath = segmentsToPath(gridSegments, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
+  const gridPath = segmentsToPath(gridSegments, { opacity: 0.15, ...axisGridStyleOf(grid) });
 
   const minorGrid = axisMinorGridTokenOf(grid);
   const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
@@ -251,7 +448,7 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
           majorCoordinates,
         );
   const minorSegments = (minorTicks ?? []).map(segmentAt);
-  const minorGridPath = segmentsToPath(minorSegments, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
+  const minorGridPath = segmentsToPath(minorSegments, { opacity: 0.08, ...axisGridStyleOf(minorGrid) });
 
   const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
   if (!gridChildren.length) return null;
@@ -263,15 +460,15 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
   };
 };
 
-/** cartesian guide：直线轴 + 竖 / 横刻度 + grid 跨绘图区直线 */
+/** 二维笛卡尔坐标轴：水平 / 垂直轴线 + 刻度 + 跨绘图区网格 */
 export const lowerCartesianGuide = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
-  context: ProvenanceContext | undefined,
+  guideContext: GuideContext,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { plotArea, fontSize, labelGap: configuredLabelGap, axisOrientation, xTicks, yTicks, projectX, projectY } = ctx;
+  const { plotArea, fontSize, labelGap: configuredLabelGap, xTicks, yTicks, projectX, projectY } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const left = plotArea.x;
   const right = plotArea.x + plotArea.width;
@@ -282,8 +479,7 @@ export const lowerCartesianGuide = (
   const tickLabelStyle = axisTickLabelStyleOf(guide);
   const showLabels = tickLabelStyle !== false;
 
-  // cartesian1D 给 axisOrientation 覆盖（单维角色恒 x，但轴可竖排）；cartesian2D 按 dimension 判
-  const isX = axisOrientation !== undefined ? axisOrientation === 'horizontal' : guide.dimension === 'x';
+  const isX = guide.dimension === 'x';
   const ticks = isX ? xTicks : yTicks;
   const project = isX ? projectX : projectY;
   const side = cartesianAxisSideOf(guide, isX);
@@ -292,56 +488,53 @@ export const lowerCartesianGuide = (
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
     originPlacement !== undefined && isX
-      ? projectY.coordinate(originValue) + (side === AxisCardinalSide.Top ? -offset : offset)
-      : side === AxisCardinalSide.Top
+      ? projectY.coordinate(originValue) + (side === Side.Top ? -offset : offset)
+      : side === Side.Top
         ? top - offset
         : bottom + offset;
   const axisX =
     originPlacement !== undefined && !isX
-      ? projectX.coordinate(originValue) + (side === AxisCardinalSide.Left ? -offset : offset)
-      : side === AxisCardinalSide.Right
+      ? projectX.coordinate(originValue) + (side === Side.Left ? -offset : offset)
+      : side === Side.Right
         ? right + offset
         : left - offset;
-  const tickDirection = side === AxisCardinalSide.Top || side === AxisCardinalSide.Left ? -1 : 1;
-  const axisLineToken = axisLineTokenOf(guide);
-
+  const tickDirection = side === Side.Top || side === Side.Left ? -1 : 1;
   // ---- 轴层 ----
   const axisLine: Segment = (() => {
-    const extent = axisLineToken?.extent;
-    if (extent !== undefined && extent !== AxisLineExtentTarget.PlotArea) {
-      const from = project.coordinate(extent.from);
-      const to = project.coordinate(extent.to);
-
-      return isX
-        ? [
-            [from, axisY],
-            [to, axisY],
-          ]
-        : [
-            [axisX, from],
-            [axisX, to],
-          ];
-    }
+    const [rangeStart, rangeEnd] = project.range();
 
     return isX
-      ? [
-          [left, axisY],
-          [right, axisY],
-        ]
-      : [
-          [axisX, bottom],
-          [axisX, top],
-        ];
+      ? rangeStart <= rangeEnd
+        ? [
+            [left, axisY],
+            [right, axisY],
+          ]
+        : [
+            [right, axisY],
+            [left, axisY],
+          ]
+      : rangeStart >= rangeEnd
+        ? [
+            [axisX, bottom],
+            [axisX, top],
+          ]
+        : [
+            [axisX, top],
+            [axisX, bottom],
+          ];
   })();
   const axisRange: readonly [number, number] = isX
     ? [axisLine[0][0], axisLine[1][0]]
     : [axisLine[0][1], axisLine[1][1]];
+  const axisTangent = unitVectorOf([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]]);
+  // 水平反转轴的切向为 (-1, 0)，文字旋转规范为正立 (+1, 0) 以避免 180° 倒置或产生 -0 角度
+  const uprightAxisTangent: Vector2 =
+    isX && axisTangent[0] < 0 && Math.abs(axisTangent[1]) <= 1e-6 ? [-axisTangent[0], 0] : axisTangent;
 
-  const axisLineStyle = axisLineStyleOf(guide);
   const tickLineStyle = axisTickLineStyleOf(guide);
   const shapeTickEnabled = hasAxisTickShape(guide);
   const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
-  const tickEntries = needTickEntries
+  const tickEntries: Array<CartesianTickEntry> = needTickEntries
     ? ticks.values.map((value, index) => ({
         value,
         label: ticks.labels[index],
@@ -350,19 +543,9 @@ export const lowerCartesianGuide = (
     : [];
   const visibleTickMarkEntries =
     tickLineStyle !== false || shapeTickEnabled
-      ? tickEntries.filter(entry => {
-          if (shouldHideCrossingTickMark(guide, entry.value)) return false;
-          return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
-        })
+      ? collectVisibleTickMarkEntries(guide, tickEntries, axisRange, tickLength)
       : [];
-  const axisLinePath =
-    axisLineStyle === false
-      ? null
-      : (() => {
-          const path = segmentsToPath([axisLine], axisLineStyle);
-          const arrow = axisLineArrowsOf(guide);
-          return path !== null && arrow !== undefined ? { ...path, arrow } : path;
-        })();
+  const axisLinePath = buildAxisLinePath(guide, axisLine);
   const tickPath =
     tickLineStyle === false
       ? null
@@ -387,8 +570,8 @@ export const lowerCartesianGuide = (
         visibleTickMarkEntries.map(entry => {
           const p = entry.projected;
           return isX
-            ? { point: [p, axisY], normal: [0, tickDirection], tangent: [1, 0] }
-            : { point: [axisX, p], normal: [tickDirection, 0], tangent: [0, -1] };
+            ? { point: [p, axisY], normal: [0, tickDirection], tangent: axisTangent }
+            : { point: [axisX, p], normal: [tickDirection, 0], tangent: axisTangent };
         }),
       )
     : [];
@@ -420,18 +603,14 @@ export const lowerCartesianGuide = (
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize)
-                          .height /
-                          2),
+                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).height / 2),
                 ]
               : [
                   axisX +
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize)
-                          .width /
-                          2),
+                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).width / 2),
                   p,
                 ];
           })();
@@ -452,6 +631,7 @@ export const lowerCartesianGuide = (
             axis: isX ? 'x' : 'y',
             axisRange: isX ? [left, right] : [top, bottom],
             sideNormal: isX ? [0, tickDirection] : [tickDirection, 0],
+            axisTangent: uprightAxisTangent,
           }),
           ...cornerLabels,
         ];
@@ -462,16 +642,13 @@ export const lowerCartesianGuide = (
     const title = axisTitleOf(guide);
     if (title === null) return null;
 
-    const axisTangent = unitVectorOf([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]]);
-    const rotate = axisTitleRotateOf(title, isX ? undefined : cartesianYAxisTitleRotateOf(side), axisTangent);
+    const rotate = axisTitleRotateOf(title, isX ? undefined : cartesianYAxisTitleRotateOf(side), uprightAxisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
     const titlePadding = title.padding ?? labelGap;
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -500,29 +677,87 @@ export const lowerCartesianGuide = (
   })();
 
   const axisChildren: Array<IRPath | IRNode> = [
-    ...([axisLinePath, tickPath].filter(Boolean) as Array<IRPath>),
+    ...[axisLinePath, tickPath].filter((path): path is IRPath => path !== null),
     ...tickShapeNodes,
     ...labels,
   ];
   if (titleNode) axisChildren.push(titleNode);
-  const axisLayer: IRScope | null =
-    axisChildren.length > 0
-      ? (() => ({
-          type: 'scope',
-          ...guideScopeProps(guide, 'axis', context),
-          children: axisChildren,
-          defaults: {
-            path: {
-              style: { stroke: 'currentColor' },
-            },
-            node: {
-              style: { stroke: 'none', fill: 'none' },
-              layout: { padding: 0 },
-            },
-          },
-        }))()
-      : null;
+  const axisLayer = buildAxisLayerScope(guide, axisChildren, provenance);
 
-  const gridLayer = lowerCartesianGrid({ guide, plotArea, isX, project, ticks, context });
+  const gridLayer = lowerCartesianGrid({ guide, plotArea, isX, project, ticks, context: provenance });
   return { gridLayer, axisLayer };
+};
+
+/** 一维笛卡尔任意方向直线轴下沉；无二维绘图区，不产出网格 */
+export const lowerCartesian1DGuide = (
+  guide: IRPlotAxisGuide,
+  guideContext: GuideContext,
+  frame: Cartesian1DCoordinateFrame,
+  provenance: ProvenanceContext | undefined,
+): LoweredGuide => {
+  const scale = frame.primary;
+  const { sideSign, offset } = cartesian1DPlacementOf(guide);
+
+  const tangent = unitDirectionOf(frame.angle);
+  const normal = rightHandNormalOf(tangent, sideSign);
+  const shiftedOrigin: Position = [frame.origin[0] + normal[0] * offset, frame.origin[1] + normal[1] * offset];
+  const pointAtScalar = (scalar: number): Position => [
+    shiftedOrigin[0] + tangent[0] * scalar,
+    shiftedOrigin[1] + tangent[1] * scalar,
+  ];
+
+  const [rangeStart, rangeEnd] = scale.range();
+  const axisRange: readonly [number, number] = [rangeStart, rangeEnd];
+  const geometry: Cartesian1DGeometry = { tangent, normal, shiftedOrigin, axisRange, pointAtScalar };
+
+  const tickLength = axisTickLengthOf(guide);
+  const tickLineStyle = axisTickLineStyleOf(guide);
+  const shapeTickEnabled = hasAxisTickShape(guide);
+  const showLabels = axisTickLabelStyleOf(guide) !== false;
+  const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
+  const tickEntries: Array<CartesianTickEntry> = needTickEntries
+    ? guideContext.xTicks.values.map((value, index) => ({
+        value,
+        label: guideContext.xTicks.labels[index],
+        projected: scale.coordinate(value),
+      }))
+    : [];
+  const visibleTickMarkEntries =
+    tickLineStyle !== false || shapeTickEnabled
+      ? collectVisibleTickMarkEntries(guide, tickEntries, axisRange, tickLength)
+      : [];
+
+  const axisLinePath = buildAxisLinePath(guide, [pointAtScalar(axisRange[0]), pointAtScalar(axisRange[1])]);
+  const tickPath =
+    tickLineStyle === false
+      ? null
+      : segmentsToPath(
+          visibleTickMarkEntries.map(entry => {
+            const point = pointAtScalar(entry.projected);
+            return [point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]];
+          }),
+          tickLineStyle,
+        );
+  const tickShapeNodes = shapeTickEnabled
+    ? axisTickShapeNodesOf(
+        guide,
+        visibleTickMarkEntries.map(entry => ({
+          point: pointAtScalar(entry.projected),
+          normal,
+          tangent,
+        })),
+      )
+    : [];
+
+  const labels = buildCartesian1DTickLabels(guide, guideContext, tickEntries, geometry);
+  const titleNode = buildCartesian1DTitleNode(guide, guideContext, labels, geometry);
+
+  const axisChildren: Array<IRPath | IRNode> = [
+    ...[axisLinePath, tickPath].filter((path): path is IRPath => path !== null),
+    ...tickShapeNodes,
+    ...labels,
+  ];
+  if (titleNode) axisChildren.push(titleNode);
+
+  return { gridLayer: null, axisLayer: buildAxisLayerScope(guide, axisChildren, provenance) };
 };

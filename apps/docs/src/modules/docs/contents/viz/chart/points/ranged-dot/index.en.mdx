@@ -377,14 +377,14 @@ In React, supplying the same configuration field through both the root `recipe` 
 
 ### Chart construction
 
-Chart expands a ranged-dot mark into one PathMark and two PointMarks. The path connects the endpoints; the points read the start and end fields separately and render above the connector. All three belong to one Chart semantic group and are replaced together by a mark override.
+Chart expands a ranged-dot mark into one LinkMark and two PointMarks. The link connects the endpoints; the points read the start and end fields separately and render above the connector. All three belong to one Chart semantic group and are replaced together by a mark override.
 
 | Group      | `@retikz/chart`                   | `@retikz/plot`                                      | Description                                                                                  |
 | ---------- | --------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Encodings  | `category`, `start`, `end`        | Path `from` / `to` and Point `position`             | Uses `start` and `end` for the two x values and `category` for their shared y row            |
-| Properties | `range`                           | Path `properties`                                   | Sets connector color, width, and stroke style                                                |
+| Encodings  | `category`, `start`, `end`        | Link `from` / `to` and Point `position`             | Uses `start` and `end` for the two x values and `category` for their shared y row            |
+| Properties | `range`                           | Link `properties`                                   | Sets connector color, width, and stroke style                                                |
 |            | `point`, `startPoint`, `endPoint` | Each Point's `properties`                           | Merges shared and individual appearance, including shape, size, color, and automatic padding |
-| Mark       | `IRRangedDotMark`                 | `IRPlotPathMark` and two `IRPlotPointMark` elements | Emits the connector, start point, and end point in that order                                |
+| Mark       | `IRRangedDotMark`                 | `IRPlotLinkMark` and two `IRPlotPointMark` elements | Emits the connector, start point, and end point in that order                                |
 
 For each valid row, Plot emits one Core `Path` and two endpoint `Node` elements to draw the connector and dots.
 

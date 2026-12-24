@@ -204,6 +204,50 @@ describe('<Legend>', () => {
     });
   });
 
+  it('允许省略 LegendItem 与 LegendTick 的 itemKey 并在 IR 中省略 key 字段', () => {
+    const itemsContribution = contribute({
+      kind: LegendContentKind.Items,
+      children: <LegendItem sample={itemSample}>{itemLabel}</LegendItem>,
+    });
+    expect(itemsContribution.node).toEqual(
+      createLegend({
+        content: {
+          kind: LegendContentKind.Items,
+          items: [
+            {
+              sample: {
+                type: 'path',
+                children: [
+                  { type: 'step', kind: 'move', to: [0, 0] },
+                  { type: 'step', kind: 'line', to: [24, 0] },
+                ],
+                style: { stroke: 'currentColor', strokeWidth: 2 },
+              },
+              label: { type: 'node', position: [0, 0], text: 'Active' },
+            },
+          ],
+        },
+      }),
+    );
+
+    const rampContribution = contribute({
+      kind: LegendContentKind.Ramp,
+      children: (
+        <>
+          <LegendRamp>{itemSample}</LegendRamp>
+          <LegendTick offset={0}>{itemLabel}</LegendTick>
+          <LegendTick offset={1} />
+        </>
+      ),
+    });
+    expect(rampContribution.node).toMatchObject({
+      content: {
+        kind: LegendContentKind.Ramp,
+        ticks: [{ offset: 0, label: { type: 'node', text: 'Active' } }, { offset: 1 }],
+      },
+    });
+  });
+
   it('通过 Standard schema 接受空项并拒绝无效的斜坡偏移', () => {
     expect(contribute({ kind: LegendContentKind.Items, children: null }).node).toEqual(
       createLegend({ content: { kind: LegendContentKind.Items, items: [] } }),
@@ -287,7 +331,6 @@ describe('<Legend>', () => {
   it('在转换之前拒绝无效的必需和可选槽基数', () => {
     const invalidTitles: Array<ReactNode> = [
       null,
-      'Status',
       1,
       <div key="dom" />,
       [itemLabel, <Node key="second" position={[0, 0]} text="Second" />],
@@ -297,9 +340,15 @@ describe('<Legend>', () => {
     for (const children of invalidTitles) {
       expect(() =>
         contribute({ kind: LegendContentKind.Items, children: <LegendTitle>{children}</LegendTitle> }),
-      ).toThrow(/LegendTitle.*exactly one/i);
+      ).toThrow(/LegendTitle.*plain text or exactly one/i);
     }
 
+    expect(() =>
+      contribute({
+        kind: LegendContentKind.Items,
+        children: <LegendItem itemKey="item" sample="text-sample" />,
+      }),
+    ).toThrow(/LegendItem sample.*exactly one/i);
     expect(() =>
       contribute({
         kind: LegendContentKind.Items,
@@ -316,7 +365,49 @@ describe('<Legend>', () => {
           </LegendItem>
         ),
       }),
-    ).toThrow(/LegendItem label.*at most one/i);
+    ).toThrow(/LegendItem label.*plain text or at most one/i);
+  });
+
+  it('允许在 LegendTitle、LegendItem 与 LegendTick 中使用纯文本 children', () => {
+    const suffix = 'A';
+    const itemsContribution = contribute({
+      kind: LegendContentKind.Items,
+      children: (
+        <>
+          <LegendTitle>Status</LegendTitle>
+          <LegendItem sample={itemSample}>Series {suffix}</LegendItem>
+        </>
+      ),
+    });
+    expect(itemsContribution.node).toMatchObject({
+      title: 'Status',
+      content: {
+        kind: LegendContentKind.Items,
+        items: [{ sample: { type: 'path' }, label: 'Series A' }],
+      },
+    });
+
+    const rampContribution = contribute({
+      kind: LegendContentKind.Ramp,
+      children: (
+        <>
+          <LegendTitle>Scale</LegendTitle>
+          <LegendRamp>{itemSample}</LegendRamp>
+          <LegendTick offset={0}>Low</LegendTick>
+          <LegendTick offset={1}>High</LegendTick>
+        </>
+      ),
+    });
+    expect(rampContribution.node).toMatchObject({
+      title: 'Scale',
+      content: {
+        kind: LegendContentKind.Ramp,
+        ticks: [
+          { offset: 0, label: 'Low' },
+          { offset: 1, label: 'High' },
+        ],
+      },
+    });
   });
 
   it('接受独子函数 Sugar，无需重写公共构建器', () => {

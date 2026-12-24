@@ -1,0 +1,51 @@
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    {
+      "namespace": "standard",
+      "type": "block",
+      "color": "#16a38b",
+      "children": [
+        {
+          "namespace": "standard",
+          "type": "blockHeader",
+          "children": [
+            { "namespace": "standard", "type": "blockTitle", "text": "Sensor" },
+            { "namespace": "standard", "type": "blockDescription", "text": "West wing" }
+          ]
+        },
+        {
+          "namespace": "standard",
+          "type": "blockContent",
+          "children": [
+            {
+              "namespace": "standard",
+              "type": "blockSection",
+              "title": "Reading",
+              "children": [{ "namespace": "standard", "type": "blockField", "label": "Rate", "value": "24 Hz" }]
+            }
+          ]
+        },
+        {
+          "namespace": "standard",
+          "type": "blockFooter",
+          "children": [{ "namespace": "standard", "type": "blockDescription", "text": "Live" }]
+        }
+      ]
+    },
+    {
+      "type": "scope",
+      "children": [
+        {
+          "namespace": "standard",
+          "type": "functionBlock",
+          "name": "sample",
+          "params": [{ "name": "id", "type": "string" }],
+          "returns": "number"
+        }
+      ],
+      "position": [260, 0]
+    }
+  ]
+}

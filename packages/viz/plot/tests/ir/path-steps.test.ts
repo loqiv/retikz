@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { PathMarkSchema } from '../../src/schemas';
+import { LinkMarkSchema } from '../../src/schemas';
 
 const start = { kind: 'move', to: [0, 0] };
 const dataPosition = { x: { field: 'x' }, y: { field: 'y' } };
-const mark = (step: unknown) => ({ type: 'path', encodings: { steps: [start, step] } });
+const mark = (step: unknown) => ({ type: 'link', encodings: { steps: [start, step] } });
 
 describe('显式路径步骤', () => {
   it.each([
@@ -23,9 +23,9 @@ describe('显式路径步骤', () => {
     { kind: 'smooth', points: [dataPosition, { relative: [10, 20] }] },
   ])('往返 $kind，有自己的构造场', step => {
     const source = mark(step);
-    const parsed = PathMarkSchema.parse(source);
+    const parsed = LinkMarkSchema.parse(source);
     expect(parsed.encodings).toEqual(source.encodings);
-    expect(PathMarkSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    expect(LinkMarkSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
   });
 
   it.each([
@@ -40,22 +40,23 @@ describe('显式路径步骤', () => {
     { kind: 'line', to: { relative: [1, 2], mark: 'nodes', key: { value: 'a' } } },
     { kind: 'axis-line', axis: 'horizontal', to: { id: 'node', ...dataPosition } },
   ])('拒绝格式错误的外部步骤：%j', step => {
-    expect(PathMarkSchema.safeParse(mark(step)).success).toBe(false);
+    expect(LinkMarkSchema.safeParse(mark(step)).success).toBe(false);
   });
 
-  it('拒绝混合路径输入和仅顶点属性', () => {
+  it('拒绝混合链接输入和仅顶点/端点属性', () => {
     const source = mark({ kind: 'line', to: [1, 2] });
     expect(
-      PathMarkSchema.safeParse({ ...source, encodings: { ...source.encodings, position: dataPosition } }).success,
+      LinkMarkSchema.safeParse({ ...source, encodings: { ...source.encodings, position: dataPosition } }).success,
     ).toBe(false);
     for (const properties of [
       { curve: 'linear' },
       { closed: false },
       { connection: 'straight' },
+      { projection: { interpolation: 'chord' } },
       { connectNulls: false },
     ]) {
-      expect(PathMarkSchema.safeParse({ ...source, properties }).success).toBe(false);
+      expect(LinkMarkSchema.safeParse({ ...source, properties }).success).toBe(false);
     }
-    expect(PathMarkSchema.parse({ ...source, properties: { strokeWidth: 2 } }).properties).toEqual({ strokeWidth: 2 });
+    expect(LinkMarkSchema.parse({ ...source, properties: { strokeWidth: 2 } }).properties).toEqual({ strokeWidth: 2 });
   });
 });
