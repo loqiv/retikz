@@ -644,10 +644,10 @@ describe('size channel 错误输入', () => {
     ['empty', []],
     ['all-zero', [{ p: 0 }, { p: 0 }]],
   ])('对于 %s 行，显式线性尺寸映射保留输出范围', (_label, rows) => {
-    expect(
-      sizeResolutionOf({ field: 'p', scale: 'mySize' }, rows, [{ type: 'linear', name: 'mySize', range: [2, 20] }])
-        .descriptor?.range,
-    ).toEqual([2, 20]);
+    const descriptor = sizeResolutionOf({ field: 'p', scale: 'mySize' }, rows, [
+      { type: 'linear', name: 'mySize', range: [2, 20] },
+    ]).descriptor;
+    expect(descriptor?.colorScale === undefined ? descriptor?.range : undefined).toEqual([2, 20]);
   });
 
   it.each([

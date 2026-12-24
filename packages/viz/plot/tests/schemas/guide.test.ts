@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+
+import { AxisGuideSchema, LegendGuideSchema } from '../../src/schemas/guide';
+
+describe('GuideSchema 自定义校验契约', () => {
+  it('轴线空箭头对象或双端均关闭被拒绝', () => {
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', line: { arrow: {} } }).success).toBe(false);
+    expect(
+      AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', line: { arrow: { negative: false, positive: false } } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('轴标题拒绝空的 shift 偏移对象', () => {
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', title: { text: 'x', shift: {} } }).success).toBe(
+      false,
+    );
+  });
+
+  it('轴交叉策略仅在 label 为 corner 时允许 corner 字段', () => {
+    const valid = {
+      type: 'axis',
+      dimension: 'x',
+      crossing: { value: 0, tick: 'hide', label: 'corner', corner: 'bottom-left' },
+    };
+    expect(AxisGuideSchema.parse(valid)).toEqual(valid);
+
+    for (const crossing of [
+      { label: 'hide', corner: 'bottom-left' },
+      { tick: 'hide', corner: 'bottom-left' },
+    ]) {
+      const result = AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', crossing });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues.some(issue => issue.path.includes('corner'))).toBe(true);
+      }
+    }
+  });
+
+  it('刻度配置拒绝空的 sample 密度以及 mark 与 length 冲突', () => {
+    expect(
+      AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', ticks: { density: { kind: 'sample' } } }).success,
+    ).toBe(false);
+    expect(
+      AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', ticks: { mark: { kind: 'line' }, length: 4 } }).success,
+    ).toBe(false);
+  });
+
+  it('图例空标题报告图例相关错误消息', () => {
+    const result = LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', title: '' });
+
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues.some(issue => issue.message.includes('legend title'))).toBe(true);
+    }
+  });
+});

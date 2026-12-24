@@ -55,8 +55,9 @@ describe('通道消费数学比例尺', () => {
       encodings: { size: { field: 'value', scale: 'risk' } },
     });
     expect(context.rows.map(row => result?.resolver(row))).toEqual([4, 8, 12]);
-    expect(result?.descriptor?.mapping?.thresholds).toEqual([30, 70]);
-    expect(result?.descriptor?.range).toEqual([4, 8, 12]);
+    const descriptor = result?.descriptor;
+    expect(descriptor?.colorScale === undefined ? descriptor?.mapping?.thresholds : undefined).toEqual([30, 70]);
+    expect(descriptor?.colorScale === undefined ? descriptor?.range : undefined).toEqual([4, 8, 12]);
   });
 
   it('已有数值通道直接使用 Data 自定义定义，无需新的通道', () => {
@@ -69,7 +70,8 @@ describe('通道消费数学比例尺', () => {
     const context = contextOf([{ type: 'custom-number', name: 'confidence' }], [custom]);
     const result = resolveNumericChannel(context, { field: 'value', scale: 'confidence' }, 'opacity');
     expect(result?.resolver({ value: 30 })).toBeCloseTo(0.3);
-    expect(result?.descriptor?.mapping?.map(30)).toBeCloseTo(0.3);
+    const descriptor = result?.descriptor;
+    expect(descriptor?.colorScale === undefined ? descriptor?.mapping?.map(30) : undefined).toBeCloseTo(0.3);
   });
 
   it('透明度拒绝越界输出，未声明映射的原始数值仍直通', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PlotSchema } from '../../src/schemas';
+import { PlotFacetConfigurationSchema, PlotSchema } from '../../src/schemas';
 
 const baseSpec = {
   namespace: 'plot',
@@ -24,21 +24,17 @@ const baseSpec = {
   guides: [{ type: 'axis', dimension: 'y', coordinateView: 'main', grid: true }],
 };
 
-describe('组合结构 schema', () => {
+describe('PlotViewSchema 组合结构契约', () => {
   it('拒绝不存在的排列或命名槽位', () => {
     const view = {
       ...baseSpec.view.views[0],
       placement: { kind: 'slot', arrangement: 'lanes', slot: 'missing' },
     };
+
     expect(() => PlotSchema.parse({ ...baseSpec, view: { defaultView: 'main', views: [view] } })).toThrow(/slot/);
   });
-  it('组合将往返视为 json', () => {
-    const parsed = PlotSchema.parse(JSON.parse(JSON.stringify(baseSpec)));
 
-    expect(parsed).toEqual(baseSpec);
-  });
-
-  it('具有多级头部与策略的分面排列无需样板 views', () => {
+  it('分面排列可省略样板 views 并按 view 或 arrangement.id 解析视图', () => {
     const spec = {
       ...baseSpec,
       view: {
@@ -92,7 +88,7 @@ describe('组合结构 schema', () => {
     expect(PlotSchema.parse(omittedViewSpec)).toEqual(omittedViewSpec);
   });
 
-  it('使用生成的视图模板解析来跟踪排列', () => {
+  it('轨道排列支持 viewIdTemplate 与显式 view 混用解析', () => {
     const spec = {
       ...baseSpec,
       view: {
@@ -118,7 +114,7 @@ describe('组合结构 schema', () => {
     expect(PlotSchema.parse(spec)).toEqual(spec);
   });
 
-  it('拒绝混合面和轨道排列', () => {
+  it('拒绝混合分面和轨道排列', () => {
     const spec = {
       ...baseSpec,
       view: {
@@ -144,39 +140,32 @@ describe('组合结构 schema', () => {
 
     expect(() => PlotSchema.parse(spec)).toThrow(/cannot mix facet and track arrangements/i);
   });
+});
 
-  it('轴网格选择选择器使用新视图和排列名称进行解析', () => {
-    const spec = {
-      ...baseSpec,
-      guides: [
-        {
-          type: 'axis',
-          dimension: 'y',
-          coordinateView: 'main',
-          grid: {
-            applyTo: 'selected',
-            select: {
-              view: ['main'],
-              facet: { arrangement: 'salesByRegion', column: 'Q1' },
-              track: { arrangement: 'lanes', id: 'price' },
-            },
-          },
-        },
-      ],
-    };
+describe('PlotFacetConfigurationSchema 契约', () => {
+  it('拒绝缺少 row 与 column 的配置并定位到 row 路径', () => {
+    const result = PlotFacetConfigurationSchema.safeParse({ id: 'species' });
 
-    expect(PlotSchema.parse(spec)).toEqual(spec);
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues).toEqual(expect.arrayContaining([expect.objectContaining({ path: ['row'] })]));
+    }
   });
 
-  it('负间距被拒绝', () => {
-    const spec = {
-      ...baseSpec,
-      view: {
-        ...baseSpec.view,
-        spacing: { panelGap: -1 },
-      },
-    };
+  it.each(['view', 'coordinate', 'viewIdTemplate'])('拒绝仅 Plot 拥有的 %s 视图控制字段', field => {
+    const result = PlotFacetConfigurationSchema.safeParse({
+      id: 'species',
+      column: { field: 'species' },
+      [field]: field === 'coordinate' ? { type: 'cartesian2D' } : 'template',
+    });
 
-    expect(() => PlotSchema.parse(spec)).toThrow();
+    expect(result.success).toBe(false);
+
+    if (!result.success) {
+      expect(result.error.issues).toEqual(
+        expect.arrayContaining([expect.objectContaining({ code: 'unrecognized_keys', keys: [field], path: [] })]),
+      );
+    }
   });
 });

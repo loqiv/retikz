@@ -2,9 +2,10 @@ import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzPlotError } from '../../../src';
-import { resolvePlotScaleRegistry } from '../../../src/providers';
-import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
+import { builtinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../../src/providers';
+import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
+import { ScaleSchema } from '../../../src/schemas';
 
 // 内置 scale registry：position 分派经 registry，测试包一层省去逐处传参
 const scaleRegistry = resolvePlotScaleRegistry();
@@ -488,5 +489,30 @@ describe('resolveTimeScale / coerceTimestamp（契约，UTC）', () => {
     const pos = resolvePositionScale({ type: 'time', name: 'x', domain: [0, 1000] }, [], [0, 100]);
 
     expect(Number.isNaN(pos.coordinate('nope'))).toBe(true);
+  });
+});
+
+describe('resolveChannelScale 颜色值域校验', () => {
+  it.each([
+    ['ordinal 非字符串值域', { type: 'ordinal', name: 'col', range: [1, 2] }],
+    ['ordinal 空白颜色', { type: 'ordinal', name: 'col', range: ['#fff', '   '] }],
+    ['quantize 非字符串值域', { type: 'quantize', name: 'col', range: [0, 1] }],
+    ['quantize 空白颜色', { type: 'quantize', name: 'col', range: ['#fff', '   '] }],
+    ['threshold 空白颜色', { type: 'threshold', name: 'col', breakpoints: [50], range: ['#fff', '   '] }],
+    ['quantile 空白颜色', { type: 'quantile', name: 'col', range: ['#fff', '   '] }],
+  ])('拒绝非法颜色值域：%s', (_label, source) => {
+    expect(() =>
+      resolveChannelScale(
+        ScaleSchema.parse(source),
+        [0, 1, 2],
+        {
+          toNumber: value => (typeof value === 'number' ? value : undefined),
+          coerceTimestamp,
+          resolveColorScheme: builtinColorSchemeInterpolator,
+        },
+        { registry: scaleRegistry },
+        { checkFieldCompatible: false },
+      ),
+    ).toThrow(/not a color scale/);
   });
 });

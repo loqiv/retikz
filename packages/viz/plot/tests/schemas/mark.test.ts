@@ -1,0 +1,202 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  IntervalBoundEncodingSchema,
+  IntervalMarkSchema,
+  LinkMarkSchema,
+  MarkSchema,
+  PathMarkSchema,
+} from '../../src/schemas';
+
+describe('IntervalMarkSchema 契约', () => {
+  it('IntervalBoundEncodingSchema 强校验 from/to 与 group 互斥', () => {
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { field: 'lo' }, to: { field: 'hi' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ group: 'series' }).success).toBe(true);
+
+    for (const bad of [
+      {},
+      { from: { field: 'lo' } },
+      { to: { field: 'hi' } },
+      { from: { field: 'lo' }, to: { field: 'hi' }, group: 'series' },
+    ]) {
+      expect(IntervalBoundEncodingSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('拒绝 position 与 bounds 中的 z 角色', () => {
+    expect(
+      IntervalMarkSchema.safeParse({
+        type: 'interval',
+        encodings: { position: { x: { value: 1 }, z: { value: 2 } } },
+      }).success,
+    ).toBe(false);
+    expect(
+      IntervalMarkSchema.safeParse({
+        type: 'interval',
+        encodings: { bounds: { z: { from: { value: 1 }, to: { value: 2 } } } },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('PathMarkSchema 契约', () => {
+  it('connectNulls 对象补齐默认虚线并拒绝非描边样式字段', () => {
+    const mark = { type: 'path', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } };
+    const parsed = MarkSchema.parse({ ...mark, properties: { connectNulls: {} } });
+
+    expect(parsed).toMatchObject({ properties: { connectNulls: { dashPattern: [6, 4] } } });
+    expect(MarkSchema.safeParse({ ...mark, properties: { connectNulls: { fill: 'red' } } }).success).toBe(false);
+    expect(MarkSchema.safeParse({ ...mark, properties: { connectNulls: { strokeOpacity: 0.5 } } }).success).toBe(false);
+  });
+
+  it('encodings.closure.baseline 有效且拒绝与 properties.closure 双声明冲突', () => {
+    const valid = {
+      type: 'path',
+      encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+      properties: {},
+    };
+    expect(MarkSchema.parse(valid)).toEqual({ ...valid, contributeToDomain: true });
+
+    expect(
+      MarkSchema.safeParse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        properties: { closure: { kind: 'baseline' } },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('LinkMarkSchema 与显式步骤契约', () => {
+  const endpointA = { x: { field: 'x1' }, y: { field: 'y1' } };
+  const endpointB = { x: { field: 'x2' }, y: { field: 'y2' } };
+  const coordinate = { x: { value: 0 }, y: { value: 1 } };
+  const reference = { mark: 'nodes', key: { field: 'source' } };
+  const dataPosition = { x: { field: 'x' }, y: { field: 'y' } };
+  const stepMark = (step: unknown) => ({
+    type: 'link',
+    encodings: { steps: [{ kind: 'move', to: [0, 0] }, step] },
+  });
+
+  it('接受 stroke/ribbon 联合并校验 from/to、steps 与连接属性互斥', () => {
+    const strokeLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
+      properties: { connection: 'coordinate', projection: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
+    };
+    expect(MarkSchema.parse(strokeLink)).toEqual({ ...strokeLink, contributeToDomain: true });
+
+    const ribbonLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w', endWidth: 'w2' } },
+      properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 6 } } },
+    };
+    expect(MarkSchema.parse(ribbonLink)).toMatchObject({ ...ribbonLink, contributeToDomain: true });
+
+    for (const invalid of [
+      { type: 'link', encodings: { from: endpointA } },
+      { type: 'link', encodings: { position: endpointA, from: endpointA, to: endpointB } },
+      { type: 'path', encodings: { position: endpointA, from: endpointA, to: endpointB } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, steps: [{ kind: 'move', to: [0, 0] }] } },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'ribbon', arrow: { end: { length: 7 } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'stroke', ribbon: { width: { kind: 'fixed', value: 8 } } },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { connection: 'straight' },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { projection: { interpolation: 'chord' } },
+      },
+    ]) {
+      expect(MarkSchema.safeParse(invalid).success).toBe(false);
+    }
+
+    expect(PathMarkSchema.safeParse({ type: 'path', encodings: { from: endpointA } }).success).toBe(false);
+  });
+
+  it('LinkEndpointSchema 区分坐标与图元引用且空 properties 不物化 connection', () => {
+    for (const from of [coordinate, reference]) {
+      const parsed = LinkMarkSchema.parse({ type: 'link', encodings: { from, to: reference }, properties: {} });
+      expect(parsed.properties?.connection).toBeUndefined();
+    }
+
+    for (const invalidFrom of [
+      { ...reference, ...coordinate },
+      { mark: 'nodes', key: { field: 'source', value: 'a' } },
+      { mark: 'nodes', key: { edge: 'start' } },
+    ]) {
+      expect(LinkMarkSchema.safeParse({ type: 'link', encodings: { from: invalidFrom, to: coordinate } }).success).toBe(
+        false,
+      );
+    }
+  });
+
+  it('PlotLinkStepSchema 接线数据坐标与图元目标槽位，并拒绝控制点引用与混合目标', () => {
+    for (const step of [
+      { kind: 'line', to: dataPosition },
+      { kind: 'bend', to: { mark: 'nodes', key: { field: 'target' } }, outAngle: 30 },
+      { kind: 'cubic', to: dataPosition, control1: [1, 2], control2: dataPosition },
+      { kind: 'axis-line', axis: 'horizontal', to: dataPosition },
+      { kind: 'smooth', points: [dataPosition, { relative: [10, 20] }] },
+    ]) {
+      const source = stepMark(step);
+      expect(LinkMarkSchema.parse(source).encodings).toEqual(source.encodings);
+    }
+
+    for (const invalidStep of [
+      { kind: 'curve', to: [1, 2], control: { mark: 'nodes', key: { value: 'a' } } },
+      { kind: 'line', to: { relative: [1, 2], ...dataPosition } },
+      { kind: 'line', to: { relative: [1, 2], mark: 'nodes', key: { value: 'a' } } },
+      { kind: 'axis-line', axis: 'horizontal', to: { id: 'node', ...dataPosition } },
+    ]) {
+      expect(LinkMarkSchema.safeParse(stepMark(invalidStep)).success).toBe(false);
+    }
+  });
+});
+
+describe('Mark anchorId 互斥契约', () => {
+  const basePoint = {
+    type: 'point' as const,
+    encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+  };
+
+  it('接受互斥的 field、template 与 generator 形式', () => {
+    for (const anchorId of [
+      { field: 'id' },
+      { field: 'id', prefix: 'pt' },
+      { template: 'pt.{field:id}' },
+      { generator: 'custom' },
+      { generator: 'custom', prefix: 'pt' },
+    ]) {
+      expect(MarkSchema.parse({ ...basePoint, anchorId })).toEqual({
+        ...basePoint,
+        anchorId,
+        contributeToDomain: true,
+      });
+    }
+  });
+
+  it('拒绝空对象及混合互斥字段', () => {
+    for (const anchorId of [
+      {},
+      { prefix: 'pt' },
+      { field: 'id', template: 'pt.{field:id}' },
+      { template: 'pt.{field:id}', prefix: 'pt' },
+      { template: 'pt.{field:id}', generator: 'custom' },
+    ]) {
+      expect(MarkSchema.safeParse({ ...basePoint, anchorId }).success).toBe(false);
+    }
+  });
+});
