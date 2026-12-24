@@ -17,12 +17,6 @@ export const AUTO_X = '__x';
 /** 省略纵轴比例尺名称时的引用 */
 export const AUTO_Y = '__y';
 
-/** 省略角向比例尺名称时的引用 */
-export const AUTO_ANGLE = '__angle';
-
-/** 省略径向比例尺名称时的引用 */
-export const AUTO_RADIUS = '__radius';
-
 const AUTO_COLOR = '__color';
 
 /** 按颜色字段模型选择连续或分类比例尺 */
@@ -149,22 +143,20 @@ export const buildAngleScale = (
 
   if (collected.hasSector && explicit !== undefined && explicit.type !== 'linear') {
     throw new RetikzPlotVanillaError(
-      'buildPlotIR: <IntervalMark angle> requires a linear angle scale; omit <PlotScale dimension="angle" /> or use type="linear"',
+      'buildPlotIR: <IntervalMark angle> requires a linear angle scale; omit <PlotScale dimension="x" /> or use type="linear"',
     );
   }
 
-  if (explicit !== undefined) return buildPositionScale(AUTO_ANGLE, explicit.type, explicit);
-  if (collected.hasSector) return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
-  if (collected.hasBar) return { type: BuiltinDataScale.Band, name: AUTO_ANGLE };
-  if (collected.hasClosedLine) return { type: BuiltinDataScale.Point, name: AUTO_ANGLE };
+  if (explicit !== undefined) return buildPositionScale(AUTO_X, explicit.type, explicit);
+  if (collected.hasSector) return { type: BuiltinDataScale.Linear, name: AUTO_X };
+  if (collected.hasBar) return { type: BuiltinDataScale.Band, name: AUTO_X };
+  if (collected.hasClosedLine) return { type: BuiltinDataScale.Point, name: AUTO_X };
 
-  return { type: BuiltinDataScale.Linear, name: AUTO_ANGLE };
+  return { type: BuiltinDataScale.Linear, name: AUTO_X };
 };
 
-type ScaleRole = 'x' | 'y' | 'angle' | 'radius';
-
 /** 按规范坐标角色索引的显式比例尺集合 */
-type ExplicitScaleMap = Partial<Record<ScaleRole, InputPlotScale>>;
+type ExplicitScaleMap = Partial<Record<InputPlotScaleDimension, InputPlotScale>>;
 
 /** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
 const BUILTIN_COORDINATE_INPUT_TYPE_SET = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
@@ -196,15 +188,9 @@ const validScaleDimensionsOf = (
 const scaleRoleOf = (
   dimension: InputPlotScaleDimension,
   coordKind: ReturnType<typeof coordinateTypeOf>,
-): ScaleRole | undefined => {
-  if (coordKind === 'cartesian2D') return dimension;
-  if (coordKind === 'polar2D') {
-    if (dimension === 'x') return 'angle';
-    return 'radius';
-  }
-
-  if (coordKind === 'cartesian1D') return dimension === 'x' ? 'x' : undefined;
-  if (coordKind === 'polar1D') return dimension === 'x' ? 'angle' : undefined;
+): InputPlotScaleDimension | undefined => {
+  if (coordKind === 'cartesian2D' || coordKind === 'polar2D') return dimension;
+  if (coordKind === 'cartesian1D' || coordKind === 'polar1D') return dimension === 'x' ? 'x' : undefined;
 
   return undefined;
 };

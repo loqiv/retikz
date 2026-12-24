@@ -186,7 +186,7 @@ describe('标记填充最终几何形状', () => {
       width: 400,
       height: 400,
       scales: base.scales.map(scale => (scale.name === 'y' ? { ...scale, type: 'radial' } : scale)),
-      coordinate: { type: 'polar2D', angle: 'x', radius: 'y', innerRadius: 0.3 },
+      coordinate: { type: 'polar2D', x: 'x', y: 'y', innerRadius: 0.3 },
     });
     const scale = frameOf(spec).roleScales!.y!;
 
@@ -230,7 +230,7 @@ describe('标记填充最终几何形状', () => {
       ...base,
       width: 300,
       height: 300,
-      coordinate: { type: 'polar2D', angle: 'x', radius: 'y', startAngle: 0, endAngle },
+      coordinate: { type: 'polar2D', x: 'x', y: 'y', startAngle: 0, endAngle },
     });
     const frame = frameOf(spec);
     const radial = frame.roleScales!.y!;
@@ -260,7 +260,7 @@ describe('标记填充最终几何形状', () => {
       ...base,
       width: 400,
       height: 400,
-      coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
+      coordinate: { type: 'polar2D', x: 'x', y: 'y' },
       scales: base.scales.map(scale =>
         scale.name === 'x' ? { ...scale, type: 'band', paddingInner: 0, paddingOuter: 0 } : scale,
       ),

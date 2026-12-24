@@ -636,12 +636,16 @@ export type CoordinateResolution = {
 
 ## Scale bindings
 
-#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={13}>DimensionRole</ApiSourceLink>
-
-Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.
+#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={9}>DimensionRole</ApiSourceLink>
 
 ```ts
-export type DimensionRole = string;
+export const DimensionRole = {
+  X: 'x',
+  Y: 'y',
+  Z: 'z',
+} as const;
+
+export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
 #### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
@@ -652,9 +656,11 @@ export type DimensionRole = string;
 
 <ApiTable>
 
-| Member          | Type                                          | Default | Description |
-| --------------- | --------------------------------------------- | ------- | ----------- |
-| Index signature | `readonly [key: string]: string \| undefined` | —       | —           |
+| Member        | Type     | Default | Description |
+| ------------- | -------- | ------- | ----------- |
+| `readonly x?` | `string` | —       | —           |
+| `readonly y?` | `string` | —       | —           |
+| `readonly z?` | `string` | —       | —           |
 
 </ApiTable>
 
@@ -807,7 +813,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## Position projection
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={42}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={52}>CoordinateFrame</ApiSourceLink>
 
 Satisfied by both built-in and custom registered coordinates; built-in frames may carry specialized fields narrowed by type guards. Constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs
 
@@ -938,7 +944,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={24}>SegmentProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={34}>SegmentProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -966,7 +972,7 @@ export type SegmentProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={30}>PolylineProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={40}>PolylineProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1033,7 +1039,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={61}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={60}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1044,7 +1050,7 @@ export declare const createCoordinateFrame: (
 | Member     | Type                                                                                         | Default | Description                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `measure?` | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —       | Converts glyph extents and clearance into distances at both ends of the role range; cyclic roles return null to avoid introducing a seam |
-| `roles`    | `ReadonlyArray<string>`                                                                      | —       | Axis roles supporting per-point padding                                                                                                  |
+| `roles`    | `ReadonlyArray<DimensionRole>`                                                               | —       | Axis roles supporting per-point padding                                                                                                  |
 
 </ApiTable>
 
@@ -1054,7 +1060,7 @@ export declare const createCoordinateFrame: (
 
 ```ts
 export type CoordinateDomainPaddingCapability = {
-  roles: ReadonlyArray<string>;
+  roles: ReadonlyArray<DimensionRole>;
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };
 ```
@@ -1063,7 +1069,7 @@ export type CoordinateDomainPaddingCapability = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={39}>CoordinateDomainPaddingExtents</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={38}>CoordinateDomainPaddingExtents</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1093,7 +1099,7 @@ export type CoordinateDomainPaddingExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={47}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={46}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1107,7 +1113,7 @@ export type CoordinateDomainPaddingExtents = {
 | `extent`      | `number`                         | —       | Mark outer radius along the current role           |
 | `frame`       | `CoordinateFrame`                | —       | Current coordinate frame                           |
 | `mappedRoles` | `ReadonlyArray<number>`          | —       | Final mapped positions ordered by coordinate roles |
-| `role`        | `string`                         | —       | Role currently being measured                      |
+| `role`        | `DimensionRole`                  | —       | Role currently being measured                      |
 
 </ApiTable>
 
@@ -1118,7 +1124,7 @@ export type CoordinateDomainPaddingExtents = {
 ```ts
 export type CoordinateDomainPaddingMeasureContext = {
   frame: CoordinateFrame;
-  role: string;
+  role: DimensionRole;
   mappedRoles: ReadonlyArray<number>;
   extent: number;
   clearance: CoordinateDomainPaddingExtents;
@@ -1131,9 +1137,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Cell projection
 
-#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={16}>CoordinateCell</ApiSourceLink>
-
-Coordinate-independent input for interval, sector, and rectangle marks. Cartesian primary is an x pixel band and secondary a y interval; polar primary is an angular band in degrees and secondary a radial interval. frame.projectCell projects it to CellGeometry. Endpoints need not be ordered; each projection handles direction.
+#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={11}>CoordinateCell</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1141,9 +1145,11 @@ Coordinate-independent input for interval, sector, and rectangle marks. Cartesia
 
 <ApiTable>
 
-| Member      | Type                                                                      | Default | Description                                                                              |
-| ----------- | ------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `intervals` | `Partial<Record<DimensionRole, [`<br />`number,`<br />`number`<br />`]>>` | —       | Output intervals indexed by position role; each coordinate reads only its declared roles |
+| Member | Type               | Default | Description |
+| ------ | ------------------ | ------- | ----------- |
+| `x?`   | `[number, number]` | —       | —           |
+| `y?`   | `[number, number]` | —       | —           |
+| `z?`   | `[number, number]` | —       | —           |
 
 </ApiTable>
 
@@ -1152,16 +1158,14 @@ Coordinate-independent input for interval, sector, and rectangle marks. Cartesia
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type CoordinateCell = {
-  intervals: Partial<Record<DimensionRole, [number, number]>>;
-};
+export type CoordinateCell = Partial<Record<DimensionRole, [number, number]>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={25}>CellGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={17}>CellGeometry</ApiSourceLink>
 
 Cartesian coordinates produce axis-aligned `rect` geometry, polar coordinates produce annular `sector` geometry, and curved or custom coordinates sample edges into a closed `contour`
 
@@ -1240,7 +1244,7 @@ export type CellGeometry =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={16}>CellProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={26}>CellProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1270,7 +1274,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={293}>CellProjectableCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={303}>CellProjectableCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

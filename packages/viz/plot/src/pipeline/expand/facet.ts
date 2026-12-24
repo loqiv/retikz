@@ -15,7 +15,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { readCoordinateScaleNames, rootMeta, slug } from '../../contract';
+import { isDimensionRole, readCoordinateScaleNames, rootMeta, slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -560,7 +560,7 @@ const resolveFacetFrameWithPlacement = (
       if (markRanges === undefined) continue;
 
       for (const [role, candidateRange] of Object.entries(markRanges)) {
-        if (candidateRange === undefined) continue;
+        if (!isDimensionRole(role)) continue;
         if (panelNode.coordinate !== undefined) {
           assertPlacementRangeCompatible(
             panelNode,

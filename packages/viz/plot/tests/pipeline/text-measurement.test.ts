@@ -229,7 +229,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
 
   it('角向标签变宽时缩小极坐标绘图半径', () => {
     const extra = {
-      coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
+      coordinate: { type: 'polar2D', x: 'x', y: 'y' },
       guides: [{ type: 'axis', dimension: 'x' }],
     };
     const small = compile(text => ({ width: text.length * 4, height: 10 }), extra).filter(p => p.type === 'ellipse');

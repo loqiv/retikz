@@ -4,6 +4,7 @@ import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
+import { isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
@@ -73,7 +74,9 @@ export const lowerCustomAxis = (
     );
   }
 
-  const scale = frame.roleScales?.[guide.dimension];
+  const dimension = guide.dimension;
+  if (!isDimensionRole(dimension)) return { gridLayer: null, axisLayer: null };
+  const scale = frame.roleScales?.[dimension];
   if (!scale) return { gridLayer: null, axisLayer: null };
 
   const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
@@ -169,7 +172,7 @@ export const lowerCustomAxis = (
       const mapped = frame.mapRoles(valuesAt(entry.raw));
       if (mapped === null) return null;
       const origin = frame.projectMappedRoles(mapped);
-      const tangent = frame.tangentAt(guide.dimension, mapped);
+      const tangent = frame.tangentAt(dimension, mapped);
       return origin && tangent ? [origin, tangent] : null;
     }
 
@@ -204,7 +207,7 @@ export const lowerCustomAxis = (
     if (frame.tangentAt && frame.projectMappedRoles && hasMappedRange) {
       const mapped = mappedValuesAt(rangeStart + mappedSpan * ratio);
       const origin = frame.projectMappedRoles(mapped);
-      const tangent = frame.tangentAt(guide.dimension, mapped);
+      const tangent = frame.tangentAt(dimension, mapped);
       return origin && tangent ? [origin, tangent] : null;
     }
     if (frame.projectMappedRoles !== undefined && hasMappedRange) {

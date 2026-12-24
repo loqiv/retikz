@@ -2,6 +2,7 @@ import type { DataRecord } from '@retikz/data';
 
 import type {
   CoordinateFrame,
+  DimensionRole,
   DomainPaddingScale,
   DomainPaddingTarget,
   MarkChannels,
@@ -248,7 +249,7 @@ export const createMarkPaddingContext = (
         .get(scale)
         ?.some(reference => (typeof reference === 'string' ? reference === mark.id : reference === mark)) ??
         false),
-    targetsOf: (view: MarkDataView, roles: ReadonlyArray<string>): Array<DomainPaddingTarget> => {
+    targetsOf: (view: MarkDataView, roles: ReadonlyArray<DimensionRole>): Array<DomainPaddingTarget> => {
       let byRows = targets.get(view.mark);
       if (byRows === undefined) {
         byRows = new WeakMap();
@@ -385,7 +386,7 @@ export type MarkPaddingContext = Readonly<{
   ) => number;
   placedTargetsOf: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
   protects: (scale: PositionScale | undefined, mark: IRPlotMark) => boolean;
-  targetsOf: (view: MarkDataView, roles: ReadonlyArray<string>) => Array<DomainPaddingTarget>;
+  targetsOf: (view: MarkDataView, roles: ReadonlyArray<DimensionRole>) => Array<DomainPaddingTarget>;
   scaleOf: (
     identity: { groupKey: string; scopeKey: string },
     source: IRPlotMarkDomainPadding,

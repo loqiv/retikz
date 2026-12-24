@@ -86,7 +86,7 @@ const polarSpec = (guides: Array<Record<string, unknown>>, extra: Record<string,
       { type: 'band', name: 'a' },
       { type: 'linear', name: 'r', domain: [0, 10] },
     ],
-    coordinate: { type: 'polar2D', angle: 'a', radius: 'r', ...extra },
+    coordinate: { type: 'polar2D', x: 'a', y: 'r', ...extra },
     marks: [
       {
         type: 'path',
@@ -248,7 +248,7 @@ describe('createPlotCompositeDefinitions 极轴导轨 — 径向轴（契约）'
         { type: 'linear', name: 'a', domain: [0, 360] },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'theta' }, y: { field: 'value' } } } }],
       guides,
     });
@@ -339,7 +339,7 @@ describe('createPlotCompositeDefinitions 极轴辅助线-网格（契约）', ()
       { type: 'linear', name: 'a', domain: [0, 360] },
       { type: 'linear', name: 'r', domain: [0, 10] },
     ],
-    coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+    coordinate: { type: 'polar2D', x: 'a', y: 'r' },
     marks: [{ type: 'point', encodings: { position: { x: { field: 'theta' }, y: { field: 'value' } } } }],
     guides: [{ type: 'axis', dimension: 'y', grid: true }],
   });
@@ -396,7 +396,7 @@ describe('createPlotCompositeDefinitions 极轴辅助线-网格（契约）', ()
       { type: 'band', name: 'a' },
       { type: 'linear', name: 'r', domain: [0, 10] },
     ],
-    coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+    coordinate: { type: 'polar2D', x: 'a', y: 'r' },
     marks: [
       {
         type: 'path',
@@ -444,7 +444,7 @@ describe('createPlotCompositeDefinitions 极轴导轨 — z 顺序（契约）',
         { type: 'band', name: 'a' },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'path',
@@ -482,7 +482,7 @@ describe('createPlotCompositeDefinitions polar guide — 错误路径 (contract)
         { type: 'band', name: 'a' },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'path',
@@ -509,7 +509,7 @@ describe('createPlotCompositeDefinitions polar guide — 错误路径 (contract)
         { type: 'band', name: 'a' },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'path',
@@ -683,7 +683,7 @@ describe('离散角向的径向轴投影', () => {
         { type: 'linear', name: 'a', domain: [0, 100], domainPadding: 0 },
         { type: 'linear', name: 'r', domain: [0, 100], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', innerRadius: 0.6 },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', innerRadius: 0.6 },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
       guides: [{ type: 'axis', dimension: 'x', title: 'InnerTitle', placement: { kind: 'edge', edge: 'inner' } }],
     });
@@ -725,7 +725,7 @@ describe('离散角向的径向轴投影', () => {
         { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
         { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 90 },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 90 },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
       guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'end', offset: 12 } }],
     });
@@ -749,7 +749,7 @@ describe('离散角向的径向轴投影', () => {
         { type: 'linear' as const, name: 'a', domain: [0, 360], domainPadding: 0 },
         { type: 'linear' as const, name: 'r', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D' as const, angle: 'a', radius: 'r', innerRadius: 0.3 },
+      coordinate: { type: 'polar2D' as const, x: 'a', y: 'r', innerRadius: 0.3 },
       marks: [{ type: 'point' as const, encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
     };
     const run = (guides: Array<Record<string, unknown>>) =>

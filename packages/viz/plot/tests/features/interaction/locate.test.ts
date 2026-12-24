@@ -162,7 +162,7 @@ const pieSpec = (over: { id?: string } = {}): IRPlot =>
     ...(over.id ? { id: over.id } : {}),
     data: { reference: 'd' },
     transform: [{ operation: { kind: 'stack', params: { y: 'v' } } }],
-    coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+    coordinate: { type: 'polar2D', x: 'a', y: 'r' },
     scales: [
       { type: 'linear', name: 'a' },
       { type: 'linear', name: 'r' },
@@ -880,7 +880,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         { type: 'band', name: 'a' },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'polar' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
       marks: [
         {
           type: 'interval',

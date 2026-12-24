@@ -147,7 +147,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         { type: 'linear', name: 'a', domain: [0, 360] },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 360 },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360 },
       marks: [
         {
           type: 'point',
@@ -193,7 +193,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         { type: 'linear', name: 'a', domain: [0, 360] },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 45, endAngle: 405 },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 45, endAngle: 405 },
       marks: [
         {
           type: 'point',
@@ -235,7 +235,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         { type: 'linear', name: 'a', domain: [0, 360] },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 360, endAngle: 0 },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 360, endAngle: 0 },
       marks: [
         {
           type: 'point',
@@ -263,7 +263,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       type: 'plot',
       data: { reference: 'd' },
       scales: [{ type: 'linear', name: 'a', domain: [0, 360] }],
-      coordinate: { type: 'polar1D', angle: 'a' },
+      coordinate: { type: 'polar1D', x: 'a' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
       guides: [
         { type: 'axis', dimension: 'x', ticks: { values: [0, 120, 240] }, tickLabels: { orientation: 'vertical' } },

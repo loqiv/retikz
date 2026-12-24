@@ -281,7 +281,7 @@ describe('同面板多轴叠加下降', () => {
         ...sharedYOverlaySpec.view,
         views: sharedYOverlaySpec.view.views.map(view => ({
           ...view,
-          coordinate: { type: 'polar2D', angle: view.coordinate.x, radius: view.coordinate.y },
+          coordinate: { type: 'polar2D', x: view.coordinate.x, y: view.coordinate.y },
         })),
       },
     });

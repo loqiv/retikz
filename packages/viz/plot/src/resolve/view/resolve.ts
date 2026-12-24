@@ -1,7 +1,6 @@
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import type { DimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type {
@@ -222,7 +221,7 @@ export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string)
 export const viewAxisPolicyOf = (
   policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
-  dimension: DimensionRole,
+  dimension: string,
 ): ResolvedViewAxisMode => {
   const mode = policy?.axis?.[dimension];
   switch (mode) {
@@ -238,11 +237,7 @@ export const viewAxisPolicyOf = (
 };
 
 /** 解析多视图 grid 的默认与显式投放策略 */
-const viewGridPlacementOf = (
-  policy: ViewPolicy | undefined,
-  context: ViewPolicyContext,
-  dimension: DimensionRole,
-): string =>
+const viewGridPlacementOf = (policy: ViewPolicy | undefined, context: ViewPolicyContext, dimension: string): string =>
   policy?.grid?.[dimension] ??
   (context.hasFacets || context.hasScaffolds ? AxisGridApplyTo.All : AxisGridApplyTo.Local);
 

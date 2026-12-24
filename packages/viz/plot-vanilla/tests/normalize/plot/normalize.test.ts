@@ -148,11 +148,11 @@ describe('normalizePlot', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius' },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
       marks: [],
     });
 
-    expect(source.coordinate).toEqual({ type: 'polar2D', angle: 'angle', radius: 'radius' });
+    expect(source.coordinate).toEqual({ type: 'polar2D', x: 'angle', y: 'radius' });
     expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(source.coordinate)))).toEqual({
       ...source.coordinate,
       startAngle: 0,
@@ -166,7 +166,7 @@ describe('normalizePlot', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius' },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', startAngle: 0, endAngle: 0, innerRadius: 0 },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius', startAngle: 0, endAngle: 0, innerRadius: 0 },
       marks: [],
     });
 
@@ -203,8 +203,8 @@ describe('normalizePlot', () => {
       ],
       coordinate: {
         type: 'polar2D',
-        angle: 'angle',
-        radius: 'radius',
+        x: 'angle',
+        y: 'radius',
         interpolation: 'chord',
       },
       marks: [],
@@ -380,8 +380,8 @@ describe('normalizePlot', () => {
           view: 'regionTemplate',
           coordinate: {
             type: 'polar2D',
-            angle: 'xScale',
-            radius: 'yScale',
+            x: 'xScale',
+            y: 'yScale',
             startAngle: 0,
             endAngle: 360,
             innerRadius: 0,
@@ -417,8 +417,8 @@ describe('normalizePlot', () => {
           spacing: { panelGap: 8 },
           coordinate: {
             type: 'polar2D',
-            angle: 'xScale',
-            radius: 'yScale',
+            x: 'xScale',
+            y: 'yScale',
             startAngle: 0,
             endAngle: 360,
             innerRadius: 0,

@@ -71,7 +71,7 @@ const polarScaffoldSpec = {
       {
         kind: 'track',
         id: 'rings',
-        coordinate: { type: 'polar2D', angle: 'angleShared', radius: 'radiusTrack' },
+        coordinate: { type: 'polar2D', x: 'angleShared', y: 'radiusTrack' },
         sharedRoles: ['x'],
         tracks: [
           { id: 'inner', view: 'inner', band: { role: 'y', start: 0.2, end: 0.5 } },
@@ -516,7 +516,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
             {
               kind: 'track',
               id: 'arcs',
-              coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle, endAngle },
+              coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle, endAngle },
               sharedRoles: ['y'],
               policy: { axis: { y: 'outer' } },
               tracks: [

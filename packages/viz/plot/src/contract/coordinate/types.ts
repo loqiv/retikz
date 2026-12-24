@@ -1,16 +1,26 @@
-import type { JsonObject } from '@retikz/foundation';
+import type { JsonObject, ValueOf } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { BuiltinPlotCoordinate, CoordinateConnection, PolarInterpolation } from '../../schemas';
 import type { PositionScale } from '../scale';
 import type { CoordinateCell, CellGeometry } from './cell';
 
-/**
- * 坐标系位置角色：mark 按 frame.roles 序从 encoding 取对应通道值喂 projectRoles
- * @description 内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；
- *   角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验
- */
-export type DimensionRole = string;
+/** 坐标系位置维度角色 */
+export const DimensionRole = {
+  /** 第一维度位置角色（笛卡尔水平轴或极坐标角向） */
+  X: 'x',
+  /** 第二维度位置角色（笛卡尔竖直轴或极坐标径向） */
+  Y: 'y',
+  /** 第三维度位置角色 */
+  Z: 'z',
+} as const;
+
+/** 坐标系位置维度角色取值 */
+export type DimensionRole = ValueOf<typeof DimensionRole>;
+
+/** 判断字符串是否为有效的位置维度角色 */
+export const isDimensionRole = (value: string): value is DimensionRole =>
+  value === DimensionRole.X || value === DimensionRole.Y || value === DimensionRole.Z;
 
 /** 坐标单元投影选项 */
 export type CellProjectionOptions = {

@@ -376,7 +376,7 @@ describe('数据绑定注释', () => {
         contributeToDomain: false,
       },
     ]);
-    source.coordinate = { type: 'polar2D', angle: 'x', radius: 'y' };
+    source.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
     const result = leaves(lowerPlotWithDataArtifact(source, { rows: [{ y: 5 }] }, options).child);
     expect(result[0].type === 'path' && result[0].children.length).toBeGreaterThan(2);
     expect(result[1]).toHaveProperty('shape.type', 'sector');

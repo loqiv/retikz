@@ -1,5 +1,5 @@
-import type { RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } from '../../contract';
-import { definePositionAdjustment } from '../../contract';
+import type { DimensionRole, RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } from '../../contract';
+import { definePositionAdjustment, isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotJitterPositionAdjustment } from '../../schemas';
 import { BuiltinPlotPositionAdjustment, JitterPositionAdjustmentSchema } from '../../schemas';
@@ -51,9 +51,12 @@ const truncatedNormalSample = (unit: number, sigma: number): number => {
 };
 
 /** 解析 jitter 作用 role；省略时只允许唯一具有正 step 的离散 role */
-const jitterRoleOf = (operation: IRPlotJitterPositionAdjustment, context: RolePositionAdjustmentContext): string => {
+const jitterRoleOf = (
+  operation: IRPlotJitterPositionAdjustment,
+  context: RolePositionAdjustmentContext,
+): DimensionRole => {
   if (operation.role !== undefined) {
-    if (!context.roles.includes(operation.role)) {
+    if (!isDimensionRole(operation.role) || !context.roles.includes(operation.role)) {
       throw new RetikzPlotError(`plot: jitter role "${operation.role}" is not provided by the coordinate frame`);
     }
 
@@ -78,7 +81,7 @@ const jitterRoleOf = (operation: IRPlotJitterPositionAdjustment, context: RolePo
 const jitterSpanOf = (
   operation: IRPlotJitterPositionAdjustment,
   context: RolePositionAdjustmentContext,
-  role: string,
+  role: DimensionRole,
 ): number => {
   const span = operation.span ?? { kind: 'ratio', value: 0.3 };
   if (typeof span === 'number') return span;

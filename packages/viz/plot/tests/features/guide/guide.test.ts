@@ -461,16 +461,16 @@ describe('lowerGuide（契约）', () => {
     const scale = fakeTickScale(value => value * 10, [0, 5, 10]);
     const frame = createCoordinateFrame(
       'custom-line',
-      ['u'],
+      ['x'],
       values => {
         const value = Number(values[0]);
         return Number.isFinite(value) ? [value * 10, 0] : null;
       },
-      { roleScales: { u: scale } },
+      { roleScales: { x: scale } },
     );
     const { axisLayer } = lowerCustomAxis(
       frame,
-      { type: 'axis', dimension: 'u', title: { text: 'u', placement: 'at-end' } },
+      { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } },
       { fontSize: 11, measure: measureLabel },
     );
     const title = nodeByText(axisLayer as IRScope, 'u');

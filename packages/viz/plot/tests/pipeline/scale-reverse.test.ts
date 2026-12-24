@@ -214,7 +214,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'ang', domain: [0, 100], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'rad', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'ang', radius: 'rad', innerRadius: 0.2, startAngle: 0, endAngle: 360 },
+        coordinate: { type: 'polar2D', x: 'ang', y: 'rad', innerRadius: 0.2, startAngle: 0, endAngle: 360 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
       },
       {
@@ -236,7 +236,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         type: 'plot',
         data: { reference: 'd' },
         scales: [{ type: 'linear', name: 'ang', domain: [0, 100], reverse: true, domainPadding: 0 }],
-        coordinate: { type: 'polar1D', angle: 'ang', startAngle: 0, endAngle: 180 },
+        coordinate: { type: 'polar1D', x: 'ang', startAngle: 0, endAngle: 180 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
       },
       { d: [{ a: 0 }, { a: 100 }] },
@@ -323,7 +323,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'pa', domain: ['A', 'B', 'C'], reverse: true },
           { type: 'linear', name: 'pr', domain: [0, 10], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'pa', radius: 'pr', startAngle: 0, endAngle: 360 },
+        coordinate: { type: 'polar2D', x: 'pa', y: 'pr', startAngle: 0, endAngle: 360 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -402,7 +402,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'a', domain: ['A', 'B', 'C'] },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
         marks: [{ type: 'interval', id: 'rose', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -434,7 +434,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'a', domain: ['A', 'B', 'C'] },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'chord' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
         marks: [{ type: 'interval', id: 'chord', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -468,7 +468,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 1], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
         marks: [
           {
             type: 'interval',
@@ -540,7 +540,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 360], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
         marks: [
           {
             type: 'path',
@@ -647,7 +647,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', innerRadius: 0.2 },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', innerRadius: 0.2 },
         marks: [
           {
             type: 'point',
@@ -1034,7 +1034,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 180], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 180, innerRadius: 0.2 },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 180, innerRadius: 0.2 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
         guides: [
           { type: 'axis', id: 'radAxis', dimension: 'y', title: { text: 'RadEnd', placement: 'at-end' } },

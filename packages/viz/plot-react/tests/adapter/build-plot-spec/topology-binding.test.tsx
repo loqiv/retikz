@@ -88,8 +88,8 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       kind: 'track',
       coordinate: {
         type: 'polar2D',
-        angle: '__angle',
-        radius: '__radius',
+        x: '__x',
+        y: '__y',
       },
     });
     expect(() => PlotSchema.parse(spec)).not.toThrow();

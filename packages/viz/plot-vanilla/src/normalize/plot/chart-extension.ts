@@ -16,15 +16,7 @@ import type {
 } from './contracts';
 import type { InputPlotGuide } from './input';
 import type { InputPlotScale } from './input-scales';
-import {
-  AUTO_X,
-  AUTO_Y,
-  AUTO_ANGLE,
-  AUTO_RADIUS,
-  buildPositionScale,
-  collectExplicitScales,
-  coordinateTypeOf,
-} from './scale-coordinate';
+import { AUTO_X, AUTO_Y, buildPositionScale, collectExplicitScales, coordinateTypeOf } from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
 
 const GUIDE_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['axis', 'legend']);
@@ -143,8 +135,6 @@ const chartExtensionScalesOf = (
 
   append(explicitScales.x, AUTO_X);
   append(explicitScales.y, AUTO_Y);
-  append(explicitScales.angle, AUTO_ANGLE);
-  append(explicitScales.radius, AUTO_RADIUS);
 
   return scales;
 };

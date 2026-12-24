@@ -2,6 +2,7 @@ import type { IRScope } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
+import { isDimensionRole } from '../../contract';
 import {
   assertUniqueAxisPlacement,
   createPolarCoordinate,
@@ -64,7 +65,12 @@ export const lowerFrameGridLayers = ({
     return layers;
   }
 
-  if (gridGuides.some(guide => hasCustomExtentAxisTicksForRole(marks, guide.dimension))) return undefined;
+  if (
+    gridGuides.some(
+      guide => isDimensionRole(guide.dimension) && hasCustomExtentAxisTicksForRole(marks, guide.dimension),
+    )
+  )
+    return undefined;
 
   if (isCartesianCoordinateFrame(frame)) {
     assertUniqueAxisPlacement(gridGuides);

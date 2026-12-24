@@ -794,7 +794,7 @@ describe('小面网格数据路由下沉', () => {
           {
             kind: 'facet',
             id: 'f',
-            coordinate: { type: 'polar1D', angle: 'angle', radius: 0.9 },
+            coordinate: { type: 'polar1D', x: 'angle', radius: 0.9 },
             view: 'panel',
             column: { field: 'panel' },
           },
@@ -847,7 +847,7 @@ describe('小面网格数据路由下沉', () => {
       view: {
         defaultView: 'v',
         arrangements: [
-          { kind: 'facet', id: 'f', coordinate: { type: 'polar1D', angle: 'a' }, view: 'v', column: { field: 'g' } },
+          { kind: 'facet', id: 'f', coordinate: { type: 'polar1D', x: 'a' }, view: 'v', column: { field: 'g' } },
         ],
       },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],

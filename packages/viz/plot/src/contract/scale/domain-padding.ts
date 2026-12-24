@@ -1,6 +1,6 @@
 import type { Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame } from '../coordinate';
+import type { CoordinateFrame, DimensionRole } from '../coordinate';
 import type { InputMarkInstance, MarkChannels } from '../mark';
 import type { PositionScale } from './scale';
 
@@ -20,7 +20,7 @@ export type DomainPaddingTarget = {
 export type MarkDomainPaddingCapability<T> = (
   mark: T,
   instances: InputMarkInstance,
-  roles: ReadonlyArray<string>,
+  roles: ReadonlyArray<DimensionRole>,
   channels: MarkChannels,
 ) => Array<DomainPaddingTarget>;
 
@@ -47,7 +47,7 @@ export type CoordinateDomainPaddingMeasureContext = {
   /** 当前坐标帧 */
   frame: CoordinateFrame;
   /** 当前测量角色 */
-  role: string;
+  role: DimensionRole;
   /** 按坐标角色顺序排列的最终映射位置 */
   mappedRoles: ReadonlyArray<number>;
   /** 当前角色上的图元外缘半径 */
@@ -59,7 +59,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 /** Coordinate 提供各角色的绘图区边界度量 */
 export type CoordinateDomainPaddingCapability = {
   /** 支持逐点留白的轴向角色 */
-  roles: ReadonlyArray<string>;
+  roles: ReadonlyArray<DimensionRole>;
   /** 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 */
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };

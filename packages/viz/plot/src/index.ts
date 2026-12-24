@@ -35,7 +35,6 @@ export type {
   CoordinateScaleNames,
   DefinePositionAdjustment,
   DensifyCellContourOptions,
-  DimensionRole,
   GuideContext,
   GuideLowerer,
   InputMarkInstance,
@@ -99,6 +98,7 @@ export type {
 export {
   ChannelTarget,
   DEFAULT_PLOT_WARNINGS,
+  DimensionRole,
   LegendForm,
   PlotWarningCode,
   PositionScaleContinuity,

@@ -22,7 +22,7 @@ export const lowerLinkSteps = (
     for (let i = 0; i < roles.length; i += 1) {
       const role = roles[i];
       const scale = roleScales?.[role];
-      const input = position[role as keyof IRPlotPositionEncoding];
+      const input = position[role];
       if (scale === undefined || input === undefined) throw new RetikzPlotError(`Missing link step role ${role}`);
       mapped[i] = mapPositionInput(input, scale, row);
     }

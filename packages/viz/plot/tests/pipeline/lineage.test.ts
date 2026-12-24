@@ -468,7 +468,7 @@ describe('绘制血缘运行时间', () => {
       coordinate: undefined,
       view: {
         defaultView: 'polar',
-        views: [{ id: 'polar', coordinate: { type: 'polar2D', angle: 'xRegion', radius: 'yRevenue' } }],
+        views: [{ id: 'polar', coordinate: { type: 'polar2D', x: 'xRegion', y: 'yRevenue' } }],
       },
     });
     const { lineage } = lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: { scaleMappings: true } });

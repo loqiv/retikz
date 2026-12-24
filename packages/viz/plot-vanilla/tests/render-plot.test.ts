@@ -392,7 +392,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
       type: 'plot',
       data: { reference: 'hours' },
       scales: [{ type: 'linear', name: 'a' }],
-      coordinate: { type: 'polar1D', angle: 'a', radius: 1, startAngle: 0, endAngle: 360 },
+      coordinate: { type: 'polar1D', x: 'a', radius: 1, startAngle: 0, endAngle: 360 },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'h' } } } }],
       guides: [{ type: 'axis', dimension: 'x' }],
     };

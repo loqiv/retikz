@@ -52,14 +52,14 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       type: 'plot',
       data: { reference: '__plot' },
       scales: [
-        { type: 'band', name: '__angle' },
-        { type: 'linear', name: '__radius' },
+        { type: 'band', name: '__x' },
+        { type: 'linear', name: '__y' },
         { type: 'ordinal', name: '__color' },
       ],
       coordinate: {
         type: 'polar2D',
-        angle: '__angle',
-        radius: '__radius',
+        x: '__x',
+        y: '__y',
         startAngle: 0,
         endAngle: 360,
         innerRadius: 0,
@@ -92,7 +92,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.scales[0]).toEqual({
       type: 'band',
-      name: '__angle',
+      name: '__x',
       paddingInner: 0.15,
       paddingOuter: 0,
     });
@@ -103,7 +103,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       deferPositionScaleInference: false,
       coordinate: 'polar2D',
     });
-    const expected = createPolarPieSpec('__plot', { angle: '__angle', radius: '__radius', color: '__color' });
+    const expected = createPolarPieSpec('__plot', { angle: '__x', radius: '__y', color: '__color' });
 
     expect(PlotSchema.parse(spec)).toEqual(PlotSchema.parse(expected));
   });
@@ -151,8 +151,8 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.coordinate).toEqual({
       type: 'polar2D',
-      angle: '__angle',
-      radius: '__radius',
+      x: '__x',
+      y: '__y',
       innerRadius: 0.5,
     });
   });
@@ -165,8 +165,8 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.coordinate).toEqual({
       type: 'polar2D',
-      angle: '__angle',
-      radius: '__radius',
+      x: '__x',
+      y: '__y',
       startAngle: -90,
       endAngle: 90,
     });
@@ -184,9 +184,9 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       { coordinate: 'polar2D' },
     );
 
-    expect(spec.scales[0]).toEqual({ type: 'point', name: '__angle' });
-    expect(spec.scales[1]).toEqual({ type: 'log', name: '__radius' });
-    expect(spec.coordinate).toMatchObject({ type: 'polar2D', angle: '__angle', radius: '__radius' });
+    expect(spec.scales[0]).toEqual({ type: 'point', name: '__x' });
+    expect(spec.scales[1]).toEqual({ type: 'log', name: '__y' });
+    expect(spec.coordinate).toMatchObject({ type: 'polar2D', x: '__x', y: '__y' });
   });
 
   it('radar_equivalence：<PathMark> + polar 默认闭合 → point 角向', () => {
@@ -200,13 +200,13 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       type: 'plot',
       data: { reference: '__plot' },
       scales: [
-        { type: 'point', name: '__angle' },
-        { type: 'linear', name: '__radius' },
+        { type: 'point', name: '__x' },
+        { type: 'linear', name: '__y' },
       ],
       coordinate: {
         type: 'polar2D',
-        angle: '__angle',
-        radius: '__radius',
+        x: '__x',
+        y: '__y',
         startAngle: 0,
         endAngle: 360,
         innerRadius: 0,
@@ -228,13 +228,13 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       { deferPositionScaleInference: false, coordinate: 'polar2D' },
     );
 
-    expect(spec.scales[0]).toEqual({ type: 'linear', name: '__angle' });
+    expect(spec.scales[0]).toEqual({ type: 'linear', name: '__x' });
     expect(spec.marks[0]).toEqual({
       type: 'path',
       encodings: { order: 'theta', position: { x: { field: 'theta' }, y: { field: 'r' } } },
       properties: { closed: false },
     });
-    expect(spec.coordinate).toMatchObject({ type: 'polar2D', angle: '__angle', radius: '__radius' });
+    expect(spec.coordinate).toMatchObject({ type: 'polar2D', x: '__x', y: '__y' });
   });
 
   it('area_mark_equivalence：<PathMark> → area mark IR（baseline / closed 落位）', () => {

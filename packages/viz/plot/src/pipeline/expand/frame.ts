@@ -4,7 +4,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
-import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../contract';
+import { bindCoordinateScaleNames, isDimensionRole, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CoordinateArrangement,
@@ -179,21 +179,29 @@ const rolesOf = (
   coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): ReadonlySet<DimensionRole> => new Set(requireCoordinateDefinition(coordinate, coordinateRegistry).roles);
 
-const assertScaffoldRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scaffoldId: string): void => {
-  if (!roles.has(role)) {
+function assertScaffoldRole(
+  role: string,
+  roles: ReadonlySet<DimensionRole>,
+  scaffoldId: string,
+): asserts role is DimensionRole {
+  if (!isDimensionRole(role) || !roles.has(role)) {
     throw new RetikzPlotError(
       `plot: scaffold "${scaffoldId}" shared role "${role}" is not supported by its coordinate`,
     );
   }
-};
+}
 
-const assertTrackRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scopeId: string): void => {
-  if (!roles.has(role)) {
+function assertTrackRole(
+  role: string,
+  roles: ReadonlySet<DimensionRole>,
+  scopeId: string,
+): asserts role is DimensionRole {
+  if (!isDimensionRole(role) || !roles.has(role)) {
     throw new RetikzPlotError(
       `plot: coordinate view "${scopeId}" track band role "${role}" is not supported by its coordinate`,
     );
   }
-};
+}
 
 const roleRangeOf = (
   frameResolution: CoordinateFrameResolution,
@@ -297,7 +305,7 @@ const axisGridTargetsScope = (
     case AxisGridApplyTo.Local:
       return sourceScope.id === scope.id;
     case AxisGridApplyTo.All:
-      return scopeSharesAxisRole(runtime, sourceScope, scope, guide.dimension);
+      return isDimensionRole(guide.dimension) && scopeSharesAxisRole(runtime, sourceScope, scope, guide.dimension);
   }
 
   const selector = axisGridSelectorOf(guide);
@@ -370,7 +378,9 @@ const isOuterTrackForGuide = (
   const sameBandTracks = scaffold.tracks.filter(candidate => candidate.band.role === track.band.role);
   if (sameBandTracks.length <= 1) return true;
 
-  const baseBandRange = roleRangeOf(scaffoldFrame, track.band.role, `scaffold "${scaffold.id}"`);
+  const bandRole = track.band.role;
+  if (!isDimensionRole(bandRole)) return false;
+  const baseBandRange = roleRangeOf(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
   const bandExtents = sameBandTracks.map(candidate => {
     const [s, e] = bandRangeOf(baseBandRange, candidate, scaffold, runtime.context.viewLayout);
     return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
@@ -442,16 +452,20 @@ const resolveTrackScopeOverrides = (
 
   const effectiveTrackScalePolicy = scopePolicyOf(runtime, scope)?.scale;
   for (const role of Object.keys(effectiveTrackScalePolicy ?? {})) {
-    if (!scaffoldRoles.has(role)) {
+    if (!isDimensionRole(role) || !scaffoldRoles.has(role)) {
       throw new RetikzPlotError(
         `plot: track arrangement "${scaffold.id}" policy.scale references unknown coordinate role "${role}"`,
       );
     }
   }
 
-  const sharedScaleRoles = new Set<DimensionRole>(scaffold.sharedRoles);
+  const sharedScaleRoles = new Set<DimensionRole>();
+  for (const role of scaffold.sharedRoles) {
+    assertScaffoldRole(role, scaffoldRoles, scaffold.id);
+    sharedScaleRoles.add(role);
+  }
   for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
-    if (mode === 'shared') sharedScaleRoles.add(role);
+    if (mode === 'shared' && isDimensionRole(role)) sharedScaleRoles.add(role);
   }
 
   const inheritedSharedScaleBindings: Partial<Record<DimensionRole, string>> = {};
@@ -508,24 +522,25 @@ const resolveTrackScopeOverrides = (
   }
 
   for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
-    if (mode === 'shared' && !scaffold.sharedRoles.includes(role) && scopeRoles.has(role)) {
+    if (mode === 'shared' && !scaffold.sharedRoles.includes(role) && isDimensionRole(role) && scopeRoles.has(role)) {
       roleMarkDataViews[role] = scaffoldMarkDataViews;
     }
   }
 
-  assertTrackRole(track.band.role, scopeRoles, scope.id);
+  const trackBandRole = track.band.role;
+  assertTrackRole(trackBandRole, scopeRoles, scope.id);
   const scaffoldBandReversed = isCoordinateRoleReversed(
     scaffold.coordinate,
-    track.band.role,
+    trackBandRole,
     coordinateRegistry,
     scaleByName,
   );
-  const scopeBandReversed = isScopeRoleReversed(runtime, scope, track.band.role);
-  const baseBandRange = roleRangeOf(scaffoldFrame, track.band.role, `scaffold "${scaffold.id}"`);
+  const scopeBandReversed = isScopeRoleReversed(runtime, scope, trackBandRole);
+  const baseBandRange = roleRangeOf(scaffoldFrame, trackBandRole, `scaffold "${scaffold.id}"`);
   const bandSlice = bandRangeOf(baseBandRange, track, scaffold, context.viewLayout);
   const logicalBandSlice = orientNumericRange(bandSlice, scaffoldBandReversed);
-  roleRangeOverrides[track.band.role] = logicalBandSlice;
-  guideRoleRangeOverrides[track.band.role] = orientNumericRange(logicalBandSlice, scopeBandReversed);
+  roleRangeOverrides[trackBandRole] = logicalBandSlice;
+  guideRoleRangeOverrides[trackBandRole] = orientNumericRange(logicalBandSlice, scopeBandReversed);
 
   return { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRangeOverrides };
 };
@@ -629,7 +644,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   const { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRangeOverrides } = trackOverrides;
 
   for (const [role, placementRange] of Object.entries(placementRoleRangeOverridesByScope?.get(scope.id) ?? {})) {
-    if (placementRange === undefined) continue;
+    if (!isDimensionRole(role)) continue;
 
     const logicalPlacementRange = orientNumericRange(placementRange, isScopeRoleReversed(runtime, scope, role));
     const currentRange = roleRangeOverrides[role];

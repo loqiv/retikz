@@ -11,6 +11,7 @@ import {
   createProjectionValidator,
   intervalExtentBoundOf,
   isBuiltinScaleOperation,
+  isDimensionRole,
   markPositionInputs,
   positionForRole,
   readCoordinateScaleNames,
@@ -95,7 +96,7 @@ const assertValidGuideDimensions = (
   axisGuides: Array<IRPlotAxisGuide>,
 ): void => {
   for (const guide of axisGuides) {
-    if (!roles.includes(guide.dimension)) {
+    if (!isDimensionRole(guide.dimension) || !roles.includes(guide.dimension)) {
       throw new RetikzPlotError(
         `plot: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${roles.join(', ')})`,
       );

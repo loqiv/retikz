@@ -278,7 +278,7 @@ const sectorColorLegendSpec = (): IRPlot =>
     type: 'plot',
     data: { reference: 'd' },
     transform: [{ operation: { kind: 'stack', params: { y: 'value' } } }],
-    coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+    coordinate: { type: 'polar2D', x: 'a', y: 'r' },
     scales: [
       { type: 'linear', name: 'a' },
       { type: 'linear', name: 'r' },
@@ -1253,7 +1253,7 @@ describe('透明度图例继承共同的 mark 颜色', () => {
         { type: 'linear', name: 'r', domain: [0, 10] },
         { type: 'ordinal', name: 'c' },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'interval',

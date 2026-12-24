@@ -477,7 +477,7 @@ describe('标记放置管线', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
       marks: [
         {
           type: 'point',
@@ -535,7 +535,7 @@ describe('标记放置管线', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', interpolation: 'polar' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius', interpolation: 'polar' },
       marks: [
         {
           type: 'point',
@@ -591,7 +591,7 @@ describe('标记放置管线', () => {
         { type: 'linear', name: 'angle', domain: [0, 360], domainPadding: 0 },
         { type: 'linear', name: 'radius', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', interpolation: 'chord' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius', interpolation: 'chord' },
       marks: [
         {
           type: 'point',
@@ -629,7 +629,7 @@ describe('标记放置管线', () => {
           { type: 'point', name: 'angle' },
           { type: 'linear', name: 'radius', domain: [0, 10], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', endAngle },
+        coordinate: { type: 'polar2D', x: 'angle', y: 'radius', endAngle },
         marks: [
           {
             type: 'point',
@@ -730,7 +730,7 @@ describe('标记放置管线', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius', domain: [0, 10], domainPadding: 0 },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'category' }, y: { field: 'value' } } } }],
     });
     const polarFrame = defaultFrameOf(polarSpec, [

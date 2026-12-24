@@ -32,13 +32,13 @@ export const Cartesian2DSchema = strictObject({
 /** 二维极坐标系 */
 export const Polar2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar2D).describe(
-    'Discriminator: 2D polar space, angle around the center / radius outward',
+    'Discriminator: 2D polar space, x maps to angle around the center / y maps to radius outward',
   ),
-  angle: NonBlankStringSchema.optional().describe(
-    'Scale name for the angle role; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
+  x: NonBlankStringSchema.optional().describe(
+    'Scale name for the x (angular) role; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
   ),
-  radius: NonBlankStringSchema.optional().describe(
-    'Scale name for the radius role; omit to derive from the bound field type. Its range is set to [innerRadius, outerRadius] units at lowering',
+  y: NonBlankStringSchema.optional().describe(
+    'Scale name for the y (radial) role; omit to derive from the bound field type. Its range is set to [innerRadius, outerRadius] units at lowering',
   ),
   startAngle: number()
     .default(0)
@@ -57,7 +57,7 @@ export const Polar2DSchema = strictObject({
       'Connection space for fixed-radius boundaries and interpolation-sensitive marks; omit to infer polar for continuous angular scales and chord for discrete angular scales',
     ),
 }).describe(
-  '2D polar coordinate system; owns the angle / radius scale bindings and the angular sweep / inner-radius geometry',
+  '2D polar coordinate system; owns the x (angular) / y (radial) scale bindings and the angular sweep / inner-radius geometry',
 );
 
 /** Polar2D 单元投影覆盖配置 */

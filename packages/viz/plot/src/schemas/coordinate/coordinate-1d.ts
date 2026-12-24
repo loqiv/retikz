@@ -41,8 +41,8 @@ export const Polar1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar1D).describe(
     'Discriminator: 1D polar circle; one angular position dimension on a fixed-radius circle (cyclic / periodic data)',
   ),
-  angle: NonBlankStringSchema.optional().describe(
-    'Scale name for the single angular dimension; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering. Reuses the polar x→angle alias',
+  x: NonBlankStringSchema.optional().describe(
+    'Scale name for the x (angular) dimension; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
   ),
   radius: number()
     .gt(0)

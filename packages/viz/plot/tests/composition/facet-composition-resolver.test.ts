@@ -39,7 +39,7 @@ describe('resolvePlotFacetView', () => {
   });
 
   it('在解析器上下文中保留显式视图名和面板 id 模板', () => {
-    const panelCoordinate = { type: 'polar2D', angle: 'xScale', radius: 'yScale' };
+    const panelCoordinate = { type: 'polar2D', x: 'xScale', y: 'yScale' };
 
     expect(
       plotFacetViewResolver()(

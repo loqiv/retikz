@@ -162,14 +162,6 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   },
   schema: Polar2DSchema,
   roles: ['x', 'y'],
-  scaleBinding: {
-    read: coordinate => ({ x: coordinate.angle, y: coordinate.radius }),
-    bind: (coordinate, scaleNames) => ({
-      ...coordinate,
-      ...(scaleNames.x === undefined ? {} : { angle: scaleNames.x }),
-      ...(scaleNames.y === undefined ? {} : { radius: scaleNames.y }),
-    }),
-  },
   resolve: (source, ctx) => {
     const coordinate = {
       ...source,
@@ -179,8 +171,8 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
     };
     const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
     const radiusValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });
-    const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.angle, angleValues);
-    const radiusScaleDef = ctx.resolveScaleForRole('y', coordinate.radius, radiusValues);
+    const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.x, angleValues);
+    const radiusScaleDef = ctx.resolveScaleForRole('y', coordinate.y, radiusValues);
     ctx.assertBaselineScaleCompatible(radiusScaleDef.type, ctx.marks);
 
     assertUniqueAxisPlacement(ctx.axisGuides, axisRole);
@@ -345,19 +337,12 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
       };
     },
   },
-  scaleBinding: {
-    read: coordinate => ({ x: coordinate.angle }),
-    bind: (coordinate, scaleNames) => ({
-      ...coordinate,
-      ...(scaleNames.x === undefined ? {} : { angle: scaleNames.x }),
-    }),
-  },
   resolve: (coordinate, ctx) => {
     const radiusFraction = coordinate.radius ?? 1;
     const startAngle = coordinate.startAngle ?? 0;
     const endAngle = coordinate.endAngle ?? 360;
     const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
-    const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.angle, angleValues);
+    const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.x, angleValues);
 
     assertUniqueAxisPlacement(ctx.axisGuides, axisRole);
 

@@ -1151,7 +1151,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         id: 'polar-pull',
         data: { reference: 'd' },
         transform: [{ operation: { kind: 'stack', params: { y: 'v', startField: 'x0', endField: 'x1' } } }],
-        coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+        coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
         scales: [
           { type: 'linear', name: 'angle', domain: [0, 10] },
           { type: 'linear', name: 'radius', domain: [0, 1] },

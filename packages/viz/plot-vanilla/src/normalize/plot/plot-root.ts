@@ -9,8 +9,6 @@ import type { PolarConfig } from './scale-coordinate';
 import {
   AUTO_X,
   AUTO_Y,
-  AUTO_ANGLE,
-  AUTO_RADIUS,
   buildAngleScale,
   buildCartesianXScale,
   buildCartesianYScale,
@@ -40,9 +38,7 @@ export const normalizePlotRoot = (
   const coordinateInput = context.coordinate?.value;
   const coordKind = coordinateTypeOf(coordinateInput);
   if (typeof coordinateInput === 'object' && coordKind !== 'custom') {
-    const roles = { polar2D: ['angle', 'radius'], polar1D: ['angle'], cartesian1D: ['x'], cartesian2D: ['x', 'y'] }[
-      coordKind
-    ];
+    const roles = { polar2D: ['x', 'y'], polar1D: ['x'], cartesian1D: ['x'], cartesian2D: ['x', 'y'] }[coordKind];
     for (const role of roles) {
       if (Object.hasOwn(coordinateInput, role) && Reflect.get(coordinateInput, role) !== undefined) {
         throw new RetikzPlotVanillaError(
@@ -81,22 +77,22 @@ export const normalizePlotRoot = (
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Polar2D,
-          ...(explicitScales.angle !== undefined ? { angle: AUTO_ANGLE } : {}),
-          ...(explicitScales.radius !== undefined ? { radius: AUTO_RADIUS } : {}),
+          ...(explicitScales.x !== undefined ? { x: AUTO_X } : {}),
+          ...(explicitScales.y !== undefined ? { y: AUTO_Y } : {}),
           ...polar,
         }
       : {
           type: BuiltinPlotCoordinate.Polar2D,
-          angle: AUTO_ANGLE,
-          radius: AUTO_RADIUS,
+          x: AUTO_X,
+          y: AUTO_Y,
           ...polar,
         };
     scales = [
-      ...(!shouldDeferPositionScales || explicitScales.angle !== undefined
-        ? [buildAngleScale(collected, explicitScales.angle)]
+      ...(!shouldDeferPositionScales || explicitScales.x !== undefined
+        ? [buildAngleScale(collected, explicitScales.x)]
         : []),
-      ...(!shouldDeferPositionScales || explicitScales.radius !== undefined
-        ? [buildPositionScale(AUTO_RADIUS, explicitScales.radius?.type ?? 'linear', explicitScales.radius)]
+      ...(!shouldDeferPositionScales || explicitScales.y !== undefined
+        ? [buildPositionScale(AUTO_Y, explicitScales.y?.type ?? 'linear', explicitScales.y)]
         : []),
     ];
   } else if (coordKind === 'cartesian1D') {
@@ -127,13 +123,13 @@ export const normalizePlotRoot = (
     coordinate = shouldDeferPositionScales
       ? {
           type: BuiltinPlotCoordinate.Polar1D,
-          ...(explicitScales.angle !== undefined ? { angle: AUTO_ANGLE } : {}),
+          ...(explicitScales.x !== undefined ? { x: AUTO_X } : {}),
           ...geom,
         }
-      : { type: BuiltinPlotCoordinate.Polar1D, angle: AUTO_ANGLE, ...geom };
+      : { type: BuiltinPlotCoordinate.Polar1D, x: AUTO_X, ...geom };
     scales =
-      !shouldDeferPositionScales || explicitScales.angle !== undefined
-        ? [buildPositionScale(AUTO_ANGLE, explicitScales.angle?.type ?? 'linear', explicitScales.angle)]
+      !shouldDeferPositionScales || explicitScales.x !== undefined
+        ? [buildPositionScale(AUTO_X, explicitScales.x?.type ?? 'linear', explicitScales.x)]
         : [];
   } else if (coordKind === 'custom') {
     // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；roles / 投影函数来自运行时 CoordinateDefinition

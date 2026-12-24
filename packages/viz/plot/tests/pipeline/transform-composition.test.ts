@@ -305,7 +305,7 @@ describe('密度与平滑统计变换组合下沉', () => {
       lineageOpts,
     );
     const polar = lowerPlotWithLineage(
-      coordSpecOf({ type: 'polar2D', angle: 'xScale', radius: 'yScale' }),
+      coordSpecOf({ type: 'polar2D', x: 'xScale', y: 'yScale' }),
       { coordinateRows },
       lineageOpts,
     );

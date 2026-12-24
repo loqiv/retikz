@@ -160,7 +160,7 @@ describe('Plot 主题默认值下沉', () => {
   it('极坐标背景使用坐标圆而不是绘图矩形', () => {
     const root = expandOf(
       baseSpec({
-        coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
+        coordinate: { type: 'polar2D', x: 'x', y: 'y' },
         defaultPlot: { plotArea: { fill: '#f8fafc' } },
       }),
     );
@@ -177,7 +177,7 @@ describe('Plot 主题默认值下沉', () => {
   it('极坐标绘图区域边界遵循坐标圆', () => {
     const root = expandOf(
       baseSpec({
-        coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
+        coordinate: { type: 'polar2D', x: 'x', y: 'y' },
         defaultPlot: { plotArea: { border: {} } },
       }),
     );
@@ -194,7 +194,7 @@ describe('Plot 主题默认值下沉', () => {
 
   it.each([
     ['cartesian1D', { type: 'cartesian1D', x: 'x' }, { type: 'point', encodings: { position: { x: { field: 'x' } } } }],
-    ['polar1D', { type: 'polar1D', angle: 'x' }, { type: 'point', encodings: { position: { x: { field: 'x' } } } }],
+    ['polar1D', { type: 'polar1D', x: 'x' }, { type: 'point', encodings: { position: { x: { field: 'x' } } } }],
   ] as const)('%s 不发出绘图区域', (_name, coordinate, mark) => {
     const fill = '#f8fafc';
     const root = expandOf(baseSpec({ coordinate, marks: [mark], defaultPlot: { plotArea: { fill, border: {} } } }));

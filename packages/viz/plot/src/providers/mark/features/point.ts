@@ -10,6 +10,7 @@ import type {
 } from '../../../contract';
 import {
   authoredMarkProperty,
+  isDimensionRole,
   markProperty,
   unencodedMarkProperties,
   markInstances,
@@ -80,8 +81,10 @@ const lowerPoint = (
 
   const markProvenance = ctx?.provenance;
   const orientation = mark.properties?.orientation;
+  const orientationRole =
+    orientation?.kind === 'coordinate' && isDimensionRole(orientation.role) ? orientation.role : undefined;
   if (orientation?.kind === 'coordinate') {
-    if (!frame.roles.includes(orientation.role)) {
+    if (orientationRole === undefined || !frame.roles.includes(orientationRole)) {
       throw new RetikzPlotError(
         `PointMark orientation role "${orientation.role}" is not supported by coordinate "${frame.type}"`,
       );
@@ -131,22 +134,20 @@ const lowerPoint = (
         }
       }
       staticNodeApplier?.applyDeferredShape?.(node);
-      if (orientation?.kind === 'coordinate') {
+      if (orientation?.kind === 'coordinate' && orientationRole !== undefined) {
         const mapped = ctx?.positions
           ? ctx.positions.targetFor(key)?.mappedRoles
           : mapMarkRoles(mark, roleValues(mark, row, frame), frame);
         let tangent;
         try {
-          tangent = mapped ? frame.tangentAt?.(orientation.role, mapped) : null;
+          tangent = mapped ? frame.tangentAt?.(orientationRole, mapped) : null;
         } catch (cause) {
-          throw new RetikzPlotError(`PointMark orientation role "${orientation.role}" failed for target "${key}"`, {
+          throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" failed for target "${key}"`, {
             cause,
           });
         }
         if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
-          throw new RetikzPlotError(
-            `PointMark orientation role "${orientation.role}" is undefined for target "${key}"`,
-          );
+          throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
         }
         const offset = node.rotate ?? markProperty<number>(mark, 'rotate') ?? 0;
         node.rotate =

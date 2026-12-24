@@ -208,9 +208,9 @@ const hasCoordinateScaleBindings = (coordinate: IRPlotCoordinateOperation): bool
     case BuiltinPlotCoordinate.Cartesian1D:
       return coordinate.x !== undefined;
     case BuiltinPlotCoordinate.Polar2D:
-      return coordinate.angle !== undefined || coordinate.radius !== undefined;
+      return coordinate.x !== undefined || coordinate.y !== undefined;
     case BuiltinPlotCoordinate.Polar1D:
-      return coordinate.angle !== undefined;
+      return coordinate.x !== undefined;
     default:
       return false;
   }
@@ -239,19 +239,19 @@ const fillCoordinateScaleBindings = (
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar2D && defaults.type === BuiltinPlotCoordinate.Polar2D) {
-    const fillAngle = input.angle === undefined && defaults.angle !== undefined;
-    const fillRadius = input.radius === undefined && defaults.radius !== undefined;
-    if (!fillAngle && !fillRadius) return input;
+    const fillX = input.x === undefined && defaults.x !== undefined;
+    const fillY = input.y === undefined && defaults.y !== undefined;
+    if (!fillX && !fillY) return input;
     return {
       ...input,
-      ...(fillAngle ? { angle: defaults.angle } : {}),
-      ...(fillRadius ? { radius: defaults.radius } : {}),
+      ...(fillX ? { x: defaults.x } : {}),
+      ...(fillY ? { y: defaults.y } : {}),
     };
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar1D && defaults.type === BuiltinPlotCoordinate.Polar1D) {
-    if (input.angle !== undefined || defaults.angle === undefined) return input;
-    return { ...input, angle: defaults.angle };
+    if (input.x !== undefined || defaults.x === undefined) return input;
+    return { ...input, x: defaults.x };
   }
 
   return input;

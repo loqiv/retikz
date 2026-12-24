@@ -268,7 +268,7 @@ describe('范围 id/meta — 边界', () => {
         { type: 'linear', name: 'a' },
         { type: 'linear', name: 'r' },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'interval',
@@ -473,7 +473,7 @@ describe('范围 id/元 — 交互', () => {
         { type: 'band', name: 'a' },
         { type: 'linear', name: 'r', domain: [0, 10] },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'value' } } } }],
     });
     const rows = [
@@ -499,7 +499,7 @@ describe('范围 id/元 — 交互', () => {
         { type: 'linear', name: 'a' },
         { type: 'linear', name: 'r' },
       ],
-      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
       marks: [
         {
           type: 'interval',

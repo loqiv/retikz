@@ -43,7 +43,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { rootMeta } from '../../contract';
+import { isDimensionRole, rootMeta } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
@@ -380,7 +380,7 @@ const calculateScopedPlacementRanges = (
     const coordinateScope = coordinateScopes.scopes.find(scope => scope.id === scopeId);
 
     for (const [role, candidateRange] of Object.entries(markRanges)) {
-      if (candidateRange === undefined) continue;
+      if (!isDimensionRole(role)) continue;
       if (coordinateScope !== undefined) {
         assertPlacementRangeCompatible(
           node,

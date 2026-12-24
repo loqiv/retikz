@@ -259,12 +259,8 @@ const translations: Partial<Record<string, string>> = {
     'Optional scale binding with its generic type erased; narrow the operation with the schema before invocation',
   '不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse':
     'Definitions have different schema types; the registry only needs to extract type and parse operations',
-  '正交 cell（scale 输出空间的一段 primary 带 × 一段 secondary 区间）':
-    'Orthogonal cell: a primary band multiplied by a secondary interval in scale output space',
-  '区间类 mark（interval / sector / rect）的坐标系无关描述：cartesian primary=x 像素带 [lo,hi]、\n  secondary=y 像素 [base,value]；polar primary=角度带 [start°,end°]、secondary=半径 [inner,outer]。\n  frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（投影方各自处理方向 / swap）':
-    'Coordinate-independent input for interval, sector, and rectangle marks. Cartesian primary is an x pixel band and secondary a y interval; polar primary is an angular band in degrees and secondary a radial interval. frame.projectCell projects it to CellGeometry. Endpoints need not be ordered; each projection handles direction.',
-  '按位置角色记录的输出区间；各坐标系只读取自己声明的 roles':
-    'Output intervals indexed by position role; each coordinate reads only its declared roles',
+  '坐标系无关的正交单元，按位置角色记录比例尺输出空间中的区间（端点不要求有序），供 `projectCell` 投影为 `CellGeometry`':
+    'Coordinate-independent orthogonal cell mapping position roles to scale-output intervals (endpoints need not be ordered), projected to `CellGeometry` by `projectCell`',
   'frame 投影 cell 的产物：闭式快路（rect / sector）⊕ contour 兜底（判别 union）':
     'Projected cell geometry: closed-form rectangles or sectors, or a contour',
   'cartesian → rect（轴对齐矩形）、polar → sector（环楔），皆 O(1) 闭式参数；曲线 / 自定义 frame\n  经自身投影把四边密采样成 contour 顶点环。mark 侧据 kind 统一装配 core Node（rect→rectangle、sector→sector、\n  contour→contour shape），不再按坐标系分叉':
@@ -559,6 +555,14 @@ const translations: Partial<Record<string, string>> = {
     'Sequential color scale IR interpolating continuous numeric values monotonically along a color ramp',
   '阈值分箱比例尺 IR，按固定升序断点切分档位并映射离散输出':
     'Threshold binned scale IR partitioning inputs by ascending breakpoints mapped to discrete outputs',
+  坐标系位置维度角色: 'Coordinate positional dimension role',
+  '第一维度位置角色（笛卡尔水平轴或极坐标角向）':
+    'First positional dimension role (Cartesian horizontal axis or polar angle)',
+  '第二维度位置角色（笛卡尔竖直轴或极坐标径向）':
+    'Second positional dimension role (Cartesian vertical axis or polar radius)',
+  第三维度位置角色: 'Third positional dimension role',
+  坐标系位置维度角色取值: 'Coordinate positional dimension role value',
+  判断字符串是否为有效的位置维度角色: 'Checks whether a string is a valid positional dimension role',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

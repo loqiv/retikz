@@ -7,6 +7,7 @@ import type {
   MappedMarkPlacementTarget,
   MarkChannels,
 } from '../../contract';
+import { isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { mapMarkRoles } from '../../providers';
@@ -75,7 +76,7 @@ export const calculateMarkPlacementRangeOverrides = (
   const targets: Array<MappedMarkPlacementTarget> = capability
     .targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame)
     .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
-  const envelopeByRole = new Map<string, { lower: number; upper: number }>();
+  const envelopeByRole = new Map<DimensionRole, { lower: number; upper: number }>();
 
   for (const { definition, operation } of contained) {
     let envelope;
@@ -101,7 +102,9 @@ export const calculateMarkPlacementRangeOverrides = (
     }
 
     for (const [role, extent] of Object.entries(envelope.byRole)) {
-      if (extent === undefined) continue;
+      if (!isDimensionRole(role)) {
+        throw new RetikzPlotError(`plot: containment role "${role}" does not expose a position scale`);
+      }
 
       assertEnvelopeExtent(operation.kind, role, extent);
       const current = envelopeByRole.get(role) ?? { lower: 0, upper: 0 };

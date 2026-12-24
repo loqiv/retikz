@@ -247,7 +247,7 @@ export type IRPlotPolar1DCoordinate = ZodInfer<typeof Polar1DSchema>;
   description="固定在一个圆周上的一维极坐标系。"
   descriptions={{
     type: '一维极坐标判别值。',
-    angle: '唯一角度维度的比例尺名；省略时自动派生。',
+    x: '唯一角度维度的比例尺名；省略时自动派生。',
     radius: '圆半径占可用半径的比例；省略时为 1。',
     startAngle: '角度范围起点（度）；省略时为 0。',
     endAngle: '角度范围终点（度）；省略时为 360。',
@@ -276,9 +276,9 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
   name="Polar2DSchema"
   description="二维极坐标系。"
   descriptions={{
-    type: '二维极坐标判别值，angle 绕中心旋转、radius 向外延伸。',
-    angle: '角度角色的比例尺名；省略时按字段类型派生。',
-    radius: '半径角色的比例尺名；省略时按字段类型派生。',
+    type: '二维极坐标判别值，x 绕中心旋转、y 向外延伸。',
+    x: '角度角色的比例尺名；省略时按字段类型派生。',
+    y: '半径角色的比例尺名；省略时按字段类型派生。',
     interpolation: '相邻极坐标位置的连接空间；省略时按有效角向位置比例尺的连续性推断。',
     startAngle: '角度范围起点（度），0 表示 +x 方向。',
     endAngle: '角度范围终点（度），默认 360。',
@@ -799,13 +799,16 @@ export type CoordinateResolution = {
 
 ## 比例尺绑定
 
-#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={13}>DimensionRole</ApiSourceLink>
-
-内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；
-角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验
+#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={9}>DimensionRole</ApiSourceLink>
 
 ```ts
-export type DimensionRole = string;
+export const DimensionRole = {
+  X: 'x',
+  Y: 'y',
+  Z: 'z',
+} as const;
+
+export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
 #### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
@@ -816,9 +819,11 @@ export type DimensionRole = string;
 
 <ApiTable>
 
-| 成员     | 类型                                          | 默认值 | 说明 |
-| -------- | --------------------------------------------- | ------ | ---- |
-| 索引签名 | `readonly [key: string]: string \| undefined` | —      | —    |
+| 成员          | 类型     | 默认值 | 说明 |
+| ------------- | -------- | ------ | ---- |
+| `readonly x?` | `string` | —      | —    |
+| `readonly y?` | `string` | —      | —    |
+| `readonly z?` | `string` | —      | —    |
 
 </ApiTable>
 
@@ -972,7 +977,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## 位置投影
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={42}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={52}>CoordinateFrame</ApiSourceLink>
 
 内置坐标系与自定义注册坐标系均满足此接口；内置帧可附带专属字段并由类型守卫收窄。
 编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`
@@ -1104,7 +1109,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={24}>SegmentProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={34}>SegmentProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1132,7 +1137,7 @@ export type SegmentProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={30}>PolylineProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={40}>PolylineProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1204,7 +1209,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={61}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={60}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1215,7 +1220,7 @@ export declare const createCoordinateFrame: (
 | 成员       | 类型                                                                                         | 默认值 | 说明                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
 | `measure?` | `(context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents \| null` | —      | 将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝 |
-| `roles`    | `ReadonlyArray<string>`                                                                      | —      | 支持逐点留白的轴向角色                                                  |
+| `roles`    | `ReadonlyArray<DimensionRole>`                                                               | —      | 支持逐点留白的轴向角色                                                  |
 
 </ApiTable>
 
@@ -1225,7 +1230,7 @@ export declare const createCoordinateFrame: (
 
 ```ts
 export type CoordinateDomainPaddingCapability = {
-  roles: ReadonlyArray<string>;
+  roles: ReadonlyArray<DimensionRole>;
   measure?: (context: CoordinateDomainPaddingMeasureContext) => CoordinateDomainPaddingExtents | null;
 };
 ```
@@ -1234,7 +1239,7 @@ export type CoordinateDomainPaddingCapability = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={39}>CoordinateDomainPaddingExtents</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingExtents"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={38}>CoordinateDomainPaddingExtents</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1264,7 +1269,7 @@ export type CoordinateDomainPaddingExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={47}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/scale/domain-padding.ts"} startLine={46}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1278,7 +1283,7 @@ export type CoordinateDomainPaddingExtents = {
 | `extent`      | `number`                         | —      | 当前角色上的图元外缘半径         |
 | `frame`       | `CoordinateFrame`                | —      | 当前坐标帧                       |
 | `mappedRoles` | `ReadonlyArray<number>`          | —      | 按坐标角色顺序排列的最终映射位置 |
-| `role`        | `string`                         | —      | 当前测量角色                     |
+| `role`        | `DimensionRole`                  | —      | 当前测量角色                     |
 
 </ApiTable>
 
@@ -1289,7 +1294,7 @@ export type CoordinateDomainPaddingExtents = {
 ```ts
 export type CoordinateDomainPaddingMeasureContext = {
   frame: CoordinateFrame;
-  role: string;
+  role: DimensionRole;
   mappedRoles: ReadonlyArray<number>;
   extent: number;
   clearance: CoordinateDomainPaddingExtents;
@@ -1302,11 +1307,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## 单元投影
 
-#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={16}>CoordinateCell</ApiSourceLink>
-
-区间类 mark（interval / sector / rect）的坐标系无关描述：cartesian primary=x 像素带 [lo,hi]、
-secondary=y 像素 [base,value]；polar primary=角度带 [start°,end°]、secondary=半径 [inner,outer]。
-frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（投影方各自处理方向 / swap）
+#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={11}>CoordinateCell</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1314,9 +1315,11 @@ frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（�
 
 <ApiTable>
 
-| 成员        | 类型                                                                      | 默认值 | 说明                                                     |
-| ----------- | ------------------------------------------------------------------------- | ------ | -------------------------------------------------------- |
-| `intervals` | `Partial<Record<DimensionRole, [`<br />`number,`<br />`number`<br />`]>>` | —      | 按位置角色记录的输出区间；各坐标系只读取自己声明的 roles |
+| 成员 | 类型               | 默认值 | 说明 |
+| ---- | ------------------ | ------ | ---- |
+| `x?` | `[number, number]` | —      | —    |
+| `y?` | `[number, number]` | —      | —    |
+| `z?` | `[number, number]` | —      | —    |
 
 </ApiTable>
 
@@ -1325,16 +1328,14 @@ frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（�
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type CoordinateCell = {
-  intervals: Partial<Record<DimensionRole, [number, number]>>;
-};
+export type CoordinateCell = Partial<Record<DimensionRole, [number, number]>>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={25}>CellGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={17}>CellGeometry</ApiSourceLink>
 
 笛卡尔坐标系产出轴对齐矩形 `rect`，极坐标系产出环形扇区 `sector`，曲线或自定义坐标系通过密采样产出闭合轮廓 `contour`
 
@@ -1413,7 +1414,7 @@ export type CellGeometry =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={16}>CellProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={26}>CellProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1443,7 +1444,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={293}>CellProjectableCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectableCoordinate"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={303}>CellProjectableCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -157,7 +157,7 @@ describe('独立注释', () => {
         contributeToDomain: false,
       },
     ]);
-    source.coordinate = { type: 'polar2D', angle: 'x', radius: 'y' };
+    source.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
     source.scales[0] = {
       type: 'band',
       name: 'x',
@@ -344,7 +344,7 @@ describe('独立注释', () => {
         contributeToDomain: false,
       },
     ]);
-    source.coordinate = { type: 'polar2D', angle: 'x', radius: 'y' };
+    source.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
     const output = lowerPlotWithDataArtifact(source, { data: [] }, { textMeasurer: measureLabel }).child;
     expect(paths(output)[0].children.length).toBeGreaterThan(2);
     expect(nodes(output)[0].shape).toMatchObject({ type: 'sector' });

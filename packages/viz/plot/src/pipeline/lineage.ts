@@ -27,7 +27,7 @@ import type {
   PlotSeriesLineage,
   PreparedPlotData,
 } from '../contract';
-import { readCoordinateScaleNames } from '../contract';
+import { isDimensionRole, readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
 import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
 import type { ViewResolution } from '../resolve';
@@ -238,7 +238,7 @@ const scaleLineageOf = (
       operation !== undefined && definition !== undefined ? readCoordinateScaleNames(definition, operation) : undefined;
     for (const { channel, field, scale } of markEncodingFields(mark) ?? []) {
       const role = channel.startsWith('position.') ? channel.slice('position.'.length) : undefined;
-      const name = scale ?? (role !== undefined ? scaleNames?.[role] : undefined);
+      const name = scale ?? (role !== undefined && isDimensionRole(role) ? scaleNames?.[role] : undefined);
       if (name === undefined) continue;
       const consumers = byName.get(name) ?? [];
       consumers.push({ markIndex, channel, field });

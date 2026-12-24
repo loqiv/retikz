@@ -4,7 +4,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, Position } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, PositionScalePolicy } from '../../contract';
-import { PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
+import { isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { isPolarCoordinateFrame } from '../../providers';
 import {
@@ -70,6 +70,7 @@ export const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: Scop
     if (roles.length !== Object.keys(rightByRole).length) return false;
 
     for (const role of roles) {
+      if (!isDimensionRole(role)) return false;
       const leftRange = leftByRole[role];
       const rightRange = rightByRole[role];
       if (leftRange === undefined || rightRange === undefined || !areRangesEqual(leftRange, rightRange)) {
@@ -175,7 +176,7 @@ export const logicalRoleRangesOf = (
 ): Partial<Record<DimensionRole, readonly [number, number]>> => {
   const logical: Partial<Record<DimensionRole, readonly [number, number]>> = {};
   for (const [role, range] of Object.entries(effectiveRanges)) {
-    if (range === undefined) continue;
+    if (!isDimensionRole(role)) continue;
     logical[role] = orientNumericRange(range, isBoundRoleReversed(scaleNames, role, scaleByName));
   }
   return logical;

@@ -773,7 +773,7 @@ describe('[adversarial] legend × 默认 axes / polar（攻击面 9）', () => {
         { type: 'linear', name: 'radius' },
         { type: 'ordinal', name: 'kc' },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', startAngle: 0, endAngle: 360, innerRadius: 0 },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius', startAngle: 0, endAngle: 360, innerRadius: 0 },
       marks: [
         {
           type: 'point',

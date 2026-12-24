@@ -24,9 +24,9 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   name="Polar2DSchema"
   description="二维极坐标系。"
   descriptions={{
-    type: '二维极坐标判别值，angle 绕中心旋转、radius 向外延伸。',
-    angle: '角度角色的比例尺名；省略时按字段类型派生。',
-    radius: '半径角色的比例尺名；省略时按字段类型派生。',
+    type: '二维极坐标判别值，x 绕中心旋转、y 向外延伸。',
+    x: '角度角色的比例尺名；省略时按字段类型派生。',
+    y: '半径角色的比例尺名；省略时按字段类型派生。',
     interpolation: '相邻极坐标位置的连接空间；省略时按有效角向位置比例尺的连续性推断。',
     startAngle: '角度范围起点（度），0 表示 +x 方向。',
     endAngle: '角度范围终点（度），默认 360。',
@@ -89,7 +89,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   description="固定在一个圆周上的一维极坐标系。"
   descriptions={{
     type: '一维极坐标判别值。',
-    angle: '唯一角度维度的比例尺名；省略时自动派生。',
+    x: '唯一角度维度的比例尺名；省略时自动派生。',
     radius: '圆半径占可用半径的比例；省略时为 1。',
     startAngle: '角度范围起点（度）；省略时为 0。',
     endAngle: '角度范围终点（度）；省略时为 360。',
