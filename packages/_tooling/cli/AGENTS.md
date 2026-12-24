@@ -8,6 +8,8 @@ CLI 输出默认只保留满足请求和契约所需的最少内容，不做排�
 
 日常开发可以直接运行源码测试；用户说「本地联调」时，验证的是从当前工作区打包、安装后实际可用的 CLI。
 
+新建或复用 `retikz-cli-playground` 时，在其根目录创建或补齐 `.vscode/settings.json`，核对 `"git.enabled": false` 和 `"git.repositoryScanMaxDepth": 0`，避免 VS Code 收录样本仓库。保留其他设置，不向样本项目写入该配置。
+
 1. **全量备包。** 默认从当前工作区构建 CLI、全部接入包及其 Retikz 依赖（含可选包和传递依赖），用 `pnpm pack` 逐包打包。临时包名以打包日期结尾（`<包名>-<版本>-YYYY-MM-DD.tgz`，不改发布版本）。在测评侧记录每包对应的 Git 提交、构建输入（含未提交改动）、包和 Skill 内容摘要。
 2. **隔离安装。** 在仓库外的 `retikz-cli-playground` 集中存放 `artifacts/`，外层不初始化 Git，不入库。用本地 tarball 安装全套包。传递依赖也须解析到对应本地包，不用全局 CLI、源码链接或线上同版本替代。运行 `pnpm exec retikz doctor --json`，核对版本、文本测量后端和输出格式。
 3. **验证本次改动。** 始终用测试项目的 `pnpm exec retikz` 运行相关命令。联调 Core Skill 时，例如先查 `schema core node`，再用 `validate` 和 `render` 处理已安装的 `@retikz/core` 包内的 `skills/retikz-core/examples/showcase.json`，不使用源码目录里的副本。

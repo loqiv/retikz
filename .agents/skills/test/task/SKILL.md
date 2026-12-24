@@ -8,7 +8,7 @@
 
 ## 作答项目
 
-- SVG 和 CLI 均按[本地联调](../../../../packages/_tooling/cli/AGENTS.md#agent-盲测)创建独立项目。项目内执行 `git config --local core.excludesFile .git/info/exclude`，隔离用户级忽略配置。未提交的初始项目只允许基线文件与声明的输入。
+- 先按[本地联调](../../../../packages/_tooling/cli/AGENTS.md#本地联调)初始化 playground 根目录的 VS Code 设置，再按[盲测规则](../../../../packages/_tooling/cli/AGENTS.md#agent-盲测)为 SVG 和 CLI 创建独立项目。项目内执行 `git config --local core.excludesFile .git/info/exclude`，隔离用户级忽略配置。未提交的初始项目只允许基线文件与声明的输入。
 - 默认用原版入口测领域包自主发现。**Core 的 task 禁止读到其他包的 Skill 与内容**，须通过环境隔离物理移除非允许包的随包 Skill（含 `.pnpm` 副本）及非允许可选包，并同步裁剪安装版与注册版 CLI 入口，不得靠提示词限制；其他指定能力范围的场景同样按[包能力隔离](analysis.md#包能力隔离)执行。题目 `packages` 不是白名单；全包自主发现与隔离模式分开统计，复用还须匹配隔离配置和入口内容。
 - 派遣前在实际作答沙箱运行 `node <检查器绝对路径> <svg|cli> [原始输入相对路径...]`（[检查器](check-playground.js)留在测评侧）。保存回执，失败则重建复检。
 - 按真实轨迹区分未枚举、过滤搜索、全目录枚举和按需读取。记录搜索命令、结果规模及泄漏路径；未枚举不能证明过滤成功。环境基线不同的旧样本不直接复用做费用对照。
