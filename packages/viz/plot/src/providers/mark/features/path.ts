@@ -16,7 +16,7 @@ import type {
 } from '../../../contract';
 import {
   authoredMarkProperty,
-  channelField,
+  getChannelField,
   PlotWarningCode,
   positionForRole,
   resolvePathClosure,
@@ -549,7 +549,7 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
 export const pathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
   if (mark.type !== PlotMark.Path) return undefined;
 
-  const colorField = mark.encodings.color === undefined ? undefined : channelField(mark.encodings.color);
+  const colorField = mark.encodings.color === undefined ? undefined : getChannelField(mark.encodings.color);
   if (mark.encodings.series) {
     if (colorField && colorField !== mark.encodings.series)
       assertColorConstantWithinSeries(rows, mark.encodings.series, colorField);

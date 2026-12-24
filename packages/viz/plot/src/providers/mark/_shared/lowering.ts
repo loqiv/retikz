@@ -25,7 +25,7 @@ import type {
 import {
   authoredMarkProperty,
   datumMeta,
-  isChannelBinding,
+  isPlotChannel,
   labelEncodingBindings,
   labelEntries,
   markChannelEncoding,
@@ -624,7 +624,7 @@ export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotField
     fields.addChannel(mark.encodings.rotate);
   }
   for (const binding of Object.values(encodings.channels ?? {})) {
-    if (isChannelBinding(binding)) fields.addChannel(binding);
+    if (isPlotChannel(binding)) fields.addChannel(binding);
   }
 };
 

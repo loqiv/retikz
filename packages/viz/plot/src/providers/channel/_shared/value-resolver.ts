@@ -3,7 +3,7 @@ import { isInvalidNormalizedField, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelResolution, PlotWarningReporter } from '../../../contract';
-import { channelField, channelScale, PlotWarningCode } from '../../../contract';
+import { getChannelField, getChannelScale, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 
@@ -91,9 +91,9 @@ export const createMarkValueResolver = <T>(
   options: MarkValueResolverOptions<T>,
 ): MarkValueResolution<T> | undefined => {
   if (encoding === undefined) return undefined;
-  if (channelScale(encoding) !== undefined)
+  if (getChannelScale(encoding) !== undefined)
     throw new RetikzPlotError(`${options.channelName} does not support scale mapping`);
-  const field = channelField(encoding);
+  const field = getChannelField(encoding);
   const fieldType = model.find(definition => definition.name === field)?.type;
   if (options.expectedFieldType !== undefined && fieldType !== undefined && fieldType !== options.expectedFieldType) {
     throw new RetikzPlotError(

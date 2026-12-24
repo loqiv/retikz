@@ -5,7 +5,7 @@ import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { channelField, channelScale, ChannelTarget, defineChannel, LegendForm } from '../../../contract';
+import { getChannelField, getChannelScale, ChannelTarget, defineChannel, LegendForm } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
   createMarkValueResolver,
@@ -104,7 +104,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'zIndex',
     resolve: (ctx, binding) => {
-      if (channelScale(binding) !== undefined) {
+      if (getChannelScale(binding) !== undefined) {
         return resolveNumericChannel(ctx, binding, 'zIndex', {
           integer: true,
           validateValue: value => integerNumber(value) !== undefined,
@@ -142,10 +142,10 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     channel: 'rotate',
     resolve: (ctx, binding, target) => {
       if (target === ChannelTarget.NodeLabel) {
-        if (channelScale(binding) !== undefined) {
+        if (getChannelScale(binding) !== undefined) {
           throw new RetikzPlotError('Label rotate only accepts a field binding');
         }
-        const field = channelField(binding);
+        const field = getChannelField(binding);
         return {
           resolver: row => {
             const raw = readFieldPath(row, field);
@@ -182,7 +182,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
           },
         };
       }
-      if (channelScale(binding) === undefined) {
+      if (getChannelScale(binding) === undefined) {
         return createMarkValueResolver<IRContextualColor>(binding, ctx.model, {
           channelName: 'textColor',
           parse: value => {

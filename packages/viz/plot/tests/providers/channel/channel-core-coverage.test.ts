@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { channelField, defineChannel } from '../../../src/contract';
+import { getChannelField, defineChannel } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
@@ -119,7 +119,7 @@ describe('通道核心覆盖（契约）', () => {
     const customCornerRadius = defineChannel<number>({
       channel: 'cornerRadius',
       resolve: (_ctx, binding) => {
-        const field = channelField(binding);
+        const field = getChannelField(binding);
         return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
       },
       deliver: {

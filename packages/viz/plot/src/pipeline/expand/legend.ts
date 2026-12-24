@@ -1,4 +1,4 @@
-import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
+import type { IRGradientStop, IRPaintValue, IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt, CssColorSchema, ShapeValueSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
@@ -6,14 +6,15 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/presentation';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
-import { LegendForm } from '../../contract';
+import type { AnyChannelDefinition, ChannelScaleDescriptor, MarkChannels, PositionScale } from '../../contract';
+import { authoredMarkProperty, LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
   CanonicalPlotGuideTheme,
   ChannelResolveContext,
   LegendBindingResolution,
+  LegendChannelEntry,
   MarkDataView,
 } from '../../resolve';
 import {
@@ -24,7 +25,7 @@ import {
   resolveLegendPlacement,
   resolveMarkChannels,
 } from '../../resolve';
-import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
+import type { IRPlot, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
 import {
   createLegendGlyph,
@@ -53,14 +54,39 @@ type LegendContentContext = Readonly<{
 type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
 type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
 
-/** 收集所有 mark 在非位置通道上的字段描述符；具名比例尺按名称消歧，默认比例尺按通道、字段与类型签名区分 */
+/** 计算 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
+const opacityLegendColorOf = (
+  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
+  mark: IRPlotMark,
+  defaultColor: string,
+): string => {
+  const colors = new Set<string>();
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
+    if (paintDescriptor !== undefined) {
+      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
+      for (const paint of range) {
+        if (paint === 'none') continue;
+        colors.add(typeof paint === 'string' ? paint : 'currentColor');
+      }
+    } else {
+      const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
+      if (staticPaint !== undefined && staticPaint !== 'none') {
+        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
+      }
+    }
+  }
+  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
+};
+
+/** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
   node: IRPlot,
   channelCtx: ChannelResolveContext,
   markDataViews?: ReadonlyArray<MarkDataView>,
   resolveChannels?: (view: MarkDataView) => MarkChannels,
-): Array<ScaleDescriptor> => {
-  const out: Array<ScaleDescriptor> = [];
+): Array<LegendChannelEntry> => {
+  const out: Array<LegendChannelEntry> = [];
   const rootDataView = createDataView(channelCtx.rows, channelCtx.model);
 
   for (const view of markDataViews ??
@@ -72,8 +98,26 @@ export const collectChannelDescriptors = (
         rows: view.dataView.rows,
         model: view.dataView.model,
       });
+    const descriptors = markChannels.descriptors ?? [];
+    if (descriptors.length === 0) continue;
 
-    out.push(...(markChannels.descriptors ?? []));
+    const markDefaultColor = markChannels.defaultColor ?? channelCtx.defaultColor;
+    const staticFill = authoredMarkProperty<IRPaintValue>(view.mark, 'fill');
+    const staticColor = authoredMarkProperty<IRPaintValue>(view.mark, 'color');
+    const glyphSampleColor =
+      typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : markDefaultColor;
+    let cachedOpacityColor: string | undefined;
+
+    for (const descriptor of descriptors) {
+      if (descriptor.channel === 'shape' || descriptor.channel === 'size') {
+        out.push({ descriptor, sampleColor: glyphSampleColor });
+      } else if (descriptor.channel === 'opacity') {
+        cachedOpacityColor ??= opacityLegendColorOf(descriptors, view.mark, markDefaultColor);
+        out.push({ descriptor, sampleColor: cachedOpacityColor });
+      } else {
+        out.push({ descriptor });
+      }
+    }
   }
 
   return out;
@@ -110,7 +154,7 @@ const niceNumericTicks = (
 
 /** 按图例刻度源与格式化器生成连续色带的归一化刻度列表 */
 const legendRampTicks = (
-  descriptor: ScaleDescriptor,
+  descriptor: ChannelScaleDescriptor,
   guide: IRPlotLegendGuide,
   domain: readonly [number, number],
 ): Array<{ offset: number; label: string }> => {
@@ -193,11 +237,6 @@ const buildColorLegendContent = (
 ): IRLegend['content'] | null => {
   const { descriptor, layers } = binding;
   const resolution = descriptor.colorScale;
-  if (resolution === undefined) {
-    throw new RetikzPlotError(
-      `plot: legend channel "${ctx.guide.channel}" has no color scale descriptor; cannot derive a color legend`,
-    );
-  }
 
   if (resolution.legendForm === LegendForm.Ramp) {
     const lo = Number(resolution.domain[0]);
@@ -254,9 +293,9 @@ const buildChannelLegendContent = (
   binding: ResolvedChannelBinding,
   ctx: LegendContentContext,
 ): IRLegend['content'] | null => {
-  const { descriptor, legendForm, opacityColor } = binding;
+  const { descriptor, legendForm, sampleColor, opacityColor } = binding;
   const { style, guide, fallbackColor } = ctx;
-  const defaultColor = descriptor.defaultColor ?? fallbackColor;
+  const defaultColor = sampleColor ?? fallbackColor;
 
   if (legendForm === LegendForm.Symbol) {
     if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
@@ -483,7 +522,7 @@ const legendLayerId = (plotId: string | undefined, channel: string, index: numbe
 /** 将图例声明解析为 Core 图例作用域并落入预留带；颜色通道存在多个未消歧比例尺时抛出错误 */
 export const buildLegendLayers = (
   node: IRPlot,
-  channelDescriptors: ReadonlyArray<ScaleDescriptor>,
+  channelDescriptors: ReadonlyArray<LegendChannelEntry>,
   legendGuides: Array<IRPlotLegendGuide>,
   {
     fontSize,

@@ -314,7 +314,9 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'ChannelValueResolver',
         'LabelResolver',
         'ChannelResolution',
-        'ScaleDescriptor',
+        'ColorChannelScaleDescriptor',
+        'ValueChannelScaleDescriptor',
+        'ChannelScaleDescriptor',
         'MarkChannels',
       ],
     },
@@ -333,8 +335,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '字段与取值', en: 'Fields and values' },
       members: [
-        'channelField',
-        'channelScale',
+        'getChannelField',
+        'getChannelScale',
         'markChannelEncoding',
         'PlotFieldCollector',
         'channelValue',

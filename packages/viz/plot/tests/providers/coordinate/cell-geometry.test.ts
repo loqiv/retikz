@@ -13,7 +13,7 @@ import type {
 } from '../../../src/contract';
 import {
   cellGeometryAnchor,
-  channelField,
+  getChannelField,
   createCoordinateFrame,
   defineChannel,
   defineCoordinate,
@@ -1111,7 +1111,7 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
         defineChannel<number>({
           channel: 'lift.amount',
           resolve: (_ctx, binding) => {
-            const field = channelField(binding);
+            const field = getChannelField(binding);
             return {
               resolver: row => {
                 const value = Number(row[field]);

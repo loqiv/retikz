@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { channelField, defineChannel } from '../../../src/contract';
+import { getChannelField, defineChannel } from '../../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { MarkSchema, PlotSchema } from '../../../src/schemas';
 import { measureLabel } from '../../helpers/text-measurement';
@@ -9,7 +9,7 @@ const makeBareIntensityChannel = (delivered: { value?: number }) =>
   defineChannel<number>({
     channel: 'bareIntensity',
     resolve: (_ctx, binding) => {
-      const field = channelField(binding);
+      const field = getChannelField(binding);
       return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
     },
     deliver: {

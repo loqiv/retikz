@@ -47,14 +47,14 @@ Use the unified `defineChannel` helper to declare a visual channel definition:
 This example delivers opacity per point through `deliver.node`. The complete definition below is shared by the React and Vanilla hosts:
 
 ```ts
-import { channelField, defineChannel } from '@retikz/plot';
+import { getChannelField, defineChannel } from '@retikz/plot';
 
 /** Map a field to opacity and use properties.opacity for fixed values */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
   resolve: (ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
     if (values.length === 0) return undefined;
 

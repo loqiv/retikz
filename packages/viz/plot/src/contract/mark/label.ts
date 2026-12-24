@@ -1,7 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 
 import type { IRPlotChannel, IRPlotLabelEncoding } from '../../schemas';
-import { isChannelBinding } from '../channel';
+import { isPlotChannel } from '../channel';
 
 /**
  * 从当前数据行生成标签文本的运行时回调，不写入 IR
@@ -34,11 +34,11 @@ export const labelEncodingBindings = (label: LabelEncodingWithNodeTargets): Arra
   }
   for (const target of ['textColor', 'opacity', 'position', 'placement', 'rotate'] as const) {
     const binding = label[target];
-    if (binding !== undefined && isChannelBinding(binding)) bindings.push([target, binding]);
+    if (binding !== undefined && isPlotChannel(binding)) bindings.push([target, binding]);
   }
   if (label.channels !== undefined) {
     for (const [target, binding] of Object.entries(label.channels)) {
-      if (isChannelBinding(binding)) bindings.push([target, binding]);
+      if (isPlotChannel(binding)) bindings.push([target, binding]);
     }
   }
   return bindings;

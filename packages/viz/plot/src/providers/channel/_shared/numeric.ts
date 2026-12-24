@@ -2,7 +2,7 @@ import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { channelField, channelScale, isBuiltinScaleOperation } from '../../../contract';
+import { getChannelField, getChannelScale, isBuiltinScaleOperation } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from './value-resolver';
@@ -42,16 +42,16 @@ export const resolveNumericChannel = (
 ): ChannelResolution<number> | undefined => {
   if (channel === undefined) return undefined;
 
-  const field = channelField(channel);
+  const field = getChannelField(channel);
   const fieldType = context.model.find(item => item.name === field)?.type;
-  const scaleName = channelScale(channel);
+  const scaleName = getChannelScale(channel);
   if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(`${channelName} requires a continuous field`);
   }
 
   let operation: IRPlotScaleOperation | undefined;
   if (scaleName !== undefined) {
-    operation = context.node.scales.find(item => item.name === scaleName);
+    operation = context.plot.scales.find(item => item.name === scaleName);
     if (operation === undefined) throw new RetikzPlotError(`${channelName} references unknown scale "${scaleName}"`);
   } else if (options.range !== undefined) {
     operation = {

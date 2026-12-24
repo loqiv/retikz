@@ -17,7 +17,7 @@ import type {
 } from '../../../contract';
 import {
   authoredMarkProperty,
-  channelField,
+  getChannelField,
   hasProjectCell,
   intervalExtentBoundOf,
   intervalGroupFieldOf,
@@ -238,7 +238,7 @@ const fallbackCellProjectionOf = (
     if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
     const optionKey = channelMap[channelName];
     const binding = customChannels[channelName];
-    const raw = readFieldPath(row, channelField(binding));
+    const raw = readFieldPath(row, getChannelField(binding));
     if (raw === undefined || raw === null) continue;
     const candidate: JsonObject = { ...(merged ?? staticProjection ?? {}), [optionKey]: raw as JsonValue };
     if (validate !== undefined) {

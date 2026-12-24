@@ -23,7 +23,7 @@ export type ChannelResolveContext = {
   /** 共享数学比例尺映射解析函数 */
   resolveScaleMapping: ChannelDefinitionResolveContext['resolveScaleMapping'];
   /** 当前 plot source，用于 definition 读取 scale / data model 等声明 */
-  node: IRPlot;
+  plot: IRPlot;
   /** 当前 mark 实际消费的数据行 */
   rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */

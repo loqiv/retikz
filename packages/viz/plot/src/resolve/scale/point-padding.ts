@@ -1,6 +1,6 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
-import { channelScale } from '../../contract';
+import { getChannelScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { POINT_DEFAULT_RADIUS, SIZE_MAX_RADIUS } from '../../providers';
 import type { IRPlotChannel, IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
@@ -30,7 +30,7 @@ const maximumRadiusOf = (
 ): number => {
   if (size === undefined) return POINT_DEFAULT_RADIUS;
   if (typeof size === 'number') return size;
-  const scaleName = channelScale(size);
+  const scaleName = getChannelScale(size);
   if (scaleName === undefined) return SIZE_MAX_RADIUS;
   const scale = scales.find(candidate => candidate.name === scaleName);
   if (scale === undefined) throw new RetikzPlotError(`size channel references unknown scale "${scaleName}"`);
@@ -84,7 +84,7 @@ export const resolvePointPadding = (
     if (mark.type === 'point') {
       const radius =
         mark.encodings.size !== undefined &&
-        channelScale(mark.encodings.size) !== undefined &&
+        getChannelScale(mark.encodings.size) !== undefined &&
         maximumRadius !== undefined
           ? maximumRadius(view)
           : maximumRadiusOf(mark.encodings.size ?? mark.properties?.size, scales);

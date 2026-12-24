@@ -123,6 +123,15 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },
   ],
+  '@retikz/plot#ChannelScaleDescriptor': [
+    { value: 'color', field: 'colorScale', required: true, label: { zh: '颜色比例尺', en: 'Color scale' } },
+    {
+      value: 'channel',
+      field: 'scaleType',
+      required: true,
+      label: { zh: '通用视觉通道', en: 'General visual channel' },
+    },
+  ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },
     { value: 'style', field: 'kind', required: true, label: { zh: '样式取值', en: 'Style value' } },

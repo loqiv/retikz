@@ -1,4 +1,8 @@
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
+
+import type { IRPlotChannel } from '../../schemas';
+import type { ChannelDelivery, ChannelScaleDescriptor, ChannelValueResolver } from '../channel';
 
 /** 下沉、位置调整与域留白共同消费的实例来源 */
 export type InputMarkInstance =
@@ -56,4 +60,45 @@ export type IntervalContext = {
       }
     >
   >;
+};
+
+/**
+ * 一个 mark 下沉时消费的通道集合
+ * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
+ *   `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
+ *   `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
+ *   `defaultColor` 存放当前图层未绑定颜色时的默认系列色；
+ *   `nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
+ */
+export type MarkChannels = {
+  /** 当前图层未绑定颜色时的默认系列色 */
+  defaultColor?: string;
+  /** 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style` */
+  scopeStyle?: IRGraphicStyle;
+  /** 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） */
+  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
+  /** 按原始标签索引保存的附属标签文本求值器 */
+  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
+  /** 按通道名称索引的逐行视觉值解析函数 */
+  values?: Readonly<Record<string, ChannelValueResolver>>;
+  /** 应用于各 Node 图元的逐行通道交付项 */
+  nodeDeliveries?: ReadonlyArray<ChannelDelivery<IRNode>>;
+  /** 应用于各 Path 图元的逐行通道交付项 */
+  pathDeliveries?: ReadonlyArray<ChannelDelivery<IRPath>>;
+  /** 按原始标签索引保存的节点标签逐行通道交付项 */
+  nodeLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>;
+  /** 按原始标签索引保存的路径标签逐行通道交付项 */
+  pathLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>;
+  /** 与实际通道映射同源的图例尺度描述 */
+  descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
+};
+
+/** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
+export type PlotFieldCollector = {
+  /** 加入一个字段名；undefined 表示该位置没有字段引用 */
+  addField: (field?: string) => void;
+  /** 批量加入多个字段名；其中的 `undefined` 会被自动忽略 */
+  addFields: (...fields: Array<string | undefined>) => void;
+  /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
+  addChannel: (channel?: IRPlotChannel) => void;
 };

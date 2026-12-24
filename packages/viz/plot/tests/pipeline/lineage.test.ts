@@ -8,7 +8,7 @@ import { literal, object, strictObject, union } from 'zod';
 
 import type { IRPlot } from '../../src';
 import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
-import { channelField, createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { getChannelField, createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { preparePlotLineageData, readPreparedPlotLineage } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
@@ -25,7 +25,7 @@ const datasets: Datasets = { sales: SALES };
 const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   resolve: (_ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
 
     return {
       resolver: row => {
@@ -529,7 +529,7 @@ describe('绘制血缘运行时间', () => {
     const customWeightLabelChannel = defineChannel<number>({
       channel: 'customWeight',
       resolve: (_ctx, binding) => {
-        const field = channelField(binding);
+        const field = getChannelField(binding);
         return {
           resolver: row => {
             const value = Number(row[field]);

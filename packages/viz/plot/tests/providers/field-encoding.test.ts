@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { channelField, channelScale, markChannelEncoding, markProperty } from '../../src/contract';
+import { getChannelField, getChannelScale, markChannelEncoding, markProperty } from '../../src/contract';
 import { positionValue } from '../../src/contract';
 import { MARK_REGISTRY } from '../../src/providers';
 import { channelValue, createFieldCollector, labelOf } from '../../src/providers/channel';
@@ -14,9 +14,9 @@ describe('字段编码的消费', () => {
     const row = { metrics: { value: 7 } };
     expect(channelValue('metrics.value', row)).toBe(7);
     expect(channelValue({ field: 'metrics.value', scale: 'radius' }, row)).toBe(7);
-    expect(channelField('metrics.value')).toBe('metrics.value');
-    expect(channelScale('metrics.value')).toBeUndefined();
-    expect(channelScale({ field: 'metrics.value', scale: 'radius' })).toBe('radius');
+    expect(getChannelField('metrics.value')).toBe('metrics.value');
+    expect(getChannelScale('metrics.value')).toBeUndefined();
+    expect(getChannelScale({ field: 'metrics.value', scale: 'radius' })).toBe('radius');
   });
 
   it('收集字段依赖关系，而不将比例名称视为数据字段', () => {

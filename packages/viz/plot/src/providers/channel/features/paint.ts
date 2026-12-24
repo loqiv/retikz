@@ -14,7 +14,7 @@ import type {
   ChannelScaleResolveContext,
   ChannelWriters,
 } from '../../../contract';
-import { channelField, channelScale, defineChannel, isBuiltinScaleOperation } from '../../../contract';
+import { getChannelField, getChannelScale, defineChannel, isBuiltinScaleOperation } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from '../_shared';
@@ -55,8 +55,8 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
     ...(options.legend === undefined ? {} : { legend: options.legend }),
     ...(options.deliver === undefined ? {} : { deliver: options.deliver }),
     resolve: (ctx, binding) => {
-      const field = channelField(binding);
-      const scaleName = channelScale(binding);
+      const field = getChannelField(binding);
+      const scaleName = getChannelScale(binding);
       const definition = ctx.model.find(candidate => candidate.name === field);
       const colorFieldType = definition?.type;
       if (
@@ -70,7 +70,7 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
 
       let scaleOperation: IRPlotScaleOperation;
       if (scaleName !== undefined) {
-        const found = ctx.node.scales.find(scale => scale.name === scaleName);
+        const found = ctx.plot.scales.find(scale => scale.name === scaleName);
         if (!found)
           throw new RetikzPlotError(`plot: ${options.channel} channel references unknown scale "${scaleName}"`);
 
@@ -109,9 +109,6 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
         },
         descriptor: {
           channel: options.channel,
-          scaleType: resolution.scaleType,
-          domain: resolution.domain,
-          range: resolution.range,
           field,
           fieldType: colorFieldType,
           scaleName: scaleOperation.name,

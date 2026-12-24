@@ -4,7 +4,7 @@ import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { PlotFieldCollector, LabelResolver } from '../../../contract';
-import { channelField } from '../../../contract';
+import { getChannelField } from '../../../contract';
 import type { IRPlotChannel } from '../../../schemas';
 import { createScalarFormatter } from '../../../shared';
 
@@ -15,7 +15,7 @@ import { createScalarFormatter } from '../../../shared';
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
 export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
-  channel === undefined ? undefined : readFieldPath(row, channelField(channel));
+  channel === undefined ? undefined : readFieldPath(row, getChannelField(channel));
 
 /** 按展示格式串格式化字段值（temporal 使用 d3-time-format，其余使用 d3-format）；非法格式或值回退到 String(value) */
 const applyDisplayFormat = (
@@ -85,6 +85,6 @@ export const createFieldCollector = (fields: Set<string>): PlotFieldCollector =>
   },
   addChannel: channel => {
     if (channel === undefined) return;
-    fields.add(channelField(channel));
+    fields.add(getChannelField(channel));
   },
 });

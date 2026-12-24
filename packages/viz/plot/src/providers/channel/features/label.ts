@@ -6,7 +6,7 @@ import { isFiniteNumber } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { channelField, channelScale, ChannelTarget, defineChannel } from '../../../contract';
+import { getChannelField, getChannelScale, ChannelTarget, defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { resolveNumericChannel } from '../_shared';
 
@@ -41,8 +41,10 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     resolve: (ctx, binding) => {
       const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
       const numeric =
-        channelScale(binding) !== undefined ? resolveNumericChannel(silentCtx, binding, 'label.font.size') : undefined;
-      const field = channelField(binding);
+        getChannelScale(binding) !== undefined
+          ? resolveNumericChannel(silentCtx, binding, 'label.font.size')
+          : undefined;
+      const field = getChannelField(binding);
       return {
         resolver: row => {
           const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
@@ -60,10 +62,10 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     resolve: (ctx, binding) => {
       const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
       const numeric =
-        channelScale(binding) !== undefined
+        getChannelScale(binding) !== undefined
           ? resolveNumericChannel(silentCtx, binding, 'label.font.weight')
           : undefined;
-      const field = channelField(binding);
+      const field = getChannelField(binding);
       return {
         resolver: row => {
           const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
@@ -79,10 +81,10 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<JsonValue>({
     channel: 'position',
     resolve: (_ctx, binding, target) => {
-      if (channelScale(binding) !== undefined) {
+      if (getChannelScale(binding) !== undefined) {
         throw new RetikzPlotError('Label position only accepts a field binding');
       }
-      const field = channelField(binding);
+      const field = getChannelField(binding);
       const validate = target === ChannelTarget.NodeLabel ? validateNodePosition : validatePathPosition;
       return {
         resolver: row => {
@@ -103,10 +105,10 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<NodeLabelPlacement>({
     channel: 'placement',
     resolve: (_ctx, binding) => {
-      if (channelScale(binding) !== undefined) {
+      if (getChannelScale(binding) !== undefined) {
         throw new RetikzPlotError('Label placement only accepts a field binding');
       }
-      const field = channelField(binding);
+      const field = getChannelField(binding);
       return {
         resolver: row => {
           const value = readFieldPath(row, field);

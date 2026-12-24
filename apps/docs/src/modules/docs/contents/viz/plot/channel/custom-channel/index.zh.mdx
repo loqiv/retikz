@@ -47,14 +47,14 @@ description: 用 ChannelDefinition 把字段解析为既有 Core 属性，并通
 本例在 `deliver.node` 中将透明度逐点写入节点样式。下面是完整定义，由 React 和 Vanilla 宿主共用：
 
 ```ts
-import { channelField, defineChannel } from '@retikz/plot';
+import { getChannelField, defineChannel } from '@retikz/plot';
 
 /** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
   resolve: (ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
     if (values.length === 0) return undefined;
 

@@ -1,4 +1,3 @@
-import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type {
   DataRecord,
   FieldMeasurementType,
@@ -10,7 +9,7 @@ import type {
 } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
+import type { IRPlot, IRPlotMark, IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
 import type { PlotWarningReporter } from '../runtime';
 import type { ChannelScaleResolution, ChannelScaleResolveContext } from '../scale';
 
@@ -26,7 +25,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 export type ChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
-  /** 当前数据行；series / 聚合 path 暂以代表行传入 */
+  /** 当前数据行（系列或聚合路径传入其代表行） */
   row: DataRecord;
 };
 
@@ -35,7 +34,7 @@ export type ChannelDeliveryContext = {
  * @template TTarget 目标 Core IR 宿主类型（节点、路径或其附属标签）
  */
 export type ChannelDelivery<TTarget> = {
-  /** 通道名（诊断 / 调试用；不参与 IR） */
+  /** 通道名（用于诊断与调试） */
   channel: string;
   /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
   resolver: ChannelValueResolver;
@@ -43,83 +42,47 @@ export type ChannelDelivery<TTarget> = {
   deliver: (target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void;
 };
 
-/**
- * 通道 scale 描述符：legend 据此画 swatch / ramp / 分箱 / 梯度符号
- * @description lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor，保证图例与实绘同源
- */
-export type ScaleDescriptor = {
-  /** 图元实际使用的数学映射，图例按通道解释而不重建算法 */
-  mapping?: ScaleResolution;
-  /** 描述的非位置通道（color / size / opacity / shape / 自定义通道） */
+type ChannelScaleDescriptorBase = {
+  /** 对应的视觉通道注册名 */
   channel: string;
-  /** 绑定 scale 的 type 串 */
-  scaleType: string;
-  /** 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别 */
-  domain: ReadonlyArray<IRDataScalarValue>;
-  /** 值域：色串 / 半径 / 不透明度 / shape 名 */
-  range: ReadonlyArray<JsonValue>;
-  /** 未绑定分类颜色时，mark 使用的有效默认颜色 */
-  defaultColor?: string;
-  /** 绑定字段名；常量通道无字段 */
+  /** 绑定的数据字段名 */
   field?: string;
-  /** 绑定字段类型；常量 / 类型未知时省略 */
+  /** 绑定字段的测量类型；类型未知时省略 */
   fieldType?: FieldMeasurementType;
-  /** 绑定 scale 名；legend.scale 据此在同通道多 scale 时消歧 */
+  /** 绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧 */
   scaleName?: string;
-  /** color scale 的 legend 解析结果；仅 color-like mark 通道需要 */
-  colorScale?: ChannelScaleResolution;
 };
+
+/** 颜色通道的比例尺描述符，直接携带解析后的颜色比例尺结果 */
+export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
+  /** 颜色通道的比例尺解析结果 */
+  colorScale: ChannelScaleResolution;
+};
+
+/** 通用视觉通道的比例尺描述符，携带定义域、值域与可选底层数学映射 */
+export type ValueChannelScaleDescriptor = ChannelScaleDescriptorBase & {
+  /** 绑定比例尺的类型标识 */
+  scaleType: string;
+  /** 映射定义域：连续为 `[min, max]`，分类为有序类别，分箱以 `mapping.thresholds` 为准 */
+  domain: ReadonlyArray<IRDataScalarValue>;
+  /** 映射值域：色串、半径、不透明度或形状值 */
+  range: ReadonlyArray<JsonValue>;
+  /** 通道实际使用的数学映射；连续与分箱图例据此采样而不重建算法 */
+  mapping?: ScaleResolution;
+};
+
+/** 视觉通道比例尺描述符：供图例生成与散点自动留白读取，保证与图元实绘同源 */
+export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelScaleDescriptor;
 
 /**
- * 一个 mark 下沉时消费的通道集合
- * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
- *   `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
- *   `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
- *   `defaultColor` 存放当前图层未绑定颜色时的默认系列色；
- *   `nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
- */
-export type MarkChannels = {
-  /** 当前图层未绑定颜色时的默认系列色 */
-  defaultColor?: string;
-  /** 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style` */
-  scopeStyle?: IRGraphicStyle;
-  /** 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） */
-  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
-  /** 按原始标签索引保存的附属标签文本求值器 */
-  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
-  /** 按通道名称索引的逐行视觉值解析函数 */
-  values?: Readonly<Record<string, ChannelValueResolver>>;
-  /** 应用于各 Node 图元的逐行通道交付项 */
-  nodeDeliveries?: ReadonlyArray<ChannelDelivery<IRNode>>;
-  /** 应用于各 Path 图元的逐行通道交付项 */
-  pathDeliveries?: ReadonlyArray<ChannelDelivery<IRPath>>;
-  /** 按原始标签索引保存的节点标签逐行通道交付项 */
-  nodeLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>;
-  /** 按原始标签索引保存的路径标签逐行通道交付项 */
-  pathLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>;
-  /** 与实际通道映射同源的图例尺度描述 */
-  descriptors?: ReadonlyArray<ScaleDescriptor>;
-};
-
-/** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
-export type PlotFieldCollector = {
-  /** 加入一个字段名；undefined 表示该位置没有字段引用 */
-  addField: (field?: string) => void;
-  /** 批量加入多个字段名；其中的 `undefined` 会被自动忽略 */
-  addFields: (...fields: Array<string | undefined>) => void;
-  /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
-  addChannel: (channel?: IRPlotChannel) => void;
-};
-
-/**
- * 单通道解析结果：逐行通道值函数 + 供 legend 的可复用 descriptor
+ * 单个视觉通道的解析结果，包含逐行求值器与可选比例尺描述符
  * @template T 通道解析产出的视觉值类型
  */
 export type ChannelResolution<T> = {
   /** 逐行通道值解析器 */
   resolver: (row: DataRecord) => T | undefined;
-  /** scale descriptor；常量或无图例通道省略 */
-  descriptor?: ScaleDescriptor;
+  /** 视觉通道比例尺描述符；无图例或无需向外暴露映射时省略 */
+  descriptor?: ChannelScaleDescriptor;
 };
 
 /** 通道提交给数学映射的输入与字段语义 */
@@ -128,23 +91,23 @@ export type ChannelScaleMappingContext = Partial<ScaleResolveContext> & {
   fieldType?: FieldMeasurementType;
 };
 
-/** 通道解析上下文：当前 Plot、有效数据行与完整字段模型 */
+/** 视觉通道解析上下文：提供当前 Plot、数据行、字段模型、比例尺解析、主题调色板与诊断能力 */
 export type ChannelDefinitionResolveContext = {
-  /** 解析数学映射；通道负责默认配置、输出校验和展示语义 */
+  /** 将比例尺操作解析为通用数学映射 */
   resolveScaleMapping: (operation: IRPlotScaleOperation, context?: ChannelScaleMappingContext) => ScaleResolution;
   /** 当前通道所属的完整 Plot 源描述 */
-  node: IRPlot;
+  plot: IRPlot;
   /** 当前解析作用域内的有效数据行 */
   rows: Array<DataRecord>;
   /** 当前数据的完整字段模型；未定类型字段仍保留 */
   model: FieldModel;
-  /** 解析 channel scale；由 resolve 层注入，provider 不直接依赖 scale resolver */
+  /** 将颜色比例尺操作解析为颜色映射与图例描述 */
   resolveChannelScale: (
     operation: IRPlotScaleOperation,
     values: Array<unknown>,
     context: ChannelScaleResolveContext,
   ) => ChannelScaleResolution;
-  /** 按 IR data.model 的 order 计算分类 domain；由 resolve 层注入 */
+  /** 按指定的分类排序策略从字段值中推导有序分类域 */
   resolveCategoryDomain: (
     values: Array<unknown>,
     order?: NonNullable<IRDataFieldDefinition['order']>,
@@ -153,6 +116,6 @@ export type ChannelDefinitionResolveContext = {
   resolveColorScheme: (name: string) => (t: number) => string;
   /** 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状） */
   palette?: Readonly<IRPlotPaletteResolution>;
-  /** 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配） */
+  /** 当前图元的运行期数据异常诊断上报器 */
   diagnostics?: PlotWarningReporter;
 };

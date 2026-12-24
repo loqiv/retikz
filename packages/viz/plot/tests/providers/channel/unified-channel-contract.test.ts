@@ -3,7 +3,7 @@ import { defineScale, resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import { channelField, defineChannel } from '../../../src/contract';
+import { getChannelField, defineChannel } from '../../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { resolveChannelRegistry } from '../../../src/providers';
 import { resolvePositionScalePolicy } from '../../../src/resolve/scale';
@@ -41,7 +41,7 @@ describe('统一视觉通道行为契约矩阵', () => {
     const dualChannel = defineChannel<number>({
       channel: 'dualAlpha',
       resolve: (_ctx, binding) => {
-        const field = channelField(binding);
+        const field = getChannelField(binding);
         return {
           resolver: row => (typeof row[field] === 'number' ? row[field] : undefined),
         };
@@ -257,7 +257,7 @@ describe('统一视觉通道行为契约矩阵', () => {
     const stripOpacityLabel = defineChannel<boolean>({
       channel: 'clearOpacity',
       resolve: (_ctx, binding) => {
-        const field = channelField(binding);
+        const field = getChannelField(binding);
         return { resolver: row => Boolean(row[field]) };
       },
       deliver: {

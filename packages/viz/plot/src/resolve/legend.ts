@@ -1,11 +1,23 @@
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { AnyChannelDefinition, ChannelScaleResolution, ScaleDescriptor } from '../contract';
+import type {
+  AnyChannelDefinition,
+  ChannelScaleDescriptor,
+  ChannelScaleResolution,
+  ColorChannelScaleDescriptor,
+  ValueChannelScaleDescriptor,
+} from '../contract';
 import { LegendForm } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
 import { requireScaleDefinition } from './scale';
+
+/** 图例收集阶段包装的通道描述符与所属图元的样本默认色 */
+export type LegendChannelEntry = Readonly<{
+  descriptor: ChannelScaleDescriptor;
+  sampleColor?: string;
+}>;
 
 /** 叠加分类颜色图例中的单层符号绑定 */
 export type LegendColorOverlayLayer = Readonly<{
@@ -17,13 +29,14 @@ export type LegendColorOverlayLayer = Readonly<{
 export type LegendBindingResolution =
   | Readonly<{
       kind: 'color';
-      descriptor: ScaleDescriptor;
+      descriptor: ColorChannelScaleDescriptor;
       layers?: Array<LegendColorOverlayLayer>;
     }>
   | Readonly<{
       kind: 'channel';
-      descriptor: ScaleDescriptor;
+      descriptor: ValueChannelScaleDescriptor;
       legendForm: LegendForm;
+      sampleColor?: string;
       opacityColor: string;
     }>;
 
@@ -38,25 +51,32 @@ export const resolveLegendPlacement = (guide: IRPlotLegendGuide) => {
 const isDescriptorValueEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
   left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
+const descriptorScaleTypeOf = (descriptor: ChannelScaleDescriptor): string =>
+  'colorScale' in descriptor ? descriptor.colorScale.scaleType : descriptor.scaleType;
+
+const descriptorSignatureOf = (descriptor: ChannelScaleDescriptor): string =>
+  descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptorScaleTypeOf(descriptor)}`;
+
 /** 校验同一 size scale 标识的重复描述符是否等价；多个 mark 共享 size scale 时仅在映射完全一致时允许合并 */
-const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescriptor>): void => {
+const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ChannelScaleDescriptor>): void => {
   if (descriptors.length < 2) return;
 
   const first = descriptors[0];
-  const equivalent = descriptors
-    .slice(1)
-    .every(
-      descriptor =>
-        descriptor.channel === first.channel &&
-        descriptor.scaleName === first.scaleName &&
-        descriptor.scaleType === first.scaleType &&
-        descriptor.field === first.field &&
-        descriptor.fieldType === first.fieldType &&
-        descriptor.colorScale === undefined &&
-        first.colorScale === undefined &&
-        isDescriptorValueEqual(descriptor.domain, first.domain) &&
-        isDescriptorValueEqual(descriptor.range, first.range),
-    );
+  const equivalent =
+    !('colorScale' in first) &&
+    descriptors
+      .slice(1)
+      .every(
+        descriptor =>
+          !('colorScale' in descriptor) &&
+          descriptor.channel === first.channel &&
+          descriptor.scaleName === first.scaleName &&
+          descriptor.scaleType === first.scaleType &&
+          descriptor.field === first.field &&
+          descriptor.fieldType === first.fieldType &&
+          isDescriptorValueEqual(descriptor.domain, first.domain) &&
+          isDescriptorValueEqual(descriptor.range, first.range),
+      );
   if (!equivalent) {
     throw new RetikzPlotError(
       `plot: legend channel "size" has conflicting size descriptors for scale "${first.scaleName ?? 'implicit'}"`,
@@ -65,22 +85,21 @@ const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescrip
 };
 
 /** 按图例目标通道与可选比例尺名称筛选唯一的活动通道描述符，存在多比例尺歧义时抛出错误 */
-const selectLegendDescriptor = (
+const selectLegendEntry = (
   guide: IRPlotLegendGuide,
-  descriptors: ReadonlyArray<ScaleDescriptor>,
+  entries: ReadonlyArray<LegendChannelEntry>,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
   scaleRegistry: ReadonlyMap<string, ScaleDefinition>,
-): ScaleDescriptor | undefined => {
-  const matched = descriptors.filter(
-    descriptor =>
+): LegendChannelEntry | undefined => {
+  const matched = entries.filter(
+    ({ descriptor }) =>
       descriptor.channel === guide.channel && (guide.scale === undefined || descriptor.scaleName === guide.scale),
   );
   if (guide.channel === 'size') {
-    const descriptorsByIdentity = new Map<string, Array<ScaleDescriptor>>();
+    const descriptorsByIdentity = new Map<string, Array<ChannelScaleDescriptor>>();
 
-    for (const descriptor of matched) {
-      const identity =
-        descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptor.scaleType}`;
+    for (const { descriptor } of matched) {
+      const identity = descriptorSignatureOf(descriptor);
       const group = descriptorsByIdentity.get(identity);
       if (group === undefined) descriptorsByIdentity.set(identity, [descriptor]);
       else group.push(descriptor);
@@ -102,11 +121,7 @@ const selectLegendDescriptor = (
     return matched[0];
   }
 
-  const signatures = new Set(
-    matched.map(
-      descriptor => descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptor.scaleType}`,
-    ),
-  );
+  const signatures = new Set(matched.map(({ descriptor }) => descriptorSignatureOf(descriptor)));
   if (signatures.size > 1) {
     throw new RetikzPlotError(
       `plot: legend channel "${guide.channel}" is driven by multiple scales [${[...signatures].join(', ')}]; specify which via the legend "scale" field`,
@@ -119,7 +134,7 @@ const selectLegendDescriptor = (
 /** 解析图例绑定的颜色比例尺或非位置通道形态，并在多比例尺歧义或缺失绑定时报错 */
 export const resolveLegendBinding = (
   guide: IRPlotLegendGuide,
-  channelDescriptors: ReadonlyArray<ScaleDescriptor>,
+  entries: ReadonlyArray<LegendChannelEntry>,
   context: {
     scaleByName: ReadonlyMap<string, IRPlotScaleOperation>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
@@ -127,8 +142,9 @@ export const resolveLegendBinding = (
   },
 ): LegendBindingResolution => {
   const { scaleByName, scaleRegistry, channelRegistry } = context;
-  const descriptor = selectLegendDescriptor(guide, channelDescriptors, scaleByName, scaleRegistry);
-  if (descriptor?.colorScale !== undefined) {
+  const selected = selectLegendEntry(guide, entries, scaleByName, scaleRegistry);
+  const descriptor = selected?.descriptor;
+  if (descriptor !== undefined && 'colorScale' in descriptor) {
     if (guide.symbols === undefined) return { kind: 'color', descriptor } as const;
     const primary = descriptor.colorScale;
     if (primary.legendForm !== LegendForm.Swatch || primary.edges !== undefined) {
@@ -139,19 +155,21 @@ export const resolveLegendBinding = (
       if (symbol.paint !== undefined) return { symbol, colors: undefined };
       if (symbol.scale === undefined) throw new RetikzPlotError('Legend symbol requires paint or scale');
 
-      const matches = channelDescriptors.filter(
-        candidate => candidate.scaleName === symbol.scale && candidate.colorScale !== undefined,
-      );
+      const matches = entries
+        .map(entry => entry.descriptor)
+        .filter(
+          (candidate): candidate is ColorChannelScaleDescriptor =>
+            candidate.scaleName === symbol.scale && 'colorScale' in candidate,
+        );
       if (matches.length === 0)
         throw new RetikzPlotError(`Composite legend references unknown scale or unbound color scale "${symbol.scale}"`);
 
       const colors = matches[0].colorScale;
-      if (matches.some(candidate => !isDescriptorValueEqual(candidate.domain, primary.domain))) {
+      if (matches.some(candidate => !isDescriptorValueEqual(candidate.colorScale.domain, primary.domain))) {
         throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');
       }
 
       if (
-        colors === undefined ||
         colors.legendForm !== LegendForm.Swatch ||
         colors.edges !== undefined ||
         !isDescriptorValueEqual(primary.domain, colors.domain)
@@ -172,7 +190,7 @@ export const resolveLegendBinding = (
   }
 
   // 非 color 通道：descriptor 提供 domain / range，definition.legend 决定可视形态
-  if (!descriptor) {
+  if (descriptor === undefined) {
     throw new RetikzPlotError(
       `plot: legend channel "${guide.channel}" has no bound scale or active channel descriptor; cannot derive a legend`,
     );
@@ -188,15 +206,21 @@ export const resolveLegendBinding = (
   // 共享透明度比例尺的所有 mark 颜色一致时才继承，避免取首个 mark 的颜色误导读者
   const opacityColors = new Set(
     guide.channel === 'opacity'
-      ? channelDescriptors
+      ? entries
           .filter(
-            candidate =>
+            ({ descriptor: candidate }) =>
               candidate.channel === 'opacity' && (guide.scale === undefined || candidate.scaleName === guide.scale),
           )
-          .map(candidate => candidate.defaultColor ?? 'currentColor')
+          .map(entry => entry.sampleColor ?? 'currentColor')
       : [],
   );
   const opacityColor = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
 
-  return { kind: 'channel', descriptor, legendForm, opacityColor } as const;
+  return {
+    kind: 'channel',
+    descriptor,
+    legendForm,
+    ...(selected?.sampleColor === undefined ? {} : { sampleColor: selected.sampleColor }),
+    opacityColor,
+  } as const;
 };

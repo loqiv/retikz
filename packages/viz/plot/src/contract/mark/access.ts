@@ -1,6 +1,6 @@
 import { RetikzPlotError } from '../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
-import { isChannelBinding } from '../channel';
+import { isPlotChannel } from '../channel';
 
 /** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退使用 */
 export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
@@ -34,14 +34,14 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
   const opacity = encodings?.opacity;
   switch (target) {
     case 'opacity':
-      return opacity === undefined ? undefined : isChannelBinding(opacity) ? opacity : opacity.overall;
+      return opacity === undefined ? undefined : isPlotChannel(opacity) ? opacity : opacity.overall;
     case 'fillOpacity':
-      return opacity === undefined || isChannelBinding(opacity) ? undefined : opacity.fill;
+      return opacity === undefined || isPlotChannel(opacity) ? undefined : opacity.fill;
     case 'strokeOpacity':
-      return opacity === undefined || isChannelBinding(opacity) ? undefined : opacity.stroke;
+      return opacity === undefined || isPlotChannel(opacity) ? undefined : opacity.stroke;
     default: {
       const direct = encodings?.[target];
-      if (isChannelBinding(direct)) return direct;
+      if (isPlotChannel(direct)) return direct;
       return encodings?.channels?.[target];
     }
   }
@@ -62,10 +62,10 @@ export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['prope
     | undefined;
   for (const [target, binding] of Object.entries(encodings ?? {})) {
     if (target === 'label' || target === 'opacity' || target === 'channels') continue;
-    if (isChannelBinding(binding)) delete properties[target];
+    if (isPlotChannel(binding)) delete properties[target];
   }
   for (const [target, binding] of Object.entries(encodings?.channels ?? {})) {
-    if (isChannelBinding(binding)) delete properties[target];
+    if (isPlotChannel(binding)) delete properties[target];
   }
   if (properties.opacity !== undefined) {
     const opacity = Object.fromEntries(

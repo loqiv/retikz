@@ -3,7 +3,7 @@ import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath }
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition, ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { channelField, channelScale, defineChannel, LegendForm } from '../../../contract';
+import { getChannelField, getChannelScale, defineChannel, LegendForm } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
@@ -33,10 +33,10 @@ const resolveSizeChannel = (
   binding: IRPlotChannel,
 ): ChannelResolution<number> | undefined => {
   const { rows, model } = ctx;
-  if (channelScale(binding) !== undefined) {
+  if (getChannelScale(binding) !== undefined) {
     return resolveNumericChannel(ctx, binding, 'size', { range: SIZE_RANGE });
   }
-  const field = channelField(binding);
+  const field = getChannelField(binding);
   const nonNegative = rows
     .map(row => readFieldPath(row, field))
     .filter((value): value is number => isFiniteNumber(value) && value >= 0);
@@ -72,11 +72,11 @@ const resolveShapeChannel = (
   binding: IRPlotChannel,
 ): ChannelResolution<IRShapeValue> | undefined => {
   const { rows, model, palette: channelPalette } = ctx;
-  const field = channelField(binding);
-  const scaleName = channelScale(binding);
+  const field = getChannelField(binding);
+  const scaleName = getChannelScale(binding);
   const fieldDef = model.find(item => item.name === field);
   if (scaleName !== undefined) {
-    const operation = ctx.node.scales.find(item => item.name === scaleName);
+    const operation = ctx.plot.scales.find(item => item.name === scaleName);
     if (operation === undefined) throw new RetikzPlotError(`shape references unknown scale "${scaleName}"`);
     const rawValues = rows.map(row => readFieldPath(row, field));
     const orderedDomain =

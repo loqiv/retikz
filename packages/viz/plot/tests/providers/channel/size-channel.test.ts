@@ -128,10 +128,10 @@ const sizeResolutionOf = (
     model?: Array<{ name: string; type?: FieldMeasurementType }>;
   } = {},
 ) => {
-  const node = pointSpec(size, extraScales, options.model);
+  const plot = pointSpec(size, extraScales, options.model);
   const resolution = sizeChannel.resolve(
     {
-      node,
+      plot,
       rows,
       model: [
         {
@@ -154,7 +154,7 @@ const sizeResolutionOf = (
     },
     size,
     'node',
-    node.marks[0],
+    plot.marks[0],
   );
 
   expect(resolution).toBeDefined();
@@ -441,10 +441,10 @@ describe('size channel 错误输入', () => {
   });
 
   it('观察到的派生连续大小描述符报告其类型', () => {
-    const node = pointSpec('derivedSize');
+    const plot = pointSpec('derivedSize');
     const resolution = sizeChannel.resolve(
       {
-        node,
+        plot,
         rows: [{ derivedSize: 4 }],
         model: [],
         resolveScaleMapping: (operation, context = {}) =>
@@ -462,7 +462,7 @@ describe('size channel 错误输入', () => {
       },
       'derivedSize',
       'node',
-      node.marks[0],
+      plot.marks[0],
     );
 
     expect(resolution?.descriptor?.fieldType).toBe(FieldMeasurementType.Continuous);
@@ -647,7 +647,7 @@ describe('size channel 错误输入', () => {
     const descriptor = sizeResolutionOf({ field: 'p', scale: 'mySize' }, rows, [
       { type: 'linear', name: 'mySize', range: [2, 20] },
     ]).descriptor;
-    expect(descriptor?.colorScale === undefined ? descriptor?.range : undefined).toEqual([2, 20]);
+    expect(descriptor !== undefined && !('colorScale' in descriptor) ? descriptor.range : undefined).toEqual([2, 20]);
   });
 
   it.each([

@@ -2,9 +2,8 @@ import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
-import type { MarkChannels } from './channel';
 import type { DimensionRole } from './coordinate';
-import type { MarkInstance } from './mark';
+import type { MarkChannels, MarkInstance } from './mark';
 import type { PositionScale } from './scale';
 
 /** Mark 暴露给 placement pipeline 的稳定目标 */

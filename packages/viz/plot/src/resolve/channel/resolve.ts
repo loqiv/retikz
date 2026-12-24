@@ -1,4 +1,4 @@
-import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPaintValue, IRPath, IRPathLabel } from '@retikz/core';
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
@@ -9,13 +9,12 @@ import type {
   ChannelDelivery,
   ChannelDeliveryContext,
   ChannelResolution,
+  ChannelScaleDescriptor,
   ChannelValueResolver,
   MarkChannels,
-  ScaleDescriptor,
 } from '../../contract';
 import {
-  authoredMarkProperty,
-  channelField,
+  getChannelField,
   ChannelTarget,
   labelEncodingBindings,
   labelEntries,
@@ -287,7 +286,7 @@ const resolveLabelDeliveries = (
         throw new RetikzPlotError(`${location}: label channel is not registered`);
       }
       const isBuiltin = isBuiltinChannelName(target);
-      const field = channelField(binding);
+      const field = getChannelField(binding);
 
       if (markHost === 'node') {
         const writer = definition.deliver?.nodeLabel;
@@ -379,31 +378,6 @@ const resolveStaticScopeStyle = (mark: IRPlotMark): IRGraphicStyle | undefined =
   );
 };
 
-/** 在全部 paint 通道解析完成后补充 opacity 图例的继承颜色，避免受注册表顺序影响 */
-const applyOpacityLegendColor = (descriptors: Array<ScaleDescriptor>, mark: IRPlotMark, defaultColor: string): void => {
-  if (!descriptors.some(descriptor => descriptor.channel === 'opacity')) return;
-
-  const colors = new Set<string>();
-  for (const channel of ['color', 'fill', 'stroke'] as const) {
-    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
-    if (paintDescriptor !== undefined) {
-      for (const paint of paintDescriptor.range) {
-        if (paint === 'none') continue;
-        colors.add(typeof paint === 'string' ? paint : 'currentColor');
-      }
-    } else {
-      const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
-      if (staticPaint !== undefined && staticPaint !== 'none') {
-        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
-      }
-    }
-  }
-  const color = colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
-  for (const [index, descriptor] of descriptors.entries()) {
-    if (descriptor.channel === 'opacity') descriptors[index] = { ...descriptor, defaultColor: color };
-  }
-};
-
 /** 解析当前 mark 可消费的视觉通道定义，并组装 values / text / labelTexts / scopeStyle / deliveries / descriptors */
 export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels => {
   const { channels: channelRegistry, marks: markRegistry } = context.registries;
@@ -421,26 +395,12 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const values: Record<string, ChannelValueResolver> = {};
   const nodeDeliveries: Array<ChannelDelivery<IRNode>> = [];
   const pathDeliveries: Array<ChannelDelivery<IRPath>> = [];
-  const descriptors: Array<ScaleDescriptor> = [];
-
-  const staticFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
-  const staticColor = authoredMarkProperty<IRPaintValue>(mark, 'color');
-  const descriptorDefaultColor =
-    typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : context.defaultColor;
-
-  const registerDescriptor = (descriptor: ScaleDescriptor | undefined): void => {
-    if (descriptor === undefined) return;
-    descriptors.push(
-      descriptor.channel === 'shape' || descriptor.channel === 'size'
-        ? { ...descriptor, defaultColor: descriptorDefaultColor }
-        : descriptor,
-    );
-  };
+  const descriptors: Array<ChannelScaleDescriptor> = [];
 
   const diagnostics = context.diagnostics;
   const definitionContext: ChannelDefinitionResolveContext = {
     resolveScaleMapping: context.resolveScaleMapping,
-    node: context.node,
+    plot: context.plot,
     rows: context.rows,
     model: context.model,
     resolveChannelScale: context.resolveChannelScale,
@@ -470,7 +430,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     if (resolution === undefined) continue;
 
     const isBuiltin = isBuiltinChannelName(definition.channel);
-    const boundField = isBuiltin ? undefined : channelField(binding);
+    const boundField = isBuiltin ? undefined : getChannelField(binding);
     const resolver: ChannelValueResolver =
       !isBuiltin && diagnostics !== undefined && boundField !== undefined
         ? row => {
@@ -505,10 +465,8 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
       });
     }
 
-    registerDescriptor(resolution.descriptor);
+    if (resolution.descriptor !== undefined) descriptors.push(resolution.descriptor);
   }
-
-  applyOpacityLegendColor(descriptors, mark, context.defaultColor);
 
   return {
     defaultColor: context.defaultColor,

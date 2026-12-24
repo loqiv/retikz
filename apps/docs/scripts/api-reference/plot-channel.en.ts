@@ -535,6 +535,42 @@ const translations: Partial<Record<string, string>> = {
     '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, `nodeLabelDeliveries`, and `pathLabelDeliveries` hold per-row writers targeting Core IR hosts',
   按原始标签索引保存的节点标签逐行通道交付项: 'Row-wise node-label channel deliveries indexed by original label index',
   按原始标签索引保存的路径标签逐行通道交付项: 'Row-wise path-label channel deliveries indexed by original label index',
+  '视觉通道比例尺描述符：供图例生成与散点自动留白读取，保证与图元实绘同源':
+    'Visual channel scale descriptor read by legends and scatter auto-padding to stay consistent with mark rendering',
+  '颜色通道直接携带 `colorScale`；其余视觉通道携带 `scaleType`、`domain`、`range` 及可选 `mapping`':
+    'Color channels carry `colorScale` directly; other visual channels carry `scaleType`, `domain`, `range`, and optional `mapping`',
+  对应的视觉通道注册名: 'Registered visual channel name',
+  '绑定字段的测量类型；类型未知时省略': 'Measurement type of the bound field; omitted when unknown',
+  '显式绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧':
+    'Explicitly bound scale name used to disambiguate legends when multiple scales drive the same channel',
+  颜色通道的比例尺解析结果: 'Resolved color scale for a color channel',
+  绑定比例尺的类型标识: 'Type identifier of the bound scale',
+  '映射定义域：连续为 `[min, max]`，分类为有序类别，分箱以 `mapping.thresholds` 为准':
+    'Mapping domain: `[min, max]` for continuous scales, ordered categories for ordinal scales, or thresholds on `mapping.thresholds` for binned scales',
+  '映射值域：色串、半径、不透明度或形状值': 'Mapping range: color strings, radii, opacities, or shape values',
+  '通道实际使用的数学映射；连续与分箱图例据此采样而不重建算法':
+    'Mathematical mapping used by the channel; continuous and binned legends sample from it directly',
+  '非颜色通道不携带 `colorScale`': 'Non-color channels do not carry `colorScale`',
+  '视觉通道比例尺描述符；无图例或无需向外暴露映射时省略':
+    'Visual channel scale descriptor; omitted when no legend or external mapping inspection is needed',
+  '当前数据行（系列或聚合路径传入其代表行）': 'Current data row (representative row for series or aggregate paths)',
+  '通道名（用于诊断与调试）': 'Channel name for diagnostics and debugging',
+  '绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧':
+    'Bound scale name used to disambiguate legends when multiple scales drive the same channel',
+  '单个视觉通道的解析结果，包含逐行求值器与可选比例尺描述符':
+    'Resolution result for a single visual channel, containing a per-row resolver and optional scale descriptor',
+  '视觉通道解析上下文：提供当前 Plot、数据行、字段模型、比例尺解析、主题调色板与诊断能力':
+    'Visual channel resolution context providing the current Plot, rows, field model, scale resolvers, theme palette, and diagnostics',
+  将比例尺操作解析为通用数学映射: 'Resolves a scale operation into a general mathematical mapping',
+  将颜色比例尺操作解析为颜色映射与图例描述:
+    'Resolves a color scale operation into a color mapping and legend description',
+  按指定的分类排序策略从字段值中推导有序分类域:
+    'Derives an ordered categorical domain from field values using the specified category order mode',
+  当前图元的运行期数据异常诊断上报器: 'Runtime data-anomaly diagnostic reporter for the current mark',
+  '颜色通道的比例尺描述符，直接携带解析后的颜色比例尺结果':
+    'Scale descriptor for a color channel carrying the resolved color scale directly',
+  '通用视觉通道的比例尺描述符，携带定义域、值域与可选底层数学映射':
+    'Scale descriptor for a general visual channel carrying domain, range, and optional mathematical mapping',
 };
 
 const missing = new Set<string>();

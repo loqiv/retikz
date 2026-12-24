@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { channelField, defineChannel } from '../../../src/contract';
+import { getChannelField, defineChannel } from '../../../src/contract';
 import type { AnyChannelDefinition } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
@@ -20,7 +20,7 @@ const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
   resolve: (ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     const valueOf = (row: Record<string, unknown>): number => Number(row[field]);
     const nums = ctx.rows.map(row => valueOf(row)).filter(Number.isFinite);
     const lo = Math.min(...nums);
@@ -59,7 +59,7 @@ const categoryColorChannel = defineChannel<string>({
   channel: 'categoryColor',
   legend: 'swatch',
   resolve: (ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
     const range = ['#dc2626', '#2563eb'];
     const colorByCategory = new Map(domain.map((category, index) => [category, range[index]] as const));
@@ -88,7 +88,7 @@ const symbolLegendChannel = defineChannel<IRShapeValue>({
   channel: 'symbolCode',
   legend: 'symbol',
   resolve: (ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
     const shapes: Array<IRShapeValue> = ['circle', 'diamond'];
     const shapeByCategory = new Map(
@@ -117,7 +117,7 @@ const symbolLegendChannel = defineChannel<IRShapeValue>({
 const multiHostStrokeChannel = defineChannel<number>({
   channel: 'lineWeight',
   resolve: (_ctx, binding) => {
-    const field = channelField(binding);
+    const field = getChannelField(binding);
     return {
       resolver: row => {
         const value = Number(row[field]);
@@ -451,7 +451,7 @@ describe('自定义节点通道注册表', () => {
       channel: 'invalidSymbol',
       legend: 'symbol',
       resolve: (ctx, binding) => {
-        const field = channelField(binding);
+        const field = getChannelField(binding);
 
         return {
           resolver: row => Number(row[field]),

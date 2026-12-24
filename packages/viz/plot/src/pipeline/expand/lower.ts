@@ -636,7 +636,7 @@ export const lowerPlotWithDataArtifact = (
   const channelCtx: ChannelResolveContext = {
     resolveScaleMapping: (operation, context = {}) =>
       resolveAttributeMapping(operation, context, { registry: scaleRegistry }),
-    node,
+    plot: node,
     rows: rootDataView.rows,
     model: rootDataView.model,
     registries: { channels: channelRegistry, marks: markRegistry },
