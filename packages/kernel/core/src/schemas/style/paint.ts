@@ -49,19 +49,19 @@ export const ImageFit = {
 /** 图片填充适配方式取值 */
 export type ImageFit = ValueOf<typeof ImageFit>;
 
-/** Core 内置 pattern motif 与自定义注册名共享的开放名称 schema */
+/** 内置或自定义图案名称 */
 export const PatternShapeNameSchema = createOpenStringSchema(BuiltinPatternShape).describe(
   'Pattern motif provider name: a Core built-in or a custom name registered via CompileOptions.patterns.',
 );
 
-/** 校验渐变色标的归一化位置、CSS 颜色与可选透明度 */
+/** 渐变色标配置 */
 export const GradientStopSchema = strictObject({
   offset: NormalizedFractionSchema.describe('Stop position along the gradient axis.'),
   color: CssColorSchema.describe('CSS color for this stop.'),
   opacity: OpacitySchema.optional().describe('Opacity of this stop.'),
 });
 
-/** 校验至少含两个色标的线性渐变及可选方向角 */
+/** 线性渐变填充配置 */
 export const LinearGradientPaintSchema = strictObject({
   kind: literal('linearGradient'),
   stops: array(GradientStopSchema).min(2),
@@ -70,7 +70,7 @@ export const LinearGradientPaintSchema = strictObject({
     .describe('Gradient direction angle in degrees. Omitted fields use the paint backend default.'),
 });
 
-/** 校验径向渐变；中心与半径采用对象包围盒坐标 */
+/** 径向渐变填充配置 */
 export const RadialGradientPaintSchema = strictObject({
   kind: literal('radialGradient'),
   stops: array(GradientStopSchema).min(2),
@@ -80,7 +80,7 @@ export const RadialGradientPaintSchema = strictObject({
   radius: PositiveNumberSchema.optional().describe('Radius in object-bounding-box units. Omitted fields use 0.5.'),
 });
 
-/** 校验锥形渐变的色标、中心及起始角 */
+/** 锥形渐变填充配置 */
 export const ConicGradientPaintSchema = strictObject({
   kind: literal('conicGradient'),
   stops: array(GradientStopSchema).min(2),
@@ -90,7 +90,7 @@ export const ConicGradientPaintSchema = strictObject({
   angle: number().optional().describe('Start angle in degrees. Omitted fields use 0.'),
 });
 
-/** 校验线状图案的局部样式覆盖；显式虚线序列优先于预设 */
+/** 图案线条基础样式字段 */
 const PatternLineFieldsSchema = strictObject({
   opacity: OpacitySchema.optional(),
   shadow: lazy(() => GraphicEffectsSchema.shape.shadow),
@@ -115,7 +115,7 @@ const PatternLineFieldsSchema = strictObject({
     .describe('Line motif corner join override.'),
 });
 
-/** 校验图案填充的提供者名称、基础尺寸及样式覆盖 */
+/** 图案填充基础字段 */
 const PatternFieldsSchema = strictObject({
   fillRule: PathFillRuleSchema.optional(),
   opacity: lazy(() => GraphicOpacityValueSchema).optional(),
@@ -153,16 +153,16 @@ const PatternFieldsSchema = strictObject({
 
 const MotifPaintSchema: ZodType<IRPaintValue, IRPaintValue> = lazy(() => PaintValueSchema);
 
-/** 局部线型可以使用已注册的绘制资源 */
+/** 图案单条线条样式覆盖 */
 export const PatternLineStyleSchema = PatternLineFieldsSchema.extend({ stroke: MotifPaintSchema.optional() });
 
-/** 校验图案样式周期中某个零基槽位的局部覆盖 */
+/** 图案周期指定槽位线型覆盖 */
 export const PatternLineStyleOverrideSchema = strictObject({
   index: NonNegativeIntegerSchema.describe('Zero-based line index within the style cycle.'),
   style: PatternLineStyleSchema.describe('Partial line style applied at this cycle index.'),
 });
 
-/** 校验重复线样式周期，拒绝重复或超出周期的槽位下标 */
+/** 图案线条周期样式配置 */
 export const PatternLineStyleCycleSchema = strictObject({
   period: number()
     .int()
@@ -197,7 +197,7 @@ export const PatternLineStyleCycleSchema = strictObject({
   })
   .describe('Sparse repeating line-style cycle.');
 
-/** 图案的 motif 绘制通道及方向性覆盖 */
+/** 图案填充配置 */
 export const PatternPaintSchema = PatternFieldsSchema.extend({
   fill: MotifPaintSchema.optional(),
   stroke: MotifPaintSchema.optional(),
@@ -210,7 +210,7 @@ export const PatternPaintSchema = PatternFieldsSchema.extend({
   ),
 }).describe('Pattern paint: fill and stroke paint the motifs (dot interiors and outlines), not the host shape.');
 
-/** 校验以图片填充形状的资源地址与适配方式 */
+/** 图片填充配置 */
 export const ImagePaintSchema = strictObject({
   kind: literal('image'),
   href: NonBlankStringSchema.describe('Image URL (http(s) or data URI)'),
@@ -219,7 +219,7 @@ export const ImagePaintSchema = strictObject({
     .describe('How the image maps to the shape: `fill` (stretch) / `contain` / `cover`. Default `cover`'),
 }).describe('Image paint server (fills the shape with an image)');
 
-/** 校验渐变、图案或图片资源描述；纯色由填充或描边字符串表达 */
+/** 渐变、图案或图片填充配置 */
 export const PaintSchema = discriminatedUnion('kind', [
   LinearGradientPaintSchema,
   RadialGradientPaintSchema,

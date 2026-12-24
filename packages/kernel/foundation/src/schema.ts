@@ -3,32 +3,32 @@ import { enum as zodEnum, json, number, record, string, union } from 'zod';
 
 import type { JsonValue, OpenString, ValueOf } from './types';
 
-/** 递归 JSON 值 schema */
+/** 任意递归 JSON 值 */
 export const JsonValueSchema: ZodType<JsonValue, JsonValue> = json().describe(
   'Any JSON value, including nested arrays and objects.',
 );
 
-/** 字符串键 JSON 对象 schema */
+/** 字符串键 JSON 对象 */
 export const JsonObjectSchema = record(string(), JsonValueSchema);
 
-/** 至少包含一个非空白字符的字符串 schema */
+/** 含非空白字符的字符串 */
 export const NonBlankStringSchema = string().regex(/\S/u, {
   message: 'String must contain at least one non-whitespace character.',
 });
 
-/** 严格大于 0 的有限数 schema */
+/** 严格大于 0 的有限数 */
 export const PositiveNumberSchema = number().positive();
 
-/** 大于等于 0 的有限数 schema */
+/** 大于等于 0 的有限数 */
 export const NonNegativeNumberSchema = number().nonnegative();
 
-/** 严格大于 0 的整数 schema */
+/** 严格大于 0 的整数 */
 export const PositiveIntegerSchema = number().int().positive();
 
-/** 大于等于 0 的整数 schema */
+/** 大于等于 0 的整数 */
 export const NonNegativeIntegerSchema = number().int().nonnegative();
 
-/** 闭区间 `[0, 1]` 内的有限数 schema */
+/** 闭区间 [0, 1] 内的归一化数值 */
 export const NormalizedFractionSchema = number().min(0).max(1);
 
 /**

@@ -27,7 +27,7 @@ export const BoundaryFit = {
 /** 内置规则连接面的拟合策略联合 */
 export type BoundaryFit = ValueOf<typeof BoundaryFit>;
 
-/** 校验路径端点和方向锚点使用的连接面名称或参数化形状引用 */
+/** 节点连接面名称或形状引用 */
 export const BoundarySchema = union([
   createOpenStringSchema({ ...BuiltinShape, Self: BuiltinBoundary.Self }),
   ShapeRefSchema,

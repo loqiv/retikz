@@ -29,28 +29,28 @@ export type ArrowShape = OpenString<BuiltinArrowShape>;
 /** 箭头默认形状 */
 export const DEFAULT_ARROW_SHAPE = BuiltinArrowShape.Stealth;
 
-/** Core 内置 arrow 与自定义注册名共享的开放名称 schema */
+/** 内置或自定义箭头形状名称 */
 export const ArrowShapeSchema = createOpenStringSchema(BuiltinArrowShape).describe(
   'Arrow shape provider name: a Core built-in or a custom name registered via CompileOptions.arrows.',
 );
 
-/** 校验箭头的形状、尺寸与视觉样式 */
+/** 箭头形状、尺寸与视觉样式 */
 export const ArrowStyleSchema = MarkStyleSchema.extend({
   shape: ArrowShapeSchema.optional(),
 });
 
-/** 校验端点箭头的外观与接触重叠 */
+/** 路径端点箭头样式与重叠配置 */
 export const PathArrowEndSchema = ArrowStyleSchema.extend({
   endpointOverlap: NormalizedFractionSchema.optional().describe('Endpoint contact overlap ratio. Defaults to zero.'),
 });
 
-/** 校验路径起点与终点的箭头声明 */
+/** 路径起终点箭头配置 */
 export const PathArrowSchema = strictObject({
   start: PathArrowEndSchema.optional().describe('Arrow at the start of the path.'),
   end: PathArrowEndSchema.optional().describe('Arrow at the end of the path.'),
 });
 
-/** 校验两端箭头共用的视觉字段及逐端覆盖 */
+/** 路径级共享箭头与逐端覆盖配置 */
 export const ArrowDetailSchema = ArrowStyleSchema.extend({
   start: PathArrowEndSchema.optional(),
   end: PathArrowEndSchema.optional(),

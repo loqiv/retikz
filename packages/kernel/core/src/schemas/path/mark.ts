@@ -30,7 +30,7 @@ export const BuiltinMarkShape = {
 /** 内置普通标记形状名称 */
 export type BuiltinMarkShape = ValueOf<typeof BuiltinMarkShape>;
 
-/** 标记的形状、尺寸与视觉样式 */
+/** 标记形状、尺寸与视觉样式 */
 export const MarkStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   ...GraphicEffectsSchema.shape,
@@ -53,7 +53,7 @@ export const MarkStyleSchema = strictObject({
   params: JsonObjectSchema.optional().describe('JSON parameters passed to the shape definition.'),
 });
 
-/** 沿路径放置的标记 */
+/** 沿路径放置的标记配置 */
 export const PathMarkPlacementSchema = MarkStyleSchema.extend({
   positionMode: PathPositionModeSchema.default('length')
     .optional()

@@ -7,7 +7,7 @@ import { BoundarySchema } from '../node/boundary';
 import type { IROffsetPosition, IRPolarPosition, IRPosition } from './position';
 import { OffsetPositionSchema, PolarPositionSchema, PositionSchema } from './position';
 
-/** 校验真实形状边界上按边及比例指定的锚点 */
+/** 形状边上按比例指定的锚点 */
 export const BoundaryAnchorRefSchema = strictObject({
   side: zodEnum(Side),
   fraction: NormalizedFractionSchema.describe(
@@ -15,10 +15,10 @@ export const BoundaryAnchorRefSchema = strictObject({
   ),
 }).describe('Point on a shape boundary edge.');
 
-/** 校验节点提供的自定义锚点名称 */
+/** 内置或自定义锚点名称 */
 const NamedAnchorRefSchema = createOpenStringSchema({ ...CenterAnchor, ...Anchor });
 
-/** 校验命名锚点、角度或边界比例点形式的锚点引用 */
+/** 命名、角度或边比例锚点引用 */
 export const AnchorRefSchema = union([
   NamedAnchorRefSchema.describe(
     'Named anchor: canonical anchor or shape-specific anchor. Unknown names fail at compile time.',
@@ -27,7 +27,7 @@ export const AnchorRefSchema = union([
   BoundaryAnchorRefSchema,
 ]);
 
-/** 校验对节点、坐标或已解析作用域的标识引用及可选锚点和世界坐标偏移 */
+/** 节点、坐标或作用域标识引用 */
 export const NodeTargetSchema = strictObject({
   id: NonBlankStringSchema.describe('Referenced Node, Coordinate, or resolved Scope id.'),
   anchor: AnchorRefSchema.optional().describe('The consuming position or path determines the anchor when omitted.'),
@@ -37,7 +37,7 @@ export const NodeTargetSchema = strictObject({
   ),
 }).describe('Direct references to resolved targets use an object with id, not a bare id string.');
 
-/** Node 锚点对锚点定位结构 */
+/** 节点锚点对齐定位配置 */
 export const AnchorPositionSchema = strictObject({
   kind: literal('anchor'),
   target: NodeTargetSchema.describe(
@@ -48,12 +48,12 @@ export const AnchorPositionSchema = strictObject({
   ),
 }).describe('Positions a Node by aligning one of its anchors with an already-laid-out target anchor.');
 
-/** 递归校验不依赖路径相对游标的绝对目标 */
+/** 不依赖路径游标的绝对目标位置 */
 export const AbsoluteTargetSchema: ZodType<IRAbsoluteTarget, IRAbsoluteTarget> = lazy(() =>
   union([PositionSchema, PolarPositionSchema, NodeTargetSchema, OffsetPositionSchema, BetweenPositionSchema]),
 );
 
-/** 校验编译时从两端点按归一化比例求得的位置 */
+/** 两端点间的归一化插值位置 */
 export const BetweenPositionSchema = strictObject({
   between: tuple([AbsoluteTargetSchema, AbsoluteTargetSchema]).describe('Path-relative endpoints are not supported.'),
   fraction: NormalizedFractionSchema.describe('Proportion from the first endpoint to the second endpoint.'),

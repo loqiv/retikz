@@ -63,7 +63,7 @@ export const BlendMode = {
 /** 混合模式值联合 */
 export type BlendMode = ValueOf<typeof BlendMode>;
 
-/** 校验预设阴影或显式偏移；单独指定的样式字段覆盖预设值 */
+/** 预设或自定义投影效果配置 */
 export const DropShadowSchema = strictObject({
   preset: zodEnum(ShadowPreset).optional().describe('Seeds offsets, blur and color.'),
   offsetX: number().optional().describe('Horizontal offset in user units.'),

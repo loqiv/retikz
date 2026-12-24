@@ -78,14 +78,14 @@ const refinePartialAngles = (
   }
 };
 
-/** 校验只移动路径游标、不绘制线段的动作 */
+/** 移动路径游标步骤 */
 export const MoveStepSchema = strictObject({
   type: literal('step'),
   kind: literal('move'),
   to: TargetSchema,
 }).describe('Move action: relocate the path cursor without drawing');
 
-/** 校验从当前游标向目标绘制直线的动作 */
+/** 直线绘制步骤 */
 export const LineStepSchema = strictObject({
   type: literal('step'),
   kind: literal('line'),
@@ -93,10 +93,10 @@ export const LineStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Line action: straight-line segment from cursor to target');
 
-/** 校验轴向直线支持的笛卡尔位置或节点目标 */
+/** 单轴直线目标位置 */
 export const AxisLineTargetSchema = union([PositionSchema, NodeTargetSchema]);
 
-/** 校验将目标投影到宿主局部单轴后绘制直线的动作 */
+/** 单轴投影直线步骤 */
 export const AxisLineStepSchema = strictObject({
   type: literal('step'),
   kind: literal('axis-line'),
@@ -115,7 +115,7 @@ const foldStepCommonShape = {
   ),
 };
 
-/** 校验只有一个拐点的折线路径步骤 */
+/** 两段正交折线步骤 */
 const TwoLegFoldStepSchema = strictObject({
   ...foldStepCommonShape,
   via: zodEnum([FoldStepVia.HorizontalThenVertical, FoldStepVia.VerticalThenHorizontal]).describe(
@@ -123,7 +123,7 @@ const TwoLegFoldStepSchema = strictObject({
   ),
 });
 
-/** 校验有两个拐点的折线路径步骤 */
+/** 三段正交折线步骤 */
 const ThreeLegFoldStepSchema = strictObject({
   ...foldStepCommonShape,
   via: zodEnum([FoldStepVia.HorizontalVerticalHorizontal, FoldStepVia.VerticalHorizontalVertical]).describe(
@@ -134,18 +134,18 @@ const ThreeLegFoldStepSchema = strictObject({
   ),
 });
 
-/** 校验由 via 选择两段或三段结构的正交折线动作 */
+/** 两段或三段正交折线步骤 */
 export const FoldStepSchema = discriminatedUnion('via', [TwoLegFoldStepSchema, ThreeLegFoldStepSchema]).describe(
   'Fold action: a strict two-leg or three-leg orthogonal segment selected by `via`.',
 );
 
-/** 校验闭合当前子路径至起点的动作，不接受终点字段 */
+/** 闭合当前子路径步骤 */
 export const CycleStepSchema = strictObject({
   type: literal('step'),
   kind: literal('cycle'),
 }).describe('Close the current subpath back to its most recent move target.');
 
-/** 校验由一个控制点决定弯曲形状的二次贝塞尔动作 */
+/** 二次贝塞尔曲线步骤 */
 export const CurveStepSchema = strictObject({
   type: literal('step'),
   kind: literal('curve'),
@@ -154,7 +154,7 @@ export const CurveStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Curve action: quadratic Bezier; one control point shapes the bend');
 
-/** 校验由两个控制点分别控制两端切线的三次贝塞尔动作 */
+/** 三次贝塞尔曲线步骤 */
 export const CubicStepSchema = strictObject({
   type: literal('step'),
   kind: literal('cubic'),
@@ -164,33 +164,33 @@ export const CubicStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Cubic action: cubic Bezier; two control points give precise tangent control at both ends');
 
-/** 对称 bend 角度的权威约束与默认 */
+/** 对称弯曲角度 */
 export const BendAngleSchema = number()
   .gt(-180)
   .lt(180)
   .describe('Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30.')
   .default(DEFAULT_BEND_ANGLE);
 
-/** 切线 bend 出射角的权威约束与默认 */
+/** 弯曲出射切线角 */
 export const BendOutAngleSchema = number()
   .describe(
     'Absolute outgoing tangent angle in screen coordinates (positive toward +y). Either tangent angle activates tangent mode and overrides symmetric bend parameters. Defaults to 0.',
   )
   .default(DEFAULT_BEND_OUT_ANGLE);
 
-/** 切线 bend 入射角的权威约束与默认 */
+/** 弯曲入射切线角 */
 export const BendInAngleSchema = number()
   .describe(
     'Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Either tangent angle activates tangent mode. Defaults to 180.',
   )
   .default(DEFAULT_BEND_IN_ANGLE);
 
-/** 切线 bend 松弛度的权威约束与默认 */
+/** 切线弯曲松弛度倍率 */
 export const BendLoosenessSchema = PositiveNumberSchema.describe(
   'Control-point distance multiplier used only in tangent mode; does not activate tangent mode by itself. Defaults to 1.',
 ).default(DEFAULT_BEND_LOOSENESS);
 
-/** 校验在编译时计算控制点的弯曲路径简写 */
+/** 弯曲曲线简写步骤 */
 export const BendStepSchema = strictObject({
   type: literal('step'),
   kind: literal('bend'),
@@ -211,7 +211,7 @@ const StepAnisotropicRadiusSchema = strictObject({
 
 const StepRadiusSchema = union([PositiveNumberSchema, StepAnisotropicRadiusSchema]);
 
-/** 校验从路径游标出发的圆弧或椭圆弧动作 */
+/** 圆弧或椭圆弧步骤 */
 export const ArcStepSchema = strictObject({
   type: literal('step'),
   kind: literal('arc'),
@@ -224,7 +224,7 @@ export const ArcStepSchema = strictObject({
   'Arc action: circular or elliptical arc around a center (cursor by default, or explicit). Pen is left at the arc endpoint.',
 );
 
-/** 校验圆形路径步骤的基本字段 */
+/** 圆形路径步骤基础字段 */
 const CirclePathStepBaseSchema = strictObject({
   type: literal('step'),
   kind: literal('circlePath').describe(
@@ -247,10 +247,10 @@ const CirclePathStepBaseSchema = strictObject({
   'Circle subpath. The next step starts at the center after a full circle or sector, at the arc start after a chord, or at the arc end when open.',
 );
 
-/** 校验以游标为圆心的圆路径；局部圆弧必须同时给出起止角 */
+/** 整圆或局部圆弧路径步骤 */
 export const CirclePathStepSchema = CirclePathStepBaseSchema.superRefine(refinePartialAngles);
 
-/** 校验椭圆路径步骤的基本字段 */
+/** 椭圆路径步骤基础字段 */
 const EllipsePathStepBaseSchema = strictObject({
   type: literal('step'),
   kind: literal('ellipsePath').describe(
@@ -273,10 +273,10 @@ const EllipsePathStepBaseSchema = strictObject({
   'Ellipse subpath. The next step starts at the center after a full ellipse or sector, at the arc start after a chord, or at the arc end when open.',
 );
 
-/** 校验以游标为中心的椭圆路径；局部椭圆弧必须同时给出起止角 */
+/** 整椭圆或局部椭圆弧路径步骤 */
 export const EllipsePathStepSchema = EllipsePathStepBaseSchema.superRefine(refinePartialAngles);
 
-/** 校验由相对两角确定的闭合轴对齐矩形与可选圆角 */
+/** 轴对齐矩形路径步骤 */
 export const RectangleStepSchema = strictObject({
   type: literal('step'),
   kind: literal('rectangle'),
@@ -287,12 +287,12 @@ export const RectangleStepSchema = strictObject({
   ),
 }).describe('Draw an axis-aligned rectangle between from and to, independent of the cursor.');
 
-/** 校验控制平滑曲线松弛程度的切线长度倍率 */
+/** 平滑曲线张力倍率 */
 export const SmoothTensionSchema = PositiveNumberSchema.default(1).describe(
   'Tangent-length multiplier controlling curve slackness; defaults to 1.',
 );
 
-/** 校验经过当前游标与给定点列、编译为三次贝塞尔段的平滑曲线 */
+/** 经给定点列的平滑曲线步骤 */
 export const SmoothStepSchema = strictObject({
   type: literal('step'),
   kind: literal('smooth'),
@@ -307,7 +307,7 @@ export const SmoothStepSchema = strictObject({
   ),
 }).describe('Smooth action: a curve passing through the cursor and the given points, compiled to cubic Beziers.');
 
-/** 校验按 kind 区分的单个路径动作 */
+/** 单个路径绘制步骤 */
 export const StepSchema = discriminatedUnion('kind', [
   MoveStepSchema,
   LineStepSchema,
