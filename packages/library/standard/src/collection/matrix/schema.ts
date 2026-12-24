@@ -28,7 +28,9 @@ const MatrixIndexSchema = union([
   }),
 ])
   .default(false)
-  .describe('False hides both axes; true enables both; objects configure axes independently.');
+  .describe(
+    'Set index to false to hide both axes or true to show both. In an object, each axis owns its labels and style.',
+  );
 
 /** 校验矩阵的网格间距配置，支持统一数值或分别指定行间距与列间距（`gap` 默认为 `2`） */
 export const MatrixLayoutSchema = strictObject({
@@ -144,7 +146,9 @@ export const MatrixSchema = union([
       }),
     );
   })
-  .describe('Rectangular cells from explicit items, JSON data, or a schematic skeleton.');
+  .describe(
+    'Use label.text for the matrix caption. Preserve explicit cellIdMode, index and dataExpand. Row and column gaps also separate the grid from visible index strips.',
+  );
 
 /** 矩阵单条轴（行轴或列轴）的外侧索引配置，支持自动编号或显式标签数组 */
 export type IRMatrixAxisIndex = input<typeof CollectionIndexOptionsSchema>;

@@ -1,0 +1,36 @@
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    {
+      "namespace": "standard",
+      "type": "chain",
+      "items": [
+        "Read",
+        { "kind": "parallel", "branches": [{ "items": ["Parse", "Check"] }, { "items": ["Log"] }] },
+        "Save"
+      ],
+      "defaultConnection": { "route": "auto", "path": { "arrow": { "end": { "shape": "stealth" } } } }
+    },
+    {
+      "type": "scope",
+      "children": [
+        {
+          "namespace": "standard",
+          "type": "matrix",
+          "data": [
+            [7, 9],
+            [8, 6]
+          ],
+          "index": { "row": { "labels": ["IN", "OUT"] }, "column": { "start": 1 } }
+        }
+      ],
+      "position": [0, 150]
+    },
+    {
+      "type": "scope",
+      "children": [{ "namespace": "standard", "type": "queue", "arrow": true, "data": [3, 6, 9] }],
+      "position": [180, 150]
+    }
+  ]
+}

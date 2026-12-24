@@ -157,7 +157,9 @@ const AxesLineSchema = strictObject({
 
 const AxesAxisLabelObjectSchema = strictObject({
   text: TextBlockSchema.describe('Static axis-label text block.'),
-  end: zodEnum(AxesLabelEnd).default(AxesLabelEnd.Positive).describe('Axis endpoint beyond which the label is placed.'),
+  end: zodEnum(AxesLabelEnd)
+    .default(AxesLabelEnd.Positive)
+    .describe('Set end explicitly when the label is assigned to a particular axis endpoint.'),
   offset: NonNegativeNumberSchema.default(8).describe('Label-center offset beyond the selected endpoint.'),
   style: LabelVisualStyleSchema.optional().describe('Core text style fields for this axis label.'),
 });
@@ -204,7 +206,9 @@ const AxesTicksSchema = strictObject({
     'Minimum distance from either axis endpoint at which a tick may be emitted.',
   ),
   length: PositiveNumberSchema.default(6).describe('Total tick-segment length distributed across the selected side.'),
-  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for ticks on this axis.'),
+  style: StandardPathStrokeStyleSchema.optional().describe(
+    'Set stroke for the tick line paint; color changes the base color.',
+  ),
   labels: union([literal(false), AxesTickLabelsSchema])
     .optional()
     .describe('Optional static labels for selected emitted ticks.'),
@@ -214,7 +218,7 @@ const AxesAxisSchema = strictObject({
   extent: AxesExtentSchema.describe('Drawing lengths in the negative and positive directions of this axis.'),
   line: union([literal(false), AxesLineSchema])
     .optional()
-    .describe('Axis baseline and endpoint arrows, or false to hide only the baseline.'),
+    .describe('A visible axis without arrowheads uses line.arrows = none. False removes the line itself.'),
   ticks: union([literal(false), AxesTicksSchema])
     .optional()
     .describe('Ticks and optional static tick labels for this axis.'),
@@ -244,10 +248,12 @@ const AxesOriginSchema = strictObject({
  */
 export const AxesSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal(StandardPresentationType.Axes).describe('Composite type for static Cartesian reference axes.'),
+  type: literal(StandardPresentationType.Axes).describe(
+    'Cartesian axes. Preserve explicitly requested origin.position, label.end and ticks.source.extent even when equal to defaults.',
+  ),
   ...ScopePropertiesSchema.shape,
   origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
-    'Shared screen-space origin and optional static origin label for both axes.',
+    'Use origin.position for explicit origin coordinates. The x and y fields are axis objects, not coordinates.',
   ),
   x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
   y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),

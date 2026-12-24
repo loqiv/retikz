@@ -44,6 +44,8 @@ const packages = await describeSchema();
 
 // 2. List queryable components in core
 const catalog = await describeSchema('core');
+const star = await describeSchema('extension', 'star-shape', { path: 'points' });
+const levels = await describeSchema('standard', 'tree', { path: 'layout.levelGap' });
 const columns = await describeSchema('layout', 'grid', { path: 'columns' });
 
 // 3. Query nested author fields (single path, batch paths, or batch components)
@@ -55,7 +57,7 @@ const batch = await describeSchema('core', ['node', 'path'], { depth: 1 });
 const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 ```
 
-`prepareDiagram` registers all four Layout containers. `describeSchema` returns an object without the interactive terminal character limit.
+`prepareDiagram` registers the Extension drawing definitions, all four Layout containers and the built-in Standard components. `describeSchema` returns an object without the interactive terminal character limit.
 
 As on the command line, `path` and `paths` are mutually exclusive and require a single `packageId` and `name`. `depth` defaults to `1` and must be a non-negative safe integer.
 

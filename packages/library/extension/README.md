@@ -9,6 +9,10 @@ Optional Core capability definitions and presets for Retikz:
 - **Ribbons**: `ribbon` paths from a centerline with a width profile and caps, or from two explicit paths (`mode: "boundary"`, `upper`, `lower`)
 - **Animation presets**: `grow`, `growUp`, `pulse`, `spin`, `flash`, `blink`, `wiggle`
 
+## CLI and Skill
+
+The Retikz CLI registers these drawing definitions for validation and rendering. Run `retikz schema extension` to discover parameter queries. See the [Extension Skill](skills/retikz-extension/SKILL.md) for runnable JSON, animation tracks and host-only customizations.
+
 ## Install
 
 ```bash

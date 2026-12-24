@@ -74,7 +74,9 @@ export const StackSchema: ZodUnion<
   readonly [typeof StackItemsSchema, typeof StackDataSchema, typeof StackSkeletonInputSchema]
 > = union([StackItemsSchema, StackDataSchema, StackSkeletonInputSchema])
   .superRefine(refineLinearCellIds)
-  .describe('Static stack presentation with the last input cell at the open end.');
+  .describe(
+    'The last cell is at the open end. Set arrow to a boolean for both operations together. The border switch is independent of the arrows.',
+  );
 
 /** 栈的堆叠方向、操作箭头侧向与单元格间距的声明配置 */
 export type IRStackLayout = input<typeof StackLayoutSchema>;

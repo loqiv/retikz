@@ -64,7 +64,9 @@ export const EllipseSchema = union([
   }).superRefine(refineShapeBox),
 ])
   .superRefine(refineShapeAngles)
-  .describe('Semantic ellipse with one geometry description; lowered to a Core Stroke Path.');
+  .describe(
+    'Ellipse with one geometry source. Use box for a sized rectangle; use corner1 and corner2 for two supplied opposite points.',
+  );
 
 /** 椭圆的持久化 IR 类型，涵盖中心半轴、中心双轴直径、对角点与边界盒四种互斥几何分支 */
 export type IREllipse = ZodInput<typeof EllipseSchema>;
