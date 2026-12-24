@@ -243,7 +243,6 @@ describe('Batch 4c remediation (P-068, P-047)', () => {
   it('B4-03: object shape palette entries are isolated across categories and datums', () => {
     const customSidesChannel = defineChannel<number>({
       channel: 'customSides',
-      output: { outputKind: 'number', range: [3, 12] },
       resolve: (_ctx, binding) => {
         if (typeof binding !== 'string') return undefined;
         return {

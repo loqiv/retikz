@@ -18,7 +18,6 @@ import { measureLabel } from '../../helpers/text-measurement';
 /** 自定义 intensity 通道：score 字段线性映射到 [0.3, 1]，落到 node.opacity */
 const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  output: { outputKind: 'number', range: [0.3, 1] },
   legend: 'ramp',
   resolve: (ctx, binding) => {
     const field = channelField(binding);
@@ -58,7 +57,6 @@ const intensityChannel = defineChannel<number>({
 /** 自定义 categoryColor 通道：分类值映射为颜色色块并落到 node.fill */
 const categoryColorChannel = defineChannel<string>({
   channel: 'categoryColor',
-  output: { outputKind: 'color' },
   legend: 'swatch',
   resolve: (ctx, binding) => {
     const field = channelField(binding);
@@ -88,7 +86,6 @@ const categoryColorChannel = defineChannel<string>({
 /** 自定义 symbol 通道：只提供形状 descriptor，验证图例缺省颜色的主题色板回退 */
 const symbolLegendChannel = defineChannel<IRShapeValue>({
   channel: 'symbolCode',
-  output: { outputKind: 'symbol', palette: ['circle', 'diamond'] },
   legend: 'symbol',
   resolve: (ctx, binding) => {
     const field = channelField(binding);
@@ -119,7 +116,6 @@ const symbolLegendChannel = defineChannel<IRShapeValue>({
 
 const multiHostStrokeChannel = defineChannel<number>({
   channel: 'lineWeight',
-  output: { outputKind: 'number', range: [1, 6] },
   resolve: (_ctx, binding) => {
     const field = channelField(binding);
     return {
@@ -264,7 +260,6 @@ describe('自定义节点通道注册表', () => {
   it('与内置通道冲突时明确报错', () => {
     const bad = defineChannel<number>({
       channel: 'size',
-      output: { outputKind: 'number', range: [1, 2] },
       resolve: () => undefined,
       deliver: { node: () => {} },
     });
@@ -454,7 +449,6 @@ describe('自定义节点通道注册表', () => {
   it('自定义通道图例拒绝不兼容输出类型', () => {
     const invalidChannel = defineChannel<number>({
       channel: 'invalidSymbol',
-      output: { outputKind: 'number', range: [1, 2] },
       legend: 'symbol',
       resolve: (ctx, binding) => {
         const field = channelField(binding);
@@ -483,7 +477,7 @@ describe('自定义节点通道注册表', () => {
     });
 
     expect(() => expandOf(spec, { d: rows }, opts([invalidChannel]))).toThrow(
-      /legend form "symbol" requires outputKind "symbol"/,
+      /legend form "symbol" requires shape range values/,
     );
   });
 

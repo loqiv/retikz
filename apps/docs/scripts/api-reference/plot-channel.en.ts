@@ -508,8 +508,7 @@ const translations: Partial<Record<string, string>> = {
     'Creates a color-like visual channel definition (such as `color`, `fill`, or `stroke`)',
   '仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`':
     'Resolves field bindings through a channel color scale (continuous and temporal fields require an explicit color scale reference) without handling static `properties`',
-  '通道名称及可选的输出空间、图例形态与宿主投递配置':
-    'Channel name and optional output space, legend form, and host delivery options',
+  通道名称及可选的图例形态与宿主投递配置: 'Channel name and optional legend form and host delivery options',
   使用颜色比例尺解析字段的视觉通道定义: 'Visual channel definition that resolves fields through a color scale',
   '注册表与运行时选项注入用的通用宽类型通道定义（以 `never` 保持异构视觉值类型的安全协变存入）':
     'Wide channel definition type for registries and runtime options (using `never` for safe covariant storage of heterogeneous value types)',

@@ -1,7 +1,7 @@
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { AnyChannelDefinition, ChannelOutputSpace, ChannelScaleResolution, ScaleDescriptor } from '../contract';
+import type { AnyChannelDefinition, ChannelScaleResolution, ScaleDescriptor } from '../contract';
 import { LegendForm } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
@@ -24,7 +24,6 @@ export type LegendBindingResolution =
       kind: 'channel';
       descriptor: ScaleDescriptor;
       legendForm: LegendForm;
-      channelOutput: ChannelOutputSpace | undefined;
       opacityColor: string;
     }>;
 
@@ -182,8 +181,6 @@ export const resolveLegendBinding = (
   const channelDefinition = channelRegistry.get(guide.channel);
   const legendForm =
     channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
-  const channelOutput =
-    channelDefinition !== undefined && 'output' in channelDefinition ? channelDefinition.output : undefined;
   if (legendForm === undefined) {
     throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`);
   }
@@ -201,5 +198,5 @@ export const resolveLegendBinding = (
   );
   const opacityColor = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
 
-  return { kind: 'channel', descriptor, legendForm, channelOutput, opacityColor } as const;
+  return { kind: 'channel', descriptor, legendForm, opacityColor } as const;
 };

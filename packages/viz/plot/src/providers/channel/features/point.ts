@@ -20,7 +20,7 @@ export const SIZE_MAX_RADIUS = 20;
 /** size 通道最小半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
 const SIZE_MIN_RADIUS = 2;
 
-const SIZE_OUTPUT = { outputKind: 'number', range: [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] } as const;
+const SIZE_RANGE = [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] as const;
 
 const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
@@ -34,7 +34,7 @@ const resolveSizeChannel = (
 ): ChannelResolution<number> | undefined => {
   const { rows, model } = ctx;
   if (channelScale(binding) !== undefined) {
-    return resolveNumericChannel(ctx, binding, 'size', { range: SIZE_OUTPUT.range });
+    return resolveNumericChannel(ctx, binding, 'size', { range: SIZE_RANGE });
   }
   const field = channelField(binding);
   const nonNegative = rows
@@ -168,7 +168,6 @@ const resolveShapeChannel = (
 export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<boolean>({
     channel: 'dashed',
-    output: { outputKind: 'boolean' },
     resolve: (ctx, binding) =>
       createMarkValueResolver<boolean>(binding, ctx.model, {
         channelName: 'dashed',
@@ -183,7 +182,6 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'size',
-    output: SIZE_OUTPUT,
     legend: LegendForm.Size,
     resolve: (ctx, binding) => resolveSizeChannel(ctx, binding),
     deliver: {
@@ -194,7 +192,6 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<IRShapeValue>({
     channel: 'shape',
-    output: { outputKind: 'symbol', palette: [...PLOT_SHAPE_PALETTE] },
     legend: LegendForm.Symbol,
     resolve: (ctx, binding) => resolveShapeChannel(ctx, binding),
     deliver: {

@@ -287,7 +287,6 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
     // 2. P-054: 自定义数值通道值域 [1, 10] 生成图例时不触发 mapped > 1 误报，且非 opacity 样本透明度保持在 [0, 1]
     const weightChannel = defineChannel<number>({
       channel: 'weight',
-      output: { outputKind: 'number', range: [1, 10] },
       legend: 'ramp',
       resolve: (ctx, binding) => {
         if (typeof binding !== 'string') return undefined;

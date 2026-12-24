@@ -40,7 +40,6 @@ describe('统一视觉通道行为契约矩阵', () => {
   it('多宿主通道按 deliver 键精确路由至 node / path / nodeLabel / pathLabel，越界宿主 fail-loud', () => {
     const dualChannel = defineChannel<number>({
       channel: 'dualAlpha',
-      output: { outputKind: 'number', range: [0.1, 1] },
       resolve: (_ctx, binding) => {
         const field = channelField(binding);
         return {

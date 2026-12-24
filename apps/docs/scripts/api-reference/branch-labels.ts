@@ -123,15 +123,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },
   ],
-  '@retikz/plot#ChannelOutputSpace': [
-    { value: 'color', field: 'outputKind', type: "'color'", label: { zh: '颜色', en: 'color' } },
-    { value: 'number', field: 'outputKind', type: "'number'", label: { zh: '数值', en: 'number' } },
-    { value: 'symbol', field: 'outputKind', type: "'symbol'", label: { zh: '符号', en: 'symbol' } },
-    { value: 'boolean', field: 'outputKind', type: "'boolean'", label: { zh: '布尔值', en: 'boolean' } },
-    { value: 'array', field: 'outputKind', type: "'array'", label: { zh: '数组', en: 'array' } },
-    { value: 'object', field: 'outputKind', type: "'object'", label: { zh: '对象', en: 'object' } },
-    { value: 'json', field: 'outputKind', type: "'json'", label: { zh: 'JSON', en: 'json' } },
-  ],
   '@retikz/plot#LabelChannelDelivery': [
     { value: 'node', field: 'host', type: "'node'", label: { zh: '节点标签', en: 'Node label' } },
     { value: 'path', field: 'host', type: "'path'", label: { zh: '路径标签', en: 'Path label' } },

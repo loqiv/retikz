@@ -118,7 +118,6 @@ describe('通道核心覆盖（契约）', () => {
 
     const customCornerRadius = defineChannel<number>({
       channel: 'cornerRadius',
-      output: { outputKind: 'number', range: [0, 0] },
       resolve: (_ctx, binding) => {
         const field = channelField(binding);
         return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
@@ -648,7 +647,6 @@ describe('共享图形样式传递', () => {
     if (type === 'path') {
       const nodeOnlyCustom = defineChannel<number>({
         channel: 'nodeOnlyMetric',
-        output: { outputKind: 'number', range: [0, 1] },
         resolve: () => ({ resolver: () => 1 }),
         deliver: { node: () => undefined },
       });

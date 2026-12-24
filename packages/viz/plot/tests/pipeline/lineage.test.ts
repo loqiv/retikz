@@ -22,7 +22,6 @@ const datasets: Datasets = { sales: SALES };
 
 const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  output: { outputKind: 'number', range: [0.2, 1] },
   resolve: (_ctx, binding) => {
     const field = channelField(binding);
 

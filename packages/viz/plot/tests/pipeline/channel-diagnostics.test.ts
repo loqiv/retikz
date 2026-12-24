@@ -815,7 +815,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
     it('TC-13: 自定义通道返回 undefined 回退 properties，非预期异常抛错且不污染标签宿主', () => {
       const customNode = defineChannel<number>({
         channel: 'customRadius',
-        output: { outputKind: 'number', range: [2, 10] },
         resolve: (_ctx, binding) => {
           if (typeof binding !== 'string') return undefined;
           return {

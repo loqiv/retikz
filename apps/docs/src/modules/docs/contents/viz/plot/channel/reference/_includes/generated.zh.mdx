@@ -135,7 +135,7 @@ x、y、z 全部必填。
 
 ## 通道定义
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={88}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={85}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -165,7 +165,7 @@ export declare const defineChannel: <T extends JsonValue = JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelTarget</ApiSourceLink>
 
 ```ts
 export const ChannelTarget = {
@@ -179,7 +179,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={40}>ChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={39}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -223,7 +223,7 @@ export const LegendForm = {
 export type LegendForm = ValueOf<typeof LegendForm>;
 ```
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={58}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>ChannelDefinition</ApiSourceLink>
 
 内置与自定义视觉通道共用同一注册、解析和投递契约。
 省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；
@@ -241,7 +241,6 @@ export type LegendForm = ValueOf<typeof LegendForm>;
 | `channel`  | `string`                                                                                                                                           | —      | 通道全局唯一注册键                                                                             |
 | `deliver?` | `ChannelDelivery<T>`                                                                                                                               | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费                  |
 | `legend?`  | `LegendForm`                                                                                                                                       | —      | 图例呈现形式；无图例的通道省略                                                                 |
-| `output?`  | `ChannelOutputSpace`                                                                                                                               | —      | 输出空间与默认数值范围或符号调色板                                                             |
 | `resolve`  | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —      | 结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined` |
 
 </ApiTable>
@@ -253,7 +252,6 @@ export type LegendForm = ValueOf<typeof LegendForm>;
 ```ts
 export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
-  output?: ChannelOutputSpace;
   legend?: LegendForm;
   resolve: (
     context: ChannelDefinitionResolveContext,
@@ -269,7 +267,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={77}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={74}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -282,7 +280,6 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | `channel`  | `string`                                                                                                                                                   | —      | 通道全局唯一注册键                                                                             |
 | `deliver?` | `ChannelDelivery<never>`                                                                                                                                   | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入                   |
 | `legend?`  | `LegendForm`                                                                                                                                               | —      | 图例呈现形式；无图例的通道省略                                                                 |
-| `output?`  | `ChannelOutputSpace`                                                                                                                                       | —      | 输出空间与默认数值范围或符号调色板                                                             |
 | `resolve`  | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined` |
 
 </ApiTable>
@@ -301,136 +298,9 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={197}>ChannelOutputSpace</ApiSourceLink>
-
-按输出值类型区分默认区间或符号调色板，避免不兼容的值域组合
-
-<DocTabs defaultValue="color">
-
-<DocTab value="color" label="属性 · 颜色">
-
-<ApiTable>
-
-| 成员         | 类型      | 默认值 | 说明         |
-| ------------ | --------- | ------ | ------------ |
-| `outputKind` | `'color'` | —      | 颜色输出空间 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="number" label="属性 · 数值">
-
-<ApiTable>
-
-| 成员         | 类型                                               | 默认值 | 说明                               |
-| ------------ | -------------------------------------------------- | ------ | ---------------------------------- |
-| `clamp?`     | `boolean`                                          | —      | 是否将连续映射结果限制在输出区间内 |
-| `outputKind` | `'number'`                                         | —      | 数值输出空间                       |
-| `range`      | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 数值通道缺省的输出区间             |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="symbol" label="属性 · 符号">
-
-<ApiTable>
-
-| 成员         | 类型                          | 默认值 | 说明                     |
-| ------------ | ----------------------------- | ------ | ------------------------ |
-| `outputKind` | `'symbol'`                    | —      | 符号形状输出空间         |
-| `palette`    | `ReadonlyArray<IRShapeValue>` | —      | 符号通道可选用的形状序列 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="boolean" label="属性 · 布尔值">
-
-<ApiTable>
-
-| 成员         | 类型        | 默认值 | 说明         |
-| ------------ | ----------- | ------ | ------------ |
-| `outputKind` | `'boolean'` | —      | 布尔输出空间 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="array" label="属性 · 数组">
-
-<ApiTable>
-
-| 成员         | 类型      | 默认值 | 说明         |
-| ------------ | --------- | ------ | ------------ |
-| `outputKind` | `'array'` | —      | 数组输出空间 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="object" label="属性 · 对象">
-
-<ApiTable>
-
-| 成员         | 类型       | 默认值 | 说明         |
-| ------------ | ---------- | ------ | ------------ |
-| `outputKind` | `'object'` | —      | 对象输出空间 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="json" label="属性 · JSON">
-
-<ApiTable>
-
-| 成员         | 类型     | 默认值 | 说明                 |
-| ------------ | -------- | ------ | -------------------- |
-| `outputKind` | `'json'` | —      | 任意 JSON 值输出空间 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type ChannelOutputSpace =
-  | {
-      outputKind: 'color';
-    }
-  | {
-      outputKind: 'number';
-      range: readonly [number, number];
-      clamp?: boolean;
-    }
-  | {
-      outputKind: 'symbol';
-      palette: ReadonlyArray<IRShapeValue>;
-    }
-  | {
-      outputKind: 'boolean';
-    }
-  | {
-      outputKind: 'array';
-    }
-  | {
-      outputKind: 'object';
-    }
-  | {
-      outputKind: 'json';
-    };
-```
-
-</DocTab>
-
-</DocTabs>
-
 ## 解析上下文与结果
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={240}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={200}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -938,7 +808,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## 定义构造
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={25}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={24}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -946,12 +816,11 @@ export const SIZE_MAX_RADIUS = 20;
 
 <ApiTable>
 
-| 成员       | 类型                                        | 默认值 | 说明                                                     |
-| ---------- | ------------------------------------------- | ------ | -------------------------------------------------------- |
-| `channel`  | `string`                                    | —      | 创建的颜色类通道名称                                     |
-| `deliver?` | `ChannelDelivery<IRPaintValue>`             | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道          |
-| `legend?`  | `ChannelDefinition<IRPaintValue>['legend']` | —      | 图例呈现形式；无图例时省略                               |
-| `output?`  | `ChannelOutputSpace`                        | —      | 可选输出空间声明；省略时默认为 `{ outputKind: 'color' }` |
+| 成员       | 类型                                        | 默认值 | 说明                                            |
+| ---------- | ------------------------------------------- | ------ | ----------------------------------------------- |
+| `channel`  | `string`                                    | —      | 创建的颜色类通道名称                            |
+| `deliver?` | `ChannelDelivery<IRPaintValue>`             | —      | 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 |
+| `legend?`  | `ChannelDefinition<IRPaintValue>['legend']` | —      | 图例呈现形式；无图例时省略                      |
 
 </ApiTable>
 
@@ -962,7 +831,6 @@ export const SIZE_MAX_RADIUS = 20;
 ```ts
 export type ColorChannelDefinitionOptions = {
   channel: string;
-  output?: ChannelOutputSpace;
   legend?: ChannelDefinition<IRPaintValue>['legend'];
   deliver?: ChannelDelivery<IRPaintValue>;
 };
@@ -972,7 +840,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={56}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={53}>createColorChannelDefinition</ApiSourceLink>
 
 仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`
 
@@ -982,10 +850,10 @@ export type ColorChannelDefinitionOptions = {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                       | 说明                                             |
-| ------ | --------- | --------------------------------- | ------------------------------------------------ |
-| 参数   | `options` | `ColorChannelDefinitionOptions`   | 通道名称及可选的输出空间、图例形态与宿主投递配置 |
-| 返回值 | —         | `ChannelDefinition<IRPaintValue>` | 使用颜色比例尺解析字段的视觉通道定义             |
+| 类别   | 名称      | 类型 / 签名                       | 说明                                   |
+| ------ | --------- | --------------------------------- | -------------------------------------- |
+| 参数   | `options` | `ColorChannelDefinitionOptions`   | 通道名称及可选的图例形态与宿主投递配置 |
+| 返回值 | —         | `ChannelDefinition<IRPaintValue>` | 使用颜色比例尺解析字段的视觉通道定义   |
 
 </ApiTable>
 

@@ -11,7 +11,6 @@ export type {
   ChannelDefinition,
   ChannelDefinitionResolveContext,
   ChannelDelivery,
-  ChannelOutputSpace,
   ChannelPaletteContext,
   ChannelResolution,
   ChannelScaleMappingContext,

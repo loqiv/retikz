@@ -1,5 +1,5 @@
 import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
-import { categoricalColorAt, CssColorSchema } from '@retikz/core';
+import { categoricalColorAt, CssColorSchema, ShapeValueSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
@@ -254,17 +254,15 @@ const buildChannelLegendContent = (
   binding: ResolvedChannelBinding,
   ctx: LegendContentContext,
 ): IRLegend['content'] | null => {
-  const { descriptor, channelOutput, legendForm, opacityColor } = binding;
+  const { descriptor, legendForm, opacityColor } = binding;
   const { style, guide, fallbackColor } = ctx;
   const defaultColor = descriptor.defaultColor ?? fallbackColor;
 
   if (legendForm === LegendForm.Symbol) {
-    if (channelOutput?.outputKind !== 'symbol') {
-      throw new RetikzPlotError(
-        `plot: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-      );
-    }
     if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
+    if (descriptor.range.length === 0 || !descriptor.range.every(item => ShapeValueSchema.safeParse(item).success)) {
+      throw new RetikzPlotError(`plot: channel "${guide.channel}" legend form "symbol" requires shape range values`);
+    }
     const edges = descriptor.mapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
     const items = source.map((category, index) => ({
@@ -285,8 +283,14 @@ const buildChannelLegendContent = (
   }
 
   if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
+  const isColorRange = descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'string');
+  const isNumericRange =
+    descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'number' && Number.isFinite(item));
+  if (legendForm === LegendForm.Size && !isNumericRange) {
+    throw new RetikzPlotError(`plot: channel "${guide.channel}" legend form "size" requires numeric range values`);
+  }
   const numericMapping = descriptor.mapping;
-  if (channelOutput?.outputKind === 'number' && numericMapping === undefined) {
+  if (isNumericRange && numericMapping === undefined) {
     throw new RetikzPlotError(`legend for channel "${guide.channel}" requires the channel mapping`);
   }
   const isOpacityChannel =
@@ -316,10 +320,7 @@ const buildChannelLegendContent = (
   };
   const fitRadius = createRadiusFitter(descriptor.range, style);
 
-  if (
-    channelOutput?.outputKind === 'number' &&
-    (numericMapping?.thresholds !== undefined || descriptor.scaleType === 'ordinal')
-  ) {
+  if (isNumericRange && (numericMapping?.thresholds !== undefined || descriptor.scaleType === 'ordinal')) {
     const edges = numericMapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
     const items = source.map((value, index) => {
@@ -338,11 +339,6 @@ const buildChannelLegendContent = (
   }
 
   if (legendForm === LegendForm.Size) {
-    if (channelOutput?.outputKind !== 'number') {
-      throw new RetikzPlotError(
-        `plot: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
-      );
-    }
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
     const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
     const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
@@ -357,34 +353,33 @@ const buildChannelLegendContent = (
   }
 
   if (legendForm === LegendForm.Ramp) {
-    if (channelOutput?.outputKind !== 'color' && channelOutput?.outputKind !== 'number') {
+    if (!isColorRange && !isNumericRange) {
       throw new RetikzPlotError(
-        `plot: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+        `plot: channel "${guide.channel}" legend form "ramp" requires color or numeric range values`,
       );
     }
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
     const colorMapping = descriptor.mapping;
-    const stops: Array<IRGradientStop> =
-      channelOutput.outputKind === 'color'
-        ? colorMapping !== undefined
-          ? Array.from({ length: 8 }, (_, index) => {
-              const offset = index / 7;
-              const sampled = colorMapping.map(lo + (hi - lo) * offset);
-              if (typeof sampled !== 'string' || !CssColorSchema.safeParse(sampled).success) {
-                throw new RetikzPlotError(
-                  `plot: color legend "${guide.channel}" received invalid ramp color at offset ${offset}`,
-                );
-              }
-              return { offset, color: sampled };
-            })
-          : descriptor.range.map((color, index) => ({
-              offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
-              color: String(color),
-            }))
-        : Array.from({ length: 33 }, (_, index) => {
-            const offset = index / 32;
-            return { offset, color: opacityColor, opacity: sampleOpacityOf(numericValue(lo + (hi - lo) * offset)) };
-          });
+    const stops: Array<IRGradientStop> = isColorRange
+      ? colorMapping !== undefined
+        ? Array.from({ length: 8 }, (_, index) => {
+            const offset = index / 7;
+            const sampled = colorMapping.map(lo + (hi - lo) * offset);
+            if (typeof sampled !== 'string' || !CssColorSchema.safeParse(sampled).success) {
+              throw new RetikzPlotError(
+                `plot: color legend "${guide.channel}" received invalid ramp color at offset ${offset}`,
+              );
+            }
+            return { offset, color: sampled };
+          })
+        : descriptor.range.map((color, index) => ({
+            offset: descriptor.range.length === 1 ? 0 : index / (descriptor.range.length - 1),
+            color: String(color),
+          }))
+      : Array.from({ length: 33 }, (_, index) => {
+          const offset = index / 32;
+          return { offset, color: opacityColor, opacity: sampleOpacityOf(numericValue(lo + (hi - lo) * offset)) };
+        });
     const normalizedStops =
       stops.length === 1
         ? [
@@ -396,7 +391,7 @@ const buildChannelLegendContent = (
     return createRampContent(normalizedStops, ticks, ctx);
   }
 
-  if (channelOutput?.outputKind === 'color') {
+  if (isColorRange) {
     const items = descriptor.domain.map((category, index) => ({
       sample: createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, String(descriptor.range[index])),
       ...optionalLabel(String(category), ctx),
@@ -404,9 +399,9 @@ const buildChannelLegendContent = (
     return createItemsContent(items, ctx);
   }
 
-  if (channelOutput?.outputKind !== 'number') {
+  if (!isNumericRange) {
     throw new RetikzPlotError(
-      `plot: channel "${guide.channel}" legend form "swatch" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
+      `plot: channel "${guide.channel}" legend form "swatch" requires color or numeric range values`,
     );
   }
 

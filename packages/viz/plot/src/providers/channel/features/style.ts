@@ -17,12 +17,8 @@ import {
 } from '../_shared';
 import { createColorChannelDefinition } from './paint';
 
-const OPACITY_OUTPUT = { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true } as const;
-const STROKE_WIDTH_OUTPUT = {
-  outputKind: 'number',
-  range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX],
-  clamp: true,
-} as const;
+const OPACITY_RANGE = { range: [OPACITY_MIN, 1], clamp: true } as const;
+const STROKE_WIDTH_RANGE = { range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX], clamp: true } as const;
 
 const isLabelTarget = (target: ChannelTarget): boolean =>
   target === ChannelTarget.NodeLabel || target === ChannelTarget.PathLabel;
@@ -43,15 +39,11 @@ const colorTextResolver = createColorChannelDefinition({ channel: 'textColor' })
 export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'opacity',
-    output: OPACITY_OUTPUT,
     legend: LegendForm.Ramp,
     resolve: (ctx, binding, target) => {
       if (isLabelTarget(target)) {
         const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
-        const resolution = resolveNumericChannel(silentCtx, binding, 'label.opacity', {
-          range: OPACITY_OUTPUT.range,
-          clamp: OPACITY_OUTPUT.clamp,
-        });
+        const resolution = resolveNumericChannel(silentCtx, binding, 'label.opacity', OPACITY_RANGE);
         if (resolution === undefined) return undefined;
         return {
           resolver: row => {
@@ -60,10 +52,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
           },
         };
       }
-      return resolveNumericChannel(ctx, binding, 'opacity', {
-        range: OPACITY_OUTPUT.range,
-        clamp: OPACITY_OUTPUT.clamp,
-      });
+      return resolveNumericChannel(ctx, binding, 'opacity', OPACITY_RANGE);
     },
     deliver: {
       node: (node, value) => {
@@ -78,12 +67,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'fillOpacity',
-    output: OPACITY_OUTPUT,
-    resolve: (ctx, binding) =>
-      resolveNumericChannel(ctx, binding, 'fillOpacity', {
-        range: OPACITY_OUTPUT.range,
-        clamp: OPACITY_OUTPUT.clamp,
-      }),
+    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'fillOpacity', OPACITY_RANGE),
     deliver: {
       node: (node, value) => {
         node.style = mergeGraphicStyle(node.style, { opacity: { fill: value } });
@@ -95,12 +79,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'strokeOpacity',
-    output: OPACITY_OUTPUT,
-    resolve: (ctx, binding) =>
-      resolveNumericChannel(ctx, binding, 'strokeOpacity', {
-        range: OPACITY_OUTPUT.range,
-        clamp: OPACITY_OUTPUT.clamp,
-      }),
+    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'strokeOpacity', OPACITY_RANGE),
     deliver: {
       node: (node, value) => {
         node.style = mergeGraphicStyle(node.style, { opacity: { stroke: value } });
@@ -112,12 +91,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'strokeWidth',
-    output: STROKE_WIDTH_OUTPUT,
-    resolve: (ctx, binding) =>
-      resolveNumericChannel(ctx, binding, 'strokeWidth', {
-        range: STROKE_WIDTH_OUTPUT.range,
-        clamp: STROKE_WIDTH_OUTPUT.clamp,
-      }),
+    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'strokeWidth', STROKE_WIDTH_RANGE),
     deliver: {
       node: (node, value, context) => {
         if (context.nodeKind === 'pointGlyph' || context.nodeKind === 'cell') {
@@ -131,7 +105,6 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'zIndex',
-    output: { outputKind: 'number', range: [0, 0] },
     resolve: (ctx, binding) => {
       if (channelScale(binding) !== undefined) {
         return resolveNumericChannel(ctx, binding, 'zIndex', {
@@ -152,7 +125,6 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<Array<number>>({
     channel: 'dashPattern',
-    output: { outputKind: 'array' },
     resolve: (ctx, binding) =>
       createMarkValueResolver<Array<number>>(binding, ctx.model, {
         channelName: 'dashPattern',
@@ -170,7 +142,6 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<JsonValue>({
     channel: 'rotate',
-    output: { outputKind: 'number', range: [0, 0] },
     resolve: (ctx, binding, target) => {
       if (target === ChannelTarget.NodeLabel) {
         if (channelScale(binding) !== undefined) {
@@ -199,7 +170,6 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<IRContextualColor>({
     channel: 'textColor',
-    output: { outputKind: 'color' },
     resolve: (ctx, binding, target, mark) => {
       if (isLabelTarget(target)) {
         const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };

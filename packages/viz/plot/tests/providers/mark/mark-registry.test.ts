@@ -8,7 +8,6 @@ import { measureLabel } from '../../helpers/text-measurement';
 const makeBareIntensityChannel = (delivered: { value?: number }) =>
   defineChannel<number>({
     channel: 'bareIntensity',
-    output: { outputKind: 'number', range: [0, 1] },
     resolve: (_ctx, binding) => {
       const field = channelField(binding);
       return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };

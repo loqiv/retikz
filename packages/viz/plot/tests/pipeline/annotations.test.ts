@@ -61,7 +61,6 @@ describe('独立注释', () => {
     const resolver = vi.fn((row: DataRecord) => (row.shape === 'square' ? 4 : undefined));
     const custom = defineChannel<number>({
       channel: 'testWidth',
-      output: { outputKind: 'number', range: [0, 4] },
       resolve: () => ({ resolver }),
       deliver: {
         node: (node, value) => {

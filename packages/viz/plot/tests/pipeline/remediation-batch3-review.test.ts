@@ -732,7 +732,6 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
     });
     const customColorChannel = defineChannel<string>({
       channel: 'heat',
-      output: { outputKind: 'color' },
       legend: 'ramp',
       resolve: (context, binding) => {
         if (typeof binding !== 'object') {

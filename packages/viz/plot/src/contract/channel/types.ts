@@ -190,46 +190,6 @@ export type ChannelResolution<T> = {
   descriptor?: ScaleDescriptor;
 };
 
-/**
- * 通道的输出空间定义
- * @description 按输出值类型区分默认区间或符号调色板，避免不兼容的值域组合
- */
-export type ChannelOutputSpace =
-  | {
-      /** 颜色输出空间 */
-      outputKind: 'color';
-    }
-  | {
-      /** 数值输出空间 */
-      outputKind: 'number';
-      /** 数值通道缺省的输出区间 */
-      range: readonly [number, number];
-      /** 是否将连续映射结果限制在输出区间内 */
-      clamp?: boolean;
-    }
-  | {
-      /** 符号形状输出空间 */
-      outputKind: 'symbol';
-      /** 符号通道可选用的形状序列 */
-      palette: ReadonlyArray<IRShapeValue>;
-    }
-  | {
-      /** 布尔输出空间 */
-      outputKind: 'boolean';
-    }
-  | {
-      /** 数组输出空间 */
-      outputKind: 'array';
-    }
-  | {
-      /** 对象输出空间 */
-      outputKind: 'object';
-    }
-  | {
-      /** 任意 JSON 值输出空间 */
-      outputKind: 'json';
-    };
-
 /** 通道提交给数学映射的输入与字段语义 */
 export type ChannelScaleMappingContext = Partial<ScaleResolveContext> & {
   /** 消费方已确定的字段语义 */

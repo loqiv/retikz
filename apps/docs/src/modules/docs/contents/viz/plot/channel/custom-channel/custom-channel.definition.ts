@@ -3,7 +3,6 @@ import { channelField, defineChannel } from '@retikz/plot';
 /** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  output: { outputKind: 'number', range: [0.3, 1], clamp: true },
   legend: 'ramp',
   resolve: (ctx, binding) => {
     const field = channelField(binding);
