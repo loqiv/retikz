@@ -54,7 +54,6 @@ describe('Plot Source 默认值和规则', () => {
         legend: { swatchSize: 12, label: { font: { size: 11 } } },
         palette: {
           categorical: ['#2563eb', '#f97316'],
-          series: ['#0f766e'],
           sequential: 'viridis',
           diverging: 'rdbu',
           shape: ['circle'],

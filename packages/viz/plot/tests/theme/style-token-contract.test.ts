@@ -47,7 +47,6 @@ describe('Plot Source 默认并规则契约', () => {
         legend: { swatchSize: 12, label: { font: { size: 11 } } },
         palette: {
           categorical: ['#2563eb', '#f97316'],
-          series: ['#0f766e'],
           sequential: 'viridis',
           diverging: 'rdbu',
           shape: ['circle'],
@@ -78,16 +77,21 @@ describe('Plot Source 默认并规则契约', () => {
       }
     }
 
-    const sector = PlotSchema.safeParse({ ...baseSpec, defaultPlot: { palette: { sector: ['#ef4444'] } } });
+    for (const legacyPaletteKey of ['sector', 'series'] as const) {
+      const rejected = PlotSchema.safeParse({
+        ...baseSpec,
+        defaultPlot: { palette: { [legacyPaletteKey]: ['#ef4444'] } },
+      });
 
-    expect(sector.success).toBe(false);
+      expect(rejected.success).toBe(false);
 
-    if (!sector.success) {
-      expect(sector.error.issues).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ path: ['defaultPlot', 'palette'], code: 'unrecognized_keys' }),
-        ]),
-      );
+      if (!rejected.success) {
+        expect(rejected.error.issues).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ path: ['defaultPlot', 'palette'], code: 'unrecognized_keys' }),
+          ]),
+        );
+      }
     }
   });
 
@@ -144,7 +148,6 @@ describe('Plot Source 默认并规则契约', () => {
       defaults: {
         palette: {
           categorical: ['#111111'],
-          series: ['#111111'],
           sequential: 'viridis',
           diverging: 'rdbu',
           shape: ['circle'],
@@ -161,7 +164,6 @@ describe('Plot Source 默认并规则契约', () => {
       ],
       palette: {
         categorical: ['#111111'],
-        series: ['#111111'],
         sequential: 'viridis',
         diverging: 'rdbu',
         shape: ['circle'],

@@ -4,13 +4,14 @@ import type {
   IRPlotAxisGuide,
   IRPlotDefaults,
   IRPlotGuideLineStyle,
+  IRPlotPaletteResolution,
   IRPlotThemeResolution,
   IRPlotTypographyDefaults,
 } from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
 import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
-import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
+import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, LegendStyle } from './types';
 
 type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
 
@@ -43,7 +44,10 @@ const mergePathStyle = <T extends IRPlotGuideLineStyle>(
   return { ...base, ...override };
 };
 
-const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlotPalette): CanonicalPlotGuideTheme => {
+const guideThemeFromDefaults = (
+  defaults: IRPlotDefaults,
+  palette: IRPlotPaletteResolution,
+): CanonicalPlotGuideTheme => {
   const typography = mergeGuideTextStyle(DEFAULT_TYPOGRAPHY, defaults.typography);
   const legend = defaults.legend;
 

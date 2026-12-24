@@ -27,12 +27,12 @@ const spec = PlotSchema.parse({
     { name: 'y', type: 'linear' },
   ],
   marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'sales' } } } }],
-  defaultPlot: { palette: { series: ['#0f766e'] } },
+  defaultPlot: { palette: { categorical: ['#0f766e'] } },
 });
 const svg = renderPlot(spec, { orders: rows });
 ```
 
-Both points use the green in `defaultPlot.palette.series`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render. The package root no longer exports `INTERPOLATOR_BY_COLOR_SCHEME`, `lowerPoint` or `safeExtent`. The compiler handles point marks and empty domains internally.
+Both points use the green in `defaultPlot.palette.categorical`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render. The package root no longer exports `INTERPOLATOR_BY_COLOR_SCHEME`, `lowerPoint` or `safeExtent`. The compiler handles point marks and empty domains internally.
 
 ## Render asynchronously or reuse prepared data
 

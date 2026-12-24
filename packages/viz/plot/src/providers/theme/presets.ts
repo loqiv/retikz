@@ -97,7 +97,6 @@ export const getNeutralPaletteDefaults = (
   categorical: NonEmptyReadonlyArray<CssColorValue>,
 ): IRPlotPaletteDefaults => ({
   categorical: [...categorical],
-  series: [...categorical],
   sequential: BuiltinPlotColorScheme.Viridis,
   diverging: BuiltinPlotColorScheme.RdBu,
   shape: [...PLOT_SHAPE_PALETTE],

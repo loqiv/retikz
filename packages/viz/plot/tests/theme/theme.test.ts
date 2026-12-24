@@ -319,7 +319,7 @@ describe('Plot Source 默认并引导下降', () => {
           { type: 'path', encodings: { order: 'x', position: { x: { field: 'x' }, y: { field: 'y' } } } },
           { type: 'interval', encodings: { position: { x: { field: 'x' }, y: { field: 'value' } } } },
         ],
-        defaultPlot: { palette: { series: ['#0f766e', '#f97316'] } },
+        defaultPlot: { palette: { categorical: ['#0f766e', '#f97316'] } },
       }),
     );
     const [lineLayer, intervalLayer] = root.children as Array<IRScope>;

@@ -82,7 +82,7 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
   const all = descendants(
     materialize(
       lowerPlotWithLineage(
-        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: palette, series: palette } } },
+        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: palette } } },
         { rows },
         { layout: { width: 480, height: 320 }, environment: {} },
       ).children,

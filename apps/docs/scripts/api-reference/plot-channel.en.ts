@@ -540,6 +540,9 @@ const translations: Partial<Record<string, string>> = {
   梯度尺寸符号: 'Graduated size symbols',
   离散形状符号: 'Discrete shape symbols',
   图例呈现形态取值: 'Legend presentation form value',
+  '当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）':
+    'Complete resolved palette from the active theme (discrete colors, sequential and diverging color schemes, and categorical shapes)',
+  '经主题级联解析后的完整 Plot 调色板': 'Complete resolved Plot palette after the theme defaults cascade',
 };
 
 const missing = new Set<string>();

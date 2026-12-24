@@ -284,7 +284,7 @@ const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDat
   if (cached !== undefined) return cached;
 
   const defaultColor = categoricalColorAt(
-    runtime.resolvedTheme.palette.series,
+    runtime.resolvedTheme.palette.categorical,
     runtime.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
   );
   const scopeId = coordinateScopeIdOf(view.mark, runtime.defaultCoordinateScopeId);
@@ -640,7 +640,7 @@ export const lowerPlotWithDataArtifact = (
     rows: rootDataView.rows,
     model: rootDataView.model,
     registries: { channels: channelRegistry, marks: markRegistry },
-    defaultColor: categoricalColorAt(resolvedTheme.palette.series, 0),
+    defaultColor: categoricalColorAt(resolvedTheme.palette.categorical, 0),
     resolveChannelScale: (operation, values, context) =>
       resolveChannelScale(operation, values, context, { registry: scaleRegistry }),
     resolveCategoryDomain: (values, order) => resolveCategoryDomain(values, order, fieldOrderRegistry),

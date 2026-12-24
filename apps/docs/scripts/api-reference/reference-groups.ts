@@ -310,7 +310,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '解析上下文与结果', en: 'Resolution context and results' },
       members: [
         'ChannelDefinitionResolveContext',
-        'ChannelPaletteContext',
+        'IRPlotPaletteResolution',
         'ChannelValueResolver',
         'LabelResolver',
         'ChannelResolution',

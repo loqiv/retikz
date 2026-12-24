@@ -22,7 +22,6 @@ describe('Plot 默认解析器', () => {
         defaults: {
           palette: {
             categorical: ['#brand-categorical'],
-            series: ['#brand-series'],
           },
         },
       }),
@@ -32,7 +31,6 @@ describe('Plot 默认解析器', () => {
 
     expect(result.palette).toMatchObject({
       categorical: ['#brand-categorical'],
-      series: ['#brand-series'],
     });
     expect(result.layers).toEqual(
       expect.arrayContaining([
@@ -41,7 +39,7 @@ describe('Plot 默认解析器', () => {
       ]),
     );
     expect(result.layers.find(layer => layer.kind === 'style')?.defaults).toEqual({
-      palette: { categorical: ['#brand-categorical'], series: ['#brand-series'] },
+      palette: { categorical: ['#brand-categorical'] },
     });
   });
 
@@ -51,7 +49,7 @@ describe('Plot 默认解析器', () => {
       resolve: () => ({
         defaults: {
           typography: { font: { family: 'serif', size: 14 }, textColor: '#334155' },
-          palette: { series: ['#style-series'] },
+          palette: { categorical: ['#style-categorical'] },
         },
       }),
     });
@@ -60,14 +58,14 @@ describe('Plot 默认解析器', () => {
       {
         defaultPlot: {
           typography: { font: { family: 'monospace' } },
-          palette: { series: ['#source-series'] },
+          palette: { categorical: ['#source-categorical'] },
         },
       },
       [style],
     );
 
     expect(result.defaults.typography).toEqual({ font: { family: 'monospace' }, textColor: '#334155' });
-    expect(result.palette.series).toEqual(['#source-series']);
+    expect(result.palette.categorical).toEqual(['#source-categorical']);
     expect(result.layers.map(layer => layer.path)).toEqual(['$default/light', '$style/brand/light', '$spec']);
   });
 
@@ -111,7 +109,6 @@ describe('Plot 默认解析器', () => {
       const defaults = buildNeutralPlotDefaults(mode, getDefaultCoreThemeColors(mode).categorical);
 
       expect(defaults.palette?.categorical).toEqual(getDefaultCoreThemeColors(mode).categorical);
-      expect(defaults.palette?.series).toEqual(getDefaultCoreThemeColors(mode).categorical);
       expect(defaults.axis?.grid).toBe(false);
       expect(PlotThemeResolutionSchema.shape.defaults.safeParse(defaults).success).toBe(true);
     }

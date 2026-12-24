@@ -72,7 +72,7 @@ const resolve = (input = source) => {
         defineChartTheme({
           name: 'clean',
           defaults: { layout: { gap: 8 } },
-          defaultPlot: { palette: { series: ['#0f766e'] } },
+          defaultPlot: { palette: { categorical: ['#0f766e'] } },
         }),
       ],
     },
@@ -100,7 +100,7 @@ describe('Chart 解析', () => {
     expect(result.theme.defaults.layout?.gap).toBe(8);
     expect(result.presentation.surface.background).toEqual({ fill: '#FFFFFF' });
     expect(result.presentation.surface.child).toMatchObject({ type: 'flex' });
-    expect(result.plot.defaultPlot).toEqual({ palette: { series: ['#0f766e'] } });
+    expect(result.plot.defaultPlot).toEqual({ palette: { categorical: ['#0f766e'] } });
   });
 
   it('在 defaultChart 之后使用显式 Source 值并保留编写标记', () => {

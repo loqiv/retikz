@@ -87,7 +87,7 @@ describe('活动的 Chart 提供者注册表', () => {
     const base = defineChartTheme({
       name: 'base',
       defaults: { background: { fill: '#101010' }, layout: { gap: 4 } },
-      defaultPlot: { palette: { series: ['#111111'] } },
+      defaultPlot: { palette: { sequential: 'plasma' } },
     });
     const clean = defineChartTheme({
       name: 'clean',
@@ -109,7 +109,7 @@ describe('活动的 Chart 提供者注册表', () => {
       defaultChart: { layout: { gap: 10 } },
       recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
       plotExtension: {
-        defaultPlot: { palette: { series: ['#999999'] } },
+        defaultPlot: { palette: { sequential: 'inferno' } },
         plotRules: [{ select: { dimension: 'x' }, axis: { grid: false } }],
       },
     });
@@ -122,7 +122,7 @@ describe('活动的 Chart 提供者注册表', () => {
       background: { fill: '#101010' },
       padding: 8,
       child: {
-        defaultPlot: { palette: { series: ['#999999'], categorical: ['#222222'] } },
+        defaultPlot: { palette: { sequential: 'inferno', categorical: ['#222222'] } },
         plotRules: source.plotExtension?.plotRules,
       },
     });

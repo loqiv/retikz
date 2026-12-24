@@ -300,7 +300,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 ## 解析上下文与结果
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={200}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={186}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -313,7 +313,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 | `diagnostics?`          | `PlotWarningReporter`                                                                                                      | —      | 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配）      |
 | `model`                 | `FieldModel`                                                                                                               | —      | 当前数据的完整字段模型；未定类型字段仍保留                                |
 | `node`                  | `IRPlot`                                                                                                                   | —      | 当前通道所属的完整 Plot 源描述                                            |
-| `palette?`              | `ChannelPaletteContext`                                                                                                    | —      | 当前主题提供的分类与连续颜色上下文                                        |
+| `palette?`              | `Readonly<IRPlotPaletteResolution>`                                                                                        | —      | 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）      |
 | `resolveCategoryDomain` | `(values: Array<unknown>, order?: NonNullable<IRDataFieldDefinition['order']>) => Array<string \| number>`                 | —      | 按 IR data.model 的 order 计算分类 domain；由 resolve 层注入              |
 | `resolveChannelScale`   | `(operation: IRPlotScaleOperation, values: Array<unknown>, context: ChannelScaleResolveContext) => ChannelScaleResolution` | —      | 解析 channel scale；由 resolve 层注入，provider 不直接依赖 scale resolver |
 | `resolveColorScheme`    | `(name: string) => (t: number) => string`                                                                                  | —      | 按注册名称取得从归一化位置到颜色的插值函数                                |
@@ -342,7 +342,7 @@ export type ChannelDefinitionResolveContext = {
     order?: NonNullable<IRDataFieldDefinition['order']>,
   ) => Array<string | number>;
   resolveColorScheme: (name: string) => (t: number) => string;
-  palette?: ChannelPaletteContext;
+  palette?: Readonly<IRPlotPaletteResolution>;
   diagnostics?: PlotWarningReporter;
 };
 ```
@@ -351,7 +351,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={18}>ChannelPaletteContext</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={91}>IRPlotPaletteResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -359,13 +359,12 @@ export type ChannelDefinitionResolveContext = {
 
 <ApiTable>
 
-| 成员          | 类型                          | 默认值 | 说明                                   |
-| ------------- | ----------------------------- | ------ | -------------------------------------- |
-| `categorical` | `ReadonlyArray<string>`       | —      | 分类 scale 默认颜色                    |
-| `diverging`   | `string`                      | —      | 发散色阶默认 scheme                    |
-| `sequential`  | `string`                      | —      | 连续单向色阶默认 scheme                |
-| `series`      | `ReadonlyArray<string>`       | —      | 无 color 编码的 mark / series 默认颜色 |
-| `shape`       | `ReadonlyArray<IRShapeValue>` | —      | 分类 shape 通道默认形状                |
+| 成员          | 类型                                                          | 默认值 | 说明                                                               |
+| ------------- | ------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| `categorical` | `Array<string>`                                               | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
+| `diverging`   | `string`                                                      | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
+| `sequential`  | `string`                                                      | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>` | —      | 分类 `shape` 通道的默认形状序列                                    |
 
 </ApiTable>
 
@@ -374,20 +373,14 @@ export type ChannelDefinitionResolveContext = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ChannelPaletteContext = {
-  categorical: ReadonlyArray<string>;
-  series: ReadonlyArray<string>;
-  sequential: string;
-  diverging: string;
-  shape: ReadonlyArray<IRShapeValue>;
-};
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={37}>ChannelValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={23}>ChannelValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -414,7 +407,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={44}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={30}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -441,7 +434,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={186}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={172}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -472,7 +465,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={98}>ScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={84}>ScaleDescriptor</ApiSourceLink>
 
 lowering 内部类型，不进 IR。resolver 与 legend 共读同一 descriptor，保证图例与实绘同源
 
@@ -520,7 +513,7 @@ export type ScaleDescriptor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={151}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={137}>MarkChannels</ApiSourceLink>
 
 `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
 `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
@@ -570,7 +563,7 @@ export type MarkChannels = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={125}>LabelChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={111}>LabelChannelDelivery</ApiSourceLink>
 
 **公共属性**
 
@@ -632,7 +625,7 @@ export type LabelChannelDelivery =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={122}>LabelChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={108}>LabelChannelTarget</ApiSourceLink>
 
 ```ts
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
@@ -640,7 +633,7 @@ export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 
 ## 属性交付
 
-#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={47}>NodeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={33}>NodeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -672,7 +665,7 @@ export type NodeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={67}>PathChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={53}>PathChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -702,7 +695,7 @@ export type PathChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={85}>LabelChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={71}>LabelChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -734,7 +727,7 @@ export type LabelChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={57}>NodeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={43}>NodeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -766,7 +759,7 @@ export type NodeChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={75}>PathChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={61}>PathChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -808,7 +801,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## 定义构造
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={24}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={23}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -840,7 +833,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={53}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={52}>createColorChannelDefinition</ApiSourceLink>
 
 仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`
 
@@ -955,7 +948,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={173}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={159}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

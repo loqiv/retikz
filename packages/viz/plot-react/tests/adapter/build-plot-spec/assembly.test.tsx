@@ -25,7 +25,7 @@ describe('buildPlotIR 装配', () => {
   });
 
   it('透传 Plot defaultPlot 到 canonical IRPlot', () => {
-    const defaultPlot: NonNullable<IRPlot['defaultPlot']> = { palette: { series: ['#2563eb'] } };
+    const defaultPlot: NonNullable<IRPlot['defaultPlot']> = { palette: { categorical: ['#2563eb'] } };
     const spec = buildPlotIR(
       <PathMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />,
       '__plot',

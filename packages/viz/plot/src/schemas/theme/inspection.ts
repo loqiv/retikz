@@ -37,14 +37,15 @@ export const PlotAxisRuleSourceRecordSchema = strictObject({
   rule: PlotAxisRuleSchema.describe('Axis rule preserved in effective cascade order'),
 }).describe('One Axis rule and its actual Plot source');
 
-/** 解析后的完整 Plot 调色板 */
+/** 主题解析后的完整 Plot 调色板，提供离散色板、连续/发散色阶方案与分类形状序列 */
 export const PlotPaletteResolutionSchema = strictObject({
-  categorical: PlotColorPaletteSchema.describe('Resolved categorical palette'),
-  series: PlotColorPaletteSchema.describe('Resolved mark and series palette'),
-  sequential: NonBlankStringSchema.describe('Resolved sequential scheme name'),
-  diverging: NonBlankStringSchema.describe('Resolved diverging scheme name'),
-  shape: PlotShapePaletteSchema.describe('Resolved categorical shape palette'),
-}).describe('Complete Plot palette after the defaults cascade');
+  categorical: PlotColorPaletteSchema.describe(
+    'Resolved discrete color palette for ordinal color scales and unencoded marks or series',
+  ),
+  sequential: NonBlankStringSchema.describe('Resolved default color scheme name for sequential scales'),
+  diverging: NonBlankStringSchema.describe('Resolved default color scheme name for diverging scales'),
+  shape: PlotShapePaletteSchema.describe('Resolved default shape sequence for categorical shape channels'),
+}).describe('Complete Plot palette after the theme defaults cascade');
 
 /** Plot 主题级联解析结果 */
 export const PlotThemeResolutionSchema = strictObject({

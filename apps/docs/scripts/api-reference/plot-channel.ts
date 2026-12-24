@@ -22,6 +22,14 @@ const config: ApiReferencePackageConfig = {
         scale: '该目标显式使用的具名比例尺；不指定比例尺时直接使用字段名字符串',
       },
     },
+    PlotPaletteResolutionSchema: {
+      descriptions: {
+        categorical: '分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板',
+        sequential: '连续顺序颜色比例尺（`sequential`）的默认配色方案名',
+        diverging: '发散颜色比例尺（`diverging`）的默认配色方案名',
+        shape: '分类 `shape` 通道的默认形状序列',
+      },
+    },
   },
   entries: [
     {

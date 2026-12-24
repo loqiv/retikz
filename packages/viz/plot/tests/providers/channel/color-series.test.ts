@@ -189,7 +189,7 @@ describe('绘图主题默认调色板', () => {
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
-      defaultPlot: { palette: { series: ['#2563eb', '#f97316', 'currentColor'] } },
+      defaultPlot: { palette: { categorical: ['#2563eb', '#f97316', 'currentColor'] } },
       scales: [
         { type: 'band', name: 'x' },
         { type: 'linear', name: 'y' },

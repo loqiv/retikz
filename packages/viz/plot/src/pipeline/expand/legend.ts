@@ -500,7 +500,7 @@ export const buildLegendLayers = (
   },
 ): Array<IRScope> => {
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
-  const fallbackColor = categoricalColorAt(resolvedTheme.palette.series, 0);
+  const fallbackColor = categoricalColorAt(resolvedTheme.palette.categorical, 0);
 
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };

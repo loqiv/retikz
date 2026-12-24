@@ -264,7 +264,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 ## Resolution context and results
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={200}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={186}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -277,7 +277,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 | `diagnostics?`          | `PlotWarningReporter`                                                                                                      | —       | Runtime data-anomaly diagnostic reporter for the current mark (short-circuits with zero allocation when the warning kind is disabled) |
 | `model`                 | `FieldModel`                                                                                                               | —       | Complete field model for the current data, including fields without a resolved type                                                   |
 | `node`                  | `IRPlot`                                                                                                                   | —       | Complete Plot source description that owns this channel                                                                               |
-| `palette?`              | `ChannelPaletteContext`                                                                                                    | —       | Categorical and continuous color context provided by the current theme                                                                |
+| `palette?`              | `Readonly<IRPlotPaletteResolution>`                                                                                        | —       | Complete resolved palette from the active theme (discrete colors, sequential and diverging color schemes, and categorical shapes)     |
 | `resolveCategoryDomain` | `(values: Array<unknown>, order?: NonNullable<IRDataFieldDefinition['order']>) => Array<string \| number>`                 | —       | Computes the categorical domain using IR data.model order; injected by the resolve layer                                              |
 | `resolveChannelScale`   | `(operation: IRPlotScaleOperation, values: Array<unknown>, context: ChannelScaleResolveContext) => ChannelScaleResolution` | —       | Resolves a channel scale; injected by the resolve layer so providers do not depend directly on the scale resolver                     |
 | `resolveColorScheme`    | `(name: string) => (t: number) => string`                                                                                  | —       | Looks up a registered interpolation function from normalized positions to colors                                                      |
@@ -306,7 +306,7 @@ export type ChannelDefinitionResolveContext = {
     order?: NonNullable<IRDataFieldDefinition['order']>,
   ) => Array<string | number>;
   resolveColorScheme: (name: string) => (t: number) => string;
-  palette?: ChannelPaletteContext;
+  palette?: Readonly<IRPlotPaletteResolution>;
   diagnostics?: PlotWarningReporter;
 };
 ```
@@ -315,7 +315,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={18}>ChannelPaletteContext</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={91}>IRPlotPaletteResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -323,13 +323,12 @@ export type ChannelDefinitionResolveContext = {
 
 <ApiTable>
 
-| Member        | Type                          | Default | Description                                                    |
-| ------------- | ----------------------------- | ------- | -------------------------------------------------------------- |
-| `categorical` | `ReadonlyArray<string>`       | —       | Default colors for categorical scales                          |
-| `diverging`   | `string`                      | —       | Default scheme for diverging color scales                      |
-| `sequential`  | `string`                      | —       | Default scheme for sequential color scales                     |
-| `series`      | `ReadonlyArray<string>`       | —       | Default mark or series color when no color encoding is present |
-| `shape`       | `ReadonlyArray<IRShapeValue>` | —       | Default shapes for categorical shape channels                  |
+| Member        | Type                                                          | Default | Description                                                                            |
+| ------------- | ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
+| `categorical` | `Array<string>`                                               | —       | Resolved discrete color palette for ordinal color scales and unencoded marks or series |
+| `diverging`   | `string`                                                      | —       | Resolved default color scheme name for diverging scales                                |
+| `sequential`  | `string`                                                      | —       | Resolved default color scheme name for sequential scales                               |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>` | —       | Resolved default shape sequence for categorical shape channels                         |
 
 </ApiTable>
 
@@ -338,20 +337,14 @@ export type ChannelDefinitionResolveContext = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ChannelPaletteContext = {
-  categorical: ReadonlyArray<string>;
-  series: ReadonlyArray<string>;
-  sequential: string;
-  diverging: string;
-  shape: ReadonlyArray<IRShapeValue>;
-};
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={37}>ChannelValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={23}>ChannelValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -378,7 +371,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={44}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={30}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -405,7 +398,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={186}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={172}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -436,7 +429,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={98}>ScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={84}>ScaleDescriptor</ApiSourceLink>
 
 Internal lowering type, outside IR. Resolvers and legends share the same descriptor to keep legends consistent with rendering.
 
@@ -484,7 +477,7 @@ export type ScaleDescriptor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={151}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={137}>MarkChannels</ApiSourceLink>
 
 `values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, and `labelDeliveries` hold per-row writers targeting Core IR hosts
 
@@ -530,7 +523,7 @@ export type MarkChannels = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={125}>LabelChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={111}>LabelChannelDelivery</ApiSourceLink>
 
 **Common members**
 
@@ -592,7 +585,7 @@ export type LabelChannelDelivery =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={122}>LabelChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={108}>LabelChannelTarget</ApiSourceLink>
 
 ```ts
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
@@ -600,7 +593,7 @@ export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 
 ## Property delivery
 
-#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={47}>NodeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={33}>NodeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -632,7 +625,7 @@ export type NodeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={67}>PathChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={53}>PathChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -662,7 +655,7 @@ export type PathChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={85}>LabelChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={71}>LabelChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -694,7 +687,7 @@ export type LabelChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={57}>NodeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={43}>NodeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -726,7 +719,7 @@ export type NodeChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={75}>PathChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={61}>PathChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -768,7 +761,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## Definition factories
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={24}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={23}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -800,7 +793,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={53}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={52}>createColorChannelDefinition</ApiSourceLink>
 
 Resolves field bindings through a channel color scale (continuous and temporal fields require an explicit color scale reference) without handling static `properties`
 
@@ -915,7 +908,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={173}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={159}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

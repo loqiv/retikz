@@ -12,12 +12,11 @@ import type {
   AnyChannelDefinition,
   ChannelDefinition,
   ChannelDelivery,
-  ChannelPaletteContext,
   ChannelScaleResolveContext,
 } from '../../../contract';
 import { channelField, channelScale, defineChannel, isBuiltinScaleOperation } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotScaleOperation } from '../../../schemas';
+import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from '../_shared';
 
 /** 颜色类通道定义的配置选项 */
@@ -33,7 +32,7 @@ export type ColorChannelDefinitionOptions = {
 const colorResolveContext = (
   fieldType: FieldMeasurementType | undefined,
   resolveColorScheme: (name: string) => (t: number) => string,
-  palette: ChannelPaletteContext | undefined,
+  palette: Readonly<IRPlotPaletteResolution> | undefined,
 ): ChannelScaleResolveContext => ({
   fieldType,
   toNumber: value => (isFiniteNumber(value) ? value : undefined),

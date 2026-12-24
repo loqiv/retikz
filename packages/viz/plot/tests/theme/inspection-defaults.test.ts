@@ -8,7 +8,7 @@ describe('Plot 默认检查', () => {
     const style = definePlotTheme({
       name: 'inspection-style',
       resolve: () => ({
-        defaults: { palette: { series: ['#style-series'] } },
+        defaults: { palette: { sequential: 'plasma' } },
         rules: [{ select: { dimension: 'y' }, axis: { line: { stroke: '#style-line' } } }],
       }),
     });
@@ -32,7 +32,7 @@ describe('Plot 默认检查', () => {
     ]);
     expect(result.layers.map(layer => layer.kind)).toEqual(['neutral', 'style', 'source']);
     expect(result.layers.find(layer => layer.kind === 'style')?.defaults).toEqual({
-      palette: { series: ['#style-series'] },
+      palette: { sequential: 'plasma' },
     });
     expect(result.layers.find(layer => layer.kind === 'source')?.defaults).toEqual({
       palette: { categorical: ['#source-categorical'] },
@@ -44,7 +44,7 @@ describe('Plot 默认检查', () => {
     ]);
     expect(result.palette).toMatchObject({
       categorical: ['#source-categorical'],
-      series: ['#style-series'],
+      sequential: 'plasma',
     });
 
     const serialized = JSON.stringify(result);

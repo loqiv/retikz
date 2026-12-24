@@ -137,11 +137,11 @@ describe('情节', () => {
       data: { reference: 'sales' },
       scales: [],
       coordinate: { type: 'cartesian2D' },
-      defaultPlot: { palette: { series: ['#2563eb'] } },
+      defaultPlot: { palette: { categorical: ['#2563eb'] } },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
 
-    expect(spec.defaultPlot).toEqual({ palette: { series: ['#2563eb'] } });
+    expect(spec.defaultPlot).toEqual({ palette: { categorical: ['#2563eb'] } });
   });
 
   it('plain IRPlot 透传 Axis rules', () => {

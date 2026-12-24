@@ -90,7 +90,6 @@ export const resolvePlotTheme = (
   if (
     palette === undefined ||
     palette.categorical === undefined ||
-    palette.series === undefined ||
     palette.sequential === undefined ||
     palette.diverging === undefined ||
     palette.shape === undefined
@@ -106,7 +105,6 @@ export const resolvePlotTheme = (
     rules: ruleSourcesOf(layers),
     palette: {
       categorical: [...palette.categorical],
-      series: [...palette.series],
       sequential: palette.sequential,
       diverging: palette.diverging,
       shape: [...palette.shape],

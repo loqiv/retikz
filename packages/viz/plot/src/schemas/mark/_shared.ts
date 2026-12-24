@@ -59,13 +59,13 @@ export const markBase = {
     'Stable anchor id rule written to generated core Node / Coordinate instances',
   ),
   defaultColorGroup: NonBlankStringSchema.optional().describe(
-    'Optional semantic group whose marks share one sequential palette.series slot when no explicit color is authored',
+    'Optional semantic group whose marks share one sequential palette.categorical slot when no explicit color is authored',
   ),
   defaultColorIndex: number()
     .int()
     .nonnegative()
     .optional()
-    .describe('Explicit fallback index in palette.series; authored paints and field encodings take precedence'),
+    .describe('Explicit fallback index in palette.categorical; authored paints and field encodings take precedence'),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(
     'Core zIndex override applied to the outer mark scope; mark datum zIndex remains a separate style channel',
   ),

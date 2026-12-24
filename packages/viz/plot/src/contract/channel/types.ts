@@ -1,4 +1,4 @@
-import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel, IRShapeValue } from '@retikz/core';
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type {
   DataRecord,
   FieldMeasurementType,
@@ -10,23 +10,9 @@ import type {
 } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
+import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
 import type { PlotWarningReporter } from '../runtime';
 import type { ChannelScaleResolution, ChannelScaleResolveContext } from '../scale';
-
-/** 通道解析可见的 palette 默认值；由 IRPlot.defaultPlot 在 lowering 前解析 */
-export type ChannelPaletteContext = {
-  /** 分类 scale 默认颜色 */
-  categorical: ReadonlyArray<string>;
-  /** 无 color 编码的 mark / series 默认颜色 */
-  series: ReadonlyArray<string>;
-  /** 连续单向色阶默认 scheme */
-  sequential: string;
-  /** 发散色阶默认 scheme */
-  diverging: string;
-  /** 分类 shape 通道默认形状 */
-  shape: ReadonlyArray<IRShapeValue>;
-};
 
 /**
  * 逐行通道值解析器；返回 undefined 表示该行不应用该通道
@@ -219,8 +205,8 @@ export type ChannelDefinitionResolveContext = {
   ) => Array<string | number>;
   /** 按注册名称取得从归一化位置到颜色的插值函数 */
   resolveColorScheme: (name: string) => (t: number) => string;
-  /** 当前主题提供的分类与连续颜色上下文 */
-  palette?: ChannelPaletteContext;
+  /** 当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状） */
+  palette?: Readonly<IRPlotPaletteResolution>;
   /** 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配） */
   diagnostics?: PlotWarningReporter;
 };
