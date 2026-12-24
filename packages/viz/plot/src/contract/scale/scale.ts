@@ -1,8 +1,8 @@
 import type { FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 
-import type { IRPlotScale, IRPlotScaleOperation } from '../schemas';
-import { BUILTIN_SCALE_TYPES } from '../schemas';
+import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
+import { BUILTIN_SCALE_TYPES } from '../../schemas';
 
 /** 刻度值 + 标签集（axis 与同维 grid 复用同一份） */
 export type TickSet = {

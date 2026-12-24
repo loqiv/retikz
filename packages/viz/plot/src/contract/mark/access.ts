@@ -1,6 +1,6 @@
-import { RetikzPlotError } from '../error';
-import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../schemas';
-import { isChannelBinding } from './channel';
+import { RetikzPlotError } from '../../error';
+import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
+import { isChannelBinding } from '../channel';
 
 /** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退使用 */
 export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {

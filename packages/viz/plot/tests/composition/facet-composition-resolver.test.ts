@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { datumMeta } from '../../src/contract/provenance';
+import { datumMeta } from '../../src/contract';
 import * as view from '../../src/resolve/view';
 
 type FacetViewResolver = (

@@ -13,8 +13,8 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, literal, number, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../channel';
 import { CoordinateConnection, PlotSegmentProjectionSchema } from '../coordinate';
-import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
 
 /** LinkMark 支持的几何渲染形态 */

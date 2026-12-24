@@ -2,47 +2,47 @@
 
 ## Encoding inputs
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={19}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={19}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema name="ChannelSchema" />
 
-#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={28}>CustomChannelBindingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={28}>CustomChannelBindingsSchema</ApiSourceLink>
 
 <ZodSchema name="CustomChannelBindingsSchema" />
 
-#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={49}>PositionEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={49}>PositionEncodingSchema</ApiSourceLink>
 
 A union of the following three strict object schemas rejects skipped or unknown position roles.
 
 <ZodSchema name="PositionEncodingSchema" />
 
-#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={28}>Position1DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position1DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={28}>Position1DEncodingSchema</ApiSourceLink>
 
 Requires x; y and z are not allowed.
 
 <ZodSchema name="Position1DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={35}>Position2DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position2DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={35}>Position2DEncodingSchema</ApiSourceLink>
 
 Requires x and y; z is not allowed.
 
 <ZodSchema name="Position2DEncodingSchema" />
 
-#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/position.ts"} startLine={42}>Position3DEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Position3DEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/position.ts"} startLine={42}>Position3DEncodingSchema</ApiSourceLink>
 
 Requires x, y, and z.
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={76}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={76}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="VisualEncodingSchema" />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={88}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={88}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={95}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={95}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
@@ -68,11 +68,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={63}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={63}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={42}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={42}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
@@ -88,11 +88,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 Unencoded font leaves retain fixed settings and inheritance. Row-level missing or invalid values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={33}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={33}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/encoding/visual.ts"} startLine={56}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={56}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
@@ -101,7 +101,7 @@ Unencoded font leaves retain fixed settings and inheritance. Row-level missing o
 
 ## Channel definitions
 
-#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={48}>ChannelDefinitionKind</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionKind"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={22}>ChannelDefinitionKind</ApiSourceLink>
 
 ```ts
 export const ChannelDefinitionKind = {
@@ -116,7 +116,7 @@ export const ChannelDefinitionKind = {
 export type ChannelDefinitionKind = ValueOf<typeof ChannelDefinitionKind>;
 ```
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={464}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={164}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -144,7 +144,7 @@ export declare const defineChannel: <T extends ChannelDefinition>(definition: T)
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={482}>defineNodeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineNodeChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={182}>defineNodeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -174,7 +174,7 @@ export declare const defineNodeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={572}>defineLabelChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineLabelChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={262}>defineLabelChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -203,7 +203,7 @@ export declare const defineLabelChannel: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={492}>definePathChannel</ApiSourceLink>
+#### <ApiSourceLink label={"definePathChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={192}>definePathChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -233,7 +233,7 @@ export declare const definePathChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={472}>defineScopeChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineScopeChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={172}>defineScopeChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -263,7 +263,7 @@ export declare const defineScopeChannel: <T extends JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={349}>PositionChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PositionChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={52}>PositionChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -297,7 +297,7 @@ export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={362}>MarkChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={65}>MarkChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -330,7 +330,7 @@ export type MarkChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={374}>NodeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={77}>NodeChannelDefinition</ApiSourceLink>
 
 Resolves channel values directly into existing core IRNode properties, including point properties such as `size`, `shape`, and `opacity`
 
@@ -371,7 +371,7 @@ export type NodeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={415}>PathChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={118}>PathChannelDefinition</ApiSourceLink>
 
 Channel mapped directly to existing scalar core IRPath properties such as strokeWidth or opacity. Channels like `color` that map differently across marks (node fill vs path stroke/fill) should remain MarkChannelDefinition
 
@@ -412,7 +412,7 @@ export type PathChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={396}>ScopeChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={99}>ScopeChannelDefinition</ApiSourceLink>
 
 Maps directly to existing core IRScope properties or writes `defaults.style` / `defaults.node` / `defaults.path` / `defaults.label` / `defaults.arrow`. Expresses layer-shared defaults; use NodeChannelDefinition or PathChannelDefinition for per-datum attributes
 
@@ -453,7 +453,7 @@ export type ScopeChannelDefinition<T extends JsonValue = JsonValue> = BaseChanne
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={450}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={150}>ChannelDefinition</ApiSourceLink>
 
 **Common members**
 
@@ -577,7 +577,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={497}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={197}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="mark">
 
@@ -725,7 +725,7 @@ export type AnyChannelDefinition =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={223}>ChannelOutputSpace</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelOutputSpace"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={188}>ChannelOutputSpace</ApiSourceLink>
 
 Selects a default range or symbol palette that matches the output value type
 
@@ -854,7 +854,7 @@ export type ChannelOutputSpace =
 
 ## Resolution context and results
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={266}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={231}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -905,7 +905,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={19}>ChannelPaletteContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelPaletteContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={18}>ChannelPaletteContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -941,7 +941,7 @@ export type ChannelPaletteContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={38}>ChannelValueResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelValueResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={37}>ChannelValueResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -968,7 +968,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={323}>ChannelBindingResolver</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelBindingResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={288}>ChannelBindingResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -995,7 +995,7 @@ export type ChannelBindingResolver = (mark: IRPlotMark) => IRPlotChannel | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={45}>LabelResolver</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolver"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={44}>LabelResolver</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1022,7 +1022,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={212}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={177}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1053,7 +1053,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={298}>MarkChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={263}>MarkChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1086,7 +1086,7 @@ export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={311}>ScopeChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={276}>ScopeChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1117,7 +1117,7 @@ export type ScopeChannelResolution<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={126}>ScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={106}>ScaleDescriptor</ApiSourceLink>
 
 Internal lowering type, outside IR. Resolvers and legends share the same descriptor to keep legends consistent with rendering.
 
@@ -1165,7 +1165,7 @@ export type ScaleDescriptor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={166}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={146}>MarkChannels</ApiSourceLink>
 
 `values` holds named evaluators (for channels with custom mark consumption such as color / label); `defaults` holds matching fallback defaults; `scopeDeliveries`, `nodeDeliveries`, and `pathDeliveries` hold deliveries written directly to core IRScope, IRNode, and IRPath
 
@@ -1207,7 +1207,7 @@ export type MarkChannels = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={432}>LabelChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={132}>LabelChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1246,7 +1246,7 @@ export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinit
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={153}>LabelChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={133}>LabelChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1276,13 +1276,13 @@ export type LabelChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={150}>LabelChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"LabelChannelTarget"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={130}>LabelChannelTarget</ApiSourceLink>
 
 ```ts
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 ```
 
-#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={429}>LabelHost</ApiSourceLink>
+#### <ApiSourceLink label={"LabelHost"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={303}>LabelHost</ApiSourceLink>
 
 ```ts
 export type LabelHost = 'node' | 'geometry';
@@ -1290,7 +1290,7 @@ export type LabelHost = 'node' | 'geometry';
 
 ## Property delivery
 
-#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={67}>NodeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={47}>NodeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1322,7 +1322,7 @@ export type NodeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={87}>PathChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={67}>PathChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1352,7 +1352,7 @@ export type PathChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={105}>ScopeChannelDeliveryContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDeliveryContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={85}>ScopeChannelDeliveryContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1382,7 +1382,7 @@ export type ScopeChannelDeliveryContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={77}>NodeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"NodeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={57}>NodeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1414,7 +1414,7 @@ export type NodeChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={95}>PathChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"PathChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={75}>PathChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1446,7 +1446,7 @@ export type PathChannelDelivery = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={113}>ScopeChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={93}>ScopeChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1555,7 +1555,7 @@ export declare const createColorChannelDefinition: (
 
 ## Fields and values
 
-#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={188}>channelField</ApiSourceLink>
+#### <ApiSourceLink label={"channelField"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={8}>channelField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1582,7 +1582,7 @@ export declare const channelField: (channel: IRPlotChannel) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={195}>channelScale</ApiSourceLink>
+#### <ApiSourceLink label={"channelScale"} path={"packages/viz/plot/src/contract/channel/utils.ts"} startLine={15}>channelScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1637,7 +1637,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={199}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={164}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

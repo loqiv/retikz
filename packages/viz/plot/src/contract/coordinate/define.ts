@@ -6,10 +6,9 @@ import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import type { AnyChannelDefinition, PositionChannelDefinition } from '../channel';
-import type { CoordinateDomainPaddingCapability } from '../domain-padding';
 import type { GuideContext, LoweredGuide } from '../guide';
-import type { ProvenanceContext } from '../provenance';
-import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
+import type { ProvenanceContext } from '../runtime';
+import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CoordinateFrame, DimensionRole } from './types';
 
 /**

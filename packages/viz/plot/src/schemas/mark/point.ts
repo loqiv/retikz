@@ -4,7 +4,7 @@ import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { MarkPlacementSchema } from '../adjustment';
-import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
+import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../channel';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const {

@@ -9,8 +9,8 @@ import type { ValueOf } from '@retikz/foundation';
 import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { PathEncodingSchema, PositionEncodingSchema } from '../channel';
 import { PlotSegmentProjectionSchema } from '../coordinate';
-import { PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
 
 /** 开放轨迹跨缺值连接段的默认虚线模式 */

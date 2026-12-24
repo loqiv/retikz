@@ -1,8 +1,8 @@
 import type { Vector2 } from '@retikz/math';
 
-import type { MarkChannels } from './channel';
-import type { CoordinateFrame } from './coordinate';
-import type { InputMarkInstance } from './mark';
+import type { MarkChannels } from '../channel';
+import type { CoordinateFrame } from '../coordinate';
+import type { InputMarkInstance } from '../mark';
 import type { PositionScale } from './scale';
 
 /** 逐点域留白的独立观测目标 */

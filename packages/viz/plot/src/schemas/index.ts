@@ -1,6 +1,6 @@
 export * from './adjustment';
+export * from './channel';
 export * from './coordinate';
-export * from './encoding';
 export * from './guide';
 export * from './mark';
 export * from './plot';

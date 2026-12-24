@@ -1,4 +1,4 @@
-import type { IRPlotLinkStep, IRPlotLinkStepTarget } from '../schemas';
+import type { IRPlotLinkStep, IRPlotLinkStepTarget } from '../../schemas';
 
 /** 枚举单个连接步骤消费的位置目标槽；无目标槽的闭合或圆弧简写步骤返回空数组 */
 export const linkStepTargets = (step: IRPlotLinkStep): Array<{ role: string; target: IRPlotLinkStepTarget }> => {

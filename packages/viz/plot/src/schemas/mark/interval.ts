@@ -3,8 +3,8 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../channel';
 import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
-import { NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const { boundary, animations, rotate, cornerRadius, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;

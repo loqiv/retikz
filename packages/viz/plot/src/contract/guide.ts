@@ -3,7 +3,7 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../schemas';
 import type { Cartesian1DCoordinateFrame, PolarCoordinateFrame } from './coordinate';
-import type { ProvenanceContext } from './provenance';
+import type { ProvenanceContext } from './runtime';
 import type { PositionScale, TickSet } from './scale';
 
 /**

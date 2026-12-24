@@ -167,7 +167,7 @@ export type PlotLayoutLineage = {
   facets?: Array<{
     /** 分面排列标识 */
     id: string;
-    /** 分面复用的模板坐标视图标识 */
+    /** 分面排列暴露的逻辑坐标视图标识 */
     view: string;
   }>;
   /** 组合结构中声明的共享轨道排列摘要 */

@@ -1,11 +1,10 @@
 import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-import type { IRPlotAnchorId, IRPlotMarkTarget } from '../schemas';
-import type { PlotWarningReporter } from './diagnostics';
+import type { IRPlotAnchorId, IRPlotMarkTarget } from '../../schemas';
+import type { MarkPositionResolution } from '../adjustment';
+import type { MarkProvenance, PlotWarningReporter } from '../runtime';
 import type { MarkInstance } from './mark';
-import type { MarkPositionResolution } from './position-adjustment';
-import type { MarkProvenance } from './provenance';
 
 /** 自定义锚点 id 生成器可读取的图元与数据行上下文 */
 export type AnchorIdGeneratorContext = {

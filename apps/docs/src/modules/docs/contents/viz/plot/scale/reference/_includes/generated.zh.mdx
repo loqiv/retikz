@@ -303,7 +303,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 ## 位置映射
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={30}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={30}>PositionScale</ApiSourceLink>
 
 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`
 
@@ -357,7 +357,7 @@ export type PositionScale = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={16}>PositionScaleContinuity</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScaleContinuity"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={16}>PositionScaleContinuity</ApiSourceLink>
 
 ```ts
 export const PositionScaleContinuity = {
@@ -368,7 +368,7 @@ export const PositionScaleContinuity = {
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 ```
 
-#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={8}>TickSet</ApiSourceLink>
+#### <ApiSourceLink label={"TickSet"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={8}>TickSet</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

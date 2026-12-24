@@ -1,5 +1,5 @@
-import type { IRPlotChannel, IRPlotLabelEncoding } from '../schemas';
-import { isChannelBinding } from './channel';
+import type { IRPlotChannel, IRPlotLabelEncoding } from '../../schemas';
+import { isChannelBinding } from '../channel';
 
 type LabelEncodingWithNodeTargets = IRPlotLabelEncoding & {
   placement?: string;

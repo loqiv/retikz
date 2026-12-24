@@ -1,11 +1,11 @@
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
-import { RetikzPlotError } from '../error';
-import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../schemas';
-import { PlotMark } from '../schemas';
+import { RetikzPlotError } from '../../error';
+import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
+import { PlotMark } from '../../schemas';
+import type { PositionScale } from '../scale';
 import { linkStepTargets } from './link-step';
-import type { PositionScale } from './scale';
 
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
 export type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;

@@ -7,7 +7,7 @@ import {
   PointMarkEncodingSchema,
   PointMarkSchema,
 } from '../../src/schemas';
-import { ChannelSchema, PositionEncodingSchema, PositionInputSchema } from '../../src/schemas/encoding';
+import { ChannelSchema, PositionEncodingSchema, PositionInputSchema } from '../../src/schemas/channel';
 
 describe('字段编码契约', () => {
   it('保留嵌套字段路径和显式比例引用', () => {
