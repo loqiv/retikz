@@ -326,11 +326,45 @@ export const withAxisGapOffsets = (
   });
 };
 
-/** 把 view padding 作为默认 margin，并让 runtime margin 覆盖 */
+const resolvePartialBoxSpacing = (value: NonNullable<ViewLayout['padding']>): Partial<BoundsInsets> => {
+  if (typeof value === 'number') {
+    return { top: value, right: value, bottom: value, left: value };
+  }
+
+  const top = value.top ?? value.y ?? value.default;
+  const right = value.right ?? value.x ?? value.default;
+  const bottom = value.bottom ?? value.y ?? value.default;
+  const left = value.left ?? value.x ?? value.default;
+
+  return {
+    ...(top !== undefined ? { top } : {}),
+    ...(right !== undefined ? { right } : {}),
+    ...(bottom !== undefined ? { bottom } : {}),
+    ...(left !== undefined ? { left } : {}),
+  };
+};
+
+/** 把 view padding 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
 export const mergeViewMargin = (
   padding: ViewLayout['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
-): Partial<BoundsInsets> | undefined => (padding === undefined ? margin : { ...padding, ...margin });
+): Partial<BoundsInsets> | undefined => {
+  if (padding === undefined) return margin;
+  const resolvedPadding = resolvePartialBoxSpacing(padding);
+  if (margin === undefined) return resolvedPadding;
+
+  const top = margin.top ?? resolvedPadding.top;
+  const right = margin.right ?? resolvedPadding.right;
+  const bottom = margin.bottom ?? resolvedPadding.bottom;
+  const left = margin.left ?? resolvedPadding.left;
+
+  return {
+    ...(top !== undefined ? { top } : {}),
+    ...(right !== undefined ? { right } : {}),
+    ...(bottom !== undefined ? { bottom } : {}),
+    ...(left !== undefined ? { left } : {}),
+  };
+};
 
 /** 判断显式网格选择是否命中当前 view 或 track */
 export const doesCoordinateScopeMatchSelector = (

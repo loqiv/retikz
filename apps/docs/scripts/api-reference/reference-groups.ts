@@ -87,7 +87,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PlotFacetConfigurationSchema',
         'FacetArrangementSchema',
         'TrackArrangementSchema',
-        'BoxPaddingSchema',
       ],
     },
     {

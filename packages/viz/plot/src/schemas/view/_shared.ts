@@ -1,4 +1,4 @@
-import { BoxSpacingSchema } from '@retikz/core';
+import { BoxSpacingValueSchema } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
@@ -90,14 +90,6 @@ const TrackTargetSelectorSchema = strictObject({
     .describe('Track id or ids to match; omit to match any track'),
 }).describe('Track arrangement selector used by a view target');
 
-/** 校验多视图边框周围的可选四边内边距 */
-export const BoxPaddingSchema = BoxSpacingSchema.pick({
-  top: true,
-  right: true,
-  bottom: true,
-  left: true,
-}).describe('Optional per-side padding around a plot view frame');
-
 /** 校验多视图中面板、轨道、坐标轴、标签及外缘间距 */
 export const ViewSpacingSchema = strictObject({
   panelGap: NonNegativeNumberSchema.optional().describe('Gap between generated facet panels in user units'),
@@ -106,7 +98,7 @@ export const ViewSpacingSchema = strictObject({
   labelGap: NonNegativeNumberSchema.optional().describe(
     'Gap between panel, track, or axis title labels and their related plot area',
   ),
-  padding: BoxPaddingSchema.optional().describe('Optional outer padding applied to multi-view frame calculation'),
+  padding: BoxSpacingValueSchema.optional().describe('Optional outer padding applied to multi-view frame calculation'),
 }).describe('Plot multi-view spacing configuration');
 
 /** 校验多视图层级的比例尺、坐标轴与网格解析策略 */

@@ -2,6 +2,7 @@ import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { mergeViewMargin } from '../../src/resolve/view/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { AxisGridApplyTo, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -732,5 +733,69 @@ describe('构图引导布局下沉', () => {
     };
 
     expect(() => expandOf(parsePlotIR(spec), { lanes: laneRows })).toThrow(/grid selector/i);
+  });
+
+  it('mergeViewMargin 按 BoxSpacing 优先级展开并保留未指定边', () => {
+    expect(mergeViewMargin(16, undefined)).toEqual({ top: 16, right: 16, bottom: 16, left: 16 });
+    expect(mergeViewMargin({ x: 24 }, undefined)).toEqual({ left: 24, right: 24 });
+    expect(mergeViewMargin({ default: 10, x: 20, left: 0 }, undefined)).toEqual({
+      top: 10,
+      right: 20,
+      bottom: 10,
+      left: 0,
+    });
+    expect(mergeViewMargin({ default: 10, y: 18 }, { top: 4, left: undefined })).toEqual({
+      top: 4,
+      right: 10,
+      bottom: 18,
+      left: 10,
+    });
+    expect(mergeViewMargin({}, { right: 8 })).toEqual({ right: 8 });
+  });
+
+  it('view.spacing.padding 支持数值与轴向简写并与显式四边等价', () => {
+    const withAxisPadding = expandOf(
+      parsePlotIR({
+        ...lanesSpec,
+        view: {
+          ...lanesSpec.view,
+          spacing: { padding: { x: 40 } },
+        },
+      }),
+      { lanes: laneRows },
+    );
+    const withSidePadding = expandOf(
+      parsePlotIR({
+        ...lanesSpec,
+        view: {
+          ...lanesSpec.view,
+          spacing: { padding: { left: 40, right: 40 } },
+        },
+      }),
+      { lanes: laneRows },
+    );
+    const withNumberPadding = expandOf(
+      parsePlotIR({
+        ...lanesSpec,
+        view: {
+          ...lanesSpec.view,
+          spacing: { padding: 24 },
+        },
+      }),
+      { lanes: laneRows },
+    );
+    const withUniformSidePadding = expandOf(
+      parsePlotIR({
+        ...lanesSpec,
+        view: {
+          ...lanesSpec.view,
+          spacing: { padding: { top: 24, right: 24, bottom: 24, left: 24 } },
+        },
+      }),
+      { lanes: laneRows },
+    );
+
+    expect(withAxisPadding).toEqual(withSidePadding);
+    expect(withNumberPadding).toEqual(withUniformSidePadding);
   });
 });

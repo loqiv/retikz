@@ -2697,11 +2697,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LegendGuideStyle',
     url: '/viz/plot/guide/legend#legendguidestyleschema',
   },
-  BoxPaddingSchema: {
-    schema: IRPlot.BoxPaddingSchema,
-    label: 'BoxPadding',
-    url: '/viz/plot/coordinate/reference#boxpaddingschema',
-  },
   PlotDefaultsSchema: {
     schema: IRPlot.PlotDefaultsSchema,
     label: 'PlotDefaults',

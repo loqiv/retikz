@@ -278,4 +278,22 @@ describe('Plot 分区编写 schema', () => {
     expect(runtimeSchemaOf('PlotPartitionScalarSchema').safeParse(Number.NaN).success).toBe(false);
     expect(runtimeSchemaOf('PlotPartitionScalarSchema').safeParse(Number.POSITIVE_INFINITY).success).toBe(false);
   });
+
+  it('ViewSpacingSchema.padding 复用 BoxSpacingValueSchema 并支持数值与分方向配置', () => {
+    const viewSpacingSchema = runtimeSchemaOf('ViewSpacingSchema');
+
+    expect(viewSpacingSchema.parse({ padding: 0 })).toEqual({ padding: 0 });
+    expect(viewSpacingSchema.parse({ padding: 16 })).toEqual({ padding: 16 });
+    expect(
+      viewSpacingSchema.parse({
+        padding: { default: 8, x: 20, y: 12, left: 32 },
+      }),
+    ).toEqual({
+      padding: { default: 8, x: 20, y: 12, left: 32 },
+    });
+
+    expect(viewSpacingSchema.safeParse({ padding: -1 }).success).toBe(false);
+    expect(viewSpacingSchema.safeParse({ padding: { x: -4 } }).success).toBe(false);
+    expect(viewSpacingSchema.safeParse({ padding: { horizontal: 8 } }).success).toBe(false);
+  });
 });

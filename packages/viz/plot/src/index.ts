@@ -316,7 +316,6 @@ export {
   AxisTitleOrientation,
   AxisTitleSchema,
   BandScaleSchema,
-  BoxPaddingSchema,
   BuiltinPlotColorScheme,
   BuiltinPlotCoordinate,
   BuiltinPlotPositionAdjustment,
