@@ -247,7 +247,8 @@ const translations: Partial<Record<string, string>> = {
     'Custom coordinate configuration whose projection behavior is supplied by a runtime `CoordinateDefinition`',
   '一维极坐标圆周坐标系配置（polar1D）': 'One-dimensional polar circular coordinate configuration (polar1D)',
   '二维极坐标系配置（polar2D）': 'Two-dimensional polar coordinate configuration (polar2D)',
-  位置角色重复或注册类型冲突: 'Position roles are duplicated or conflict with an existing registered type',
+  '位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突':
+    'Position roles are duplicated, `maxAxisReservePasses` is not a positive integer, or the registered type conflicts',
   '`<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置':
     '`<Plot coordinate>` input: string shorthand, built-in object configuration, or custom coordinate configuration',
   'registry 内部使用的宽类型': 'Wide type used by the registry',
@@ -355,14 +356,11 @@ const translations: Partial<Record<string, string>> = {
     'Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range',
   'provenance 上下文，透传给 guide 下沉以保留诊断来源':
     'Provenance context passed into guide lowering to retain diagnostic sources',
-  '解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver':
-    'Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers',
+  '解析轴 / 网格候选刻度': 'Resolves candidate axis and grid ticks',
   '读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud':
     'Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly',
   '解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type）':
     'Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types',
-  '按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入':
-    'Filters candidate ticks by guide density; injected by the resolve layer',
   '指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band':
     'Final range for a role, allowing scaffold tracks to map local roles into their track band',
   '已解析的外部数据行；高级坐标系可按需读取完整数据': 'Resolved external data rows available to advanced coordinates',
@@ -506,10 +504,10 @@ const translations: Partial<Record<string, string>> = {
     'Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`',
   '是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）':
     'Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported',
-  '校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错':
-    'Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted',
-  '校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
-    'Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
+  '解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted',
+  '解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
   '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
     'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
   'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
@@ -682,13 +680,13 @@ const translations: Partial<Record<string, string>> = {
   '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖':
     'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` ignores this override',
   '在已有坐标帧上直接下沉坐标轴图层（可选）': 'Optional frame-level axis lowering',
-  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时由 `pipeline/guide` 回退通用曲轴下沉':
-    'Must return an array aligned one-to-one with `context.guides` in original order, keeping `null` slots for empty axes (so outer `refineAxisReserve` matches by index); falls back to generic curved axes in `pipeline/guide` when omitted',
+  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时回退通用曲轴下沉':
+    'Must return an array aligned one-to-one with `context.guides` in original order, keeping `null` slots for empty axes (so outer `refineAxisReserve` matches by index); falls back to generic curved axes when omitted',
   '在已有坐标帧上直接下沉网格图层（可选）': 'Optional frame-level grid lowering',
   '省略时，若作者显式开启并派发到当前帧的 `guide.grid` 将报错（主题默认网格不会触发报错）':
     'When omitted, an author-explicit `guide.grid` dispatched to this frame throws (theme-default grids do not throw)',
-  '在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时由 `pipeline/guide` 回退通用曲轴':
-    'Optional capability to lower axis layers directly on the frame; must return an array aligned one-to-one with `guides` keeping `null` for empty axes, falling back to generic curved axes in `pipeline/guide` when omitted',
+  '在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴':
+    'Optional capability to lower axis layers directly on the frame; must return an array aligned one-to-one with `guides` keeping `null` for empty axes, falling back to generic curved axes when omitted',
   '在已有坐标帧上直接下沉网格图层的可选能力；省略时若作者显式开启并派发到当前帧的 `guide.grid` 将报错':
     'Optional capability to lower grid layers directly on the frame; throws when omitted and an author-explicit `guide.grid` dispatches to this frame',
   '仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用':

@@ -72,9 +72,9 @@ export const parseCoordinateProjection = (
   target: 'cell' | 'segment',
 ): JsonObject | undefined => {
   if (projection === undefined) return undefined;
-  const validator = target === 'cell' ? frame.validateCellProjection : frame.validateSegmentProjection;
-  if (validator === undefined) {
+  const parser = target === 'cell' ? frame.parseCellProjection : frame.parseSegmentProjection;
+  if (parser === undefined) {
     throw new RetikzPlotError(`plot: ${target} projection options are not supported under "${frame.type}" coordinate`);
   }
-  return validator(projection);
+  return parser(projection);
 };

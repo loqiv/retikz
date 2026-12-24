@@ -829,19 +829,19 @@ export const resolveCoordinateFrame = (
     }
 
     const needsFrameAugmentation =
-      (cellSchema !== undefined && resolution.frame.validateCellProjection === undefined) ||
-      (segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined) ||
+      (cellSchema !== undefined && resolution.frame.parseCellProjection === undefined) ||
+      (segmentSchema !== undefined && resolution.frame.parseSegmentProjection === undefined) ||
       (coordinateDefinition.cellProjectionChannels !== undefined &&
         resolution.frame.cellProjectionChannels === undefined);
     const frame: CoordinateFrame = needsFrameAugmentation
       ? {
           ...resolution.frame,
-          ...(cellSchema !== undefined && resolution.frame.validateCellProjection === undefined
-            ? { validateCellProjection: createProjectionParser(cellSchema, coordinateDefinition.type, 'cell') }
+          ...(cellSchema !== undefined && resolution.frame.parseCellProjection === undefined
+            ? { parseCellProjection: createProjectionParser(cellSchema, coordinateDefinition.type, 'cell') }
             : {}),
-          ...(segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined
+          ...(segmentSchema !== undefined && resolution.frame.parseSegmentProjection === undefined
             ? {
-                validateSegmentProjection: createProjectionParser(segmentSchema, coordinateDefinition.type, 'segment'),
+                parseSegmentProjection: createProjectionParser(segmentSchema, coordinateDefinition.type, 'segment'),
               }
             : {}),
           ...(coordinateDefinition.cellProjectionChannels !== undefined &&

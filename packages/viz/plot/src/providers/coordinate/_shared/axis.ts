@@ -51,7 +51,7 @@ export const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleO
   }
 };
 
-/** 校验同一坐标角色与归一化放置位置上至多只声明一根坐标轴，重复时抛出 `RetikzPlotError` */
+/** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
 export const assertUniqueAxisPlacement = (
   guides: ReadonlyArray<IRPlotAxisGuide>,
   roleOf: AxisRoleOf = dimension => dimension,

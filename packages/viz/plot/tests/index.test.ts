@@ -33,7 +33,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot).not.toHaveProperty(key);
   });
 
-  it('包根暴露 ADR-034 通用坐标契约助手', () => {
+  it('包根暴露通用坐标契约助手', () => {
     expect(plot.DEFAULT_CURVE_SAMPLES).toBe(16);
     expect(typeof plot.canProjectCell).toBe('function');
     expect(typeof plot.projectCoordinateCell).toBe('function');

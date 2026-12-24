@@ -370,8 +370,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     supportsClosedPath: true,
     defaultPathClosed: true,
     supportsAxisMonotoneCurve: false,
-    validateCellProjection: parsePolarCellProjection,
-    validateSegmentProjection: parsePolarSegmentProjection,
+    parseCellProjection: parsePolarCellProjection,
+    parseSegmentProjection: parsePolarSegmentProjection,
     cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
     projectSegment: (from, to, options) => {
       const interpolation =

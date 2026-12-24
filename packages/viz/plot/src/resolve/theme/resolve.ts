@@ -37,7 +37,7 @@ const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
  * @param input Plot 节点上直接声明的 `defaultPlot` 与 `plotRules`
  * @param plotThemeDefinitions 可选的命名 Plot 主题定义列表
  * @returns 包含最终默认值、生效层级记录、坐标轴规则记录与完整调色板的解析结果
- * @throws {RetikzPlotError} 当 `canonicalTheme.name` 未在 `plotThemeDefinitions` 中注册，或主题解析回调抛出异常时抛出
+ * @throws {RetikzPlotError} 当 `plotThemeDefinitions` 存在重名定义、`canonicalTheme.name` 未注册或主题解析回调抛出异常时抛出
  */
 export const resolvePlotTheme = (
   canonicalTheme: CanonicalTheme,

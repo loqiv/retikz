@@ -20,8 +20,12 @@ const markRegistry = MARK_REGISTRY;
 const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
   lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }), { kind: 'rows', rows }, frame);
 
-const datumAnchor = (mark: IRPlotIntervalMark, row: DataRecord, frame: CoordinateFrame, context?: IntervalContext) =>
-  resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
+const resolveTestDatumAnchor = (
+  mark: IRPlotIntervalMark,
+  row: DataRecord,
+  frame: CoordinateFrame,
+  context?: IntervalContext,
+) => resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
 
 const WIDTH = 400;
 
@@ -180,7 +184,7 @@ describe('IntervalMark 笛卡尔双 band cell 与自动跨度推导', () => {
     const node = nodesOf(lowerMark(rectMark(), rows, frame) as IRScope)[0];
     const mark = rectMark();
     const ctx = buildIntervalContext(mark, frame, rows);
-    const anchor = datumAnchor(mark, rows[0], frame, ctx);
+    const anchor = resolveTestDatumAnchor(mark, rows[0], frame, ctx);
 
     expect(anchor).not.toBeNull();
     const position = node.position as [number, number];

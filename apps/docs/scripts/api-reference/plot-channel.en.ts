@@ -451,7 +451,7 @@ const translations: Partial<Record<string, string>> = {
   '结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符':
     'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host',
   '视觉通道定义（运行时对象，不进 IR）': 'Visual channel definition (runtime object; never serialized into IR)',
-  '内置与自定义视觉通道共用同一注册、解析和投递契约。\n省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；\n声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主。':
+  '内置与自定义视觉通道共用同一注册、解析和投递契约。\n省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；\n声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主':
     'Built-in and custom visual channels share the same registration, resolution, and delivery contract. Omitting `deliver` defines a semantic channel consumed from `MarkChannels.values` by marks or coordinates; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.',
   通道解析产出的视觉值类型: 'Visual value type produced by channel resolution',
   '按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费':

@@ -109,13 +109,13 @@ export type CoordinateDefinitionResolveContext = {
   ) => Array<unknown>;
   /** 为角色位置由区间边界推导的标记覆盖坐标轴刻度 */
   collectAxisTicks: (role: DimensionRole) => TickSet | undefined;
-  /** 解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver */
+  /** 解析轴 / 网格候选刻度 */
   resolveGuideTicks: (
     scale: PositionScale,
     source?: NonNullable<IRPlotAxisGuide['ticks']>,
     labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
   ) => TickSet;
-  /** 按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入 */
+  /** 按 guide density 从候选刻度中筛出可见刻度 */
   sampleVisibleGuideTicks: (
     ticks: TickSet,
     source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
@@ -311,7 +311,7 @@ export type CoordinateFrameOptions = {
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
   /** 角色空间位置调整边界约束所需的坐标边界度量 */
   placementBoundary?: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时由 `pipeline/guide` 回退通用曲轴 */
+  /** 在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴 */
   lowerAxis?: CoordinateFrame['lowerAxis'];
   /** 在已有坐标帧上直接下沉网格图层的可选能力；省略时若作者显式开启并派发到当前帧的 `guide.grid` 将报错 */
   lowerGrid?: CoordinateFrame['lowerGrid'];

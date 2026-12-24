@@ -167,15 +167,15 @@ export type CoordinateFrame = {
     vertices: ReadonlyArray<ReadonlyArray<number>>,
     options?: PolylineProjectionOptions,
   ) => Array<Position>;
-  /** 校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  validateCellProjection?: (projection: JsonObject) => JsonObject;
-  /** 校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  validateSegmentProjection?: (projection: JsonObject) => JsonObject;
+  /** 解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
+  parseCellProjection?: (projection: JsonObject) => JsonObject;
+  /** 解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */
+  parseSegmentProjection?: (projection: JsonObject) => JsonObject;
   /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
   cellProjectionChannels?: Readonly<Record<string, string>>;
   /**
    * 在已有坐标帧上直接下沉坐标轴图层（可选）
-   * @description 须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时由 `pipeline/guide` 回退通用曲轴下沉
+   * @description 须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时回退通用曲轴下沉
    */
   lowerAxis?: (context: CoordinateAxisLoweringContext) => Array<IRScope | null>;
   /**

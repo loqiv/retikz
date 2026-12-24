@@ -237,7 +237,7 @@ const resolveFallbackCellProjection = (
   if (channelMap === undefined || customChannels === undefined || row === undefined) return staticProjection;
 
   let merged: JsonObject | undefined;
-  const validate = frame.validateCellProjection;
+  const parseProjection = frame.parseCellProjection;
   for (const channelName in channelMap) {
     if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
     const optionKey = channelMap[channelName];
@@ -245,9 +245,9 @@ const resolveFallbackCellProjection = (
     const raw = readFieldPath(row, getChannelField(binding));
     if (raw === undefined || raw === null) continue;
     const candidate: JsonObject = { ...(merged ?? staticProjection ?? {}), [optionKey]: raw as JsonValue };
-    if (validate !== undefined) {
+    if (parseProjection !== undefined) {
       try {
-        merged = validate(candidate);
+        merged = parseProjection(candidate);
       } catch {
         continue;
       }

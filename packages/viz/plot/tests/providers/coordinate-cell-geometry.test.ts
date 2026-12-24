@@ -39,8 +39,12 @@ const markRegistry = MARK_REGISTRY;
 const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
   lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }), { kind: 'rows', rows }, frame);
 
-const datumAnchor = (mark: IRPlotIntervalMark, row: DataRecord, frame: CoordinateFrame, context?: IntervalContext) =>
-  resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
+const resolveTestDatumAnchor = (
+  mark: IRPlotIntervalMark,
+  row: DataRecord,
+  frame: CoordinateFrame,
+  context?: IntervalContext,
+) => resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
   lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
@@ -553,7 +557,7 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
   });
 });
 
-describe('默认二维采样兜底与 datumAnchor 同源', () => {
+describe('默认二维采样兜底与 resolveDatumAnchor 同源', () => {
   it('TC-01/02/03: 二维帧未实现 projectCell 时通过 projectMappedRoles 自动采样生成闭合 contour、支持 straight 圆角并跳过退化单元', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
@@ -654,7 +658,7 @@ describe('默认二维采样兜底与 datumAnchor 同源', () => {
     );
   });
 
-  it('TC-07: 自定义 projectCell 返回开放 Core IRShapeValue 与显式 anchor 时原样透传且与 datumAnchor 一致', () => {
+  it('TC-07: 自定义 projectCell 返回开放 Core IRShapeValue 与显式 anchor 时原样透传且与 resolveDatumAnchor 一致', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
     const customAnchor: [number, number] = [77, 88];
@@ -674,12 +678,12 @@ describe('默认二维采样兜底与 datumAnchor 同源', () => {
     expect(nodes[0].position).toEqual([50, 60]);
     expect(nodes[0].shape).toEqual({ type: 'polygon', params: { sides: 6 } });
     expect(nodes[0].layout?.minimumSize).toEqual({ width: 24, height: 24 });
-    expect(datumAnchor(mark, rows[0], customFrame, buildIntervalContext(mark, customFrame, rows))).toEqual(
+    expect(resolveTestDatumAnchor(mark, rows[0], customFrame, buildIntervalContext(mark, customFrame, rows))).toEqual(
       customAnchor,
     );
   });
 
-  it('datumAnchor 在笛卡尔与曲线坐标下与 lowerMark 节点位置同源', () => {
+  it('resolveDatumAnchor 在笛卡尔与曲线坐标下与 lowerMark 节点位置同源', () => {
     const mark = firstIntervalMark(cartesianBarSpec());
     const rows = [
       { m: 2, v: 3 },
@@ -692,7 +696,7 @@ describe('默认二维采样兜底与 datumAnchor 同源', () => {
       const ctx = buildIntervalContext(mark, frame, rows);
       const nodes = nodesOf(lowerMark(mark, rows, frame) as IRScope);
       rows.forEach((row, index) => {
-        const anchor = datumAnchor(mark, row, frame, ctx);
+        const anchor = resolveTestDatumAnchor(mark, row, frame, ctx);
         const position = nodes[index].position as [number, number];
         expect(anchor).not.toBeNull();
         expect(anchor![0]).toBeCloseTo(position[0], 9);

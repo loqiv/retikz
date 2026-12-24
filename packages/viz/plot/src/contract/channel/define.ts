@@ -45,7 +45,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
  * 视觉通道定义（运行时对象，不进 IR）
  * @description 内置与自定义视觉通道共用同一注册、解析和投递契约。
  *   省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；
- *   声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主。
+ *   声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主
  * @template T 通道解析产出的视觉值类型
  */
 export type ChannelDefinition<T extends JsonValue = JsonValue> = {
