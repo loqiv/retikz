@@ -1,4 +1,4 @@
-import type { IRGradientStop, IRPaintValue, IRScope, IRShapeValue } from '@retikz/core';
+import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt, CssColorSchema, ShapeValueSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
@@ -7,7 +7,7 @@ import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/p
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, ChannelScaleDescriptor, MarkChannels, PositionScale } from '../../contract';
-import { authoredMarkProperty, LegendForm } from '../../contract';
+import { LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
@@ -70,7 +70,7 @@ const opacityLegendColorOf = (
         colors.add(typeof paint === 'string' ? paint : 'currentColor');
       }
     } else {
-      const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
+      const staticPaint = mark.properties?.[channel];
       if (staticPaint !== undefined && staticPaint !== 'none') {
         colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
       }
@@ -102,8 +102,8 @@ export const collectChannelDescriptors = (
     if (descriptors.length === 0) continue;
 
     const markDefaultColor = markChannels.defaultColor ?? channelCtx.defaultColor;
-    const staticFill = authoredMarkProperty<IRPaintValue>(view.mark, 'fill');
-    const staticColor = authoredMarkProperty<IRPaintValue>(view.mark, 'color');
+    const staticFill = view.mark.properties?.fill;
+    const staticColor = view.mark.properties?.color;
     const glyphSampleColor =
       typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : markDefaultColor;
     let cachedOpacityColor: string | undefined;

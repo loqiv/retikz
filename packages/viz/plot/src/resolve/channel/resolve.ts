@@ -15,10 +15,10 @@ import type {
 import {
   getChannelField,
   ChannelTarget,
+  getMarkChannelEncoding,
+  getUnencodedMarkProperty,
   labelEncodingBindings,
   labelEntries,
-  markChannelEncoding,
-  markProperty,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
@@ -33,7 +33,7 @@ const resolveMarkChannelBinding = (mark: IRPlotMark, channel: string): IRPlotCha
     if (channel === 'ribbon.width') return mark.encodings.ribbon?.width;
     if (channel === 'ribbon.endWidth') return mark.encodings.ribbon?.endWidth;
   }
-  return markChannelEncoding(mark, channel);
+  return getMarkChannelEncoding(mark, channel);
 };
 
 const isLabelOnlyDefinition = (definition: AnyChannelDefinition): boolean =>
@@ -354,8 +354,8 @@ const resolveLabelDeliveries = (
 
 /** 确定可提升到外层 `IRScope.defaults.style` 的未编码共享静态样式（优先级裁决归 resolve 层） */
 const resolveStaticScopeStyle = (mark: IRPlotMark): IRGraphicStyle | undefined => {
-  const strokeWidth = markProperty<number>(mark, 'strokeWidth');
-  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+  const strokeWidth = getUnencodedMarkProperty<number>(mark, 'strokeWidth');
+  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
 
   if (strokeWidth === undefined && opacity === undefined) return undefined;
 

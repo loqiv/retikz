@@ -18,15 +18,14 @@ import type {
   PositionScale,
 } from '../../../contract';
 import {
-  authoredMarkProperty,
   buildCellGeometryNode,
   canProjectCell,
   getChannelField,
+  getUnencodedMarkProperty,
   intervalExtentBoundOf,
   intervalGroupFieldOf,
   mapPositionInput,
   markInstances,
-  markProperty,
   PlotWarningCode,
   positionField,
   PositionScaleContinuity,
@@ -316,7 +315,7 @@ export const intervalCellGeometry = (
         ? mergeRowCellProjection(staticProjection, collectCellProjectionResolvers(mark, frame, options.channels), row)
         : fallbackCellProjectionOf(mark, row, frame, staticProjection));
   const connection = mark.properties?.connection;
-  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
+  const cornerRadius = mark.properties?.cornerRadius;
   return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
 };
 
@@ -333,10 +332,10 @@ const lowerCells = (
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
   const colorOf = channelValueOf(channels, 'color');
-  const authoredColor = authoredMarkProperty<string>(mark, 'color');
-  const authoredFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
-  const authoredStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
-  const authoredCornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
+  const authoredColor = mark.properties?.color;
+  const authoredFill = mark.properties?.fill;
+  const authoredStroke = mark.properties?.stroke;
+  const authoredCornerRadius = mark.properties?.cornerRadius;
   const defaultColor = authoredColor ?? channels.defaultColor;
   const labelOf = channels.labelTexts?.[0];
   const placed: Array<PlacedCellItem> = [];
@@ -447,8 +446,8 @@ const lowerCells = (
     }
   }
 
-  const defaultFill = markProperty<IRPaintValue>(mark, 'fill') ?? defaultColor ?? undefined;
-  const defaultStroke = markProperty<IRPaintValue>(mark, 'stroke');
+  const defaultFill = getUnencodedMarkProperty<IRPaintValue>(mark, 'fill') ?? defaultColor ?? undefined;
+  const defaultStroke = getUnencodedMarkProperty<IRPaintValue>(mark, 'stroke');
 
   return placed.length === 0
     ? null

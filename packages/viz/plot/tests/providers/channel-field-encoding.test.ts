@@ -2,11 +2,10 @@ import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import {
-  authoredMarkProperty,
   getChannelField,
   getChannelScale,
-  markChannelEncoding,
-  markProperty,
+  getMarkChannelEncoding,
+  getUnencodedMarkProperty,
   positionValue,
 } from '../../src/contract';
 import { createMarkValueResolver, MARK_REGISTRY } from '../../src/providers';
@@ -96,11 +95,10 @@ describe('字段编码的消费', () => {
       properties: { color: 'red', opacity: { overall: 0.8, fill: 0.4 } },
       contributeToDomain: false,
     });
-    expect(authoredMarkProperty(mark, 'opacity')).toEqual({ overall: 0.8, fill: 0.4 });
-    expect(markProperty(mark, 'color')).toBeUndefined();
-    expect(markProperty(mark, 'opacity')).toEqual({ fill: 0.4 });
-    expect(markChannelEncoding(mark, 'opacity')).toBe('alpha');
-    expect(channelValue(markChannelEncoding(mark, 'color'), {})).toBeUndefined();
+    expect(getUnencodedMarkProperty(mark, 'color')).toBeUndefined();
+    expect(getUnencodedMarkProperty(mark, 'opacity')).toEqual({ fill: 0.4 });
+    expect(getMarkChannelEncoding(mark, 'opacity')).toBe('alpha');
+    expect(channelValue(getMarkChannelEncoding(mark, 'color'), {})).toBeUndefined();
 
     const scalarWithFillEncoding = PointMarkSchema.parse({
       type: 'point',
@@ -108,8 +106,7 @@ describe('字段编码的消费', () => {
       properties: { opacity: 0.4 },
       contributeToDomain: false,
     });
-    expect(authoredMarkProperty(scalarWithFillEncoding, 'opacity')).toBe(0.4);
-    expect(markProperty(scalarWithFillEncoding, 'opacity')).toBe(0.4);
+    expect(getUnencodedMarkProperty(scalarWithFillEncoding, 'opacity')).toBe(0.4);
 
     const scalarWithOverallEncoding = PointMarkSchema.parse({
       type: 'point',
@@ -117,8 +114,7 @@ describe('字段编码的消费', () => {
       properties: { opacity: 0.4 },
       contributeToDomain: false,
     });
-    expect(authoredMarkProperty(scalarWithOverallEncoding, 'opacity')).toBe(0.4);
-    expect(markProperty(scalarWithOverallEncoding, 'opacity')).toBeUndefined();
+    expect(getUnencodedMarkProperty(scalarWithOverallEncoding, 'opacity')).toBeUndefined();
 
     const fullyEncodedObject = PointMarkSchema.parse({
       type: 'point',
@@ -126,12 +122,12 @@ describe('字段编码的消费', () => {
       properties: { opacity: { overall: 0.8, fill: 0.4 } },
       contributeToDomain: false,
     });
-    expect(markChannelEncoding(fullyEncodedObject, 'opacity')).toBe('a');
-    expect(markChannelEncoding(fullyEncodedObject, 'opacity.fill')).toBe('b');
-    expect(markChannelEncoding(fullyEncodedObject, 'opacity.stroke')).toBe('c');
-    expect(markChannelEncoding(fullyEncodedObject, 'fillOpacity')).toBeUndefined();
-    expect(markChannelEncoding(fullyEncodedObject, 'strokeOpacity')).toBeUndefined();
-    expect(markProperty(fullyEncodedObject, 'opacity')).toBeUndefined();
+    expect(getMarkChannelEncoding(fullyEncodedObject, 'opacity')).toBe('a');
+    expect(getMarkChannelEncoding(fullyEncodedObject, 'opacity.fill')).toBe('b');
+    expect(getMarkChannelEncoding(fullyEncodedObject, 'opacity.stroke')).toBe('c');
+    expect(getMarkChannelEncoding(fullyEncodedObject, 'fillOpacity')).toBeUndefined();
+    expect(getMarkChannelEncoding(fullyEncodedObject, 'strokeOpacity')).toBeUndefined();
+    expect(getUnencodedMarkProperty(fullyEncodedObject, 'opacity')).toBeUndefined();
   });
 });
 

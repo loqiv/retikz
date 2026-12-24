@@ -1,4 +1,4 @@
-import type { IRChild, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
+import type { IRChild, IRPath, IRStep, IRTarget } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 import type { Position } from '@retikz/math';
@@ -12,7 +12,6 @@ import type {
   PlotFieldCollector,
 } from '../../../contract';
 import {
-  authoredMarkProperty,
   linkStepTargets,
   mapPositionInput,
   markInstances,
@@ -102,11 +101,11 @@ export const lowerLinkInstances = (
 
   const labelResolver = channels.labelTexts?.[0];
   const fillResolver = channelValueOf(channels, 'fill');
-  const fillDefault = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const fillDefault = mark.properties?.fill;
   const strokeResolver = channelValueOf(channels, 'stroke');
-  const strokeDefault = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const strokeDefault = mark.properties?.stroke;
   const colorResolver = channelValueOf(channels, 'color');
-  const colorDefault = authoredMarkProperty<string>(mark, 'color') ?? channels.defaultColor;
+  const colorDefault = mark.properties?.color ?? channels.defaultColor;
 
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
   const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;

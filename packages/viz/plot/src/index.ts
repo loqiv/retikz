@@ -110,7 +110,6 @@ export {
   getChannelField,
   getChannelScale,
   isBuiltinScaleOperation,
-  markChannelEncoding,
   positionField,
   projectCoordinateCell,
   readCoordinateScaleNames,

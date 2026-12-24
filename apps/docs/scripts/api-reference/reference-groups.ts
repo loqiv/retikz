@@ -339,7 +339,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'getChannelField',
         'getChannelScale',
-        'markChannelEncoding',
         'PlotFieldCollector',
         'channelValue',
         'LabelResolveOptions',

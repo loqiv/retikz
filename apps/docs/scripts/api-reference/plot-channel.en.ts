@@ -397,10 +397,6 @@ const translations: Partial<Record<string, string>> = {
   '编码行值缺失或非法时回退的固定 paint 属性':
     'Static paint fallback used when an encoded row value is missing or invalid',
   可选运行期诊断上报器: 'Optional runtime diagnostic reporter',
-  待读取的图元声明: 'Mark declaration to read',
-  '视觉目标通道名（如 `fill`、`opacity`、`opacity.fill`、`opacity.stroke`）':
-    'Visual target name such as `fill`, `opacity`, `opacity.fill`, or `opacity.stroke`',
-  '对应的字段编码；未声明时返回 `undefined`': 'Field binding, or `undefined` if omitted',
   '解析通道 registry：内置 definition 先注册，自定义 definition 再合并':
     'Resolves a channel registry: built-in definitions are registered first, then custom definitions are merged',
   '名称索引保留首个同名内置定义；definitions 保留全部定义和注册顺序':
@@ -443,10 +439,6 @@ const translations: Partial<Record<string, string>> = {
     'Optional field binding, field type, display format, and runtime callback options',
   '格式化文本或常量内容；字段为空或没有内容时返回 `undefined`':
     'Formatted text or static content, or `undefined` when missing or empty',
-  '读取图元指定视觉目标或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员':
-    'Reads the field encoding for a built-in visual target or custom extension channel on a mark, mapping opacity factors to `opacity` shorthand or its sub-fields',
-  '视觉目标或扩展通道名（如 `fill`、`opacity`、`opacity.fill`、`opacity.stroke` 或 `channels` 中的自定义键）':
-    'Built-in visual target or extension channel name (such as `fill`, `opacity`, `opacity.fill`, `opacity.stroke`, or a custom key under `channels`)',
   注册表与运行时选项注入用的通用宽类型通道定义:
     'Wide channel definition type used for registry storage and runtime option injection',
   通道全局唯一注册键: 'Globally unique channel registration key',

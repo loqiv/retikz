@@ -30,16 +30,15 @@ import type {
   PlotFieldCollector,
 } from '../../../contract';
 import {
-  authoredMarkProperty,
   datumMeta,
+  getMarkChannelEncoding,
+  getUnencodedMarkProperty,
   isPlotChannel,
   labelEncodingBindings,
   labelEntries,
-  markChannelEncoding,
   markLayerId,
   markLayerMeta,
   markPositionInputs,
-  markProperty,
   positionField,
 } from '../../../contract';
 import type {
@@ -154,9 +153,9 @@ export const colorGroupedScope = (
 
 /** 收集图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量 */
 export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
-  const stroke = markProperty<IRPaintValue>(mark, 'stroke');
-  const strokeWidth = markProperty<number>(mark, 'strokeWidth');
-  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+  const stroke = getUnencodedMarkProperty<IRPaintValue>(mark, 'stroke');
+  const strokeWidth = getUnencodedMarkProperty<number>(mark, 'strokeWidth');
+  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
 
   return {
     style: {
@@ -368,14 +367,14 @@ export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | u
   const properties = mark.properties as Record<string, unknown> | undefined;
   if (properties === undefined) return undefined;
 
-  const shape = authoredMarkProperty<IRShapeValue>(mark, 'shape');
+  const shape = properties.shape as IRShapeValue | undefined;
   const deferObjectShape =
-    shape !== undefined && typeof shape !== 'string' && markChannelEncoding(mark, 'shape') !== undefined;
+    shape !== undefined && typeof shape !== 'string' && getMarkChannelEncoding(mark, 'shape') !== undefined;
 
   const staticHost = pickDefinedProperties<Partial<IRNode>>(properties, NODE_HOST_PROPERTY_KEYS);
   const staticStyle = pickDefinedProperties<NonNullable<IRNode['style']>>(properties, NODE_STATIC_STYLE_KEYS);
   const baseLayout = pickDefinedProperties<NonNullable<IRNode['layout']>>(properties, NODE_STATIC_LAYOUT_KEYS);
-  const authoredSize = authoredMarkProperty<number>(mark, 'size');
+  const authoredSize = properties.size as number | undefined;
   const staticLayout =
     authoredSize !== undefined ? { ...baseLayout, minimumSize: authoredSize * Math.SQRT2 } : baseLayout;
 
@@ -528,7 +527,7 @@ export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotField
     fields.addChannel(encodings[target]);
   }
   for (const target of ['opacity', 'opacity.fill', 'opacity.stroke'] as const) {
-    fields.addChannel(markChannelEncoding(mark, target));
+    fields.addChannel(getMarkChannelEncoding(mark, target));
   }
   if ('dashed' in encodings) fields.addChannel(encodings.dashed);
   if (mark.type === PlotMark.Point) {

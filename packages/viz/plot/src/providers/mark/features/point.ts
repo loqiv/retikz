@@ -18,10 +18,9 @@ import type {
   MarkLoweringContext,
 } from '../../../contract';
 import {
-  authoredMarkProperty,
+  getUnencodedMarkProperties,
+  getUnencodedMarkProperty,
   isDimensionRole,
-  markProperty,
-  unencodedMarkProperties,
   markInstances,
   markInstanceKey,
   PlotWarningCode,
@@ -53,9 +52,9 @@ import { pointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
 
 /** 自由文本 node 样式（无 shape 边框：padding0 + 无描边 + textColor 上提到子 Scope；色走文本而非 fill） */
 const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
-  const padding = markProperty<NonNullable<IRNodeDefault['layout']>['padding']>(mark, 'padding');
-  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
-  const rotate = markProperty<number>(mark, 'rotate');
+  const padding = getUnencodedMarkProperty<NonNullable<IRNodeDefault['layout']>['padding']>(mark, 'padding');
+  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+  const rotate = getUnencodedMarkProperty<number>(mark, 'rotate');
 
   return {
     ...(rotate !== undefined ? { rotate } : {}),
@@ -102,14 +101,14 @@ const lowerPoint = (
   const colorOf = channelValueOf(channels, 'color');
   const fillOf = mark.encodings.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
   const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
-  const authoredColor = authoredMarkProperty<string>(mark, 'color');
-  const authoredFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
-  const authoredStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const authoredColor = mark.properties?.color;
+  const authoredFill = mark.properties?.fill;
+  const authoredStroke = mark.properties?.stroke;
   const defaultColor = authoredColor ?? channels.defaultColor ?? DEFAULT_FILL;
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
   const labelOf = !isText ? channels.labelTexts?.[0] : undefined;
-  const textColorConstant = markProperty<string>(mark, 'textColor');
+  const textColorConstant = getUnencodedMarkProperty<string>(mark, 'textColor');
   const dx = mark.properties?.dx ?? 0;
   const dy = mark.properties?.dy ?? 0;
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
@@ -153,7 +152,7 @@ const lowerPoint = (
         if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
           throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
         }
-        const offset = node.rotate ?? markProperty<number>(mark, 'rotate') ?? 0;
+        const offset = node.rotate ?? getUnencodedMarkProperty<number>(mark, 'rotate') ?? 0;
         node.rotate =
           (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI + (orientation.align === 'normal' ? 90 : 0) + offset;
       }
@@ -280,7 +279,7 @@ const lowerPoint = (
 
   if (placed.length === 0) return null;
 
-  const fillConstant = markProperty<IRPaintValue>(mark, 'fill');
+  const fillConstant = getUnencodedMarkProperty<IRPaintValue>(mark, 'fill');
   const layer: IRScope = !colorOf
     ? {
         type: 'scope',
@@ -288,13 +287,13 @@ const lowerPoint = (
         defaults: {
           node: isText
             ? textStyle(textColorConstant ?? (typeof fillConstant === 'string' ? fillConstant : defaultColor), mark)
-            : pointGlyphStyle(fillConstant ?? defaultColor, unencodedMarkProperties(mark) ?? {}),
+            : pointGlyphStyle(fillConstant ?? defaultColor, getUnencodedMarkProperties(mark) ?? {}),
         },
       }
     : colorGroupedScope(placed, fill =>
         isText
           ? textStyle(textColorConstant ?? fill, mark)
-          : pointGlyphStyle(fillConstant ?? fill, unencodedMarkProperties(mark) ?? {}),
+          : pointGlyphStyle(fillConstant ?? fill, getUnencodedMarkProperties(mark) ?? {}),
       );
 
   return attachMarkLayer(layer, mark, ctx);
@@ -374,14 +373,11 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
       const sizeOf = channelValueOf(channels, 'size');
       const strokeWidthOf = channelValueOf(channels, 'strokeWidth');
-      const size = (row === undefined ? undefined : sizeOf?.(row)) ?? authoredMarkProperty<number>(mark, 'size');
-      const minimumSize = authoredMarkProperty<number | IRBoxSize>(mark, 'minimumSize');
+      const size = (row === undefined ? undefined : sizeOf?.(row)) ?? mark.properties?.size;
+      const minimumSize = mark.properties?.minimumSize;
       const radius = size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : minimumSizeRadiusOf(minimumSize));
-      const scale = authoredMarkProperty<number | IRAxisScale>(mark, 'scale');
-      const strokeWidth =
-        (row === undefined ? undefined : strokeWidthOf?.(row)) ??
-        authoredMarkProperty<number>(mark, 'strokeWidth') ??
-        0;
+      const scale = mark.properties?.scale;
+      const strokeWidth = (row === undefined ? undefined : strokeWidthOf?.(row)) ?? mark.properties?.strokeWidth ?? 0;
       const offsetExtent = Math.abs(
         (mark.properties?.dx ?? 0) * unitNormal[0] + (mark.properties?.dy ?? 0) * unitNormal[1],
       );

@@ -12,10 +12,9 @@ import type {
   MarkLoweringContext,
   MarkProvenance,
   PlotWarningReporter,
-  ResolvedPathClosure,
+  CanonicalPathClosure,
 } from '../../../contract';
 import {
-  authoredMarkProperty,
   getChannelField,
   PlotWarningCode,
   positionForRole,
@@ -159,7 +158,7 @@ const projectableClosurePoint = (
   mark: IRPlotPathMark,
   row: DataRecord,
   frame: CoordinateFrame,
-  closure: ResolvedPathClosure,
+  closure: CanonicalPathClosure,
   resolvedBaseline: number | undefined,
 ): boolean => {
   if (!projectableTopPoint(mark, row, frame)) return false;
@@ -213,7 +212,7 @@ const pathRowSegments = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
-  closure: ResolvedPathClosure | undefined,
+  closure: CanonicalPathClosure | undefined,
   onSkippedRow?: (row: DataRecord) => void,
 ): Array<PathRowSegment> => {
   const ordered = orderRows(rows, mark.encodings.order);
@@ -254,7 +253,7 @@ const buildClosureReturnPoints = (
   mark: IRPlotPathMark,
   ordered: Array<DataRecord>,
   frame: CoordinateFrame,
-  closure: ResolvedPathClosure,
+  closure: CanonicalPathClosure,
 ): Array<Position> => {
   switch (closure.kind) {
     case PathClosureKind.Baseline:
@@ -343,7 +342,7 @@ const buildClosureStepSegment = (
   mark: IRPlotPathMark,
   segmentRows: PathRowSegment,
   frame: CoordinateFrame,
-  closure: ResolvedPathClosure,
+  closure: CanonicalPathClosure,
   closed: boolean,
   projection?: JsonObject,
 ): PathStepSegment | null => {
@@ -374,7 +373,7 @@ const buildClosureStepSegment = (
 };
 
 type PathClosureSegmentationOptions = {
-  closure: ResolvedPathClosure;
+  closure: CanonicalPathClosure;
   closed: boolean;
   projection?: JsonObject;
   onSkippedRow?: (row: DataRecord) => void;
@@ -515,8 +514,8 @@ const markPaintOf = (
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
   const resolver = channelValueOf(channels, channel);
-  if (resolver !== undefined) return resolver(rows[0] ?? {}) ?? authoredMarkProperty<IRPaintValue>(mark, channel);
-  const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
+  if (resolver !== undefined) return resolver(rows[0] ?? {}) ?? mark.properties?.[channel];
+  const staticPaint = mark.properties?.[channel];
   if (staticPaint !== undefined) return staticPaint;
   return typeof fallback === 'function' ? fallback() : fallback;
 };
@@ -614,13 +613,13 @@ const lowerPath = (
     }
   };
   const colorOf = channelValueOf(channels, 'color');
-  const authoredColor = authoredMarkProperty<string>(mark, 'color');
+  const authoredColor = mark.properties?.color;
   const defaultColor = authoredColor ?? channels.defaultColor;
   const closure = resolvePathClosure(mark);
   const closed = mark.properties?.closed ?? frame.defaultPathClosed ?? false;
   const seriesField = pathSeriesField(mark, rows);
-  const staticStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke') ?? defaultColor ?? DEFAULT_FILL;
-  const staticFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const staticStroke = mark.properties?.stroke ?? defaultColor ?? DEFAULT_FILL;
+  const staticFill = mark.properties?.fill;
   const hasStaticFill = staticFill !== undefined && staticFill !== 'none';
   const hasConnectNullsStyle = typeof mark.properties?.connectNulls === 'object';
   if (hasConnectNullsStyle && (closed || closure !== undefined || hasStaticFill)) {
