@@ -758,7 +758,7 @@ const lowerPath = (
 };
 
 /** 为 Path datum anchor 按当前 coordinate roles 投影稳定坐标 */
-const buildPathAnchorCoordinates = (
+const registerPathAnchorCoordinates = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
@@ -805,7 +805,7 @@ export const lowerPathLayer = (
   const layer = lowerPath(mark, rows, frame, channels, ctx);
   if (layer === null || mark.type !== PlotMark.Path) return layer;
 
-  const coordinates = buildPathAnchorCoordinates(mark, rows, frame, ctx);
+  const coordinates = registerPathAnchorCoordinates(mark, rows, frame, ctx);
   const anchoredLayer = coordinates.length === 0 ? layer : { ...layer, children: [...coordinates, ...layer.children] };
 
   return attachMarkLayer(anchoredLayer, mark, ctx);

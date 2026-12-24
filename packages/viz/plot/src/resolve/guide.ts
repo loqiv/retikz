@@ -55,7 +55,7 @@ const createLabelFormatter = (
   }
 };
 
-const intervalDomain = (scale: PositionScale): NumericRange => {
+const requireIntervalDomain = (scale: PositionScale): NumericRange => {
   const domain = scale.domain();
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);
@@ -66,14 +66,18 @@ const intervalDomain = (scale: PositionScale): NumericRange => {
   return start <= end ? [start, end] : [end, start];
 };
 
-const numberIntervalTicks = (scale: PositionScale, step: number, anchor: number | undefined): Array<number> => {
+const calculateNumberIntervalTicks = (
+  scale: PositionScale,
+  step: number,
+  anchor: number | undefined,
+): Array<number> => {
   if (scale.tickKind !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(
       `plot: continuous guide tick interval requires a continuous scale (got "${scale.tickKind ?? 'unknown'}")`,
     );
   }
 
-  const [lo, hi] = intervalDomain(scale);
+  const [lo, hi] = requireIntervalDomain(scale);
   const base = anchor ?? lo;
   const values: Array<number> = [];
   const first = base + Math.ceil((lo - base) / step) * step;
@@ -140,7 +144,7 @@ const calendarUnitMonths = (unit: GuideTickTimeUnit): number => {
   }
 };
 
-const timeIntervalTicks = (
+const calculateTimeIntervalTicks = (
   scale: PositionScale,
   unit: GuideTickTimeUnit,
   step: number,
@@ -152,7 +156,7 @@ const timeIntervalTicks = (
     );
   }
 
-  const [lo, hi] = intervalDomain(scale);
+  const [lo, hi] = requireIntervalDomain(scale);
   const anchorStamp = anchor === undefined ? lo : coerceTimestamp(anchor);
   if (anchorStamp === undefined) {
     throw new RetikzPlotError(
@@ -254,7 +258,7 @@ const timeIntervalTicks = (
   return values;
 };
 
-const categoryIntervalTicks = (
+const calculateCategoryIntervalTicks = (
   scale: PositionScale,
   step: number,
   offset: number | undefined,
@@ -282,11 +286,11 @@ const calculateIntervalTicks = (
 ): Array<IRDataScalarValue> => {
   switch (source.kind) {
     case FieldMeasurementType.Continuous:
-      return numberIntervalTicks(scale, source.step, source.anchor);
+      return calculateNumberIntervalTicks(scale, source.step, source.anchor);
     case FieldMeasurementType.Temporal:
-      return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
+      return calculateTimeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
     default:
-      return categoryIntervalTicks(scale, source.step, source.offset);
+      return calculateCategoryIntervalTicks(scale, source.step, source.offset);
   }
 };
 

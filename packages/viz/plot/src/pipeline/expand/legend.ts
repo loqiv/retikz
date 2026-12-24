@@ -124,7 +124,10 @@ export const collectChannelDescriptors = (
 };
 
 /** 构造供连续色带与梯度刻度复用的归一化位置比例尺 */
-const buildLegendRampTickScale = (domain: NumericRange, fieldType: FieldMeasurementType | undefined): PositionScale => {
+const createLegendRampTickScale = (
+  domain: NumericRange,
+  fieldType: FieldMeasurementType | undefined,
+): PositionScale => {
   const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
   const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
   return {
@@ -140,7 +143,7 @@ const buildNiceNumericTicks = (
   count: number,
 ): Array<{ value: number; offset: number; label: string }> => {
   const [lo, hi] = domain;
-  const { values, labels } = buildLegendRampTickScale(domain, undefined).ticks(count);
+  const { values, labels } = createLegendRampTickScale(domain, undefined).ticks(count);
   const span = hi - lo;
 
   return values.map((value, index) => {
@@ -155,7 +158,7 @@ const resolveLegendRampTicks = (
   guide: IRPlotLegendGuide,
   domain: NumericRange,
 ): Array<{ offset: number; label: string }> => {
-  const scale = buildLegendRampTickScale(domain, descriptor.fieldType);
+  const scale = createLegendRampTickScale(domain, descriptor.fieldType);
   const ticks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels === false ? undefined : guide.tickLabels);
   const span = domain[1] - domain[0];
 
@@ -248,7 +251,7 @@ const buildColorLegendContent = (
   }
 
   const side = ctx.style.swatchSize;
-  const sampleOfColor = (color: string, index: number) =>
+  const buildColorLegendSample = (color: string, index: number) =>
     layers === undefined
       ? buildLegendGlyph('rectangle', side, side, color)
       : buildLegendOverlaySample(
@@ -271,7 +274,7 @@ const buildColorLegendContent = (
     }
     const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
     const items = colors.map((color, index) => ({
-      sample: sampleOfColor(color, index),
+      sample: buildColorLegendSample(color, index),
       ...buildOptionalLegendLabel(formatBinnedIntervalLabel(index, edges, { format, separator: '–' }), ctx),
     }));
     return buildLegendItemsContent(items, ctx);
@@ -279,7 +282,7 @@ const buildColorLegendContent = (
 
   if (resolution.scaleType === BuiltinDataScale.Quantile && resolution.domain.length === 0) return null;
   const items = resolution.domain.map((category, index) => ({
-    sample: sampleOfColor(resolution.range[index], index),
+    sample: buildColorLegendSample(resolution.range[index], index),
     ...buildOptionalLegendLabel(String(category), ctx),
   }));
   return buildLegendItemsContent(items, ctx);
@@ -331,7 +334,7 @@ const buildChannelLegendContent = (
   }
   const isOpacityChannel =
     guide.channel === 'opacity' || guide.channel === 'opacity.fill' || guide.channel === 'opacity.stroke';
-  const numericValue = (value: string | number | boolean | null): number => {
+  const requireNumericLegendValue = (value: string | number | boolean | null): number => {
     const mapped = numericMapping?.map(value);
     if (
       typeof mapped !== 'number' ||
@@ -348,7 +351,7 @@ const buildChannelLegendContent = (
   );
   const numericRangeMin = numericRangeValues.length > 0 ? Math.min(...numericRangeValues) : 0;
   const numericRangeMax = numericRangeValues.length > 0 ? Math.max(...numericRangeValues) : 1;
-  const sampleOpacityOf = (mapped: number): number => {
+  const calculateSampleOpacity = (mapped: number): number => {
     if (isOpacityChannel) return mapped;
     if (numericRangeMax <= numericRangeMin) return 1;
     const normalized = (mapped - numericRangeMin) / (numericRangeMax - numericRangeMin);
@@ -360,7 +363,7 @@ const buildChannelLegendContent = (
     const edges = numericMapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
     const items = source.map((value, index) => {
-      const mapped = edges === undefined ? numericValue(value as string | number) : Number(value);
+      const mapped = edges === undefined ? requireNumericLegendValue(value as string | number) : Number(value);
       const labelText =
         edges === undefined
           ? String(value)
@@ -368,7 +371,13 @@ const buildChannelLegendContent = (
       const sample =
         legendForm === LegendForm.Size
           ? buildLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
-          : buildLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, sampleOpacityOf(mapped));
+          : buildLegendGlyph(
+              'rectangle',
+              style.swatchSize,
+              style.swatchSize,
+              opacityColor,
+              calculateSampleOpacity(mapped),
+            );
       return { sample, ...buildOptionalLegendLabel(labelText, ctx) };
     });
     return buildLegendItemsContent(items, ctx);
@@ -379,7 +388,7 @@ const buildChannelLegendContent = (
     const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
     const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
     const items = reps.map(tick => {
-      const side = fitRadius(numericValue(tick.value)) * Math.SQRT2;
+      const side = fitRadius(requireNumericLegendValue(tick.value)) * Math.SQRT2;
       return {
         sample: buildLegendGlyph('circle', side, side, defaultColor),
         ...buildOptionalLegendLabel(tick.label, ctx),
@@ -414,7 +423,11 @@ const buildChannelLegendContent = (
           }))
       : Array.from({ length: 33 }, (_, index) => {
           const offset = index / 32;
-          return { offset, color: opacityColor, opacity: sampleOpacityOf(numericValue(lo + (hi - lo) * offset)) };
+          return {
+            offset,
+            color: opacityColor,
+            opacity: calculateSampleOpacity(requireNumericLegendValue(lo + (hi - lo) * offset)),
+          };
         });
     const normalizedStops =
       stops.length === 1
@@ -449,7 +462,7 @@ const buildChannelLegendContent = (
       style.swatchSize,
       style.swatchSize,
       opacityColor,
-      sampleOpacityOf(numericValue(tick.value)),
+      calculateSampleOpacity(requireNumericLegendValue(tick.value)),
     ),
     ...buildOptionalLegendLabel(tick.label, ctx),
   }));

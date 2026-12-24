@@ -24,7 +24,7 @@ const pointAutoPaddingOf = (view: MarkDataView): IRPlotPointAutoPadding => {
 };
 
 /** 从常量或尺寸尺度输出上界解析半径，不遍历数据行 */
-const maximumRadiusOf = (
+const resolveMaximumPointRadius = (
   size: IRPlotChannel | number | undefined,
   scales: ReadonlyArray<IRPlotScaleOperation>,
 ): number => {
@@ -87,7 +87,7 @@ export const resolvePointPadding = (
         getChannelScale(mark.encodings.size) !== undefined &&
         maximumRadius !== undefined
           ? maximumRadius(view)
-          : maximumRadiusOf(mark.encodings.size ?? mark.properties?.size, scales);
+          : resolveMaximumPointRadius(mark.encodings.size ?? mark.properties?.size, scales);
       const isTextPoint = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
       const dx = isTextPoint ? 0 : (mark.properties?.dx ?? 0);
       const dy = isTextPoint ? 0 : (mark.properties?.dy ?? 0);

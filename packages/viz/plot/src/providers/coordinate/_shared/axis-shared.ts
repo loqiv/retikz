@@ -275,7 +275,7 @@ export const calculateAxisTickLabelOrientationAngle = (
 };
 
 /** 计算轴标题最终旋转角度 */
-export const calculateAxisTitleRotation = (
+export const resolveAxisTitleRotation = (
   title: AxisTitleConfig,
   fallback: number | undefined,
   axisTangent: Readonly<Vector2> | undefined,

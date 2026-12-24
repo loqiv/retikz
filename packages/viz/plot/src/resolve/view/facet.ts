@@ -46,7 +46,7 @@ export const resolveFacetHeaderLabelRotation = (
 const isFacetScalar = (value: unknown): value is FacetScalar =>
   value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean';
 
-const facetValueOf = (row: DataRecord, field: string): FacetScalar => {
+const readFacetValue = (row: DataRecord, field: string): FacetScalar => {
   const value = readFieldPath(row, field);
   if (value === undefined) throw new RetikzPlotError(`plot: facet field "${field}" is missing on a row`);
   if (!isFacetScalar(value)) {
@@ -64,9 +64,9 @@ export const expandFacetDimensions = (dimension: FacetDimension | undefined): Ar
   return Array.isArray(dimension) ? dimension : [dimension];
 };
 
-const facetTupleOf = (row: DataRecord, dimension: FacetDimension | undefined): FacetTuple | undefined => {
+const readFacetTuple = (row: DataRecord, dimension: FacetDimension | undefined): FacetTuple | undefined => {
   const dimensions = expandFacetDimensions(dimension);
-  return dimensions.length === 0 ? undefined : dimensions.map(item => facetValueOf(row, item.field));
+  return dimensions.length === 0 ? undefined : dimensions.map(item => readFacetValue(row, item.field));
 };
 
 const facetPanelValueOf = (tuple: FacetTuple | undefined): FacetPanelValue => {
@@ -94,7 +94,7 @@ const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<D
 
   for (const value of dimension.order ?? []) add(value);
 
-  for (const row of rows) add(facetValueOf(row, dimension.field));
+  for (const row of rows) add(readFacetValue(row, dimension.field));
 
   return out;
 };
@@ -154,8 +154,8 @@ export const resolveFacetPanels = (
   const groups = new Map<string, Array<DataRecord>>();
 
   for (const row of rows) {
-    const rowValue = facetTupleOf(row, facet.row);
-    const columnValue = facetTupleOf(row, facet.column);
+    const rowValue = readFacetTuple(row, facet.row);
+    const columnValue = readFacetTuple(row, facet.column);
     const key = `${facetValueKey(rowValue)}\u0000${facetValueKey(columnValue)}`;
     let group = groups.get(key);
     if (group === undefined) {

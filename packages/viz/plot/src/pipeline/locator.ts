@@ -301,8 +301,8 @@ const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefi
 const scopeLookupKeyOf = (markIndex: number, context: JsonObject | undefined): string =>
   JSON.stringify([markIndex, context?.coordinateView ?? null, context?.track ?? null, context?.facet ?? null]);
 
-/** 从一次Plot lowering的数据artifact构建locator */
-export const buildPlotLocatorFromDataArtifact = (
+/** 从一次 Plot lowering 的数据产物创建定位器 */
+export const createPlotLocatorFromDataArtifact = (
   spec: IRPlot,
   options: PlotsLoweringOptions,
   lowered: PlotDataArtifactLowerResult,
@@ -332,7 +332,7 @@ export const buildPlotLocatorFromDataArtifact = (
     }
   >();
 
-  const intervalCacheFor = (scope: PlotStructuralScope) => {
+  const getOrCreateIntervalScopeCache = (scope: PlotStructuralScope) => {
     const cached = intervalScopeCache.get(scope);
     if (cached !== undefined) return cached;
     const mark = scope.markDataView.mark;
@@ -358,7 +358,7 @@ export const buildPlotLocatorFromDataArtifact = (
   const intervalAnchorInScope = (scope: PlotStructuralScope, row: DataRecord): Position | null => {
     const mark = scope.markDataView.mark;
     if (mark.type !== PlotMark.Interval) return null;
-    const { intervalContext, geometryOptions } = intervalCacheFor(scope);
+    const { intervalContext, geometryOptions } = getOrCreateIntervalScopeCache(scope);
     const geometry = projectIntervalCellGeometry(mark, row, scope.frame, intervalContext, geometryOptions);
     return geometry === null ? null : (geometry.anchor ?? geometry.position);
   };
@@ -657,6 +657,7 @@ export const resolvePlotLocatorAvailability = (
  * @param options 布局、扩展定义与主题等独立编译选项
  * @param preparedData 可选的已准备数据结果；传入时跳过外部数据集查表与重复数据变换。若需在结果 `meta` 中保留原始 `sourceIndex`，准备阶段须开启 `provenance: true`
  * @returns 支持按数据项、系列值或点路径地址查询场景锚点的定位器
+ * @throws {RetikzPlotError} 当数据集可用且尺寸合法但 Plot 声明、数据或坐标系校验失败时抛出
  */
 export const createPlotLocator = (
   spec: IRPlot,
@@ -689,5 +690,5 @@ export const createPlotLocator = (
     preparedData,
   );
 
-  return buildPlotLocatorFromDataArtifact(spec, options, lowered);
+  return createPlotLocatorFromDataArtifact(spec, options, lowered);
 };

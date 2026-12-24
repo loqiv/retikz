@@ -116,7 +116,7 @@ export const createRoleDataAccess = (
   };
 
   // 单值连续 interval（非显式 [from, to]、非分组 band、非离散轴）需把基线 0 纳入连续域
-  const intervalContributesBaseline = (mark: IRPlotIntervalMark, role: DimensionRole): boolean =>
+  const doesIntervalContributeBaseline = (mark: IRPlotIntervalMark, role: DimensionRole): boolean =>
     getIntervalExtentBound(mark, role) === undefined &&
     getIntervalGroupField(mark, role) === undefined &&
     !isRoleDiscrete(role);
@@ -163,7 +163,7 @@ export const createRoleDataAccess = (
         ({ mark }) =>
           doesMarkContributeToDomain(mark) &&
           mark.type === PlotMark.Interval &&
-          intervalContributesBaseline(mark, role),
+          doesIntervalContributeBaseline(mark, role),
       )
     ) {
       out.push(0);

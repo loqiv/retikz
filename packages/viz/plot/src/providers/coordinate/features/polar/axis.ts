@@ -27,7 +27,7 @@ import {
   buildAxisTickShapeNodes,
   resolveAxisTitle,
   resolveAxisTitlePlacementRatio,
-  calculateAxisTitleRotation,
+  resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
   calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
@@ -35,7 +35,7 @@ import {
   buildGuideScopeProps,
   hasAxisTickShape,
   layoutTickLabelNodes,
-  calculateRotatedLabelSize,
+  measureRotatedLabelSize,
   segmentsToPath,
   calculateShiftedAxisTitlePosition,
 } from '../../_shared';
@@ -325,7 +325,7 @@ const lowerAngularAxis = (
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
     const axisNormal: Vector2 = [Math.cos(titleRadians) * radialSign, Math.sin(titleRadians) * radialSign];
-    const rotate = calculateAxisTitleRotation(title, undefined, axisTangent);
+    const rotate = resolveAxisTitleRotation(title, undefined, axisTangent);
     const titleStyle = resolveAxisTitleTextStyle(title, axisTangent);
     const titleSize =
       title.text === undefined
@@ -334,7 +334,7 @@ const lowerAngularAxis = (
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
-        const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
+        const size = measureRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
         return Math.abs(axisNormal[0]) * size.width + Math.abs(axisNormal[1]) * size.height;
       }),
     );
@@ -489,7 +489,7 @@ const lowerRadialAxis = (
     const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
     const axisNormal: Vector2 = outwardNormal;
-    const rotate = calculateAxisTitleRotation(title, undefined, axisTangent);
+    const rotate = resolveAxisTitleRotation(title, undefined, axisTangent);
     const titleStyle = resolveAxisTitleTextStyle(title, directedAxisTangent);
     const titleSize =
       title.text === undefined
@@ -498,7 +498,7 @@ const lowerRadialAxis = (
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
-        const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
+        const size = measureRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
         return Math.abs(axisNormal[0]) * size.width + Math.abs(axisNormal[1]) * size.height;
       }),
     );

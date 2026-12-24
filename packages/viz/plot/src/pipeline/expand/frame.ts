@@ -169,7 +169,7 @@ const readParsedScaleNames = (
   return readCoordinateScaleNames(definition, definition.schema.parse(coordinate) as IRPlotCoordinateOperation);
 };
 
-const rolesOf = (
+const requireCoordinateRoles = (
   coordinate: IRPlotCoordinateOperation,
   coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): ReadonlySet<DimensionRole> => new Set(requireCoordinateDefinition(coordinate, coordinateRegistry).roles);
@@ -198,7 +198,7 @@ function assertTrackRole(
   }
 }
 
-const roleRangeOf = (
+const requireRoleRange = (
   frameResolution: CoordinateFrameResolution,
   role: DimensionRole,
   scopeDescription: string,
@@ -211,14 +211,14 @@ const roleRangeOf = (
   return range;
 };
 
-const trackIndexOf = (scaffold: SharedScaffold, track: ScaffoldTrack): { index: number; count: number } => {
+const findTrackBandIndex = (scaffold: SharedScaffold, track: ScaffoldTrack): { index: number; count: number } => {
   const ordered = scaffold.tracks
     .filter(candidate => candidate.band.role === track.band.role)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.band.start - b.band.start || a.band.end - b.band.end);
   return { index: ordered.findIndex(candidate => candidate.id === track.id), count: ordered.length };
 };
 
-const bandRangeOf = (
+const calculateTrackBandRange = (
   range: NumericRange,
   track: ScaffoldTrack,
   scaffold: SharedScaffold,
@@ -230,7 +230,7 @@ const bandRangeOf = (
   const gap = mergeArrangementLayout(viewLayout, scaffold)?.trackGap ?? 0;
   if (gap === 0) return [start, end];
 
-  const { index, count } = trackIndexOf(scaffold, track);
+  const { index, count } = findTrackBandIndex(scaffold, track);
   const direction = delta >= 0 ? 1 : -1;
   const adjustedStart = start + (index > 0 ? direction * (gap / 2) : 0);
   const adjustedEnd = end - (index >= 0 && index < count - 1 ? direction * (gap / 2) : 0);
@@ -247,11 +247,15 @@ const scopeArrangementOf = (
 ): CoordinateArrangement | undefined =>
   scope.placement?.kind === 'track' ? runtime.scaffoldById.get(scope.placement.scaffold) : undefined;
 
-const scopeLayoutOf = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewLayout | undefined =>
-  mergeArrangementLayout(runtime.context.viewLayout, scopeArrangementOf(runtime, scope));
+const resolveScopeLayout = (
+  runtime: ScopedFramesRuntime,
+  scope: CoordinateScopeRegistryEntry,
+): ViewLayout | undefined => mergeArrangementLayout(runtime.context.viewLayout, scopeArrangementOf(runtime, scope));
 
-const scopePolicyOf = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
-  mergeArrangementPolicy(runtime.context.viewPolicy, scopeArrangementOf(runtime, scope));
+const resolveScopePolicy = (
+  runtime: ScopedFramesRuntime,
+  scope: CoordinateScopeRegistryEntry,
+): ViewPolicy | undefined => mergeArrangementPolicy(runtime.context.viewPolicy, scopeArrangementOf(runtime, scope));
 
 const coordinateScaleNameOf = (
   runtime: ScopedFramesRuntime,
@@ -292,7 +296,11 @@ const doesAxisGridTargetScope = (
   const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, runtime.context.coordinateScopes.defaultScope));
   if (sourceScope === undefined) return false;
 
-  const applyTo = resolveAxisGridApplyTo(guide, scopePolicyOf(runtime, sourceScope), runtime.context.viewPolicyContext);
+  const applyTo = resolveAxisGridApplyTo(
+    guide,
+    resolveScopePolicy(runtime, sourceScope),
+    runtime.context.viewPolicyContext,
+  );
   switch (applyTo) {
     case null:
     case AxisGridApplyTo.None:
@@ -316,7 +324,8 @@ const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => 
     const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
     if (sourceScope === undefined) continue;
     if (
-      resolveAxisGridApplyTo(guide, scopePolicyOf(runtime, sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected
+      resolveAxisGridApplyTo(guide, resolveScopePolicy(runtime, sourceScope), viewPolicyContext) !==
+      AxisGridApplyTo.Selected
     ) {
       continue;
     }
@@ -333,7 +342,7 @@ const resolveScaffoldFrame = (runtime: ScopedFramesRuntime, scaffold: SharedScaf
   if (cached !== undefined) return cached;
 
   const { context } = runtime;
-  const scaffoldRoles = rolesOf(scaffold.coordinate, context.coordinateRegistry);
+  const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, context.coordinateRegistry);
   for (const role of scaffold.sharedRoles) assertScaffoldRole(role, scaffoldRoles, scaffold.id);
   for (const track of scaffold.tracks) assertTrackRole(track.band.role, scaffoldRoles, scaffold.id);
 
@@ -377,9 +386,9 @@ const isOuterTrackForGuide = (
 
   const bandRole = track.band.role;
   if (!isDimensionRole(bandRole)) return false;
-  const baseBandRange = roleRangeOf(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
+  const baseBandRange = requireRoleRange(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
   const bandExtents = sameBandTracks.map(candidate => {
-    const [s, e] = bandRangeOf(baseBandRange, candidate, scaffold, runtime.context.viewLayout);
+    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, runtime.context.viewLayout);
     return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
   });
   const current = bandExtents.find(entry => entry.id === track.id);
@@ -445,8 +454,8 @@ const resolveTrackScopeOverrides = (
   const guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
   let effectiveScopeCoordinate = scope.coordinate;
 
-  const scopeRoles = rolesOf(scope.coordinate, coordinateRegistry);
-  const scaffoldRoles = rolesOf(scaffold.coordinate, coordinateRegistry);
+  const scopeRoles = requireCoordinateRoles(scope.coordinate, coordinateRegistry);
+  const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, coordinateRegistry);
   const scaffoldTrackScopes = runtime.trackScopesByScaffold.get(scaffold.id) ?? [];
   const scaffoldScopeIds = new Set(scaffoldTrackScopes.map(entry => entry.id));
   const scaffoldMarkDataViews = markDataViews.filter(view =>
@@ -454,7 +463,7 @@ const resolveTrackScopeOverrides = (
   );
   const scaffoldScaleNames = readParsedScaleNames(scaffold.coordinate, coordinateRegistry);
 
-  const effectiveTrackScalePolicy = scopePolicyOf(runtime, scope)?.scale;
+  const effectiveTrackScalePolicy = resolveScopePolicy(runtime, scope)?.scale;
   for (const role of Object.keys(effectiveTrackScalePolicy ?? {})) {
     if (!isDimensionRole(role) || !scaffoldRoles.has(role)) {
       throw new RetikzPlotError(
@@ -518,7 +527,7 @@ const resolveTrackScopeOverrides = (
     const scaffoldReversed = isCoordinateRoleReversed(scaffold.coordinate, role, coordinateRegistry, scaleByName);
     const scopeReversed = isScopeRoleReversed(runtime, scope, role);
     const logicalRange = orientNumericRange(
-      roleRangeOf(scaffoldFrame, role, `scaffold "${scaffold.id}"`),
+      requireRoleRange(scaffoldFrame, role, `scaffold "${scaffold.id}"`),
       scaffoldReversed,
     );
     roleRangeOverrides[role] = logicalRange;
@@ -540,8 +549,8 @@ const resolveTrackScopeOverrides = (
     scaleByName,
   );
   const scopeBandReversed = isScopeRoleReversed(runtime, scope, trackBandRole);
-  const baseBandRange = roleRangeOf(scaffoldFrame, trackBandRole, `scaffold "${scaffold.id}"`);
-  const bandSlice = bandRangeOf(baseBandRange, track, scaffold, context.viewLayout);
+  const baseBandRange = requireRoleRange(scaffoldFrame, trackBandRole, `scaffold "${scaffold.id}"`);
+  const bandSlice = calculateTrackBandRange(baseBandRange, track, scaffold, context.viewLayout);
   const logicalBandSlice = orientNumericRange(bandSlice, scaffoldBandReversed);
   roleRangeOverrides[trackBandRole] = logicalBandSlice;
   guideRoleRangeOverrides[trackBandRole] = orientNumericRange(logicalBandSlice, scopeBandReversed);
@@ -564,7 +573,7 @@ const selectScopedAxisGuides = (
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
-    const policy = resolveViewAxisPolicy(scopePolicyOf(runtime, scope), viewPolicyContext, guide.dimension);
+    const policy = resolveViewAxisPolicy(resolveScopePolicy(runtime, scope), viewPolicyContext, guide.dimension);
     if (policy === 'none') return false;
 
     if (trackContext !== undefined) {
@@ -662,7 +671,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
     view => coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope) === scope.id,
   );
   if (scaffold === undefined) {
-    for (const role of rolesOf(scope.coordinate, coordinateRegistry)) {
+    for (const role of requireCoordinateRoles(scope.coordinate, coordinateRegistry)) {
       const scaleName = coordinateScaleNameOf(runtime, scope, role);
       if (scaleName === undefined) continue;
 
@@ -675,7 +684,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   }
 
   const scopedArrangement = scopeArrangementOf(runtime, scope);
-  const scopedLayout = scopeLayoutOf(runtime, scope);
+  const scopedLayout = resolveScopeLayout(runtime, scope);
   const guideCandidates = scopedArrangement === undefined ? allGuidesWithViewGap : allGuides;
   const rawScopedGuides = selectScopedAxisGuides(
     runtime,

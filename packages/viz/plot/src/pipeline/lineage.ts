@@ -45,7 +45,7 @@ import { CoordinateArrangementKind, PlotMark } from '../schemas';
 import { formatFacetViewId } from '../shared';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
-import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
+import { createPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
@@ -56,11 +56,13 @@ export type PlotLineageLowerOptions = PlotStandaloneOptions & {
 };
 
 /** 把任意值裁剪成 JSON-safe metadata */
-const toJsonValue = (value: unknown): JsonValue | undefined => {
+const serializeLineageValue = (value: unknown): JsonValue | undefined => {
   if (value === undefined) return undefined;
   if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
   if (Array.isArray(value)) {
-    const values = value.map(item => toJsonValue(item)).filter((item): item is JsonValue => item !== undefined);
+    const values = value
+      .map(item => serializeLineageValue(item))
+      .filter((item): item is JsonValue => item !== undefined);
     return values;
   }
 
@@ -68,7 +70,7 @@ const toJsonValue = (value: unknown): JsonValue | undefined => {
     const out: Record<string, JsonValue> = {};
 
     for (const [key, item] of Object.entries(value)) {
-      const json = toJsonValue(item);
+      const json = serializeLineageValue(item);
       if (json !== undefined) out[key] = json;
     }
 
@@ -184,7 +186,7 @@ const hostMetadataOf = (
 };
 
 /** 生成 layout lineage 摘要 */
-const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
+const buildLayoutLineage = (spec: IRPlot): PlotLayoutLineage => {
   const viewRegistry = spec.view;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
   const facets: NonNullable<PlotLayoutLineage['facets']> = [];
@@ -206,7 +208,7 @@ const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
   };
 };
 
-const scaleLineageOf = (
+const buildScaleLineage = (
   spec: IRPlot,
   definitions: PlotLineageLowerOptions['definitions'],
   viewResolution?: ViewResolution,
@@ -242,8 +244,8 @@ const scaleLineageOf = (
   });
   return spec.scales.map(scale => {
     const name = scale.name;
-    const domain = 'domain' in scale ? toJsonValue(scale.domain) : undefined;
-    const range = 'range' in scale ? toJsonValue(scale.range) : undefined;
+    const domain = 'domain' in scale ? serializeLineageValue(scale.domain) : undefined;
+    const range = 'range' in scale ? serializeLineageValue(scale.range) : undefined;
     const channels = byName.get(name) ?? [];
 
     return {
@@ -340,9 +342,9 @@ const buildPlotLineage = (
     data: { root: rootLineage, marks: markData },
     marks,
     ...(lineageOptions.scaleMappings
-      ? { scales: scaleLineageOf(spec, options.definitions, dataArtifact.viewResolution) }
+      ? { scales: buildScaleLineage(spec, options.definitions, dataArtifact.viewResolution) }
       : {}),
-    ...(lineageOptions.layoutContext ? { layout: layoutLineageOf(spec) } : {}),
+    ...(lineageOptions.layoutContext ? { layout: buildLayoutLineage(spec) } : {}),
     ...(hostMetadata !== undefined ? { hostMetadata } : {}),
   };
 };
@@ -353,7 +355,7 @@ const buildPlotLineage = (
  * @param prepared 与本次绘制共享的已准备数据结果
  * @param options 溯源采集开关与宿主元数据
  * @returns 完整的 Plot 溯源记录
- * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法时抛出
+ * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法，或 `prepared` 与当前 `spec` 的作用域/分面/图元槽位不匹配时抛出
  */
 export const readPreparedPlotLineage = (
   spec: IRPlot,
@@ -464,7 +466,7 @@ export const createPlotLineageLocator = (
     lineageOptions.data,
     preparedData,
   );
-  const locator = buildPlotLocatorFromDataArtifact(spec, options, lowered);
+  const locator = createPlotLocatorFromDataArtifact(spec, options, lowered);
   const lineage = buildPlotLineage(spec, options, lowered.dataArtifact);
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(

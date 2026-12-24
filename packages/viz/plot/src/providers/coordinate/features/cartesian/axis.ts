@@ -36,7 +36,7 @@ import {
   buildAxisTickShapeNodes,
   resolveAxisTitle,
   resolveAxisTitlePlacementRatio,
-  calculateAxisTitleRotation,
+  resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
   calculateAxisGridCoordinates,
   defaultOriginAxisTickSideOf,
@@ -47,7 +47,7 @@ import {
   hasAxisTickShape,
   layoutTickLabelNodes,
   nodePointOf,
-  calculateRotatedLabelSize,
+  measureRotatedLabelSize,
   segmentsToPath,
   calculateShiftedAxisTitlePosition,
 } from '../../_shared';
@@ -162,7 +162,7 @@ const cartesianAxisSideFromEdge = (edge: string): Side => {
   return edge;
 };
 
-const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
+const resolveCartesianAxisSide = (guide: IRPlotAxisGuide, isX: boolean): Side => {
   const assertCartesianAxisSideCompatible = (side: Side, isXAxis: boolean): void => {
     if (isXAxis && side !== Side.Top && side !== Side.Bottom) {
       throw new RetikzPlotError(`plot: cartesian x axis only supports top or bottom side placement (got "${side}")`);
@@ -223,7 +223,7 @@ type Cartesian1DGeometry = Readonly<{
   pointAtScalar: (scalar: number) => Position;
 }>;
 
-const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
+const resolveCartesian1DPlacement = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
     return { sideSign: 1, offset: 0 };
@@ -361,7 +361,7 @@ const buildCartesian1DTitleNode = (
     geometry.axisRange[1] >= geometry.axisRange[0] ? geometry.tangent : [-geometry.tangent[0], -geometry.tangent[1]];
 
   // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变；旋转基于正立轴向，锚点与沿轴偏移跟随数据递增方向
-  const rotate = calculateAxisTitleRotation(title, undefined, geometry.tangent);
+  const rotate = resolveAxisTitleRotation(title, undefined, geometry.tangent);
   const titleStyle = resolveAxisTitleTextStyle(title, lineTangent);
   const titlePadding = title.padding ?? labelGap;
   const titleSize =
@@ -371,7 +371,7 @@ const buildCartesian1DTitleNode = (
 
   let labelBand = 0;
   for (const node of labels) {
-    const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
+    const size = measureRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
     const position = nodePointOf(node);
     const normalDistance =
       (position[0] - geometry.shiftedOrigin[0]) * geometry.normal[0] +
@@ -484,7 +484,7 @@ export const lowerCartesianAxis = (
   const isX = guide.dimension === 'x';
   const ticks = isX ? xTicks : yTicks;
   const project = isX ? projectX : projectY;
-  const side = cartesianAxisSideOf(guide, isX);
+  const side = resolveCartesianAxisSide(guide, isX);
   const offset = axisPlacementOffsetOf(guide);
   const originPlacement = guide.placement?.kind === AxisPlacementKind.Origin ? guide.placement : undefined;
   const originValue = originPlacement?.origin ?? 0;
@@ -644,7 +644,7 @@ export const lowerCartesianAxis = (
     const title = resolveAxisTitle(guide);
     if (title === null) return null;
 
-    const rotate = calculateAxisTitleRotation(
+    const rotate = resolveAxisTitleRotation(
       title,
       isX ? undefined : cartesianYAxisTitleRotateOf(side),
       uprightAxisTangent,
@@ -658,7 +658,7 @@ export const lowerCartesianAxis = (
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
-        const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
+        const size = measureRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
         const position = nodePointOf(node);
         return isX ? Math.abs(position[1] - axisY) + size.height / 2 : Math.abs(position[0] - axisX) + size.width / 2;
       }),
@@ -702,7 +702,7 @@ export const lowerCartesian1DAxis = (
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
   const scale = frame.primary;
-  const { sideSign, offset } = cartesian1DPlacementOf(guide);
+  const { sideSign, offset } = resolveCartesian1DPlacement(guide);
 
   const tangent = calculateUnitDirection(frame.angle);
   const normal = calculateRightHandNormal(tangent, sideSign);

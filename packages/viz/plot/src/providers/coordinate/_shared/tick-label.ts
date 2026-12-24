@@ -66,7 +66,7 @@ const measureNodeTextSize = (
 };
 
 /** 计算文本节点按指定角度旋转后的轴对齐包围盒尺寸 */
-export const calculateRotatedLabelSize = (
+export const measureRotatedLabelSize = (
   node: IRNode,
   fontSize: number,
   rotate: number,
@@ -349,7 +349,7 @@ export const layoutTickLabelNodes = (
   if (nodes.length === 0) return [];
 
   const sizeByNode = new Map<IRNode, TextBlockMetrics>();
-  const sizeOf: NodeSizeLookup = node => {
+  const getOrMeasureNodeTextSize: NodeSizeLookup = node => {
     const cached = sizeByNode.get(node);
     if (cached !== undefined) return cached;
     const measured = measureNodeTextSize(node, options.fontSize, options.textMeasurer);
@@ -368,7 +368,7 @@ export const layoutTickLabelNodes = (
     const fixed = fixedTickLabelRotateOf(token, index, options);
     const shouldWriteRotate = fixed !== undefined && (token.rotate !== undefined || fixed !== 0);
     const next = shouldWriteRotate ? cloneWithSize(node, { ...node, rotate: fixed }) : node;
-    return cloneWithSize(next, alignRotatedTickLabelEndpoint(next, options.sideNormal, sizeOf));
+    return cloneWithSize(next, alignRotatedTickLabelEndpoint(next, options.sideNormal, getOrMeasureNodeTextSize));
   };
 
   if (layout === false) {
@@ -378,15 +378,19 @@ export const layoutTickLabelNodes = (
   const rotated = hasFixedTickLabelRotation(token)
     ? nodes.map(applyFixedRotation)
     : (() => {
-        const autoRotate = resolveAutoTickLabelRotation(guide, nodes, layout, options, sizeOf);
+        const autoRotate = resolveAutoTickLabelRotation(guide, nodes, layout, options, getOrMeasureNodeTextSize);
         return nodes
           .map(node => cloneWithSize(node, { ...node, ...(autoRotate !== 0 ? { rotate: autoRotate } : {}) }))
-          .map(node => cloneWithSize(node, alignRotatedTickLabelEndpoint(node, options.sideNormal, sizeOf)))
-          .map(node => cloneWithSize(node, alignAutoRotatedAlongNormal(node, options.autoRotateNormal, sizeOf)));
+          .map(node =>
+            cloneWithSize(node, alignRotatedTickLabelEndpoint(node, options.sideNormal, getOrMeasureNodeTextSize)),
+          )
+          .map(node =>
+            cloneWithSize(node, alignAutoRotatedAlongNormal(node, options.autoRotateNormal, getOrMeasureNodeTextSize)),
+          );
       })();
   if (nodes.length === 1) return rotated;
 
-  const visible = applyTickLabelHide(rotated, layout, options, sizeOf);
+  const visible = applyTickLabelHide(rotated, layout, options, getOrMeasureNodeTextSize);
   const boundsOverflow =
     layout?.bounds === false ? undefined : (layout?.bounds?.overflow ?? AxisTickLabelOverflow.Flush);
   if (
@@ -398,5 +402,10 @@ export const layoutTickLabelNodes = (
     return visible;
   }
 
-  return applyTickLabelBounds(tickLabelBoxesOf(visible, sizeOf), options.axis, options.axisRange, layout);
+  return applyTickLabelBounds(
+    tickLabelBoxesOf(visible, getOrMeasureNodeTextSize),
+    options.axis,
+    options.axisRange,
+    layout,
+  );
 };

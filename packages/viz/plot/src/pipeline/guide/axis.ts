@@ -24,12 +24,12 @@ import {
   buildAxisTickShapeNodes,
   resolveAxisTitle,
   resolveAxisTitlePlacementRatio,
-  calculateAxisTitleRotation,
+  resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
   buildGuideScopeProps,
   hasAxisTickShape,
   layoutTickLabelNodes,
-  calculateRotatedLabelSize,
+  measureRotatedLabelSize,
   segmentsToPath,
   calculateShiftedAxisTitlePosition,
 } from '../../providers';
@@ -300,7 +300,7 @@ export const lowerAxis = (
       const [point, tangent] = resolved;
       const unitTangent = vector2.normalize(tangent, [0, 0]);
       const normal = vector2.normal(unitTangent);
-      const rotate = calculateAxisTitleRotation(title, undefined, unitTangent);
+      const rotate = resolveAxisTitleRotation(title, undefined, unitTangent);
       const titleStyle = resolveAxisTitleTextStyle(title, unitTangent);
       const titleSize =
         title.text === undefined
@@ -309,7 +309,7 @@ export const lowerAxis = (
       const labelBand = Math.max(
         0,
         ...labels.map(node => {
-          const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
+          const size = measureRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
           return Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height;
         }),
       );

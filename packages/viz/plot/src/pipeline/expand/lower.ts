@@ -269,7 +269,10 @@ const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal):
   return intrinsic;
 };
 
-const markDiagnosticsOf = (runtime: PlotLoweringRuntime, source: MarkDataView): PlotWarningReporter | undefined => {
+const getOrCreateMarkDiagnostics = (
+  runtime: PlotLoweringRuntime,
+  source: MarkDataView,
+): PlotWarningReporter | undefined => {
   const view = runtime.facetChannelViews?.[source.markIndex] ?? source;
   if (runtime.markDiagnosticsCache.has(view.markIndex)) return runtime.markDiagnosticsCache.get(view.markIndex);
 
@@ -295,7 +298,7 @@ const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDat
     model: view.dataView.model,
     defaultColor,
     ...(coordinateType === undefined ? {} : { coordinateType }),
-    diagnostics: markDiagnosticsOf(runtime, view),
+    diagnostics: getOrCreateMarkDiagnostics(runtime, view),
   });
   runtime.markChannelCache.set(view.markIndex, resolved);
   return resolved;
@@ -503,7 +506,7 @@ const lowerMarkLayer = (
       anchors,
       targets,
       ...(positions !== undefined ? { positions } : {}),
-      diagnostics: markDiagnosticsOf(runtime, view),
+      diagnostics: getOrCreateMarkDiagnostics(runtime, view),
       rowIndexOffset: runtime.panelRowOffsetByView.get(view) ?? 0,
     },
   );

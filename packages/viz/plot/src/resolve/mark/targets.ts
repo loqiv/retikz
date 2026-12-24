@@ -31,7 +31,7 @@ export const resolveMarkTargets = (
     orderIndex.set(declarationOrder[index], index);
   }
 
-  const validateMarkReference = (
+  const assertMarkReference = (
     mark: Extract<IRPlotMark, { type: typeof PlotMark.Link }>,
     markOrder: number,
     role: string,
@@ -56,12 +56,12 @@ export const resolveMarkTargets = (
     if ('steps' in mark.encodings) {
       for (let index = 0; index < mark.encodings.steps.length; index += 1) {
         for (const { slot, value } of getPathStepSlots(mark.encodings.steps[index])) {
-          if ('mark' in value) validateMarkReference(mark, markOrder, `steps.${index}.${slot}`, value);
+          if ('mark' in value) assertMarkReference(mark, markOrder, `steps.${index}.${slot}`, value);
         }
       }
     } else {
-      if ('mark' in mark.encodings.from) validateMarkReference(mark, markOrder, 'from', mark.encodings.from);
-      if ('mark' in mark.encodings.to) validateMarkReference(mark, markOrder, 'to', mark.encodings.to);
+      if ('mark' in mark.encodings.from) assertMarkReference(mark, markOrder, 'from', mark.encodings.from);
+      if ('mark' in mark.encodings.to) assertMarkReference(mark, markOrder, 'to', mark.encodings.to);
     }
   }
 
