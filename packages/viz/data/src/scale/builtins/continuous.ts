@@ -1,5 +1,6 @@
 import { PositiveNumberSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
+import type { NumericRange } from '@retikz/math';
 import {
   scaleLinear as d3ScaleLinear,
   scaleLog as d3ScaleLog,
@@ -35,7 +36,7 @@ const symlogParamsSchema = continuousParamsSchema.extend({ constant: PositiveNum
 const parseNumericRebuildDomain = (
   domain: ReadonlyArray<string | number | boolean>,
   valid: (value: number) => boolean,
-): [number, number] => {
+): NumericRange => {
   if (domain.length !== 2 || !isFiniteNumber(domain[0]) || !isFiniteNumber(domain[1]))
     throw new RetikzDataError('rebuilt domain must be a two-element finite numeric range');
   if (!valid(domain[0]) || !valid(domain[1]))
@@ -44,7 +45,7 @@ const parseNumericRebuildDomain = (
 };
 
 /** 校验并提取时间比例尺的二元时间戳域（支持毫秒时间戳与 ISO 时间字符串） */
-const parseTimeDomain = (domain: ReadonlyArray<IRDataScalarValue>, label: string): [number, number] => {
+const parseTimeDomain = (domain: ReadonlyArray<IRDataScalarValue>, label: string): NumericRange => {
   if (domain.length !== 2) throw new RetikzDataError(`${label} requires two temporal domain endpoints`);
   const start = coerceTimestamp(domain[0]);
   const end = coerceTimestamp(domain[1]);
@@ -191,7 +192,7 @@ export const timeDefinition = defineScale({
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    let domain: [number, number];
+    let domain: NumericRange;
     if (context.domain !== undefined) {
       domain = parseTimeDomain(context.domain, 'time scale');
     } else {
@@ -209,7 +210,10 @@ export const timeDefinition = defineScale({
     }
     const scale = d3ScaleUtc().domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
-    const createResolution = (current: typeof scale, finalDomain = current.domain().map(Number)): ScaleResolution => {
+    const createResolution = (
+      current: typeof scale,
+      finalDomain: ReadonlyArray<number> = current.domain().map(Number),
+    ): ScaleResolution => {
       const numeric = d3ScaleLinear().domain(finalDomain).range(current.range()).clamp(current.clamp());
       return {
         map: value => {

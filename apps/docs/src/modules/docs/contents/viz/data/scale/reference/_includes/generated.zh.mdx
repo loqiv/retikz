@@ -26,7 +26,7 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={65}>InputScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={66}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -61,7 +61,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={77}>ScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={78}>ScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -90,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={85}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={86}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -229,7 +229,7 @@ export declare const resolveScale: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={43}>ScaleResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={44}>ScaleResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -267,7 +267,7 @@ export type ScaleResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={21}>ScaleResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={22}>ScaleResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -311,13 +311,13 @@ export type ScaleResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={8}>ScaleValue</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={9}>ScaleValue</ApiSourceLink>
 
 ```ts
 export type ScaleValue = number | string;
 ```
 
-#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={11}>ScaleRebuildOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={12}>ScaleRebuildOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,11 +325,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| 成员      | 类型                                                                                             | 默认值 | 说明                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
-| `clamp?`  | `boolean`                                                                                        | —      | 替换钳位设置，省略时保留当前设置                                             |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —      | 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域   |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —      | 替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围 |
+| 成员      | 类型                                                         | 默认值 | 说明                                                                         |
+| --------- | ------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                    | —      | 替换钳位设置，省略时保留当前设置                                             |
+| `domain?` | `NumericRange \| ReadonlyArray<string \| number \| boolean>` | —      | 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域   |
+| `range?`  | `NumericRange`                                               | —      | 替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围 |
 
 </ApiTable>
 
@@ -339,8 +339,8 @@ export type ScaleValue = number | string;
 
 ```ts
 export type ScaleRebuildOptions = {
-  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
-  range?: readonly [number, number];
+  domain?: NumericRange | ReadonlyArray<string | number | boolean>;
+  range?: NumericRange;
   clamp?: boolean;
 };
 ```

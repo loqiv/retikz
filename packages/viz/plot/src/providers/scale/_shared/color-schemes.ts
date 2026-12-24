@@ -1,3 +1,4 @@
+import type { NumericRange } from '@retikz/math';
 import { clamp } from '@retikz/math';
 import {
   interpolateBlues as d3InterpolateBlues,
@@ -34,7 +35,7 @@ export const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object
 export const DEFAULT_PLOT_COLORS: ReadonlyArray<string> = Object.freeze([...d3SchemeCategory10]);
 
 /** 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]` */
-export const safeExtent = (values: Array<number>): [number, number] => {
+export const safeExtent = (values: Array<number>): NumericRange => {
   let lo = Infinity;
   let hi = -Infinity;
   for (const value of values) {

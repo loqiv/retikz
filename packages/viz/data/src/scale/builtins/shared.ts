@@ -1,4 +1,5 @@
 import { isFiniteNumber } from '@retikz/math';
+import type { NumericRange } from '@retikz/math';
 import { boolean, strictObject } from 'zod';
 
 import { RetikzDataError } from '../../error';
@@ -20,8 +21,8 @@ export const continuousParamsSchema = strictObject({
 export const resolveNumericDomain = (
   context: ScaleResolveContext,
   valid: (value: number) => boolean = () => true,
-  emptyFallback: [number, number] = [0, 1],
-): [number, number] => {
+  emptyFallback: NumericRange = [0, 1],
+): NumericRange => {
   if (context.domain !== undefined) {
     const [start, end] = context.domain;
     if (!isFiniteNumber(start) || !isFiniteNumber(end))
@@ -57,7 +58,7 @@ export const resolveOutputRange = (
 };
 
 /** 解析连续数值比例尺的两端有限数字输出范围，未传时默认回落到 `[0, 1]`，`reverse: true` 时反转两端 */
-export const resolveNumericRange = (context: ScaleResolveContext): [number, number] => {
+export const resolveNumericRange = (context: ScaleResolveContext): NumericRange => {
   const range = context.range ?? context.defaultRange ?? [0, 1];
   if (range.length !== 2 || !isFiniteNumber(range[0]) || !isFiniteNumber(range[1]))
     throw new RetikzDataError('scale requires two finite numeric range endpoints');

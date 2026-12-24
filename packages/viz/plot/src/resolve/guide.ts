@@ -1,5 +1,6 @@
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { PositionScale, TickSet } from '../contract';
@@ -54,7 +55,7 @@ const createLabelFormatter = (
   }
 };
 
-const intervalDomain = (scale: PositionScale): [number, number] => {
+const intervalDomain = (scale: PositionScale): NumericRange => {
   const domain = scale.domain();
   const start = Number(domain[0]);
   const end = Number(domain[domain.length - 1]);

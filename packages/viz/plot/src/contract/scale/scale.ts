@@ -1,5 +1,6 @@
 import type { FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
+import type { NumericRange } from '@retikz/math';
 
 import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { BUILTIN_SCALE_TYPES } from '../../schemas';
@@ -56,9 +57,9 @@ export type PositionScale = {
   /** 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 */
   tickKind?: FieldMeasurementType;
   /** 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
-  range: () => [number, number];
+  range: () => NumericRange;
   /** 按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转 */
-  setRange: (range: readonly [number, number]) => void;
+  setRange: (range: NumericRange) => void;
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { DataRecord } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 
 import type {
   CoordinateFrame,
@@ -28,7 +29,7 @@ type MarkDomainSample = MarkPaddingSample & { value: unknown; actual?: number };
 type DomainPaddingObservation = {
   samples: () => Array<MarkDomainSample>;
   mapping: DomainPaddingScale;
-  range: readonly [number, number];
+  range: NumericRange;
   length: number;
   clearance: MarkPaddingResolution;
   fixed: Partial<MarkPaddingResolution>;
@@ -231,12 +232,7 @@ export const createMarkPaddingContext = (
     groupOf: (name: string, role: string, views: Array<MarkDataView>): string =>
       JSON.stringify([name, role, views.map(view => [view.markIndex, identityOf(view.dataView.rows)])]),
     // 在当前映射上撤销留白，得到实际 placement 位置的基准参数
-    positionOf: (
-      key: string,
-      coordinate: number,
-      mapping: DomainPaddingScale,
-      range: readonly [number, number],
-    ): number => {
+    positionOf: (key: string, coordinate: number, mapping: DomainPaddingScale, range: NumericRange): number => {
       const parameter = mapping.parameter?.(coordinate, range) ?? (coordinate - range[0]) / (range[1] - range[0]);
       const padding = groups.get(key)?.padding ?? { lower: 0, upper: 0 };
       return (parameter - padding.lower) / (1 - padding.lower - padding.upper);
@@ -306,7 +302,7 @@ export const createMarkPaddingContext = (
 
       const activeGroup = group;
 
-      const observeRangeScale = (range: readonly [number, number]): PositionScale => {
+      const observeRangeScale = (range: NumericRange): PositionScale => {
         const length = Math.abs(range[1] - range[0]);
         if (!Number.isFinite(length) || length <= 0)
           throw new RetikzPlotError(`scale ${groupKey} domainPadding requires positive range`);
@@ -329,7 +325,7 @@ export const createMarkPaddingContext = (
         return mapping.createScale(activeGroup.padding ?? { lower: 0, upper: 0 }, range);
       };
 
-      let activeRange: readonly [number, number] = orientNumericRange(initialRange, reverse);
+      let activeRange: NumericRange = orientNumericRange(initialRange, reverse);
       let activePadding = activeGroup.padding;
       let current = observeRangeScale(activeRange);
 
@@ -378,12 +374,7 @@ export type MarkPaddingContext = Readonly<{
   finishLayout: () => boolean;
   mappingOf: (key: string, create: () => DomainPaddingScale) => DomainPaddingScale;
   groupOf: (name: string, role: string, views: Array<MarkDataView>) => string;
-  positionOf: (
-    key: string,
-    coordinate: number,
-    mapping: DomainPaddingScale,
-    range: readonly [number, number],
-  ) => number;
+  positionOf: (key: string, coordinate: number, mapping: DomainPaddingScale, range: NumericRange) => number;
   placedTargetsOf: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
   protects: (scale: PositionScale | undefined, mark: IRPlotMark) => boolean;
   targetsOf: (view: MarkDataView, roles: ReadonlyArray<DimensionRole>) => Array<DomainPaddingTarget>;
@@ -393,7 +384,7 @@ export type MarkPaddingContext = Readonly<{
     samples: () => Array<MarkDomainSample>,
     projection: {
       mapping: DomainPaddingScale;
-      initialRange: readonly [number, number];
+      initialRange: NumericRange;
       reverse?: boolean;
       minimum?: MarkPaddingResolution;
       participants?: ReadonlyArray<IRPlotMark>;

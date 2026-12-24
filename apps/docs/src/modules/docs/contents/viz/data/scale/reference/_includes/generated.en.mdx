@@ -26,7 +26,7 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={65}>InputScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={66}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -61,7 +61,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={77}>ScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={78}>ScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -90,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={85}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={86}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -229,7 +229,7 @@ export declare const resolveScale: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={43}>ScaleResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={44}>ScaleResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -267,7 +267,7 @@ export type ScaleResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={21}>ScaleResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={22}>ScaleResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -311,13 +311,13 @@ export type ScaleResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={8}>ScaleValue</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={9}>ScaleValue</ApiSourceLink>
 
 ```ts
 export type ScaleValue = number | string;
 ```
 
-#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={11}>ScaleRebuildOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={12}>ScaleRebuildOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,11 +325,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| Member    | Type                                                                                             | Default | Description                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clamp?`  | `boolean`                                                                                        | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —       | Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range                                 |
+| Member    | Type                                                         | Default | Description                                                                                                                                             |
+| --------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                    | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
+| `domain?` | `NumericRange \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
+| `range?`  | `NumericRange`                                               | —       | Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range                                 |
 
 </ApiTable>
 
@@ -339,8 +339,8 @@ export type ScaleValue = number | string;
 
 ```ts
 export type ScaleRebuildOptions = {
-  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
-  range?: readonly [number, number];
+  domain?: NumericRange | ReadonlyArray<string | number | boolean>;
+  range?: NumericRange;
   clamp?: boolean;
 };
 ```

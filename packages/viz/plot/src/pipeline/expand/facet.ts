@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, ScaleDefinition } from '@retikz/data';
 import { createDataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsRect, Position, Vector2 } from '@retikz/math';
+import type { BoundsRect, NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type {
   AnchorRegistry,
@@ -118,7 +118,7 @@ type PreparedFacetPanel = Readonly<{
   panelNode: IRPlot;
   panelLayout: ViewLayout | undefined;
   frameResolution: CoordinateFrameResolution;
-  roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> | undefined;
+  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined;
 }>;
 
 /** 分面下沉阶段需要的运行时依赖与回调 */
@@ -475,7 +475,7 @@ const resolveFacetFrameWithPlacement = (
   },
 ): {
   resolution: CoordinateFrameResolution;
-  roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> | undefined;
+  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined;
 } => {
   const {
     options,
@@ -490,7 +490,7 @@ const resolveFacetFrameWithPlacement = (
   } = input;
   const markRegistry = registries.marks;
 
-  const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>) =>
+  const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>) =>
     buildCoordinateContext(panelNode, panelDataView, panelFrameGuides, {
       width: panelSize.width,
       height: panelSize.height,
@@ -520,14 +520,14 @@ const resolveFacetFrameWithPlacement = (
       const range = resolution.frame.roleScales?.[role]?.range();
       return range === undefined ? [] : [[role, range]];
     }),
-  ) as Partial<Record<DimensionRole, readonly [number, number]>>;
+  ) as Partial<Record<DimensionRole, NumericRange>>;
 
   let currentRanges: ScopedPlacementRanges = new Map();
-  let finalRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> | undefined;
+  let finalRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined;
   let didConverge = false;
 
   for (let pass = 0; pass < 12; pass += 1) {
-    const nextByRole: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+    const nextByRole: Partial<Record<DimensionRole, NumericRange>> = {};
 
     for (const view of panelMarkDataViews) {
       const { dataView, mark } = view;

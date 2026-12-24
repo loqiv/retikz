@@ -1,3 +1,5 @@
+import type { NumericRange } from '@retikz/math';
+
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
 import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation, DataRegressionPair } from './contract';
 import { defineDataRegression, defineDataRegressionImplementation } from './contract';
@@ -6,7 +8,7 @@ import type { IRDataRegressionMethod } from './schema';
 import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinDataRegressionMethod } from './schema';
 
 /** 要求采样预测区间左端点严格大于 0，供对数回归与幂函数回归共用 */
-const assertPositiveExtent = (_operation: IRDataRegressionMethod, extent: readonly [number, number]): void => {
+const assertPositiveExtent = (_operation: IRDataRegressionMethod, extent: NumericRange): void => {
   if (extent[0] <= 0)
     throw new RetikzDataError('data: regression sampling extent requires positive x values', {
       code: RetikzDataErrorCode.RegressionNotApplicable,

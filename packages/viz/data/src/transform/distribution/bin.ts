@@ -76,7 +76,11 @@ const binEdges = (
   const { step, count = DEFAULT_BIN_COUNT, nice = true } = operation.params;
   let [lo, hi] = [domainMin, domainMax];
   if (step === undefined && operation.params.extent === undefined) {
-    if (nice) [lo, hi] = d3ScaleLinear().domain([lo, hi]).nice(count).domain() as [number, number];
+    if (nice) {
+      const niceDomain = d3ScaleLinear().domain([lo, hi]).nice(count).domain();
+      lo = niceDomain[0];
+      hi = niceDomain[1];
+    }
     if (hi === lo) hi = lo + 1;
   }
 

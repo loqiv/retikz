@@ -1,6 +1,7 @@
 import type {
   IRPlotBandScale,
   IRPlotDomainPadding,
+  IRPlotLinearScale,
   IRPlotLogScale,
   IRPlotPointScale,
   IRPlotSymlogScale,
@@ -34,7 +35,7 @@ type InputScaleBase = {
 /** 连续位置比例尺配置 */
 type InputContinuousScale = InputScaleBase & {
   /** 显式数值或时间定义域；省略时从绑定数据推断 */
-  domain?: [number, number];
+  domain?: IRPlotLinearScale['domain'];
   /** 单值定义域的展开跨度；省略时按比例尺类型默认处理 */
   singleValueSpan?: number;
 } & (

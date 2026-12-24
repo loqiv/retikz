@@ -1,4 +1,4 @@
-import type { Vector2 } from '@retikz/math';
+import type { NumericRange, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole } from '../coordinate';
 import type { InputMarkInstance, MarkChannels } from '../mark';
@@ -29,9 +29,9 @@ export type DomainPaddingScale = {
   /** 不钳位的基准域归一化映射，非法值返回 NaN */
   normalize: (value: unknown) => number;
   /** 输出位置到归一化参数；省略表示对 range 仿射，径向面积映射使用平方参数 */
-  parameter?: (position: number, range: readonly [number, number]) => number;
+  parameter?: (position: number, range: NumericRange) => number;
   /** 两端留白以归一化参数空间的比例表示，创建最终位置 scale */
-  createScale: (padding: { lower: number; upper: number }, range: readonly [number, number]) => PositionScale;
+  createScale: (padding: { lower: number; upper: number }, range: NumericRange) => PositionScale;
 };
 
 /** 坐标角色两端的留白距离或净空度量 */

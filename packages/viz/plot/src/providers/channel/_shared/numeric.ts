@@ -1,4 +1,5 @@
 import { FieldMeasurementType, readFieldPath } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
@@ -10,9 +11,9 @@ import { reportChannelRowFailure } from './value-resolver';
 /** 数值属性通道的默认映射和输出约束 */
 export type NumericChannelOptions = {
   /** 默认输出区间 */
-  range?: readonly [number, number];
+  range?: NumericRange;
   /** 自动映射使用的输入区间 */
-  domain?: readonly [number, number];
+  domain?: NumericRange;
   /** 内置连续映射的默认钳位策略 */
   clamp?: boolean;
   /** 是否对输出取整 */

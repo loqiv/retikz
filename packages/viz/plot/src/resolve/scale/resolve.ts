@@ -1,5 +1,6 @@
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -62,7 +63,7 @@ export const requireScaleDefinition = (
 const inferBuiltinContinuousDomain = (
   operation: IRPlotScale,
   values: ReadonlyArray<unknown>,
-): [number, number] | undefined => {
+): NumericRange | undefined => {
   switch (operation.type) {
     case BuiltinDataScale.Linear:
     case BuiltinDataScale.Pow:
@@ -91,11 +92,13 @@ const inferBuiltinContinuousDomain = (
   }
 };
 
+const toDomainTuple = ([start, end]: NumericRange): [number, number] => [start, end];
+
 /** 为内置 position scale 计算默认定义域、单值展开与 domainPadding；自定义 definition 保持原 operation 不变 */
 export const resolveBuiltinPositionOperation = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
-  fallbackRange: readonly [number, number],
+  fallbackRange: NumericRange,
 ): IRPlotScaleOperation => {
   if (!isBuiltinScaleOperation(operation)) return operation;
 
@@ -103,14 +106,16 @@ export const resolveBuiltinPositionOperation = (
     case BuiltinDataScale.Linear:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'linear',
-          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'linear',
+            domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Log: {
       const domain =
@@ -122,15 +127,17 @@ export const resolveBuiltinPositionOperation = (
 
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'log',
-          domain,
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          base: operation.base,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'log',
+            domain,
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            base: operation.base,
+          }),
+        ),
       };
     }
     case BuiltinDataScale.Pow: {
@@ -144,57 +151,65 @@ export const resolveBuiltinPositionOperation = (
 
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'pow',
-          domain: sourceDomain,
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          exponent,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'pow',
+            domain: sourceDomain,
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            exponent,
+          }),
+        ),
       };
     }
     case BuiltinDataScale.Sqrt:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'sqrt',
-          domain:
-            operation.domain ??
-            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'sqrt',
+            domain:
+              operation.domain ??
+              safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Symlog:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'symlog',
-          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          constant: operation.constant,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'symlog',
+            domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            constant: operation.constant,
+          }),
+        ),
       };
     case BuiltinDataScale.Radial:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'radial',
-          domain:
-            operation.domain ??
-            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'radial',
+            domain:
+              operation.domain ??
+              safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Time: {
       const domain =
@@ -202,14 +217,16 @@ export const resolveBuiltinPositionOperation = (
         safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'time',
-          domain,
-          range: orientNumericRange(fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'time',
+            domain,
+            range: orientNumericRange(fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     }
     default:
@@ -233,7 +250,7 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
-  fallbackRange: readonly [number, number],
+  fallbackRange: NumericRange,
   context: ScaleResolveContext,
 ): PositionScale => {
   requireScaleDefinition(operation, context);
@@ -265,7 +282,7 @@ export const resolvePositionScale = (
     if (lower > 0 || upper > 0) {
       const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
       const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-      const buildCustomForRange = (targetRange: readonly [number, number]): PositionScale => {
+      const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
         if (divisor <= 0 || lower + upper >= divisor) {
           throw new RetikzPlotError(
@@ -320,7 +337,7 @@ export const resolvePositionScale = (
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
     const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-    const buildCategoricalForRange = (targetRange: readonly [number, number]): PositionScale => {
+    const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
         throw new RetikzPlotError('categorical domainPadding leaves no positive range');

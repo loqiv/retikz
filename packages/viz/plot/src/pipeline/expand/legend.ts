@@ -2,7 +2,7 @@ import type { IRGradientStop, IRPaintValue, IRScope, IRShapeValue } from '@retik
 import { categoricalColorAt, CssColorSchema, ShapeValueSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/presentation';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
@@ -124,10 +124,7 @@ export const collectChannelDescriptors = (
 };
 
 /** 构造供连续色带与梯度刻度复用的归一化位置比例尺 */
-const legendRampTickScale = (
-  domain: readonly [number, number],
-  fieldType: FieldMeasurementType | undefined,
-): PositionScale => {
+const legendRampTickScale = (domain: NumericRange, fieldType: FieldMeasurementType | undefined): PositionScale => {
   const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
   const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
   return {
@@ -139,7 +136,7 @@ const legendRampTickScale = (
 
 /** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含归一化偏移与标签的刻度项 */
 const niceNumericTicks = (
-  domain: readonly [number, number],
+  domain: NumericRange,
   count: number,
 ): Array<{ value: number; offset: number; label: string }> => {
   const [lo, hi] = domain;
@@ -156,7 +153,7 @@ const niceNumericTicks = (
 const legendRampTicks = (
   descriptor: ChannelScaleDescriptor,
   guide: IRPlotLegendGuide,
-  domain: readonly [number, number],
+  domain: NumericRange,
 ): Array<{ offset: number; label: string }> => {
   const scale = legendRampTickScale(domain, descriptor.fieldType);
   const ticks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels === false ? undefined : guide.tickLabels);

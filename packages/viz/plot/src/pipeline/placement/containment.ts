@@ -1,4 +1,5 @@
 import type { DataRecord } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 
 import type {
   AnyPositionAdjustmentDefinition,
@@ -15,7 +16,7 @@ import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
 /** 单个 Mark 对各 role 提出的最终 range inset */
-type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, readonly [number, number]>>;
+type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, NumericRange>>;
 
 /** 在最终 Mark lowering 前仅基于 measure 解析 role-space containment 并提议收窄后的 role ranges，不执行 initializer */
 export const calculateMarkPlacementRangeOverrides = (
@@ -36,7 +37,7 @@ export const calculateMarkPlacementRangeOverrides = (
     boundaryRanges,
     protectedRoles = [],
   }: {
-    boundaryRanges?: Partial<Record<DimensionRole, readonly [number, number]>>;
+    boundaryRanges?: Partial<Record<DimensionRole, NumericRange>>;
     protectedRoles?: ReadonlyArray<DimensionRole>;
   } = {},
 ): MarkPlacementRangeOverrides | undefined => {

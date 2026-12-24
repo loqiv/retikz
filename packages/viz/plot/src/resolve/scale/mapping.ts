@@ -2,6 +2,7 @@ import { CssColorSchema } from '@retikz/core';
 import { coerceTimestamp, FieldMeasurementType, inferCategoryDomain, resolveScale } from '@retikz/data';
 import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
+import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
 import type {
@@ -19,7 +20,7 @@ import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
 
 /** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
-export const orientNumericRange = (range: readonly [number, number], reverse: boolean | undefined): [number, number] =>
+export const orientNumericRange = (range: NumericRange, reverse: boolean | undefined): NumericRange =>
   reverse === true ? [range[1], range[0]] : [range[0], range[1]];
 
 /** 将宿主声明中的数学配置交给 Data，名称和布局选项不进入参数 */
@@ -93,7 +94,7 @@ export const createPositionScale = (
   reverse?: boolean,
 ): PositionScale => {
   let current = initial;
-  const numericRange = (): [number, number] => {
+  const numericRange = (): NumericRange => {
     const [start, end] = current.range;
     if (typeof start !== 'number' || typeof end !== 'number')
       throw new RetikzPlotError(`position scale "${type}" requires a numeric range`);
@@ -153,7 +154,7 @@ export const createPositionScale = (
 export const resolvePositionMapping = (
   operation: IRPlotScaleOperation,
   values: ReadonlyArray<unknown>,
-  range: readonly [number, number],
+  range: NumericRange,
   context: ScaleResolveContext,
 ): ScaleResolution => {
   const mathematical = dataScaleOperationOf(operation);
@@ -215,16 +216,16 @@ export const createDomainPaddingScale = (
         }
         return fallback;
       };
-      const domain: [number, number] = discrete
+      const domain: NumericRange = discrete
         ? [0, 1]
         : [
             resolveInvertedBound(-padding.lower * span, mapping.domain[0]),
             resolveInvertedBound(1 + padding.upper * span, mapping.domain[mapping.domain.length - 1]),
           ];
-      const build = (next: readonly [number, number]): ScaleResolution => {
+      const build = (next: NumericRange): ScaleResolution => {
         const start = padding.lower + (discrete ? 0 : normalize(domain[0])) / span;
         const end = padding.lower + (discrete ? 1 : normalize(domain[1])) / span;
-        const nextRange: [number, number] = radial
+        const nextRange: NumericRange = radial
           ? [
               parameter(square(next[0]) + (square(next[1]) - square(next[0])) * start),
               parameter(square(next[0]) + (square(next[1]) - square(next[0])) * end),

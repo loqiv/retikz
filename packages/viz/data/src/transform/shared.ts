@@ -1,4 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
+import type { NumericRange } from '@retikz/math';
 import type { RefinementCtx } from 'zod';
 import { array } from 'zod';
 
@@ -39,7 +40,7 @@ export const refineMetricGroupFields = (
 
 /** 密度与回归采样共享区间顺序、输出重名与分组字段冲突规则 */
 export const refineSampleOutputs = (
-  operation: { extent?: [number, number]; groupBy?: Array<string>; xAs: string } & (
+  operation: { extent?: NumericRange; groupBy?: Array<string>; xAs: string } & (
     | { densityAs: string }
     | { yAs: string }
   ),
@@ -138,7 +139,7 @@ export const groupRowsByFields = (
 };
 
 /** 在闭区间内生成包含两端点的等距采样位置 */
-export const linearSamplesOf = (extent: readonly [number, number], sampleCount: number): Array<number> => {
+export const linearSamplesOf = (extent: NumericRange, sampleCount: number): Array<number> => {
   if (sampleCount === 2) return [extent[0], extent[1]];
 
   const step = (extent[1] - extent[0]) / (sampleCount - 1);

@@ -1,3 +1,5 @@
+import type { NumericRange } from '@retikz/math';
+
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { prepareFieldReader } from '../../model';
@@ -37,7 +39,7 @@ const finitePairsOf = (
 };
 
 /** 确定回归曲线采样区间：未显式指定 `extent` 时取观测点的 `x` 范围，至少需要两个不同的有限 `x` 值 */
-const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): [number, number] => {
+const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): NumericRange => {
   if (operation.params.extent !== undefined) return operation.params.extent;
 
   let min = Number.POSITIVE_INFINITY;
