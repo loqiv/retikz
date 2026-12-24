@@ -12,7 +12,7 @@ export const previewControls = createPreviewControlContract('zh').controls;
 const createPreview = (lang: Lang) =>
   defineControlledPreview(createPreviewControlContract(lang), values =>
     LegendColorFormsPreview(
-      { orient: 'auto', swatchSize: 14, rampLength: 118, rampThickness: 14, scheme: 'blues', ...values },
+      { direction: 'auto', swatchSize: 14, rampLength: 118, rampThickness: 14, scheme: 'blues', ...values },
       lang,
     ),
   );

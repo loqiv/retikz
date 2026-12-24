@@ -1,6 +1,6 @@
 import type { JsonObject } from '@retikz/foundation';
 import { JsonObjectSchema, JsonValueSchema, NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
-import { LayoutContainerBoxSchema, LayoutGapSchema } from '@retikz/layout';
+import { LayoutGapSchema } from '@retikz/layout';
 import { PlotSchema } from '@retikz/plot';
 import { SurfaceBackgroundSchema } from '@retikz/standard/presentation';
 import type { infer as ZodInfer, ZodLiteral, ZodObject, ZodType } from 'zod';
@@ -9,9 +9,7 @@ import { array, literal, object, strictObject } from 'zod';
 import { CHART_NAMESPACE } from '../constants';
 import { ChartPlotExtensionSchema } from './plot-extension';
 import { ChartPresentationSchema } from './presentation';
-import { ChartDefaultsSchema } from './theme';
-
-const ChartPaddingSchema = LayoutContainerBoxSchema.shape.padding.unwrap();
+import { ChartDefaultsSchema, ChartPaddingSchema } from './theme';
 
 /** 图表外层布局配置（宽高、内边距与展示区域间距）的校验 schema */
 export const ChartLayoutSchema = strictObject({
@@ -89,7 +87,7 @@ export type IRChartSource = Omit<IRChartSourceShell, 'recipe'> &
   }>;
 
 /**
- * 按指定 family 与精确配方 schema 创建严格的 Chart Source schema，并校验根级 `coordinate` 与 `plotExtension.composition` 互斥
+ * 按指定 family 与精确配方 schema 创建严格的 Chart Source schema，并校验根级 `coordinate` 与 `plotExtension.view` 互斥
  * @template TFamily Chart family 判别字段的字面量类型
  * @template TRecipe 校验具体 chartType recipe 的 schema 类型
  * @param family 稳定的 Chart family 字面量
@@ -104,7 +102,7 @@ export const createChartSourceSchema = <TFamily extends string, TRecipe extends 
     ...ChartSourceFieldsSchema.shape,
     type: literal(family).describe('Stable Chart family discriminator'),
     recipe,
-  }).refine(source => source.coordinate === undefined || source.plotExtension?.composition === undefined, {
-    path: ['plotExtension', 'composition'],
-    error: 'Chart Source cannot contain both root coordinate and Plot composition extension',
+  }).refine(source => source.coordinate === undefined || source.plotExtension?.view === undefined, {
+    path: ['plotExtension', 'view'],
+    error: 'Chart Source cannot contain both root coordinate and Plot view extension',
   });

@@ -7,7 +7,7 @@ description: 用 ChannelDefinition 把字段解析为既有 Core 属性，并通
 
 ## 适用边界
 
-- 需要新的 `encodings.<name>`，并希望它参与字段绑定、逐行求值和图例描述时，定义自定义通道。
+- 需要新的 `encodings.channels.<name>`（或标签 `encodings.label.channels.<name>`），并希望它参与字段绑定、逐行求值和图例描述时，定义自定义通道。
 - 只改变数学映射时，使用 [Data 自定义比例尺](/viz/data/scale/custom-scale)，通过 `definitions.scales` 注入。已有通道可直接消费适用的新算法；属性校验、交付和图例仍由通道负责。
 - 字段准备、聚合或筛选属于[数据扩展](/viz/data/model/extensions)，不放进通道 resolver。
 
@@ -38,7 +38,7 @@ description: 用 ChannelDefinition 把字段解析为既有 Core 属性，并通
 
 | 字段      | 作用                                                                            |
 | --------- | ------------------------------------------------------------------------------- |
-| `channel` | 唯一注册名，对应 `encodings.<name>`                                             |
+| `channel` | 唯一注册名，对应 `encodings.channels.<name>`                                    |
 | `output`  | 声明输出类型及可选的 range / palette / clamp 元数据；不会自动映射或截断值       |
 | `legend?` | 声明图例形态                                                                    |
 | `resolve` | 读取字段或常量绑定，自行完成映射与 clamp，并返回逐行 resolver 和可选 descriptor |
@@ -108,25 +108,25 @@ React 和 Vanilla 共用前面的 definition，选择与你的项目一致的宿
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-在 `Plot` 上注入 definition，在子图元的 `encodings` 中按注册名引用：
+在 `Plot` 上注入 definition，在子图元的 `encodings.channels` 中按注册名引用：
 
 ```tsx
 <Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
-  <PointMark encodings={{ intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+  <PointMark encodings={{ channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
-字段写入 `encodings`，固定透明度使用已有的 `properties.opacity.overall`：
+自定义通道字段写入 `encodings.channels`，固定透明度使用已有的 `properties.opacity.overall`：
 
 ```tsx
-<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, intensity: 'score' }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }} />
 <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} properties={{ opacity: { overall: 0.65 } }} />
 ```
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-在 `renderPlot` 的第三个参数中注入。这里的 `spec` 是预览 Vanilla 源码中的 Plot 配置，已经通过 `encodings.intensity` 绑定 score：
+在 `renderPlot` 的第三个参数中注入。这里的 `spec` 是预览 Vanilla 源码中的 Plot 配置，已经通过 `encodings.channels.intensity` 绑定 score：
 
 ```ts
 const svg = renderPlot(spec, { points: customChannelPoints }, { definitions: { channels: [intensityChannel] } });
@@ -180,10 +180,10 @@ definition 始终留在运行时，不进入 Plot IR。
         'React 在 Plot props 中注入，Vanilla 在 renderPlot options 中注入。数组元素为通道定义对象：包含 channel、kind 及对应种类的解析与交付函数；属于运行时配置，不进入 IR。',
     },
     {
-      name: 'PointMark.encodings',
+      name: 'PointMark.encodings.channels',
       kind: 'property',
       type: 'Record<string, IRPlotChannel>',
-      description: '以注册的通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
+      description: '以注册的自定义通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
     },
   ]}
 />

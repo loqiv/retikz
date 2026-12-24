@@ -7,7 +7,8 @@ import { strictObject } from 'zod';
 
 import { ChartPresentationDefaultsSchema } from './presentation';
 
-const ChartPaddingSchema = LayoutContainerBoxSchema.shape.padding.unwrap();
+/** Chart 外部布局共享的内边距校验 schema */
+export const ChartPaddingSchema = LayoutContainerBoxSchema.shape.padding.unwrap();
 
 /** Chart 外部布局中允许通过默认配置提供的内边距与槽位间距 schema */
 export const ChartDefaultsLayoutSchema = strictObject({

@@ -578,3 +578,55 @@ it('普通标记参数和路径更新与完整编译保持一致', () => {
   expect(mounted.compilation.result).toEqual(before);
   update.commit();
 });
+
+it('增量更新切换反向路径标签 keepUpright 时与完整编译一致并复用文本度量', () => {
+  let measureCalls = 0;
+  const options = {
+    measureText: () => {
+      measureCalls += 1;
+      return { width: 20, height: 10 };
+    },
+  };
+  const rotateOf = (primitives: ReadonlyArray<ScenePrimitive>) =>
+    primitives.find(
+      (p): p is Extract<ScenePrimitive, { type: 'group' }> =>
+        p.type === 'group' && p.transforms?.some(t => t.kind === 'rotate') === true,
+    )?.transforms;
+
+  const basePath: IRPath = {
+    type: 'path',
+    id: 'back-edge',
+    children: [
+      { type: 'step', kind: 'move', to: [100, 0] },
+      { type: 'step', kind: 'line', to: [0, 0] },
+    ],
+    label: { text: 'retry', sloped: true },
+  };
+  const input: IRScene = { type: 'scene', version: 1, children: [basePath] };
+  const session = new WeaveManager(input, options);
+  const mounted = session.mount();
+  const before = structuredClone(mounted.compilation.result);
+  const callsAfterMount = measureCalls;
+
+  expect(rotateOf(mounted.compilation.result.scene.primitives)).toEqual([
+    { kind: 'rotate', degrees: 0, cx: 50, cy: 0 },
+  ]);
+
+  const flippedPath: IRPath = {
+    ...basePath,
+    label: { text: 'retry', sloped: true, keepUpright: false },
+  };
+  const update = session.prepareUpdate({
+    patched: [
+      { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'back-edge' }, input: flippedPath },
+    ],
+  });
+
+  expect(rotateOf(update.compilation.result.scene.primitives)).toEqual([
+    { kind: 'rotate', degrees: 180, cx: 50, cy: 0 },
+  ]);
+  expect(measureCalls).toBe(callsAfterMount);
+  expect(update.compilation.result).toEqual(compileTestResult({ ...input, children: [flippedPath] }, options));
+  expect(mounted.compilation.result).toEqual(before);
+  update.commit();
+});

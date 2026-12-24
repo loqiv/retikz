@@ -1,4 +1,4 @@
-import type { IRTextFlow, IRTextSegment, IRMathSegment } from '../schemas';
+import type { IRFont, IRMathSegment, IRTextBlock, IRTextFlow, IRTextSegment } from '../schemas';
 
 /** 字体规格：传给 TextMeasurer 的最小信息 */
 export type TextFont = {
@@ -46,6 +46,31 @@ export type TextMetrics = {
  * @param shouldBypassCache 是否绕过本次调用的缓存读取和写入，默认 false；无缓存的实现可忽略此参数
  */
 export type TextMeasurer = (text: string, font: TextFont, shouldBypassCache?: boolean) => TextMetrics;
+
+/** 复合组件或原子阶段进行无槽位文本块测量的输入 */
+export type InputTextBlockMeasurement = Readonly<
+  IRTextFlow & {
+    /** 待测量的纯文本、多行文本或图文公式混排块 */
+    text: IRTextBlock;
+    /** 块级字体覆盖；省略字段继承当前作用域默认节点字体，并按根字号解析相对单位 */
+    font?: IRFont;
+    /** 显式行高（user units）；省略时继承当前作用域默认节点行高，仍省略时回退为有效字号的 1.2 倍 */
+    lineHeight?: number;
+    /** 自动折行与溢出处理的宽度上限（user units）；省略时继承当前作用域默认节点宽度上限 */
+    maxTextWidth?: number;
+  }
+>;
+
+/** 文本块排版后的未旋转逻辑尺寸 */
+export type TextBlockMetrics = Readonly<{
+  /** 排版后文本块逻辑宽度（user units） */
+  width: number;
+  /** 排版后文本块逻辑高度（user units） */
+  height: number;
+}>;
+
+/** 在既定编译环境与作用域继承下测量文本块逻辑尺寸的纯查询函数 */
+export type TextBlockMeasurer = (input: InputTextBlockMeasurement) => TextBlockMetrics;
 
 /** 已完成字体继承并换算字号的文字片段 */
 type TextContentSegment = Omit<IRTextSegment, 'font' | 'fill'> & { fill?: string } & Readonly<{

@@ -7,7 +7,7 @@ import { PlotMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
+import { mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
 import { PointChartType } from '../constants';
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
@@ -62,12 +62,20 @@ const constantPathPropertiesOf = (properties: IRRegressionChartProperties): Json
   const trend = properties.trend ?? {};
   const result: JsonObject = {};
 
-  for (const name of ['strokeWidth', 'lineCap', 'lineJoin', 'zIndex', 'dashPattern', 'shadow', 'blendMode'] as const) {
+  for (const name of [
+    'strokeWidth',
+    'opacity',
+    'lineCap',
+    'lineJoin',
+    'zIndex',
+    'dashPattern',
+    'dashOffset',
+    'shadow',
+    'blendMode',
+  ] as const) {
     if (trend[name] !== undefined) result[name] = trend[name];
   }
 
-  const opacity = markOpacityOf(trend);
-  if (opacity !== undefined) result.opacity = opacity;
   return result;
 };
 

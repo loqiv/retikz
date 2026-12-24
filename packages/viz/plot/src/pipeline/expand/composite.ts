@@ -5,12 +5,19 @@ import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribu
 import { trackLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
+import type { PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { PLOT_NAMESPACE, PlotType } from '../../schemas';
 import { createPlotCompositeDefinitions } from './lower';
 import type { PlotsLoweringOptions } from './types';
 
-const localLowerOptionKeys = new Set(['layout', 'definitions', 'implementations', 'datasetFieldMaps', 'resolveLabel']);
+const LOCAL_LOWER_OPTION_KEYS = new Set([
+  'layout',
+  'definitions',
+  'implementations',
+  'datasetFieldMaps',
+  'resolveLabel',
+]);
 
 /** Plot 提供者的运行时参数 */
 export type PlotProviderParams = Readonly<{
@@ -69,17 +76,31 @@ const mergeResolveLabels = (optionSets: Array<PlotsLoweringOptions>): PlotsLower
   return Object.keys(merged).length > 0 ? merged : undefined;
 };
 
+const isSameWarningList = (a: ReadonlyArray<PlotWarningCode>, b: ReadonlyArray<PlotWarningCode>): boolean => {
+  const setA = new Set(a);
+  const setB = new Set(b);
+  if (setA.size !== setB.size) return false;
+  for (const item of setA) if (!setB.has(item)) return false;
+  return true;
+};
+
 /** 合并同一 compile assembly 内所有 Plot 共用的 lowering 选项 */
 const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweringOptions => {
   const shared: Record<string, unknown> = {};
 
   for (const options of optionSets) {
     for (const [key, value] of Object.entries(options as Record<string, unknown>)) {
-      if (value === undefined || localLowerOptionKeys.has(key)) continue;
-      if (Object.hasOwn(shared, key) && !Object.is(shared[key], value)) {
-        throw new RetikzPlotError(
-          `[retikz] Plot provider: plots in one compile assembly must share lower option "${key}".`,
-        );
+      if (value === undefined || LOCAL_LOWER_OPTION_KEYS.has(key)) continue;
+      if (Object.hasOwn(shared, key)) {
+        const same =
+          key === 'warnings'
+            ? isSameWarningList(shared[key] as ReadonlyArray<PlotWarningCode>, value as ReadonlyArray<PlotWarningCode>)
+            : Object.is(shared[key], value);
+        if (!same) {
+          throw new RetikzPlotError(
+            `[retikz] Plot provider: plots in one compile assembly must share lower option "${key}".`,
+          );
+        }
       }
 
       shared[key] = value;
@@ -143,7 +164,7 @@ export const createPlotProvider = (
   });
 
 /**
- * 创建 Plot 及其静态依赖形状与图例的完整 Core provider contribution
+ * 创建 Plot 及其静态依赖形状、图例、轨道布局与丝带路径的完整 Core provider contribution
  * @param datasets 按引用名索引的外部行数据集
  * @param lowerOptions Plot 编译选项
  * @returns 可直接注入 Core 编译流程的 `CoreProviderContribution`

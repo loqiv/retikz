@@ -1,20 +1,8 @@
-import {
-  BlendMode,
-  CssColorSchema,
-  DropShadowSchema,
-  GraphicOpacityValueSchema,
-  PaintSchema,
-  PathLineCapSchema,
-  PathLineJoinSchema,
-  ShadowPreset,
-  StrokeDashPatternSchema,
-  StrokeWidthSchema,
-} from '@retikz/core';
 import { DataRegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PointAutoPaddingSchema, PathCurve, PathPropertiesSchema } from '@retikz/plot';
+import { PathCurve, PathPropertiesSchema, PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, boolean, literal, strictObject } from 'zod';
 
 import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
@@ -31,20 +19,22 @@ export const RegressionPointPropertiesSchema = ChartPointPropertiesSchema.descri
 export const RegressionTrendCurveSchema = PathPropertiesSchema.shape.curve.unwrap().default(PathCurve.CatmullRom);
 
 /** Regression 趋势 Path 允许的精确常量 properties */
-export const RegressionTrendPropertiesSchema = strictObject({
-  curve: RegressionTrendCurveSchema.unwrap().optional().describe('Trend connection curve; default catmullRom'),
-  stroke: union([CssColorSchema, PaintSchema]).optional().describe('Constant trend stroke paint'),
-  strokeWidth: StrokeWidthSchema.optional().describe('Constant trend stroke width'),
-  opacity: GraphicOpacityValueSchema.optional().describe('Constant trend opacity'),
-  lineCap: PathLineCapSchema.optional().describe('Constant trend line cap'),
-  lineJoin: PathLineJoinSchema.optional().describe('Constant trend line join'),
-  zIndex: number().int().optional().describe('Constant trend drawing order'),
-  dashPattern: StrokeDashPatternSchema.optional().describe('Constant trend dash pattern'),
-  shadow: union([zodEnum(ShadowPreset), DropShadowSchema])
-    .optional()
-    .describe('Constant trend shadow'),
-  blendMode: zodEnum(BlendMode).optional().describe('Constant trend blend mode'),
-}).describe('Regression trend Path constant properties');
+export const RegressionTrendPropertiesSchema = PathPropertiesSchema.pick({
+  stroke: true,
+  strokeWidth: true,
+  opacity: true,
+  lineCap: true,
+  lineJoin: true,
+  zIndex: true,
+  dashPattern: true,
+  dashOffset: true,
+  shadow: true,
+  blendMode: true,
+})
+  .extend({
+    curve: RegressionTrendCurveSchema.unwrap().optional().describe('Trend connection curve; default catmullRom'),
+  })
+  .describe('Regression trend Path constant properties');
 
 /** 显式趋势采样区间的下界必须小于上界 */
 const RegressionExtentSchema = SmoothParamsSchema.shape.extent.refine(
@@ -72,14 +62,8 @@ const RegressionPropertiesBaseSchema = strictObject({
     .describe('Ordered additional fits; replaces inherited entries, with an empty array clearing them'),
 });
 
-/** Regression authored mark 的拟合和外观 properties */
-const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.describe(
-  'Regression authored mark fitting and constant appearance properties',
-);
-
 /** Regression recipe 的拟合、外观与位置 domain 留白 */
 export const RegressionChartPropertiesSchema = RegressionPropertiesBaseSchema.extend({
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Regression Chart fitting and constant appearance properties');
 
@@ -102,7 +86,9 @@ export const RegressionChartMarkSchema = strictObject({
     .optional()
     .describe('Show observation points for this mark alongside all fitted trends'),
   encodings: RegressionMarkEncodingsSchema.optional(),
-  properties: RegressionMarkPropertiesSchema.optional(),
+  properties: RegressionPropertiesBaseSchema.optional().describe(
+    'Regression authored mark fitting and constant appearance properties',
+  ),
 }).describe('Regression Chart mark payload');
 
 /** Regression recipe 的严格 envelope */

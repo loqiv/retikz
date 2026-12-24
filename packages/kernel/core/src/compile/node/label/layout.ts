@@ -202,7 +202,6 @@ export const measureNodeLabel = (
   context: Pick<NodeCompileContext, 'measureText' | 'texLowering'>,
 ): MeasuredNodeLabel => {
   const { measureText, texLowering } = context;
-  const inlineWarn = texLowering?.warn ?? ((): void => {});
   const lineLayout = layoutTextBlock(
     canon.text.lines,
     {
@@ -211,7 +210,7 @@ export const measureNodeLabel = (
       textOverflow: canon.text.textOverflow,
       maxTextWidth: canon.text.maxTextWidth,
     },
-    { measureText, lowerTex: texLowering?.lowerTex, font: canon.text.font, warn: inlineWarn },
+    { measureText, lowerTex: texLowering?.lowerTex, font: canon.text.font, warn: texLowering?.warn },
   );
   return {
     lineLayout,

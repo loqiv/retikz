@@ -44,7 +44,7 @@ describe('buildPlotIR legend 装配（ADR-03 alpha.8）', () => {
           scale="__size"
           title="Population"
           position="left"
-          orient="vertical"
+          direction="vertical"
           ticks={{ count: 4 }}
           tickLabels={false}
         />
@@ -59,7 +59,7 @@ describe('buildPlotIR legend 装配（ADR-03 alpha.8）', () => {
       scale: '__size',
       title: 'Population',
       position: 'left',
-      orient: 'vertical',
+      direction: 'vertical',
       ticks: { count: 4 },
       tickLabels: false,
     });

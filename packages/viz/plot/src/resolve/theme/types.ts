@@ -1,7 +1,12 @@
 import type { IRShapeValue } from '@retikz/core';
 
-import type { IRPlotAxisDefaults, IRPlotDefaults, IRPlotLegendGuide } from '../../schemas';
-import type { GuideTextStyle } from '../../shared';
+import type {
+  IRPlotAreaDefaults,
+  IRPlotAxisDefaults,
+  IRPlotGuideTextStyle,
+  IRPlotLegendGuide,
+  IRPlotTypographyDefaults,
+} from '../../schemas';
 
 /** 图例样式的非空配置，供主题合并和布局共用 */
 export type LegendStyle = NonNullable<IRPlotLegendGuide['style']>;
@@ -25,8 +30,8 @@ export type CanonicalLegendGuideTokens = Required<
   Pick<
     LegendStyle,
     | 'swatchSize'
-    | 'swatchGap'
-    | 'entryGap'
+    | 'sampleGap'
+    | 'gap'
     | 'titleGap'
     | 'rampLength'
     | 'rampThickness'
@@ -36,17 +41,17 @@ export type CanonicalLegendGuideTokens = Required<
   >
 > & {
   /** Legend title 文本样式 */
-  title: GuideTextStyle;
+  title: IRPlotGuideTextStyle;
   /** Legend label 文本样式 */
-  label: GuideTextStyle;
+  label: IRPlotGuideTextStyle;
 };
 
 /** Plot defaults 解析结果：lowering 只消费确定的视觉默认值 */
 export type CanonicalPlotGuideTheme = {
   /** 绘图区视觉样式 */
-  plotArea?: IRPlotDefaults['plotArea'];
+  plotArea?: IRPlotAreaDefaults;
   /** 全局 guide 文本默认样式 */
-  typography: NonNullable<IRPlotDefaults['typography']>;
+  typography: IRPlotTypographyDefaults;
   /** 解析后的 palette */
   palette: CanonicalPlotPalette;
   /** Axis 视觉默认值 */

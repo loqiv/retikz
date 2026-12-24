@@ -31,8 +31,10 @@ export {
   layoutNodeBody,
   layoutPath,
   measureNodeBody,
+  measureTextBlock,
   mergeLayoutBounds,
   mergeScopeEnvelopeBounds,
+  placePathLabel,
   prepareScopePlacement,
   projectLayoutWithTransform,
   projectNodeGeometry,
@@ -64,6 +66,7 @@ export type {
   PaintRegistry,
   PathCompileContext,
   PathTargetResolver,
+  PlacedPathLabel,
   PositionTargetEvaluateContext,
   PreparedNodeLayout,
   PreparedPathCompilation,
@@ -75,6 +78,7 @@ export type {
   ScopeCompileContext,
   ScopePlacementPreparation,
   TexLowerer,
+  TextBlockMeasureContext,
 } from './compile';
 export * from './contract';
 export * from './error';
@@ -212,6 +216,7 @@ export {
   NodeLayoutSchema,
   NodeSchema,
   NodeStrokeSchema,
+  NodeStyleSchema,
   NodeTargetSchema,
   NodeTextAlign,
   NodeTextColor,
@@ -346,6 +351,7 @@ export type {
   IRTarget,
   IRTexContent,
   IRTextBlock,
+  IRTextFlow,
   IRTextLine,
   IRTextSegment,
   IRTheme,

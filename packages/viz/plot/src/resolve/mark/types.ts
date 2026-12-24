@@ -1,10 +1,22 @@
+import type { DataView } from '@retikz/data';
+
 import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotMark } from '../../schemas';
+import type { IRPlotMark, PlotMark } from '../../schemas';
+
+/** 单个图元及其当前可见数据行的 lowering 视图 */
+export type MarkDataView = {
+  /** Source marks 数组中的稳定序号 */
+  markIndex: number;
+  /** 当前 scope 消费的 mark operation */
+  mark: IRPlotMark;
+  /** 当前作用域的完整数据行与字段模型 */
+  dataView: DataView;
+};
 
 /** 图元领域解析器使用的内置行为定义表上下文 */
 export type MarkResolveContext = {
   /** provider 层的内置图元行为定义 */
-  registry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>>;
+  registry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
 };
 
 /** 已与行为定义配对的图元操作 */

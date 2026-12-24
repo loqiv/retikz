@@ -3,12 +3,19 @@ import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
+import { AxisPlacementKind } from '../../schemas';
+import {
+  DEFAULT_AXIS_LABEL_GAP,
+  guideTextMeasurementOf,
+  guideTextSourceProps,
+  rotatedBoxSizeOf,
+  snapTrigZero,
+} from '../../shared';
 import type { Segment } from './axis-shared';
 import {
-  lineStyleProps,
   axisLineStyleOf,
   axisTickLengthOf,
   axisTickLineStyleOf,
@@ -65,7 +72,7 @@ export const lowerPolarAngularGrid = (
     projectGridPoint(theta, frame.innerRadius),
     projectGridPoint(theta, outer),
   ]);
-  const gridPath = segmentsToPath(spokes, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
+  const gridPath = segmentsToPath(spokes, { opacity: 0.15, ...axisGridStyleOf(grid) });
 
   const minorGrid = axisMinorGridTokenOf(grid);
   const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
@@ -82,7 +89,7 @@ export const lowerPolarAngularGrid = (
     minorTicks === null
       ? []
       : minorTicks.map(theta => [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)]);
-  const minorGridPath = segmentsToPath(minorSpokes, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
+  const minorGridPath = segmentsToPath(minorSpokes, { opacity: 0.08, ...axisGridStyleOf(minorGrid) });
 
   const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
   if (gridChildren.length === 0) return null;
@@ -118,9 +125,7 @@ export const lowerPolarRadialGrid = (
     .filter(radius => Number.isFinite(radius) && radius > 0)
     .flatMap(radius => {
       const path = fixedRadiusPath(frame, radius);
-      return path === null
-        ? []
-        : [{ ...path, style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.15, ...axisGridStyleOf(grid) }) } }];
+      return path === null ? [] : [{ ...path, style: { ...path.style, opacity: 0.15, ...axisGridStyleOf(grid) } }];
     });
 
   const minorGrid = axisMinorGridTokenOf(grid);
@@ -146,7 +151,7 @@ export const lowerPolarRadialGrid = (
               : [
                   {
                     ...path,
-                    style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) }) },
+                    style: { ...path.style, opacity: 0.08, ...axisGridStyleOf(minorGrid) },
                   },
                 ];
           });
@@ -169,17 +174,29 @@ export const lowerPolarRadialGrid = (
 /** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度、象限外展标签及可选辐条网格 */
 export const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
+  guideContext: GuideContext,
   frame: PolarCoordinateFrame,
-  context: ProvenanceContext | undefined,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { fontSize, labelGap: configuredLabelGap, angularTicks } = ctx;
+  const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = angularTicks ?? { values: [], labels: [] };
   const scale = frame.primary;
-  const outer = frame.outerRadius;
+  let outer = frame.outerRadius;
+  let radialSign: 1 | -1 = 1;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    const offset = guide.placement.offset ?? 0;
+    if (guide.placement.edge === 'outer') {
+      outer = frame.outerRadius + offset;
+    } else if (guide.placement.edge === 'inner') {
+      outer = Math.max(0, frame.innerRadius - offset);
+      radialSign = -1;
+    } else {
+      throw new RetikzPlotError(`plot: unsupported polar angular axis edge "${guide.placement.edge}"`);
+    }
+  }
   const tickLength = axisTickLengthOf(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
   const tickLabelStyle = axisTickLabelStyleOf(guide);
@@ -197,7 +214,7 @@ export const lowerAngularAxis = (
             const theta = scale.coordinate(value);
             return [
               finitePolarPoint(frame.center, theta, outer),
-              finitePolarPoint(frame.center, theta, outer + tickLength),
+              finitePolarPoint(frame.center, theta, Math.max(0, outer + radialSign * tickLength)),
             ];
           }),
           tickLineStyle,
@@ -212,7 +229,7 @@ export const lowerAngularAxis = (
 
           return {
             point,
-            normal: [Math.cos(radians), Math.sin(radians)],
+            normal: [Math.cos(radians) * radialSign, Math.sin(radians) * radialSign],
             tangent: [-Math.sin(radians), Math.cos(radians)],
           };
         }),
@@ -223,22 +240,38 @@ export const lowerAngularAxis = (
   const axisChildren: Array<IRPath | IRNode> =
     axisLineStyle === false || fixedRadiusAxis === null
       ? []
-      : [{ ...fixedRadiusAxis, style: { ...fixedRadiusAxis.style, ...lineStyleProps(axisLineStyle) } }];
+      : [{ ...fixedRadiusAxis, style: { ...fixedRadiusAxis.style, ...axisLineStyle } }];
   if (tickPath) axisChildren.push(tickPath);
   axisChildren.push(...tickShapeNodes);
 
+  const [angleRangeStart, angleRangeEnd] = scale.range();
+  const frameAngularSign = frame.endAngle >= frame.startAngle ? 1 : -1;
+  const isAngularReversed =
+    angleRangeStart !== angleRangeEnd && (angleRangeEnd >= angleRangeStart ? 1 : -1) !== frameAngularSign;
+  const [angleStart, angleEnd] = isAngularReversed
+    ? [frame.endAngle, frame.startAngle]
+    : [frame.startAngle, frame.endAngle];
+  const tangentSign = angleEnd >= angleStart ? 1 : -1;
   const labels: Array<IRNode> = showLabels
-    ? layoutTickLabelNodes(
-        guide,
-        ticks.values.map((value, index): IRNode => {
+    ? (() => {
+        const tickTangents: Array<Vector2> = [];
+        const nodes = ticks.values.map((value, index): IRNode => {
           const theta = scale.coordinate(value);
+          const thetaRadians = theta * DEG_TO_RAD;
+          tickTangents.push([
+            snapTrigZero(-Math.sin(thetaRadians) * tangentSign),
+            snapTrigZero(Math.cos(thetaRadians) * tangentSign),
+          ]);
           const text = ticks.labels[index] ?? '';
           const labelLayout = layoutPolarAngularLabel(
             { center: frame.center, outerRadius: outer },
-            { angle: theta, text, node: { type: 'node', ...guideTextSourceProps(tickLabelStyle, fontSize) } },
-            fontSize,
-            tickLength + tickLabelGap,
-            measure,
+            { angle: theta, text, style: tickLabelStyle },
+            {
+              fontSize,
+              measure,
+              radialOffset: tickLength + tickLabelGap,
+              direction: radialSign,
+            },
           );
 
           return {
@@ -250,27 +283,31 @@ export const lowerAngularAxis = (
               fontSize,
             ),
           };
-        }),
-        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both' },
-      )
+        });
+
+        return layoutTickLabelNodes(guide, nodes, {
+          fontSize,
+          textMeasurer: measure,
+          mode: 'generic',
+          axis: 'both',
+          tickTangents,
+        });
+      })()
     : [];
 
   const title = axisTitleOf(guide);
   if (title !== null) {
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
-    const titleAngle = frame.startAngle + (frame.endAngle - frame.startAngle) * placementRatio;
+    const titleAngle = angleStart + (angleEnd - angleStart) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
-    const tangentSign = frame.endAngle >= frame.startAngle ? 1 : -1;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
-    const axisNormal: Vector2 = [Math.cos(titleRadians), Math.sin(titleRadians)];
+    const axisNormal: Vector2 = [Math.cos(titleRadians) * radialSign, Math.sin(titleRadians) * radialSign];
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
     const titleStyle = axisTitleTextStyleOf(title, axisTangent);
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -278,16 +315,13 @@ export const lowerAngularAxis = (
         return Math.abs(axisNormal[0]) * size.width + Math.abs(axisNormal[1]) * size.height;
       }),
     );
-    const basePosition = finitePolarPoint(
-      frame.center,
-      titleAngle,
-      outer +
-        tickLength +
-        tickLabelGap +
-        labelBand +
-        (title.padding ?? labelGap) +
-        (Math.abs(axisNormal[0]) * titleSize.width + Math.abs(axisNormal[1]) * titleSize.height) / 2,
-    );
+    const titleOffset =
+      tickLength +
+      tickLabelGap +
+      labelBand +
+      (title.padding ?? labelGap) +
+      (Math.abs(axisNormal[0]) * titleSize.width + Math.abs(axisNormal[1]) * titleSize.height) / 2;
+    const basePosition = finitePolarPoint(frame.center, titleAngle, Math.max(0, outer + radialSign * titleOffset));
     labels.push({
       type: 'node',
       position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),
@@ -299,7 +333,7 @@ export const lowerAngularAxis = (
 
   const axisLayer: IRScope = {
     type: 'scope',
-    ...guideScopeProps(guide, 'axis', context),
+    ...guideScopeProps(guide, 'axis', provenance),
     children: [...axisChildren, ...labels],
     defaults: {
       path: {
@@ -313,7 +347,7 @@ export const lowerAngularAxis = (
   };
 
   // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
-  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, context);
+  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, provenance);
 
   return { gridLayer, axisLayer };
 };
@@ -321,20 +355,34 @@ export const lowerAngularAxis = (
 /** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度、标签及可选同心网格 */
 export const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
-  ctx: GuideContext,
+  guideContext: GuideContext,
   frame: PolarCoordinateFrame,
-  context: ProvenanceContext | undefined,
+  provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
-  const measure = ctx.textMeasurer;
+  const measure = guideContext.textMeasurer;
 
-  const { fontSize, labelGap: configuredLabelGap, radialTicks } = ctx;
+  const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
   const ticks = radialTicks ?? { values: [], labels: [] };
   const scale = frame.secondary;
-  const baseAngle = frame.startAngle;
+  let baseAngle = frame.startAngle;
+  let radialOffset = 0;
+  let edgeSign: 1 | -1 = -1;
+  if (guide.placement?.kind === AxisPlacementKind.Edge) {
+    if (guide.placement.edge === 'start') {
+      baseAngle = frame.startAngle;
+      edgeSign = -1;
+    } else if (guide.placement.edge === 'end') {
+      baseAngle = frame.endAngle;
+      edgeSign = 1;
+    } else {
+      throw new RetikzPlotError(`plot: unsupported polar radial axis edge "${guide.placement.edge}"`);
+    }
+    radialOffset = guide.placement.offset ?? 0;
+  }
   // 与 mark 及多边形网格共用映射后投影；无效比例尺输出沿用显性非有限坐标
-  const projectRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
-  const unitPoint = projectRadius(1);
+  const projectRawRadius = (radius: number): Position => frame.projectMappedRoles([baseAngle, radius]) ?? [NaN, NaN];
+  const unitPoint = projectRawRadius(1);
   const direction = Math.atan2(unitPoint[1] - frame.center[1], unitPoint[0] - frame.center[0]);
   const axisTangent: Vector2 = [Math.cos(direction), Math.sin(direction)];
   const tickLength = axisTickLengthOf(guide);
@@ -342,9 +390,16 @@ export const lowerRadialAxis = (
   const tickLabelStyle = axisTickLabelStyleOf(guide);
   const showLabels = tickLabelStyle !== false;
 
-  // 辐条切向单位向量（垂直于辐条）；刻度短线与标签沿此方向朝一侧（-tangent）偏移，与 cartesian / angular 轴一致
-  // 不沿辐条方向画刻度——否则首尾刻度会沿辐条越出内 / 外圆端点（各多出半个刻度长）
+  // 由原生边（start/end）和扇区扫描方向统一推导外法向，轴线外移、刻度、标签与标题均指向扇区外侧
   const tangent: Vector2 = [-axisTangent[1], axisTangent[0]];
+  const sweepSign: 1 | -1 = frame.endAngle >= frame.startAngle ? 1 : -1;
+  const outwardNormal: Vector2 = [edgeSign * sweepSign * tangent[0], edgeSign * sweepSign * tangent[1]];
+  const projectRadius = (radius: number): Position => {
+    const raw = projectRawRadius(radius);
+    return radialOffset === 0
+      ? raw
+      : [raw[0] + outwardNormal[0] * radialOffset, raw[1] + outwardNormal[1] * radialOffset];
+  };
 
   // ---- 轴层 ----
   const axisLineStyle = axisLineStyleOf(guide);
@@ -361,7 +416,7 @@ export const lowerRadialAxis = (
           ticks.values.map(value => {
             const radius = scale.coordinate(value);
             const point = projectRadius(radius);
-            return [point, [point[0] - tangent[0] * tickLength, point[1] - tangent[1] * tickLength]];
+            return [point, [point[0] + outwardNormal[0] * tickLength, point[1] + outwardNormal[1] * tickLength]];
           }),
           tickLineStyle,
         );
@@ -374,7 +429,7 @@ export const lowerRadialAxis = (
 
           return {
             point,
-            normal: [-tangent[0], -tangent[1]],
+            normal: outwardNormal,
             tangent: axisTangent,
           };
         }),
@@ -389,32 +444,39 @@ export const lowerRadialAxis = (
           const point = projectRadius(radius);
           const text = ticks.labels[index];
 
-          // 标签在刻度外侧（与刻度同侧、沿 -tangent），偏移 = 刻度长 + gap + 半字高
-          const size = measure({ type: 'node', text, ...guideTextSourceProps(tickLabelStyle, fontSize) }, fontSize);
+          // 标签在刻度外侧（与刻度同侧、沿 outwardNormal），偏移 = 刻度长 + gap + 半字高
+          const size = measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize));
           const offset =
-            tickLength + tickLabelGap + (Math.abs(tangent[0]) * size.width + Math.abs(tangent[1]) * size.height) / 2;
-          const position: Position = [point[0] - tangent[0] * offset, point[1] - tangent[1] * offset];
+            tickLength +
+            tickLabelGap +
+            (Math.abs(outwardNormal[0]) * size.width + Math.abs(outwardNormal[1]) * size.height) / 2;
+          const position: Position = [point[0] + outwardNormal[0] * offset, point[1] + outwardNormal[1] * offset];
 
           return { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
         }),
-        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both' },
+        { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both', axisTangent },
       )
     : [];
 
   const title = axisTitleOf(guide);
   if (title !== null) {
+    const [radiusRangeStart, radiusRangeEnd] = scale.range();
+    const isRadialReversed = radiusRangeStart > radiusRangeEnd;
+    const [radiusStart, radiusEnd] = isRadialReversed
+      ? [frame.outerRadius, frame.innerRadius]
+      : [frame.innerRadius, frame.outerRadius];
+    const radialDirectionSign = isRadialReversed ? -1 : 1;
+    const directedAxisTangent: Vector2 = [axisTangent[0] * radialDirectionSign, axisTangent[1] * radialDirectionSign];
     const placementRatio = axisTitlePlacementRatioOf(title.placement);
-    const titleRadius = frame.innerRadius + (frame.outerRadius - frame.innerRadius) * placementRatio;
+    const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
-    const axisNormal: Vector2 = [-tangent[0], -tangent[1]];
+    const axisNormal: Vector2 = outwardNormal;
     const rotate = axisTitleRotateOf(title, undefined, axisTangent);
-    const titleStyle = axisTitleTextStyleOf(title, axisTangent);
-    const titleSize = rotatedLabelSizeOf(
-      { type: 'node', text: title.text, ...guideTextSourceProps(titleStyle, fontSize) },
-      fontSize,
-      rotate ?? 0,
-      measure,
-    );
+    const titleStyle = axisTitleTextStyleOf(title, directedAxisTangent);
+    const titleSize =
+      title.text === undefined
+        ? { width: 0, height: 0 }
+        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -431,7 +493,7 @@ export const lowerRadialAxis = (
     const basePosition: Position = [titlePoint[0] + axisNormal[0] * offset, titlePoint[1] + axisNormal[1] * offset];
     labels.push({
       type: 'node',
-      position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),
+      position: shiftedAxisTitlePosition(basePosition, directedAxisTangent, axisNormal, title.shift),
       text: title.text,
       ...guideTextSourceProps(titleStyle, fontSize),
       ...(rotate !== undefined ? { rotate } : {}),
@@ -447,7 +509,7 @@ export const lowerRadialAxis = (
     axisChildren.length > 0
       ? {
           type: 'scope',
-          ...guideScopeProps(guide, 'axis', context),
+          ...guideScopeProps(guide, 'axis', provenance),
           children: axisChildren,
           defaults: {
             path: {
@@ -462,7 +524,7 @@ export const lowerRadialAxis = (
       : null;
 
   // ---- 网格层（grid:true → 每径向刻度一个同心圆环）----
-  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, context);
+  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, provenance);
 
   return { gridLayer, axisLayer };
 };

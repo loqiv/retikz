@@ -9,6 +9,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
+import { mapMarkRoles } from '../../providers';
 import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
@@ -50,7 +51,14 @@ export const calculateMarkPlacementRangeOverrides = (
   if (placement === undefined) return undefined;
 
   const definitions = placement.adjustments.map(operation => resolvePositionAdjustmentOperation(operation, registry));
-  const contained = definitions.filter(({ definition }) => definition.containment?.policy === 'contain');
+  const contained = definitions.filter(
+    (
+      entry,
+    ): entry is {
+      definition: Extract<AnyPositionAdjustmentDefinition, { space: 'role' }>;
+      operation: (typeof entry)['operation'];
+    } => entry.definition.space === 'role' && entry.definition.containment?.policy === 'contain',
+  );
   if (contained.length === 0) return undefined;
 
   const capability = resolution.definition.placement;
@@ -66,16 +74,10 @@ export const calculateMarkPlacementRangeOverrides = (
 
   const targets: Array<MappedMarkPlacementTarget> = capability
     .targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame)
-    .map(target => ({ ...target, mappedRoles: frame.mapRoles?.(target.roleValues) ?? null }));
+    .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
   const envelopeByRole = new Map<string, { lower: number; upper: number }>();
 
   for (const { definition, operation } of contained) {
-    if (definition.space === 'screen') {
-      throw new RetikzPlotError(
-        `plot: screen-space position adjustment "${operation.kind}" containment requires a screen boundary capability`,
-      );
-    }
-
     let envelope;
 
     try {

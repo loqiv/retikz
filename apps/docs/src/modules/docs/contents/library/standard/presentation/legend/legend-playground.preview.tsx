@@ -31,11 +31,9 @@ const sample = (id: string, color: string, height: number) => (
     text=""
     cornerRadius={4}
     style={{ stroke: color, fill: color, opacity: { fill: 0.14 } }}
-    layout={{ minimumSize: { width: 28, height }, padding: 0 }}
+    layout={{ minimumSize: { width: 48, height }, padding: 0 }}
   />
 );
-
-const label = (id: string, text: string) => <Node id={id} position={[0, 0]} text={text} style={{ stroke: 'none' }} />;
 
 const title = (values: LegendPlaygroundValues) =>
   values.title === '' ? null : (
@@ -100,18 +98,10 @@ export const LegendPlaygroundPreview = (values: LegendPlaygroundValues) => (
         sampleGap={values.sampleGap}
       >
         {title(values)}
-        <LegendItem itemKey="a" sample={sample('sample-a', 'dodgerblue', 20)}>
-          {label('label-a', 'A')}
-        </LegendItem>
-        <LegendItem itemKey="b" sample={sample('sample-b', 'darkorange', 32)}>
-          {label('label-b', 'B')}
-        </LegendItem>
-        <LegendItem itemKey="c" sample={sample('sample-c', 'darkviolet', 24)}>
-          {label('label-c', 'C')}
-        </LegendItem>
-        <LegendItem itemKey="d" sample={sample('sample-d', 'green', 28)}>
-          {label('label-d', 'D')}
-        </LegendItem>
+        <LegendItem sample={sample('sample-a', 'dodgerblue', 20)}>A</LegendItem>
+        <LegendItem sample={sample('sample-b', 'darkorange', 32)}>B</LegendItem>
+        <LegendItem sample={sample('sample-c', 'darkviolet', 24)}>C</LegendItem>
+        <LegendItem sample={sample('sample-d', 'green', 28)}>D</LegendItem>
       </Legend>
     ) : (
       <Legend
@@ -126,15 +116,9 @@ export const LegendPlaygroundPreview = (values: LegendPlaygroundValues) => (
       >
         {title(values)}
         <LegendRamp>{rampSample(values.direction)}</LegendRamp>
-        <LegendTick itemKey="start" offset={0}>
-          {label('tick-start', '0')}
-        </LegendTick>
-        <LegendTick itemKey="middle" offset={0.5}>
-          {label('tick-middle', '50')}
-        </LegendTick>
-        <LegendTick itemKey="end" offset={1}>
-          {label('tick-end', '100')}
-        </LegendTick>
+        <LegendTick offset={0}>0</LegendTick>
+        <LegendTick offset={0.5}>50</LegendTick>
+        <LegendTick offset={1}>100</LegendTick>
       </Legend>
     )}
   </Layout>

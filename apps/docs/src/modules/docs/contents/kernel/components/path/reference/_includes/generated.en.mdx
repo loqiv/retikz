@@ -14,33 +14,35 @@ Describes a path with child steps, or uses geometry supplied by a custom path de
 
 <ApiTable>
 
-| Member              | Type                                  | Default | Description                                                                                                                                                  |
-| ------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `animations?`       | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
-| `arrow?`            | `InputPathArrow`                      | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                               |
-| `authoring?`        | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
-| `cornerRadius?`     | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
-| `id?`               | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                               |
-| `readonly itemKey?` | `string`                              | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
-| `kindOptions?`      | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
-| `label?`            | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                              |
-| `marks?`            | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                                    |
-| `meta?`             | `Record<string, JsonValue>`           | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                          |
-| `onClick?`          | `HydrationHandler`                    | —       | Click on this element (DOM `click`)                                                                                                                          |
-| `onDoubleClick?`    | `HydrationHandler`                    | —       | Double-click on this element (DOM `dblclick`)                                                                                                                |
-| `onPointerDown?`    | `HydrationHandler`                    | —       | Pointer pressed on this element (DOM `pointerdown`)                                                                                                          |
-| `onPointerEnter?`   | `HydrationHandler`                    | —       | Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again                              |
-| `onPointerLeave?`   | `HydrationHandler`                    | —       | Pointer leaves this element, synthesized from `pointermove` and hit-ID state                                                                                 |
-| `onPointerMove?`    | `HydrationHandler`                    | —       | Pointer moves over this element (DOM `pointermove`)                                                                                                          |
-| `onPointerUp?`      | `HydrationHandler`                    | —       | Pointer released on this element (DOM `pointerup`)                                                                                                           |
-| `onRightClick?`     | `HydrationHandler`                    | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed |
-| `onWheel?`          | `HydrationHandler`                    | —       | Wheel input over this element (DOM `wheel`)                                                                                                                  |
-| `paintOnly?`        | `true`                                | —       | Draw without publishing names or layout contributions.                                                                                                       |
-| `pointerEvents?`    | `"none"`                              | —       | Disable pointer targeting without changing layout.                                                                                                           |
-| `rotate?`           | `number`                              | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                        |
-| `scale?`            | `number \| { x: number; y: number; }` | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                             |
-| `style?`            | `PathOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                     |
-| `zIndex?`           | `number`                              | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                          |
+| Member                 | Type                                  | Default | Description                                                                                                                                                  |
+| ---------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `animations?`          | `PathOptions['animations']`           | —       | Passed to emitted primitives without affecting layout or bounds. Not inherited across scopes.                                                                |
+| `arrow?`               | `InputPathArrow`                      | —       | Endpoint arrow configuration, or a direction shorthand enabling the start, end, or both arrows                                                               |
+| `authoring?`           | `unknown`                             | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
+| `cornerRadius?`        | `number`                              | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
+| `id?`                  | `string`                              | —       | Stable reference ID for the emitted primitive.                                                                                                               |
+| `readonly itemKey?`    | `string`                              | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
+| `kindOptions?`         | `Record<string, JsonValue>`           | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
+| `label?`               | `PathOptions['label']`                | —       | Host label attached to this path-like relation.                                                                                                              |
+| `marks?`               | `PathOptions['marks']`                | —       | Marks placed by step parameters or cumulative length on original or rounded geometry; direction follows the path tangent.                                    |
+| `meta?`                | `Record<string, JsonValue>`           | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                                          |
+| `onClick?`             | `HydrationHandler`                    | —       | Click on this element (DOM `click`)                                                                                                                          |
+| `onDoubleClick?`       | `HydrationHandler`                    | —       | Double-click on this element (DOM `dblclick`)                                                                                                                |
+| `onPointerDown?`       | `HydrationHandler`                    | —       | Pointer pressed on this element (DOM `pointerdown`)                                                                                                          |
+| `onPointerEnter?`      | `HydrationHandler`                    | —       | Pointer enters this element, synthesized from `pointermove` and hit-ID state; moving between children does not trigger it again                              |
+| `onPointerLeave?`      | `HydrationHandler`                    | —       | Pointer leaves this element, synthesized from `pointermove` and hit-ID state                                                                                 |
+| `onPointerMove?`       | `HydrationHandler`                    | —       | Pointer moves over this element (DOM `pointermove`)                                                                                                          |
+| `onPointerUp?`         | `HydrationHandler`                    | —       | Pointer released on this element (DOM `pointerup`)                                                                                                           |
+| `onRightClick?`        | `HydrationHandler`                    | —       | Context menu on this element (DOM `contextmenu`); the browser menu is not suppressed by default, so call `event.preventDefault()` in the handler when needed |
+| `onWheel?`             | `HydrationHandler`                    | —       | Wheel input over this element (DOM `wheel`)                                                                                                                  |
+| `paintOnly?`           | `true`                                | —       | Draw without publishing names or layout contributions.                                                                                                       |
+| `pointerEvents?`       | `"none"`                              | —       | Disable pointer targeting without changing layout.                                                                                                           |
+| `rotate?`              | `number`                              | —       | Rotate the whole path around its bounding-box center. Endpoints resolve before rotation wraps the resulting geometry.                                        |
+| `scale?`               | `number \| { x: number; y: number; }` | —       | Scale the whole path around its bounding-box center. Applied with rotate around the same center.                                                             |
+| `style?`               | `PathOptions['style']`                | —       | Path visual overrides; fields independently override inherited defaults.                                                                                     |
+| `zIndex?`              | `number`                              | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                          |
+| `props` (Parameter)    | `P`                                   | —       | —                                                                                                                                                            |
+| `context?` (Parameter) | `any`                                 | —       | —                                                                                                                                                            |
 
 </ApiTable>
 
@@ -115,7 +117,7 @@ Declares a complete path using way
 | `readonly children?`       | `ReactElement \| ReadonlyArray<ReactElement>` | —       | Additional whole-path labels; extra steps are not accepted                                                                                                   |
 | `readonly cornerRadius?`   | `number`                                      | —       | Geometric corner radius applied to line-to-line joints. Distinct from `lineJoin`, which only styles stroke corners. Omitted fields keep sharp joints.        |
 | `readonly id?`             | `string`                                      | —       | Stable reference ID for the emitted primitive.                                                                                                               |
-| `readonly itemKey?`        | `string`                                      | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
+| `readonly itemKey?`        | `string`                                      | —       | Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop                                                             |
 | `readonly kind?`           | `string \| string & {}`                       | —       | Path provider name. Omitted means built-in `stroke`.                                                                                                         |
 | `readonly kindOptions?`    | `Record<string, JsonValue>`                   | —       | JSON-safe option object consumed by the selected path provider.                                                                                              |
 | `readonly label?`          | `PathProps['label']`                          | —       | Host label attached to this path-like relation.                                                                                                              |
@@ -137,6 +139,8 @@ Declares a complete path using way
 | `readonly style?`          | `PathProps['style']`                          | —       | Path visual overrides; fields independently override inherited defaults.                                                                                     |
 | `readonly way`             | `WayDSL`                                      | —       | Route shorthand                                                                                                                                              |
 | `readonly zIndex?`         | `number`                                      | —       | Sibling stacking order. Higher draws on top; ties keep source order. Defaults to 0.                                                                          |
+| `props` (Parameter)        | `P`                                           | —       | —                                                                                                                                                            |
+| `context?` (Parameter)     | `any`                                         | —       | —                                                                                                                                                            |
 
 </ApiTable>
 
@@ -165,6 +169,23 @@ Declares a path action such as moving, drawing a segment, or closing a subpath
 
 The kind determines the available fields; when omitted, the first step is a move and later steps are lines
 
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                 | Type  | Default | Description |
+| ---------------------- | ----- | ------- | ----------- |
+| `props` (Parameter)    | `P`   | —       | —           |
+| `context?` (Parameter) | `any` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
 ```ts
 export declare const Step: FC<StepProps>;
 
@@ -184,6 +205,10 @@ export type StepProps =
   | SmoothStepProps;
 ```
 
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"StepLabel"} path={"packages/kernel/react/src/components/path/StepLabel.tsx"} startLine={16}>StepLabel</ApiSourceLink> / <ApiSourceLink label={"StepLabelProps"} path={"packages/kernel/react/src/components/path/StepLabel.tsx"} startLine={7}>StepLabelProps</ApiSourceLink>
 
 Declares a segment label as a Step child; an explicit label takes precedence
@@ -194,13 +219,16 @@ Declares a segment label as a Step child; an explicit label takes precedence
 
 <ApiTable>
 
-| Member       | Type                                                                                                                 | Default | Description                                                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`   | `string`                                                                                                             | —       | Label text; must be a string                                                                                                                      |
-| `interrupt?` | `false \| true`                                                                                                      | —       | Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.                                                |
-| `position?`  | `number \| "at-start" \| "very-near-start" \| "near-start" \| "midway" \| "near-end" \| "very-near-end" \| "at-end"` | —       | Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.                         |
-| `side?`      | `"top" \| "right" \| "bottom" \| "left" \| "center"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
-| `sloped?`    | `false \| true`                                                                                                      | —       | Rotate along the sampled tangent.                                                                                                                 |
+| Member                 | Type                                                                                                                 | Default | Description                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`             | `string`                                                                                                             | —       | Label text; must be a string                                                                                                                      |
+| `interrupt?`           | `false \| true`                                                                                                      | —       | Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.                                                |
+| `keepUpright?`         | `false \| true`                                                                                                      | —       | Flip upside-down sloped labels by 180° before applying side offset. Defaults to true.                                                             |
+| `position?`            | `number \| "at-end" \| "at-start" \| "midway" \| "near-end" \| "near-start" \| "very-near-end" \| "very-near-start"` | —       | Normalized position within the host path or step: keyword or number. Interpreted using positionMode and positionGeometry.                         |
+| `side?`                | `"bottom" \| "center" \| "left" \| "right" \| "top"`                                                                 | —       | Side relative to the label anchor; center places text on the path independently of sloped. Omitted values use top, or center when sloped is true. |
+| `sloped?`              | `false \| true`                                                                                                      | —       | Rotate along the sampled tangent.                                                                                                                 |
+| `props` (Parameter)    | `P`                                                                                                                  | —       | —                                                                                                                                                 |
+| `context?` (Parameter) | `any`                                                                                                                | —       | —                                                                                                                                                 |
 
 </ApiTable>
 
@@ -211,7 +239,7 @@ Declares a segment label as a Step child; an explicit label takes precedence
 ```ts
 export declare const StepLabel: FC<StepLabelProps>;
 
-export type StepLabelProps = Pick<IRPathLabel, 'position' | 'side' | 'sloped' | 'interrupt'> & {
+export type StepLabelProps = Pick<IRPathLabel, 'position' | 'side' | 'sloped' | 'keepUpright' | 'interrupt'> & {
   children: string;
 };
 ```
@@ -230,9 +258,11 @@ The remaining members are inherited from `IRPathLabel`, with `'text'` removed. S
 
 <ApiTable>
 
-| Member     | Type          | Default | Description   |
-| ---------- | ------------- | ------- | ------------- |
-| `children` | `IRTextBlock` | —       | Label content |
+| Member                 | Type          | Default | Description   |
+| ---------------------- | ------------- | ------- | ------------- |
+| `children`             | `IRTextBlock` | —       | Label content |
+| `props` (Parameter)    | `P`           | —       | —             |
+| `context?` (Parameter) | `any`         | —       | —             |
 
 </ApiTable>
 
@@ -329,7 +359,7 @@ Supports symmetric bends and asymmetric bends or self-loops. Supplying `outAngle
 | Member           | Type                     | Default | Description                                                                                                                                                                     |
 | ---------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bendAngle?`     | `number`                 | —       | Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30.                                                                                              |
-| `bendDirection?` | `"right" \| "left"`      | —       | Bend side relative to the from-to direction. Ignored when either outAngle or inAngle is provided.                                                                               |
+| `bendDirection?` | `"left" \| "right"`      | —       | Bend side relative to the from-to direction. Ignored when either outAngle or inAngle is provided.                                                                               |
 | `children?`      | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children                                                                                                                              |
 | `inAngle?`       | `number`                 | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Either tangent angle activates tangent mode. Defaults to 180.       |
 | `kind`           | `"bend"`                 | —       | —                                                                                                                                                                               |
@@ -363,7 +393,7 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 | Member        | Type                                        | Default | Description                                                                                                                                                                      |
 | ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                               |
-| `closed?`     | `"closed" \| "chord" \| "open" \| "sector"` | —       | Closing mode for a circle path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                                           |
+| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for a circle path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                                           |
 | `endAngle?`   | `number`                                    | —       | Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle.                                                                                       |
 | `kind`        | `"circlePath"`                              | —       | Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`.                                                         |
 | `label?`      | `CirclePathStepProps["label"]`              | —       | Text positioned from a sample on the host centerline.                                                                                                                            |
@@ -489,7 +519,7 @@ export type CycleStepProps = StepFields<
 | Member        | Type                                        | Default | Description                                                                                                                                                          |
 | ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                   |
-| `closed?`     | `"closed" \| "chord" \| "open" \| "sector"` | —       | Closing mode for an ellipse path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                             |
+| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for an ellipse path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                             |
 | `endAngle?`   | `number`                                    | —       | Partial-ellipse end angle in degrees.                                                                                                                                |
 | `kind`        | `"ellipsePath"`                             | —       | Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center.                           |
 | `label?`      | `EllipsePathStepProps["label"]`             | —       | Text positioned from a sample on the host centerline.                                                                                                                |
@@ -698,6 +728,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 | `distance`         | `number`                                                                    | —       | Distance relative to the host                                                         |
 | `gap`              | `number`                                                                    | —       | Gap around the stroke interruption                                                    |
 | `interrupt`        | `boolean`                                                                   | —       | Whether to interrupt the host stroke                                                  |
+| `keepUpright`      | `boolean`                                                                   | —       | Whether to automatically flip upside-down sloped labels upright                       |
 | `lineHeight?`      | `number`                                                                    | —       | Line height in user units; falls back to `font.size × 1.2` when omitted.              |
 | `maxTextWidth?`    | `number`                                                                    | —       | Maximum line width in user units for automatic wrapping and inline overflow handling. |
 | `position`         | `number`                                                                    | —       | Normalized position along the path                                                    |
@@ -705,9 +736,9 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 | `positionMode`     | `PathPositionMode`                                                          | —       | Resolved position interpretation                                                      |
 | `side`             | `NonNullable<IRPathLabel['side']>`                                          | —       | Side relative to the host                                                             |
 | `sloped?`          | `false \| true`                                                             | —       | Rotate along the sampled tangent.                                                     |
-| `textAlign?`       | `"start" \| "middle" \| "end"`                                              | —       | Multi-line text alignment within the text block. Omitted fields use middle.           |
-| `textOverflow?`    | `{ mode: "trim" \| "clip" \| "ellipsis"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
-| `textWrap?`        | `"wrap" \| "nowrap"`                                                        | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.          |
+| `textAlign?`       | `"end" \| "middle" \| "start"`                                              | —       | Multi-line text alignment within the text block. Omitted fields use middle.           |
+| `textOverflow?`    | `{ mode: "clip" \| "ellipsis" \| "trim"; maxLines?: number \| undefined; }` | —       | Visible line overflow policy and optional physical line count limit.                  |
+| `textWrap?`        | `"nowrap" \| "wrap"`                                                        | —       | Automatic line wrapping; hard breaks are always preserved. Defaults to wrap.          |
 
 </ApiTable>
 
@@ -718,13 +749,14 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 ```ts
 export type CanonicalPathLabelPlacement = Omit<
   PathLabelGeometryOptions,
-  'position' | 'side' | 'distance' | 'interrupt' | 'gap'
+  'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'
 > & {
   position: number;
   positionMode: PathPositionMode;
   positionGeometry: PathPositionGeometry;
   side: NonNullable<IRPathLabel['side']>;
   distance: number;
+  keepUpright: boolean;
   interrupt: boolean;
   gap: number;
 };
@@ -762,7 +794,7 @@ export const PathPositionGeometry = {
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 ```
 
-#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={115}>InputPathBoundaryLabel</ApiSourceLink>
+#### <ApiSourceLink label={"InputPathBoundaryLabel"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={118}>InputPathBoundaryLabel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -796,7 +828,7 @@ export type InputPathBoundaryLabel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={158}>PathDefinitionLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayoutContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={161}>PathDefinitionLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -843,7 +875,7 @@ export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={181}>PathDefinitionEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionEmitContext"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={184}>PathDefinitionEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -878,7 +910,7 @@ export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = R
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={196}>PathDefinitionLayout</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinitionLayout"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={199}>PathDefinitionLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -909,7 +941,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={132}>PathLayoutPart</ApiSourceLink>
+#### <ApiSourceLink label={"PathLayoutPart"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={135}>PathLayoutPart</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -917,11 +949,11 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 
 <ApiTable>
 
-| Member                    | Type                           | Default | Description                                     |
-| ------------------------- | ------------------------------ | ------- | ----------------------------------------------- |
-| `TKind` (Type parameter)  | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@284389` | `TKind`                        | —       | —                                               |
-| `readonly boundsPoints`   | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
+| Member                   | Type                           | Default | Description                                     |
+| ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
+| `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
+| `__@pathPartBrand@708`   | `TKind`                        | —       | —                                               |
+| `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
 
@@ -940,7 +972,7 @@ export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={139}>PathStrokeGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"PathStrokeGeometry"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={142}>PathStrokeGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -978,7 +1010,7 @@ export type PathStrokeGeometry = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={193}>WayDSL</ApiSourceLink>
+#### <ApiSourceLink label={"WayDSL"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={190}>WayDSL</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1008,7 +1040,7 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
 
 </DocTabs>
 
-#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={170}>WayItem</ApiSourceLink>
+#### <ApiSourceLink label={"WayItem"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={167}>WayItem</ApiSourceLink>
 
 Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath
 
@@ -1052,9 +1084,7 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={29}>DrawWay</ApiSourceLink>
-
-`Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)
+#### <ApiSourceLink label={"DrawWay"} path={"packages/kernel/vanilla/src/normalize/element/path/way.ts"} startLine={26}>DrawWay</ApiSourceLink>
 
 ```ts
 export const DrawWay = {
@@ -1070,9 +1100,9 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={144}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={146}>resolvePathLabelPlacement</ApiSourceLink>
 
-Defaults position to `0.5`, distance and gap clearance to `4`; when `side` is omitted, sloped labels default to center and others default to top
+Defaults position to `0.5`, distance and gap clearance to `4`, and `keepUpright` to `true`; when `side` is omitted, sloped labels default to center and others default to top
 
 <DocTabs defaultValue="members">
 
@@ -1169,7 +1199,21 @@ export declare const samplePathRoute: (
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="children">
+<DocTabs defaultValue="kind">
+
+<DocTab value="kind" label="Members · Custom path kind">
+
+<ApiTable>
+
+| Member      | Type        | Default | Description                                          |
+| ----------- | ----------- | ------- | ---------------------------------------------------- |
+| `children?` | `undefined` | —       | —                                                    |
+| `kind`      | `string`    | —       | Path provider name. Omitted means built-in `stroke`. |
+| `way?`      | `undefined` | —       | —                                                    |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="children" label="Members · Explicit steps">
 
@@ -1178,7 +1222,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member     | Type                       | Default | Description                                          |
 | ---------- | -------------------------- | ------- | ---------------------------------------------------- |
 | `children` | `ReadonlyArray<InputStep>` | —       | Path steps; mutually exclusive with way              |
-| `kind?`    | `string & {} \| "stroke"`  | —       | Path provider name. Omitted means built-in `stroke`. |
+| `kind?`    | `"stroke" \| string & {}`  | —       | Path provider name. Omitted means built-in `stroke`. |
 | `way?`     | `never`                    | —       | TikZ-style route shorthand                           |
 
 </ApiTable>
@@ -1192,22 +1236,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | Member      | Type                      | Default | Description                                          |
 | ----------- | ------------------------- | ------- | ---------------------------------------------------- |
 | `children?` | `never`                   | —       | Path steps; mutually exclusive with way              |
-| `kind?`     | `string & {} \| "stroke"` | —       | Path provider name. Omitted means built-in `stroke`. |
+| `kind?`     | `"stroke" \| string & {}` | —       | Path provider name. Omitted means built-in `stroke`. |
 | `way`       | `WayDSL`                  | —       | TikZ-style route shorthand                           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="kind" label="Members · Custom path kind">
-
-<ApiTable>
-
-| Member      | Type        | Default | Description                                          |
-| ----------- | ----------- | ------- | ---------------------------------------------------- |
-| `children?` | `undefined` | —       | —                                                    |
-| `kind`      | `string`    | —       | Path provider name. Omitted means built-in `stroke`. |
-| `way?`      | `undefined` | —       | —                                                    |
 
 </ApiTable>
 
@@ -1402,7 +1432,7 @@ export type MarkEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={208}>PathDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PathDefinition"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={211}>PathDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1438,7 +1468,7 @@ export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={238}>definePath</ApiSourceLink>
+#### <ApiSourceLink label={"definePath"} path={"packages/kernel/core/src/contract/path/path.ts"} startLine={241}>definePath</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

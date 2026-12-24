@@ -5,17 +5,17 @@ import { StandardDisplayName } from '../../display-name';
 
 /** 图例标题标记组件 `LegendTitle` 的属性配置 */
 export type LegendTitleProps = Readonly<{
-  /** 表示图例标题的单个可转换 React 绘图元素 */
+  /** 表示图例标题的纯文本或单个可转换 React 绘图元素 */
   children: ReactNode;
 }>;
 
 /** 离散图例项标记组件 `LegendItem` 的属性配置 */
 export type LegendItemProps = Readonly<{
-  /** 条目在当前图例内稳定且唯一的非空标识，映射到标准图例项的 `key` 字段 */
-  itemKey: string;
+  /** 条目在当前图例内可选的稳定非空唯一标识，映射到标准图例项的 `key` 字段；省略时在解析阶段自动生成唯一键 */
+  itemKey?: string;
   /** 直观展示该条目样式的单个可转换 React 绘图元素 */
   sample: ReactNode;
-  /** 紧随视觉样本显示的单个可选说明标签绘图元素 */
+  /** 紧随视觉样本显示的纯文本或单个可选说明标签绘图元素 */
   children?: ReactNode;
 }>;
 
@@ -27,11 +27,11 @@ export type LegendRampProps = Readonly<{
 
 /** 连续图例刻度标记组件 `LegendTick` 的属性配置 */
 export type LegendTickProps = Readonly<{
-  /** 刻度在当前图例内稳定且唯一的非空标识，映射到标准图例刻度的 `key` 字段 */
-  itemKey: string;
+  /** 刻度在当前图例内可选的稳定非空唯一标识，映射到标准图例刻度的 `key` 字段；省略时在解析阶段自动生成唯一键 */
+  itemKey?: string;
   /** 刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减 */
   offset: number;
-  /** 标注该刻度含义的单个可选说明标签绘图元素 */
+  /** 标注该刻度含义的纯文本或单个可选说明标签绘图元素 */
   children?: ReactNode;
 }>;
 

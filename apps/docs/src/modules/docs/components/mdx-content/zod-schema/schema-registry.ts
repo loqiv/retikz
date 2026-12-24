@@ -170,7 +170,7 @@ import {
 import * as IRTable from '@retikz/table';
 import type { core, z } from 'zod';
 
-import { LegendArtifactSchemaZhLocalization, LegendSchemaZhLocalization } from './legend-schema-localizations';
+import { LegendSchemaZhLocalization } from './legend-schema-localizations';
 import { GridSchemaZhLocalization, GridLineSchemaZhLocalization } from './standard-presentation-localizations';
 import { standardSchemaLocalizations } from './standard-schema-localizations';
 
@@ -1425,12 +1425,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/library/standard/presentation/legend#legendschema',
     localizations: { zh: LegendSchemaZhLocalization },
   },
-  LegendArtifactSchema: {
-    schema: StandardPresentationIR.LegendArtifactSchema,
-    label: 'LegendArtifact',
-    url: '/library/standard/presentation/legend#legendartifact',
-    localizations: { zh: LegendArtifactSchemaZhLocalization },
-  },
   TreeSchema: {
     schema: StandardCollectionIR.TreeSchema,
     label: 'Tree',
@@ -2153,10 +2147,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PlotScopedDataExecution',
     url: '/viz/plot/runtime#plotscopeddataexecutionschema',
   },
-  CoordinateCompositionSchema: {
-    schema: IRPlot.CoordinateCompositionSchema,
-    label: 'CoordinateComposition',
-    url: '/viz/plot/coordinate/reference#coordinatecompositionschema',
+  PlotViewSchema: {
+    schema: IRPlot.PlotViewSchema,
+    label: 'PlotView',
+    url: '/viz/plot/coordinate/reference#plotviewschema',
   },
   CoordinateViewSchema: {
     schema: IRPlot.CoordinateViewSchema,
@@ -2182,6 +2176,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.ChannelSchema,
     label: 'Channel',
     url: '/viz/plot/channel/reference#channelschema',
+  },
+  CustomChannelBindingsSchema: {
+    schema: IRPlot.CustomChannelBindingsSchema,
+    label: 'CustomChannelBindings',
+    url: '/viz/plot/channel/reference#customchannelbindingsschema',
   },
   Position1DEncodingSchema: {
     schema: IRPlot.Position1DEncodingSchema,
@@ -2218,11 +2217,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'NodeLabelEncoding',
     url: '/viz/plot/channel/reference#nodelabelencodingschema',
   },
-  PathLabelEncodingSchema: {
-    schema: IRPlot.PathLabelEncodingSchema,
-    label: 'PathLabelEncoding',
-    url: '/viz/plot/channel/reference#pathlabelencodingschema',
-  },
   LabelEncodingSchema: {
     schema: IRPlot.LabelEncodingSchema,
     label: 'LabelEncoding',
@@ -2247,6 +2241,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.PathMarkEncodingSchema,
     label: 'PathMarkEncoding',
     url: '/viz/plot/channel/reference#pathmarkencodingschema',
+  },
+  LinkMarkEncodingSchema: {
+    schema: IRPlot.LinkMarkEncodingSchema,
+    label: 'LinkMarkEncoding',
+    url: '/viz/plot/channel/reference#linkmarkencodingschema',
   },
   IntervalMarkEncodingSchema: {
     schema: IRPlot.IntervalMarkEncodingSchema,
@@ -2363,11 +2362,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'CustomPositionAdjustment',
     url: '/viz/plot/mark#custompositionadjustmentschema',
   },
-  MarkTransformSchema: {
-    schema: IRPlot.MarkTransformSchema,
-    label: 'MarkTransform',
-    url: '/viz/plot/mark#marktransformschema',
-  },
   AnchorIdSchema: {
     schema: IRPlot.AnchorIdSchema,
     label: 'AnchorId',
@@ -2383,25 +2377,40 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathMark',
     url: '/viz/plot/mark/path#irplotpathmark--pathmarkschema',
   },
-  PlotPathStepSchema: {
-    schema: IRPlot.PlotPathStepSchema,
-    label: 'PlotPathStep',
-    url: '/viz/plot/mark/path#plotpathstepschema',
+  PathPropertiesSchema: {
+    schema: IRPlot.PathPropertiesSchema,
+    label: 'PathProperties',
+    url: '/viz/plot/mark/path#pathpropertiesschema',
+  },
+  LinkMarkSchema: {
+    schema: IRPlot.LinkMarkSchema,
+    label: 'LinkMark',
+    url: '/viz/plot/mark/link#irplotlinkmark--linkmarkschema',
+  },
+  StrokeLinkPropertiesSchema: {
+    schema: IRPlot.StrokeLinkPropertiesSchema,
+    label: 'StrokeLinkProperties',
+    url: '/viz/plot/mark/link#strokelinkpropertiesschema',
+  },
+  RibbonLinkPropertiesSchema: {
+    schema: IRPlot.RibbonLinkPropertiesSchema,
+    label: 'RibbonLinkProperties',
+    url: '/viz/plot/mark/link#ribbonlinkpropertiesschema',
+  },
+  PlotLinkStepSchema: {
+    schema: IRPlot.PlotLinkStepSchema,
+    label: 'PlotLinkStep',
+    url: '/viz/plot/mark/link#plotlinkstepschema',
   },
   IntervalMarkSchema: {
     schema: IRPlot.IntervalMarkSchema,
     label: 'IntervalMark',
     url: '/viz/plot/mark/interval#irplotintervalmark--intervalmarkschema',
   },
-  IntervalBoundSchema: {
-    schema: IRPlot.IntervalBoundSchema,
-    label: 'IntervalBound',
-    url: '/viz/plot/mark/interval#intervalboundschema',
-  },
-  IntervalBoundsSchema: {
-    schema: IRPlot.IntervalBoundsSchema,
-    label: 'IntervalBounds',
-    url: '/viz/plot/mark/interval#intervalboundsschema',
+  IntervalBoundEncodingSchema: {
+    schema: IRPlot.IntervalBoundEncodingSchema,
+    label: 'IntervalBoundEncoding',
+    url: '/viz/plot/mark/interval#intervalboundencodingschema',
   },
   PathClosureSchema: {
     schema: IRPlot.PathClosureSchema,
@@ -2528,6 +2537,26 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Polar2D',
     url: '/viz/plot/coordinate/reference#irplotpolar2dcoordinate--polar2dschema',
   },
+  Polar2DCellProjectionSchema: {
+    schema: IRPlot.Polar2DCellProjectionSchema,
+    label: 'Polar2DCellProjection',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema',
+  },
+  Polar2DSegmentProjectionSchema: {
+    schema: IRPlot.Polar2DSegmentProjectionSchema,
+    label: 'Polar2DSegmentProjection',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema',
+  },
+  PlotCellProjectionSchema: {
+    schema: IRPlot.PlotCellProjectionSchema,
+    label: 'PlotCellProjection',
+    url: '/viz/plot/coordinate/reference#irplotcellprojection--plotcellprojectionschema',
+  },
+  PlotSegmentProjectionSchema: {
+    schema: IRPlot.PlotSegmentProjectionSchema,
+    label: 'PlotSegmentProjection',
+    url: '/viz/plot/coordinate/reference#irplotsegmentprojection--plotsegmentprojectionschema',
+  },
   Cartesian1DSchema: {
     schema: IRPlot.Cartesian1DSchema,
     label: 'Cartesian1D',
@@ -2563,16 +2592,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'GuideLineStyle',
     url: '/viz/plot/guide#guidelinestyleschema',
   },
-  AxisLineStyleSchema: {
-    schema: IRPlot.AxisLineStyleSchema,
-    label: 'AxisLineStyle',
-    url: '/viz/plot/guide#axislinestyleschema',
-  },
-  AxisGridLineStyleSchema: {
-    schema: IRPlot.AxisGridLineStyleSchema,
-    label: 'AxisGridLineStyle',
-    url: '/viz/plot/guide#axisgridlinestyleschema',
-  },
   GuideTextStyleSchema: {
     schema: IRPlot.GuideTextStyleSchema,
     label: 'GuideTextStyle',
@@ -2603,10 +2622,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LegendGuide',
     url: '/viz/plot/guide/legend#irplotlegendguide--legendguideschema',
   },
-  GuideTargetSelectorSchema: {
-    schema: IRPlot.GuideTargetSelectorSchema,
-    label: 'GuideTargetSelector',
-    url: '/viz/plot/guide/axis#guidetargetselectorschema',
+  ViewTargetSelectorSchema: {
+    schema: IRPlot.ViewTargetSelectorSchema,
+    label: 'ViewTargetSelector',
+    url: '/viz/plot/guide/axis#viewtargetselectorschema',
   },
   AxisPlacementSchema: {
     schema: IRPlot.AxisPlacementSchema,
@@ -2682,11 +2701,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.BoxPaddingSchema,
     label: 'BoxPadding',
     url: '/viz/plot/coordinate/reference#boxpaddingschema',
-  },
-  PlotLayerSchema: {
-    schema: IRPlot.PlotLayerSchema,
-    label: 'PlotLayer',
-    url: '/viz/plot/mark#plotlayerschema',
   },
   PlotDefaultsSchema: {
     schema: IRPlot.PlotDefaultsSchema,

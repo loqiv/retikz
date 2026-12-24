@@ -383,11 +383,11 @@ Regions I and II appear in separate rows, keeping the full stage width on narrow
 
 | Group      | `@retikz/chart`      | `@retikz/plot`                  | Description                                              |
 | ---------- | -------------------- | ------------------------------- | -------------------------------------------------------- |
-| Encodings  | start, end           | Path encodings.from/to          | One complete endpoint path per row                       |
+| Encodings  | start, end           | Link encodings.from/to          | One complete endpoint link per row                       |
 |            | entity, color        | color, label                    | Names and colors do not determine pairing                |
 | Properties | stages               | Point scale domain              | Fix the two stage positions                              |
 |            | point, label         | Point properties, label         | Zero-size hosts can retain labels when points are hidden |
-| Mark       | SlopeChartMarkSchema | PathMarkSchema, PointMarkSchema | A connection and two independent endpoints               |
+| Mark       | SlopeChartMarkSchema | LinkMarkSchema, PointMarkSchema | A connection and two independent endpoints               |
 
 Both ends use the same y scale. Plot skips the row's path when a field value cannot be mapped. The endpoint marks still consume the original rows, keeping the valid end visible.
 

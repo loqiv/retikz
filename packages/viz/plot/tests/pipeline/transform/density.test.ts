@@ -1,7 +1,7 @@
 import { collectDataTransformFields, resolveDataTransformRegistry, DataTransformSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 const densityOperation = (operation: unknown) => DataTransformSchema.parse(operation);
@@ -61,6 +61,9 @@ describe('密度变换行为（契约）', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['species', 'value']);
+    expect([...collectSourceFieldSets(spec, resolveDataTransformRegistry()).sourceFields].sort()).toEqual([
+      'species',
+      'value',
+    ]);
   });
 });

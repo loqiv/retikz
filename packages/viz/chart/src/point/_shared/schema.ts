@@ -1,34 +1,39 @@
-import { BoxSpacingSchema, CssColorSchema, NodeTextAlign, ShapeNameSchema } from '@retikz/core';
-import { JsonObjectSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { BoxSpacingSchema } from '@retikz/core';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { PointPropertiesSchema, PlotDomainPaddingKind, PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer, ZodType } from 'zod';
-import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { boolean, discriminatedUnion, literal, strictObject, union } from 'zod';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
-/** 复用间距字段并将比例限制在 1 以下 */
-const createRatioSpacingSchema = (field: keyof typeof BoxSpacingSchema.shape) =>
-  BoxSpacingSchema.shape[field].unwrap().lt(1).optional();
+const createPointPositionDomainPaddingBounds = (bound: typeof NonNegativeNumberSchema) => ({
+  default: bound.optional(),
+  x: bound.optional(),
+  y: bound.optional(),
+  left: bound.optional(),
+  right: bound.optional(),
+  top: bound.optional(),
+  bottom: bound.optional(),
+});
+
+const hasPointPositionDomainPaddingBound = (value: Record<string, unknown>): boolean =>
+  pointPositionDomainPaddingFields.some(field => value[field] !== undefined);
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
   ...BoxSpacingSchema.shape,
 });
 
+const PointPositionDomainPaddingRatioSchema = strictObject({
+  kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
+  ...createPointPositionDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
+});
+
 const PointPositionDomainPaddingObjectSchema = discriminatedUnion('kind', [
   PointPositionDomainPaddingRangeSchema,
-  PointPositionDomainPaddingRangeSchema.extend({
-    kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
-    default: createRatioSpacingSchema('default'),
-    x: createRatioSpacingSchema('x'),
-    y: createRatioSpacingSchema('y'),
-    left: createRatioSpacingSchema('left'),
-    right: createRatioSpacingSchema('right'),
-    top: createRatioSpacingSchema('top'),
-    bottom: createRatioSpacingSchema('bottom'),
-  }),
+  PointPositionDomainPaddingRatioSchema,
 ])
-  .refine(value => pointPositionDomainPaddingFields.some(field => value[field as keyof typeof value] !== undefined), {
+  .refine(hasPointPositionDomainPaddingBound, {
     message: 'at least one position domain padding value is required',
   })
   .meta({ description: BoxSpacingSchema.description });
@@ -55,37 +60,43 @@ export const PointMarkEncodingWithoutSizeSchema = PointMarkEncodingSchema.omit({
 );
 
 /** 点图常量视觉与布局属性 schema，仅接收常量值（数据驱动字段映射配置在 `encodings` 中） */
-export const ChartPointPropertiesSchema = strictObject({
-  autoPadding: PointAutoPaddingSchema.optional(),
-  color: PointPropertiesSchema.shape.color.describe('Constant point color'),
-  textColor: CssColorSchema.optional().describe('Constant point text color'),
-  size: PointPropertiesSchema.shape.size.describe('Constant point radius'),
-  shape: ShapeNameSchema.optional().describe('Constant point shape'),
-  fill: union([CssColorSchema, JsonObjectSchema]).optional().describe('Constant point fill paint'),
-  stroke: union([CssColorSchema, JsonObjectSchema]).optional().describe('Constant point stroke paint'),
-  strokeWidth: PointPropertiesSchema.shape.strokeWidth.describe('Constant point stroke width'),
-  opacity: PointPropertiesSchema.shape.opacity.describe('Constant point opacity'),
-  rotate: PointPropertiesSchema.shape.rotate.describe('Constant point rotation'),
-  minimumSize: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
-  zIndex: PointPropertiesSchema.shape.zIndex.describe('Constant point drawing order'),
-  align: zodEnum(NodeTextAlign).optional().describe('Constant point text alignment'),
-  lineHeight: PointPropertiesSchema.shape.lineHeight.describe('Constant point line height'),
-  maxTextWidth: PointPropertiesSchema.shape.maxTextWidth.describe('Constant point maximum text width'),
-  cornerRadius: PointPropertiesSchema.shape.cornerRadius.describe('Constant point corner radius'),
-  scale: union([number(), JsonObjectSchema]).optional().describe('Constant point scale'),
-  padding: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
-  margin: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
-  dashed: PointPropertiesSchema.shape.dashed,
-  dotted: PointPropertiesSchema.shape.dotted,
-  dashPattern: PointPropertiesSchema.shape.dashPattern,
-  font: JsonObjectSchema.optional(),
-  boundary: union([JsonObjectSchema, boolean()]).optional(),
-  shadow: union([NonBlankStringSchema, JsonObjectSchema]).optional(),
-  blendMode: NonBlankStringSchema.optional(),
-  dx: PointPropertiesSchema.shape.dx,
-  dy: PointPropertiesSchema.shape.dy,
-  label: PointPropertiesSchema.shape.label,
-}).describe('Point Chart constant properties');
+export const ChartPointPropertiesSchema = PointPropertiesSchema.pick({
+  color: true,
+  textColor: true,
+  size: true,
+  shape: true,
+  fill: true,
+  stroke: true,
+  strokeWidth: true,
+  opacity: true,
+  rotate: true,
+  minimumSize: true,
+  zIndex: true,
+  textAlign: true,
+  lineHeight: true,
+  maxTextWidth: true,
+  cornerRadius: true,
+  scale: true,
+  padding: true,
+  margin: true,
+  dashed: true,
+  dotted: true,
+  dashPattern: true,
+  dashOffset: true,
+  lineCap: true,
+  lineJoin: true,
+  font: true,
+  boundary: true,
+  shadow: true,
+  blendMode: true,
+  dx: true,
+  dy: true,
+  label: true,
+})
+  .extend({
+    autoPadding: PointAutoPaddingSchema.optional(),
+  })
+  .describe('Point Chart constant properties');
 
 /** 不含常量 `size` 字段的点图属性 schema */
 export const ChartPointPropertiesWithoutSizeSchema = ChartPointPropertiesSchema.omit({ size: true }).describe(

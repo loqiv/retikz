@@ -8,7 +8,7 @@ import { IntervalMark, PointMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR 组成适配器表面', () => {
-  const composition: NonNullable<IRPlot['composition']> = {
+  const view: NonNullable<IRPlot['view']> = {
     defaultView: 'temp',
     views: [
       { id: 'temp', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } },
@@ -34,11 +34,11 @@ describe('buildPlotIR 组成适配器表面', () => {
         <PlotAxis coordinateView="rain" dimension="y" placement={{ kind: 'side', side: 'right' }} title="Rainfall" />
       </>,
       'weather',
-      { composition },
+      { view },
     );
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual(composition);
+    expect(spec.view).toEqual(view);
     expect(spec.marks[0]).toMatchObject({ type: 'point', coordinateView: 'temp' });
     expect(spec.marks[1]).toMatchObject({ type: 'interval', coordinateView: 'rain' });
     expect(spec.guides?.[0]).toMatchObject({
@@ -67,7 +67,7 @@ describe('buildPlotIR 组成适配器表面', () => {
         />
       </>,
       'weather',
-      { composition },
+      { view },
     );
 
     expect(spec.guides?.[0]).toMatchObject({
@@ -90,7 +90,7 @@ describe('buildPlotIR 组成适配器表面', () => {
       </>,
       'weather',
       {
-        composition: {
+        view: {
           defaultView: 'temp',
           views: [
             { id: 'temp', coordinate: { type: 'cartesian2D' } },
@@ -104,7 +104,7 @@ describe('buildPlotIR 组成适配器表面', () => {
       },
     );
 
-    expect(spec.composition?.views?.map(scope => scope.coordinate)).toEqual([
+    expect(spec.view?.views?.map(scope => scope.coordinate)).toEqual([
       { type: 'cartesian2D', x: '__x', y: '__y' },
       { type: 'cartesian2D', x: '__x', y: '__y' },
     ]);
@@ -120,7 +120,7 @@ describe('buildPlotIR 组成适配器表面', () => {
       </>,
       'ops',
       {
-        composition: {
+        view: {
           defaultView: 'events',
           arrangements: [
             {
@@ -135,7 +135,7 @@ describe('buildPlotIR 组成适配器表面', () => {
       },
     );
 
-    expect(spec.composition?.arrangements?.[0]).toMatchObject({
+    expect(spec.view?.arrangements?.[0]).toMatchObject({
       kind: 'tracks',
       coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
     });

@@ -132,7 +132,7 @@ import { Node } from '@retikz/react';
 
 - `side` accepts `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` is the 0..1 proportional position on that side and defaults to `0.5`
-- `placement: 'inside'` cannot be combined with `pin`; keep labels outside when a leader line is needed
+- `pin` only takes effect when `placement` is `'outside'`; it is ignored when `placement` is `'inside'`
 
 <ComponentPreview
   files={['node-label-spacing', 'node-label-spacing.preview.tsx']}

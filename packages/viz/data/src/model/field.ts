@@ -10,6 +10,47 @@ import type { IRDataModel } from './schema';
 export const physicalFieldPathOf = (field: string, mapping?: FieldSourcePathMap): string =>
   mapping !== undefined && Object.hasOwn(mapping, field) ? mapping[field] : field;
 
+/** 按拆分后的属性名数组判断嵌套对象自有字段是否存在（保留显式 `undefined` 叶子键） */
+const hasPathSegments = (row: DataRecord, segments: ReadonlyArray<string>): boolean => {
+  let current: unknown = row;
+
+  for (const key of segments) {
+    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, key)) return false;
+    current = (current as Record<string, unknown>)[key];
+  }
+
+  return true;
+};
+
+/**
+ * 判断数据行中是否声明了指定字段路径（含值为 `undefined` 或 `null` 的自有叶子键）
+ * @description 与 `readFieldPath` 共用一致的平键优先与自有属性下钻规则，但将存在但值为 `undefined` 的字段与完全缺失路径区分开
+ * @param row 目标数据行
+ * @param path 字段名或点分路径（如 `'customer.city'`）
+ * @returns 路径存在时返回 `true`，否则返回 `false`
+ */
+export const hasFieldPath = (row: DataRecord, path: string): boolean =>
+  Object.hasOwn(row, path) ? true : hasPathSegments(row, path.split('.'));
+
+/** ⚡为同一批行准备字段存在性检查函数：特化单段与两段路径，与 `prepareFieldReader` 保持一致规则 */
+export const prepareFieldPresenceChecker = (path: string): ((row: DataRecord) => boolean) => {
+  const dot = path.indexOf('.');
+  if (dot === -1) return row => Object.hasOwn(row, path);
+  const secondDot = path.indexOf('.', dot + 1);
+  if (secondDot === -1) {
+    const seg0 = path.slice(0, dot);
+    const seg1 = path.slice(dot + 1);
+    return row => {
+      if (Object.hasOwn(row, path)) return true;
+      if (!Object.hasOwn(row, seg0)) return false;
+      const nested = row[seg0];
+      return nested !== null && typeof nested === 'object' && Object.hasOwn(nested, seg1);
+    };
+  }
+  const segments = path.split('.');
+  return row => (Object.hasOwn(row, path) ? true : hasPathSegments(row, segments));
+};
+
 /** 按拆分后的属性名数组逐层读取嵌套对象自有字段，任一层缺失或非对象时返回 `undefined` */
 const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => {
   let current: unknown = row;

@@ -5,42 +5,58 @@ import type { infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './primitives';
 
-/**
- * 阴影预设档位关键字（Tailwind 风格刻度）
- * @description 预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影
- */
+/** 阴影预设档位关键字（Tailwind 风格刻度） */
 export const ShadowPreset = {
+  /** 显式关闭阴影 */
   None: 'none',
+  /** 极轻小阴影 */
   Sm: 'sm',
+  /** 中等常规阴影 */
   Md: 'md',
+  /** 较大层次阴影 */
   Lg: 'lg',
+  /** 特大投影 */
   Xl: 'xl',
+  /** 超大深度投影 */
   Xxl: '2xl',
 } as const;
 
 /** 阴影预设档位值联合 */
 export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 
-/**
- * W3C 分离式混合模式集合（16 种）
- * @description 为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置
- */
+/** W3C 分离式混合模式集合（16 种，SVG 与 Canvas 共有交集） */
 export const BlendMode = {
+  /** 标准混合，等价于省略，用于显式覆盖外层设置 */
   Normal: 'normal',
+  /** 正片叠底 */
   Multiply: 'multiply',
+  /** 滤色 */
   Screen: 'screen',
+  /** 叠加 */
   Overlay: 'overlay',
+  /** 变暗 */
   Darken: 'darken',
+  /** 变亮 */
   Lighten: 'lighten',
+  /** 颜色减淡 */
   ColorDodge: 'color-dodge',
+  /** 颜色加深 */
   ColorBurn: 'color-burn',
+  /** 强光 */
   HardLight: 'hard-light',
+  /** 柔光 */
   SoftLight: 'soft-light',
+  /** 差值 */
   Difference: 'difference',
+  /** 排除 */
   Exclusion: 'exclusion',
+  /** 色相 */
   Hue: 'hue',
+  /** 饱和度 */
   Saturation: 'saturation',
+  /** 颜色 */
   Color: 'color',
+  /** 明度 */
   Luminosity: 'luminosity',
 } as const;
 

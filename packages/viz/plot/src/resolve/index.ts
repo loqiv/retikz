@@ -1,8 +1,11 @@
-export type { PlotFacetCompositionResolveContext } from './composition';
-export { resolvePlotFacetComposition } from './composition';
+export * from './channel';
+export * from './coordinate';
+export * from './field-availability';
 export * from './guide';
 export * from './legend';
+export * from './lineage';
+export * from './mark';
 export * from './position-adjustment';
-export { isSingleMark, resolveMarkInstances, resolveMarkTargets } from './mark';
-export { resolvePositionScaleContinuity, resolvePositionScalePolicy } from './scale';
-export { mergePlotDefaults, resolvePlotTheme } from './theme';
+export * from './scale';
+export * from './theme';
+export * from './view';

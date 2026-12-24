@@ -1,13 +1,13 @@
-import type { IRChild, LayoutProposal } from '@retikz/core';
+import type { IRChild, LayoutProposal, ScenePrimitive, TranslateTransform } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite, LayoutAxisProposalKind } from '@retikz/core';
-import { LayoutAlignment, trackLayoutDefinition } from '@retikz/layout';
+import { LayoutAlignment } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
 import { createLegend, legendDefinition } from '../../src/presentation/legend/composite';
 import { LegendContentKind, LegendDirection } from '../../src/presentation/legend/constants';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
-import { compileWithLayoutHarnessArtifacts } from '../helpers/layout-harness';
+import { compileWithLayoutHarness } from '../helpers/layout-harness';
 import { groupsOf } from '../helpers/scene-primitives';
 import { fullScopeProps } from '../helpers/scope-props';
 
@@ -27,6 +27,35 @@ const leaf = (
   height: number,
   options: Partial<{ exactAllocationWidth: number; exactAllocationHeight: number }> = {},
 ): IRChild => ({ namespace: 'legend-ramp-test', type: 'leaf', id, width, height, ...options });
+
+const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): Readonly<{ x: number; y: number }> => {
+  const visit = (
+    children: ReadonlyArray<ScenePrimitive>,
+    x: number,
+    y: number,
+  ): Readonly<{ x: number; y: number }> | undefined => {
+    for (const primitive of children) {
+      if (primitive.type !== 'group') continue;
+
+      const translations = (primitive.transforms ?? []).filter(
+        (transform): transform is TranslateTransform => transform.kind === 'translate',
+      );
+      const nextX = x + translations.reduce((sum, transform) => sum + transform.x, 0);
+      const nextY = y + translations.reduce((sum, transform) => sum + transform.y, 0);
+      if (primitive.id === id) return { x: nextX, y: nextY };
+
+      const nested = visit(primitive.children, nextX, nextY);
+      if (nested !== undefined) return nested;
+    }
+
+    return undefined;
+  };
+
+  const result = visit(primitives, 0, 0);
+  if (result === undefined) throw new Error(`Expected Scene group '${id}'`);
+
+  return result;
+};
 
 const compileRamp = (child: IRChild, proposal?: LayoutProposal) => {
   const leafDefinition = defineComposite({
@@ -61,15 +90,7 @@ const compileRamp = (child: IRChild, proposal?: LayoutProposal) => {
     },
     compose: (node, _, context) => ({ children: [context.createScope({ id: node.id }, [])] }),
   });
-  const { observed, output } = compileWithLayoutHarnessArtifacts(
-    child,
-    { composites: [legendDefinition, leafDefinition], padding: 0 },
-    { proposal },
-  );
-  const envelope = output.artifacts.at(0);
-  if (envelope === undefined) throw new Error('Expected Legend ramp artifact');
-
-  return { observed, output, artifact: envelope.value };
+  return compileWithLayoutHarness(child, { composites: [legendDefinition, leafDefinition], padding: 0 }, { proposal });
 };
 
 describe('Legend 连续色带（ramp）编译契约', () => {
@@ -107,7 +128,7 @@ describe('Legend 连续色带（ramp）编译契约', () => {
     [LayoutAlignment.Center, 70, 20],
     [LayoutAlignment.End, 140, 40],
   ] as const)('contentAlign=%s 时标题与色带主体各自对齐', (contentAlign, titleX, bodyX) => {
-    const { artifact } = compileRamp(
+    const { output } = compileRamp(
       createLegend({
         title: leaf('title', 20, 10),
         contentAlign,
@@ -124,13 +145,11 @@ describe('Legend 连续色带（ramp）编译契约', () => {
         },
       }),
     );
-    if (artifact.kind !== 'ramp') throw new Error('Expected ramp artifact');
 
-    expect(artifact.title?.slotBounds.x).toBe(titleX);
-    expect(artifact.bodyBounds.x).toBe(bodyX);
-    expect(artifact.sample.slotBounds.x).toBe(bodyX + 10);
-    expect(artifact.ticks.map(tick => tick.anchor.x)).toEqual([bodyX + 10, bodyX + 110]);
-    expect(artifact.ticks[0]?.label?.slotBounds.x).toBe(bodyX);
+    expect(translationOf(output.scene.primitives, 'title').x).toBe(titleX);
+    expect(translationOf(output.scene.primitives, 'sample').x).toBe(bodyX + 10);
+    expect(translationOf(output.scene.primitives, 'low').x).toBe(bodyX);
+    expect(translationOf(output.scene.primitives, 'high').x).toBe(bodyX + 100);
   });
 
   it.each([
@@ -149,10 +168,8 @@ describe('Legend 连续色带（ramp）编译契约', () => {
           ticks: [],
         },
       }),
-    ).artifact;
-    if (narrow.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(narrow.bodyBounds.x).toBe(narrowX);
-    expect(narrow.sample.slotBounds.x).toBe(narrowX);
+    );
+    expect(translationOf(narrow.output.scene.primitives, 's').x).toBe(narrowX);
 
     const wide = compileRamp(
       createLegend({
@@ -166,10 +183,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
           ticks: [],
         },
       }),
-    ).artifact;
-    if (wide.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(wide.sample.slotBounds.x).toBe(wideX);
-    expect(wide.container.allocationBounds.width).toBe(100);
+    );
+    expect(translationOf(wide.output.scene.primitives, 's').x).toBe(wideX);
+    expect(wide.observed.allocationBounds.width).toBe(100);
   });
 
   it('水平与垂直色带均按端点标签悬垂归一化原点并保持 sampleGap 物理方向', () => {
@@ -188,14 +204,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
       }),
     );
     expect(horizontal.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 120, height: 19 });
-    if (horizontal.artifact.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(horizontal.artifact.sample.slotBounds).toEqual({ x: 10, y: 0, width: 100, height: 10 });
-    expect(horizontal.artifact.ticks.map(tick => tick.anchor)).toEqual([
-      { x: 10, y: 10 },
-      { x: 110, y: 10 },
-    ]);
-    expect(horizontal.artifact.ticks[0]?.label?.slotBounds).toEqual({ x: 0, y: 15, width: 20, height: 4 });
-    expect(horizontal.artifact.ticks[1]?.label?.slotBounds).toEqual({ x: 100, y: 15, width: 20, height: 4 });
+    expect(translationOf(horizontal.output.scene.primitives, 'sample')).toEqual({ x: 10, y: 0 });
+    expect(translationOf(horizontal.output.scene.primitives, 'low')).toEqual({ x: 0, y: 15 });
+    expect(translationOf(horizontal.output.scene.primitives, 'high')).toEqual({ x: 100, y: 15 });
 
     const vertical = compileRamp(
       createLegend({
@@ -211,14 +222,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
       }),
     );
     expect(vertical.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 35, height: 120 });
-    if (vertical.artifact.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(vertical.artifact.sample.slotBounds).toEqual({ x: 0, y: 10, width: 10, height: 100 });
-    expect(vertical.artifact.ticks.map(tick => tick.anchor)).toEqual([
-      { x: 10, y: 10 },
-      { x: 10, y: 110 },
-    ]);
-    expect(vertical.artifact.ticks[0]?.label?.slotBounds).toEqual({ x: 15, y: 0, width: 20, height: 20 });
-    expect(vertical.artifact.ticks[1]?.label?.slotBounds).toEqual({ x: 15, y: 100, width: 20, height: 20 });
+    expect(translationOf(vertical.output.scene.primitives, 'sample')).toEqual({ x: 0, y: 10 });
+    expect(translationOf(vertical.output.scene.primitives, 'top')).toEqual({ x: 15, y: 0 });
+    expect(translationOf(vertical.output.scene.primitives, 'bottom')).toEqual({ x: 15, y: 100 });
   });
 
   it('按顺序保留密集刻度不避让，空刻度不产生多余 sampleGap', () => {
@@ -234,11 +240,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
           ],
         },
       }),
-    ).artifact;
-    if (dense.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(dense.ticks.map(tick => tick.anchor.x)).toEqual([50, 51]);
-    expect(dense.ticks[0]?.label?.slotBounds.x).toBe(35);
-    expect(dense.ticks[1]?.label?.slotBounds.x).toBe(36);
+    );
+    expect(translationOf(dense.output.scene.primitives, 'a').x).toBe(35);
+    expect(translationOf(dense.output.scene.primitives, 'b').x).toBe(36);
 
     const emptyTicks = compileRamp(
       createLegend({
@@ -252,11 +256,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
       }),
     );
     expect(emptyTicks.observed.allocationBounds).toEqual({ x: 0, y: 0, width: 40, height: 12 });
-    if (emptyTicks.artifact.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(emptyTicks.artifact.ticks).toEqual([]);
   });
 
-  it('拒绝零主轴样本，零主体预算下保留非零样本，最终分配悬垂不移动锚点', () => {
+  it('拒绝零主轴样本，零主体预算下保留非零样本，最终分配悬垂不移动标签位置', () => {
     expect(() =>
       compileRamp(
         createLegend({
@@ -284,10 +286,9 @@ describe('Legend 连续色带（ramp）编译契约', () => {
         size: { x: { kind: 'content' }, y: { kind: 'fixed', value: 10 } },
         content: { kind: LegendContentKind.Ramp, sample: leaf('sample', 10, 30), ticks: [] },
       }),
-    ).artifact;
-    if (tight.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(tight.sample.slotBounds).toEqual({ x: 0, y: 18, width: 10, height: 30 });
-    expect(tight.container.allocationBounds.height).toBe(10);
+    );
+    expect(translationOf(tight.output.scene.primitives, 'sample')).toEqual({ x: 0, y: 18 });
+    expect(tight.observed.allocationBounds.height).toBe(10);
 
     const overhang = compileRamp(
       createLegend({
@@ -300,67 +301,71 @@ describe('Legend 连续色带（ramp）编译契约', () => {
       }),
     );
     expect(overhang.observed.allocationBounds.width).toBe(100);
-    if (overhang.artifact.kind !== 'ramp') throw new Error('Expected ramp artifact');
-    expect(overhang.artifact.ticks[0]?.anchor.x).toBe(50);
-    expect(overhang.artifact.sample.allocationBounds.width).toBe(200);
-    expect(overhang.artifact.bodyBounds.width).toBe(200);
+    expect(translationOf(overhang.output.scene.primitives, 'middle').x).toBe(40);
   });
 
-  it('关闭 shouldCaptureArtifacts 时 items 与 ramp 图例均省略 artifact 且渲染场景一致', () => {
-    const leafDefinition = defineComposite({
-      namespace: 'legend-ramp-test',
-      type: 'leaf',
-      schema: LeafSchema,
-      prepare: node => node,
-      layout: (node, context) => {
-        const geometry = { allocationBounds: { x: 0, y: 0, width: node.width, height: node.height } };
-        if (context.kind === 'contribution') {
-          const { axis } = context;
-          const { width, height } = geometry.allocationBounds;
-          return {
-            kind: 'contribution',
-            contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
-          };
-        }
-        return { kind: 'layout', layout: { ...geometry, outputInput: undefined } };
-      },
-      compose: node => ({ children: [{ type: 'node', id: node.id, position: [0, 0], shape: 'rectangle' }] }),
+  it('纯文本 title 与 tick label 简写与显式无框零边距文本 Node 编译结果等价，且不产出 LegendArtifact', () => {
+    const textNode = (text: string): IRChild => ({
+      type: 'node',
+      position: [0, 0],
+      text,
+      style: { fill: 'none', stroke: 'none' },
+      layout: { padding: 0, margin: 0 },
     });
-    const cases = [
-      createLegend({
-        title: leaf('title', 40, 10),
-        content: {
-          kind: LegendContentKind.Items,
-          items: [
-            { key: 'a', sample: leaf('s-a', 12, 8), label: leaf('l-a', 24, 10) },
-            { key: 'b', sample: leaf('s-b', 12, 8) },
-          ],
-        },
-      }),
-      createLegend({
-        title: leaf('title', 40, 10),
-        content: {
-          kind: LegendContentKind.Ramp,
-          direction: LegendDirection.Horizontal,
-          sample: leaf('sample', 80, 10),
-          ticks: [
-            { key: 'min', offset: 0, label: leaf('t0', 12, 8) },
-            { key: 'max', offset: 1, label: leaf('t1', 12, 8) },
-          ],
-        },
-      }),
-    ];
+    const rampSample: IRChild = {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [80, 0] },
+        { type: 'step', kind: 'line', to: [80, 10] },
+        { type: 'step', kind: 'line', to: [0, 10] },
+        { type: 'step', kind: 'cycle' },
+      ],
+    };
+    const options = { composites: [legendDefinition], padding: 0 };
 
-    for (const legend of cases) {
-      const scene = { type: 'scene' as const, version: 1 as const, children: [legend] };
-      const options = { composites: [legendDefinition, trackLayoutDefinition, leafDefinition], padding: 0 };
+    const shorthand = compileTestResultWithArtifacts(
+      {
+        type: 'scene',
+        version: 1,
+        children: [
+          createLegend({
+            title: 'Scale',
+            content: {
+              kind: LegendContentKind.Ramp,
+              sample: rampSample,
+              ticks: [
+                { offset: 0, label: '0' },
+                { offset: 1, label: '100' },
+              ],
+            },
+          }),
+        ],
+      },
+      options,
+    );
+    const explicit = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        children: [
+          createLegend({
+            title: textNode('Scale'),
+            content: {
+              kind: LegendContentKind.Ramp,
+              sample: rampSample,
+              ticks: [
+                { offset: 0, label: textNode('0') },
+                { offset: 1, label: textNode('100') },
+              ],
+            },
+          }),
+        ],
+      },
+      options,
+    );
 
-      const disabled = compileTestResult(scene, options);
-      const enabled = compileTestResultWithArtifacts(scene, options);
-
-      expect(disabled.artifacts).toBeUndefined();
-      expect(enabled.artifacts.some(entry => entry.type === 'legend')).toBe(true);
-      expect(disabled.scene).toEqual(enabled.scene);
-    }
+    expect(shorthand.artifacts).toEqual([]);
+    expect(shorthand.scene).toEqual(explicit.scene);
   });
 });

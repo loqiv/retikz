@@ -1,31 +1,45 @@
 import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
+import { isFiniteNumber } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { LabelChannelDefinition, LabelHost } from '../../../contract';
 import { channelField, channelScale, defineLabelChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { booleanChannelValue, OPACITY_MIN, resolveNumericChannel } from '../_shared';
+import { OPACITY_MIN, resolveNumericChannel } from '../_shared';
 import { createColorChannelDefinition } from './paint';
+
+type LabelValueValidator = (value: unknown) => JsonValue | undefined;
+
+const schemaValidatorOf =
+  (schema: ZodType): LabelValueValidator =>
+  value => {
+    const parsed = schema.safeParse(value);
+    return parsed.success && parsed.data !== undefined ? (parsed.data as JsonValue) : undefined;
+  };
+
+const VALID_NODE_PLACEMENTS: ReadonlySet<string> = new Set(['inside', 'outside']);
 
 /** 创建复用 Core 值约束的标签叶子通道 */
 const labelChannel = (
   target: string,
-  schemas: Partial<Record<LabelHost, ZodType>>,
+  validators: Partial<Record<LabelHost, LabelValueValidator>>,
   mapping: 'direct' | 'number' | 'color' | 'opacity' = 'direct',
 ): LabelChannelDefinition =>
   defineLabelChannel({
     channel: `label.${target}`,
-    hosts: Object.keys(schemas) as Array<LabelHost>,
+    hosts: Object.keys(validators) as Array<LabelHost>,
     resolve: (context, binding, host, mark) => {
       const field = channelField(binding);
       if (mapping === 'direct' && channelScale(binding) !== undefined)
         throw new RetikzPlotError(`Label ${target} only accepts a field binding`);
+      // 标签行级告警由 resolve 层携带准确 labelIndex 统一上报，此处剥离 diagnostics 防止重复计数
+      const silentContext = context.diagnostics === undefined ? context : { ...context, diagnostics: undefined };
       const numeric =
         mapping === 'opacity' || (mapping === 'number' && channelScale(binding) !== undefined)
           ? resolveNumericChannel(
-              context,
+              silentContext,
               binding,
               `label.${target}`,
               mapping === 'opacity' ? { range: [OPACITY_MIN, 1], clamp: true } : {},
@@ -33,20 +47,17 @@ const labelChannel = (
           : undefined;
       const color =
         mapping === 'color'
-          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(context, mark)
+          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(
+              silentContext,
+              mark,
+            )
           : undefined;
+      const validate = validators[host]!;
       return {
         resolver: row => {
-          const raw = readFieldPath(row, field);
-          if (raw === undefined || raw === null)
-            throw new RetikzPlotError(`Label ${target} field "${field}" is missing`);
-          const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : raw;
-          const parsed = schemas[host]!.safeParse(
-            target === 'sloped' || target === 'keepUpright' ? booleanChannelValue(value) : value,
-          );
-          if (!parsed.success || parsed.data === undefined)
-            throw new RetikzPlotError(`Invalid label ${target} value from field "${field}"`);
-          return parsed.data as JsonValue;
+          const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : readFieldPath(row, field);
+          if (value === undefined || value === null) return undefined;
+          return validate(value);
         },
       };
     },
@@ -57,27 +68,33 @@ const labelChannel = (
     },
   });
 
-const common = (schema: ZodType): Record<LabelHost, ZodType> => ({ node: schema, geometry: schema });
+const common = (validator: LabelValueValidator): Record<LabelHost, LabelValueValidator> => ({
+  node: validator,
+  geometry: validator,
+});
 
 /** 内置标签通道，与扩展共用统一注册和宿主校验 */
 export const LABEL_CHANNELS: ReadonlyArray<LabelChannelDefinition> = [
-  ...(['size', 'weight', 'family', 'style'] as const).map(leaf =>
-    labelChannel(
-      `font.${leaf}`,
-      common(FontSchema.shape[leaf]),
-      leaf === 'size' || leaf === 'weight' ? 'number' : 'direct',
-    ),
+  labelChannel(
+    'font.size',
+    common(value => (isFiniteNumber(value) && value > 0 ? value : undefined)),
+    'number',
   ),
-  labelChannel('textColor', common(NodeLabelSchema.shape.textColor), 'color'),
-  labelChannel('opacity', common(NodeLabelSchema.shape.opacity), 'opacity'),
-  ...(['position', 'distance'] as const).map(target =>
-    labelChannel(target, {
-      node: NodeLabelSchema.shape[target],
-      geometry: PathLabelSchema.shape[target],
-    }),
+  labelChannel('font.weight', common(schemaValidatorOf(FontSchema.shape.weight)), 'number'),
+  labelChannel('textColor', common(schemaValidatorOf(NodeLabelSchema.shape.textColor)), 'color'),
+  labelChannel(
+    'opacity',
+    common(value => (isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined)),
+    'opacity',
   ),
-  ...(['placement', 'align', 'rotate', 'keepUpright'] as const).map(target =>
-    labelChannel(target, { node: NodeLabelSchema.shape[target] }),
-  ),
-  ...(['side', 'sloped'] as const).map(target => labelChannel(target, { geometry: PathLabelSchema.shape[target] })),
+  labelChannel('position', {
+    node: schemaValidatorOf(NodeLabelSchema.shape.position),
+    geometry: schemaValidatorOf(PathLabelSchema.shape.position),
+  }),
+  labelChannel('placement', {
+    node: value => (typeof value === 'string' && VALID_NODE_PLACEMENTS.has(value) ? value : undefined),
+  }),
+  labelChannel('rotate', {
+    node: schemaValidatorOf(NodeLabelSchema.shape.rotate),
+  }),
 ];

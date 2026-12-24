@@ -78,6 +78,12 @@ export const scaleDiscretizationControls = definePreviewControls({
             { value: 'magma', label: 'Magma' },
           ],
         },
+        {
+          kind: 'switch',
+          id: 'reverse',
+          label: '反转输出',
+          defaultValue: false,
+        },
       ],
     },
   ],
@@ -92,6 +98,7 @@ export const previewControlContract = {
     count: 4,
     thresholdPreset: 'risk',
     scheme: 'blues',
+    reverse: false,
   },
   presets: [
     {
@@ -103,6 +110,7 @@ export const previewControlContract = {
         count: 4,
         thresholdPreset: 'risk',
         scheme: 'blues',
+        reverse: false,
       },
     },
     {
@@ -114,6 +122,7 @@ export const previewControlContract = {
         count: 4,
         thresholdPreset: 'risk',
         scheme: 'blues',
+        reverse: false,
       },
     },
     {
@@ -125,6 +134,7 @@ export const previewControlContract = {
         count: 4,
         thresholdPreset: 'risk',
         scheme: 'blues',
+        reverse: false,
       },
     },
   ],

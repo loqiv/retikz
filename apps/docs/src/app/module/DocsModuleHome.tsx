@@ -228,13 +228,13 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
       {
         id: 'path-ribbon',
         span: { columns: 4, rows: 2 },
-        location: ['viz', 'plot', 'mark', 'path'],
+        location: ['viz', 'plot', 'mark', 'link'],
         preview: { files: 'path-ribbon', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
         id: 'mark-target',
         span: { columns: 4, rows: 2 },
-        location: ['viz', 'plot', 'mark', 'path'],
+        location: ['viz', 'plot', 'mark', 'link'],
         preview: { files: 'mark-target', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {

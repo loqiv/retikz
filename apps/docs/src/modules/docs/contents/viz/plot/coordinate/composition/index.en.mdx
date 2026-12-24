@@ -118,8 +118,6 @@ Tracks are authored explicitly. Every `<PlotTrack>` has a stable `id`, a defined
 
 An explicit `PlotTrack.view` is a literal view ID. Use that exact ID in axis bindings. The `{arrangement}` and `{track}` placeholders in `viewIdTemplate` expand only when `view` is omitted.
 
-The scaffold’s `header.track` and each track’s `header` specify track label visibility. Setting either to `false` explicitly disables labels in the IR. Omitting it leaves the setting unspecified. The built-in layout does not currently draw track labels automatically.
-
 To place another coordinate view in an existing track’s band, set `placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' }` on that view. `lanes` must identify a track arrangement and `events` must identify a track within it.
 
 ### Cartesian Tracks

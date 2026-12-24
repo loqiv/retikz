@@ -1,10 +1,11 @@
+import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
 import { PointPropertiesSchema, PlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
-import { markOpacityOf, mergeMarkProperties, requireChartField } from '../_shared';
+import { mergeMarkProperties, requireChartField } from '../_shared';
 import { PointChartType } from '../constants';
 import type {
   IRRangedDotChartProperties,
@@ -19,24 +20,40 @@ const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.parse(undef
 const endpointGlyphOf = (properties: IRRangedDotPointProperties): JsonObject => {
   const glyph: JsonObject = {};
 
-  for (const name of ['color', 'size', 'shape', 'fill', 'stroke', 'strokeWidth', 'rotate', 'minimumSize'] as const) {
+  for (const name of [
+    'color',
+    'size',
+    'shape',
+    'fill',
+    'stroke',
+    'strokeWidth',
+    'opacity',
+    'rotate',
+    'minimumSize',
+  ] as const) {
     if (properties[name] !== undefined) glyph[name] = properties[name];
   }
 
-  const opacity = markOpacityOf(properties);
-  if (opacity !== undefined) glyph.opacity = opacity;
   return glyph;
 };
 
 const rangeStyleOf = (properties: IRRangedDotRangeProperties): JsonObject => {
   const style: JsonObject = {};
 
-  for (const name of ['stroke', 'strokeWidth', 'lineCap', 'lineJoin', 'dashPattern', 'shadow', 'blendMode'] as const) {
+  for (const name of [
+    'stroke',
+    'strokeWidth',
+    'opacity',
+    'lineCap',
+    'lineJoin',
+    'dashPattern',
+    'dashOffset',
+    'shadow',
+    'blendMode',
+  ] as const) {
     if (properties[name] !== undefined) style[name] = properties[name];
   }
 
-  const opacity = markOpacityOf(properties);
-  if (opacity !== undefined) style.opacity = opacity;
   return style;
 };
 
@@ -45,12 +62,10 @@ const fieldMappingOf = (
   fallbackScale: string,
 ): Readonly<{ field: string; scale: string }> | undefined => {
   if (typeof value === 'string') return { field: value, scale: fallbackScale };
-  if (value === null || Array.isArray(value) || typeof value !== 'object') return undefined;
+  if (!isRecord(value)) return undefined;
 
-  const mapping = value as JsonObject;
-
-  return typeof mapping.field === 'string'
-    ? { field: mapping.field, scale: typeof mapping.scale === 'string' ? mapping.scale : fallbackScale }
+  return typeof value.field === 'string'
+    ? { field: value.field, scale: typeof value.scale === 'string' ? value.scale : fallbackScale }
     : undefined;
 };
 
@@ -74,7 +89,7 @@ export const resolveRangedDotMarkGroup = (
 
   return [
     {
-      type: PlotMark.Path,
+      type: PlotMark.Link,
       encodings: { from, to, ...(color === undefined ? {} : { color }) },
       properties: style,
     },

@@ -11,6 +11,7 @@ export const previewControls = scaleRadialControls;
 const controlledPreview = defineControlledPreview(previewControlContract, values =>
   ScaleRadialPreview({
     dataPreset: values.dataPreset,
+    reverse: values.reverse,
   }),
 );
 

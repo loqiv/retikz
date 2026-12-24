@@ -17,7 +17,7 @@ description: 将单个数值、时间或类别直接映射到目标范围，供�
 
 ## 从声明到求值
 
-一份比例尺声明只需要 `kind` 及可选的 `domain`、`range` 与 `params`，通过 `resolveScale()` 即可得到可重复求值的映射对象：
+一份比例尺声明只需要 `kind` 及可选的 `domain`、`range`、`reverse` 与 `params`，通过 `resolveScale()` 即可得到可重复求值的映射对象：
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -27,7 +27,8 @@ const scale = resolveScale({ kind: 'linear', domain: [0, 100], range: [0, 1] }, 
 scale.map(75); // 0.75
 ```
 
-- **显式优先**：`operation.domain` 与 `operation.range` 优先于运行时上下文；省略 `domain` 时，内置算法会从 `context.values` 推导输入域。
+- **显式优先**：`operation.domain`、`operation.range` 与 `operation.reverse` 优先于运行时上下文；省略 `domain` 时，内置算法会从 `context.values` 推导输入域。
+- **方向反转**：设置 `reverse: true` 反转比例尺的输出方向（反转有效 `range` 或渐变插值分位 `1 - t`），输入域 `domain`、分档 `thresholds` 与 `band`/`point` 非负 `bandwidth`/`step` 均保持不变；`rebuild({ range })` 始终按字面范围重建，不做隐式二次翻转。
 - **按需传参**：不需要样本时可以直接调用 `resolveScale(operation)`；省略 `values` 等价于空数组。
 - **外部校验边界**：声明是纯 JSON。读取外部不可信 JSON 时先调用 `parseScaleOperation()` 校验公共字段和算法专有 `params`；已类型化的内部调用直接传入 `resolveScale()` 即可。
 

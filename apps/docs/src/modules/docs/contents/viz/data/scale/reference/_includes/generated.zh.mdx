@@ -26,7 +26,7 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={60}>InputScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={65}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -61,7 +61,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={72}>ScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={77}>ScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -90,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={80}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={85}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -128,11 +128,11 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                        | 说明                                             |
-| ------ | --------- | ---------------------------------- | ------------------------------------------------ |
-| 参数   | `custom?` | `readonly Array<ScaleDefinition>`  | 自定义映射定义列表；省略时复用只读内置映射注册表 |
-| 返回值 | —         | `ReadonlyMap<string, TDefinition>` | 只读的映射类型名到定义映射                       |
-| 错误   | —         | —                                  | 自定义映射类型名与内置或其他自定义名称重复       |
+| 类别   | 名称      | 类型 / 签名                        | 说明                                       |
+| ------ | --------- | ---------------------------------- | ------------------------------------------ |
+| 参数   | `custom?` | `ReadonlyArray<TDefinition>`       | —                                          |
+| 返回值 | —         | `ReadonlyMap<string, TDefinition>` | 只读的映射类型名到定义映射                 |
+| 错误   | —         | —                                  | 自定义映射类型名与内置或其他自定义名称重复 |
 
 </ApiTable>
 
@@ -186,7 +186,7 @@ export declare const parseScaleOperation: (
 
 #### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={112}>resolveScale</ApiSourceLink>
 
-`operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
+`operation` 中显式提供的 `domain` / `range` / `reverse` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
 
 <DocTabs defaultValue="members">
 
@@ -197,7 +197,7 @@ export declare const parseScaleOperation: (
 | 类别   | 名称        | 类型 / 签名                            | 说明                                                                                                                            |
 | ------ | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | 参数   | `operation` | `IRDataScaleOperation`                 | 已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换 |
-|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理                                                      |
+|        | `context?`  | `Partial<ScaleResolveContext>`         | 可选运行时上下文（样本值、默认范围、方向反转与插值器）；省略 `values` 时按空数组处理                                            |
 |        | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | 映射定义注册表；省略时使用内置映射注册表                                                                                        |
 | 返回值 | —           | `ScaleResolution`                      | 独立的标量映射结果对象                                                                                                          |
 | 错误   | —           | —                                      | 映射类型未注册，或映射解析过程失败                                                                                              |
@@ -237,13 +237,14 @@ export declare const resolveScale: (
 
 <ApiTable>
 
-| 成员             | 类型                                                | 默认值 | 说明                                 |
-| ---------------- | --------------------------------------------------- | ------ | ------------------------------------ |
-| `defaultRange?`  | `IRDataScaleOperation['range']`                     | —      | 宿主选定的缺省范围                   |
-| `domain?`        | `IRDataScaleOperation['domain']`                    | —      | 显式域优先于样本推断                 |
-| `interpolators?` | `ReadonlyMap<string, (fraction: number) => string>` | —      | 命名字符串插值器；不携带主题对象     |
-| `range?`         | `IRDataScaleOperation['range']`                     | —      | 显式范围                             |
-| `values`         | `ReadonlyArray<IRDataScalarValue>`                  | —      | 参与映射训练的样本，保留真实重复观测 |
+| 成员             | 类型                                                | 默认值  | 说明                                            |
+| ---------------- | --------------------------------------------------- | ------- | ----------------------------------------------- |
+| `defaultRange?`  | `IRDataScaleOperation['range']`                     | —       | 宿主选定的缺省范围                              |
+| `domain?`        | `IRDataScaleOperation['domain']`                    | —       | 显式域优先于样本推断                            |
+| `interpolators?` | `ReadonlyMap<string, (fraction: number) => string>` | —       | 命名字符串插值器；不携带主题对象                |
+| `range?`         | `IRDataScaleOperation['range']`                     | —       | 显式范围                                        |
+| `reverse?`       | `boolean`                                           | `false` | 是否反转输出映射方向；省略或 false 时保持原方向 |
+| `values`         | `ReadonlyArray<IRDataScalarValue>`                  | —       | 参与映射训练的样本，保留真实重复观测            |
 
 </ApiTable>
 
@@ -257,6 +258,7 @@ export type ScaleResolveContext = {
   domain?: IRDataScaleOperation['domain'];
   range?: IRDataScaleOperation['range'];
   defaultRange?: IRDataScaleOperation['range'];
+  reverse?: boolean;
   interpolators?: ReadonlyMap<string, (fraction: number) => string>;
 };
 ```
@@ -273,17 +275,17 @@ export type ScaleResolveContext = {
 
 <ApiTable>
 
-| 成员          | 类型                                                    | 默认值 | 说明                                                   |
-| ------------- | ------------------------------------------------------- | ------ | ------------------------------------------------------ |
-| `bandwidth?`  | `number`                                                | —      | 分类区间的宽度，仅区间映射提供                         |
-| `domain`      | `ReadonlyArray<IRDataScalarValue>`                      | —      | 实际使用的输入域                                       |
-| `invert?`     | `(value: number) => number \| undefined`                | —      | 数值输出的反向映射；超出算法合法输入域时返回 undefined |
-| `map`         | `(value: IRDataScalarValue) => ScaleValue \| undefined` | —      | 输入标量到输出值；缺值返回 undefined                   |
-| `range`       | `ReadonlyArray<ScaleValue>`                             | —      | 实际输出范围                                           |
-| `rebuild?`    | `(options: ScaleRebuildOptions) => ScaleResolution`     | —      | 使用替换配置创建独立映射，不修改当前映射               |
-| `step?`       | `number`                                                | —      | 相邻分类位置的间隔                                     |
-| `thresholds?` | `ReadonlyArray<number>`                                 | —      | 分档映射的内部边界；无有效样本时省略                   |
-| `ticks?`      | `(count?: number) => ReadonlyArray<number>`             | —      | 算法生成的代表性输入值；不包含标签或坐标轴语义         |
+| 成员          | 类型                                                    | 默认值 | 说明                                                                                      |
+| ------------- | ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------- |
+| `bandwidth?`  | `number`                                                | —      | 分类区间的宽度，仅区间映射提供                                                            |
+| `domain`      | `ReadonlyArray<IRDataScalarValue>`                      | —      | 实际使用的输入域                                                                          |
+| `invert?`     | `(value: number) => number \| undefined`                | —      | 数值输出的反向映射；超出算法合法输入域时返回 undefined                                    |
+| `map`         | `(value: IRDataScalarValue) => ScaleValue \| undefined` | —      | 输入标量到输出值；缺值返回 undefined                                                      |
+| `range`       | `ReadonlyArray<ScaleValue>`                             | —      | 实际输出范围                                                                              |
+| `rebuild?`    | `(options: ScaleRebuildOptions) => ScaleResolution`     | —      | 使用替换配置创建独立映射，不修改当前映射；传入 `range` 时按字面范围重建，不做隐式二次翻转 |
+| `step?`       | `number`                                                | —      | 相邻分类位置的间隔                                                                        |
+| `thresholds?` | `ReadonlyArray<number>`                                 | —      | 分档映射的内部边界；无有效样本时省略                                                      |
+| `ticks?`      | `(count?: number) => ReadonlyArray<number>`             | —      | 算法生成的代表性输入值；不包含标签或坐标轴语义                                            |
 
 </ApiTable>
 
@@ -323,11 +325,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| 成员      | 类型                                                                                             | 默认值 | 说明                                                                       |
-| --------- | ------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------- |
-| `clamp?`  | `boolean`                                                                                        | —      | 替换钳位设置，省略时保留当前设置                                           |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —      | 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域 |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —      | 替换输出范围，省略时保留当前范围                                           |
+| 成员      | 类型                                                                                             | 默认值 | 说明                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                                                        | —      | 替换钳位设置，省略时保留当前设置                                             |
+| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —      | 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域   |
+| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —      | 替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围 |
 
 </ApiTable>
 

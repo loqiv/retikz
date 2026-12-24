@@ -2,6 +2,9 @@
 const translations: Partial<Record<string, string>> = {
   'PointMark 组件的 React 作者属性': 'React props for PointMark',
   '点图元 IR，用于绘制散点、符号或文本节点': 'Point mark IR for scatter plots, symbols or text nodes',
+  '是否把数据空间位置纳入比例尺自动定义域推导，默认 `true`':
+    'Whether data-space positions participate in automatic scale domain inference; defaults to `true`',
+  固定点属性与构造参数: 'Fixed point properties and construction parameters',
   '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
     'Runtime function computing the label text for the current row. Requires a mark `id`.',
   '节点方向参考；默认屏幕方向，坐标方向与 rotate 偏移组合':
@@ -23,10 +26,6 @@ const translations: Partial<Record<string, string>> = {
   '文本格式串（d3-format 数值 / d3-time-format 时间，进 IR）；仅与 text 字段同用':
     'Text format stored in IR: d3-format for numbers or d3-time-format for dates; requires text',
   是否使用点线描边: 'Whether to use a dotted stroke',
-  '文本相对锚点水平微调（user units，正 = 右）；仅文本 point 有意义':
-    'Horizontal text offset in user units; positive moves right; applies only to text points',
-  '文本相对锚点垂直微调（user units，正 = 屏幕下）；仅文本 point 有意义':
-    'Vertical text offset in user units; positive moves down; applies only to text points',
   '分面声明 id；构建 IRPlot 时展开为对应坐标视图':
     'Facet declaration ID, expanded into a coordinate view when building IRPlot',
   "填充：字符串优先按数据字段解析；需要强制常量时用 `{ kind: 'constant', value }`":

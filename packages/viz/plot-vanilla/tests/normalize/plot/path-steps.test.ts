@@ -1,13 +1,13 @@
 import { DrawWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { normalizePlot, normalizePlotPathMark } from '../../../src';
-import type { InputPlotPathMark } from '../../../src';
+import { normalizePlot, normalizePlotLinkMark } from '../../../src';
+import type { InputPlotLinkMark } from '../../../src';
 
-describe('普通路径构造', () => {
+describe('普通连接路径构造', () => {
   it('拒绝色带的箭头简写，而不是在下沉过程中丢失它', () => {
     expect(() =>
-      normalizePlotPathMark({
+      normalizePlotLinkMark({
         way: [
           [0, 0],
           [100, 0],
@@ -24,7 +24,7 @@ describe('普通路径构造', () => {
       coordinate: { type: 'cartesian2D' },
       marks: [
         {
-          type: 'path',
+          type: 'link',
           way: [
             [0, 0],
             [10, 20],
@@ -34,7 +34,7 @@ describe('普通路径构造', () => {
       ],
     });
     expect(plot.marks[0]).toMatchObject({
-      type: 'path',
+      type: 'link',
       encodings: {
         steps: [
           { kind: 'move', to: [0, 0] },
@@ -49,30 +49,38 @@ describe('普通路径构造', () => {
     expect(plot.marks[0]).not.toHaveProperty('arrow');
   });
 
-  it('拒绝构造路径上的顶点属性', () => {
+  it('拒绝构造步骤上的 connection 与 projection 属性', () => {
     expect(() =>
-      normalizePlotPathMark({
+      normalizePlotLinkMark({
         way: [
           [0, 0],
           [1, 1],
         ],
-        properties: { curve: 'linear' },
+        properties: { connection: 'straight' },
       }),
-    ).toThrow(/curve/);
+    ).toThrow(/connection/);
+    expect(() =>
+      normalizePlotLinkMark({
+        way: [
+          [0, 0],
+          [1, 1],
+        ],
+        properties: { projection: { interpolation: 'chord' } },
+      }),
+    ).toThrow(/projection/);
   });
 
   it('保留相对简写和完整源步骤', () => {
-    expect(
-      normalizePlotPathMark({
-        way: ['A', '++2,3', { type: DrawWay.Relative, position: [4, 5] }, { horizontalTo: 'B' }],
-      }).encodings.steps,
-    ).toEqual([
+    const normalizedWay = normalizePlotLinkMark({
+      way: ['A', '++2,3', { type: DrawWay.Relative, position: [4, 5] }, { horizontalTo: 'B' }],
+    });
+    expect('steps' in normalizedWay.encodings ? normalizedWay.encodings.steps : undefined).toEqual([
       { kind: 'move', to: { id: 'A' } },
       { kind: 'line', to: { relativeAccumulate: [2, 3] } },
       { kind: 'line', to: { relative: [4, 5] } },
       { kind: 'axis-line', axis: 'horizontal', to: { id: 'B' } },
     ]);
-    const source: InputPlotPathMark = {
+    const source: InputPlotLinkMark = {
       encodings: {
         steps: [
           { kind: 'move' as const, to: [0, 0] as [number, number] },
@@ -80,11 +88,11 @@ describe('普通路径构造', () => {
         ],
       },
     };
-    expect(normalizePlotPathMark(source)).toEqual(source);
+    expect(normalizePlotLinkMark(source)).toEqual(source);
   });
 
   it('拒绝单轴目标的相对偏移，同时保留 Plot 错误和底层原因', () => {
-    expect(() => normalizePlotPathMark({ way: ['A', { verticalTo: '+2,3' }] })).toThrow(
+    expect(() => normalizePlotLinkMark({ way: ['A', { verticalTo: '+2,3' }] })).toThrow(
       expect.objectContaining({ code: 'PLOT_VANILLA_ERROR', cause: expect.any(Error) }),
     );
   });

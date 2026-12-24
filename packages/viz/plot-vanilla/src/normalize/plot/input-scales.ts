@@ -24,6 +24,11 @@ type InputScaleBase = {
   dimension: InputPlotScaleDimension;
   /** 位置留白；分类比例尺保留类别域并压缩输出范围 */
   domainPadding?: InputDomainPadding;
+  /**
+   * 是否反转输出映射方向；省略或 `false` 时保持原方向
+   * @default false
+   */
+  reverse?: boolean;
 };
 
 /** 连续位置比例尺配置 */

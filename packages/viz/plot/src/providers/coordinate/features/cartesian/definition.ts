@@ -2,87 +2,78 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  CoordinateCell,
-  CellGeometry,
+  Cartesian1DCoordinateFrame,
+  CartesianCoordinateFrame,
   CoordinateDefinition,
-  CoordinateFrame,
-  DimensionRole,
   GuideContext,
   LoweredGuide,
   PositionScale,
   TickSet,
 } from '../../../../contract';
-import { requireCellInterval } from '../../../../contract';
-import type { IRPlotCartesian1DCoordinate, IRPlotCoordinate, IRPlotScaleOperation } from '../../../../schemas';
+import { PositionScaleContinuity, requireCellInterval } from '../../../../contract';
+import type {
+  Cartesian1DDirection,
+  IRPlotAxisGuide,
+  IRPlotCartesian1DCoordinate,
+  IRPlotCoordinate,
+  IRPlotScaleOperation,
+} from '../../../../schemas';
 import {
   AxisPlacementKind,
+  AxisTickLabelOrientation,
   BuiltinPlotCoordinate,
-  BuiltinPlotScale,
-  Cartesian1DOrientation,
+  Cartesian1DDirectionKeyword,
   Cartesian1DSchema,
   Cartesian2DSchema,
 } from '../../../../schemas';
-import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { guideOverflowOf, addMarginReserve } from './guide-bounds';
-import { layoutPlotArea } from './layout';
+import { guideTextMeasurementOf, rotatedBoxSizeOf, unitDirectionOf } from '../../../../shared';
+import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
+import { axisTextOverflowOf, guideOverflowOf } from './guide-bounds';
+import { layoutPlotArea, rectFromInsets } from './layout';
 
 const EMPTY_TICKS = createEmptyTicks();
-
-type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
 
 /** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;
 
-/** 仅连续数值 scale 的显式 range 会阻止坐标系把 range 收敛到 plotArea（自定义 type 无内置 range 语义、按可收敛处理） */
-const hasExplicitContinuousRange = (def: IRPlotScaleOperation): boolean =>
-  (def.type === BuiltinPlotScale.Linear ||
-    def.type === BuiltinPlotScale.Log ||
-    def.type === BuiltinPlotScale.Pow ||
-    def.type === BuiltinPlotScale.Sqrt ||
-    def.type === BuiltinPlotScale.Symlog ||
-    def.type === BuiltinPlotScale.Radial) &&
-  'range' in def &&
-  def.range !== undefined;
+/** 一维居中内接坐标轴文本外延反馈的最大收敛轮数 */
+const MAX_1D_GUIDE_LAYOUT_PASSES = 6;
 
-/**
- * 二维笛卡尔运行时坐标帧
- * @description 封装水平 `x` 与垂直 `y` 位置比例尺、点投影及轴对齐矩形单元投影能力
- */
-export type CartesianCoordinateFrame = {
-  /** 判别字段：二维笛卡尔坐标系 */
-  type: typeof BuiltinPlotCoordinate.Cartesian2D;
-  /** 位置角色顺序（`['x', 'y']`） */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 水平 `x` 位置比例尺 */
-  primary: PositionScale;
-  /** 垂直 `y` 位置比例尺 */
-  secondary: PositionScale;
-  /** 按通用坐标契约暴露各角色的位置比例尺 */
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 将 `(x, y)` 原始值投影为屏幕坐标；任一结果非有限时返回 `null` */
-  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** 按 `[x, y]` 顺序投影角色值；任一结果非有限时返回 `null` */
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 将原始 `x`、`y` 值映射为比例尺输出值 */
-  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 将已映射的 `x`、`y` 数值直接转换为屏幕坐标 */
-  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
-  /** 直角坐标线段投影 */
-  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  /** 笛卡尔坐标系的角色空间边界约束度量 */
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向量 */
-  tangentAt?: CoordinateFrame['tangentAt'];
-  /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
-  projectCell: (cell: CoordinateCell) => CellGeometry;
+type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
+
+/** 将一维笛卡尔方向关键字或数值度数解析为屏幕顺时针角度（度） */
+const resolveCartesian1DDirection = (direction: Cartesian1DDirection | undefined): number => {
+  if (direction === undefined || direction === Cartesian1DDirectionKeyword.Horizontal) return 0;
+  if (direction === Cartesian1DDirectionKeyword.Vertical) return -90;
+
+  return direction;
 };
 
-/**
- * 创建二维笛卡尔运行时坐标帧
- * @param primary `x` 角色的位置比例尺
- * @param secondary `y` 角色的位置比例尺
- * @returns 具备点投影与轴对齐矩形单元投影能力的二维笛卡尔坐标帧
- */
+/** 解析一维轴刻度标签初始预留使用的固定旋转角度（度） */
+const initialTickLabelRotateOf = (guide: IRPlotAxisGuide, axisAngle: number): number => {
+  if (guide.tickLabels === undefined || guide.tickLabels === false) return 0;
+  if (guide.tickLabels.rotate !== undefined) return guide.tickLabels.rotate;
+  switch (guide.tickLabels.orientation) {
+    case AxisTickLabelOrientation.Horizontal:
+      return 0;
+    case AxisTickLabelOrientation.Vertical:
+      return -90;
+    case AxisTickLabelOrientation.Axis:
+      return axisAngle;
+    default:
+      return 0;
+  }
+};
+
+/** 连续数值 scale（含自定义连续位置比例尺）显式声明数值二元 range 时，保留调用方 range 不被 plotArea 覆盖 */
+const hasExplicitContinuousRange = (def: IRPlotScaleOperation, continuity: PositionScaleContinuity): boolean =>
+  continuity === PositionScaleContinuity.Continuous &&
+  'range' in def &&
+  Array.isArray(def.range) &&
+  def.range.length === 2 &&
+  def.range.every(value => typeof value === 'number' && Number.isFinite(value));
+
+/** 创建具备点投影与轴对齐矩形单元投影能力的二维笛卡尔运行时坐标帧 */
 export const createCartesianCoordinate = (
   primary: PositionScale,
   secondary: PositionScale,
@@ -114,6 +105,7 @@ export const createCartesianCoordinate = (
     projectRoles: values => project(values[0], values[1]),
     mapRoles,
     projectMappedRoles,
+    supportsClosedPath: true,
     projectSegment: (from, to) => {
       const start = projectMappedRoles(from);
       const end = projectMappedRoles(to);
@@ -140,54 +132,14 @@ export const createCartesianCoordinate = (
   };
 };
 
-/**
- * 一维笛卡尔运行时坐标帧
- * @description 使用单一位置比例尺沿水平或垂直方向投影，另一屏幕维度固定在基线位置
- */
-export type Cartesian1DCoordinateFrame = {
-  /** 判别字段：一维笛卡尔直线坐标系 */
-  type: typeof BuiltinPlotCoordinate.Cartesian1D;
-  /** 一维坐标帧不支持绘图区背景、边框和区域锚点 */
-  supportsPlotArea: false;
-  /** 位置角色顺序（单通道 `['x']`） */
-  roles: ReadonlyArray<DimensionRole>;
-  /** 轴向：`horizontal` 沿水平 `x` 轴，`vertical` 沿垂直 `y` 轴 */
-  orientation: Cartesian1DOrientation;
-  /** 固定基线坐标（水平时为屏幕 `y`，垂直时为屏幕 `x`） */
-  baseline: number;
-  /** 单一位置比例尺 */
-  primary: PositionScale;
-  /** 按通用坐标契约暴露 `x` 角色的位置比例尺 */
-  roleScales: Partial<Record<DimensionRole, PositionScale>>;
-  /** 二元投影便捷方法，忽略第二参数并委托 `projectRoles` */
-  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
-  /** 将单元素 `[value]` 投影到水平 `[scale(v), baseline]` 或垂直 `[baseline, scale(v)]`；非有限时返回 `null` */
-  projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
-  /** 将原始 `x` 值映射为比例尺输出值 */
-  mapRoles: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 将已映射的 `x` 数值投影到水平或垂直屏幕轴 */
-  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null;
-  /** 直角坐标线段投影 */
-  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  /** 一维笛卡尔坐标系的角色空间边界约束度量 */
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 映射后角色递增时的屏幕切向量 */
-  tangentAt?: CoordinateFrame['tangentAt'];
-};
-
-/**
- * 创建一维笛卡尔运行时坐标帧
- * @description 一维坐标系无二维面积单元语义，因此不提供 `projectCell`
- * @param scale 单一位置比例尺
- * @param orientation 直线轴向（`horizontal` 或 `vertical`）
- * @param baseline 另一屏幕维度固定的基线坐标
- * @returns 一维笛卡尔运行时坐标帧
- */
+/** 创建一维笛卡尔运行时坐标帧（无二维面积单元语义，不提供 `projectCell`） */
 export const createCartesian1DCoordinate = (
   scale: PositionScale,
-  orientation: Cartesian1DOrientation,
-  baseline: number,
+  angle: number,
+  origin: Position,
 ): Cartesian1DCoordinateFrame => {
+  const [directionX, directionY] = unitDirectionOf(angle);
+
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
     const position = scale.coordinate(values[0]);
     return Number.isFinite(position) ? [position] : null;
@@ -196,7 +148,7 @@ export const createCartesian1DCoordinate = (
   const projectMappedRoles = (values: ReadonlyArray<number>): Position | null => {
     const position = values[0];
     if (!Number.isFinite(position)) return null;
-    return orientation === Cartesian1DOrientation.Horizontal ? [position, baseline] : [baseline, position];
+    return [origin[0] + directionX * position, origin[1] + directionY * position];
   };
 
   const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
@@ -208,8 +160,8 @@ export const createCartesian1DCoordinate = (
     type: BuiltinPlotCoordinate.Cartesian1D,
     supportsPlotArea: false,
     roles: ['x'],
-    orientation,
-    baseline,
+    angle,
+    origin: [origin[0], origin[1]],
     primary: scale,
     roleScales: { x: scale },
     project: primaryValue => projectRoles([primaryValue]),
@@ -221,10 +173,10 @@ export const createCartesian1DCoordinate = (
       const end = projectMappedRoles(to);
       return start && end ? [start, end] : null;
     },
-    tangentAt: role => (role !== 'x' ? null : orientation === Cartesian1DOrientation.Horizontal ? [1, 0] : [0, 1]),
+    tangentAt: role => (role !== 'x' ? null : [directionX, directionY]),
     placementBoundary: {
       isCyclic: () => false,
-      unitNormal: role => (role !== 'x' ? null : orientation === Cartesian1DOrientation.Horizontal ? [1, 0] : [0, 1]),
+      unitNormal: role => (role !== 'x' ? null : [directionX, directionY]),
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => (role === 'x' ? screenExtent : null),
     },
   };
@@ -240,27 +192,33 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const yValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });
     const xScaleDef = ctx.resolveScaleForRole('x', coordinate.x, xValues);
     const yScaleDef = ctx.resolveScaleForRole('y', coordinate.y, yValues);
+    const xContinuity = ctx.resolvePositionScaleContinuity(xScaleDef);
+    const yContinuity = ctx.resolvePositionScaleContinuity(yScaleDef);
+    const xHasExplicitRange = hasExplicitContinuousRange(xScaleDef, xContinuity);
+    const yHasExplicitRange = hasExplicitContinuousRange(yScaleDef, yContinuity);
     ctx.assertBaselineScaleCompatible(yScaleDef.type, ctx.marks, 'y');
 
     const xScale = ctx.buildPositionScale(xScaleDef, xValues, [0, ctx.width]);
     const yScale = ctx.buildPositionScale(yScaleDef, yValues, [ctx.height, 0]);
 
     assertUniqueAxisPlacement(ctx.axisGuides);
-    const xAxis = ctx.axisGuides.find(guide => guide.dimension === 'x');
-    const yAxis = ctx.axisGuides.find(guide => guide.dimension === 'y');
-    const xTicks: TickSet | undefined = xAxis
-      ? (ctx.collectAxisTicks('x') ?? ctx.resolveGuideTicks(xScale, xAxis.ticks, xAxis.tickLabels || undefined))
-      : undefined;
-    const yTicks: TickSet | undefined = yAxis
-      ? (ctx.collectAxisTicks('y') ?? ctx.resolveGuideTicks(yScale, yAxis.ticks, yAxis.tickLabels || undefined))
-      : undefined;
-    const layoutXTicks =
-      ctx.plotAreaOverride === undefined && xAxis
-        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
-        : undefined;
-    const layoutYTicks =
-      ctx.plotAreaOverride === undefined && yAxis
-        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
+    const collectedXTicks = ctx.collectAxisTicks('x');
+    const collectedYTicks = ctx.collectAxisTicks('y');
+    const resolveCandidateTicks = (): Array<TickSet> =>
+      ctx.axisGuides.map(guide => {
+        const scale = guide.dimension === 'x' ? xScale : yScale;
+        const collected = guide.dimension === 'x' ? collectedXTicks : collectedYTicks;
+        return collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+      });
+    const initialTicksByGuide = resolveCandidateTicks();
+    const layoutTicksByGuide =
+      ctx.plotAreaOverride === undefined
+        ? ctx.axisGuides.map((guide, index) => {
+            const scale = guide.dimension === 'x' ? xScale : yScale;
+            return ctx.sampleVisibleGuideTicks(initialTicksByGuide[index], guide.ticks, value =>
+              scale.coordinate(value),
+            );
+          })
         : undefined;
 
     let plotArea: BoundsRect = { x: 0, y: 0, width: ctx.width, height: ctx.height };
@@ -272,17 +230,17 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         ctx.plotAreaOverride ??
         layoutPlotArea({
           size: { width: ctx.width, height: ctx.height },
-          axes: ctx.axisGuides.map(guide => ({
+          axes: ctx.axisGuides.map((guide, index) => ({
             guide,
-            ticks: (guide.dimension === 'x' ? layoutXTicks : layoutYTicks) ?? EMPTY_TICKS,
+            ticks: layoutTicksByGuide?.[index] ?? EMPTY_TICKS,
           })),
           text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
           reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, guideReserve)),
           margin: ctx.margin,
         }).plotArea;
 
-      if (!hasExplicitContinuousRange(xScaleDef)) xScale.setRange([plotArea.x, plotArea.x + plotArea.width]);
-      if (!hasExplicitContinuousRange(yScaleDef)) yScale.setRange([plotArea.y + plotArea.height, plotArea.y]);
+      if (!xHasExplicitRange) xScale.setRange([plotArea.x, plotArea.x + plotArea.width]);
+      if (!yHasExplicitRange) yScale.setRange([plotArea.y + plotArea.height, plotArea.y]);
       const layoutXRange = xScale.range();
       const layoutYRange = yScale.range();
       const xRangeOverride = ctx.roleRangeOverrides?.x;
@@ -290,12 +248,11 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
       if (xRangeOverride !== undefined) xScale.setRange([xRangeOverride[0], xRangeOverride[1]]);
       if (yRangeOverride !== undefined) yScale.setRange([yRangeOverride[0], yRangeOverride[1]]);
 
-      const visibleXTicks = xAxis
-        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
-        : undefined;
-      const visibleYTicks = yAxis
-        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
-        : undefined;
+      const candidateTicksByGuide = resolveCandidateTicks();
+      const visibleTicksByGuide = ctx.axisGuides.map((guide, index) => {
+        const scale = guide.dimension === 'x' ? xScale : yScale;
+        return ctx.sampleVisibleGuideTicks(candidateTicksByGuide[index], guide.ticks, value => scale.coordinate(value));
+      });
 
       const [xRangeStart, xRangeEnd] =
         ctx.guideRoleRangeOverrides === undefined ? xScale.range() : (ctx.guideRoleRangeOverrides.x ?? layoutXRange);
@@ -307,24 +264,27 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         width: Math.abs(xRangeEnd - xRangeStart),
         height: Math.abs(yRangeEnd - yRangeStart),
       };
-      const guideContext: GuideContext = {
-        textMeasurer: ctx.textMeasurer,
-        plotArea: guideFrame,
-        projectX: xScale,
-        projectY: yScale,
-        xTicks: visibleXTicks ?? EMPTY_TICKS,
-        yTicks: visibleYTicks ?? EMPTY_TICKS,
-        fontSize: ctx.fontSize,
-        labelGap: ctx.labelGap,
-      };
 
-      lowered = ctx.axisGuides.map(guide => ctx.lowerGuide(guide, guideContext, ctx.provenance));
+      lowered = ctx.axisGuides.map((guide, index) => {
+        const guideTicks = visibleTicksByGuide[index];
+        const guideContext: GuideContext = {
+          textMeasurer: ctx.textMeasurer,
+          plotArea: guideFrame,
+          projectX: xScale,
+          projectY: yScale,
+          xTicks: guide.dimension === 'x' ? guideTicks : EMPTY_TICKS,
+          yTicks: guide.dimension === 'y' ? guideTicks : EMPTY_TICKS,
+          fontSize: ctx.fontSize,
+          labelGap: ctx.labelGap,
+        };
+        return ctx.lowerGuide(guide, guideContext, ctx.provenance);
+      });
       if (ctx.plotAreaOverride !== undefined) break;
 
-      const tickLabelsByGuide = ctx.axisGuides.map(guide =>
+      const tickLabelsByGuide = ctx.axisGuides.map((guide, index) =>
         guide.placement?.kind === AxisPlacementKind.Origin
           ? new Set<string>()
-          : new Set(guide.dimension === 'x' ? visibleXTicks?.labels : visibleYTicks?.labels),
+          : new Set(visibleTicksByGuide[index].labels),
       );
       const overflow = guideOverflowOf(lowered, tickLabelsByGuide, ctx);
       if (Object.values(overflow).every(value => value <= 1e-6)) break;
@@ -346,59 +306,143 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
   type: BuiltinPlotCoordinate.Cartesian1D,
   schema: Cartesian1DSchema,
   roles: ['x'],
+  domainPadding: { roles: ['x'] },
   resolve: (coordinate, ctx) => {
-    const orientation = coordinate.orientation ?? Cartesian1DOrientation.Horizontal;
-    const horizontal = orientation === Cartesian1DOrientation.Horizontal;
+    const angle = resolveCartesian1DDirection(coordinate.direction);
+    const [directionX, directionY] = unitDirectionOf(angle);
+    const absX = Math.abs(directionX);
+    const absY = Math.abs(directionY);
     const values = ctx.collectPositionValues('x', { axis: 'primary' });
     const scaleDef = ctx.resolveScaleForRole('x', coordinate.x, values);
+    const hasExplicitRange =
+      'range' in scaleDef &&
+      Array.isArray(scaleDef.range) &&
+      scaleDef.range.length === 2 &&
+      scaleDef.range.every(value => typeof value === 'number') &&
+      ctx.resolvePositionScaleContinuity(scaleDef) === PositionScaleContinuity.Continuous;
 
     assertUniqueAxisPlacement(ctx.axisGuides);
-    const axis = ctx.axisGuides.find(guide => guide.dimension === 'x');
+    const baseInsets = addMarginReserve(ctx.margin, addMarginReserve(ctx.legendReserve, ctx.layoutReserve));
 
-    const provisional: [number, number] = horizontal ? [0, ctx.width] : [ctx.height, 0];
-    const scale = ctx.buildPositionScale(scaleDef, values, provisional);
-    const ticks: TickSet | undefined = axis
-      ? (ctx.collectAxisTicks('x') ?? ctx.resolveGuideTicks(scale, axis.ticks, axis.tickLabels || undefined))
-      : undefined;
-    const plotArea =
-      ctx.plotAreaOverride ??
-      layoutPlotArea({
-        size: { width: ctx.width, height: ctx.height },
-        // 一维轴按屏幕方向参与基础占位，保留其使用缺省标签样式的测量语义
-        axes: axis
-          ? [
-              {
-                guide: { ...axis, dimension: horizontal ? 'x' : 'y', tickLabels: undefined },
-                ticks: ctx.sampleVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value)),
-              },
-            ]
-          : [],
-        text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-        reserve: addMarginReserve(ctx.legendReserve, ctx.layoutReserve),
-        margin: ctx.margin,
-      }).plotArea;
-    if (horizontal) scale.setRange([plotArea.x, plotArea.x + plotArea.width]);
-    else scale.setRange([plotArea.y + plotArea.height, plotArea.y]);
-    const rangeOverride = ctx.roleRangeOverrides?.x;
-    if (rangeOverride !== undefined) scale.setRange([rangeOverride[0], rangeOverride[1]]);
-    const baseline = horizontal ? plotArea.y + plotArea.height : plotArea.x;
-    const frame = createCartesian1DCoordinate(scale, orientation, baseline);
-    const visibleTicks = axis
-      ? ctx.sampleVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value))
-      : undefined;
+    const provisionalSpan = Math.max(ctx.width, ctx.height);
+    const scale = ctx.buildPositionScale(scaleDef, values, [0, provisionalSpan]);
+    const collectedTicks = ctx.collectAxisTicks('x');
+    const candidateTicksByGuide = ctx.axisGuides.map(
+      guide => collectedTicks ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined),
+    );
 
-    const guideContext: GuideContext = {
-      textMeasurer: ctx.textMeasurer,
-      plotArea,
-      projectX: scale,
-      projectY: scale,
-      xTicks: horizontal ? (visibleTicks ?? EMPTY_TICKS) : EMPTY_TICKS,
-      yTicks: horizontal ? EMPTY_TICKS : (visibleTicks ?? EMPTY_TICKS),
-      fontSize: ctx.fontSize,
-      labelGap: ctx.labelGap,
-      axisOrientation: horizontal ? 'horizontal' : 'vertical',
-    };
-    const lowered = ctx.axisGuides.map(guide => ctx.lowerGuide(guide, guideContext, ctx.provenance));
+    // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒及比例尺实际首尾方向计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
+    let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+    if (ctx.plotAreaOverride === undefined) {
+      const [provisionalStart, provisionalEnd] = scale.range();
+      const rangeSign = provisionalEnd >= provisionalStart ? 1 : -1;
+      const effectiveDirectionX = directionX * rangeSign;
+      const effectiveDirectionY = directionY * rangeSign;
+      let initialLeft = 0;
+      let initialRight = 0;
+      let initialTop = 0;
+      let initialBottom = 0;
+
+      ctx.axisGuides.forEach((guide, index) => {
+        if (guide.tickLabels === false) return;
+        const labels = candidateTicksByGuide[index].labels;
+        if (labels.length === 0) return;
+
+        const style = guide.tickLabels || {};
+        const labelRotate = initialTickLabelRotateOf(guide, angle);
+        const first = rotatedBoxSizeOf(
+          ctx.textMeasurer(guideTextMeasurementOf(labels[0], style, ctx.fontSize)),
+          labelRotate,
+        );
+        const last = rotatedBoxSizeOf(
+          ctx.textMeasurer(guideTextMeasurementOf(labels[labels.length - 1], style, ctx.fontSize)),
+          labelRotate,
+        );
+        if (absX > 1e-6) {
+          const leftHalf = (effectiveDirectionX >= 0 ? first.width : last.width) / 2;
+          const rightHalf = (effectiveDirectionX >= 0 ? last.width : first.width) / 2;
+          if (leftHalf > initialLeft) initialLeft = leftHalf;
+          if (rightHalf > initialRight) initialRight = rightHalf;
+        }
+        if (absY > 1e-6) {
+          const topHalf = (effectiveDirectionY >= 0 ? first.height : last.height) / 2;
+          const bottomHalf = (effectiveDirectionY >= 0 ? last.height : first.height) / 2;
+          if (topHalf > initialTop) initialTop = topHalf;
+          if (bottomHalf > initialBottom) initialBottom = bottomHalf;
+        }
+      });
+
+      guideReserve = { top: initialTop, right: initialRight, bottom: initialBottom, left: initialLeft };
+    }
+
+    let plotArea: BoundsRect = { x: 0, y: 0, width: ctx.width, height: ctx.height };
+    let origin: Position = [0, 0];
+    let lowered: Array<LoweredGuide> = [];
+    let previousOverflow: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+    for (let pass = 0; pass < MAX_1D_GUIDE_LAYOUT_PASSES; pass += 1) {
+      plotArea =
+        ctx.plotAreaOverride ?? rectFromInsets(ctx.width, ctx.height, addMarginReserve(baseInsets, guideReserve));
+
+      const centerX = plotArea.x + plotArea.width / 2;
+      const centerY = plotArea.y + plotArea.height / 2;
+      const halfAlongX = absX > 1e-12 ? plotArea.width / (2 * absX) : Number.POSITIVE_INFINITY;
+      const halfAlongY = absY > 1e-12 ? plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
+      const halfLength = Math.min(halfAlongX, halfAlongY);
+      origin = [centerX - directionX * halfLength, centerY - directionY * halfLength];
+
+      if (!hasExplicitRange) scale.setRange([0, 2 * halfLength]);
+      const layoutRange = scale.range();
+      const rangeOverride = ctx.roleRangeOverrides?.x;
+      if (rangeOverride !== undefined) scale.setRange([rangeOverride[0], rangeOverride[1]]);
+
+      const guideRange =
+        ctx.guideRoleRangeOverrides === undefined ? scale.range() : (ctx.guideRoleRangeOverrides.x ?? layoutRange);
+      const guideScale: PositionScale =
+        guideRange[0] === scale.range()[0] && guideRange[1] === scale.range()[1]
+          ? scale
+          : { ...scale, range: () => [guideRange[0], guideRange[1]] };
+      const guideFrame = createCartesian1DCoordinate(guideScale, angle, origin);
+
+      lowered = ctx.axisGuides.map((guide, index) => {
+        const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicksByGuide[index], guide.ticks, value =>
+          scale.coordinate(value),
+        );
+        const guideContext: GuideContext = {
+          textMeasurer: ctx.textMeasurer,
+          plotArea,
+          projectX: guideScale,
+          projectY: guideScale,
+          xTicks: visibleTicks,
+          yTicks: EMPTY_TICKS,
+          fontSize: ctx.fontSize,
+          labelGap: ctx.labelGap,
+          frame: guideFrame,
+        };
+        return ctx.lowerGuide(guide, guideContext, ctx.provenance);
+      });
+
+      if (ctx.plotAreaOverride !== undefined || ctx.axisGuides.length === 0) break;
+
+      const overflow = axisTextOverflowOf(lowered, ctx);
+      if (Object.values(overflow).every(value => value <= 1e-6)) break;
+
+      const isXLimiting = halfAlongX <= halfAlongY + 1e-9;
+      const isYLimiting = halfAlongY <= halfAlongX + 1e-9;
+      const scaleFactor = (side: keyof BoundsInsets, limiting: boolean): number => {
+        if (!limiting) return 2;
+        return pass > 0 && previousOverflow[side] > 1e-6 && overflow[side] > previousOverflow[side] * 0.25 ? 2 : 1;
+      };
+      guideReserve = addMarginReserve(guideReserve, {
+        top: overflow.top * scaleFactor('top', isYLimiting),
+        right: overflow.right * scaleFactor('right', isXLimiting),
+        bottom: overflow.bottom * scaleFactor('bottom', isYLimiting),
+        left: overflow.left * scaleFactor('left', isXLimiting),
+      });
+      previousOverflow = overflow;
+    }
+
+    const frame = createCartesian1DCoordinate(scale, angle, origin);
 
     return {
       frame,

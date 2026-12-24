@@ -9,8 +9,12 @@ import {
   coerceValue,
   createDataView,
   FieldMeasurementType,
+  hasFieldPath,
   inferCategoryDomain,
   inferFieldType,
+  isInvalidNormalizedField,
+  physicalFieldPathOf,
+  prepareFieldPresenceChecker,
   readFieldPath,
   resolveDataRows,
   resolveFieldTypes,
@@ -258,5 +262,36 @@ describe('数据模型字段读取、值转换与解析', () => {
         [{ name: 'amount' }, { name: 'region', type: 'categorical' }, { name: 'when', type: 'temporal' }],
       ).model,
     ).toEqual([{ name: 'amount' }, { name: 'region', type: 'categorical' }, { name: 'when', type: 'temporal' }]);
+  });
+
+  it('physicalFieldPathOf、hasFieldPath、prepareFieldPresenceChecker 与 resolveDataRows 非法值追踪保持一致语义', () => {
+    expect(physicalFieldPathOf('amount', { amount: 'metrics.amount' })).toBe('metrics.amount');
+    expect(physicalFieldPathOf('amount', {})).toBe('amount');
+
+    const withUndefinedLeaf: DataRecord = { a: { b: undefined } };
+    const flatUndefined: DataRecord = { 'a.b': undefined };
+    const absent: DataRecord = { a: {} };
+    expect(hasFieldPath(withUndefinedLeaf, 'a.b')).toBe(true);
+    expect(hasFieldPath(flatUndefined, 'a.b')).toBe(true);
+    expect(hasFieldPath(absent, 'a.b')).toBe(false);
+    expect(hasFieldPath(absent, 'toString')).toBe(false);
+    const checkNested = prepareFieldPresenceChecker('a.b');
+    expect(checkNested(withUndefinedLeaf)).toBe(true);
+    expect(checkNested(absent)).toBe(false);
+
+    const types: FieldMeasurementTypeMap = new Map([['v', FieldMeasurementType.Continuous]]);
+    const rawRows: Array<DataRecord> = [{ v: 10 }, { v: null }, { v: undefined }, { v: 'bad' }];
+    const untracked = resolveDataRows(rawRows, types);
+    expect(isInvalidNormalizedField(untracked[3], 'v')).toBe(false);
+
+    const tracked = resolveDataRows(rawRows, types, undefined, undefined, { trackInvalidFields: true });
+    expect(isInvalidNormalizedField(tracked[0], 'v')).toBe(false);
+    expect(isInvalidNormalizedField(tracked[1], 'v')).toBe(false);
+    expect(isInvalidNormalizedField(tracked[2], 'v')).toBe(false);
+    expect(isInvalidNormalizedField(tracked[3], 'v')).toBe(true);
+    // 浅拷贝派生行（如 derive）保留归一化非法标记，且不污染 JSON 序列化
+    const derived = { ...tracked[3], extra: 1 };
+    expect(isInvalidNormalizedField(derived, 'v')).toBe(true);
+    expect(JSON.parse(JSON.stringify(tracked[3]))).toEqual({});
   });
 });

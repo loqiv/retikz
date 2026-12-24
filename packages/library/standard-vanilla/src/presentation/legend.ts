@@ -8,13 +8,13 @@ import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla'
 import { STANDARD_LEGEND_EMBED_KIND } from '../constants';
 
 type InputLegendItemsContent = Omit<Extract<InputLegendConfig['content'], { kind: 'items' }>, 'items'> & {
-  /** 按声明顺序排列的离散图例项列表，每项的样本与可选标签支持传入任意 Vanilla 子内容 */
+  /** 按声明顺序排列的离散图例项列表，每项的样本支持任意 Vanilla 子内容，可选标签支持纯文本或 Vanilla 子内容 */
   items: Array<
     Omit<IRLegendItem, 'sample' | 'label'> & {
       /** 用于直观展示该条目样式的 Vanilla 子内容 */
       sample: InputChild;
-      /** 紧随样本显示的可选 Vanilla 说明标签子内容 */
-      label?: InputChild;
+      /** 紧随样本显示的可选纯文本或 Vanilla 说明标签子内容 */
+      label?: string | InputChild;
     }
   >;
 };
@@ -22,22 +22,22 @@ type InputLegendItemsContent = Omit<Extract<InputLegendConfig['content'], { kind
 type InputLegendRampContent = Omit<Extract<InputLegendConfig['content'], { kind: 'ramp' }>, 'sample' | 'ticks'> & {
   /** 呈现连续渐变或标尺样式的 Vanilla 视觉样本子内容 */
   sample: InputChild;
-  /** 沿色带主轴排列的归一化刻度列表，各刻度可选标签支持传入任意 Vanilla 子内容 */
+  /** 沿色带主轴排列的归一化刻度列表，各刻度可选标签支持纯文本或 Vanilla 子内容 */
   ticks: Array<
     Omit<IRLegendTick, 'label'> & {
-      /** 标注该刻度含义的可选 Vanilla 说明标签子内容 */
-      label?: InputChild;
+      /** 标注该刻度含义的可选纯文本或 Vanilla 说明标签子内容 */
+      label?: string | InputChild;
     }
   >;
 };
 
 /**
  * 在 Vanilla 场景中创建图例的输入配置
- * @description 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点
+ * @description 允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容（标题与标签亦支持纯文本简写），由场景归一化阶段统一展开为可序列化的子节点
  */
 export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
-  /** 可选的图例标题，接受任意可归一化为单个子节点的文本或绘制内容 */
-  title?: InputChild;
+  /** 可选的图例标题，接受纯文本或任意可归一化为单个子节点的绘制内容 */
+  title?: string | InputChild;
   /** 图例主体内容，按 `kind` 互斥选择离散图例项列表（`'items'`）或连续色带（`'ramp'`） */
   content: InputLegendItemsContent | InputLegendRampContent;
 };
@@ -75,7 +75,7 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
     };
 
     const titleSlot =
-      sourceTitle === undefined
+      sourceTitle === undefined || typeof sourceTitle === 'string'
         ? -1
         : registerSlot(
             sourceTitle,
@@ -88,15 +88,21 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
         ? sourceContent.items.map((item, index) => ({
             sampleSlot: registerSlot(
               item.sample,
-              () => `Standard Legend item '${item.key}' sample`,
+              () =>
+                item.key === undefined
+                  ? `Standard Legend item #${index} sample`
+                  : `Standard Legend item '${item.key}' sample`,
               () => ['content', 'items', index, 'sample'],
             ),
             labelSlot:
-              item.label === undefined
+              item.label === undefined || typeof item.label === 'string'
                 ? -1
                 : registerSlot(
                     item.label,
-                    () => `Standard Legend item '${item.key}' label`,
+                    () =>
+                      item.key === undefined
+                        ? `Standard Legend item #${index} label`
+                        : `Standard Legend item '${item.key}' label`,
                     () => ['content', 'items', index, 'label'],
                   ),
           }))
@@ -113,11 +119,14 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
     const rampTickSlots =
       sourceContent.kind === 'ramp'
         ? sourceContent.ticks.map((tick, index) =>
-            tick.label === undefined
+            tick.label === undefined || typeof tick.label === 'string'
               ? -1
               : registerSlot(
                   tick.label,
-                  () => `Standard Legend tick '${tick.key}' label`,
+                  () =>
+                    tick.key === undefined
+                      ? `Standard Legend tick #${index} label`
+                      : `Standard Legend tick '${tick.key}' label`,
                   () => ['content', 'ticks', index, 'label'],
                 ),
           )
@@ -127,6 +136,7 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
       return {
         node: createLegend({
           ...sourceProps,
+          ...(typeof sourceTitle === 'string' ? { title: sourceTitle } : {}),
           content: sourceContent as InputLegendConfig['content'],
         }),
         providerDependencies: STATIC_LEGEND_PROVIDER_DEPENDENCIES,
@@ -172,31 +182,38 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
     }
 
     const normalizedChildren: ReadonlyArray<IRChild> = normalized.children;
-    const title = titleSlot === -1 ? undefined : normalizedChildren[titleSlot];
+    const title =
+      typeof sourceTitle === 'string' ? sourceTitle : titleSlot === -1 ? undefined : normalizedChildren[titleSlot];
     const content =
       sourceContent.kind === 'items'
         ? {
             ...sourceContent,
-            items: sourceContent.items.map(({ sample: _sample, label: _label, ...item }, index) => {
+            items: sourceContent.items.map(({ sample: _sample, label, ...item }, index) => {
               void _sample;
-              void _label;
               const slots = itemSlots![index];
+              const resolvedLabel =
+                typeof label === 'string'
+                  ? label
+                  : slots.labelSlot === -1
+                    ? undefined
+                    : normalizedChildren[slots.labelSlot];
               return {
                 ...item,
                 sample: normalizedChildren[slots.sampleSlot],
-                ...(slots.labelSlot === -1 ? {} : { label: normalizedChildren[slots.labelSlot] }),
+                ...(resolvedLabel === undefined ? {} : { label: resolvedLabel }),
               };
             }),
           }
         : {
             ...sourceContent,
             sample: normalizedChildren[rampSampleSlot],
-            ticks: sourceContent.ticks.map(({ label: _label, ...tick }, index) => {
-              void _label;
+            ticks: sourceContent.ticks.map(({ label, ...tick }, index) => {
               const slotIndex = rampTickSlots![index];
+              const resolvedLabel =
+                typeof label === 'string' ? label : slotIndex === -1 ? undefined : normalizedChildren[slotIndex];
               return {
                 ...tick,
-                ...(slotIndex === -1 ? {} : { label: normalizedChildren[slotIndex] }),
+                ...(resolvedLabel === undefined ? {} : { label: resolvedLabel }),
               };
             }),
           };

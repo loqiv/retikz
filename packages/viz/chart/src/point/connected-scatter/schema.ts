@@ -1,18 +1,7 @@
-import {
-  BlendMode,
-  CssColorSchema,
-  DropShadowSchema,
-  PathLineCapSchema,
-  PathLineJoinSchema,
-  ShadowPreset,
-  StrokeDashPatternSchema,
-  GraphicOpacityValueSchema,
-  StrokeWidthSchema,
-} from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PointAutoPaddingSchema, PathPropertiesSchema } from '@retikz/plot';
+import { PathPropertiesSchema, PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
+import { array, boolean, enum as zodEnum, literal, strictObject } from 'zod';
 
 import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
@@ -26,18 +15,18 @@ export const ConnectedScatterPointPropertiesSchema = ChartPointPropertiesSchema.
 );
 
 /** 连接散点中的路径成员常量 */
-export const ConnectedScatterPathPropertiesSchema = strictObject({
-  /** 相邻观测点的连接方式，省略时使用直线 */
-  curve: PathPropertiesSchema.shape.curve,
-  stroke: CssColorSchema.optional(),
-  strokeWidth: StrokeWidthSchema.optional(),
-  opacity: GraphicOpacityValueSchema.optional(),
-  lineCap: PathLineCapSchema.optional(),
-  lineJoin: PathLineJoinSchema.optional(),
-  dashPattern: StrokeDashPatternSchema.optional(),
-  shadow: union([zodEnum(ShadowPreset), DropShadowSchema]).optional(),
-  blendMode: zodEnum(BlendMode).optional(),
-  connectNulls: PathPropertiesSchema.shape.connectNulls,
+export const ConnectedScatterPathPropertiesSchema = PathPropertiesSchema.pick({
+  curve: true,
+  stroke: true,
+  strokeWidth: true,
+  opacity: true,
+  lineCap: true,
+  lineJoin: true,
+  dashPattern: true,
+  dashOffset: true,
+  shadow: true,
+  blendMode: true,
+  connectNulls: true,
 }).describe('Connected Scatter open Path constant properties');
 
 /** 连接散点标记的作者侧成员属性 */
@@ -59,7 +48,6 @@ export const ConnectedScatterChartPropertiesSchema = ConnectedScatterMarkPropert
     .describe(
       'Color allocation: series shares point/path colors (default); mark assigns consecutive palette colors to each series point and path; muted shares series colors and defaults path.opacity.stroke to 0.6 without changing points',
     ),
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Connected Scatter recipe properties');
 

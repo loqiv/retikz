@@ -13,7 +13,7 @@ import {
   bindCoordinateScaleNames,
   mergePlotDefaults,
   readCoordinateScaleNames,
-  resolvePlotFacetComposition,
+  resolvePlotFacetView,
 } from '@retikz/plot';
 import { ZodError } from 'zod';
 
@@ -174,27 +174,24 @@ const resolveChartCoordinate = (
   }
 };
 
-/** 按 recipe 的 spatial replaceable 标记组合 coordinate / composition */
+/** 按 recipe 的 spatial replaceable 标记组合 coordinate / view */
 const resolveChartPlotSpatial = (
   recipe: ChartRecipeResolution,
   encodings: ChartEncodingResolution,
   authoredCoordinate: IRPlotCoordinateOperation | undefined,
   extension: IRChartPlotExtension | undefined,
   runtime: ChartEncodingRuntime,
-): Pick<IRPlot, 'coordinate' | 'composition'> => {
-  const authoredComposition = extension?.composition;
+): Pick<IRPlot, 'coordinate' | 'view'> => {
+  const authoredView = extension?.view;
   const spatial = recipe.scaffold.spatial;
 
   if (encodings.spatial !== undefined) {
-    if (authoredComposition !== undefined) {
-      throw invalidPlot('Chart composition encoding cannot be combined with a Plot composition extension', [
-        'plotExtension',
-        'composition',
-      ]);
+    if (authoredView !== undefined) {
+      throw invalidPlot('Chart view encoding cannot be combined with a Plot view extension', ['plotExtension', 'view']);
     }
 
-    if ('composition' in spatial) {
-      throw invalidPlot('Chart composition encoding requires a single recipe coordinate scaffold', [
+    if ('view' in spatial) {
+      throw invalidPlot('Chart view encoding requires a single recipe coordinate scaffold', [
         'recipe',
         'encodings',
         encodings.spatial.kind,
@@ -208,7 +205,7 @@ const resolveChartPlotSpatial = (
     const coordinate = resolveChartCoordinate(spatial.coordinate, authoredCoordinate, encodings, runtime);
 
     return {
-      composition: resolvePlotFacetComposition(
+      view: resolvePlotFacetView(
         {
           id: encodings.spatial.id,
           ...(encodings.spatial.row === undefined ? {} : { row: encodings.spatial.row }),
@@ -220,11 +217,11 @@ const resolveChartPlotSpatial = (
     };
   }
 
-  if (authoredCoordinate !== undefined || authoredComposition !== undefined) {
+  if (authoredCoordinate !== undefined || authoredView !== undefined) {
     if (!spatial.replaceable) {
       throw invalidPlot(
         'Recipe spatial scaffold is not replaceable by Chart Source',
-        authoredCoordinate === undefined ? ['plotExtension', 'composition'] : ['coordinate'],
+        authoredCoordinate === undefined ? ['plotExtension', 'view'] : ['coordinate'],
       );
     }
 
@@ -232,11 +229,11 @@ const resolveChartPlotSpatial = (
       if (Object.keys(encodings.positionScales).length > 0) {
         throw invalidPlot('Chart position scale encoding requires a coordinate spatial source', [
           'plotExtension',
-          'composition',
+          'view',
         ]);
       }
 
-      return { composition: authoredComposition };
+      return { view: authoredView };
     }
 
     return {
@@ -254,13 +251,10 @@ const resolveChartPlotSpatial = (
   }
 
   if (Object.keys(encodings.positionScales).length > 0) {
-    throw invalidPlot('Chart position scale encoding cannot target a recipe composition scaffold', [
-      'recipe',
-      'encodings',
-    ]);
+    throw invalidPlot('Chart position scale encoding cannot target a recipe view scaffold', ['recipe', 'encodings']);
   }
 
-  return { composition: spatial.composition };
+  return { view: spatial.view };
 };
 
 /** 按 recipe 的 guides replaceable 标记组合 guides */
@@ -359,7 +353,6 @@ export const resolveChartPlot = (
     ...spatial,
     marks,
     ...(guides === undefined ? {} : { guides }),
-    ...(extension?.meta === undefined ? {} : { meta: extension.meta }),
   };
 
   try {
@@ -372,7 +365,7 @@ export const resolveChartPlot = (
           const extensionIndex = plotPath[1] - chartMarks.length;
           return extensionIndex >= 0 ? ['plotExtension', 'marks', extensionIndex, ...plotPath.slice(2)] : ['recipe'];
         }
-        if (encodings.spatial !== undefined && plotPath[0] === 'composition')
+        if (encodings.spatial !== undefined && plotPath[0] === 'view')
           return [
             'recipe',
             'encodings',

@@ -5,7 +5,7 @@ description: Connect data positions in order with PathMark to draw lines, multip
 
 `PathMark` connects the positions of multiple data rows into paths. `x` and `y` locate each point, `order` determines the connection order, and `series` separates independent paths. The same mark can draw a line, radar outline, or closed region.
 
-Start with one line, then explore grouping, curves, closure, and missing values. See [channel bindings](/viz/plot/channel/binding) for field bindings and [Quick start](/viz/plot/get-start) for installation and host setup.
+Start with one line, then explore grouping, curves, closure, and missing values. Use [LinkMark](/viz/plot/mark/link) for per-row endpoint connections, mark target references, explicit step paths, or ribbons. See [channel bindings](/viz/plot/channel/binding) for field bindings and [Quick start](/viz/plot/get-start) for installation and host setup.
 
 ## Using this topic
 
@@ -171,34 +171,6 @@ The example deliberately shuffles the rows. Switch connection order to compare a
   defaultSourceFile="line-basic.preview.tsx"
 />
 
-#### Endpoint positions
-
-Set two complete positions with `encodings.from` and `encodings.to`. Each role accepts a field, a constant, or a view edge. Endpoints and `encodings.position` vertices are mutually exclusive. `properties.connection` selects a coordinate-aware connection or a straight projected line; switch to polar coordinates to compare an arc with a chord.
-
-<ComponentPreview
-  mode="showcase"
-  files={['reference-path', 'reference-path.preview.tsx', '/viz/plot/mark/shared/reference-coordinate.ts']}
-  defaultSourceFile="reference-path.preview.tsx"
-  controls={{ name: 'reference-path' }}
-  size="md"
-/>
-
-#### Statistical positions
-
-The following example binds fields produced by a local `summarize` transform to the same Mark. Change the statistic or grouping to inspect the reference geometry generated for each result row; small points retain the original observations.
-
-<ComponentPreview
-  mode="showcase"
-  files={[
-    'reference-data-path',
-    '/viz/plot/mark/shared/reference-data.preview.tsx',
-    '/viz/plot/mark/shared/reference-data.data.ts',
-  ]}
-  defaultSourceFile="/viz/plot/mark/shared/reference-data.preview.tsx"
-  controls={{ name: 'reference-data-path' }}
-  size="md"
-/>
-
 ### Series and labels
 
 When rows contain several stores, bind `series` to the store field so each store sorts and connects independently. Bind `color` to a categorical field to distinguish colors. Without `series`, that color field also splits paths; without `color`, color follows `series`.
@@ -232,15 +204,15 @@ Stroke color, width, dashes, and opacity control appearance. In polar coordinate
 | Property              | Purpose               | Notes                                                                                                              |
 | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `curve`               | Connection shape      | Defaults to `linear`; choose step or smooth curves. Polar coordinates use `linear` for `monotoneX` and `monotoneY` |
-| `dashOffset`          | Dash offset           | Finite positive or negative offset; combines with `dashPattern` and supports fixed properties or field encodings   |
-| `lineCap`, `lineJoin` | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; fixed properties or field encodings                     |
+| `dashOffset`          | Dash offset           | Finite positive or negative offset; combines with `dashPattern` as a fixed property                                |
+| `lineCap`, `lineJoin` | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; configured as fixed properties                          |
 | `stroke`              | Stroke color          | Field or constant; use `{ kind: 'constant', value }` to force a constant                                           |
 | `strokeWidth`         | Stroke width          | Nonnegative constant or field mapping                                                                              |
 | `dashPattern`         | Dash pattern          | Array alternating dash and gap lengths; the example dash switch controls this property                             |
 | `opacity`             | Opacity               | Control overall, fill, or stroke opacity                                                                           |
 | `closed`              | Endpoint connection   | Connect the last point to the first; does not select the curve between points                                      |
 
-Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` still binds `overall`, `fill`, and `stroke` separately and overrides only the matching fixed factor.
+Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` also accepts a channel shorthand (equivalent to `{ overall }`) or separate `overall`, `fill`, and `stroke` bindings, overriding only the matching fixed factor.
 
 <ComponentPreview
   mode="showcase"
@@ -257,21 +229,21 @@ Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color
 
 `closed` connects the last point to the first. Cartesian paths default to open, while polar paths default to closed. Use `closure` to specify a region boundary and `fill` to give the region a fill color.
 
-| Closure           | Configuration                                         | Result                                  |
-| ----------------- | ----------------------------------------------------- | --------------------------------------- |
-| Cycle             | `closure={{ kind: 'cycle' }}`                         | Return from the last point to the first |
-| Constant baseline | `closure={{ kind: 'baseline', baseline: 0 }}`         | Return along a fixed value              |
-| Per-row baseline  | `closure={{ kind: 'stack', baselineField: 'lower' }}` | Read the lower boundary from each row   |
+| Closure           | Configuration                                                 | Result                                  |
+| ----------------- | ------------------------------------------------------------- | --------------------------------------- |
+| Cycle             | `properties={{ closure: { kind: 'cycle' } }}`                 | Return from the last point to the first |
+| Constant baseline | `properties={{ closure: { kind: 'baseline', baseline: 0 } }}` | Return along a fixed value              |
+| Per-row baseline  | `encodings={{ closure: { baseline: 'lower' } }}`              | Read the lower boundary from each row   |
 
 Compare open paths, cycle closure, and a constant baseline below. If `baseline` is omitted, it uses 0 when the value domain includes 0, otherwise the domain edge nearest 0.
 
-| Property                | Purpose                | Notes                                                                                                    |
-| ----------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| `closed`                | Endpoint connection    | Defaults to `false` in Cartesian coordinates and `true` in polar coordinates                             |
-| `closure`               | Return boundary        | `cycle` returns to the first point, `baseline` to a fixed baseline, and `stack` along a per-row baseline |
-| `closure.baseline`      | Fixed baseline value   | Only used by `baseline`; defaults to 0 or the domain edge nearest 0                                      |
-| `closure.baselineField` | Per-row baseline field | Required for `stack`; names the lower-boundary field in each row                                         |
-| `fill`                  | Region fill            | Color or Paint for the closed region; `none` hides the fill                                              |
+| Property                      | Purpose                | Notes                                                                                                                    |
+| ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `closed`                      | Endpoint connection    | Defaults to `false` in Cartesian coordinates and `true` in polar coordinates                                             |
+| `properties.closure`          | Static return boundary | `cycle` returns to the first point, `baseline` to a fixed baseline; mutually exclusive with `encodings.closure.baseline` |
+| `properties.closure.baseline` | Fixed baseline value   | Only used by `baseline`; defaults to 0 or the domain edge nearest 0                                                      |
+| `encodings.closure.baseline`  | Per-row baseline field | Data-driven lower-boundary field for stacked areas; omit `properties.closure` when using it                              |
+| `fill`                        | Region fill            | Color or Paint for the closed region; `none` hides the fill                                                              |
 
 <ComponentPreview
   mode="showcase"
@@ -293,7 +265,7 @@ Closed paths, paths with `closure`, and filled paths accept only a boolean. Here
 | Property                     | Purpose               | Notes                                                                                                                                       |
 | ---------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `connectNulls`               | Gap connection        | Defaults to `false`. For open unfilled paths, `true` or `{}` bridges gaps with the default dash pattern `[6, 4]`                            |
-| `connectNulls` stroke object | Bridge style          | Accepts `stroke`, `strokeWidth`, `strokeOpacity`, `dashPattern`, `dashOffset`, `lineCap`, and `lineJoin`; only for open unfilled paths      |
+| `connectNulls` stroke object | Bridge style          | Accepts `stroke`, `strokeWidth`, `opacity`, `dashPattern`, `dashOffset`, `lineCap`, and `lineJoin`; only for open unfilled paths            |
 | `closed`, `closure`, `fill`  | Connection conditions | Closed paths, paths with closure, or filled paths accept only boolean `connectNulls`, joining valid points without separate bridge segments |
 
 <ComponentPreview
@@ -309,13 +281,13 @@ Closed paths, paths with `closure`, and filled paths accept only a boolean. Here
 
 Polar coordinates map x to angle and y to radius. Even with the same endpoints, two connections can follow different routes:
 
-The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can override `interpolation` for its own path; the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
+The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can pass coordinate-specific overrides through `properties.projection` (in `polar2D`, `interpolation`; see [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)); the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
 
-| Property                        | Purpose                  | Notes                                                                                                                                                               |
-| ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plot.coordinate.interpolation` | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
-| `interpolation`                 | Path override            | Only valid in `polar2D`; inherits the coordinate setting when omitted, otherwise affects only this path                                                             |
-| `closed`                        | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
+| Property                              | Purpose                  | Notes                                                                                                                                                               |
+| ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plot.coordinate.interpolation`       | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
+| `properties.projection.interpolation` | Path override            | `polar2D` projection override; inherits the coordinate setting when omitted, otherwise affects only this path                                                       |
+| `closed`                              | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
 
 <ComponentPreview
   mode="showcase"
@@ -326,94 +298,14 @@ The coordinate system defaults to `polar` for a continuous angular scale and `ch
   defaultSourceFile="line-radar.preview.tsx"
 />
 
-## Relationship usage
-
-Use `PathMark` to draw relationships between data coordinates or previously declared marks. Specify the connection targets, then use path steps to control the route between them.
-
-### Mark targets
-
-An endpoint can reference generated geometry: `mark` selects the target Mark's `id`, and `key` selects an exposed instance identity. Declare targets before connections. The target uses `encodings.anchorId` to name its identity field; the connection uses `key.field` to read its current row or `key.value` for a fixed identity.
-
-<ComponentPreview mode="showcase" files={['mark-target']} size="md" />
-
-Coordinate endpoints and Mark references can be mixed. Node references accept `anchor`, `boundary`, and `offset`, using the target's actual geometry. Any connection containing a Mark reference defaults to straight and rejects `connection: 'coordinate'`.
-
-| Field      | Meaning                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `mark`     | Target Mark ID in the same view, declared before the connection                                                        |
-| `key`      | `{ field: 'sourceId' }` or `{ value: 'A' }`; no scale mapping                                                          |
-| `anchor`   | Target node anchor; omit for automatic connection                                                                      |
-| `boundary` | Optional connection-surface override; inherits the target node configuration, which defaults to its own shape boundary |
-| `offset`   | Drawing-space offset `[dx, dy]` after anchor resolution                                                                |
-
-Point and Interval expose individual nodes or regions. Vertex-based Paths expose data vertices with position and offset only; whole paths cannot be targets. References stay within the current facet. Incorrect declaration order, duplicate identities, and targets that were not generated produce errors.
-
-### Path construction
-
-Use `encodings.steps` for orthogonal connections, bends, or multi-segment routes. Field bindings produce one complete path per result row; a path with only constant positions and appearance produces one instance.
-
-React also accepts `PlotPathStep` children. Vanilla `normalizePlot` accepts `way` or `encodings.steps` on a path mark. All forms produce the same persisted steps.
-
-```text
-Plot
-└── PathMark
-    ├── PlotPathStep
-    └── PlotPathStep
-```
-
-This example connects the before and after bars in each pair and labels their difference. Switch path types to compare straight lines, bends, and orthogonal routes above the bars. The corner radius affects joins between adjacent `line` steps, not corners within a single `fold` step:
-
-<ComponentPreview
-  mode="showcase"
-  files={['path-construction', 'path-construction.preview.tsx', 'path-construction.data.ts']}
-  defaultSourceFile="path-construction.preview.tsx"
-  size="lg"
-/>
-
-For common routes, `way` starts at its first target and connects subsequent targets with lines. Insert a fold or curve operator to change a segment. The same relationships below use three-leg orthogonal connections:
-
-```tsx
-<PathMark
-  way={[
-    { mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' },
-    '-|-',
-    { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' },
-  ]}
-  arrow="->"
-/>
-```
-
-| Input                           | Purpose                                                                                |
-| ------------------------------- | -------------------------------------------------------------------------------------- |
-| `position`                      | Vertices across rows, with sorting, grouping, interpolation and missing-value handling |
-| `from` / `to`                   | One simple connection per row                                                          |
-| `steps` / `way` / step children | One complete constructed path per row; these inputs are mutually exclusive             |
-
-Full steps support `move`, `line`, `axis-line`, `fold`, `cycle`, `curve`, `cubic`, `bend`, `arc`, `circlePath`, `ellipsePath`, `rectangle`, and `smooth`, with the same parameters as Core [Path steps](/kernel/components/path/step). `way` covers common shorthand; use explicit steps for full control. `arrow` accepts Core direction shorthand or endpoint objects; configure dimensions, styles, and overlap in `arrow.start` / `arrow.end`.
-
-Data positions such as `{ x: { field: 'x' }, y: { field: 'y' } }`, including control points, pass through scales and coordinate projection before constructing the route. Tuples, radii, relative offsets and angles retain Core drawing-space units. Axis-line steps remain horizontal or vertical after projection.
-
-Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `series`, `order`, `curve`, `closure`, `closed`, `connectNulls`, `interpolation`, or `connection`. Use steps such as `cycle` to close a path. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
-
-### Path types
-
-The underlying path mechanism supports custom path types; PathMark currently integrates `stroke` and `ribbon`. This minimal Sankey example uses the extension package's [ribbon](/library/extension/ribbon). Set `properties.kind` to `ribbon` to draw a band along the same centerline. Bind its width with `encodings.ribbon.width`, or declare a fixed rule in `properties.ribbon.width`.
-
-Two PathMarks share one Plot and one endpoint table. Each selects one row per node ID or flow ID to draw the rectangular nodes and ribbons without duplicates. The data already assigns node positions and connection slots. Adjust curvature to change the centerlines, or reduce the width factor to see the space occupied by each flow.
-
-<ComponentPreview mode="showcase" files={['path-ribbon', 'path-ribbon.data.ts']} size="lg" />
-
-Sankey layout is separate from rendering. Without an explicit scale, width fields use drawing units and do not contribute to position domains. Band width is independent of stroke width.
-
 ## Errors and limitations
 
-When a field in a complete `from` / `to` endpoint is missing or maps to a non-finite value, that row produces no path; independent Point marks can still display valid endpoints. Both ends are resolved, so missing data does not hide invalid constants, undeclared fields, or invalid target references. Invalid coordinate projections still raise errors.
-
-- Built-in Cartesian 2D and polar 2D coordinates support paths and closed regions. Generic coordinate frames support open paths with no `closure` and `closed` other than `true`.
-- Explicit `interpolation` is only valid in polar coordinates. Other coordinate systems reject it.
+- Coordinates that declare closed-path capability (`supportsClosedPath`, such as built-in Cartesian 2D and polar 2D) support paths and closed regions. Custom 2D coordinate frames without that capability support open paths with no `closure` and `closed` other than `true`.
+- `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`); unsupported coordinates reject it.
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.
 - A path segment needs at least two valid positions. Use [PointMark](/viz/plot/mark/point) for isolated points.
+- Paired endpoints (`from` / `to`), explicit steps (`steps`), and ribbons belong to [LinkMark](/viz/plot/mark/link); `PathMark` rejects those fields.
 - The runtime callback `resolveLabel` requires a mark `id` and is not stored in Source IR.
 
 ## Implementation
@@ -468,13 +360,9 @@ The default polar connection depends on what the angle axis represents:
 - **Discrete angles default to straight connections**: each angle represents a separate category, such as “speed, strength, endurance” in a radar chart. There is no intermediate category to interpolate between adjacent categories. Connecting the projected data positions directly emphasizes their values and comparisons, producing the familiar polygonal radar outline.
 - **Continuous angles default to sampled connections**: intermediate positions on the angle axis are meaningful. For example, angles vary continuously between 0° and 90°. Interpolating angle and radius before projection follows that angular progression; two positions with the same radius follow the circle instead of taking a straight shortcut.
 
-These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
+These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.projection.interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
 
 ## API Reference
-
-`properties.ribbon.width` accepts fixed, tapered, stop-based, and registered profile rules. Use `encodings.ribbon.width` / `endWidth` for field bindings with optional numeric scales. Alignment, endpoint caps, and sampling belong to `properties.ribbon`.
-
-Ribbons reject closure, gap bridging, corner rounding, arrows, path markers, and step labels. Host labels use `properties.label` / `encodings.label`; `placement="inside"` places them inside the band. Stroke interruption is not supported.
 
 Use `encodings.label: 'name'` for a content field or `properties.label: 'Highlight'` for fixed text. Object labels support field bindings for `font.size`, `font.weight`, `textColor` and other targets. Label arrays match by index; unencoded font leaves retain inheritance. See [label encodings](/viz/plot/channel/reference#labelencodingschema).
 
@@ -486,12 +374,16 @@ Use `encodings.label: 'name'` for a content field or `properties.label: 'Highlig
 
 <LinkedSections
   items={[
+    {
+      title: 'LinkMark',
+      description: 'Draw per-row connections with endpoints, constructed steps, and ribbons.',
+      url: '/viz/plot/mark/link',
+    },
     { title: 'PointMark', description: 'Add nodes at the data positions of a path.', url: '/viz/plot/mark/point' },
     {
       title: 'Coordinates',
       description: 'Understand projection and polar interpolation.',
       url: '/viz/plot/coordinate',
     },
-    { title: 'Path', description: 'Look up path steps, styles, and arrows.', url: '/kernel/components/path/step' },
   ]}
 />

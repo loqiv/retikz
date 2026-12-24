@@ -44,7 +44,7 @@ export const TransformStackPreview = (
           bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
           position: { x: { field: 'quarter' } },
         }}
-        properties={{ bounds: { y: { kind: 'extent' } }, opacity: { overall: values.offset === 'overlap' ? 0.6 : 1 } }}
+        properties={{ opacity: { overall: values.offset === 'overlap' ? 0.6 : 1 } }}
       />
       <PlotAxis dimension="x" title={i18n.quarter} />
       <PlotAxis dimension="y" title={values.offset === 'normalize' ? i18n.share : i18n.revenue} grid />

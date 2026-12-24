@@ -4,12 +4,13 @@ import type { BoundsRect } from '@retikz/math';
 import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import {
   assertUniqueAxisPlacement,
+  createPolarCoordinate,
   isCartesianCoordinateFrame,
+  isPolar1DCoordinateFrame,
   isPolarCoordinateFrame,
-  resolveIntervalBound,
 } from '../../providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
-import { BuiltinPlotCoordinate, PlotMark, IntervalBoundKind } from '../../schemas';
+import { hasCustomExtentAxisTicksForRole, resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
+import { BuiltinPlotCoordinate, PolarInterpolation } from '../../schemas';
 import type { IRPlotAxisGuide, IRPlotMark } from '../../schemas';
 import { lowerCartesianGrid, lowerPolarAngularGrid, lowerPolarRadialGrid } from '../guide';
 
@@ -32,16 +33,38 @@ export const lowerFrameGridLayers = ({
   marks,
 }: InputFrameGridLowering): Array<IRScope> | undefined => {
   if (gridGuides.length === 0) return [];
-  if (frame.type === BuiltinPlotCoordinate.Cartesian1D || frame.type === BuiltinPlotCoordinate.Polar1D) return [];
+  if (frame.type === BuiltinPlotCoordinate.Cartesian1D) return [];
   if (hasPlacementOverride) return undefined;
 
-  const hasProportionalInterval = marks.some(
-    mark =>
-      mark.type === PlotMark.Interval &&
-      (resolveIntervalBound(mark, 'x').kind === IntervalBoundKind.Proportional ||
-        resolveIntervalBound(mark, 'y').kind === IntervalBoundKind.Proportional),
-  );
-  if (hasProportionalInterval) return undefined;
+  if (isPolar1DCoordinateFrame(frame)) {
+    assertUniqueAxisPlacement(gridGuides, dimension => (dimension === 'x' ? 'angular' : dimension));
+    const layers: Array<IRScope> = [];
+    for (const guide of gridGuides) {
+      if (guide.dimension !== 'x') return undefined;
+      const scale = frame.primary;
+      const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+      const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+      const skeletonAngles = visibleTicks.values
+        .map(value => scale.coordinate(value))
+        .filter((angle): angle is number => Number.isFinite(angle));
+      const guidePolarCoordinate = createPolarCoordinate({
+        center: frame.center,
+        innerRadius: 0,
+        outerRadius: frame.radius,
+        startAngle: frame.startAngle,
+        endAngle: frame.endAngle,
+        interpolation: frame.continuousAngle ? PolarInterpolation.Polar : PolarInterpolation.Chord,
+        angularSkeleton: skeletonAngles,
+        primary: scale,
+        secondary: scale,
+      });
+      const layer = lowerPolarAngularGrid(guide, guidePolarCoordinate, visibleTicks, provenance);
+      if (layer !== null) layers.push(layer);
+    }
+    return layers;
+  }
+
+  if (gridGuides.some(guide => hasCustomExtentAxisTicksForRole(marks, guide.dimension))) return undefined;
 
   if (isCartesianCoordinateFrame(frame)) {
     assertUniqueAxisPlacement(gridGuides);

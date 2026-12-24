@@ -1,4 +1,3 @@
-import { PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
@@ -15,7 +14,6 @@ import { ScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 散点图配方的常量属性 schema */
 export const ScatterChartPropertiesSchema = ChartPointPropertiesSchema.extend({
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Scatter Chart constant properties');
 

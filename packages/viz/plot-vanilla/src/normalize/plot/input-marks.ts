@@ -3,12 +3,13 @@ import type {
   LabelResolver,
   IRPlotPointMark,
   IRPlotPathMark,
+  IRPlotLinkMark,
   IRPlotIntervalMark,
   IRPlotMarkNodeLabel,
   IRPlotMarkPathLabel,
-  IRPlotPathStep,
-  IRPlotPathStepTarget,
-  IRPlotPathAppearanceEncoding,
+  IRPlotLinkStep,
+  IRPlotLinkStepTarget,
+  IRPlotLinkAppearanceEncoding,
 } from '@retikz/plot';
 import type { WayDSL, InputPath } from '@retikz/vanilla';
 
@@ -28,33 +29,35 @@ export type InputPlotDatumLabel = {
 
 /** 点图元的编写输入 */
 export type InputPlotPointMark = Omit<IRPlotPointMark, 'type'> & InputPlotCoordinateScope & InputPlotDatumLabel;
-/** 路径简写沿用 Core 路径算子，位置槽允许 Plot 数据绑定 */
-export type InputPlotPathWay = WayDSL<
-  IRPlotPathStepTarget,
-  Extract<IRPlotPathStep, { kind: 'curve' }>['control'],
-  Extract<IRPlotPathStep, { kind: 'axis-line' }>['to']
+
+/** 路径图元的编写输入（集合型轨迹、曲线、面积与雷达轮廓） */
+export type InputPlotPathMark = Omit<IRPlotPathMark, 'type'> & InputPlotCoordinateScope & InputPlotDatumLabel;
+
+/** 连接路径简写沿用 Core 路径算子，位置槽允许 Plot 数据绑定与图元引用 */
+export type InputPlotLinkWay = WayDSL<
+  IRPlotLinkStepTarget,
+  Extract<IRPlotLinkStep, { kind: 'curve' }>['control'],
+  Extract<IRPlotLinkStep, { kind: 'axis-line' }>['to']
 >;
 
-type PlotPathAppearanceEncoding = IRPlotPathAppearanceEncoding & {
+type PlotLinkAppearanceEncoding = IRPlotLinkAppearanceEncoding & {
   steps?: never;
-  position?: never;
   from?: never;
   to?: never;
-  series?: never;
-  order?: never;
-  closure?: never;
 };
 
-/** 路径图元的编写输入；支持通过 `encodings`、`way` 或 `children` 三选一声明路径几何，并支持箭头简写 */
-export type InputPlotPathMark = Omit<IRPlotPathMark, 'type' | 'encodings'> &
+/** 不含运行时回调的连接图元编写输入 */
+export type InputPlotLinkMarkBase = Omit<IRPlotLinkMark, 'type' | 'encodings'> &
   InputPlotCoordinateScope &
-  InputPlotDatumLabel &
   Pick<InputPath, 'arrow'> &
   (
-    | { encodings: IRPlotPathMark['encodings']; way?: never; children?: never }
-    | { way: InputPlotPathWay; encodings?: PlotPathAppearanceEncoding; children?: never }
-    | { children: Array<IRPlotPathStep>; encodings?: PlotPathAppearanceEncoding; way?: never }
+    | { encodings: IRPlotLinkMark['encodings']; way?: never; children?: never }
+    | { way: InputPlotLinkWay; encodings?: PlotLinkAppearanceEncoding; children?: never }
+    | { children: Array<IRPlotLinkStep>; encodings?: PlotLinkAppearanceEncoding; way?: never }
   );
+
+/** 连接图元的编写输入；支持通过 `encodings`、`way` 或 `children` 三选一声明几何，并支持箭头简写 */
+export type InputPlotLinkMark = InputPlotLinkMarkBase & InputPlotDatumLabel;
 
 /** 区间构造糖保持 Data 变换语义，视觉目标与 Source 使用同一分组 */
 export type InputPlotIntervalMark = Omit<IRPlotIntervalMark, 'type'> &

@@ -9,7 +9,7 @@ import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { lowerCustomAxis, lowerGuide } from '../../../src/pipeline/guide';
 import type { IRPlot } from '../../../src/schemas';
-import { PlotSchema } from '../../../src/schemas';
+import { GuideLineStyleSchema, PlotSchema } from '../../../src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { measureLabel } from '../../helpers/text-measurement';
 
@@ -52,7 +52,7 @@ const fakeBandScale = (
   bandwidth,
   step: bandwidth,
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
-  tickKind: 'category',
+  tickKind: 'categorical',
   range: () => [scaleRange[0], scaleRange[1]],
   setRange: () => {},
 });
@@ -188,7 +188,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(8.47, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(8.466, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -200,7 +200,7 @@ describe('lowerGuide（契约）', () => {
     const title = nodeByText(axisLayer as IRScope, 'Revenue');
 
     expect(title.rotate).toBe(-90);
-    expect((title.position as [number, number])[0]).toBeCloseTo(471.53, 6);
+    expect((title.position as [number, number])[0]).toBeCloseTo(471.534, 6);
     expect((title.position as [number, number])[1]).toBe(135);
   });
 
@@ -263,7 +263,7 @@ describe('lowerGuide（契约）', () => {
           padding: 10,
           placement: 'at-end',
           shift: { along: -6, normal: 2 },
-          anchor: { align: 'end' },
+          anchor: 'end',
         },
       },
       ctx,
@@ -377,16 +377,16 @@ describe('lowerGuide（契约）', () => {
     const top = nodeByText(axisLayer as IRScope, 'Top');
 
     expect(right.layout?.textAlign).toBe('start');
-    expect(right.position).toEqual([310 + measureLabel(right, 10).width / 2, 200]);
+    expect(right.position).toEqual([310 + measureLabel({ text: right.text!, font: { size: 10 } }).width / 2, 200]);
     expect(diagonal.layout?.textAlign).toBe('start');
-    const { width, height } = measureLabel(diagonal, 10);
+    const { width, height } = measureLabel({ text: diagonal.text!, font: { size: 10 } });
     const diagonalRadius = 110 + (Math.cos(Math.PI / 6) * width + Math.sin(Math.PI / 6) * height) / 2;
     expect((diagonal.position as [number, number])[0]).toBeCloseTo(200 + Math.cos(Math.PI / 6) * diagonalRadius, 6);
     expect((diagonal.position as [number, number])[1]).toBeCloseTo(200 + Math.sin(Math.PI / 6) * diagonalRadius, 6);
     expect(bottom.layout?.textAlign).toBe('middle');
     expect(bottom.position).toEqual([200, 316]);
     expect(left.layout?.textAlign).toBe('end');
-    expect(left.position).toEqual([90 - measureLabel(left, 10).width / 2, 200]);
+    expect(left.position).toEqual([90 - measureLabel({ text: left.text!, font: { size: 10 } }).width / 2, 200]);
     expect(top.layout?.textAlign).toBe('middle');
     expect(top.position).toEqual([200, 84]);
   });
@@ -470,9 +470,7 @@ describe('lowerGuide（契约）', () => {
     const { axisLayer } = lowerCustomAxis(
       frame,
       { type: 'axis', dimension: 'u', title: { text: 'u', placement: 'at-end' } },
-      11,
-      undefined,
-      measureLabel,
+      { fontSize: 11, measure: measureLabel },
     );
     const title = nodeByText(axisLayer as IRScope, 'u');
 
@@ -697,7 +695,7 @@ describe('lowerGuide（契约）', () => {
         dimension: 'x',
         grid: {
           ticks: { values: [0, 2] },
-          minor: { ticks: { values: [0, 1, 2] }, stroke: '#e2e8f0', drawOpacity: 0.08 },
+          minor: { ticks: { values: [0, 1, 2] }, stroke: '#e2e8f0', opacity: 0.08 },
         },
       },
       ctx,
@@ -707,7 +705,66 @@ describe('lowerGuide（契约）', () => {
     expect(majorGrid.children).toHaveLength(4);
     expect(minorGrid.children).toHaveLength(2);
     expect(minorGrid.style?.stroke).toBe('#e2e8f0');
-    expect(typeof minorGrid.style?.opacity === 'object' ? minorGrid.style.opacity.stroke : undefined).toBe(0.08);
+    expect(minorGrid.style?.opacity).toBe(0.08);
+  });
+
+  it('GuideLineStyleSchema 复用 Core 描边与标量 opacity，形状刻度透传渐进式 opacity 与描边字段', () => {
+    expect(
+      GuideLineStyleSchema.parse({
+        stroke: '#334155',
+        strokeWidth: 1.5,
+        dashPattern: [4, 2],
+        dashOffset: 1,
+        lineCap: 'round',
+        lineJoin: 'bevel',
+        opacity: 0.6,
+      }),
+    ).toEqual({
+      stroke: '#334155',
+      strokeWidth: 1.5,
+      dashPattern: [4, 2],
+      dashOffset: 1,
+      lineCap: 'round',
+      lineJoin: 'bevel',
+      opacity: 0.6,
+    });
+    expect(GuideLineStyleSchema.safeParse({ drawOpacity: 0.5 }).success).toBe(false);
+
+    const { axisLayer } = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        ticks: {
+          values: [1],
+          mark: {
+            kind: 'square',
+            size: 6,
+            fill: '#1e293b',
+            stroke: '#94a3b8',
+            strokeWidth: 1,
+            dashPattern: [2, 1],
+            dashOffset: 0.5,
+            lineCap: 'round',
+            lineJoin: 'round',
+            opacity: { overall: 0.8, stroke: 0.5 },
+          },
+        },
+        tickLabels: false,
+      },
+      ctx,
+    );
+    const shapeNode = nodeChildren(axisLayer as IRScope)[0];
+
+    expect(shapeNode.style).toEqual({
+      fill: '#1e293b',
+      stroke: '#94a3b8',
+      strokeWidth: 1,
+      dashPattern: [2, 1],
+      dashOffset: 0.5,
+      lineCap: 'round',
+      lineJoin: 'round',
+      opacity: { overall: 0.8, stroke: 0.5 },
+    });
   });
 
   it('轴网格带位置在带内偏移网格线', () => {
@@ -880,7 +937,7 @@ describe('lowerGuide（契约）', () => {
     expect((axisLayer as IRScope).defaults?.path?.style?.stroke).toBe('currentColor');
     expect(nodeChildren(axisLayer as IRScope).every(node => node.style?.font?.size === 11)).toBe(true);
     expect((axisLayer as IRScope).defaults?.node?.style?.stroke).toBe('none');
-    expect(((gridLayer as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
+    expect(((gridLayer as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
   });
 
   it('轴文本节点不继承描边或填充默认值', () => {
@@ -935,13 +992,12 @@ describe('lowerGuide（契约）', () => {
     expect(axisPath.arrow).toEqual({ end: { shape: 'stealth', length: 8 } });
   });
 
-  it('轴线负箭头和范围下层到路径', () => {
+  it('轴线负箭头下沉到路径', () => {
     const { axisLayer } = lowerGuide(
       {
         type: 'axis',
         dimension: 'x',
         line: {
-          extent: { from: 1, to: 2 },
           arrow: { negative: true },
         },
       },
@@ -949,8 +1005,8 @@ describe('lowerGuide（契约）', () => {
     );
     const axisPath = (axisLayer as IRScope).children[0] as IRPath;
 
-    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [80, 260] });
-    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [120, 260] });
+    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 260] });
+    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [440, 260] });
     expect(axisPath.arrow).toEqual({ start: {} });
   });
 
@@ -1161,13 +1217,12 @@ describe('lowerGuide（契约）', () => {
     expect(((gridLayer as IRScope).children[0] as IRPath).children).toHaveLength(6);
   });
 
-  it('y 轴正向箭头及延伸范围遵循坐标轴方向', () => {
+  it('y 轴正向箭头遵循坐标轴方向', () => {
     const { axisLayer } = lowerGuide(
       {
         type: 'axis',
         dimension: 'y',
         line: {
-          extent: { from: 9, to: 11 },
           arrow: { positive: { shape: 'stealth', length: 8 } },
         },
       },
@@ -1175,8 +1230,8 @@ describe('lowerGuide（契约）', () => {
     );
     const axisPath = (axisLayer as IRScope).children[0] as IRPath;
 
-    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 35] });
-    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [40, -15] });
+    expect(axisPath.children[0]).toEqual({ type: 'step', kind: 'move', to: [40, 260] });
+    expect(axisPath.children[1]).toEqual({ type: 'step', kind: 'line', to: [40, 10] });
     expect(axisPath.arrow).toEqual({ end: { shape: 'stealth', length: 8 } });
   });
 
@@ -1341,7 +1396,7 @@ describe('lowerGuide（契约）', () => {
     expect(() =>
       expandOf({
         ...spec,
-        composition: {
+        view: {
           defaultView: 'root',
           views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
           spacing: { axisGap: 12 },
@@ -1374,9 +1429,9 @@ describe('createPlotCompositeDefinitions 指导编排（契约）', () => {
     // children = [x 网格层, y 网格层, mark 层, x 轴层, y 轴层]
     expect(outer.children).toHaveLength(5);
 
-    // 前两个是网格层（带 strokeOpacity）
-    expect(((outer.children[0] as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
-    expect(((outer.children[1] as IRScope).children[0] as IRPath).style?.opacity).toEqual({ stroke: 0.15 });
+    // 前两个是网格层（带默认 opacity）
+    expect(((outer.children[0] as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
+    expect(((outer.children[1] as IRScope).children[0] as IRPath).style?.opacity).toBe(0.15);
 
     // 最后一个是轴层（纯文字 nodeDefault）
     expect((outer.children[4] as IRScope).defaults?.node?.style?.stroke).toBe('none');

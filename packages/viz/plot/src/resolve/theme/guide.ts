@@ -1,36 +1,43 @@
-import type { IRPlotAxisDefaults, IRPlotAxisGuide, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
+import { getNeutralLegendDefaults, getNeutralTypographyDefaults } from '../../providers';
+import type {
+  IRPlotAxisDefaults,
+  IRPlotAxisGuide,
+  IRPlotDefaults,
+  IRPlotGuideLineStyle,
+  IRPlotThemeResolution,
+  IRPlotTypographyDefaults,
+} from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
-import type { GuideLineStyle } from '../../shared';
-import { mergeGuideTextStyle } from './mapping';
+import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
-
-type PlotTypographyStyle = NonNullable<IRPlotDefaults['typography']>;
 
 type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
 
 type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
 
-const DEFAULT_TYPOGRAPHY: PlotTypographyStyle = {
-  font: { family: 'sans-serif', size: 12 },
-  textColor: 'currentColor',
-};
+const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');
+
+const NEUTRAL_LEGEND = getNeutralLegendDefaults('light');
 
 const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
-  swatchSize: 14,
-  swatchGap: 6,
-  entryGap: 6,
-  titleGap: 6,
-  rampLength: 100,
-  rampThickness: 12,
-  symbolSize: 14,
-  symbolScale: 1,
-  symbolFit: LegendSymbolFit.Fit,
+  swatchSize: NEUTRAL_LEGEND.swatchSize ?? 14,
+  sampleGap: NEUTRAL_LEGEND.sampleGap ?? 6,
+  gap: NEUTRAL_LEGEND.gap ?? 6,
+  titleGap: NEUTRAL_LEGEND.titleGap ?? 6,
+  rampLength: NEUTRAL_LEGEND.rampLength ?? 100,
+  rampThickness: NEUTRAL_LEGEND.rampThickness ?? 12,
+  symbolSize: NEUTRAL_LEGEND.symbolSize ?? 14,
+  symbolScale: NEUTRAL_LEGEND.symbolScale ?? 1,
+  symbolFit: NEUTRAL_LEGEND.symbolFit ?? LegendSymbolFit.Fit,
   title: DEFAULT_TYPOGRAPHY,
   label: DEFAULT_TYPOGRAPHY,
 };
 
-const mergePathStyle = <T extends GuideLineStyle>(base: GuideLineStyle | undefined, override: T | undefined): T => {
+const mergePathStyle = <T extends IRPlotGuideLineStyle>(
+  base: IRPlotGuideLineStyle | undefined,
+  override: T | undefined,
+): T => {
   if (base === undefined) return override === undefined ? ({} as T) : { ...override };
   if (override === undefined) return { ...base } as T;
   return { ...base, ...override };
@@ -47,8 +54,8 @@ const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlot
     axis: defaults.axis ?? {},
     legend: {
       swatchSize: legend?.swatchSize ?? DEFAULT_LEGEND.swatchSize,
-      swatchGap: legend?.swatchGap ?? DEFAULT_LEGEND.swatchGap,
-      entryGap: legend?.entryGap ?? DEFAULT_LEGEND.entryGap,
+      sampleGap: legend?.sampleGap ?? DEFAULT_LEGEND.sampleGap,
+      gap: legend?.gap ?? DEFAULT_LEGEND.gap,
       titleGap: legend?.titleGap ?? DEFAULT_LEGEND.titleGap,
       rampLength: legend?.rampLength ?? DEFAULT_LEGEND.rampLength,
       rampThickness: legend?.rampThickness ?? DEFAULT_LEGEND.rampThickness,
@@ -135,26 +142,37 @@ const mergeAxisTicks = (
 const mergeAxisTickLabels = (
   theme: IRPlotAxisDefaults['tickLabels'] | undefined,
   local: IRPlotAxisGuide['tickLabels'],
+  typography: IRPlotTypographyDefaults,
 ): IRPlotAxisGuide['tickLabels'] => {
   if (local === false) return false;
   if (theme === false && local === undefined) return false;
   if (theme === undefined) return local;
-  if (theme === false) return local;
+  if (theme === false) {
+    return { ...typography, ...local, ...mergeGuideTextStyle(typography, local) };
+  }
 
-  return { ...theme, ...(local ?? {}), ...mergeGuideTextStyle(theme, local) };
+  const themeTickLabels = stripConflictingAxisTextRotation(theme, local);
+  return { ...themeTickLabels, ...(local ?? {}), ...mergeGuideTextStyle(themeTickLabels, local) };
 };
 
 const mergeAxisTitle = (
   theme: IRPlotAxisDefaults['title'] | undefined,
   local: IRPlotAxisGuide['title'],
+  typography: IRPlotTypographyDefaults,
 ): IRPlotAxisGuide['title'] => {
   if (local === undefined) return undefined;
-  if (typeof local === 'string') return theme === undefined || theme === false ? local : { text: local, ...theme };
-
-  const themeTitle: AxisTitleDefaults | undefined = theme === undefined || theme === false ? undefined : { ...theme };
-  if (local.orientation !== undefined && local.rotate === undefined && themeTitle !== undefined) {
-    delete themeTitle.rotate;
+  if (theme === false) {
+    if (typeof local === 'string') return { text: local, ...typography };
+    return {
+      ...typography,
+      ...local,
+      ...mergeGuideTextStyle(typography, local),
+    } satisfies Exclude<NonNullable<IRPlotAxisGuide['title']>, string>;
   }
+  if (typeof local === 'string') return theme === undefined ? local : { text: local, ...theme };
+
+  const themeTitle: AxisTitleDefaults | undefined =
+    theme === undefined ? undefined : stripConflictingAxisTextRotation(theme, local);
 
   return {
     ...themeTitle,
@@ -199,6 +217,7 @@ export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IR
           ...mergeGuideTextStyle(theme.typography, theme.axis.tickLabels),
         },
     guide.tickLabels,
+    theme.typography,
   ),
   ...(guide.title === undefined
     ? {}
@@ -211,6 +230,7 @@ export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IR
                 ...mergeGuideTextStyle(theme.typography, theme.axis.title),
               },
           guide.title,
+          theme.typography,
         ),
       }),
   ...(theme.axis.grid === undefined && guide.grid === undefined
@@ -224,8 +244,8 @@ export const resolveLegendGuideTokens = (
   local: LegendStyle | undefined,
 ): CanonicalLegendGuideTokens => ({
   swatchSize: local?.swatchSize ?? theme.legend.swatchSize,
-  swatchGap: local?.swatchGap ?? theme.legend.swatchGap,
-  entryGap: local?.entryGap ?? theme.legend.entryGap,
+  sampleGap: local?.sampleGap ?? theme.legend.sampleGap,
+  gap: local?.gap ?? theme.legend.gap,
   titleGap: local?.titleGap ?? theme.legend.titleGap,
   rampLength: local?.rampLength ?? theme.legend.rampLength,
   rampThickness: local?.rampThickness ?? theme.legend.rampThickness,

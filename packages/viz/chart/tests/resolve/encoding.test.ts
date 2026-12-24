@@ -296,7 +296,7 @@ describe('分散 Chart 编码解析结果', () => {
       },
     });
 
-    expect(facet.plot.composition).toMatchObject({
+    expect(facet.plot.view).toMatchObject({
       defaultView: '__chart.scatter.view.main',
       arrangements: [
         {

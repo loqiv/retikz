@@ -18,16 +18,16 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 | 成员           | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
-| `blendMode?`   | `"normal" \| "color" \| "multiply" \| "screen" \| "overlay" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hard-light" \| "soft-light" \| "difference" \| "exclusion" \| "hue" \| "saturation" \| "luminosity"`                                                        | —      | —    |
+| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —      | —    |
 | `color?`       | `string`                                                                                                                                                                                                                                                                              | —      | —    |
 | `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
 | `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —      | —    |
 | `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
 | `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | —    |
-| `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —      | —    |
+| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —      | —    |
 | `opacity?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `shadow?`      | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| { preset?: "none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
+| `shadow?`      | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
 | `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
 | `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 
@@ -58,24 +58,24 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 | 成员               | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明 |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
 | `background?`      | `string`                                                                                                                                                                                                                                                                              | —      | —    |
-| `blendMode?`       | `"normal" \| "color" \| "multiply" \| "screen" \| "overlay" \| "darken" \| "lighten" \| "color-dodge" \| "color-burn" \| "hard-light" \| "soft-light" \| "difference" \| "exclusion" \| "hue" \| "saturation" \| "luminosity"`                                                        | —      | —    |
+| `blendMode?`       | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —      | —    |
 | `color?`           | `string`                                                                                                                                                                                                                                                                              | —      | —    |
 | `dashed?`          | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
 | `dashOffset?`      | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `dashPattern?`     | `Array<number>`                                                                                                                                                                                                                                                                       | —      | —    |
 | `dotted?`          | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
 | `fill?`            | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
-| `fillRule?`        | `"nonzero" \| "evenodd"`                                                                                                                                                                                                                                                              | —      | —    |
+| `fillRule?`        | `"evenodd" \| "nonzero"`                                                                                                                                                                                                                                                              | —      | —    |
 | `horizontalStyle?` | `IRPatternLineStyle`                                                                                                                                                                                                                                                                  | —      | —    |
 | `kind`             | `"pattern"`                                                                                                                                                                                                                                                                           | —      | —    |
 | `lineCap?`         | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | —    |
-| `lineJoin?`        | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —      | —    |
+| `lineJoin?`        | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —      | —    |
 | `lineStyleCycle?`  | `{`<br />`period: number;`<br />`overrides: Array<{`<br />`index: number;`<br />`style: IRPatternLineStyle;`<br />`}>;`<br />`}`                                                                                                                                                      | —      | —    |
 | `opacity?`         | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —      | —    |
 | `radius?`          | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `rotation?`        | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `shadow?`          | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| { preset?: "none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
-| `shape`            | `OpenString<ValueOf<{ readonly Lines: "lines"; readonly Dots: "dots"; readonly Grid: "grid"; }>>`                                                                                                                                                                                     | —      | —    |
+| `shadow?`          | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
+| `shape`            | `OpenString<ValueOf<{ readonly Lines: 'lines'; readonly Dots: 'dots'; readonly Grid: 'grid'; }>>`                                                                                                                                                                                     | —      | —    |
 | `size?`            | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `stroke?`          | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
 | `strokeWidth?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
@@ -286,7 +286,7 @@ export declare const definePattern: (definition: PatternDefinition) => PatternDe
 
 ## 投影
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={51}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={83}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>DropShadowSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -301,7 +301,7 @@ export declare const definePattern: (definition: PatternDefinition) => PatternDe
 | `offsetX?` | `number`                                          | —      | —    |
 | `offsetY?` | `number`                                          | —      | —    |
 | `opacity?` | `number`                                          | —      | —    |
-| `preset?`  | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md"` | —      | —    |
+| `preset?`  | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —      | —    |
 
 </ApiTable>
 
@@ -334,9 +334,7 @@ export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={12}>ShadowPreset</ApiSourceLink>
-
-预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影
+#### <ApiSourceLink label={"ShadowPreset"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={9}>ShadowPreset</ApiSourceLink>
 
 ```ts
 export const ShadowPreset = {
@@ -354,8 +352,6 @@ export type ShadowPreset = ValueOf<typeof ShadowPreset>;
 ## 混合
 
 #### <ApiSourceLink label={"BlendMode"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={28}>BlendMode</ApiSourceLink>
-
-为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置
 
 ```ts
 export const BlendMode = {

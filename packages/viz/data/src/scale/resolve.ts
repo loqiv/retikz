@@ -93,9 +93,9 @@ export const parseScaleOperation = (
 
 /**
  * 根据映射声明与样本数据构建可执行的标量映射
- * @description `operation` 中显式提供的 `domain` / `range` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
+ * @description `operation` 中显式提供的 `domain` / `range` / `reverse` 优先于 `context` 中的对应字段；返回的映射方法会把第三方异常统一包装为 `RetikzDataError`
  * @param operation 已类型化的映射声明。直接传入时按 `paramsSchema` 解析参数，复用 `parseScaleOperation` 以同一 schema 解析的参数对象时跳过重复转换
- * @param context 可选运行时上下文（样本值、默认范围与插值器）；省略 `values` 时按空数组处理
+ * @param context 可选运行时上下文（样本值、默认范围、方向反转与插值器）；省略 `values` 时按空数组处理
  * @param registry 映射定义注册表；省略时使用内置映射注册表
  * @returns 独立的标量映射结果对象
  * @throws {RetikzDataError} 映射类型未注册，或映射解析过程失败
@@ -128,6 +128,7 @@ export const resolveScale = (
           values: context.values ?? [],
           domain: operation.domain ?? context.domain,
           range: operation.range ?? context.range,
+          reverse: operation.reverse ?? context.reverse,
         },
         params,
       ),

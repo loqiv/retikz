@@ -54,7 +54,7 @@ export const schemaReferenceName = (name: string): string => {
 const sourceDeclarations = (): Map<string, Array<Declaration>> => {
   if (declarations) return declarations;
   declarations = new Map();
-  const files = globSync('packages/**/src/**/*.{ts,tsx}', { cwd: root })
+  const files = globSync('packages/*/*/src/**/*.{ts,tsx}', { cwd: root })
     .map(file => file.replaceAll('\\', '/'))
     .sort();
   using api = new compiler.API();

@@ -1,8 +1,13 @@
 /** 路径公开属性的人工审阅英文说明 */
 const translations: Partial<Record<string, string>> = {
   'PathMark 组件的 React 作者属性': 'React props for PathMark',
-  '路径图元 IR，用于绘制折线、曲线、面积、丝带或闭合轮廓':
-    'Path mark IR for lines, curves, areas, ribbons or closed contours',
+  '路径图元 IR，用于绘制折线、曲线、面积或闭合轮廓': 'Path mark IR for polylines, curves, areas, or closed contours',
+  '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
+    'Runtime callback computing label text from the current data row; requires mark `id`',
+  '轨迹路径图元 IR：将多行有序顶点（N-to-1）连接为折线、平滑曲线、面积或雷达轮廓':
+    'Trajectory path mark IR: connects ordered multi-row vertices (N-to-1) into polylines, smooth curves, areas, or radar outlines',
+  '轨迹路径图元 IR，用于按有序顶点绘制折线、曲线、面积或闭合轮廓':
+    'Trajectory path mark IR for ordered lines, curves, areas, or closed outlines',
   '端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头':
     'Endpoint arrow configuration, or direction shorthand enabling start, end, or both arrows',
   路径级箭头方向: 'Path arrow direction',

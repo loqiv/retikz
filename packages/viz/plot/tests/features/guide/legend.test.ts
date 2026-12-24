@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
 import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { DEFAULT_EPSILON } from '@retikz/math';
-import { LegendArtifactSchema } from '@retikz/standard/presentation';
+import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions } from '../../../src';
@@ -286,10 +286,12 @@ const sectorColorLegendSpec = (): IRPlot =>
       {
         type: 'interval',
         encodings: {
-          bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
           color: { field: 'label', scale: 'sliceColor' },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
       },
     ],
     guides: [{ type: 'legend', channel: 'color', scale: 'sliceColor' }],
@@ -497,8 +499,7 @@ describe('createPlotCompositeDefinitions 传奇——幸福之路（契约）', 
     expect(symbols.length).toBeGreaterThanOrEqual(2);
     expect(Math.max(...symbols.map(nodeMinimumSide))).toBeGreaterThan(14);
 
-    const artifacts = legendArtifactsOf(sizeLegendSpec({ style: { symbolFit: 'preserve' } }), { d: CONTINUOUS_ROWS });
-    const tracks = artifacts.filter(a => a.namespace === 'layout');
+    const tracks = legendArtifactsOf(sizeLegendSpec({ style: { symbolFit: 'preserve' } }), { d: CONTINUOUS_ROWS });
     expect(tracks).toHaveLength(1);
     const [first, second] = TrackLayoutArtifactSchema.parse(tracks[0].value).items.map(
       item => item.slots[0]!.slotBounds,
@@ -937,13 +938,12 @@ describe('createPlotCompositeDefinitions legend — ramp 刻度域取配置 doma
     const labels = labelsOf(legend as IRScope);
 
     expect(labels.map(node => node.text)).toEqual(['2026-01-01', '2026-01-03']);
-    const artifact = LegendArtifactSchema.parse(
-      legendArtifactsOf(spec, { d: rows }).find(a => a.namespace === 'standard')?.value,
+    const compiled = compileTestResultWithArtifacts(
+      { version: 1, type: 'scene', children: [spec] },
+      { composites: createPlotCompositeDefinitions({ d: rows }, opts) },
     );
-    if (artifact.kind !== 'ramp') throw new Error('Expected a temporal ramp legend');
-    expect(
-      artifact.ticks.map(tick => tick.anchor).every(point => Number.isFinite(point.x) && Number.isFinite(point.y)),
-    ).toBe(true);
+    expect(Number.isFinite(compiled.scene.layout.width) && compiled.scene.layout.width > 0).toBe(true);
+    expect(Number.isFinite(compiled.scene.layout.height) && compiled.scene.layout.height > 0).toBe(true);
   });
 });
 
@@ -1198,4 +1198,46 @@ describe('透明度图例继承共同的 mark 颜色', () => {
       }
     });
   }
+
+  it('tickLabels 为 false 时离散图例直接省略条目标签而不生成空文本节点', () => {
+    const outer = expandOf(ordinalColorLegendSpec({ tickLabels: false }), { d: ORDINAL_ROWS });
+    const legend = findLegendLayer(outer);
+    expect(legend).toBeDefined();
+    expect(labelsOf(legend as IRScope)).toEqual([]);
+    expect(swatchNodesOf(legend as IRScope)).toHaveLength(3);
+  });
+
+  it('direction、sampleGap 与行列对象 gap 会直接传给 Standard Legend 排版', () => {
+    const spec = ordinalColorLegendSpec({
+      position: 'bottom',
+      direction: 'horizontal',
+      style: { sampleGap: 14, gap: { row: 6, column: 28 } },
+    });
+    const outer = expandOf(spec, { d: ORDINAL_ROWS });
+    const legend = findLegendLayer(outer);
+    expect(legend).toBeDefined();
+
+    const standardLegend = LegendSchema.parse(legend!.children[0]);
+    expect(standardLegend.content.kind).toBe('items');
+    if (standardLegend.content.kind !== 'items') throw new Error('Expected items legend');
+    expect(standardLegend.content.direction).toBe('horizontal');
+    expect(standardLegend.content.sampleGap).toBe(14);
+    expect(standardLegend.content.gap).toEqual({ row: 6, column: 28 });
+
+    const narrowArtifacts = legendArtifactsOf(
+      ordinalColorLegendSpec({
+        position: 'bottom',
+        direction: 'horizontal',
+        style: { sampleGap: 4, gap: { row: 6, column: 8 } },
+      }),
+      { d: ORDINAL_ROWS },
+    );
+    const wideArtifacts = legendArtifactsOf(spec, { d: ORDINAL_ROWS });
+    const narrowItems = TrackLayoutArtifactSchema.parse(narrowArtifacts[0].value).items;
+    const wideItems = TrackLayoutArtifactSchema.parse(wideArtifacts[0].value).items;
+
+    expect(wideItems[1].itemBounds.x - wideItems[0].itemBounds.x).toBeGreaterThan(
+      narrowItems[1].itemBounds.x - narrowItems[0].itemBounds.x,
+    );
+  });
 });

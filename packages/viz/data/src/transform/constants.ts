@@ -1,9 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/**
- * 内置数据变换类型标识
- * @description 作为数据变换声明的判别字段，由 Schema、定义注册表与诊断消息共用
- */
+/** 内置数据变换类型标识 */
 export const BuiltinDataTransform = {
   /** 按指定字段对数据行排序 */
   Sort: 'sort',

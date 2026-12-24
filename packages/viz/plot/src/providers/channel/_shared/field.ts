@@ -2,12 +2,11 @@ import type { IRNodeLabel } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
-import { format as d3Format } from 'd3-format';
-import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
 import type { PlotFieldCollector, LabelResolver } from '../../../contract';
 import { channelField } from '../../../contract';
 import type { IRPlotChannel } from '../../../schemas';
+import { createScalarFormatter } from '../../../shared';
 
 /**
  * 读取字段编码在当前行中的原始值
@@ -24,42 +23,52 @@ const applyDisplayFormat = (
   displayFormat: string,
   fieldType: FieldMeasurementType | undefined,
 ): string => {
+  if (!isFiniteNumber(value)) return String(value);
   try {
-    if (fieldType === FieldMeasurementType.Temporal) {
-      return !isFiniteNumber(value) ? String(value) : d3UtcFormat(displayFormat)(new Date(value));
-    }
-
-    return !isFiniteNumber(value) ? String(value) : d3Format(displayFormat)(value);
+    return createScalarFormatter(displayFormat, fieldType === FieldMeasurementType.Temporal)(value);
   } catch {
     return String(value);
   }
 };
 
+/** 按可选展示格式将已读取的非空字段值格式化为标签文本（避免重复读字段路径） */
+export const formatFieldLabelValue = (
+  value: unknown,
+  displayFormat: string | undefined,
+  fieldType: FieldMeasurementType | undefined,
+): string => (displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value));
+
+/** `labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置 */
+export type LabelResolveOptions = Readonly<{
+  /** 字段类型；`temporal` 使用 UTC 时间格式，其余使用数值格式 */
+  fieldType?: FieldMeasurementType;
+  /** 优先于声明内容的运行时标签回调 */
+  resolveLabel?: LabelResolver;
+  /** 可选的字段编码；缺值时不回退到固定内容 */
+  field?: string;
+  /** 字段值的显示格式串 */
+  displayFormat?: string;
+}>;
+
 /**
- * text 内容通道某行解析为标签串
- * @description resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容
+ * 将内容通道或固定文本在当前行解析为标签串
+ * @description `options.resolveLabel` 最高优先；声明了 `options.field` 时读取字段并按格式串格式化，否则返回固定 `text`
  * @param text 固定文本内容
  * @param row 当前图元使用的数据行
- * @param fieldType 字段类型；temporal 使用 UTC 时间格式，其余使用数值格式
- * @param resolveLabel 优先于声明内容的运行时标签回调；省略时读取 text
- * @param field 可选的字段编码；无效值不回退到固定内容
- * @param displayFormat 字段值的显示格式
- * @returns 格式化文本或常量内容；字段为空或没有内容时返回 undefined
+ * @param options 可选字段编码、类型、展示格式与运行时回调配置
+ * @returns 格式化文本或常量内容；字段为空或没有内容时返回 `undefined`
  */
 export const labelOf = (
   text: IRNodeLabel['text'] | undefined,
   row: DataRecord,
-  fieldType?: FieldMeasurementType,
-  resolveLabel?: LabelResolver,
-  field?: string,
-  displayFormat?: string,
+  options?: LabelResolveOptions,
 ): IRNodeLabel['text'] | string | undefined => {
-  if (resolveLabel !== undefined) return String(resolveLabel(row));
-  if (field !== undefined) {
-    const value = readFieldPath(row, field);
+  if (options?.resolveLabel !== undefined) return String(options.resolveLabel(row));
+  if (options?.field !== undefined) {
+    const value = readFieldPath(row, options.field);
     if (value === null || value === undefined) return undefined;
 
-    return displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value);
+    return formatFieldLabelValue(value, options.displayFormat, options.fieldType);
   }
   return text;
 };

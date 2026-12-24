@@ -31,17 +31,30 @@ describe('字段编码的消费', () => {
 
   it('使用字面量属性文本，而不将其解释为字段路径', () => {
     expect(labelOf('name', { name: 'Alice' })).toBe('name');
-    expect(labelOf('name', { name: 'Alice' }, undefined, undefined, 'name')).toBe('Alice');
+    expect(labelOf('name', { name: 'Alice' }, { field: 'name' })).toBe('Alice');
   });
 
   it('当有效编码没有值时，不会回退到固定文本', () => {
-    expect(labelOf('fallback', {}, undefined, undefined, 'missing')).toBeUndefined();
-    expect(labelOf('fallback', { value: null }, undefined, undefined, 'value')).toBeUndefined();
+    expect(labelOf('fallback', {}, { field: 'missing' })).toBeUndefined();
+    expect(labelOf('fallback', { value: null }, { field: 'value' })).toBeUndefined();
   });
 
   it('格式化编码值并保留显式运行时标签覆盖', () => {
-    expect(labelOf(undefined, { value: 1.234 }, 'continuous', undefined, 'value', '.2f')).toBe('1.23');
-    expect(labelOf('fixed', { value: 1 }, 'continuous', () => 'runtime', 'value', '.2f')).toBe('runtime');
+    expect(
+      labelOf(undefined, { value: 1.234 }, { fieldType: 'continuous', field: 'value', displayFormat: '.2f' }),
+    ).toBe('1.23');
+    expect(
+      labelOf(
+        'fixed',
+        { value: 1 },
+        {
+          fieldType: 'continuous',
+          resolveLabel: () => 'runtime',
+          field: 'value',
+          displayFormat: '.2f',
+        },
+      ),
+    ).toBe('runtime');
   });
 
   it('将非位置字段视为注释的数据依赖项', () => {

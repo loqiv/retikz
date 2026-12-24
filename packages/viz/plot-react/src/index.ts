@@ -2,11 +2,12 @@ export { buildPlotIR, buildPlotAuthoring, buildPlotExtensionAuthoring } from './
 export type {
   DatumLabelProps,
   IntervalMarkProps,
+  LinkMarkProps,
   PathMarkProps,
-  PlotPathStepProps,
   PlotAxisProps,
   PlotFacetProps,
   PlotLegendProps,
+  PlotLinkStepProps,
   PlotScaffoldProps,
   PlotScaleProps,
   PlotTrackProps,
@@ -15,11 +16,12 @@ export type {
 } from './components';
 export {
   IntervalMark,
+  LinkMark,
   PathMark,
-  PlotPathStep,
   PlotAxis,
   PlotFacet,
   PlotLegend,
+  PlotLinkStep,
   PlotScaffold,
   PlotScale,
   PlotTrack,

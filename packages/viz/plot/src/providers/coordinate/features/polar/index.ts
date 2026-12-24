@@ -1,11 +1,5 @@
 export * from './definition';
+export type { InputPolar1DCoordinate, InputPolarCoordinate } from './frame';
+export { createPolar1DCoordinate, createPolarCoordinate, isClosedPolarSweep, polarFixedRadiusSteps } from './frame';
 export * from './layout';
 export * from './types';
-export type { InputPolarCoordinate, Polar1DCoordinateFrame, InputPolar1DCoordinate, PolarVertex } from './frame';
-export {
-  createPolarCoordinate,
-  isClosedPolarSweep,
-  polarFixedRadiusSteps,
-  createPolar1DCoordinate,
-  densifyPolarSegments,
-} from './frame';

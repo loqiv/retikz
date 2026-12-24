@@ -216,6 +216,8 @@ export const TableCellAppearanceTracePath = {
   ContentPathLabelDefaultSide: '/content/defaults/path/label/side',
   /** Path 标签默认沿路径倾斜 */
   ContentPathLabelDefaultSloped: '/content/defaults/path/label/sloped',
+  /** Path 标签默认保持倾斜正立 */
+  ContentPathLabelDefaultKeepUpright: '/content/defaults/path/label/keepUpright',
   /** Path 标签默认打断路径描边 */
   ContentPathLabelDefaultInterrupt: '/content/defaults/path/label/interrupt',
   /** Path 标签默认打断间隙 */

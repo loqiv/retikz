@@ -53,8 +53,9 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   路径段标签: 'Path segment label',
   '以 Step 子元素声明标签；显式 label 优先':
     'Declares a segment label as a Step child; an explicit label takes precedence',
-  '以子文本声明路径段标签，并配置沿段位置、偏移和描边中断':
-    'Text, placement and stroke interruption for a segment label',
+  '以子文本声明路径段标签，并配置沿段位置、偏移、倾斜正立与描边中断':
+    'Text, placement, upright rotation and stroke interruption for a segment label',
+  是否自动翻正倒置的倾斜标签: 'Whether to automatically flip upside-down sloped labels upright',
   '标签文字内容；必须是字符串': 'Label text; must be a string',
   路径步骤属性: 'Path step props',
   '显式圆心目标，省略时沿用 Core 弧段的圆心推导语义': 'Explicit arc center; omit it to let Core infer the center',
@@ -595,7 +596,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '路径 `way` 简写数组中的单个元素': 'A single item in a path `way` shorthand array',
   '坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径':
     'Coordinates, polar positions, and node reference strings expand to `line` (or `move` for the first item); `WayRelativeItem` expands to a relative offset; `horizontalTo`/`verticalTo` expand to axis lines; fold, Bézier, and bend operators combine with the next item; arc, circle, and ellipse operators center on the previous item; `DrawWay.Cycle` closes the current subpath',
-  '路径 `way` 简写数组使用的关键字常量': 'Keyword constants used in path `way` shorthand arrays',
+  '路径 `way` 简写数组使用的关键字常量（请通过 `DrawWay.*` 引用，避免硬编码底层字符串）':
+    'Keyword constants used in path `way` shorthand arrays (always reference via `DrawWay.*` rather than hardcoding internal strings)',
   '`Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）':
     '`Cycle` closes back to the start; `Hv`, `Vh`, `Hvh`, and `Vhv` represent two- or three-segment orthogonal bends; `Relative` and `Accumulate` distinguish non-accumulating and accumulating relative offsets (always reference via `DrawWay.*` rather than hardcoding strings)',
   "混合模式；省略或 `'normal'` 等价于普通 source-over 混合":
@@ -623,10 +625,10 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Path configuration type after schema parsing; defaults to `IRPathBase`',
   '路径名称、schema 与编译回调': 'Path name, schema, and compile callback',
   原样返回路径定义: 'Returns the path definition unchanged',
-  '将路径标签位置简写换算为归一化比例，并补齐方向、距离和断线配置':
-    'Converts path label position shorthands to normalized ratios and fills in side, distance, and interruption defaults',
-  '默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':
-    'Defaults position to `0.5`, distance and gap clearance to `4`; when `side` is omitted, sloped labels default to center and others default to top',
+  '将路径标签位置简写换算为归一化比例，并补齐方向、距离、正立翻转和断线配置':
+    'Converts path label position shorthands to normalized ratios and fills in side, distance, upright, and interruption defaults',
+  '默认位置为 `0.5`，距离和断口每侧留白均为 `4`，`keepUpright` 默认 `true`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':
+    'Defaults position to `0.5`, distance and gap clearance to `4`, and `keepUpright` to `true`; when `side` is omitted, sloped labels default to center and others default to top',
   标签的几何放置配置: 'Geometric placement options for the label',
   '宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先':
     'Whether the host supports automatic interruption; when `true` and centered, omitted `interrupt` defaults to `true` while explicit values take precedence',

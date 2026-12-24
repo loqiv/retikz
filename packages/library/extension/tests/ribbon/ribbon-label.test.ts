@@ -106,6 +106,7 @@ describe('功能区标签 schema', () => {
       text: '128',
       position: 'near-end',
       sloped: true,
+      keepUpright: false,
       placement: 'inside',
       distance: 6,
       textColor: '#0f172a',
@@ -120,10 +121,9 @@ describe('功能区标签 schema', () => {
     });
   });
 
-  it('拒绝 ribbon-only side 与 rotate/keepUpright/offset 私有字段', () => {
+  it('拒绝 ribbon-only side 与 rotate/offset 私有字段', () => {
     expect(RibbonSchema.safeParse(ribbon({ label: { text: 'x', side: 'upper' } })).success).toBe(false);
     expect(RibbonSchema.safeParse(ribbon({ label: { text: 'x', rotate: 'sloped' } })).success).toBe(false);
-    expect(RibbonSchema.safeParse(ribbon({ label: { text: 'x', keepUpright: true } })).success).toBe(false);
     expect(RibbonSchema.safeParse(ribbon({ label: { text: 'x', offset: 4 } })).success).toBe(false);
   });
 });

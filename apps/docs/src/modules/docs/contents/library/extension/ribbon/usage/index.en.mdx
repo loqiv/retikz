@@ -205,17 +205,18 @@ Centerline labels are configured via `Path.kindOptions.label` (top-level `Path.l
 
 `kindOptions.label` accepts one label object or a non-empty array, each with its own `placement`. Text, font, and visual fields reuse Kernel [Path geometry labels](/kernel/components/path/label) and inherit host path-label defaults; stroke-interruption fields (`interrupt` / `gap`) do not apply to ribbons.
 
-| Property                       | Values                                                    | Description                                                                                                                    |
-| ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `kindOptions.label.text`       | Text, line arrays, or rich text                           | Required; label content following the Kernel text-block contract                                                               |
-| `kindOptions.label.position?`  | `0–1`, or keywords such as `at-start`, `midway`, `at-end` | Arc-length fraction along the centerline; defaults to midpoint                                                                 |
-| `kindOptions.label.placement?` | `inside`, `outside`                                       | Inside or outside placement; omitted defaults to outside, `inside` without `side` centers while explicit `side` offsets inside |
-| `kindOptions.label.side?`      | `top`, `bottom`, `left`, `right`, `center`                | Side relative to the anchor; uses canvas axes when `sloped` is off and rotates with the centerline tangent when on             |
-| `kindOptions.label.distance?`  | Number                                                    | Gap between an outside label and the ribbon boundary; defaults to `4`                                                          |
-| `kindOptions.label.sloped?`    | `true`, `false`                                           | Whether to rotate along the local centerline tangent                                                                           |
-| `kindOptions.label.textColor?` | Color or `currentColor`                                   | Text color; the demo inherits `currentColor` for light/dark readability                                                        |
-| `kindOptions.label.font?`      | Font configuration object                                 | Shared Kernel font fields (`size`, `family`, `weight`, `style`, etc.)                                                          |
-| `kindOptions.label.opacity?`   | `0–1`                                                     | Label opacity, multiplied by host opacity                                                                                      |
+| Property                         | Values                                                    | Description                                                                                                                    |
+| -------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `kindOptions.label.text`         | Text, line arrays, or rich text                           | Required; label content following the Kernel text-block contract                                                               |
+| `kindOptions.label.position?`    | `0–1`, or keywords such as `at-start`, `midway`, `at-end` | Arc-length fraction along the centerline; defaults to midpoint                                                                 |
+| `kindOptions.label.placement?`   | `inside`, `outside`                                       | Inside or outside placement; omitted defaults to outside, `inside` without `side` centers while explicit `side` offsets inside |
+| `kindOptions.label.side?`        | `top`, `bottom`, `left`, `right`, `center`                | Side relative to the anchor; uses canvas axes when `sloped` is off and rotates with the centerline tangent when on             |
+| `kindOptions.label.distance?`    | Number                                                    | Gap between an outside label and the ribbon boundary; defaults to `4`                                                          |
+| `kindOptions.label.sloped?`      | `true`, `false`                                           | Whether to rotate along the local centerline tangent                                                                           |
+| `kindOptions.label.keepUpright?` | `true`, `false`                                           | Whether to flip upside-down `sloped` labels by 180° before applying `side` offset; defaults to `true`                          |
+| `kindOptions.label.textColor?`   | Color or `currentColor`                                   | Text color; the demo inherits `currentColor` for light/dark readability                                                        |
+| `kindOptions.label.font?`        | Font configuration object                                 | Shared Kernel font fields (`size`, `family`, `weight`, `style`, etc.)                                                          |
+| `kindOptions.label.opacity?`     | `0–1`                                                     | Label opacity, multiplied by host opacity                                                                                      |
 
 Drag Position to move the label along the curve, switch to outside placement to compare sides, and toggle rotation. `left` / `right` only offset from the current anchor; use `position: 0` / `1` to place labels at the start or end.
 

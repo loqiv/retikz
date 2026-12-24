@@ -38,8 +38,6 @@ const pages = {
       'legendDefinition',
       'legendProvider',
       'legendProviderContribution',
-      'LegendArtifact',
-      'LegendCompileArtifact',
     ],
   },
   Surface: {
@@ -201,15 +199,17 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '图例标题标记组件 `LegendTitle` 的属性配置': 'Props for the `LegendTitle` marker',
   '每个 `Legend` 至多包含一个 `LegendTitle`，独立渲染时会抛出 `RetikzStandardError`':
     'Each `Legend` accepts at most one `LegendTitle`. Rendering it alone throws `RetikzStandardError`.',
-  '表示图例标题的单个可转换 React 绘图元素': 'One convertible React drawing element for the title',
+  '表示图例标题的纯文本或单个可转换 React 绘图元素':
+    'Plain text or one convertible React drawing element for the title',
   '声明单个离散图例项的语义标记组件，仅可作为离散条目形态 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）':
     'Discrete item marker placed directly inside a discrete `Legend`, optionally in a `Fragment`',
   '离散图例项标记组件 `LegendItem` 的属性配置': 'Props for the `LegendItem` marker',
   '独立渲染或在非离散形态 `Legend` 中使用时会抛出 `RetikzStandardError`':
     'Rendering this marker alone or outside a discrete `Legend` throws `RetikzStandardError`.',
-  紧随视觉样本显示的单个可选说明标签绘图元素: 'An optional drawing element for the label following the sample',
-  '条目在当前图例内稳定且唯一的非空标识，映射到标准图例项的 `key` 字段':
-    'Stable, nonblank identifier unique within this legend, mapped to the item’s `key`',
+  紧随视觉样本显示的纯文本或单个可选说明标签绘图元素:
+    'Optional plain text or drawing element for the label following the sample',
+  '条目在当前图例内可选的稳定非空唯一标识，映射到标准图例项的 `key` 字段；省略时在解析阶段自动生成唯一键':
+    'Optional stable, nonblank identifier unique within this legend, mapped to the item’s `key`; generated automatically when omitted',
   '直观展示该条目样式的单个可转换 React 绘图元素': 'One convertible React drawing element showing the item’s style',
   '声明连续色带视觉样本的语义标记组件，仅可作为连续色带形态 `Legend` 的直接子元素使用（允许包裹在 `Fragment` 内）':
     'Continuous sample marker placed directly inside a continuous `Legend`, optionally in a `Fragment`',
@@ -223,18 +223,18 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '连续图例刻度标记组件 `LegendTick` 的属性配置': 'Props for the `LegendTick` marker',
   '独立渲染或在非连续形态 `Legend` 中使用时会抛出 `RetikzStandardError`':
     'Rendering this marker alone or outside a continuous `Legend` throws `RetikzStandardError`.',
-  标注该刻度含义的单个可选说明标签绘图元素: 'An optional drawing element labeling this tick',
-  '刻度在当前图例内稳定且唯一的非空标识，映射到标准图例刻度的 `key` 字段':
-    'Stable, nonblank identifier unique within this legend, mapped to the tick’s `key`',
+  标注该刻度含义的纯文本或单个可选说明标签绘图元素: 'Optional plain text or drawing element labeling this tick',
+  '刻度在当前图例内可选的稳定非空唯一标识，映射到标准图例刻度的 `key` 字段；省略时在解析阶段自动生成唯一键':
+    'Optional stable, nonblank identifier unique within this legend, mapped to the tick’s `key`; generated automatically when omitted',
   '刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减':
     'Normalized position along the sample’s main axis, from `0` to `1`. Offsets must not decrease in authored order.',
   '在 Vanilla 场景中创建图例的输入配置': 'Input for a legend in a Vanilla scene',
-  '允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容，由场景归一化阶段统一展开为可序列化的子节点':
-    'The title, samples, item labels, and tick labels accept Vanilla children. Scene normalization converts each slot to one serializable child.',
+  '允许在标题、离散图例项的样本与标签、以及连续色带的样本与刻度标签等插槽中直接传入任意 Vanilla 子内容（标题与标签亦支持纯文本简写），由场景归一化阶段统一展开为可序列化的子节点':
+    'The title, samples, item labels, and tick labels accept Vanilla children (the title and labels also accept plain text strings). Scene normalization converts each non-string slot to one serializable child.',
   "图例主体内容，按 `kind` 互斥选择离散图例项列表（`'items'`）或连续色带（`'ramp'`）":
     "Either discrete items (`'items'`) or a continuous ramp (`'ramp'`), selected by `kind`",
-  '可选的图例标题，接受任意可归一化为单个子节点的文本或绘制内容':
-    'Optional title consisting of text or drawing content that normalizes to one child',
+  '可选的图例标题，接受纯文本或任意可归一化为单个子节点的绘制内容':
+    'Optional title accepting plain text or drawing content that normalizes to one child',
   '图例在 Vanilla 场景中的嵌入适配器': 'Vanilla embed adapter for legends',
   '在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`':
     'During `normalizeScene`, the adapter normalizes the title and body slots in a batch, creates the legend composite, and collects providers, remapped runtime bindings, and authoring locations. It throws `RetikzStandardError` if `normalizeChildren` is unavailable or any slot fails to produce exactly one child.',
@@ -254,8 +254,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '连续图例刻度的可序列化 IR 类型': 'Serializable IR for a continuous legend tick',
   标准图例编译后输出的结构化布局产物联合类型: 'Union of the layout artifacts produced when compiling a legend',
   '由 `legendDefinition` 推导的图例编译产物外层封装类型': 'Compile artifact envelope inferred from `legendDefinition`',
-  '图例复合节点的标准定义，声明其输入校验规则、编译管线与输出布局产物结构':
-    'Defines the legend input schema, compiler, and layout artifact schema',
+  '图例复合节点的标准定义，声明其输入校验规则与编译管线': 'Defines the legend input schema and compiler pipeline',
   用于向编译器依赖注册表提供图例复合节点定义的依赖提供器:
     'Provides the legend composite definition to the compiler dependency registry',
   '构造标准图例的 IR 节点对象，自动填充 `namespace` 与 `type` 标识字段':

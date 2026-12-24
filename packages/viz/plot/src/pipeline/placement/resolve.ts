@@ -13,7 +13,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { mapMarkRoles } from '../../providers';
+import { jitterPositionAdjustmentDefinition, mapMarkRoles } from '../../providers';
 import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
@@ -122,7 +122,8 @@ export const resolveMarkPlacement = (
   for (const { definition, operation } of operations) {
     if (definition.space !== 'role') continue;
 
-    const input = readonlyMappedTargets(mappedTargets);
+    const input =
+      definition === jitterPositionAdjustmentDefinition ? mappedTargets : readonlyMappedTargets(mappedTargets);
     let output: ReadonlyArray<RolePositionAdjustmentResultTarget>;
 
     try {

@@ -1,16 +1,25 @@
 import type { IRPlot, IRPlotScale } from '@retikz/plot';
 import { Plot } from '@retikz/plot-react';
 
-import type { previewControlContract } from './scale-continuous.controls';
 import { colorValues } from './scale-continuous.data';
 
-const buildColorScale = (values: typeof previewControlContract.canonicalValues): IRPlotScale => {
+/** 图形参数 */
+export type ScaleContinuousPreviewValues = {
+  scaleType: 'sequential' | 'diverging';
+  sequentialScheme: 'viridis' | 'blues' | 'greens';
+  divergingScheme: 'rdbu' | 'brbg' | 'spectral';
+  midpoint: number;
+  reverse: boolean;
+};
+
+const buildColorScale = (values: ScaleContinuousPreviewValues): IRPlotScale => {
   if (values.scaleType === 'diverging') {
     return {
       type: 'diverging',
       name: 'color',
       domain: [-50, values.midpoint, 50],
       scheme: values.divergingScheme,
+      reverse: values.reverse,
     };
   }
 
@@ -19,15 +28,8 @@ const buildColorScale = (values: typeof previewControlContract.canonicalValues):
     name: 'color',
     domain: [-50, 50],
     scheme: values.sequentialScheme,
+    reverse: values.reverse,
   };
-};
-
-/** 图形参数 */
-export type ScaleContinuousPreviewValues = {
-  scaleType: 'sequential' | 'diverging';
-  sequentialScheme: 'viridis' | 'blues' | 'greens';
-  divergingScheme: 'rdbu' | 'brbg' | 'spectral';
-  midpoint: number;
 };
 
 /** 绘制示例图形 */

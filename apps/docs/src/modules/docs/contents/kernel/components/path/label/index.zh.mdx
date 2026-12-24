@@ -119,7 +119,7 @@ import { Draw, PathLabel } from '@retikz/react';
   defaultSourceFile="draw-label.preview.tsx"
 />
 
-`position` 可以直接写 0–1 数值：0 为起点、1 为终点；也可使用 `at-start`、`very-near-start`、`near-start`、`midway`、`near-end`、`very-near-end`、`at-end`，分别对应 0、0.125、0.25、0.5、0.75、0.875、1。`side` 选择文字位于线的哪一侧；`sloped: true` 让文字沿切线旋转。使用 `side: 'center'` 将文字居中放在线上，`sloped` 独立控制是否沿切线旋转；省略 `side` 且设置 `sloped: true` 也会默认居中。在上方示例中选择“居中”，再切换“沿路径旋转”可比较两种效果。
+`position` 可以直接写 0–1 数值：0 为起点、1 为终点；也可使用 `at-start`、`very-near-start`、`near-start`、`midway`、`near-end`、`very-near-end`、`at-end`，分别对应 0、0.125、0.25、0.5、0.75、0.875、1。`side` 选择文字位于线的哪一侧；`sloped: true` 让文字沿切线旋转。默认 `keepUpright: true` 会在切向朝左（角度位于 `(90°, 270°)`）时先翻转 180° 保持文字正立，再按 `side` 施加视觉上的上下左右偏移（严格垂直时不翻转）；若需要文字随路径方向倒置，显式设置 `keepUpright: false`（也可经 `scope.defaults.path.label.keepUpright` 统一继承）。使用 `side: 'center'` 将文字居中放在线上，`sloped` 独立控制是否沿切线旋转；省略 `side` 且设置 `sloped: true` 也会默认居中。在上方示例中选择“居中”，再切换“沿路径旋转”可比较两种效果。
 
 Draw 在 `way` 里把 `{ label }` 放在要标注的连接段之前：
 
@@ -184,7 +184,7 @@ Path 和 Step 标签都默认使用 `positionMode: 'step'`。改为 `'length'` �
       kind: 'property',
       type: '<Path label>: IRPathLabel | Array<IRPathLabel>; <Step label>: IRPathLabel; way: { label: string | IRPathLabel }',
       description:
-        "按标签宿主选择写法：\n\n- `<Path label>`：`IRPathLabel | Array<IRPathLabel>`，标注整条路径\n- `<Step label>`：`IRPathLabel`，标注当前步骤\n- `way` 中 `{ label: string | IRPathLabel }`：标注下一连接段\n\n对象字段：\n\n- `text: string | Array<IRLine>`：字符串（`\\n` 换行）或行数组（每项可为 `string`、`{ text, fill?, opacity?, font?: IRFont }` 或 `{ segments }` 混排行）\n- `position?: number | 'at-start' | 'very-near-start' | 'near-start' | 'midway' | 'near-end' | 'very-near-end' | 'at-end'`：分别对应 0、0.125、0.25、0.5、0.75、0.875、1\n- `positionMode?: 'step' | 'length'`：按步骤参数或累计长度定位，默认 step\n- `positionGeometry?: 'original' | 'rounded'`：圆角前或圆角后几何；省略时，`step` 模式使用 `original`，`length` 模式使用 `rounded`\n- `side?: 'top' | 'right' | 'bottom' | 'left' | 'center'`：文字在线的哪侧；省略时默认 top，`sloped: true` 时居中\n- `sloped?: boolean`：沿切线旋转\n- `interrupt?: boolean`：控制无填充内置 Stroke 的描边断口；省略时仅居中标签自动断线\n- `gap?: number`：断口两侧额外间距，默认 4",
+        "按标签宿主选择写法：\n\n- `<Path label>`：`IRPathLabel | Array<IRPathLabel>`，标注整条路径\n- `<Step label>`：`IRPathLabel`，标注当前步骤\n- `way` 中 `{ label: string | IRPathLabel }`：标注下一连接段\n\n对象字段：\n\n- `text: string | Array<IRLine>`：字符串（`\\n` 换行）或行数组（每项可为 `string`、`{ text, fill?, opacity?, font?: IRFont }` 或 `{ segments }` 混排行）\n- `position?: number | 'at-start' | 'very-near-start' | 'near-start' | 'midway' | 'near-end' | 'very-near-end' | 'at-end'`：分别对应 0、0.125、0.25、0.5、0.75、0.875、1\n- `positionMode?: 'step' | 'length'`：按步骤参数或累计长度定位，默认 step\n- `positionGeometry?: 'original' | 'rounded'`：圆角前或圆角后几何；省略时，`step` 模式使用 `original`，`length` 模式使用 `rounded`\n- `side?: 'top' | 'right' | 'bottom' | 'left' | 'center'`：文字在线的哪侧；省略时默认 top，`sloped: true` 时居中\n- `sloped?: boolean`：沿切线旋转\n- `keepUpright?: boolean`：是否在 `sloped: true` 且切向朝左时先翻转 180° 保持正立再按 `side` 偏移；默认 true，可经 `defaults.path.label` 继承\n- `interrupt?: boolean`：控制无填充内置 Stroke 的描边断口；省略时仅居中标签自动断线\n- `gap?: number`：断口两侧额外间距，默认 4",
     },
   ]}
 />
