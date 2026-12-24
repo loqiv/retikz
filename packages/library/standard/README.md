@@ -10,6 +10,10 @@ Subpath entries:
 - `@retikz/standard/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`
 - `@retikz/standard/block`: `Block`, `Block*` structural parts, built-in code entities (`ObjectBlock`, `TypeBlock`, `ClassBlock`, `InstanceBlock`, `FunctionBlock`, `LogicBlock`, `PackageBlock`, `ModuleBlock`), and `defineCodeBlock`
 
+## CLI
+
+The [Standard Skill](skills/retikz-standard/SKILL.md) covers JSON authoring. The Retikz CLI loads the built-in components for validation and rendering. Run `retikz schema standard` to list their inputs. Custom definitions require a JavaScript host.
+
 ## Install
 
 ```bash

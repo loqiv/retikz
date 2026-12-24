@@ -2,7 +2,11 @@
 
 A Node.js host for Retikz scenes. Install the package to get the `retikz` command.
 
-For Core drawings, start with the scene and export commands in `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. The CLI also registers Layout's Flex, Grid, Overlay and Track containers for validation and rendering. To read their placement guide, install `@retikz/layout` directly at the version shown by `retikz doctor --json` and open `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`.
+For Core drawings, start with the scene and export commands in `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. The CLI registers Extension shapes, boundaries, arrows, marks, clips, patterns and ribbon paths by default. For recipes including JSON animation tracks, install the matching `@retikz/extension` directly and open `node_modules/@retikz/extension/skills/retikz-extension/SKILL.md`.
+
+For measured paths, guides, legends, surfaces, collections and cards, the CLI registers Standard composites. Install the matching `@retikz/standard` directly to read `node_modules/@retikz/standard/skills/retikz-standard/SKILL.md`.
+
+The CLI also registers Layout's Flex, Grid, Overlay and Track containers for validation and rendering. To read their placement guide, install `@retikz/layout` directly at the version shown by `retikz doctor --json` and open `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`.
 
 Run only the queries you need. If a schema response exceeds 32,000 characters in an interactive terminal, narrow the query or redirect it to a file. The Node API and redirected output retain the complete requested response.
 
@@ -10,8 +14,10 @@ Run only the queries you need. If a schema response exceeds 32,000 characters in
 retikz doctor --json
 retikz schema
 retikz schema core
+retikz schema extension star-shape ribbon-width
+retikz schema standard tree classBlock
 retikz schema layout
-retikz schema layout grid --path columns,children.column
+retikz schema layout grid --path "columns,children.column"
 retikz schema layout grid --depth 0 > grid.json
 retikz schema core node
 retikz schema core node path
@@ -27,7 +33,9 @@ Run `render` directly for an image. It validates and compiles the scene once bef
 
 Component queries show one property level by default. Use a dotted author field path to start at a nested field, or comma-separate / repeat `--path` to inspect multiple fields of one component in a single call (`data.paths`). Pass multiple component names (`retikz schema core node path`) to inspect several components at once (`data.schemas`, cannot be combined with `--path`). Depth counts object properties, not references or union branches. Use `--depth 0` only when you need the complete schema for the selected component or field; bounded views are for discovery, not validation. The same options are available in `describeSchema`: `describeSchema("core", "node", { path: "style.font", depth: 1 })`, `describeSchema("core", "node", { paths: ["style.font", "layout"] })`, or `describeSchema("core", ["node", "path"])`.
 
-For a runnable scene, use the example in the retikz-core Skill shipped with @retikz/core. Pass `--theme light|dark` on `render` to override the scene's theme mode; omitting `--theme` keeps the IR's own `theme.mode` (defaulting to `light`). The optional `@napi-rs/canvas` dependency is normally installed automatically. When available it measures text for both SVG and PNG; otherwise SVG uses estimated metrics. PNG requires a working native backend. Check `data.measurer` with `retikz doctor --json`. Pass `--json` for one receipt on stdout; exit codes: 0 success, 1 unexpected failure, 2 usage, 3 input, 4 required package or Canvas unavailable, 5 file I/O. The [retikz Skill](skills/retikz/SKILL.md) accompanies this package; installing the npm package alone does not register it with your agent host.
+For a runnable scene, use the example in the retikz-core Skill shipped with @retikz/core. Pass `--theme light|dark` on `render` to override the scene's theme mode; omitting `--theme` keeps the IR's own `theme.mode` (defaulting to `light`). The optional `@napi-rs/canvas` dependency is normally installed automatically. When available it measures text for both SVG and PNG; otherwise SVG uses estimated metrics. PNG requires a working native backend. Check `data.measurer` with `retikz doctor --json`. Pass `--json` for one receipt on stdout; exit codes: 0 success, 1 unexpected failure, 2 usage, 3 input, 4 required package or Canvas unavailable, 5 file I/O.
+
+Register only the [retikz Skill](skills/retikz/SKILL.md) with your agent host. Installing the npm package does not register it automatically. Leave domain Skills in their installed packages so the agent can open them on demand through this entry.
 
 For multiple outputs in one process, import `describeSchema`, `prepareDiagram`, `renderPrepared` (SVG), `renderPng`, `renderSvg`, `RetikzCliError`, `RetikzCliErrorCode`, and `isRetikzCliError` from `@retikz/cli` and reuse the prepared scene.
 

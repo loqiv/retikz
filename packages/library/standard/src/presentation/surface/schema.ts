@@ -29,7 +29,9 @@ export const SurfaceBorderSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
   ...GraphicStrokeSchema.shape,
-}).describe('Optional stroke appearance drawn on the Surface allocation boundary.');
+}).describe(
+  'Set stroke for explicit border paint; color sets the base color. Use opacity.stroke for stroke-only opacity; a scalar sets overall opacity.',
+);
 
 /** 承托面板复合节点校验 schema，为单个子画布或图元提供内边距、背景、边框、圆角与溢出裁剪包装 */
 export const SurfaceSchema = CompositeBaseSchema.extend({
@@ -37,11 +39,13 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `StandardPresentationType.Surface` */
   type: literal(StandardPresentationType.Surface).describe(
-    'Composite type for a single arbitrary-child presentation surface.',
+    'Surface wraps one child. Border stroke and strokeWidth specify the outline. Reserve border.color for a base color, not an explicit stroke.',
   ),
   ...ScopePropertiesSchema.shape,
   /** 被承托面板包裹的单个可序列化核心或高层子元素 */
-  child: ChildSchema.describe('The one JSON-safe Core or Tier 2 child wrapped by this Surface.'),
+  child: ChildSchema.describe(
+    'One wrapped drawing. Set node text and explicit position independently of its optional id.',
+  ),
   /**
    * 面板外边界与内部子元素之间的内边距
    * @default 0

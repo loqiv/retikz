@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "type": "scene",
+  "children": [
+    {
+      "type": "path",
+      "children": [
+        {
+          "type": "step",
+          "kind": "move",
+          "to": [22, 38]
+        },
+        {
+          "type": "step",
+          "kind": "cubic",
+          "to": [302, 38],
+          "control1": [105, -3],
+          "control2": [219, 79]
+        }
+      ],
+      "kind": "ribbon",
+      "kindOptions": {
+        "mode": "centerline",
+        "width": {
+          "kind": "profile",
+          "name": "bulge",
+          "params": {
+            "base": 14,
+            "peak": 44
+          }
+        },
+        "start": {
+          "cap": {
+            "name": "round"
+          }
+        },
+        "end": {
+          "cap": {
+            "name": "square"
+          }
+        },
+        "label": {
+          "text": "Flow",
+          "placement": "inside",
+          "position": 0.5
+        }
+      },
+      "style": {
+        "fill": "#8edbd2",
+        "stroke": "#15576d",
+        "strokeWidth": 1.5
+      }
+    },
+    {
+      "type": "path",
+      "kind": "ribbon",
+      "kindOptions": {
+        "mode": "boundary",
+        "upper": [
+          {
+            "type": "step",
+            "kind": "move",
+            "to": [22, 93]
+          },
+          {
+            "type": "step",
+            "kind": "cubic",
+            "to": [302, 101],
+            "control1": [105, 60],
+            "control2": [215, 140]
+          }
+        ],
+        "lower": [
+          {
+            "type": "step",
+            "kind": "move",
+            "to": [22, 114]
+          },
+          {
+            "type": "step",
+            "kind": "line",
+            "to": [302, 128]
+          }
+        ]
+      },
+      "style": {
+        "fill": "#ffda92",
+        "stroke": "#98501e",
+        "strokeWidth": 1.5
+      }
+    }
+  ]
+}

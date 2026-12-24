@@ -1,0 +1,168 @@
+{
+  "components": {
+    "contour-shape": {
+      "schema": "contourShapeDefinition.paramsSchema",
+      "description": "Closed polygon from ordered local points; shape params."
+    },
+    "cross-shape": {
+      "schema": "crossShapeDefinition.paramsSchema",
+      "description": "Cross with independent arm dimensions; shape params."
+    },
+    "sector-shape": {
+      "schema": "sectorShapeDefinition.paramsSchema",
+      "description": "Pie slice, annular sector or open arc; shape params."
+    },
+    "star-shape": {
+      "schema": "starShapeDefinition.paramsSchema",
+      "description": "Alternating tip and notch radii; shape params."
+    },
+    "trapezoid-shape": {
+      "schema": "trapezoidShapeDefinition.paramsSchema",
+      "description": "One shortened side; shape params."
+    },
+    "parallelogram-shape": {
+      "schema": "parallelogramShapeDefinition.paramsSchema",
+      "description": "Slanted left or right edges; shape params."
+    },
+    "hexagon-shape": {
+      "schema": "hexagonShapeDefinition.paramsSchema",
+      "description": "Horizontal shoulders; shape params."
+    },
+    "cylinder-shape": {
+      "schema": "cylinderShapeDefinition.paramsSchema",
+      "description": "Container with an elliptic rim; shape params."
+    },
+    "ellipticCapsule-shape": {
+      "schema": "ellipticCapsuleShapeDefinition.paramsSchema",
+      "description": "Rounded body with elliptic ends; shape params."
+    },
+    "cardinal-boundary": {
+      "schema": "CardinalBoundaryParamsSchema",
+      "description": "Four side midpoints; boundary params."
+    },
+    "horizontalPorts-boundary": {
+      "schema": "HorizontalPortsBoundaryParamsSchema",
+      "description": "Left and right ports; boundary params."
+    },
+    "verticalPorts-boundary": {
+      "schema": "VerticalPortsBoundaryParamsSchema",
+      "description": "Top and bottom ports; boundary params."
+    },
+    "compass-boundary": {
+      "schema": "CompassBoundaryParamsSchema",
+      "description": "Eight compass ports; boundary params."
+    },
+    "capsule-boundary": {
+      "schema": "CapsuleBoundaryParamsSchema",
+      "description": "Fitted capsule outline; boundary params."
+    },
+    "roundedRect-boundary": {
+      "schema": "RoundedRectBoundaryParamsSchema",
+      "description": "Rounded rectangle outline; boundary params."
+    },
+    "sidePorts-boundary": {
+      "schema": "SidePortsBoundaryParamsSchema",
+      "description": "Evenly distributed ports on selected sides; boundary params."
+    },
+    "paddedRect-boundary": {
+      "schema": "PaddedRectBoundaryParamsSchema",
+      "description": "Independent side offsets; boundary params."
+    },
+    "center-boundary": {
+      "schema": "CenterBoundaryParamsSchema",
+      "description": "One offset attachment point; boundary params."
+    },
+    "oplus-mark": {
+      "schema": "OplusMarkParamsSchema",
+      "description": "Circled plus; mark params."
+    },
+    "otimes-mark": {
+      "schema": "OtimesMarkParamsSchema",
+      "description": "Circled diagonal cross; mark params."
+    },
+    "asterisk-mark": {
+      "schema": "AsteriskMarkParamsSchema",
+      "description": "Six or eight rays; mark params."
+    },
+    "ticks-mark": {
+      "schema": "TicksMarkParamsSchema",
+      "description": "Parallel slashes; mark params."
+    },
+    "chevrons-mark": {
+      "schema": "ChevronsMarkParamsSchema",
+      "description": "Repeated angled strokes; mark params."
+    },
+    "halfCircle-mark": {
+      "schema": "HalfCircleMarkParamsSchema",
+      "description": "Half-filled circle; mark params."
+    },
+    "breakMark-mark": {
+      "schema": "BreakMarkParamsSchema",
+      "description": "Paired interruption lines; mark params."
+    },
+    "circle-clip": {
+      "schema": "CircleClipSchema",
+      "description": "Circular window; full scope.clip."
+    },
+    "ellipse-clip": {
+      "schema": "EllipseClipSchema",
+      "description": "Elliptical window; full scope.clip."
+    },
+    "polygon-clip": {
+      "schema": "PolygonClipSchema",
+      "description": "Polygonal window; full scope.clip."
+    },
+    "path-clip": {
+      "schema": "PathClipSchema",
+      "description": "Custom command sequence; full scope.clip."
+    },
+    "compound-clip": {
+      "schema": "CompoundClipSchema",
+      "description": "Combine child contours under one fill rule; full scope.clip."
+    },
+    "path-clip-command": {
+      "schema": "PathClipCommandSchema",
+      "description": "One path clip command, not a scene step."
+    },
+    "ribbon": {
+      "schema": "RibbonPathSchema",
+      "description": "Complete path with kind ribbon; choose centerline or boundary."
+    },
+    "ribbon-options": {
+      "schema": "RibbonPathOptionsSchema",
+      "description": "Both kindOptions branches without the Core path wrapper."
+    },
+    "ribbon-centerline": {
+      "schema": "CenterlineRibbonPathOptionsSchema",
+      "description": "Centerline kindOptions: width, alignment, sampling, endpoints and labels."
+    },
+    "ribbon-boundary": {
+      "schema": "BoundaryRibbonPathOptionsSchema",
+      "description": "Boundary kindOptions: two open edges, no path children."
+    },
+    "ribbon-width": {
+      "schema": "RibbonWidthSchema",
+      "description": "Fixed, taper, stops or profile width."
+    },
+    "ribbon-bulge": {
+      "schema": "bulgeRibbonWidthProfileDefinition.paramsSchema",
+      "description": "Bulge profile params: endpoint and midpoint widths."
+    },
+    "ribbon-endpoint": {
+      "schema": "RibbonEndpointSchema",
+      "description": "Section direction, cap and endpoint label."
+    },
+    "ribbon-arc": {
+      "schema": "RibbonArcCapSchema",
+      "description": "Arc cap params in endpoint coordinates."
+    },
+    "ribbon-label": {
+      "schema": "RibbonLabelSchema",
+      "description": "One band label inside or outside the ribbon."
+    },
+    "ribbon-sampling": {
+      "schema": "RibbonSamplingSchema",
+      "description": "Fixed sample count or adaptive tolerance."
+    }
+  }
+}

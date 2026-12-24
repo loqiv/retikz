@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "type": "scene",
+  "children": [
+    {
+      "type": "scope",
+      "clip": {
+        "kind": "compound",
+        "params": {
+          "fillRule": "evenodd",
+          "children": [
+            {
+              "kind": "circle",
+              "params": {
+                "cx": 64,
+                "cy": 64,
+                "r": 58
+              }
+            },
+            {
+              "kind": "circle",
+              "params": {
+                "cx": 64,
+                "cy": 64,
+                "r": 28
+              }
+            }
+          ]
+        }
+      },
+      "children": [
+        {
+          "type": "node",
+          "position": [64, 64],
+          "shape": "rectangle",
+          "style": {
+            "stroke": "#16425b",
+            "strokeWidth": 2,
+            "fill": {
+              "kind": "pattern",
+              "shape": "waves",
+              "color": "#15576d",
+              "background": "#c9f1ec",
+              "size": 12
+            }
+          },
+          "layout": {
+            "minimumSize": {
+              "width": 126,
+              "height": 126
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "node",
+      "position": [64, 64],
+      "shape": {
+        "type": "star",
+        "params": {
+          "points": 5,
+          "innerRadius": 10,
+          "outerRadius": 20
+        }
+      },
+      "style": {
+        "stroke": "#16425b",
+        "strokeWidth": 2,
+        "fill": "#ffc35b"
+      },
+      "id": "compass",
+      "animations": [
+        {
+          "property": "rotate",
+          "origin": "center",
+          "duration": 6000,
+          "easing": "linear",
+          "iterations": "infinite",
+          "keyframes": [
+            {
+              "at": 0,
+              "value": 0
+            },
+            {
+              "at": 1,
+              "value": 360
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "scope",
+      "clip": {
+        "kind": "path",
+        "params": {
+          "commands": [
+            {
+              "kind": "move",
+              "to": [160, 108]
+            },
+            {
+              "kind": "quad",
+              "control": [160, -40],
+              "to": [270, 16]
+            },
+            {
+              "kind": "quad",
+              "control": [270, 140],
+              "to": [160, 108]
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      },
+      "children": [
+        {
+          "type": "node",
+          "position": [215, 64],
+          "shape": "rectangle",
+          "style": {
+            "stroke": "#16425b",
+            "strokeWidth": 2,
+            "fill": {
+              "kind": "pattern",
+              "shape": "honeycomb",
+              "color": "#98501e",
+              "background": "#ffe3a0",
+              "size": 12
+            }
+          },
+          "layout": {
+            "minimumSize": {
+              "width": 124,
+              "height": 128
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

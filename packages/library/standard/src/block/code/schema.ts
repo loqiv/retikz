@@ -11,7 +11,11 @@ export const CodeBlockFieldsSchema = strictObject({
   name: string().min(1).describe('Code entity name.'),
   description: string().optional().describe('Optional entity description.'),
   icon: ChildSchema.nullable().optional().describe('Header icon; omitted uses the entity marker, null hides it.'),
-  trail: ChildSchema.nullable().optional().describe('Header trail; omitted uses the entity marker, null hides it.'),
+  trail: ChildSchema.nullable()
+    .optional()
+    .describe(
+      'Trailing drawing. Preserve the supplied position of its node. Omit for the entity marker; null hides it.',
+    ),
 }).describe('Code entity Block surface without discriminator or authored children.');
 
 /** 校验可调用成员单个参数的描述性声明，包含名称、可选标记、类型文本与说明 */

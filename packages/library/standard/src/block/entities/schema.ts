@@ -233,19 +233,25 @@ export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   attributes: AttributesSchema,
   methods: MethodsSchema,
   ...createSectionFields('templates', 'attributes', 'methods'),
-}).describe('Concrete object: properties and their current values, with optional methods.');
+}).describe(
+  'Concrete object with attributes and methods. A section keeps its key across ordering, heading, footnote and field direction. Hiding a title does not move these settings.',
+);
 
 /** 类型声明结构块 Schema，支持通过 `definition` 展示类型表达式，或通过 `attributes`/`methods` 展示结构成员，两种形态互斥 */
 export const TypeBlockSchema = union([
   TypeShellSchema.extend({ definition: EntityNameSchema }),
   TypeShellSchema.extend(TypeStructureSchema.shape),
-]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
+]).describe(
+  'A type is either an expression or a structure. Use a text object for a generic parameter with an id; a bare string cannot carry its identity.',
+);
 
 /** 类定义结构块 Schema，支持实例与静态成员、访问修饰符、泛型参数及构造函数重载 */
 export const ClassBlockSchema = union([
   ClassShellSchema,
   ClassShellSchema.extend({ constructor: ConstructorRowsSchema }),
-]).describe('Class definition with access-controlled members and constructors.');
+]).describe(
+  'A string member is a shorthand name, not a type or return annotation. Use objects for explicit visibility. Keep showVisibility when specified; omit constructor when no overloads are supplied.',
+);
 
 /** 类实例结构块 Schema，用于展示运行时属性值、所属类名、构造调用及成员方法 */
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
@@ -254,7 +260,9 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   ...ClassMembersShape,
   constructors: ConstructorRowsSchema.optional(),
   ...createSectionFields('templates', 'attributes', 'constructors', 'methods'),
-}).describe('Concrete instance with actual state and optional class name and construction details.');
+}).describe(
+  'Instance name and className identify different entities. Put construction calls in constructors and generic bindings in templates. Actual attribute values do not imply a declared type.',
+);
 
 /** 函数结构块 Schema，用于展示泛型参数、形参列表、返回值与支持文本、字段或嵌套绘图的逻辑区 */
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
@@ -270,7 +278,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
 })
   .superRefine(refineBodySections)
   .describe(
-    'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
+    'Function parameters use name for the signature and id for references. In a mixed body, keep field direction on the field and explicit drawing positions on their own nodes.',
   );
 
 /** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转，内容支持纯文本、结构化字段、嵌入式绘图或分组子区 */
@@ -284,7 +292,7 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
   })
   .superRefine(refineBodySections)
   .describe(
-    'Standalone logic, rules, or state transitions composed of text, structured fields, drawings, or grouped sections.',
+    'Logic, rule or state transition. The name is the given identifier alone, without a category prefix. The body accepts text, fields, drawings or grouped sections.',
   );
 
 /** 分发包结构块 Schema，用于展示上游依赖、子路径入口、内部子模块与包级公开导出 */
@@ -304,10 +312,14 @@ export const ModuleBlockSchema = EntityBaseSchema.extend({
   type: literal(StandardBlockType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
   modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
-  exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),
+  exports: ModuleEntriesSchema.describe(
+    'One row per export. Use a string only for a bare name. For a detailed export, put name, value (detail text alone) and direction in one row object.',
+  ),
   internals: ModuleEntriesSchema.describe('Internal or private members and helpers inside this module.'),
   ...createSectionFields('imports', 'modules', 'exports', 'internals'),
-}).describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
+}).describe(
+  'Module with one entry per member. A detail describes that same member, not a separate entry. A single entry can override its section layout.',
+);
 
 /** 全部内置代码实体结构块的联合 Schema */
 export const CodeEntitySchema = union([

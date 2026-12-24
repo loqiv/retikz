@@ -1,0 +1,17 @@
+---
+title: '@retikz/standard'
+description: 从集合示例开始绘制数据结构、几何轮廓、坐标网格和卡片。
+---
+
+在 [Core 绘图技能](/kernel/tooling/skill/core) 的基础上加载 `retikz-standard`。要画带分支的工序、带编号的集合或代码卡片，可以直接在场景中放入 `namespace: "standard"` 的子项。CLI 已注册内置组件。要读取随包资料，请直接安装与 `retikz doctor --json` 中版本一致的 `@retikz/standard`。
+
+下面的示例将两个并行步骤汇入同一个终点。查询分支配置后，渲染并打开 `collections.svg`，检查两条支路如何汇合。
+
+```bash
+pnpm exec retikz schema standard chain --path layout
+pnpm exec retikz render node_modules/@retikz/standard/skills/retikz-standard/examples/collections.json -o collections.svg --json
+```
+
+查询时按绘制目标选包：画网格线用 `standard grid`，按行列放置图元用 [`layout grid`](/kernel/tooling/skill/layout)。自定义代码卡片需要 JavaScript 宿主注册，不能把构造函数写进 JSON。
+
+<PackageSkill skill="retikz-standard" />
