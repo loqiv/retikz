@@ -337,7 +337,6 @@ export {
   CustomPositionAdjustmentSchema,
   CustomScaleSchema,
   DivergingColorScaleSchema,
-  DomainPaddingClearanceSchema,
   DomainPaddingSchema,
   FacetArrangementSchema,
   FacetEmptyPolicy,

@@ -32,11 +32,6 @@ const RatioDomainPaddingSchema = strictObject({
   ...createDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
 }).refine(hasDomainPaddingBound, 'domainPadding object requires lower or upper');
 
-/** 自动留白时图元外缘到绘图区边界的最小净空 */
-export const DomainPaddingClearanceSchema = NonNegativeNumberSchema.default(0).describe(
-  'Minimum clearance from protected mark extents to automatic plot-area edges in screen drawing units; defaults to 0',
-);
-
 /** 指定图元提供的逐点自动留白约束 */
 export const MarkDomainPaddingSchema = strictObject({
   kind: literal('mark').describe('Compute automatic ends from named mark extents'),

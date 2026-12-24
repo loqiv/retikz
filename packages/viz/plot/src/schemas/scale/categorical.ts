@@ -8,7 +8,7 @@ import {
 import { array, literal, number, strictObject, string, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { positionScaleNameField, scaleReverseField } from './_shared';
+import { scaleReverseField } from './_shared';
 import { DomainPaddingSchema } from './domain';
 
 /** 校验离散比例尺接受的字符串或数值类别 */
@@ -23,7 +23,7 @@ const categoricalDomainField = array(CategoryValueSchema)
   );
 
 const categoricalPositionBaseShape = {
-  name: positionScaleNameField,
+  name: NonBlankStringSchema.describe('Scale name; referenced by coordinate.x / coordinate.y'),
   domain: categoricalDomainField,
   domainPadding: DomainPaddingSchema.optional().describe(
     'Output range padding beyond existing categorical spacing; mark padding protects individual glyphs',

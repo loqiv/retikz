@@ -2,10 +2,10 @@ import { CssColorSchema } from '@retikz/core';
 import { BuiltinDataScale } from '@retikz/data';
 import { createOpenStringSchema, NonBlankStringSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, boolean, literal, number, strictObject, string, tuple, union } from 'zod';
+import { array, literal, number, strictObject, string, tuple, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { NumericPairSchema, scaleReverseField } from './_shared';
+import { niceClampShape, NumericPairSchema, scaleReverseField } from './_shared';
 
 /** 内置命名配色方案名 */
 export const BuiltinPlotColorScheme = {
@@ -66,8 +66,7 @@ const colorScaleBaseShape = {
 
 const continuousColorBaseShape = {
   ...colorScaleBaseShape,
-  nice: boolean().optional().describe('Round the domain to nice human-readable numbers; default false'),
-  clamp: boolean().optional().describe('Clamp out-of-domain inputs to the color band ends; default false'),
+  ...niceClampShape,
 } as const;
 
 /** 校验非空配色方案名称，具体内置或自定义配色在编译阶段解析 */
@@ -84,7 +83,10 @@ const sampledBinColorShape = {
   ),
 } as const;
 
-/** 校验连续单调定义域到单向色带的颜色映射 */
+/**
+ * 顺序色阶比例尺 Schema，将连续数值单向渐变映射到一条色带（如温度、密度、销量）
+ * @description 省略 `domain` 时从绑定字段推导 `[min, max]`；同时指定 `range` 与 `scheme` 时以 `range` 为准，均省略时默认使用 `viridis` 色带
+ */
 export const SequentialColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Sequential).describe(
     'Discriminator: continuous sequential color scale (monotone quantity to a one-directional color band)',
@@ -105,7 +107,10 @@ export const SequentialColorScaleSchema = strictObject({
   'Sequential color scale: a continuous monotone domain mapped to a one-directional color band; the workhorse for continuous / temporal color',
 );
 
-/** 校验围绕有意义中点向两侧发散的连续颜色映射 */
+/**
+ * 发散色阶比例尺 Schema，以基准中点为中心向高低两侧连续渐变（如盈亏、同比涨跌、正负相关性）
+ * @description `domain` 为 `[low, mid, high]` 三元组，省略时取 `[min, (min + max) / 2, max]`；同时指定 `range` 与 `scheme` 时以 `range` 为准，均省略时默认使用 `rdbu` 色带
+ */
 export const DivergingColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Diverging).describe(
     'Discriminator: continuous diverging color scale (a quantity with a meaningful midpoint to a two-sided color band)',
@@ -128,7 +133,10 @@ export const DivergingColorScaleSchema = strictObject({
   'Diverging color scale: a continuous domain with a meaningful midpoint mapped to a two-sided color band (distinct hues either side, pale center); for profit / loss or deviation-from-mean quantities',
 );
 
-/** 校验将连续定义域等宽分箱并赋予离散颜色的比例尺 */
+/**
+ * 等宽分箱比例尺 Schema，将数值范围均匀切成等宽区间并为每档分配一个离散输出值
+ * @description 按值域跨度等宽切分而非按样本数均分，数据分布较均匀时最直观；省略 `range` 时按 `count`（默认 `5`）从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
+ */
 export const QuantizeColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantize).describe(
     'Discriminator: quantize color scale (a continuous domain cut into equal-width bins, each bin a discrete color)',
@@ -145,7 +153,10 @@ export const QuantizeColorScaleSchema = strictObject({
   'Quantize color scale: a continuous domain cut into equal-width bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
 
-/** 校验按显式升序断点分箱并赋予离散颜色的比例尺 */
+/**
+ * 阈值分箱比例尺 Schema，按固定的升序业务断点将数值切分为多个离散档位（如及格线、空气质量等级）
+ * @description `breakpoints` 必填且须严格升序，切成 `breakpoints.length + 1` 档；省略 `range` 时从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
+ */
 export const ThresholdColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Threshold).describe(
     'Discriminator: threshold color scale (user-defined breakpoints cut the domain into bins, each bin a discrete color)',
@@ -166,7 +177,10 @@ export const ThresholdColorScaleSchema = strictObject({
   'Threshold color scale: user-defined ascending breakpoints cut the domain into bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
 
-/** 校验按数据分位数分箱并赋予离散颜色的比例尺 */
+/**
+ * 分位数分箱比例尺 Schema，按样本排名将等量数据划入各档并分配离散输出值（如收入分位、热力排名）
+ * @description 切分点直接由绑定数据的样本分布计算，避免偏态数据挤在同一色块中，因此不接受手动 `domain`；省略 `range` 时按 `count`（默认 `5`）从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
+ */
 export const QuantileColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantile).describe(
     'Discriminator: quantile color scale (the data is cut at quantiles into bins of roughly equal sample count, each bin a discrete color)',
@@ -180,17 +194,17 @@ export const QuantileColorScaleSchema = strictObject({
   'Quantile color scale: the bound data is cut at quantiles into bins of roughly equal sample count, each bin mapped to one discrete color; the quantile boundaries come from the data, so this scale takes no explicit numeric domain',
 );
 
-/** 连续顺序色阶比例尺 IR */
+/** 顺序色阶比例尺 IR，将连续数值单向渐变映射到色带 */
 export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSchema>;
 
-/** 连续发散色阶比例尺 IR，围绕中点向两侧发散 */
+/** 发散色阶比例尺 IR，以中点为基准向高低两侧连续渐变 */
 export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchema>;
 
-/** 等宽分箱色阶比例尺 IR */
+/** 等宽分箱比例尺 IR，按值域等宽切分档位并映射离散输出 */
 export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>;
 
-/** 阈值分箱色阶比例尺 IR，按自定义升序断点切分颜色档位 */
+/** 阈值分箱比例尺 IR，按固定升序断点切分档位并映射离散输出 */
 export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchema>;
 
-/** 分位分箱色阶比例尺 IR，按数据分位数切分颜色档位 */
+/** 分位数分箱比例尺 IR，按样本分位数等量切分档位并映射离散输出 */
 export type IRPlotQuantileColorScale = ZodInfer<typeof QuantileColorScaleSchema>;

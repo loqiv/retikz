@@ -9,7 +9,6 @@ import type {
   PositionScale,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { DomainPaddingClearanceSchema } from '../../schemas';
 import type { IRPlotMarkDomainPadding, IRPlotScaleOperation, IRPlotMark } from '../../schemas';
 import type { ChannelResolveContext } from '../channel';
 import { resolveMarkChannels } from '../channel';
@@ -19,7 +18,7 @@ import { orientNumericRange } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
 
-const DEFAULT_CLEARANCE = DomainPaddingClearanceSchema.parse(undefined);
+const DEFAULT_CLEARANCE = 0;
 
 /** 保留原始值供最终 provider 映射验证的内部约束 */
 type MarkDomainSample = MarkPaddingSample & { value: unknown; actual?: number };
