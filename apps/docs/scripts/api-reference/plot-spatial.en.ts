@@ -624,8 +624,8 @@ const translations: Partial<Record<string, string>> = {
   '是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`':
     'Whether `CoordinateCell` can be projected into `CellGeometry` via `projectCoordinateCell`',
   '将正交单元投影为 Core 节点几何描述': 'Projects an orthogonal cell into Core node geometry',
-  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并支持 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样）":
-    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES`)",
+  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
+    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
   当前运行时坐标帧: 'Active runtime coordinate frame',
   角色输出空间中的正交单元: 'Orthogonal cell in role output space',
   '可选的连接模式、坐标系投影覆盖与圆角参数':

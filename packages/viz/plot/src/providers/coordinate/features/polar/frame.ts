@@ -4,7 +4,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAng
 
 import type { DimensionRole, PositionScale } from '../../../../contract';
 import {
-  contourCellGeometry,
+  buildContourCellGeometry,
   createProjectionValidator,
   DEFAULT_CURVE_SAMPLES,
   requireCellInterval,
@@ -514,25 +514,16 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
         const midAngle = (sectorStart + sectorEnd) / 2;
         const midRadius = (innerRadius + outerRadius) / 2;
-        const params: {
-          innerRadius: number;
-          outerRadius: number;
-          startAngle: number;
-          endAngle: number;
-          cornerRadius?: number;
-        } = {
-          innerRadius,
-          outerRadius,
-          startAngle: sectorStart,
-          endAngle: sectorEnd,
-        };
-        if (options?.cornerRadius !== undefined) params.cornerRadius = options.cornerRadius;
+        const cornerRadius = options?.cornerRadius;
         return {
           position: center,
           anchor: pointAtArcAngle(center, midRadius, midAngle),
           shape: {
             type: 'sector',
-            params,
+            params:
+              cornerRadius === undefined
+                ? { innerRadius, outerRadius, startAngle: sectorStart, endAngle: sectorEnd }
+                : { innerRadius, outerRadius, startAngle: sectorStart, endAngle: sectorEnd, cornerRadius },
           },
         };
       }
@@ -564,7 +555,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         ...innerPoints,
         ...[...angles].reverse().map(angle => projectBoundary(angle, outerRadius)),
       ].filter((candidate): candidate is Position => candidate !== null);
-      return contourCellGeometry(points, options?.cornerRadius);
+      return buildContourCellGeometry(points, options?.cornerRadius);
     },
   };
 };

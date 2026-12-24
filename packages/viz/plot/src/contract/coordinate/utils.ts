@@ -3,7 +3,7 @@ import type { ZodType } from 'zod';
 
 import { RetikzPlotError } from '../../error';
 import { CoordinateConnection } from '../../schemas';
-import { contourCellGeometry, densifyCellContour } from './cell';
+import { buildContourCellGeometry, densifyCellContour } from './cell';
 import type { CellGeometry, CoordinateCell } from './cell';
 import type { CellProjectionOptions, CoordinateFrame } from './types';
 
@@ -19,7 +19,7 @@ export const canProjectCell = (frame: CoordinateFrame): boolean =>
 
 /**
  * 将正交单元投影为 Core 节点几何描述
- * @description 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并支持 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样）
+ * @description 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
  * @param frame 当前运行时坐标帧
  * @param cell 角色输出空间中的正交单元
  * @param options 可选的连接模式、坐标系投影覆盖与圆角参数
@@ -38,15 +38,14 @@ export const projectCoordinateCell = (
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support cell projection`);
   }
 
-  const [primaryRole, secondaryRole] = frame.roles;
   const isStraight = options?.connection === CoordinateConnection.Straight;
-  const points = densifyCellContour(cell, (primary, secondary) => projectMappedRoles([primary, secondary]), {
-    primaryRole,
-    secondaryRole,
+  const cornerRadius = options?.cornerRadius;
+  const points = densifyCellContour(cell, (x, y) => projectMappedRoles([x, y]), {
     curvedPrimary: !isStraight,
     curvedSecondary: !isStraight,
+    ...(isStraight || cornerRadius === undefined ? {} : { cornerRadius }),
   });
-  return contourCellGeometry(points, isStraight ? options.cornerRadius : undefined);
+  return buildContourCellGeometry(points, isStraight ? cornerRadius : undefined);
 };
 
 /** 构造坐标系投影覆盖参数的 fail-loud 校验函数，供内置与自定义坐标系共用 */

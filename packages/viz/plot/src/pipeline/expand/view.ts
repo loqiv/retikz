@@ -10,7 +10,12 @@ import type {
   DimensionRole,
   PositionScalePolicy,
 } from '../../contract';
-import { cellGeometryNode, isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
+import {
+  buildCellGeometryNode,
+  isDimensionRole,
+  PositionScaleContinuity,
+  readCoordinateScaleNames,
+} from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   isAxisGuide,
@@ -195,7 +200,7 @@ export const plotBackgroundNode = (
 ): IRNode | null => {
   if (!supportsPlotArea(frame) || fill === undefined || fill === 'none') return null;
 
-  const base = cellGeometryNode(plotAreaGeometryOf(plotArea, frame));
+  const base = buildCellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {
     ...base,
     zIndex: PlotLayerZIndex.Background,
@@ -213,7 +218,7 @@ export const plotAreaBorderNode = (
 ): IRNode | null => {
   if (!supportsPlotArea(frame) || border === undefined || border === false) return null;
 
-  const base = cellGeometryNode(plotAreaGeometryOf(plotArea, frame));
+  const base = buildCellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {
     ...base,
     zIndex: PlotLayerZIndex.Axis,

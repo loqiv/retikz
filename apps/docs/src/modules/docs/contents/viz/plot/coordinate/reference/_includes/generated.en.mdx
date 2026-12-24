@@ -1310,7 +1310,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 #### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/utils.ts"} startLine={29}>projectCoordinateCell</ApiSourceLink>
 
-Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES`)
+Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)
 
 <DocTabs defaultValue="members">
 

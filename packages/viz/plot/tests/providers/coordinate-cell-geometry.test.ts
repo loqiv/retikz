@@ -7,7 +7,7 @@ import { literal, number, object, strictObject } from 'zod';
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
 import {
   canProjectCell,
-  contourAabbCenter,
+  calculateContourAabbCenter,
   createCoordinateFrame,
   DEFAULT_CURVE_SAMPLES,
   defineChannel,
@@ -143,7 +143,7 @@ const curvedFrame = (): CartesianCoordinateFrame => {
     ...base,
     projectCell: cell => {
       const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
-      const position = contourAabbCenter(points);
+      const position = calculateContourAabbCenter(points);
       return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
     },
   };
@@ -434,11 +434,50 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     expect(Math.abs(mid[1] - 200)).toBeGreaterThan(1e-6);
   });
 
+  it('densifyCellContour 支持逻辑角点按折线弧长退让倒圆角（不被曲边短采样段钳制，含超大半径钳制与三边退化楔形）', () => {
+    // 1. 100×100 正交单元在 17 段细分（段长 ~5.88）下指定 cornerRadius: 10，验证圆角不被短采样段钳制
+    const rounded = densifyCellContour({ x: [0, 100], y: [0, 100] }, (x, y) => [x, y], {
+      curvedPrimary: true,
+      curvedSecondary: true,
+      cornerRadius: 10,
+    });
+    expect(rounded.some(([x, y]) => Math.hypot(x, y) < 1e-6)).toBe(false);
+    const cornerArcPoints = rounded.filter(([x, y]) => x <= 10 + 1e-6 && y <= 10 + 1e-6);
+    expect(cornerArcPoints.length).toBeGreaterThanOrEqual(5);
+    for (const [x, y] of cornerArcPoints) {
+      expect(Math.hypot(x - 10, y - 10)).toBeCloseTo(10, 6);
+    }
+
+    // 2. 超大 cornerRadius 按边长比例钳制到半边（50），所有点留在 [0, 100]×[0, 100] 内且落在半径 50 圆周上
+    const clamped = densifyCellContour({ x: [0, 100], y: [0, 100] }, (x, y) => [x, y], {
+      curvedPrimary: true,
+      curvedSecondary: true,
+      cornerRadius: 80,
+    });
+    expect(clamped.length).toBeGreaterThanOrEqual(16);
+    for (const [x, y] of clamped) {
+      expect(x).toBeGreaterThanOrEqual(-1e-6);
+      expect(x).toBeLessThanOrEqual(100 + 1e-6);
+      expect(y).toBeGreaterThanOrEqual(-1e-6);
+      expect(y).toBeLessThanOrEqual(100 + 1e-6);
+      expect(Math.hypot(x - 50, y - 50)).toBeCloseTo(50, 5);
+    }
+
+    // 3. 底边折叠为单点的 90° 极坐标楔形（3 条有效边）仍正常对 3 个逻辑角点倒圆角
+    const wedge = densifyCellContour(
+      { x: [0, Math.PI / 2], y: [0, 100] },
+      (angle, radius) => [radius * Math.cos(angle), radius * Math.sin(angle)],
+      { curvedPrimary: true, curvedSecondary: false, cornerRadius: 8 },
+    );
+    expect(wedge.some(([x, y]) => Math.hypot(x, y) < 1e-6)).toBe(false);
+    expect(wedge.some(([x, y]) => x > 0 && x < 10 && y > 0 && y < 10)).toBe(true);
+  });
+
   it('自定义 interval 缺少 roleScales 时明确报错', () => {
     const custom = createCoordinateFrame('curved-cell', ['x', 'y'], values => [Number(values[0]), Number(values[1])], {
       projectCell: (cell: CoordinateCell) => {
         const points = densifyCellContour(cell, (p, s) => [p, s], { curvedPrimary: false, curvedSecondary: false });
-        const position = contourAabbCenter(points);
+        const position = calculateContourAabbCenter(points);
         return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
       },
     });
@@ -533,15 +572,29 @@ describe('默认二维采样兜底与 datumAnchor 同源', () => {
 
     expect(canProjectCell(frame)).toBe(true);
 
-    // TC-01: 默认 coordinate 连接按 DEFAULT_CURVE_SAMPLES 沿四边采样生成闭合 contour，且不对密采样施加圆角
-    const curved = projectCoordinateCell(frame, { x: [20, 80], y: [200, 100] }, { cornerRadius: 6 });
+    // TC-01: 默认 coordinate 连接按 DEFAULT_CURVE_SAMPLES 沿四边采样生成闭合 contour
+    const curved = projectCoordinateCell(frame, { x: [20, 80], y: [200, 100] });
     const curvedShape = curved?.shape as
       | { type?: string; params?: { points?: Array<[number, number]>; cornerRadius?: number } }
       | undefined;
     expect(curvedShape?.type).toBe('contour');
     expect(curvedShape?.params?.points?.length).toBe(4 * (DEFAULT_CURVE_SAMPLES + 1));
     expect(curvedShape?.params?.cornerRadius).toBeUndefined();
-    expect(curved?.position).toEqual(contourAabbCenter(curvedShape!.params!.points!)!);
+    expect(curved?.position).toEqual(calculateContourAabbCenter(curvedShape!.params!.points!)!);
+
+    // 默认 coordinate 连接带 cornerRadius 时在逻辑角点按弧长退让烘焙圆弧，且不把 cornerRadius 透传到 Core contour
+    const curvedRounded = projectCoordinateCell(frame, { x: [20, 80], y: [200, 100] }, { cornerRadius: 6 });
+    const curvedRoundedShape = curvedRounded?.shape as
+      | { type?: string; params?: { points?: Array<[number, number]>; cornerRadius?: number } }
+      | undefined;
+    expect(curvedRoundedShape?.type).toBe('contour');
+    expect(curvedRoundedShape?.params?.cornerRadius).toBeUndefined();
+    const sharpBottomLeft = warp([20, 200])!;
+    expect(
+      curvedRoundedShape?.params?.points?.some(
+        ([x, y]) => Math.hypot(x - sharpBottomLeft[0], y - sharpBottomLeft[1]) < 1e-4,
+      ),
+    ).toBe(false);
 
     // TC-02: connection: 'straight' 生成 4 顶点闭合 contour 并透传 cornerRadius
     const straight = projectCoordinateCell(
@@ -732,7 +785,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
               const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / ctx.width) * Math.PI)], {
                 curvedPrimary: true,
               });
-              const position = contourAabbCenter(points);
+              const position = calculateContourAabbCenter(points);
               return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
             },
           }),
@@ -843,7 +896,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             projectCell: (cell, options) => {
               const lift = typeof options?.projection?.lift === 'number' ? options.projection.lift : 0;
               const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
-              const position = contourAabbCenter(points);
+              const position = calculateContourAabbCenter(points);
               return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
             },
           }),

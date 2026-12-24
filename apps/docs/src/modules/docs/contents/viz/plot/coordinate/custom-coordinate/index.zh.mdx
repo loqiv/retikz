@@ -87,7 +87,7 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 
 `createCoordinateFrame` 可以接收 `roleScales`、`mapRoles`、`projectMappedRoles`、`placementBoundary`、`tangentAt`、`projectSegment`、`projectPolyline`、`projectCell`、`supportsCellProjection`、`plotAreaGeometry` 和 `lowerGridLayers`。位置调整依赖前三项拆分 scale 映射与投影，自动 containment 再使用边界度量；`plotAreaGeometry` 可覆盖非矩形绘图区背景与边框几何；`lowerGridLayers` 可在分面与单视图复用帧级网格快路。
 
-路径标注默认调用 `projectSegment(from, to)`，输入是按角色顺序排列、已完成比例尺映射的两个位置，输出是沿坐标几何的屏幕点序列。区间标注通过 `projectCoordinateCell(frame, cell, options)` 投影为开放的 Core `CellGeometry`（`position`、`anchor?`、`shape?`、`minimumSize?`、`cornerRadius?`）：二维坐标系只要提供 `projectMappedRoles` 即可自动获得沿四边多点采样的闭合 `contour` 兜底，也可通过 `projectCell` 提供闭式优化实现（返回任意 Core `IRShapeValue`，退化单元返回 `null`）。`connection` 为 `coordinate` 时沿坐标边界采样，`straight` 时直接连接投影角点并支持圆角。缺少 `projectSegment` 时，路径标注只能显式使用 `connection="straight"`，不会静默降级。参见[标注](/viz/plot/mark)。
+路径标注默认调用 `projectSegment(from, to)`，输入是按角色顺序排列、已完成比例尺映射的两个位置，输出是沿坐标几何的屏幕点序列。区间标注通过 `projectCoordinateCell(frame, cell, options)` 投影为开放的 Core `CellGeometry`（`position`、`anchor?`、`shape?`、`minimumSize?`、`cornerRadius?`）：二维坐标系只要提供 `projectMappedRoles` 即可自动获得沿四边多点采样的闭合 `contour` 兜底，也可通过 `projectCell` 提供闭式优化实现（返回任意 Core `IRShapeValue`，退化单元返回 `null`）。`connection` 为 `coordinate` 时沿坐标边界采样并在四个逻辑角点按屏幕弧长退让生成圆角，`straight` 时直接连接投影角点并透传 `cornerRadius`。缺少 `projectSegment` 时，路径标注只能显式使用 `connection="straight"`，不会静默降级。参见[标注](/viz/plot/mark)。
 
 `tangentAt(role, mappedRoles)` 返回固定其他参数、所选映射后参数递增时的屏幕切向，供 Guide 和 PointMark 方向对齐共用。必须同时提供同源的 `mapRoles` 与 `projectMappedRoles`。例如映射 `projectMappedRoles: ([u, v]) => [u + v, v]` 的 x 切向是 `[1, 0]`，y 切向是 `[1, 1]`；x 的正法向是 `[0, 1]`，并不等于 y 切向。
 

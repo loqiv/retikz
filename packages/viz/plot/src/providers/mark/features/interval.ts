@@ -19,8 +19,8 @@ import type {
 } from '../../../contract';
 import {
   authoredMarkProperty,
+  buildCellGeometryNode,
   canProjectCell,
-  cellGeometryNode,
   getChannelField,
   intervalExtentBoundOf,
   intervalGroupFieldOf,
@@ -389,7 +389,7 @@ const lowerCells = (
       }
 
       const deferredStringShape = typeof geometry.shape === 'string' ? geometry.shape : undefined;
-      const cellNode = cellGeometryNode(geometry, { omitStringShape: true });
+      const cellNode = buildCellGeometryNode(geometry, { omitStringShape: true });
 
       const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
       if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
