@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { TextMeasurer } from '../../../../core/src';
 import { samplePathRoute, resolvePathLabelPlacement } from '../../../../core/src';
 import type { GroupPrimitive, ScenePrimitive, TextPrimitive } from '../../../../core/src/contract';
-import type { IRScene } from '../../../../core/src/schemas';
+import type { IRPath, IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 import { fallbackLineCenterY } from '../../helpers/fallback-line';
 
@@ -333,6 +333,147 @@ describe('step.label：line 段的 label 几何', () => {
     const grp = findLabelGroupPrim(scene.primitives);
 
     expect(grp!.transforms).toEqual([{ kind: 'rotate', degrees: 90, cx: 0, cy: 5 }]);
+  });
+
+  it.each([
+    { name: '右向 0° 不翻', to: [10, 0] as [number, number], expected: 0 },
+    { name: '右下 45° 不翻', to: [10, 10] as [number, number], expected: 45 },
+    { name: '严格向下 90° 不翻', to: [0, 10] as [number, number], expected: 90 },
+    { name: '严格向上 -90° 不翻', to: [0, -10] as [number, number], expected: -90 },
+    { name: '左向 180° 翻正为 0°', to: [-10, 0] as [number, number], expected: 0 },
+    { name: '左下 135° 翻正为 -45°', to: [-10, 10] as [number, number], expected: -45 },
+    { name: '左上 -135° 翻正为 45°', to: [-10, -10] as [number, number], expected: 45 },
+  ])('sloped 默认 keepUpright=true：$name', ({ to, expected }) => {
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to, label: { text: 'x', sloped: true } },
+          ],
+        },
+      ],
+    };
+    const grp = findLabelGroupPrim(compileTestResult(ir).scene.primitives);
+
+    expect(grp!.transforms).toEqual([{ kind: 'rotate', degrees: expected, cx: to[0] / 2, cy: to[1] / 2 }]);
+  });
+
+  it('circlePath 垂直切向存在浮点微误差（-90° - ε）时不误翻转', () => {
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'circlePath', radius: 50, label: { text: 'c', position: 'midway', sloped: true } },
+          ],
+        },
+      ],
+    };
+    const grp = findLabelGroupPrim(compileTestResult(ir).scene.primitives);
+
+    expect(grp!.transforms).toEqual([{ kind: 'rotate', degrees: -90, cx: -50, cy: 0 }]);
+  });
+
+  it.each([
+    { name: '左向保留 180°', to: [-10, 0] as [number, number], expected: 180 },
+    { name: '左下保留 135°', to: [-10, 10] as [number, number], expected: 135 },
+    { name: '左上保留 -135°', to: [-10, -10] as [number, number], expected: -135 },
+  ])('sloped 显式 keepUpright=false：$name', ({ to, expected }) => {
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to, label: { text: 'x', sloped: true, keepUpright: false } },
+          ],
+        },
+      ],
+    };
+    const grp = findLabelGroupPrim(compileTestResult(ir).scene.primitives);
+
+    expect(grp!.transforms).toEqual([{ kind: 'rotate', degrees: expected, cx: to[0] / 2, cy: to[1] / 2 }]);
+  });
+
+  it('反向路径先翻正角度再按 side 偏移，keepUpright=false 则随 180° 倒置到另一侧', () => {
+    const reversed = (label: NonNullable<IRPath['label']>): IRScene => ({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'path',
+          label,
+          children: [
+            { type: 'step', kind: 'move', to: [100, 0] },
+            { type: 'step', kind: 'line', to: [0, 0] },
+          ],
+        },
+      ],
+    });
+
+    const topUpright = compileTestResult(reversed({ text: 'top', side: 'top', sloped: true })).scene;
+    const topUprightGrp = findLabelGroupPrim(topUpright.primitives)!;
+    const topUprightText = topUprightGrp.children.find((c): c is TextPrimitive => c.type === 'text')!;
+    expect(topUprightGrp.transforms).toEqual([{ kind: 'rotate', degrees: 0, cx: 50, cy: 0 }]);
+    expect(visualBottom(topUprightText)).toBeCloseTo(-4, 2);
+    expect(topUpright.layout.y).toBeLessThan(-10);
+
+    const bottomUpright = compileTestResult(reversed({ text: 'bot', side: 'bottom', sloped: true })).scene;
+    const bottomUprightText = findLabelGroupPrim(bottomUpright.primitives)!.children.find(
+      (c): c is TextPrimitive => c.type === 'text',
+    )!;
+    expect(visualTop(bottomUprightText)).toBeCloseTo(4, 2);
+
+    const leftUpright = compileTestResult(reversed({ text: 'L', side: 'left', sloped: true })).scene;
+    const rightUpright = compileTestResult(reversed({ text: 'R', side: 'right', sloped: true })).scene;
+    const leftUprightText = findLabelGroupPrim(leftUpright.primitives)!.children.find(
+      (c): c is TextPrimitive => c.type === 'text',
+    )!;
+    const rightUprightText = findLabelGroupPrim(rightUpright.primitives)!.children.find(
+      (c): c is TextPrimitive => c.type === 'text',
+    )!;
+    expect(leftUprightText.x + leftUprightText.measuredWidth / 2).toBeCloseTo(46, 2);
+    expect(rightUprightText.x - rightUprightText.measuredWidth / 2).toBeCloseTo(54, 2);
+
+    const topUpsideDown = compileTestResult(
+      reversed({ text: 'top', side: 'top', sloped: true, keepUpright: false }),
+    ).scene;
+    const topUpsideDownGrp = findLabelGroupPrim(topUpsideDown.primitives)!;
+    expect(topUpsideDownGrp.transforms).toEqual([{ kind: 'rotate', degrees: 180, cx: 50, cy: 0 }]);
+    // 180° 绕 (50, 0) 旋转后，原 y < -4 的 top 框翻到视觉下方 y > 4
+    expect(topUpsideDown.layout.y + topUpsideDown.layout.height).toBeGreaterThan(10);
+  });
+
+  it('sloped 为 false 或省略时，keepUpright 不产生旋转也不改变位置', () => {
+    const reversed = (label: NonNullable<IRPath['label']>): IRScene => ({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'path',
+          label,
+          children: [
+            { type: 'step', kind: 'move', to: [100, 0] },
+            { type: 'step', kind: 'line', to: [0, 0] },
+          ],
+        },
+      ],
+    });
+    const a = compileTestResult(reversed({ text: 'plain', keepUpright: true })).scene;
+    const b = compileTestResult(reversed({ text: 'plain', sloped: false, keepUpright: false })).scene;
+
+    expect(findLabelGroupPrim(a.primitives)).toBeUndefined();
+    expect(findLabelGroupPrim(b.primitives)).toBeUndefined();
+    expect(findTextPrims(a.primitives)[0]).toEqual(findTextPrims(b.primitives)[0]);
   });
 });
 

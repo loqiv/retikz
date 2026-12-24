@@ -5,10 +5,10 @@ import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState, PlotAuthoringDeclaration, AxisBoundMark } from './contracts';
 import type { InputPlotFacet, InputPlotScaffold } from './input';
 import type { InputPlotAxis, InputPlotLegend } from './input-guides';
-import type { InputPlotIntervalMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
+import type { InputPlotIntervalMark, InputPlotLinkMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
 import type { InputPlotScale } from './input-scales';
 import { normalizeIntervalDeclaration, recordResolveLabel } from './interval';
-import { normalizePlotPathMark } from './path';
+import { normalizePlotLinkMark } from './link';
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */
 export const applyDeclaration = (
@@ -36,29 +36,41 @@ export const applyDeclaration = (
     throw new RetikzPlotVanillaError('buildPlotIR: <PlotTrack> must be declared inside <PlotScaffold>');
   }
 
-  if (declaration.kind === 'path-mark' || declaration.kind === 'point-mark') {
+  if (declaration.kind === 'link-mark') {
+    const props = child.props as InputPlotLinkMark;
+    const { resolveLabel } = props;
+    const source = normalizePlotLinkMark(props);
+    const mark = { ...context, ...source, type: 'link' } as AxisBoundMark;
+    into.marks.push(mark);
+    recordResolveLabel(into, source.id, resolveLabel);
+  } else if (declaration.kind === 'path-mark' || declaration.kind === 'point-mark') {
     const props = child.props as InputPlotPathMark | InputPlotPointMark;
-    const { resolveLabel, ...rawSource } = props;
-    const source = declaration.kind === 'path-mark' ? normalizePlotPathMark(props as InputPlotPathMark) : rawSource;
+    const { resolveLabel, ...source } = props;
     const type = declaration.kind === 'path-mark' ? 'path' : 'point';
     const path = type === 'path' ? (props as InputPlotPathMark) : undefined;
-    const series = path?.encodings?.series;
+    const series = path?.encodings.series;
     const encodings: typeof source.encodings =
       type === 'path' &&
       series !== undefined &&
-      source.encodings?.color === undefined &&
+      source.encodings.color === undefined &&
       source.properties?.color === undefined
         ? Object.assign({}, source.encodings, { color: series })
         : source.encodings;
     const mark = {
       ...context,
       ...source,
-      ...(encodings === undefined ? {} : { encodings }),
+      encodings,
       type,
     } as AxisBoundMark;
     into.marks.push(mark);
     recordResolveLabel(into, source.id, resolveLabel);
-    if (path?.properties?.closed === true || path?.properties?.closure !== undefined) into.hasClosedLine = true;
+    if (
+      path?.properties?.closed === true ||
+      path?.properties?.closure !== undefined ||
+      path?.encodings.closure !== undefined
+    ) {
+      into.hasClosedLine = true;
+    }
   } else if (declaration.kind === 'interval-mark') {
     normalizeIntervalDeclaration(child.props as InputPlotIntervalMark, context, into);
   } else if (declaration.kind === 'axis') {
@@ -76,7 +88,7 @@ export const applyDeclaration = (
       trackId,
       placement,
       title,
-      layer,
+      zIndex,
       id,
     } = child.props as InputPlotAxis;
     if (scale !== undefined) {
@@ -110,7 +122,7 @@ export const applyDeclaration = (
       dimension,
       ...(id !== undefined ? { id } : {}),
       ...binding,
-      ...(layer !== undefined ? { layer } : {}),
+      ...(zIndex !== undefined ? { zIndex } : {}),
       ...(placement !== undefined ? { placement } : {}),
       ...(line !== undefined ? { line } : {}),
       ...(ticks !== undefined ? { ticks } : {}),
@@ -120,18 +132,19 @@ export const applyDeclaration = (
       ...(grid !== undefined ? { grid } : {}),
     });
   } else if (declaration.kind === 'legend') {
-    const { channel, scale, title, position, orient, ticks, tickLabels, style, layer } = child.props as InputPlotLegend;
+    const { channel, scale, title, position, direction, ticks, tickLabels, style, zIndex } =
+      child.props as InputPlotLegend;
     into.guides.push({
       type: PlotGuide.Legend,
       channel,
       ...(scale !== undefined ? { scale } : {}),
       ...(title !== undefined ? { title } : {}),
       ...(position !== undefined ? { position } : {}),
-      ...(orient !== undefined ? { orient } : {}),
+      ...(direction !== undefined ? { direction } : {}),
       ...(ticks !== undefined ? { ticks } : {}),
       ...(tickLabels !== undefined ? { tickLabels } : {}),
       ...(style !== undefined ? { style } : {}),
-      ...(layer !== undefined ? { layer } : {}),
+      ...(zIndex !== undefined ? { zIndex } : {}),
     });
   } else if (declaration.kind === 'scale') {
     into.scales.push(child.props as InputPlotScale);

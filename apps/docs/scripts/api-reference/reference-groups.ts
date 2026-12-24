@@ -26,7 +26,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
-      members: ['PositionScale', 'PositionScaleContinuity', 'PositionTickKind', 'TickSet'],
+      members: ['PositionScale', 'PositionScaleContinuity', 'TickSet'],
     },
     {
       title: { zh: '连续位置比例尺', en: 'Continuous position scales' },
@@ -82,7 +82,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '坐标组合与分面', en: 'Composition and facets' },
       members: [],
       schemas: [
-        'CoordinateCompositionSchema',
+        'PlotViewSchema',
         'CoordinateViewSchema',
         'PlotFacetConfigurationSchema',
         'FacetArrangementSchema',
@@ -99,6 +99,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'IRPlotCartesian1DCoordinate',
         'IRPlotPolar1DCoordinate',
         'IRPlotPolar2DCoordinate',
+        'IRPlotPolar2DCellProjection',
+        'IRPlotPolar2DSegmentProjection',
+        'IRPlotCellProjection',
+        'IRPlotSegmentProjection',
         'IRPlotCustomCoordinate',
       ],
       schemas: [
@@ -108,6 +112,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'Cartesian1DSchema',
         'Polar1DSchema',
         'Polar2DSchema',
+        'Polar2DCellProjectionSchema',
+        'Polar2DSegmentProjectionSchema',
+        'PlotCellProjectionSchema',
+        'PlotSegmentProjectionSchema',
         'CustomCoordinateSchema',
       ],
     },
@@ -115,6 +123,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '定义与注册', en: 'Definitions and registration' },
       members: [
         'CoordinateDefinition',
+        'CoordinateProjectionSchemas',
         'AnyCoordinateDefinition',
         'defineCoordinate',
         'resolveCoordinateRegistry',
@@ -128,6 +137,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DimensionRole',
         'CoordinateScaleNames',
         'CoordinateScaleBinding',
+        'CoordinateScaleBindingDefinition',
         'readCoordinateScaleNames',
         'bindCoordinateScaleNames',
       ],
@@ -137,8 +147,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateFrame',
         'CoordinateFrameOptions',
+        'SegmentProjectionOptions',
+        'PolylineProjectionOptions',
         'createCoordinateFrame',
         'CoordinateDomainPaddingCapability',
+        'CoordinateDomainPaddingExtents',
+        'CoordinateDomainPaddingMeasureContext',
       ],
     },
     {
@@ -181,9 +195,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PlotRandomDistributionSchema',
         'JitterRatioSpanSchema',
         'CustomPositionAdjustmentSchema',
-        'MarkTransformSchema',
         'AnchorIdSchema',
-        'PlotLayerSchema',
       ],
     },
   ],
@@ -194,8 +206,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [
         'GuideSchema',
         'GuideLineStyleSchema',
-        'AxisLineStyleSchema',
-        'AxisGridLineStyleSchema',
         'GuideTextStyleSchema',
         'GuideTickSourceSchema',
         'GuideTickIntervalSchema',
@@ -208,14 +218,21 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['IntervalMarkProps', 'IRPlotIntervalMark'],
-      schemas: ['IntervalMarkSchema', 'IntervalBoundsSchema', 'IntervalBoundSchema'],
+      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema'],
     },
   ],
   'viz/plot/mark/path': [
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['PathMarkProps', 'IRPlotPathMark'],
-      schemas: ['PathMarkSchema', 'PlotPathStepSchema', 'PathClosureSchema', 'MarkPathLabelSchema'],
+      schemas: ['PathMarkSchema', 'PathPropertiesSchema', 'PathClosureSchema', 'MarkPathLabelSchema'],
+    },
+  ],
+  'viz/plot/mark/link': [
+    {
+      title: { zh: '组件属性', en: 'Component properties' },
+      members: ['LinkMarkProps', 'IRPlotLinkMark'],
+      schemas: ['LinkMarkSchema', 'StrokeLinkPropertiesSchema', 'RibbonLinkPropertiesSchema', 'PlotLinkStepSchema'],
     },
   ],
   'viz/plot/guide/axis': [
@@ -237,7 +254,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AxisTitleSchema',
         'AxisGridSchema',
         'AxisGridComponentSchema',
-        'GuideTargetSelectorSchema',
+        'ViewTargetSelectorSchema',
       ],
     },
   ],
@@ -261,6 +278,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [],
       schemas: [
         'ChannelSchema',
+        'CustomChannelBindingsSchema',
         'PositionEncodingSchema',
         'Position1DEncodingSchema',
         'Position2DEncodingSchema',
@@ -270,12 +288,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'PathEncodingSchema',
         'PointMarkEncodingSchema',
         'PathMarkEncodingSchema',
+        'LinkMarkEncodingSchema',
         'IntervalMarkEncodingSchema',
         'OpacityEncodingSchema',
         'LabelEncodingSchema',
         'LabelFontEncodingSchema',
         'NodeLabelEncodingSchema',
-        'PathLabelEncodingSchema',
       ],
     },
     {
@@ -343,6 +361,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'markChannelEncoding',
         'PlotFieldCollector',
         'channelValue',
+        'LabelResolveOptions',
         'labelOf',
         'MarkValueResolverOptions',
         'MarkValueResolution',
@@ -2367,7 +2386,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: ['legend', 'LegendArtifact', 'LegendCompileArtifact', 'InputLegendConfig', 'createLegend'],
+      members: ['legend', 'InputLegendConfig', 'createLegend'],
       schemas: [],
     },
     {

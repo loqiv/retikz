@@ -2,20 +2,129 @@
 
 **Component properties**
 
-#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={17}>PathMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={18}>PathMarkProps</ApiSourceLink>
+
+**Common members**
+
+<ApiTable>
+
+| Member                | Type                                                                                                                                | Default | Description                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                   |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                   |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                   |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                   |
+| `encodings`           | `InputPlotPathMark['encodings']`                                                                                                    | —       | —                                                                                   |
+| `id?`                 | `string`                                                                                                                            | —       | —                                                                                   |
+| `properties?`         | `InputPlotPathMark['properties']`                                                                                                   | —       | —                                                                                   |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime callback computing label text from the current data row; requires mark `id` |
+| `transforms?`         | `InputPlotPathMark['transforms']`                                                                                                   | —       | —                                                                                   |
+| `zIndex?`             | `number`                                                                                                                            | —       | —                                                                                   |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="coordinateView">
+
+<DocTab value="coordinateView" label="Members · Coordinate view">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `string` | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="facetId" label="Members · Facet">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `string` | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="trackId" label="Members · Track">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `string` | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="xAxisId" label="Members · X axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `string` | —       | —           |
+| `yAxisId?`        | `never`  | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="yAxisId" label="Members · Y axis">
+
+<ApiTable>
+
+| Member            | Type     | Default | Description |
+| ----------------- | -------- | ------- | ----------- |
+| `coordinateView?` | `never`  | —       | —           |
+| `facetId?`        | `never`  | —       | —           |
+| `trackId?`        | `never`  | —       | —           |
+| `xAxisId?`        | `never`  | —       | —           |
+| `yAxisId?`        | `string` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
 
 ```ts
-export type PathMarkProps = ReactPathChildren<InputPlotPathMark>;
+export type PathMarkProps = InputPlotPathMark;
 ```
 
-#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={308}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={229}>PathMarkSchema</ApiSourceLink>
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRPlotPathMark"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={160}>IRPlotPathMark</ApiSourceLink> / <ApiSourceLink label={"PathMarkSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={130}>PathMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
+export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;
 ```
 
 </DocTab>
@@ -28,19 +137,14 @@ export type IRPlotPathMark = ZodInfer<typeof PathMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotPathStepSchema"} path={"packages/viz/plot/src/schemas/mark/path-step.ts"} startLine={38}>PlotPathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={90}>PathPropertiesSchema</ApiSourceLink>
 
-<ZodSchema
-  name="PlotPathStepSchema"
-  description="Constructs a path with Core steps after projecting data positions. Steps use kind and omit the type field."
-/>
+<ZodSchema name="PathPropertiesSchema" />
 
-Targets accept Core drawing coordinates, Plot data positions, or mark references. Bezier control points accept only absolute coordinates or data positions. See [Path construction](/viz/plot/mark/path#path-construction).
-
-#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={140}>PathClosureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathClosureSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={82}>PathClosureSchema</ApiSourceLink>
 
 <ZodSchema name="PathClosureSchema" />
 
-#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={21}>MarkPathLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPathLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={109}>MarkPathLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkPathLabelSchema" />

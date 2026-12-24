@@ -25,11 +25,25 @@ const compileWarningOccurrence = Symbol('compileWarningOccurrence');
 /** 内部诊断分组身份，不进入枚举或 JSON 输出 */
 const duplicateWarningContext = Symbol('duplicateWarningContext');
 
-/** 保留分组信息的内部重名诊断 */
+/** 内部已采纳诊断发布钩子，仅在最终提交发布阶段触发一次，不进入枚举或公开字段 */
+const compileWarningPublishHook = Symbol('compileWarningPublishHook');
+
+/** 保留分组与内部发布钩子的诊断记录 */
 type DuplicateCompileWarning = CompileWarning & {
   [compileWarningOccurrence]?: CompileOccurrenceLocator;
   [duplicateWarningContext]?: Pick<DuplicateRegistration, 'namespace' | 'id'>;
+  [compileWarningPublishHook]?: () => void;
 };
+
+/** 为内部 warning 绑定仅在最终采纳发布时触发一次的回调，不改变公开结构 */
+export const attachCompileWarningPublishHook = (warning: CompileWarning, onPublish: (() => void) | undefined): void => {
+  if (onPublish === undefined) return;
+  Object.defineProperty(warning, compileWarningPublishHook, { value: onPublish });
+};
+
+/** 读取绑定在内部 warning 上的已采纳发布回调 */
+export const compileWarningPublishHookOf = (warning: CompileWarning): (() => void) | undefined =>
+  (warning as DuplicateCompileWarning)[compileWarningPublishHook];
 
 /** 延迟格式化重复 id warning，避免同命名空间多次重名时对中间覆盖态重复拼接完整路径列表 */
 export const createDuplicateWarning = (info: DuplicateRegistration, frameDepthOffset = 0): CompileWarning => {
@@ -71,6 +85,8 @@ export const replaceCompileWarningOccurrence = (
   else ordered.message = warning.message;
   const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
   if (duplicate !== undefined) Object.defineProperty(ordered, duplicateWarningContext, { value: duplicate });
+  const publishHook = (warning as DuplicateCompileWarning)[compileWarningPublishHook];
+  if (publishHook !== undefined) Object.defineProperty(ordered, compileWarningPublishHook, { value: publishHook });
   Object.defineProperty(ordered, compileWarningOccurrence, { value: occurrence });
   return ordered;
 };
@@ -118,6 +134,9 @@ export const orderCompileWarnings = (warnings: ReadonlyArray<CompileWarning>): A
       };
       const duplicate = (warning as DuplicateCompileWarning)[duplicateWarningContext];
       if (duplicate !== undefined) Object.defineProperty(materialized, duplicateWarningContext, { value: duplicate });
+      const publishHook = (warning as DuplicateCompileWarning)[compileWarningPublishHook];
+      if (publishHook !== undefined)
+        Object.defineProperty(materialized, compileWarningPublishHook, { value: publishHook });
       Object.defineProperty(materialized, compileWarningOccurrence, { value: compileWarningOccurrenceOf(warning) });
       return Object.freeze(materialized);
     })

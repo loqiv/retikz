@@ -193,7 +193,9 @@ Write a field name for an ordinary binding. To select a declared scale, use `{ f
 
 Fixed positions remain in data space: `encodings.position.y: { value: 80 }` means the data value 80, which passes through scale and coordinate projection. `{ edge: 'start' }` and `{ edge: 'end' }` refer to the final view range edges; see [marks](/viz/plot/mark).
 
-An encoding wins over a fixed property at the same target. Missing fields or failed scale mappings raise errors instead of falling back to the fixed property. Other targets remain independent: encoding `opacity.overall` preserves fixed `opacity.fill` and `opacity.stroke` factors.
+An encoding wins over a fixed property at the same target for valid rows. Static declaration and configuration errors (invalid `properties`, unregistered channels, unknown scales, out-of-contract scale ranges, or non-existent field names) still raise errors. When an existing field has row-level missing or invalid values, visual and label channels emit aggregated `PlotWarning` entries and fall back through `properties` → theme → host defaults, while position and endpoint channels treat the datum as absent and skip it. Other targets remain independent: encoding `opacity.overall` preserves fixed `opacity.fill` and `opacity.stroke` factors.
+
+Control enabled warning categories via the runtime option `warnings?: ReadonlyArray<PlotWarningCode>` (defaulting to `['missing-channel-value', 'invalid-channel-value']`, while `skipped-position-datum` is opt-in; pass `[]` to silence all warnings) and observe aggregated warnings through `onWarning` or Core `onWarn`.
 
 Use the panel to switch position fields and choose field encodings or fixed properties for color, size, and shape.
 
@@ -211,7 +213,7 @@ One row can bind to several channels at once: `gdp` and `life` determine positio
 
 ## Errors and limitations
 
-- Strings in `encodings` always name fields; strings in `properties` always supply fixed values. Their meaning does not depend on the dataset.
+- Strings in `encodings` always name fields; strings in `properties` always supply fixed values. Their meaning does not depend on the dataset. Static configuration and missing-field-name errors always fail fast and cannot be silenced by `warnings: []`.
 - Exact field keys take precedence: a direct `"metrics.gdp"` property wins over a nested object. Dotted traversal applies only when the complete key is absent.
 - Each mark accepts its declared encoding targets. Custom channels also register under `encodings`, without a separate `channels` dictionary.
 - `transforms` runs local data operations for this mark. Plot root operations still use `transform`. Bound fields must exist in the local result.
@@ -225,8 +227,8 @@ See the [mark reference](/viz/plot/mark) and [encoding reference](/viz/plot/chan
     {
       name: 'PointMark.encodings.position',
       kind: 'property',
-      type: 'Record<string, string>',
-      description: 'Maps coordinate roles to field names.',
+      type: 'IRPlotPositionEncoding',
+      description: 'Maps coordinate roles to position inputs (`{ field }`, `{ value }`, or `{ edge }`).',
     },
     {
       name: 'PointMark.encodings.color',

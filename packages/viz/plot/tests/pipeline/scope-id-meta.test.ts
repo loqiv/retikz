@@ -272,8 +272,13 @@ describe('范围 id/meta — 边界', () => {
       marks: [
         {
           type: 'interval',
-          encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'k' },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+            color: 'k',
+          },
         },
       ],
     });
@@ -498,8 +503,13 @@ describe('范围 id/元 — 交互', () => {
       marks: [
         {
           type: 'interval',
-          encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'k' },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+            color: 'k',
+          },
         },
       ],
     });

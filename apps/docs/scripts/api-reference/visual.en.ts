@@ -221,7 +221,8 @@ const translations: Partial<Record<string, string>> = {
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
   "预设字符串（如 `'md'`）等价于 `{ preset: 'md' }`；`'none'` 表示显式关闭阴影":
     "A preset string such as `'md'` is equivalent to `{ preset: 'md' }`; `'none'` explicitly disables shadow",
-  'W3C 分离式混合模式集合（16 种）': 'W3C separable blend modes (16 modes)',
+  'W3C 分离式混合模式集合（16 种，SVG 与 Canvas 共有交集）':
+    'W3C separable blend modes (16 modes, shared intersection of SVG and Canvas)',
   "为 SVG `mix-blend-mode` 与 Canvas `globalCompositeOperation` 的共有交集；`'normal'` 等价于省略，用于显式覆盖外层设置":
     "Shared intersection of SVG `mix-blend-mode` and Canvas `globalCompositeOperation`; `'normal'` equals omission and explicitly overrides inherited settings",
   '动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动':

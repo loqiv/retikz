@@ -42,7 +42,7 @@ const facetSpec = {
     { type: 'linear', name: 'xMonth' },
     { type: 'linear', name: 'yRevenue' },
   ],
-  composition: {
+  view: {
     defaultView: 'root',
     views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
     arrangements: [
@@ -80,7 +80,7 @@ const overlaySpec = {
     { type: 'linear', name: 'yTemp' },
     { type: 'linear', name: 'yRain' },
   ],
-  composition: {
+  view: {
     defaultView: 'temp',
     views: [
       { id: 'temp', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } },
@@ -132,7 +132,7 @@ const lanesSpec = {
     { type: 'linear', name: 'xShared' },
     { type: 'linear', name: 'yLane' },
   ],
-  composition: {
+  view: {
     defaultView: 'events',
     arrangements: [
       {
@@ -254,8 +254,8 @@ describe('组合引导布局 schema', () => {
   it('负间隙被拒绝', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         spacing: { panelGap: -1 },
       },
     };
@@ -266,13 +266,13 @@ describe('组合引导布局 schema', () => {
   it('零间隙有效', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         spacing: { panelGap: 0, trackGap: 0, axisGap: 0, labelGap: 0 },
       },
     };
 
-    expect(parsePlotIR(spec).composition?.spacing).toEqual({
+    expect(parsePlotIR(spec).view?.spacing).toEqual({
       panelGap: 0,
       trackGap: 0,
       axisGap: 0,
@@ -296,8 +296,8 @@ describe('构图引导布局下沉', () => {
     ]);
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         arrangements: [
           {
             kind: 'facet',
@@ -329,8 +329,8 @@ describe('构图引导布局下沉', () => {
   it('独立的缩放面将每个面板轴保持在外部共享策略下', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         arrangements: [
           {
             kind: 'facet',
@@ -387,8 +387,8 @@ describe('构图引导布局下沉', () => {
   it('省略的方面策略使用外部共享轴', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         resolve: undefined,
       },
     };
@@ -418,7 +418,7 @@ describe('构图引导布局下沉', () => {
       plotRules: [
         {
           select: { dimension: 'y' },
-          axis: { grid: { stroke: '#ffffff', strokeWidth: 1, drawOpacity: 0.15, includeDomain: true } },
+          axis: { grid: { stroke: '#ffffff', strokeWidth: 1, opacity: 0.15, includeDomain: true } },
         },
       ],
     };
@@ -432,8 +432,8 @@ describe('构图引导布局下沉', () => {
   it('小平面外共享轴可以保留每个面板网格', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         resolve: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
       },
     };
@@ -448,8 +448,8 @@ describe('构图引导布局下沉', () => {
   it('方面本地参考线使用面板本地 ID', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         resolve: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
       },
     };
@@ -480,7 +480,7 @@ describe('构图引导布局下沉', () => {
         { type: 'linear', name: 'xMonth' },
         { type: 'linear', name: 'yRevenue' },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
         resolve: { grid: { y: 'none' } },
@@ -519,7 +519,7 @@ describe('构图引导布局下沉', () => {
         { type: 'linear', name: 'xMonth' },
         { type: 'linear', name: 'yRevenue' },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
         arrangements: [
@@ -553,8 +553,8 @@ describe('构图引导布局下沉', () => {
   it('选择网格的构面仅针对匹配的面板', () => {
     const spec = {
       ...facetSpec,
-      composition: {
-        ...facetSpec.composition,
+      view: {
+        ...facetSpec.view,
         arrangements: [
           {
             kind: 'facet',
@@ -591,8 +591,8 @@ describe('构图引导布局下沉', () => {
   it('轨道间隙打开相邻轨道带之间的空间', () => {
     const noGapSpec = {
       ...lanesSpec,
-      composition: {
-        ...lanesSpec.composition,
+      view: {
+        ...lanesSpec.view,
         spacing: { trackGap: 0 },
       },
     };
@@ -618,7 +618,7 @@ describe('构图引导布局下沉', () => {
         { type: 'linear', name: 'xShared' },
         { type: 'linear', name: 'yLane' },
       ],
-      composition: {
+      view: {
         defaultView: 'events',
         arrangements: [
           {
@@ -652,11 +652,11 @@ describe('构图引导布局下沉', () => {
     };
     const noGapSpec = PlotSchema.parse({
       ...directLanesSpec,
-      composition: {
-        ...directLanesSpec.composition,
+      view: {
+        ...directLanesSpec.view,
         arrangements: [
           {
-            ...directLanesSpec.composition.arrangements[0],
+            ...directLanesSpec.view.arrangements[0],
             spacing: { trackGap: 0 },
           },
         ],
@@ -684,8 +684,8 @@ describe('构图引导布局下沉', () => {
   it('省略基础结构策略时将网格投影到共享轨道', () => {
     const spec = {
       ...lanesSpec,
-      composition: {
-        ...lanesSpec.composition,
+      view: {
+        ...lanesSpec.view,
         resolve: undefined,
       },
     };

@@ -83,7 +83,7 @@ export const createReferenceDataControls = (geometry: 'point' | 'path' | 'interv
       geometry === 'point'
         ? ['Plot.coordinate', 'PointMark.transforms', 'PointMark.encodings.position']
         : geometry === 'path'
-          ? ['Plot.coordinate', 'PathMark.transforms', 'PathMark.encodings.from', 'PathMark.encodings.to']
+          ? ['Plot.coordinate', 'LinkMark.transforms', 'LinkMark.encodings.from', 'LinkMark.encodings.to']
           : ['Plot.coordinate', 'IntervalMark.transforms', 'IntervalMark.encodings.bounds'],
   } satisfies PreviewControlContract;
 };

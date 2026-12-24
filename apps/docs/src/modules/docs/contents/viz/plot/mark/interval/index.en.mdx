@@ -150,18 +150,18 @@ By default, `x` supplies a category band and `y` supplies an interval from 0 to 
 
 For horizontal bars, set `direction="horizontal"`, bind the numeric field to `x`, and bind the category field to `y`. In polar mode, the example uses angular categories and radial values, so the horizontal option is unavailable. Adjust corners, stroke, opacity, and labels to inspect the resulting appearance.
 
-| Property                           | Meaning               | Details                                                                                                          |
-| ---------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `x`, `y`                           | Position fields       | Field names or paths; angle and radius in polar coordinates                                                      |
-| `direction`                        | Bar direction         | Defaults to `vertical`; `horizontal` swaps category and value roles                                              |
-| `color`, `fill`                    | Region color          | `color` binds a field; `fill` accepts a field or constant                                                        |
-| `cornerRadius`                     | Rounded corners       | Decorates the projected region without changing the data interval                                                |
-| `dashOffset`                       | Dash offset           | Finite positive or negative offset; combines with `dashPattern` and supports fixed properties or field encodings |
-| `lineCap`, `lineJoin`              | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; fixed properties or field encodings                   |
-| `stroke`, `strokeWidth`, `opacity` | Stroke and opacity    | Style the resulting region                                                                                       |
-| `label`                            | Data labels           | A field name, node label configuration, or ordered array                                                         |
+| Property                           | Meaning               | Details                                                                                   |
+| ---------------------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
+| `x`, `y`                           | Position fields       | Field names or paths; angle and radius in polar coordinates                               |
+| `direction`                        | Bar direction         | Defaults to `vertical`; `horizontal` swaps category and value roles                       |
+| `color`, `fill`                    | Region color          | `color` binds a field; `fill` accepts a field or constant                                 |
+| `cornerRadius`                     | Rounded corners       | Decorates the projected region without changing the data interval                         |
+| `dashOffset`                       | Dash offset           | Finite positive or negative offset; combines with `dashPattern` as a fixed property       |
+| `lineCap`, `lineJoin`              | Stroke caps and joins | Caps: butt / round / square; joins: miter / round / bevel; configured as fixed properties |
+| `stroke`, `strokeWidth`, `opacity` | Stroke and opacity    | Style the resulting region                                                                |
+| `label`                            | Data labels           | A field name, node label configuration, or ordered array                                  |
 
-Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` still binds `overall`, `fill`, and `stroke` separately and overrides only the matching fixed factor.
+Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color weight from 0 to 1 (`0` is valid). Fixed `opacity: 0.6` is equivalent to `{ overall: 0.6 }`. `encodings.opacity` also accepts a channel shorthand (equivalent to `{ overall }`) or separate `overall`, `fill`, and `stroke` bindings, overriding only the matching fixed factor.
 
 <ComponentPreview
   mode="showcase"
@@ -173,7 +173,7 @@ Fixed `fill` and `stroke` accept CSS colors, structured Paint, or a master color
 
 #### Constant and boundary positions
 
-Set `from` and `to` under `encodings.bounds.x` and `encodings.bounds.y` using fields, constants, or edges. Set both roles in `properties.bounds` to `{ kind: 'extent' }`. Toggle the full view range to see edges follow the coordinate extent.
+Set `from` and `to` under `encodings.bounds.x` and `encodings.bounds.y` using fields, constants, or edges—no extra bound mode declaration is needed. Toggle the full view range to see edges follow the coordinate extent.
 
 <ComponentPreview
   mode="showcase"
@@ -228,12 +228,12 @@ A histogram first uses a bin transform to produce bin starts, ends, and counts, 
 
 When width represents data, `width` accumulates nonnegative weights in row order. For example, width can represent GDP while height represents cost, assigning adjacent continuous intervals to the rows. Switch the interval source to compare explicit endpoints with proportional widths. Both become angular intervals in polar coordinates.
 
-| Property    | Meaning            | Details                                                                                     |
-| ----------- | ------------------ | ------------------------------------------------------------------------------------------- |
-| `x0`, `x1`  | Interval endpoints | Must be supplied together; expand to an `extent` in `bounds.x`                              |
-| `y`         | Interval height    | Usually a count or aggregate value in a histogram                                           |
-| `width`     | Proportional width | Accumulates in row order; negative values are rejected; cannot be combined with `x0` / `x1` |
-| `transform` | Data preparation   | Applies transforms locally to the mark; this example uses PlotTransform before the layer    |
+| Property    | Meaning            | Details                                                                                                |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `x0`, `x1`  | Interval endpoints | Must be supplied together; expand to `{ from, to }` in `encodings.bounds.x`                            |
+| `y`         | Interval height    | Usually a count or aggregate value in a histogram                                                      |
+| `width`     | Proportional width | Expands to a single-chain `stack` transform with explicit endpoints; cannot be combined with `x0`/`x1` |
+| `transform` | Data preparation   | Applies transforms locally to the mark; this example uses PlotTransform before the layer               |
 
 <ComponentPreview
   mode="showcase"
@@ -249,23 +249,20 @@ When width represents data, `width` accumulates nonnegative weights in row order
 
 ### Two-dimensional intervals
 
-`bounds` specifies how each position dimension produces its interval. Five forms describe the boundary source:
+Single-value `encodings.position` infers each axis interval from its resolved scale: discrete scales produce category bands, and continuous scales span from baseline 0 to the datum value. Only declare `encodings.bounds` when a role needs an override beyond default single-value positioning:
 
-| `kind`         | Meaning             | Details                                                                |
-| -------------- | ------------------- | ---------------------------------------------------------------------- |
-| `band`         | Category band       | Uses the full category bandwidth; `group` can divide it into sub-bands |
-| `span`         | Baseline to value   | Extends from `baseline` (default 0) to the position field value        |
-| `extent`       | Explicit endpoints  | Uses `from` / `to` fields for the two endpoints                        |
-| `proportional` | Accumulated weights | Uses the nonnegative width `field` and accumulates in row order        |
-| `full`         | Full range          | Covers the mapped range of the dimension                               |
+| Form           | Meaning            | Details                                                                                              |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `{ from, to }` | Explicit endpoints | Accepts fields, constants, or edges (use `{ from: { edge: 'start' }, to: { edge: 'end' } }` to fill) |
+| `{ group }`    | Grouped sub-bands  | Splits the category bandwidth of the position field into side-by-side sub-bands                      |
 
-A heatmap uses `bounds={{ x: { kind: 'band' }, y: { kind: 'band' } }}` to form a category grid. Changing the second dimension to `full` makes each region fill that dimension; rows sharing the first dimension then overlap. Switch to polar coordinates to turn the rectangular grid into a ring grid.
+A heatmap only needs category fields on `x` and `y` paired with `band` scales (or `categorical` field definitions in `model`). Setting `encodings.bounds.y` to `{ from: { edge: 'start' }, to: { edge: 'end' } }` makes each region fill the second dimension; rows sharing the first dimension then overlap. Switch to polar coordinates to turn the rectangular grid into a ring grid.
 
-| Property | Meaning                        | Details                                                           |
-| -------- | ------------------------------ | ----------------------------------------------------------------- |
-| `bounds` | Per-dimension interval sources | Overrides the default x band / y span inference                   |
-| `x`, `y` | Position fields                | Both bind category fields for a heatmap                           |
-| `color`  | Value coloring                 | Maps each cell value to a color; disabling it uses a uniform fill |
+| Property           | Meaning                 | Details                                                             |
+| ------------------ | ----------------------- | ------------------------------------------------------------------- |
+| `encodings.bounds` | Per-role bound override | Explicit `{ from, to }` endpoints or `{ group }` sub-band dodge     |
+| `x`, `y`           | Position fields         | Both bind category fields for a heatmap; `band` scales infer widths |
+| `color`            | Value coloring          | Maps each cell value to a color; disabling it uses a uniform fill   |
 
 <ComponentPreview
   mode="showcase"
@@ -278,14 +275,14 @@ A heatmap uses `bounds={{ x: { kind: 'band' }, y: { kind: 'band' } }}` to form a
 
 `angle` binds a share field and accumulates angular intervals in row order, using the full radial range. Set `innerRadius` on the polar coordinate system to create a donut; it is a coordinate option, not an IntervalMark property.
 
-`padAngle` leaves an angular gap between sectors, and `pull` moves a sector outward along its middle angle. The example includes pie, donut, and highlighted-sector presets, with controls for individual parameters.
+`properties.projection` forwards coordinate-specific projection overrides to the active coordinate definition: in `polar2D`, `padAngle` leaves an angular gap between sectors and `pull` (or the companion extension channel `encodings.channels['polar.pull']`) moves a sector outward along its middle angle (see [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema)). The example includes pie, donut, and highlighted-sector presets, with controls for individual parameters.
 
-| Property   | Meaning        | Details                                                    |
-| ---------- | -------------- | ---------------------------------------------------------- |
-| `angle`    | Share field    | Pie / donut shorthand for polar coordinates                |
-| `padAngle` | Angular gap    | In degrees; shrinks the angular interval before projection |
-| `pull`     | Outward offset | Nonnegative drawing units; accepts a field or constant     |
-| `label`    | Sector labels  | Node label configuration with a field or explicit content  |
+| Property                                                          | Meaning        | Details                                                                                |
+| ----------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------- |
+| `angle`                                                           | Share field    | Pie / donut shorthand for polar coordinates                                            |
+| `properties.projection.padAngle`                                  | Angular gap    | `polar2D` projection option in degrees; shrinks the angular interval before projection |
+| `properties.projection.pull` / `encodings.channels['polar.pull']` | Outward offset | `polar2D` projection option / companion channel; nonnegative constant or field         |
+| `label`                                                           | Sector labels  | Node label configuration with a field or explicit content                              |
 
 <ComponentPreview
   mode="showcase"
@@ -297,11 +294,11 @@ A heatmap uses `bounds={{ x: { kind: 'band' }, y: { kind: 'band' } }}` to form a
 ## Errors and limitations
 
 - `x0` / `x1` must be paired and cannot be combined with horizontal direction or series arrangements.
-- `width` cannot be combined with explicit `bounds`, `x0` / `x1`, or series arrangement settings. For custom layouts, precompute endpoints and use `extent`.
-- `angle` cannot be combined with `x` / `y`, `x0` / `x1`, `width`, `direction`, stacking, or `bounds`.
-- Explicit `bounds` cannot be combined with `direction`; express orientation through the bounds. Stacking requires `group` or `series` to identify segments, and `normalize-stack` rejects an additional `stackOffset`.
-- Explicit `interpolation` and `pull` are only supported in polar2D. A custom coordinate system must implement `projectCell` to draw intervals.
-- Invalid mapped positions and unrenderable projected geometry are skipped. The endpoint fields of an `extent` must be finite numbers or an error is raised. Negative proportional widths, accumulation overflow, and negative or non-finite outward offsets are also errors.
+- `width` cannot be combined with explicit `encodings.bounds`, `x0` / `x1`, or series arrangement settings. For custom layouts, precompute endpoints and pass `{ from, to }` in `encodings.bounds`.
+- `angle` cannot be combined with `x` / `y`, `x0` / `x1`, `width`, `direction`, stacking, or `encodings.bounds`.
+- Explicit `encodings.bounds` cannot be combined with `direction`, `width`, or `x0` / `x1`. Stacking requires `group` or `series` to identify segments, and `normalize-stack` rejects an additional `stackOffset`.
+- `properties.projection` and coordinate companion channels (such as `polar2D`'s `interpolation`, `padAngle`, `pull`, and `encodings.channels['polar.pull']`) are validated and consumed by the active coordinate definition, failing loudly under unsupported coordinates. A custom coordinate system must implement `projectCell` to draw intervals and can declare its own `projectionSchemas` and `channels` through the same contract.
+- Invalid mapped positions, missing or unmappable explicit `{ from, to }` endpoint field values, and unrenderable projected geometry are skipped as absent data (emitting an aggregated `skipped-position-datum` warning when enabled); unmappable static fixed endpoints still raise an error. Row-level missing, negative, or non-finite `encodings.channels['polar.pull']` values emit an aggregated warning and fall back to `properties.projection.pull` or `0` (static negative `properties.projection.pull` still raises an error).
 - `resolveLabel` is a runtime callback requiring a mark `id`; it is not serialized into IR. Projection generates the region shape, so Node geometry capabilities are not all exposed as IntervalMark properties.
 
 ## Implementation
@@ -312,7 +309,7 @@ The three marks use coordinates at different levels. PointMark primarily project
 
 <ComponentPreview files="interval-resolution-flow" hideCode type="flow" size="md" />
 
-Shorthand inputs are normalized first. Ordinary bars produce a category `band` and a value `span`; `x0` / `x1` become an `extent`; `angle` produces cumulative angular endpoints and a `full` radial interval. Series arrangements prepare grouped sub-bands or stack transforms. Scales then map each row's boundaries into a Cell: a logical region with a start and end for each position role.
+Shorthand inputs are normalized first. Ordinary bars and heatmaps only need position encodings, letting each axis infer category bandwidth or baseline span from its resolved scale; `x0` / `x1` expand to `{ from, to }` in `encodings.bounds.x`; `width` and `angle` expand to a single-chain `stack` transform with explicit endpoints (`angle` fills the radial axis with `edge: 'start' -> 'end'`). Series arrangements prepare grouped sub-bands or stack transforms. Scales then map each row's boundaries into a Cell: a logical region with a start and end for each position role.
 
 The coordinate frame's `projectCell` takes that Cell and returns rectangle, sector, or contour geometry. IntervalMark builds a Node from it, attaches styles, data labels, and addressable anchors, then passes it to compilation and rendering.
 
@@ -328,7 +325,7 @@ These construction lines explain the geometry. The implementation calculates rec
 
 ## Mark references
 
-Set the Mark's `id` and use `encodings.anchorId` for region identities. A later Path can connect to a region using `mark + key`. Anchors and boundaries come from the actual region shape. Identities must be unique within the Mark, and references do not cross facets. See [Path Mark targets](/viz/plot/mark/path#mark-targets).
+Set the Mark's `id` and use `anchorId` (for example `anchorId={{ field: '...' }}`) for region identities. A later Link can connect to a region using `mark + key`. Anchors and boundaries come from the actual region shape. Identities must be unique within the Mark, and references do not cross facets. See [Link Mark targets](/viz/plot/mark/link#mark-targets).
 
 ## API reference
 

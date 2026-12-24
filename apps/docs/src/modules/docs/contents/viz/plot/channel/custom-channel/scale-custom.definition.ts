@@ -58,6 +58,6 @@ export const easePositionChannel: PositionChannelDefinition = {
   kind: 'position',
   channel: 'ease-x',
   role: 'x',
-  pick: mark => positionField(mark.encodings?.position?.x),
+  pick: mark => (mark.type === 'link' ? undefined : positionField(mark.encodings?.position?.x)),
   scales: { 'ease-position': { continuity: 'continuous', allowsBaseline: true } },
 };

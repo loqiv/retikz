@@ -8,7 +8,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution, ScaleResolveContext, ScaleValue } from '../contract';
-import { numericDomain } from './shared';
+import { resolveNumericDomain } from './shared';
 
 const gradientParamsSchema = strictObject({
   scheme: string()
@@ -22,7 +22,7 @@ const gradientResolution = (
   scheme: string | undefined,
   diverging: boolean,
 ): ScaleResolution => {
-  const extent = numericDomain(context);
+  const extent = resolveNumericDomain(context);
   const domain = context.domain ?? (diverging ? [extent[0], (extent[0] + extent[1]) / 2, extent[1]] : extent);
   if (!domain.every(isFiniteNumber))
     throw new RetikzDataError(`gradient domain requires finite numbers (got [${domain.join(', ')}])`);
@@ -43,7 +43,11 @@ const gradientResolution = (
   if (range !== undefined && (range.length !== expected || !range.every(value => typeof value === 'string')))
     throw new RetikzDataError(`gradient requires ${expected} string endpoints`);
 
-  const linear = range === undefined ? undefined : d3ScaleLinear<ScaleValue>().domain(domain).range(range).clamp(true);
+  const effectiveRange = range === undefined ? undefined : context.reverse === true ? [...range].reverse() : [...range];
+  const linear =
+    effectiveRange === undefined
+      ? undefined
+      : d3ScaleLinear<ScaleValue>().domain(domain).range(effectiveRange).clamp(true);
   const calculateGradientFraction = (value: number): number => {
     const low = domain[0];
     const high = domain[domain.length - 1];
@@ -59,13 +63,14 @@ const gradientResolution = (
   const map = (value: IRDataScalarValue): ScaleValue | undefined => {
     if (!isFiniteNumber(value)) return undefined;
     if (linear !== undefined) return linear(value);
-    return interpolator?.(calculateGradientFraction(value));
+    const fraction = calculateGradientFraction(value);
+    return interpolator?.(context.reverse === true ? 1 - fraction : fraction);
   };
 
   return {
     map,
     domain,
-    range: range ?? domain.map(value => map(value) ?? ''),
+    range: effectiveRange ?? domain.map(value => map(value) ?? ''),
   };
 };
 

@@ -12,7 +12,7 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
 外部 JSON 校验与运行期构建分为两个职责明确的入口：
 
 - **外部边界预检**（<ApiSourceLink label="parseScaleOperation" path="packages/viz/data/src/scale/resolve.ts" startLine={77}>parseScaleOperation</ApiSourceLink>）：接收未知 JSON 输入，先用公共 `ScaleOperationSchema` 校验外层结构，再从注册表取出对应比例尺的 `paramsSchema` 填充专有参数默认值（缺省 `params` 视为 `{}`）。
-- **运行期构建**（<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={112}>resolveScale</ApiSourceLink>）：接收已类型化的声明与上下文（样本 `values`、默认范围 `defaultRange`、命名插值器 `interpolators`），直接传入声明时按 `paramsSchema` 校验参数并补齐默认值。若沿用 `parseScaleOperation` 经同一 schema 解析的 `params` 对象，则直接使用其结果。随后按 **`operation.domain/range` 优先于 `context.domain/range`** 合并输入、调用命中的定义 `resolve`，最后经 <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={27}>protectScaleResolution</ApiSourceLink> 封装返回。
+- **运行期构建**（<ApiSourceLink label="resolveScale" path="packages/viz/data/src/scale/resolve.ts" startLine={112}>resolveScale</ApiSourceLink>）：接收已类型化的声明与上下文（样本 `values`、默认范围 `defaultRange`、方向反转 `reverse`、命名插值器 `interpolators`），直接传入声明时按 `paramsSchema` 校验参数并补齐默认值。若沿用 `parseScaleOperation` 经同一 schema 解析的 `params` 对象，则直接使用其结果。随后按 **`operation.domain/range/reverse` 优先于 `context.domain/range/reverse`** 合并输入、调用命中的定义 `resolve`，最后经 <ApiSourceLink label="protectScaleResolution" path="packages/viz/data/src/scale/resolve.ts" startLine={27}>protectScaleResolution</ApiSourceLink> 封装返回。`reverse: true` 在各内置家族统一反转输出 `range` 或渐变插值参数 `1 - t`（`ordinal` 先按 `step`/`offset` 派生索引序列再整体反转），`rebuild({ range })` 保持字面范围替换语义。
 
 <ComponentPreview files={['scale-resolve-flow', 'scale-resolve-flow.i18n.ts']} mode="simple" type="flow" />
 

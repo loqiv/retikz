@@ -166,7 +166,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## 基础用法
 
-以下视觉属性除特别注明外，均支持常量通道和字段通道。数字、布尔或对象可作为常量简写；颜色等有歧义的字符串使用显式常量绑定，字段绑定规则见[通道绑定](/viz/plot/channel/binding)。表格按属性职责分组，demo 展示同组属性的组合效果。
+以下视觉属性按来源分组：`encodings` 绑定数据字段（`string` 或 `{ field, scale }`），`properties` 配置固定视觉值；字段绑定与回退规则见[通道绑定](/viz/plot/channel/binding)。表格按属性职责分组，demo 展示同组属性的组合效果。
 
 ### 位置
 
@@ -225,25 +225,25 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 填充、描边和透明度改变点的外观。示例把颜色来源分为三种，切换来源后只显示当前模式可操作的字段。
 
-| 属性                  | 含义             | 说明                                                                                                                               |
-| --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `size`                | 节点半径         | 常量直接指定半径；数值字段默认通过平方根比例尺映射，便于比较面积。负值报错                                                         |
-| `minimumSize`         | 最小视觉尺寸     | 支持数字或包含 `width`、`height`、`default` 的对象；普通点的 `size` 优先。示例切换到“最小尺寸”后省略 `size`                        |
-| `color`               | 整体颜色         | 分类字段通过颜色比例尺映射；常量颜色使用显式常量绑定。显式 `fill` 可覆盖节点填充                                                   |
-| `fill`                | 填充             | 支持字段、常量色，以及 `linearGradient`、`radialGradient`、`conicGradient`、`pattern`、`image` 等 Paint `kind`；字符串按字段名解析 |
-| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，支持固定属性和字段编码                                                                          |
-| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；支持固定属性和字段编码                                               |
-| `stroke`              | 描边颜色         | 与 `fill` 一样支持字段、常量色和 Paint 对象；需要纯色时使用显式常量绑定                                                            |
-| `strokeWidth`         | 描边宽度         | 非负数，输出单位；设为 0 可隐藏描边                                                                                                |
-| `opacity`             | 透明度           | 单值设置整体不透明度，也可分别设置 `overall`、`fill`、`stroke`；各分量支持常量与字段绑定，整体因子与填充、描边因子相乘             |
-| `dashed`              | 虚线描边         | 布尔通道，启用预设虚线                                                                                                             |
-| `dotted`              | 点线描边         | 布尔通道，启用预设点线；同时启用 `dashed` 时后者优先                                                                               |
-| `dashPattern`         | 自定义虚线       | 数值数组，交替指定实线段与间隔长度；优先于 `dashed` 和 `dotted`                                                                    |
-| `shadow`              | 阴影             | 支持阴影预设或自定义阴影对象，可通过字段逐节点设置                                                                                 |
-| `blendMode`           | 混合模式         | 控制与下方图形的颜色合成，例如 `normal`、`multiply`、`screen`                                                                      |
-| `zIndex`              | 节点绘制顺序     | 控制生成节点的绘制顺序；不等同于整个图元的语义 `layer`                                                                             |
+| 属性                  | 含义             | 说明                                                                                                                                                            |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`                | 节点半径         | 常量直接指定非负半径（静态负值报错）；数值字段默认通过平方根比例尺映射，单行缺测或负值发出告警并回退 `properties.size` 或默认半径                               |
+| `minimumSize`         | 最小视觉尺寸     | 支持数字或包含 `width`、`height`、`default` 的对象；普通点的 `size` 优先。示例切换到“最小尺寸”后省略 `size`                                                     |
+| `color`               | 整体颜色         | `encodings.color` 通过颜色比例尺映射字段；固定颜色请配置在 `properties.fill` 或 `properties.stroke`。显式 `fill` 可覆盖节点填充                                 |
+| `fill`                | 填充             | `encodings.fill` 绑定字段；`properties.fill` 支持固定颜色、0–1 主色权重及 `linearGradient`、`radialGradient`、`conicGradient`、`pattern`、`image` 等 Paint 对象 |
+| `dashOffset`          | 虚线偏移         | 有限正负数；与 `dashPattern` 配合，作为固定属性配置                                                                                                             |
+| `lineCap`、`lineJoin` | 描边端点与连接角 | 线帽为 butt / round / square，连接角为 miter / round / bevel；作为固定属性配置                                                                                  |
+| `stroke`              | 描边颜色         | 与 `fill` 一样，`encodings.stroke` 绑定字段，`properties.stroke` 配置固定颜色或 Paint 对象                                                                      |
+| `strokeWidth`         | 描边宽度         | 非负数，输出单位；设为 0 可隐藏描边                                                                                                                             |
+| `opacity`             | 透明度           | 单值设置整体不透明度，也可分别设置 `overall`、`fill`、`stroke`；各分量支持常量与字段绑定，整体因子与填充、描边因子相乘                                          |
+| `dashed`              | 虚线描边         | 布尔通道，启用预设虚线                                                                                                                                          |
+| `dotted`              | 点线描边         | 布尔固定属性，启用预设点线；同时启用 `dashed` 时后者优先                                                                                                        |
+| `dashPattern`         | 自定义虚线       | 数值数组，交替指定实线段与间隔长度；优先于 `dashed` 和 `dotted`                                                                                                 |
+| `shadow`              | 阴影             | 支持阴影预设或自定义阴影对象，作为固定属性配置；如需逐行映射可注册自定义通道                                                                                    |
+| `blendMode`           | 混合模式         | 控制与下方图形的颜色合成，例如 `normal`、`multiply`、`screen`                                                                                                   |
+| `zIndex`              | 节点绘制顺序     | 控制生成节点的绘制顺序；不等同于图元顶层的 `zIndex`                                                                                                             |
 
-固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 仍按 `overall`、`fill`、`stroke` 分量绑定，只覆盖对应的固定分量。 `textColor` 支持 CSS 颜色或 0 到 1 的主色权重。
+固定 `fill`、`stroke` 可使用 CSS 颜色、结构化 Paint 或 0–1 的主色权重（`0` 也是有效值）。固定 `opacity: 0.6` 等价于 `{ overall: 0.6 }`；`encodings.opacity` 同样支持通道简写（等价于 `{ overall }`）或按 `overall`、`fill`、`stroke` 独立绑定，只覆盖对应的固定分量。 `textColor` 支持 CSS 颜色或 0 到 1 的主色权重。
 
 示例将节点成对重叠，便于观察混合模式与绘制顺序。先关闭自定义虚线和虚线，再开启点线比较描边；切换正序、倒序，观察重叠边缘的遮挡变化。
 
@@ -296,18 +296,18 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 | 属性            | 含义           | 说明                                                                                                                                                  |
 | --------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`          | 文本节点内容   | 组件属性只绑定字段；设置后以无边框文字代替普通形状                                                                                                    |
+| `text`          | 文本节点内容   | `encodings.text` 绑定字段，`properties.text` 配置固定文字；设置后以无边框文字代替普通形状                                                             |
 | `displayFormat` | 文本格式       | 仅与 `text` 字段同用，直接指定数值或时间格式串，不是通道绑定                                                                                          |
-| `textColor`     | 文字颜色       | 支持常量或字段通道，作用于文本节点；附属标签的颜色在 `label` 中设置                                                                                   |
-| `font`          | 字体           | 支持字体配置对象或字段通道，可设置字号、字重、字体族等；附属标签使用 `label.font`                                                                     |
+| `textColor`     | 文字颜色       | `encodings.textColor` 传字段名直接取色、传 `{ field, scale }` 走颜色比例尺；`properties.textColor` 配置固定色；附属标签颜色在 `label` 中设置          |
+| `font`          | 字体           | `properties.font` 固定配置字号、字重、字体族等（点主体不提供 `encodings.font`）；附属标签可在 `encodings.label.font` 中绑定字号与字重                 |
 | `textAlign`     | 多行文字对齐   | 支持 `start`、`middle`、`end`，作用于多行文本块内部                                                                                                   |
 | `lineHeight`    | 文字行高       | 正数，输出单位；作用于多行文本节点                                                                                                                    |
 | `maxTextWidth`  | 文字宽度上限   | 正数，超过宽度时换行；与行高、对齐结合使用                                                                                                            |
-| `dx`、`dy`      | 文本位置偏移   | 直接指定数值，不支持字段通道；正值分别向右和屏幕下方移动，仅作用于文本节点                                                                            |
+| `dx`、`dy`      | 位置偏移       | 直接指定数值，不支持字段通道；正值分别向右和屏幕下方移动，同时作用于符号点与文本节点（符号点偏移计入自动留白）                                        |
 | `label`         | 附属标签       | 支持字段名、标签对象或有序标签数组；对象指定内容、位置、距离、引线与样式。固定内容使用 `properties.label` 的字符串或 `text`，格式使用 `displayFormat` |
 | `resolveLabel`  | 运行时标签回调 | 接收数据行并返回文字，优先于标签内容；必须设置图元 `id`，回调不进入可序列化 IR                                                                        |
 
-标签的位置、距离、引线与字体写在 `label` 对象中；Source IR 的文字绑定写在 `label.text`。文本点通过 `textColor`、`font` 设置文字外观，`dx`、`dy` 调整相对位置，正值分别向右、向屏幕下方移动。它们不会平移普通散点。
+标签的位置、距离、引线与字体写在 `label` 对象中；Source IR 的文字绑定写在 `label.text`。文本点通过 `textColor`、`font` 设置文字外观；`dx`、`dy` 以正值分别向右、向屏幕下方调整相对位置，同时作用于符号点与文本节点（符号点偏移会计入自动留白，文本节点不计入）。
 
 切换“文本点”与“多行文字”后比较对齐、行高和宽度；选择人口字段后比较数值格式。“回调标签”展示由同一行的字母和人口数值组合生成的内容。
 
@@ -373,7 +373,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 ## 错误与限制
 
 - 位置通道须满足当前坐标系：内置一维坐标使用 `x`，二维使用 `x` 和 `y`。不能因为组件类型中属性可选，就省略坐标系需要的字段。
-- 普通点的尺寸字段缺失、为 `null` 或不是有限数值时，该行不绘制点；负尺寸会报错。文本点走文字路径，不使用这条尺寸过滤规则。
+- 普通点的尺寸字段在某行缺失、`null`、非有限或为负数时，保留该点并发出聚合告警，半径回退到 `properties.size` 或默认半径（静态 `properties.size` 为负仍直接报错）。文本点走文字路径，不使用这条尺寸规则。
 - `shape` 的字段映射要求分类字段，连续或时间字段会报错。固定形状使用已注册的名称或参数化引用。
 - `resolveLabel` 是运行时回调，使用时必须指定图元 `id`；回调不进入可序列化 IR。
 - 同阶段的位置调整保持声明顺序；所有 role 阶段调整都在坐标投影前，screen 阶段都在投影后。内置 jitter 在 seed、有效行顺序、角色、宽度和离散刻度间距相同时才重现相同位置。
@@ -399,8 +399,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 <ComponentPreview files="point-projection" hideCode type="illustration" size="xxl" />
 
 1. **定位**：输入归一化后，Plot 取得数据视图、执行变换并解析通道。位置字段先经过比例尺，再由坐标系投影到屏幕：直角坐标中由两个坐标分量确定位置，极坐标中由角度和半径确定位置。配置 placement 时，role 阶段在投影前调整，screen 阶段在投影后调整；留白与布局求解提供最终尺度和坐标帧。
-2. **绘制**：每条有效数据在最终位置生成一个 Node，将尺寸、形状和颜色等通道结果交给节点。图中的矩形在两种坐标系下都保持 48 × 28 的屏幕尺寸，不会变成扇区。文字通道则生成文字节点，并应用 `dx`、`dy` 偏移。
-3. **细节处理**：节点处理描边、文字、标签和锚点，最后编译为 Scene，由 SVG 或 Canvas 绘制。图中加粗描边并添加标签，中心不变；显式配置方向对齐时还会旋转节点，具体见下一节。无效位置或缺失文字会跳过相应行；普通点的尺寸字段缺失或非有限时跳过，负尺寸则报错。
+2. **绘制**：每条有效数据在最终位置生成一个 Node，将尺寸、形状和颜色等通道结果交给节点。图中的矩形在两种坐标系下都保持 48 × 28 的屏幕尺寸，不会变成扇区。文字通道则生成文字节点；符号点与文字节点都会应用 `dx`、`dy` 偏移（其中符号点偏移计入自动留白）。
+3. **细节处理**：节点处理描边、文字、标签和锚点，最后编译为 Scene，由 SVG 或 Canvas 绘制。图中加粗描边并添加标签，中心不变；显式配置方向对齐时还会旋转节点，具体见下一节。无效位置会跳过相应行；缺失文字在无固定 `properties.text` 回退时跳过；普通点的尺寸字段在单行缺失、非有限或为负数时发出告警并回退 `properties.size` 或默认半径。
 
 ### 方向对齐
 
@@ -446,7 +446,7 @@ Plot 按图元实际使用的位置尺度汇总需求。最大半径加净空构
 
 ## 图元引用
 
-设置 Mark 的 `id` 和 `encodings.anchorId` 身份字段后，后面声明的 Path 可以通过 `mark + key` 连接其中一个节点。`key` 匹配最终数据行的身份值，不是拼接后的 Core id；固定模板或生成器则以其输出作为身份。数值 `1` 与字符串 `'1'` 视为同一身份，同一 Mark 内不得重复。用法见 [Path 图元目标](/viz/plot/mark/path#图元目标)。
+设置 Mark 的 `id` 和 `anchorId`（例如 `anchorId={{ field: '...' }}`）后，后面声明的 Link 可以通过 `mark + key` 连接其中一个节点。`key` 匹配最终数据行的身份值，不是拼接后的 Core id；固定模板或生成器则以其输出作为身份。数值 `1` 与字符串 `'1'` 视为同一身份，同一 Mark 内不得重复。用法见 [Link 图元目标](/viz/plot/mark/link#图元目标)。
 
 ## API 参考
 

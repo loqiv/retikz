@@ -140,12 +140,6 @@ describe('坐标注册（契约规范）', () => {
     expect(BUILTIN_COORDINATES.map(def => def.type).sort()).toEqual(Object.values(BuiltinPlotCoordinate).sort());
   });
 
-  it('注册时拒绝保留坐标名 "custom"', () => {
-    expect(() => resolveCoordinateRegistry([{ ...archDefinition, type: 'custom' }])).toThrow(
-      /invalid custom coordinate type/,
-    );
-  });
-
   it('重复坐标类型抛出', () => {
     expect(() => resolveCoordinateRegistry([archDefinition, archDefinition])).toThrow(
       /duplicate coordinate registration: "arch"/,

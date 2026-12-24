@@ -1,4 +1,4 @@
-import { BuiltinPlotScale } from '@retikz/plot';
+import { BuiltinDataScale } from '@retikz/data';
 
 import { ChartType } from '../../_chart';
 import type { ChartRecipeDefinition } from '../../_chart/contract';
@@ -40,15 +40,15 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
         scale: {
           family: 'position' as const,
           positionRole: 'y',
-          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.y'), type: BuiltinPlotScale.Linear },
+          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.y'), type: BuiltinDataScale.Linear },
         },
       })),
       {
         slot: 'color',
         scale: {
           family: 'channel',
-          type: BuiltinPlotScale.Ordinal,
-          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.color'), type: BuiltinPlotScale.Ordinal },
+          type: BuiltinDataScale.Ordinal,
+          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.color'), type: BuiltinDataScale.Ordinal },
         },
       },
     ]);
@@ -63,7 +63,7 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
         scales: [
           {
             value: {
-              type: BuiltinPlotScale.Point,
+              type: BuiltinDataScale.Point,
               name: chartRecipeId(LineChartType.Slope, 'scale.x'),
               domain: slopeStagesOf(context.encodings, properties),
               padding: 0.5,
@@ -72,7 +72,7 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
           },
           { value: { ...cartesian.scales[1], domainPadding: 32 }, replaceable: true },
           {
-            value: { type: BuiltinPlotScale.Ordinal, name: chartRecipeId(LineChartType.Slope, 'scale.color') },
+            value: { type: BuiltinDataScale.Ordinal, name: chartRecipeId(LineChartType.Slope, 'scale.color') },
             replaceable: true,
           },
         ],

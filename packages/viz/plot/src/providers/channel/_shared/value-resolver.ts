@@ -1,10 +1,9 @@
-import { BlendMode, GraphicEffectsSchema } from '@retikz/core';
-import type { FieldModel, FieldMeasurementType } from '@retikz/data';
-import { readFieldPath } from '@retikz/data';
+import type { DataRecord, FieldModel, FieldMeasurementType } from '@retikz/data';
+import { isInvalidNormalizedField, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { ChannelResolution } from '../../../contract';
-import { channelField, channelScale } from '../../../contract';
+import type { ChannelResolution, PlotWarningReporter } from '../../../contract';
+import { channelField, channelScale, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 
@@ -13,23 +12,59 @@ import type { IRPlotChannel } from '../../../schemas';
  * @template T 逐行解析后交给 mark 的视觉值类型
  */
 export type MarkValueResolution<T> = ChannelResolution<T> & {
-  /** 绑定的数据字段名；常量值没有字段名 */
+  /** 绑定的数据字段名 */
   field?: string;
-  /** 绑定字段的解析类型；常量值或未知字段类型时省略 */
+  /** 绑定字段的解析类型；字段类型未知时省略 */
   fieldType?: FieldMeasurementType;
 };
 
 /**
- * 创建 mark 样式值 resolver 时的字段类型与常量处理策略
+ * 创建 mark 字段值 resolver 时的字段类型与解析策略
  * @template T 原始字段解析成功时返回的视觉值类型
  */
 export type MarkValueResolverOptions<T> = {
   /** 用于错误信息的属性 / 通道名 */
   channelName: string;
-  /** 字段变体允许的字段类型；省略表示不做类型限制 */
+  /** 允许绑定的字段类型；省略表示不做类型限制 */
   expectedFieldType?: FieldMeasurementType;
   /** 把数据行中的原始字段值转换为属性值；返回 undefined 表示该行跳过该属性 */
   parse: (value: unknown) => T | undefined;
+  /** 可选运行期诊断上报器 */
+  diagnostics?: PlotWarningReporter;
+};
+
+/** 统一归类并上报单行通道值缺测或非法告警（未启用对应类型时零分配短路） */
+export const reportChannelRowFailure = (
+  diagnostics: PlotWarningReporter | undefined,
+  {
+    channel,
+    field,
+    labelIndex,
+    row,
+    raw,
+  }: {
+    channel: string;
+    field?: string;
+    labelIndex?: number;
+    row: DataRecord;
+    raw: unknown;
+  },
+): void => {
+  if (diagnostics === undefined) return;
+  const isMissing =
+    (raw === undefined || raw === null) && !(field !== undefined && isInvalidNormalizedField(row, field));
+  const code = isMissing ? PlotWarningCode.MissingChannelValue : PlotWarningCode.InvalidChannelValue;
+  if (!diagnostics.isEnabled(code)) return;
+  diagnostics.report({
+    code,
+    channel,
+    ...(labelIndex === undefined ? {} : { labelIndex }),
+    ...(field === undefined ? {} : { field }),
+    row,
+    message: isMissing
+      ? `Channel "${channel}" has missing value${field === undefined ? '' : ` from field "${field}"`}`
+      : `Channel "${channel}" has invalid value${field === undefined ? '' : ` from field "${field}"`}`,
+  });
 };
 
 /** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
@@ -40,17 +75,6 @@ export const STROKE_WIDTH_MIN = 0.5;
 
 /** 数值描边宽度通道的默认最大输出值 */
 export const STROKE_WIDTH_MAX = 4;
-
-/** 节点和路径通道按输入字符串查找受支持的混合模式 */
-export const blendModeValues: ReadonlyMap<string, BlendMode> = new Map(
-  Object.values(BlendMode).map(mode => [mode, mode]),
-);
-
-/** 复用 Core 的预设和自定义阴影校验 */
-export const shadowValue = (value: unknown) => {
-  const result = GraphicEffectsSchema.shape.shadow.safeParse(value);
-  return result.success ? result.data : undefined;
-};
 
 /**
  * 将图元视觉通道的字段编码解析为逐行属性值函数，供内置图元与通道定义复用
@@ -80,7 +104,19 @@ export const createMarkValueResolver = <T>(
   return {
     field,
     fieldType,
-    resolver: row => options.parse(readFieldPath(row, field)),
+    resolver: row => {
+      const raw = readFieldPath(row, field);
+      const parsed = options.parse(raw);
+      if (parsed === undefined && options.diagnostics !== undefined) {
+        reportChannelRowFailure(options.diagnostics, {
+          channel: options.channelName,
+          field,
+          row,
+          raw,
+        });
+      }
+      return parsed;
+    },
   };
 };
 

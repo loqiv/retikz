@@ -1,29 +1,7 @@
 import { PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 import type { ReactElement } from 'react';
 
-import type { previewControlContract } from './scale-continuous.controls';
 import { continuousValues } from './scale-continuous.data';
-
-const renderScale = (values: typeof previewControlContract.canonicalValues): ReactElement => {
-  const domainPadding = {
-    kind: 'ratio' as const,
-    lower: values.domainPadding,
-    upper: values.domainPadding,
-  };
-  if (values.scaleType === 'log') {
-    return <PlotScale dimension="y" type="log" base={values.base} domainPadding={domainPadding} />;
-  }
-
-  if (values.scaleType === 'sqrt') {
-    return <PlotScale dimension="y" type="sqrt" domainPadding={domainPadding} />;
-  }
-
-  if (values.scaleType === 'symlog') {
-    return <PlotScale dimension="y" type="symlog" constant={values.constant} domainPadding={domainPadding} />;
-  }
-
-  return <PlotScale dimension="y" type="linear" domainPadding={domainPadding} />;
-};
 
 /** 图形参数 */
 export type ScaleContinuousPreviewValues = {
@@ -32,6 +10,38 @@ export type ScaleContinuousPreviewValues = {
   base: number;
   constant: number;
   domainPadding: number;
+  reverse: boolean;
+};
+
+const renderScale = (values: ScaleContinuousPreviewValues): ReactElement => {
+  const domainPadding = {
+    kind: 'ratio' as const,
+    lower: values.domainPadding,
+    upper: values.domainPadding,
+  };
+  if (values.scaleType === 'log') {
+    return (
+      <PlotScale dimension="y" type="log" base={values.base} domainPadding={domainPadding} reverse={values.reverse} />
+    );
+  }
+
+  if (values.scaleType === 'sqrt') {
+    return <PlotScale dimension="y" type="sqrt" domainPadding={domainPadding} reverse={values.reverse} />;
+  }
+
+  if (values.scaleType === 'symlog') {
+    return (
+      <PlotScale
+        dimension="y"
+        type="symlog"
+        constant={values.constant}
+        domainPadding={domainPadding}
+        reverse={values.reverse}
+      />
+    );
+  }
+
+  return <PlotScale dimension="y" type="linear" domainPadding={domainPadding} reverse={values.reverse} />;
 };
 
 /** 绘制示例图形 */

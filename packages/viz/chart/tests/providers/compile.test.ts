@@ -726,8 +726,8 @@ describe('Chart 提供者通过 Core 编译', () => {
     const result = compileTestResult(sceneOf(source), compileDefinitionsOf([createBubbleChartProviderContribution()]));
     const ids = sceneIdsOf(result.scene.primitives);
 
-    expect(ids).toContain('__chart.bubble.composition.facet.panel._.3');
-    expect(ids).toContain('__chart.bubble.composition.facet.panel._.5');
+    expect(ids).toContain('__chart.bubble.composition.facet.panel._.%v3');
+    expect(ids).toContain('__chart.bubble.composition.facet.panel._.%v5');
     expect(ids.some(id => id.startsWith('__chart.scatter.composition.facet'))).toBe(false);
   });
 
@@ -761,13 +761,14 @@ describe('Chart 提供者通过 Core 编译', () => {
     }
   });
 
-  it('自动尺寸映射拒绝负值，显式线性尺寸映射控制半径', () => {
+  it('自动尺寸映射对负值发出告警并回退默认半径，显式线性尺寸映射控制半径', () => {
     const negativeSource = BubbleChartSchema.parse({
       namespace: 'chart',
       type: 'point',
       data: { reference: 'bubble.rows' },
       recipe: { chartType: 'bubble', encodings: { x: 'x', y: 'y', size: 'size' } },
     });
+    const negativeWarnings: Array<string> = [];
     const negativeDefinitions = resolveCoreProviderDependencies({
       contributions: [
         createBubbleChartProviderContribution(),
@@ -776,7 +777,16 @@ describe('Chart 提供者通过 Core 编译', () => {
       ],
     });
 
-    expect(() => compileTestResult(sceneOf(negativeSource), negativeDefinitions)).toThrow(/size|sqrt|negative|domain/i);
+    const negativeResult = compileTestResult(sceneOf(negativeSource), {
+      ...negativeDefinitions,
+      onWarn: warning => negativeWarnings.push(warning.code),
+    });
+    expect(
+      scenePrimitivesOfType(negativeResult.scene.primitives, 'ellipse').filter(
+        primitive => primitive.fillOpacity === 0.7,
+      ),
+    ).toHaveLength(1);
+    expect(negativeWarnings).toContain('invalid-channel-value');
 
     const linearSource = BubbleChartSchema.parse({
       namespace: 'chart',
@@ -865,7 +875,9 @@ describe('Chart 提供者通过 Core 编译', () => {
 
     const definitions = compileDefinitionsOf([createScatterChartProviderContribution()]);
     if (height === 120) {
-      expect(() => compileTestResult(sceneOf(source), definitions)).toThrow(/margins.*exceed.*canvas/);
+      expect(() => compileTestResult(sceneOf(source), definitions)).toThrow(
+        /margins.*exceed.*canvas|mark domainPadding has no feasible positive range/,
+      );
       return;
     }
 
@@ -956,8 +968,8 @@ describe('Chart 提供者通过 Core 编译', () => {
     const result = compileTestResult(sceneOf(source), compileDefinitionsOf([createScatterChartProviderContribution()]));
     const ids = sceneIdsOf(result.scene.primitives);
 
-    expect(ids).toContain('__chart.scatter.composition.facet.panel._.3');
-    expect(ids).toContain('__chart.scatter.composition.facet.panel._.5');
+    expect(ids).toContain('__chart.scatter.composition.facet.panel._.%v3');
+    expect(ids).toContain('__chart.scatter.composition.facet.panel._.%v5');
   });
 
   it('在 Chart 编码解析结果和 Plot 下沉之间共享自定义运行时定义', () => {

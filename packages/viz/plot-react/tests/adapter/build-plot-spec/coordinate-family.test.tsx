@@ -2,6 +2,7 @@ import { PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
+import { PlotAxis } from '../../../src/components/guides';
 import { PointMark } from '../../../src/components/marks';
 
 describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
@@ -15,13 +16,35 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
     expect(spec.marks[0]).toEqual({ type: 'point', encodings: { position: { x: { field: 'value' } } } });
   });
 
-  it('cartesian1d_object_orientation：对象配置 orientation 进 IR', () => {
-    const spec = buildPlotIR(<PointMark encodings={{ position: { x: { field: 'value' } } }} />, '__plot', {
-      deferPositionScaleInference: false,
-      coordinate: { type: 'cartesian1D', orientation: 'vertical' },
-    });
+  it('cartesian1d_object_direction：对象配置 direction（含关键字、0 与斜角）与 PlotAxis orientation 进 IR', () => {
+    for (const direction of ['vertical', 0, 30] as const) {
+      const spec = buildPlotIR(
+        <>
+          <PointMark encodings={{ position: { x: { field: 'value' } } }} />
+          <PlotAxis
+            dimension="x"
+            tickLabels={{ orientation: 'vertical' }}
+            title={{ text: 'T', orientation: 'vertical' }}
+          />
+        </>,
+        '__plot',
+        {
+          deferPositionScaleInference: false,
+          coordinate: { type: 'cartesian1D', direction },
+        },
+      );
 
-    expect(spec.coordinate).toEqual({ type: 'cartesian1D', x: '__x', orientation: 'vertical' });
+      expect(spec.coordinate).toEqual({ type: 'cartesian1D', x: '__x', direction });
+      expect(spec.guides).toEqual([
+        {
+          type: 'axis',
+          dimension: 'x',
+          tickLabels: { orientation: 'vertical' },
+          title: { text: 'T', orientation: 'vertical' },
+        },
+      ]);
+      expect(() => PlotSchema.parse(spec)).not.toThrow();
+    }
   });
 
   it('cartesian1d_point_only_x：PointMark 只 x（无 y）→ 合法 IR', () => {

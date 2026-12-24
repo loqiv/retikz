@@ -45,6 +45,7 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
                 methods={[
                   'tryMeasureChild(child, proposal, axis)',
                   'tryLayoutChild(child, proposal, env?)',
+                  'measureTextBlock(input)',
                   'getOrCreateLayoutFact / getChildProjection',
                 ]}
               />

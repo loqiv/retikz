@@ -22,7 +22,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     );
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x', y: '__y.default' } },
@@ -95,7 +95,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     );
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x.default', y: '__y' } },
@@ -142,7 +142,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     );
 
     expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });
-    expect(spec.composition).toBeUndefined();
+    expect(spec.view).toBeUndefined();
   });
 
   it('没有 y 轴 id 的标记在绑定模式下绑定到默认轴', () => {
@@ -175,7 +175,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       'weather',
     );
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { y: '__y.default' } },
@@ -201,7 +201,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       </>,
       'weather',
       {
-        composition: {
+        view: {
           defaultView: 'default',
           views: [
             { id: 'default', coordinate: { type: 'cartesian2D' } },
@@ -216,7 +216,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       },
     );
 
-    expect(spec.composition?.defaultView).toBe('default');
+    expect(spec.view?.defaultView).toBe('default');
     expect(spec.marks).toMatchObject([
       { type: 'path', coordinateView: 'temperature' },
       { type: 'path', coordinateView: 'rainfall' },
@@ -280,7 +280,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
           <PathMark yAxisId="left" encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
         </>,
         'weather',
-        { composition: { defaultView: 'default', views: [{ id: 'default', coordinate: { type: 'cartesian2D' } }] } },
+        { view: { defaultView: 'default', views: [{ id: 'default', coordinate: { type: 'cartesian2D' } }] } },
       ),
     ).toThrow(/left.*view/i);
   });

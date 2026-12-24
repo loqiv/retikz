@@ -1,4 +1,4 @@
-import { PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
+import { LinkMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 
 import type { Lang } from '@/i18n';
 
@@ -35,20 +35,20 @@ export const TransformRelatePreview = (
       <PlotScale dimension="y" type="linear" domain={[20, 62]} />
       <PathMark
         id="trend"
+        anchorId={{ field: 'id', prefix: 'trend' }}
         encodings={{
           color: 'series',
           series: 'series',
           order: 'month',
-          anchorId: 'id',
           position: { x: { field: 'month' }, y: { field: 'value' } },
         }}
-        properties={{ strokeWidth: 2.2, anchorId: { prefix: 'trend' } }}
+        properties={{ strokeWidth: 2.2 }}
       />
       <PointMark
         encodings={{ stroke: 'series', position: { x: { field: 'month' }, y: { field: 'value' } } }}
         properties={{ fill: 'white', strokeWidth: 1.2, size: 5 }}
       />
-      <PathMark
+      <LinkMark
         transforms={[{ operation: relateOperationOf(values) }]}
         encodings={{
           steps: [

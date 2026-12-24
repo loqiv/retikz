@@ -56,7 +56,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       ],
     }),
     canonicalValues: { scope: 'local', amount: 0.4 },
-    relatedApis: ['IRPlot.transform', 'IRPlotMarkTransform', 'IRDataJitterTransform'],
+    relatedApis: ['IRPlot.transform', 'IRPlotMark.transforms', 'IRDataJitterTransform'],
   } satisfies PreviewControlContract;
 };
 

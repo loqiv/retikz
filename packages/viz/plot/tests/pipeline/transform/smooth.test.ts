@@ -1,7 +1,7 @@
 import { collectDataTransformFields, resolveDataTransformRegistry, DataTransformSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 const smoothOperation = (operation: unknown) => DataTransformSchema.parse(operation);
@@ -63,6 +63,10 @@ describe('平滑变换行为（契约）', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['series', 'time', 'value']);
+    expect([...collectSourceFieldSets(spec, resolveDataTransformRegistry()).sourceFields].sort()).toEqual([
+      'series',
+      'time',
+      'value',
+    ]);
   });
 });

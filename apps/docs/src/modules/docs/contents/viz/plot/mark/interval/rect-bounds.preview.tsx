@@ -29,11 +29,11 @@ export const RectBoundsPreview = (values: RectBoundsPreviewValues) => (
       <IntervalMark
         encodings={{
           ...(values.showColor ? { color: 'value' } : {}),
-          position: { x: { field: 'col' }, y: { field: 'row' } },
+          position: { x: { field: 'col' }, ...(values.mode === 'band' ? { y: { field: 'row' } } : {}) },
+          ...(values.mode === 'full' ? { bounds: { y: { from: { edge: 'start' }, to: { edge: 'end' } } } } : {}),
         }}
         properties={{
           fill: values.showColor ? undefined : '#60a5fa',
-          bounds: { x: { kind: 'band' }, y: values.mode === 'band' ? { kind: 'band' } : { kind: 'full' } },
         }}
       />
       <PlotScale dimension="x" type="band" paddingOuter={0.15} />

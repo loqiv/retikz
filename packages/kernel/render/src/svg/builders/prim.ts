@@ -15,6 +15,7 @@ import { compact } from '../utils';
 import { shadowHash } from './shadow-defs';
 
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';
+type ShadowPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 
 /**
  * builder 上下文——容器侧把「全 SVG 共享」的资源 id 回调向下传给 buildPrimitive
@@ -37,8 +38,8 @@ export type SvgPrimitiveBuildContext = {
   paintRefUrl?: (id: string) => string;
   /** clip 资源 id → `url(#...)` 引用（GroupPrimitive.clipRef 物化用）；缺省 `url(#id)` */
   clipRefUrl?: (id: string) => string;
-  /** 按已解析 IRDropShadow 查去重注册的 `<filter>` id（emit `filter="url(#id)"`）；缺省裸 hash id */
-  shadowIdFor?: (shadow: IRDropShadow) => string;
+  /** 按投影去重，登记使用该滤镜的局部图元 */
+  shadowIdFor?: (shadow: IRDropShadow, primitive: ShadowPrimitive) => string;
   /** 动画装饰回调（document builder 在动画启用时注入）：给带 `animations` 的 prim 挂 CSS / WAAPI；缺省不装饰 */
   decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
 };
@@ -98,10 +99,14 @@ const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | und
 
 /** 生成阴影的 `url(#...)` 滤镜引用；未提供 `shadowIdFor` 时回退到按内容哈希生成的不带前缀稳定 id `retikz-shadow-<hash>` */
 const shadowFilterRef = (
-  shadow: IRDropShadow | undefined,
-  shadowIdFor: ((shadow: IRDropShadow) => string) | undefined,
-): string | undefined =>
-  shadow ? `url(#${shadowIdFor ? shadowIdFor(shadow) : `retikz-shadow-${shadowHash(shadow)}`})` : undefined;
+  primitive: ShadowPrimitive,
+  shadowIdFor: SvgPrimitiveBuildContext['shadowIdFor'],
+): string | undefined => {
+  const { shadow } = primitive;
+  if (!shadow) return undefined;
+  const id = shadowIdFor ? shadowIdFor(shadow, primitive) : `retikz-shadow-${shadowHash(shadow)}`;
+  return `url(#${id})`;
+};
 
 /** 将场景图元转换为基础 `SvgNode`（不附加动画装饰）；含 `var(` 的颜色落 `style`，其余落规范 SVG `attrs`，group 递归并跳过空槽位 */
 const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): SvgNode => {
@@ -137,7 +142,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             rx: p.cornerRadius,
             ry: p.cornerRadius,
             opacity: p.opacity,
-            filter: shadowFilterRef(p.shadow, context.shadowIdFor),
+            filter: shadowFilterRef(p, context.shadowIdFor),
           }),
         },
         mergeBlendStyle(mergeFillStrokeStyle(f.stylePaint, s.stylePaint), p.blendMode),
@@ -168,7 +173,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             'stroke-linecap': p.lineCap,
             'stroke-linejoin': p.lineJoin,
             opacity: p.opacity,
-            filter: shadowFilterRef(p.shadow, context.shadowIdFor),
+            filter: shadowFilterRef(p, context.shadowIdFor),
           }),
         },
         mergeBlendStyle(mergeFillStrokeStyle(f.stylePaint, s.stylePaint), p.blendMode),
@@ -244,7 +249,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             'marker-start': startId ? `url(#${startId})` : undefined,
             'marker-end': endId ? `url(#${endId})` : undefined,
             opacity: p.opacity,
-            filter: shadowFilterRef(p.shadow, context.shadowIdFor),
+            filter: shadowFilterRef(p, context.shadowIdFor),
           }),
         },
         mergeBlendStyle(mergeFillStrokeStyle(f.stylePaint, s.stylePaint), p.blendMode),

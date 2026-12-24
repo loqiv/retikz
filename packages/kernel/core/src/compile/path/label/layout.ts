@@ -1,11 +1,14 @@
 import type { CurveSegmentSample } from '@retikz/math';
-import { RAD_TO_DEG } from '@retikz/math';
+import { DEFAULT_EPSILON, RAD_TO_DEG } from '@retikz/math';
 
 import type { PathDefinitionLabel } from '../../../contract';
+import type { CanonicalPathLabelPlacement } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { layoutTextBlock } from '../../text';
 import type { CompiledTextBlockLayout } from '../../text';
-import type { CompiledPathLabelLayout, PathLabelContext } from './types';
+import type { CompiledPathLabelLayout, PathLabelContext, PlacedPathLabel } from './types';
+
+const identityRound = (value: number): number => value;
 
 /** 测量文字与公式，不依赖路径几何或宿主位置 */
 export const measurePathLabel = (
@@ -21,18 +24,18 @@ export const measurePathLabel = (
   });
 };
 
-/** 排版文字并按路径采样点定位，保留精确边界与绘制变换 */
+/** 按路径采样点定位文本块，保留精确旋转边界与绘制变换 */
 export const placePathLabel = (
-  canon: PathDefinitionLabel,
+  canon: Pick<CanonicalPathLabelPlacement, 'side' | 'sloped' | 'distance' | 'keepUpright'>,
   sample: CurveSegmentSample,
-  block: Pick<CompiledTextBlockLayout, 'width' | 'height'>,
-  context: Pick<PathLabelContext, 'round' | 'placement'>,
-): Omit<CompiledPathLabelLayout, 'block'> => {
-  const { round, placement: placementCtx } = context;
+  block: Readonly<{ width: number; height: number }>,
+  context: Readonly<{ round?: (value: number) => number; placement?: Readonly<{ sideOffset?: number }> }> = {},
+): PlacedPathLabel => {
+  const round = context.round ?? identityRound;
   const side = canon.side;
   const sloped = canon.sloped === true;
   const sideDistance = canon.distance;
-  const sideOffset = placementCtx?.sideOffset ?? sideDistance;
+  const sideOffset = context.placement?.sideOffset ?? sideDistance;
 
   const blockWidth = block.width;
   const blockHeight = block.height;
@@ -72,8 +75,17 @@ export const placePathLabel = (
     [right, bottom],
   ];
   if (!sloped) return { left, top, boundsPoints: corners };
-  const angleRad = Math.atan2(sample.tangent[1], sample.tangent[0]);
-  const angleDeg = angleRad * RAD_TO_DEG;
+  const rawRad = Math.atan2(sample.tangent[1], sample.tangent[0]);
+  const rawDeg = rawRad * RAD_TO_DEG;
+  const flipDelta = canon.keepUpright
+    ? rawDeg > 90 + DEFAULT_EPSILON
+      ? -1
+      : rawDeg < -90 - DEFAULT_EPSILON
+        ? 1
+        : 0
+    : 0;
+  const angleDeg = rawDeg + flipDelta * 180;
+  const angleRad = rawRad + flipDelta * Math.PI;
   const cos = Math.cos(angleRad);
   const sin = Math.sin(angleRad);
   return {

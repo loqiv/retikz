@@ -8,7 +8,7 @@ import { BuiltinPlotPositionAdjustment, JitterPositionAdjustmentSchema } from '.
 const createRandom = (seed: number): (() => number) => {
   let state = seed | 0;
   return () => {
-    // 每次更新保持 32 位环绕，避免长序列累加越过安全整数范围。
+    // 每次更新保持 32 位环绕，避免长序列累加越过安全整数范围
     state = (state + 0x6d2b79f5) | 0;
     let value = Math.imul(state ^ (state >>> 15), state | 1);
     value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
@@ -96,14 +96,14 @@ const jitterDefinition = {
   kind: BuiltinPlotPositionAdjustment.Jitter,
   space: 'role',
   schema: JitterPositionAdjustmentSchema,
-  containment: {
+  containment: Object.freeze({
     policy: 'contain',
     measure: (operation, context) => {
       const role = jitterRoleOf(operation, context);
       const halfSpan = jitterSpanOf(operation, context, role) / 2;
       return { space: 'role', byRole: { [role]: { lower: halfSpan, upper: halfSpan } } };
     },
-  },
+  }),
   initialize: (operation, context) => {
     const role = jitterRoleOf(operation, context);
     const roleIndex = context.roles.indexOf(role);
@@ -130,4 +130,4 @@ const jitterDefinition = {
 } satisfies RolePositionAdjustmentDefinition<IRPlotJitterPositionAdjustment>;
 
 /** 在角色空间生成确定性随机位移的 jitter 定义，保留具体操作参数类型 */
-export const jitterPositionAdjustmentDefinition = definePositionAdjustment(jitterDefinition);
+export const jitterPositionAdjustmentDefinition = Object.freeze(definePositionAdjustment(jitterDefinition));

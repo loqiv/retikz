@@ -5,6 +5,7 @@ import { evenSteps, rainfall, squareSteps } from './scale-radial.data';
 /** 图形参数 */
 export type ScaleRadialPreviewValues = {
   dataPreset: 'square' | 'even' | 'rainfall';
+  reverse: boolean;
 };
 
 /** 绘制示例图形 */
@@ -21,7 +22,7 @@ export const ScaleRadialPreview = (values: ScaleRadialPreviewValues) => {
           <IntervalMark
             encodings={{ color: 'category', position: { x: { field: 'category' }, y: { field: 'value' } } }}
           />
-          <PlotScale dimension="y" type="linear" domainPadding={0} />
+          <PlotScale dimension="y" type="linear" domainPadding={0} reverse={values.reverse} />
         </Plot>
       </figure>
       <figure className="grid justify-items-center gap-1">
@@ -32,7 +33,7 @@ export const ScaleRadialPreview = (values: ScaleRadialPreviewValues) => {
           <IntervalMark
             encodings={{ color: 'category', position: { x: { field: 'category' }, y: { field: 'value' } } }}
           />
-          <PlotScale dimension="y" type="radial" domainPadding={0} />
+          <PlotScale dimension="y" type="radial" domainPadding={0} reverse={values.reverse} />
         </Plot>
       </figure>
     </div>

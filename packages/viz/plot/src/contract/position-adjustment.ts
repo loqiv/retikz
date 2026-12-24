@@ -1,23 +1,11 @@
-import type { ValueOf } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
 import type { MarkChannels } from './channel';
-import type { CoordinateFrame, DimensionRole } from './coordinate';
+import type { DimensionRole } from './coordinate';
 import type { MarkInstance } from './mark';
 import type { PositionScale } from './scale';
-
-/** Position Adjustment 的执行空间 */
-export const PositionAdjustmentSpace = {
-  /** position scale 已映射、coordinate 尚未投影的角色空间 */
-  Role: 'role',
-  /** coordinate 已投影、mark geometry 尚未生成的屏幕空间 */
-  Screen: 'screen',
-} as const;
-
-/** Position Adjustment 的执行空间值 */
-export type PositionAdjustmentSpace = ValueOf<typeof PositionAdjustmentSpace>;
 
 /** Mark 暴露给 placement pipeline 的稳定目标 */
 export type MarkPlacementTarget = {
@@ -107,22 +95,8 @@ export type RolePositionAdjustmentEnvelope = {
   >;
 };
 
-/** screen-space adjustment 的保守偏移包络 */
-export type ScreenPositionAdjustmentEnvelope = {
-  /** 标识包络使用屏幕坐标 */
-  space: 'screen';
-  /** 可能向左产生的最大偏移量 */
-  left: number;
-  /** 可能向右产生的最大偏移量 */
-  right: number;
-  /** 可能向上产生的最大偏移量 */
-  top: number;
-  /** 可能向下产生的最大偏移量 */
-  bottom: number;
-};
-
 /** Position Adjustment 的保守偏移包络 */
-export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope | ScreenPositionAdjustmentEnvelope;
+export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope;
 
 /**
  * 在角色坐标空间调整位置的能力定义
@@ -155,7 +129,7 @@ export type RolePositionAdjustmentDefinition<
 
 /**
  * 在屏幕坐标空间调整位置的能力定义
- * @template TOperation schema 校验后用于屏幕空间位移初始化及包络测量的操作类型
+ * @template TOperation schema 校验后用于屏幕空间位移初始化的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type ScreenPositionAdjustmentDefinition<
@@ -168,13 +142,6 @@ export type ScreenPositionAdjustmentDefinition<
   space: 'screen';
   /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
-  /** 供绘图区留白计算使用的保守偏移包络能力 */
-  containment?: {
-    /** 要求布局为声明的调整包络预留空间 */
-    policy: 'contain';
-    /** 测量屏幕坐标中调整可能产生的保守偏移范围 */
-    measure: (operation: TOperation, context: ScreenPositionAdjustmentContext) => ScreenPositionAdjustmentEnvelope;
-  };
   /** 计算目标的最终屏幕位置，并按稳定键返回 */
   initialize: (
     operation: TOperation,
@@ -248,13 +215,6 @@ export type AnyPositionAdjustmentDefinition =
       space: 'screen';
       /** 解析调整操作的 schema */
       schema: ZodType;
-      /** 供绘图区留白计算使用的保守偏移包络能力 */
-      containment?: {
-        /** 要求布局为声明的调整包络预留空间 */
-        policy: 'contain';
-        /** 测量声明坐标空间中调整可能产生的保守偏移范围 */
-        measure: (operation: never, context: ScreenPositionAdjustmentContext) => ScreenPositionAdjustmentEnvelope;
-      };
       /** 在声明空间中计算调整结果，并按输入目标的稳定键返回 */
       initialize: (
         operation: never,
@@ -270,16 +230,4 @@ export type MarkPositionResolution = {
   positionFor: (key: string) => Position | null;
   /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
   targetFor: (key: string) => ProjectedMarkPlacementTarget | undefined;
-};
-
-/** Position Adjustment 执行时的公共上下文 */
-export type PositionAdjustmentExecutionContext = {
-  /** 提供角色、尺度与坐标投影能力的有效坐标帧 */
-  frame: CoordinateFrame;
-  /** 当前 mark 已解析的视觉通道集合 */
-  channels: MarkChannels;
-  /** 当前绘图区宽度 */
-  width: number;
-  /** 当前绘图区高度 */
-  height: number;
 };

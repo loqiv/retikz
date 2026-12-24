@@ -22,10 +22,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 import { parseAxisLineTarget, parseTargetSugar } from './target';
 
-/**
- * 路径 `way` 简写数组使用的关键字常量
- * @description `Cycle` 表示闭合回起点；`Hv`、`Vh`、`Hvh`、`Vhv` 表示两段或三段正交折线；`Relative` 与 `Accumulate` 用于区分非累积与累积相对偏移项（请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串）
- */
+/** 路径 `way` 简写数组使用的关键字常量（请通过 `DrawWay.*` 引用，避免硬编码底层字符串） */
 export const DrawWay = {
   /** 闭合回当前子路径起点（对应 TikZ `cycle` / SVG `Z`） */
   Cycle: 'retikz-keyword_cycle',

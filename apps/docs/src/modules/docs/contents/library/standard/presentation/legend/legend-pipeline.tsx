@@ -14,48 +14,30 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** Legend 测量、排布与并列输出的流程 */
+/** Legend 测量、排布与输出的流程 */
 const LegendPipeline: FC<LegendPipelineProps> = props => {
   const { lang = 'zh' } = props;
   const labels = legendPipelineI18n[lang];
 
   return (
     <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowLayout id="pipeline" kind="linear" direction="right" align="center" gap={32}>
-        <FlowLayout id="main-stages" kind="linear" direction="right" align="center" gap={24}>
-          <FlowNodes
-            items={[
-              { id: 'ir', text: lines(labels[0]) },
-              { id: 'definition', text: lines(labels[1]) },
-              { id: 'resolve', text: lines(labels[2]) },
-              { id: 'replay', text: lines(labels[3]), style: logicFigureNodeStyle.important },
-            ]}
-          />
-        </FlowLayout>
-        <FlowLayout id="outputs" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-          <FlowNodes
-            items={[
-              { id: 'core-ir', text: lines(labels[4]) },
-              { id: 'artifact', text: lines(labels[5]), style: logicFigureNodeStyle.important },
-            ]}
-          />
-        </FlowLayout>
+      <FlowLayout id="pipeline" kind="linear" direction="right" align="center" gap={24}>
+        <FlowNodes
+          items={[
+            { id: 'ir', text: lines(labels[0]) },
+            { id: 'definition', text: lines(labels[1]) },
+            { id: 'resolve', text: lines(labels[2]) },
+            { id: 'replay', text: lines(labels[3]), style: logicFigureNodeStyle.important },
+            { id: 'core-ir', text: lines(labels[4]) },
+          ]}
+        />
       </FlowLayout>
       <FlowEdges
         items={[
           { source: 'ir', target: 'definition' },
           { source: 'definition', target: 'resolve' },
           { source: 'resolve', target: 'replay' },
-          {
-            source: { id: 'replay', side: 'right', overlap: 'separate' },
-            target: { id: 'core-ir', side: 'left' },
-            routing: { kind: 'orthogonal' },
-          },
-          {
-            source: { id: 'replay', side: 'right', overlap: 'separate' },
-            target: { id: 'artifact', side: 'left' },
-            routing: { kind: 'orthogonal' },
-          },
+          { source: 'replay', target: 'core-ir' },
         ]}
       />
     </PreviewFlowDiagram>

@@ -52,9 +52,11 @@
   },
   "dependencies": {
     "@retikz/core": "workspace:^",
+    "@retikz/extension": "workspace:^",
     "@retikz/foundation": "workspace:^",
     "@retikz/layout": "workspace:^",
     "@retikz/reconciler": "workspace:^",
+    "@retikz/standard": "workspace:^",
     "@retikz/render": "workspace:^",
     "zod": "catalog:"
   },

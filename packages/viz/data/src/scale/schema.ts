@@ -1,5 +1,5 @@
 import { JsonObjectSchema, NonBlankStringSchema } from '@retikz/foundation';
-import { array, number, strictObject, string, union } from 'zod';
+import { array, boolean, number, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
 import { ScalarValueSchema } from '../model';
@@ -14,6 +14,9 @@ export const ScaleOperationSchema = strictObject({
     .optional()
     .describe('Explicit input domain; omitted domains use the supplied samples'),
   range: ScaleRangeSchema.optional().describe('Explicit homogeneous scalar output range'),
+  reverse: boolean()
+    .optional()
+    .describe('Reverse the output mapping direction while keeping input domain order unchanged; defaults to false'),
   params: JsonObjectSchema.optional().describe('JSON parameters interpreted by the registered mapping definition'),
 });
 

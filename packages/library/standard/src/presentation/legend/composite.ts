@@ -1,9 +1,4 @@
-import type {
-  CompositeArtifactOf,
-  CompositeDefinition,
-  CoreDependencyProvider,
-  CoreProviderContribution,
-} from '@retikz/core';
+import type { CompositeDefinition, CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { trackLayoutProvider } from '@retikz/layout';
 
@@ -11,20 +6,19 @@ import { STANDARD_NAMESPACE } from '../../_shared';
 import { StandardPresentationType } from '../_shared/constants';
 import { prepareLegend, layoutLegend, composeLegend } from './pipeline';
 import type { LegendLayoutOutput, LegendStructure } from './pipeline';
-import { LegendArtifactSchema, LegendSchema } from './schema';
-import type { IRLegend, LegendArtifact } from './schema';
+import { LegendSchema } from './schema';
+import type { IRLegend } from './schema';
 
 /** 调用 `createLegend` 创建图例时的输入配置，省略固定的 `namespace` 与 `type` 标识字段 */
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 
-/** 图例复合节点的标准定义，声明其输入校验规则、编译管线与输出布局产物结构 */
+/** 图例复合节点的标准定义，声明其输入校验规则与编译管线 */
 export const legendDefinition: CompositeDefinition<
   IRLegend,
   LegendStructure,
   LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardPresentationType.Legend,
-  LegendArtifact
+  typeof StandardPresentationType.Legend
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardPresentationType.Legend,
@@ -32,11 +26,7 @@ export const legendDefinition: CompositeDefinition<
   prepare: prepareLegend,
   layout: layoutLegend,
   compose: composeLegend,
-  artifactSchema: LegendArtifactSchema,
 });
-
-/** 由 `legendDefinition` 推导的图例编译产物外层封装类型 */
-export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>;
 
 /**
  * 构造标准图例的 IR 节点对象，自动填充 `namespace` 与 `type` 标识字段

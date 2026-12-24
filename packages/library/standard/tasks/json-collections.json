@@ -1,0 +1,22 @@
+{
+  "id": "standard.json-collections",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/standard"],
+  "prompt": "从当前目录的 collections.json 读取五组数据生成一张 SVG，生成时直接取文件里的值，不手抄。五组的左上角（含下标或行列标，不含进出箭头）依次放在 (30,55)、(385,35)、(42,260)、(380,325)、(796,155) px：array 是从 0 编号的数组；map 分键值两列，值中的数组和对象展开为对应的小集合；matrix 保持行列；queue 从左到右排列、左出右进；stack 从底到顶依次装入。队列和栈用箭头表示进出。值按 JSON 字面量显示，字符串值带引号，键名不加引号，不加标题。",
+  "variants": [
+    {
+      "frame": [1040, 540],
+      "coverage": ["array", "map", "matrix", "queue", "stack"],
+      "inputs": ["inputs/collections.json"]
+    }
+  ],
+  "acceptance": {
+    "semantic": [
+      "按文件内容核对五组数据；生成过程确实读取文件，不在生成器写死取值。",
+      "0、false、null 不丢失，字符串值有引号、键名无引号；ids 与 flags 展开，矩阵未转置，队首和栈顶正确。"
+    ],
+    "visual": [
+      "按题给位置核对五组，标号计入组内，箭头放在组外。",
+      "嵌套内容与父级关系明确，键值对齐、下标和进出箭头完整可辨。"
+    ]
+  }
+}

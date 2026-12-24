@@ -23,19 +23,17 @@ describe('GuideSchema 契约', () => {
     expect(GuideSchema.parse(guide)).toEqual(guide);
   });
 
-  it('轴和图例接受图层 zindex', () => {
-    const axis = { type: 'axis', dimension: 'x', layer: { zIndex: 240 } };
-    const legend = { type: 'legend', channel: 'color', layer: { zIndex: 520 } };
+  it('轴和图例接受 zIndex', () => {
+    const axis = { type: 'axis', dimension: 'x', zIndex: 240 };
+    const legend = { type: 'legend', channel: 'color', zIndex: 520 };
 
     expect(AxisGuideSchema.parse(axis)).toEqual(axis);
     expect(LegendGuideSchema.parse(legend)).toEqual(legend);
   });
 
-  it('引导层拒绝分数 zindex 和未知字段', () => {
-    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', layer: { zIndex: 1.5 } })).toThrow();
-    expect(() =>
-      LegendGuideSchema.parse({ type: 'legend', channel: 'color', layer: { zIndex: 1, order: 2 } }),
-    ).toThrow();
+  it('轴和图例拒绝分数 zIndex', () => {
+    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', zIndex: 1.5 })).toThrow();
+    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', zIndex: 1.5 })).toThrow();
   });
 
   it('图例样式接受大小符号布局标记', () => {
@@ -57,7 +55,7 @@ describe('GuideSchema 契约', () => {
       type: 'axis',
       dimension: 'x',
       grid: {
-        ticks: { interval: { kind: 'number', step: 10 } },
+        ticks: { interval: { kind: 'continuous', step: 10 } },
         density: { kind: 'sample', maxCount: 4 },
         includeDomain: true,
         bandPosition: 0,
@@ -182,14 +180,13 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('轴线接受高级几何形状', () => {
+  it('轴线接受原点放置与端点箭头', () => {
     const guide = {
       type: 'axis',
       dimension: 'x',
       placement: { kind: 'origin', origin: 0, tickSide: 'bottom', offset: 2 },
       line: {
         lineCap: 'round',
-        extent: { from: -5, to: 5 },
         arrow: {
           negative: true,
           positive: { shape: 'stealth', length: 8, width: 6 },
@@ -198,6 +195,9 @@ describe('GuideSchema 契约', () => {
     };
 
     expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+    expect(() =>
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', line: { extent: { from: -5, to: 5 } } }),
+    ).toThrow();
   });
 
   it('轴线空箭头对象被拒绝', () => {
@@ -212,7 +212,7 @@ describe('GuideSchema 契约', () => {
       type: 'axis',
       dimension: 'x',
       ticks: {
-        interval: { kind: 'number', step: 10, anchor: 0 },
+        interval: { kind: 'continuous', step: 10, anchor: 0 },
         density: { kind: 'sample', maxCount: 6, minGap: 24 },
         mark: { kind: 'triangle', size: 6, orientation: 'outward', fill: 'currentColor' },
       },
@@ -237,7 +237,7 @@ describe('GuideSchema 契约', () => {
     expect(AxisGuideSchema.parse(ratioGuide)).toEqual(ratioGuide);
   });
 
-  it('轴标题接受填充锚点移位和布局', () => {
+  it('轴标题接受填充锚点和移位', () => {
     const guide = {
       type: 'axis',
       dimension: 'x',
@@ -245,9 +245,8 @@ describe('GuideSchema 契约', () => {
         text: 'x',
         padding: 8,
         placement: 'very-near-end',
-        anchor: { align: 'end', baseline: 'top' },
+        anchor: 'end',
         shift: { along: -6, normal: 2 },
-        layout: { reserveSpace: false, avoidTickLabels: true, avoidLineMarks: true, overflow: 'flush' },
       },
     };
 
@@ -264,17 +263,13 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('轴标题拒绝间隙和空布局对象', () => {
+  it('轴标题拒绝未知字段和空配置对象', () => {
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', gap: 4 } })).toThrow();
     expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', shift: {} } })).toThrow();
-    expect(() => AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', anchor: {} } })).toThrow();
-    expect(() =>
-      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', title: { text: 'x', layout: { overflow: 'clip' } } }),
-    ).toThrow();
   });
 
   it('轴标题方向接受语义旋转模式', () => {
-    for (const orientation of ['auto', 'horizontal', 'axis']) {
+    for (const orientation of ['auto', 'horizontal', 'vertical', 'axis']) {
       const guide = {
         type: 'axis',
         dimension: 'y',
@@ -282,7 +277,36 @@ describe('GuideSchema 契约', () => {
       };
 
       expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+      expect(AxisGuideSchema.parse(JSON.parse(JSON.stringify(guide)))).toEqual(guide);
     }
+  });
+
+  it('刻度标签方向接受语义旋转模式并拒绝未知模式', () => {
+    for (const orientation of ['horizontal', 'vertical', 'axis']) {
+      const guide = {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation },
+      };
+
+      expect(AxisGuideSchema.parse(guide)).toEqual(guide);
+      expect(AxisGuideSchema.parse(JSON.parse(JSON.stringify(guide)))).toEqual(guide);
+    }
+
+    expect(() =>
+      AxisGuideSchema.parse({
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'auto' },
+      }),
+    ).toThrow();
+    expect(() =>
+      AxisGuideSchema.parse({
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'diagonal' },
+      }),
+    ).toThrow();
   });
 
   it('坐标轴标题朝向拒绝未知模式', () => {
@@ -357,7 +381,10 @@ describe('GuideSchema 契约', () => {
       AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { density: { kind: 'sample' } } }),
     ).toThrow();
     expect(() =>
-      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'number', step: 0 } } }),
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'continuous', step: 0 } } }),
+    ).toThrow();
+    expect(() =>
+      AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { interval: { kind: 'number', step: 10 } } }),
     ).toThrow();
     expect(() =>
       AxisGuideSchema.parse({ type: 'axis', dimension: 'x', ticks: { mark: { kind: 'line' }, length: 4 } }),
@@ -462,7 +489,7 @@ describe('GuideSchema 契约', () => {
     ).toThrow();
   });
 
-  it('主题轴刻度标签接受布局但拒绝格式', () => {
+  it('主题轴刻度标签与标题接受 orientation 但拒绝格式', () => {
     expect(() =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -474,9 +501,42 @@ describe('GuideSchema 契约', () => {
         ],
         coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
-        defaultPlot: { axis: { tickLabels: { layout: { hide: { strategy: 'greedy' } } } } },
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical', layout: { hide: { strategy: 'greedy' } } },
+            title: { orientation: 'horizontal' },
+          },
+        },
       }),
     ).not.toThrow();
+    expect(() =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        defaultPlot: { axis: { tickLabels: { orientation: 'diagonal' } } },
+      }),
+    ).toThrow();
+    expect(() =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        defaultPlot: { axis: { title: { orientation: 'diagonal' } } },
+      }),
+    ).toThrow();
     expect(() =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -574,10 +634,10 @@ describe('LegendGuideSchema 契约', () => {
       scale: '__size_population',
       title: 'Population',
       position: 'bottom',
-      orient: 'horizontal',
+      direction: 'horizontal',
       ticks: { count: 4 },
       tickLabels: { format: '.1f' },
-      style: { swatchSize: 12, label: { textColor: '#334155' } },
+      style: { swatchSize: 12, sampleGap: 6, gap: { row: 8, column: 14 }, label: { textColor: '#334155' } },
     };
 
     expect(LegendGuideSchema.parse(guide)).toEqual(guide);
@@ -623,8 +683,33 @@ describe('LegendGuideSchema 契约', () => {
     expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', position: 'center' })).toThrow();
   });
 
-  it('传说坏东方被拒绝', () => {
-    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', orient: 'diagonal' })).toThrow();
+  it('图例非法排列方向被拒绝', () => {
+    expect(() => LegendGuideSchema.parse({ type: 'legend', channel: 'color', direction: 'diagonal' })).toThrow();
+  });
+
+  it('图例样式支持 sampleGap 与数值或行列对象 gap，并拒绝旧名', () => {
+    expect(
+      LegendGuideSchema.parse({
+        type: 'legend',
+        channel: 'color',
+        style: { sampleGap: 6, gap: 10 },
+      }).style,
+    ).toEqual({ sampleGap: 6, gap: 10 });
+
+    expect(
+      LegendGuideSchema.parse({
+        type: 'legend',
+        channel: 'color',
+        style: { gap: { row: 6, column: 12 } },
+      }).style,
+    ).toEqual({ gap: { row: 6, column: 12 } });
+
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', style: { swatchGap: 6 } }).success).toBe(
+      false,
+    );
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', style: { entryGap: 8 } }).success).toBe(
+      false,
+    );
   });
 
   it.each(['', '   '])('图例空白刻度 %j 被拒绝', scale => {
@@ -701,7 +786,7 @@ describe('GuideSchema 歧视性工会契约', () => {
       scale: '__color',
       title: 'Density',
       position: 'left',
-      orient: 'vertical',
+      direction: 'vertical',
       ticks: { count: 5 },
       tickLabels: false,
     };

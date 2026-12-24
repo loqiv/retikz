@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { PointMarkEncodingSchema, PointMarkSchema, PathMarkSchema, IntervalMarkSchema } from '../../src/schemas';
+import {
+  IntervalMarkSchema,
+  LinkMarkSchema,
+  PathMarkSchema,
+  PointMarkEncodingSchema,
+  PointMarkSchema,
+} from '../../src/schemas';
 import { ChannelSchema, PositionEncodingSchema, PositionInputSchema } from '../../src/schemas/encoding';
 
 describe('字段编码契约', () => {
@@ -70,14 +76,20 @@ describe('字段编码契约', () => {
     expect(PointMarkEncodingSchema.safeParse({ position: { ' ': 'longitude' } }).success).toBe(false);
   });
 
-  it('支持大小和形状作为字段目标并保留注册的扩展候选', () => {
+  it('支持大小和形状作为字段目标并在 channels 下保留扩展候选', () => {
     const input = {
       position: { x: { field: 'x' }, y: { field: 'y' } },
       size: 'population',
       shape: 'category',
-      custom: 'value',
+      channels: { custom: 'value' },
     };
     expect(PointMarkEncodingSchema.parse(input)).toEqual(input);
+    expect(
+      PointMarkEncodingSchema.safeParse({
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+        custom: 'value',
+      }).success,
+    ).toBe(false);
     expect(
       PointMarkEncodingSchema.parse({ position: { x: { value: 1 } }, size: { field: 'p', scale: 'sizes' } }),
     ).toEqual({
@@ -108,9 +120,9 @@ describe('标记位置几何输入', () => {
   const start = { x: { edge: 'start' }, y: { value: 10 } };
   const end = { x: { edge: 'end' }, y: { value: 10 } };
 
-  it('接受完整端点并保留默认域贡献', () => {
-    const mark = { type: 'path', encodings: { from: start, to: end } };
-    expect(PathMarkSchema.parse(JSON.parse(JSON.stringify(mark)))).toMatchObject({ ...mark, contributeToDomain: true });
+  it('接受 LinkMark 完整端点并保留默认域贡献', () => {
+    const mark = { type: 'link', encodings: { from: start, to: end } };
+    expect(LinkMarkSchema.parse(JSON.parse(JSON.stringify(mark)))).toMatchObject({ ...mark, contributeToDomain: true });
   });
 
   it.each([
@@ -118,14 +130,14 @@ describe('标记位置几何输入', () => {
     { from: start },
     { from: start, to: end, series: 'group' },
     { from: start, to: end, order: 'order' },
-  ])('拒绝混合或不完整的路径几何形状：%j', encodings => {
+  ])('拒绝混合或不完整的链接/路径几何形状：%j', encodings => {
     expect(PathMarkSchema.safeParse({ type: 'path', encodings }).success).toBe(false);
+    expect(LinkMarkSchema.safeParse({ type: 'link', encodings }).success).toBe(false);
   });
 
   it('接受 x/y 上独立来源的范围端点', () => {
     const mark = {
       type: 'interval',
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
       encodings: {
         bounds: {
           x: { from: { edge: 'start' }, to: { edge: 'end' } },
@@ -140,7 +152,7 @@ describe('标记位置几何输入', () => {
     for (const mark of [
       { type: 'interval', encodings: { position: { x: { value: 1 }, z: { value: 2 } } } },
       { type: 'interval', encodings: { bounds: { z: { from: { value: 1 }, to: { value: 2 } } } } },
-      { type: 'interval', properties: { bounds: { z: { kind: 'full' } } } },
+      { type: 'interval', properties: { bounds: { x: { kind: 'band' } } } },
     ])
       expect(IntervalMarkSchema.safeParse(mark).success).toBe(false);
   });
@@ -156,17 +168,26 @@ describe('标记位置几何输入', () => {
   });
 });
 
-it('往返简写标签并拒绝跨宿主或无效字体绑定', () => {
+it('往返简写标签并拒绝已移除的字体叶绑定', () => {
   const point = {
     type: 'point',
-    encodings: { label: ['name', { font: { family: 'family', size: 'size' } }] },
+    encodings: { label: ['name', { font: { size: 'size', weight: { field: 'w', scale: 'weightScale' } } }] },
     properties: { label: ['fixed', { text: 'other' }] },
   };
+  expect(PointMarkEncodingSchema.parse(JSON.parse(JSON.stringify(point.encodings)))).toMatchObject(point.encodings);
+  expect(PointMarkEncodingSchema.parse({ opacity: 'alpha' })).toEqual({ opacity: 'alpha' });
+  expect(PointMarkEncodingSchema.parse({ opacity: { field: 'alpha', scale: 'a' } })).toEqual({
+    opacity: { field: 'alpha', scale: 'a' },
+  });
+  expect(PointMarkEncodingSchema.parse({ opacity: { fill: 'f', stroke: 's' } })).toEqual({
+    opacity: { fill: 'f', stroke: 's' },
+  });
+  expect(PointMarkEncodingSchema.safeParse({ opacity: { field: 'alpha', fill: 'f' } }).success).toBe(false);
   expect(PointMarkSchema.parse(JSON.parse(JSON.stringify(point)))).toMatchObject(point);
-  expect(PointMarkSchema.safeParse({ type: 'point', encodings: { label: { sloped: 's' } } }).success).toBe(false);
-  expect(PathMarkSchema.safeParse({ type: 'path', encodings: { label: { rotate: 'r' } } }).success).toBe(false);
-  expect(
-    PointMarkSchema.safeParse({ type: 'point', encodings: { label: { font: { family: { field: 'f', scale: 's' } } } } })
-      .success,
-  ).toBe(false);
+  expect(PointMarkSchema.safeParse({ type: 'point', encodings: { label: { font: { family: 'f' } } } }).success).toBe(
+    false,
+  );
+  expect(PointMarkSchema.safeParse({ type: 'point', encodings: { label: { font: { style: 's' } } } }).success).toBe(
+    false,
+  );
 });

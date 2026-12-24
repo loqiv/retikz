@@ -13,10 +13,8 @@ export type PathLabelContext = Pick<PathCompileContext, 'measureText' | 'round' 
   placement?: { sideOffset?: number };
 };
 
-/** 路径标签排版及定位结果，不含绘制图元 */
-export type CompiledPathLabelLayout = {
-  /** 已排版的共享文本块 */
-  block: CompiledTextBlockLayout;
+/** 路径标签相对采样点的定位结果，不含文本测量明细与绘制图元 */
+export type PlacedPathLabel = {
   /** 旋转前的文本块左上角 */
   left: number;
   /** 旋转前的文本块顶边 */
@@ -25,4 +23,10 @@ export type CompiledPathLabelLayout = {
   transforms?: Array<Transform>;
   /** 旋转后的文本块边界，用于断线与输出范围计算 */
   boundsPoints: Array<IRPosition>;
+};
+
+/** 路径标签排版及定位结果，不含绘制图元 */
+export type CompiledPathLabelLayout = PlacedPathLabel & {
+  /** 已排版的共享文本块 */
+  block: CompiledTextBlockLayout;
 };

@@ -205,17 +205,18 @@ const profile = { kind: 'profile', name: 'bulge', params: { base: 16, peak: 58 }
 
 `kindOptions.label` 接受单个标签对象或非空数组，每项可独立设置 `placement`。文字、字体与外观复用 Kernel [Path 几何标签](/kernel/components/path/label)契约并继承宿主路径标签默认配置；`interrupt` / `gap` 描边断线字段不适用于流带。
 
-| 属性                           | 可用值                                          | 说明                                                                                              |
-| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `kindOptions.label.text`       | 文本、行数组或富文本内容                        | 必填；标签内容，复用 Kernel 文本块契约                                                            |
-| `kindOptions.label.position?`  | 0–1，或 `at-start`、`midway`、`at-end` 等位置词 | 沿中心线的累计弧长比例位置，默认居中                                                              |
-| `kindOptions.label.placement?` | `inside`、`outside`                             | 内部或外部放置；省略时按外部偏移，`inside` 省略 `side` 时居中，显式传 `side` 则按该方向在内部偏移 |
-| `kindOptions.label.side?`      | `top`、`bottom`、`left`、`right`、`center`      | 相对标签锚点的方位；关闭 `sloped` 按画布坐标偏移，开启时随中心线切线旋转                          |
-| `kindOptions.label.distance?`  | 数值                                            | 外侧标签与流带边界的间距，默认 `4`                                                                |
-| `kindOptions.label.sloped?`    | `true`、`false`                                 | 是否沿中心线局部切线旋转                                                                          |
-| `kindOptions.label.textColor?` | 颜色值或 `currentColor`                         | 文字颜色，示例继承当前文字色以兼顾明暗主题                                                        |
-| `kindOptions.label.font?`      | 字体配置对象                                    | 复用 Kernel 字体配置（`size`、`family`、`weight`、`style` 等）                                    |
-| `kindOptions.label.opacity?`   | 0–1                                             | 标签透明度，与宿主透明度相乘                                                                      |
+| 属性                             | 可用值                                          | 说明                                                                                              |
+| -------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `kindOptions.label.text`         | 文本、行数组或富文本内容                        | 必填；标签内容，复用 Kernel 文本块契约                                                            |
+| `kindOptions.label.position?`    | 0–1，或 `at-start`、`midway`、`at-end` 等位置词 | 沿中心线的累计弧长比例位置，默认居中                                                              |
+| `kindOptions.label.placement?`   | `inside`、`outside`                             | 内部或外部放置；省略时按外部偏移，`inside` 省略 `side` 时居中，显式传 `side` 则按该方向在内部偏移 |
+| `kindOptions.label.side?`        | `top`、`bottom`、`left`、`right`、`center`      | 相对标签锚点的方位；关闭 `sloped` 按画布坐标偏移，开启时随中心线切线旋转                          |
+| `kindOptions.label.distance?`    | 数值                                            | 外侧标签与流带边界的间距，默认 `4`                                                                |
+| `kindOptions.label.sloped?`      | `true`、`false`                                 | 是否沿中心线局部切线旋转                                                                          |
+| `kindOptions.label.keepUpright?` | `true`、`false`                                 | 是否在 `sloped` 开启且切向朝左时先翻转 180° 保持正立再按 `side` 偏移，默认 `true`                 |
+| `kindOptions.label.textColor?`   | 颜色值或 `currentColor`                         | 文字颜色，示例继承当前文字色以兼顾明暗主题                                                        |
+| `kindOptions.label.font?`        | 字体配置对象                                    | 复用 Kernel 字体配置（`size`、`family`、`weight`、`style` 等）                                    |
+| `kindOptions.label.opacity?`     | 0–1                                             | 标签透明度，与宿主透明度相乘                                                                      |
 
 拖动“位置”观察标签沿曲线移动；切换到“外侧”后切换方位并开关“沿路径旋转”对比文字朝向。`left` / `right` 仅控制当前锚点的偏移方向，要移至首尾请将 `position` 设为 `0` / `1`。
 

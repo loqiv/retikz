@@ -10,8 +10,9 @@ import type {
 } from '@retikz/data';
 import type { JsonValue, ValueOf, WithOptionalProperties } from '@retikz/foundation';
 
-import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation, LegendChannelName } from '../schemas';
+import type { IRPlot, IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../schemas';
 import type { DimensionRole } from './coordinate';
+import type { PlotWarningReporter } from './diagnostics';
 import type { ChannelScaleResolution, ChannelScaleResolveContext } from './scale';
 
 /** 通道解析可见的 palette 默认值；由 IRPlot.defaultPlot 在 lowering 前解析 */
@@ -43,11 +44,7 @@ export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRe
  */
 export type LabelResolver = (row: DataRecord) => string;
 
-/**
- * 通道 definition 类型
- * @description 按最终消费面分类：position 由坐标系 role 消费，mark 由 mark lowering 按图元语义消费，
- *   scope / node / path 直接落到 core IRScope / IRNode / IRPath
- */
+/** 通道 definition 类型 */
 export const ChannelDefinitionKind = {
   /** 位置通道：由坐标系 role 消费 */
   Position: 'position',
@@ -55,7 +52,7 @@ export const ChannelDefinitionKind = {
   Label: 'label',
   /** Mark 通道：解析后交给 mark definition 按图元语义消费 */
   Mark: 'mark',
-  /** Scope 通道：解析后直接交付到 core IRScope 级联属性或 every-X 默认 */
+  /** Scope 通道：解析后直接交付到 core IRScope 级联属性或 defaults 默认配置 */
   Scope: 'scope',
   /** Node 通道：解析后直接交付到 core IRNode 属性 */
   Node: 'node',
@@ -118,7 +115,7 @@ export type ScopeChannelDelivery = {
   channel: string;
   /** 已解析的整层通道值 */
   value: JsonValue;
-  /** 把解析值落到 core IRScope 的级联属性或 every-X 默认 */
+  /** 把解析值落到 core IRScope 的级联属性或 defaults 默认配置 */
   deliver: (scope: IRScope, value: JsonValue, context: ScopeChannelDeliveryContext) => void;
 };
 
@@ -130,7 +127,7 @@ export type ScaleDescriptor = {
   /** 图元实际使用的数学映射，图例按通道解释而不重建算法 */
   mapping?: ScaleResolution;
   /** 描述的非位置通道（color / size / opacity / shape / 自定义通道） */
-  channel: LegendChannelName;
+  channel: string;
   /** 绑定 scale 的 type 串 */
   scaleType: string;
   /** 域：连续 = [min, max]、分类 = 类别序、离散化 = 边界 / 类别 */
@@ -290,6 +287,8 @@ export type ChannelDefinitionResolveContext = {
   resolveColorScheme: (name: string) => (t: number) => string;
   /** 当前主题提供的分类与连续颜色上下文 */
   palette?: ChannelPaletteContext;
+  /** 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配） */
+  diagnostics?: PlotWarningReporter;
 };
 
 /**
@@ -299,7 +298,7 @@ export type ChannelDefinitionResolveContext = {
 export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
   /** 逐行通道值解析器 */
   resolver: ChannelValueResolver<T>;
-  /** 默认值，供 mark 在无字段编码时上提到 nodeDefault / pathDefault */
+  /** 默认值，供 mark 在无字段编码时上提到 `defaults.node` / `defaults.path` */
   defaultValue?: JsonValue;
   /** 可选 legend descriptor */
   descriptor?: ScaleDescriptor;
@@ -330,7 +329,7 @@ export type ChannelBindingResolver = (mark: IRPlotMark) => IRPlotChannel | undef
 type BaseChannelDefinition<TKind extends ChannelDefinitionKind> = {
   /** 通道注册键 */
   channel: string;
-  /** 通道类型：position / mark / scope / node / path */
+  /** 通道类型：position / label / mark / scope / node / path */
   kind: TKind;
 };
 
@@ -340,8 +339,8 @@ export type PositionScalePolicy = {
   continuity: 'continuous' | 'discrete';
   /** 是否允许 interval 或闭合面积使用零基线 */
   allowsBaseline: boolean;
-  /** 轴刻度的展示类型 */
-  tickKind?: 'number' | 'time' | 'category';
+  /** 轴刻度的测量类型 */
+  tickKind?: FieldMeasurementType;
   /** 在半径平方空间处理留白 */
   padding?: 'radial';
 };
@@ -390,7 +389,7 @@ export type NodeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannel
 
 /**
  * Scope 通道定义（运行时对象，不进 IR）
- * @description 用于一一落到 core IRScope 既有属性，或写入 `nodeDefault` / `pathDefault` / `labelDefault` / `arrowDefault`。
+ * @description 用于一一落到 core IRScope 既有属性，或写入 `defaults.style` / `defaults.node` / `defaults.path` / `defaults.label` / `defaults.arrow`。
  *   它表达“这一层共享默认值”；逐 datum 的属性应使用 NodeChannelDefinition / PathChannelDefinition
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
@@ -403,7 +402,7 @@ export type ScopeChannelDefinition<T extends JsonValue = JsonValue> = BaseChanne
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回整层共享值及可选图例描述；无绑定时返回 undefined */
   resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<T> | undefined;
-  /** 把解析值落到 core IRScope 的既有属性或 every-X 默认 */
+  /** 把解析值落到 core IRScope 的既有属性或 defaults 默认配置 */
   deliver: (scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void;
 };
 
@@ -554,6 +553,16 @@ export type AnyChannelDefinition =
       /** 把已解析的视觉值写入对应 Core 宿主的已有属性 */
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };
+
+/** 判断未知值是否符合 `IRPlotChannel` 通道绑定形态（裸字段字符串或 `{ field, scale }`） */
+export const isChannelBinding = (value: unknown): value is IRPlotChannel =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    'field' in value &&
+    typeof value.field === 'string' &&
+    'scale' in value &&
+    typeof value.scale === 'string');
 
 /**
  * 定义标签字段通道，复用统一通道注册、解析与投递链路

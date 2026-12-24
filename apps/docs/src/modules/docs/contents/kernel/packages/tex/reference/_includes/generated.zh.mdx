@@ -164,9 +164,7 @@ export type MathJaxSvgEngine = {
 
 ## 配置与诊断
 
-#### <ApiSourceLink label={"MathJaxProfile"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={7}>MathJaxProfile</ApiSourceLink>
-
-`base` 仅启用基础 TeX 配置，`math` 额外启用常用数学扩展集合。它提供 `createMathJaxEngine` 与 lowerer 工厂可识别的扩展集合选择，不创建引擎，也不改变已创建实例
+#### <ApiSourceLink label={"MathJaxProfile"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={4}>MathJaxProfile</ApiSourceLink>
 
 ```ts
 export const MathJaxProfile = {
@@ -177,9 +175,7 @@ export const MathJaxProfile = {
 export type MathJaxProfile = ValueOf<typeof MathJaxProfile>;
 ```
 
-#### <ApiSourceLink label={"MathJaxExtension"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={18}>MathJaxExtension</ApiSourceLink>
-
-值与 MathJax configuration 的扩展标识保持一致，并由 profile 解析阶段统一校验、去重和加载。它提供可传给引擎配置的稳定扩展标识
+#### <ApiSourceLink label={"MathJaxExtension"} path={"packages/kernel/tex/src/mathjax/constants.ts"} startLine={12}>MathJaxExtension</ApiSourceLink>
 
 ```ts
 export const MathJaxExtension = {
@@ -450,11 +446,11 @@ export type MathJaxLowerTexState =
 
 <ApiTable variant="methods">
 
-| 成员          | 签名                                                                                                                                                                                                                 | 说明                                                                                                                                 |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `constructor` | `(message: string)`                                                                                                                                                                                                  | 使用默认错误码创建 TeX 错误<br />`message`: 面向调用方的错误消息                                                                     |
-|               | `(options: RetikzTexErrorOptions)`                                                                                                                                                                                   | 使用结构化参数创建 TeX 错误<br />`options`: 错误码、消息、详情与可选的原始原因                                                       |
-|               | `(code: RetikzTexErrorCode, message: string, options?: Readonly<Pick<Readonly<{ cause?: unknown; code: RetikzTexErrorCode; details?: Readonly<Record<string, unknown>>; message: string }>, 'details' \| 'cause'>>)` | 使用显式错误码与消息创建 TeX 错误<br />`code`: 稳定错误码<br />`message`: 面向调用方的错误消息<br />`options?`: 可选的详情与原始原因 |
+| 成员          | 签名                                                                                | 说明                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `constructor` | `(message: string)`                                                                 | 使用默认错误码创建 TeX 错误<br />`message`: 面向调用方的错误消息                                                                     |
+|               | `(options: RetikzTexErrorOptions)`                                                  | 使用结构化参数创建 TeX 错误<br />`options`: 错误码、消息、详情与可选的原始原因                                                       |
+|               | `(code: RetikzTexErrorCode, message: string, options?: RetikzTexErrorCauseOptions)` | 使用显式错误码与消息创建 TeX 错误<br />`code`: 稳定错误码<br />`message`: 面向调用方的错误消息<br />`options?`: 可选的详情与原始原因 |
 
 </ApiTable>
 

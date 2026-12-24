@@ -9,119 +9,217 @@ import type {
 } from '@retikz/core';
 import {
   categoricalColorAt,
+  DEFAULT_CANONICAL_THEME,
   defineComposite,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
-  DEFAULT_CANONICAL_THEME,
 } from '@retikz/core';
-import type { DataLineageOptions, DataLineageRun, DataRecord, DataView, Datasets, ScaleDefinition } from '@retikz/data';
-import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
+import type {
+  DataLineageOptions,
+  DataLineageRun,
+  DataView,
+  Datasets,
+  FieldOrderDefinition,
+  ScaleDefinition,
+} from '@retikz/data';
+import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect, Vector2 } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
   AnchorRegistry,
-  MarkChannels,
-  MarkTargetResolution,
   AnyChannelDefinition,
+  AnyCoordinateDefinition,
+  AnyPositionAdjustmentDefinition,
   CoordinateFrame,
   DatumIdRegistrar,
   DimensionRole,
+  MarkChannels,
+  MarkTargetResolution,
+  PlotWarning,
+  PlotWarningReporter,
   PreparedPlotData,
+  ProvenanceContext,
 } from '../../contract';
-import { PositionScaleContinuity, rootMeta, slug } from '../../contract';
+import { rootMeta } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { AnyMarkDefinition } from '../../providers';
+import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
+import type {
+  CanonicalPlotGuideTheme,
+  ChannelResolveContext,
+  CoordinateResolveContext,
+  MarkDataView,
+  MarkPaddingContext,
+  ViewResolution,
+} from '../../resolve';
 import {
   bindPositionFields,
-  isPolarCoordinateFrame,
-  resolveCoordinateRegistry,
-  lowerMark,
-  createColorSchemeResolver,
-  resolveChannelRegistry,
-} from '../../providers';
-import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, sampleVisibleGuideTicks } from '../../resolve';
-import type { ChannelResolveContext } from '../../resolve/channel';
-import { resolveMarkChannels } from '../../resolve/channel';
-import type {
-  CompositionLayout,
-  CompositionResolution,
-  CompositionResolve,
-  CoordinateArrangement,
-  FacetGrid,
-  FacetLabelDimension,
-  FacetPanel,
-  FacetScalar,
-  GridTargetSelector,
-} from '../../resolve/composition';
-import {
-  axisGridApplyToOf,
-  axisGridSelectorOf,
-  buildFacetLabelGroups,
-  compositionAxisPolicyOf,
   coordinateScopeIdOf,
-  facetDimensionsOf,
-  facetHeaderLabelRotateOf,
-  facetHeaderLabelStyleOf,
-  facetLabelTextOf,
-  isAxisGuide,
-  isFacetHeaderVisible,
-  isLegendGuide,
-  mergeCompositionMargin,
-  mergeArrangementLayout,
-  mergeArrangementPolicy,
-  resolveComposition,
-  resolveFacetPanels,
-  scalarSelectorIncludes,
-  withAxisGapOffsets,
-} from '../../resolve/composition';
-import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../resolve/coordinate';
-import { resolveCoordinateFrame } from '../../resolve/coordinate';
-import { resolveMarkOperation } from '../../resolve/mark';
-import {
   createMarkPaddingContext,
+  isAxisGuide,
+  isLegendGuide,
   markDomainPaddingOf,
+  mergeAxisGuideDefaults,
   resolveAttributeMapping,
   resolveChannelScale,
-  resolvePositionScaleContinuity,
-} from '../../resolve/scale';
-import {
-  mergeAxisGuideDefaults,
+  resolveGuideTicks,
+  resolveMarkChannels,
+  resolveMarkInstances,
+  resolveMarkOperation,
+  resolveMarkTargets,
   resolvePlotAxisGuideTheme,
   resolvePlotGuideTheme,
   resolvePlotTheme,
-} from '../../resolve/theme';
-import type {
-  IRPlot,
-  IRPlotAreaDefaults,
-  IRPlotAxisGuide,
-  IRPlotCoordinateOperation,
-  IRPlotGuide,
-  IRPlotMark,
-} from '../../schemas';
+  resolveView,
+  sampleVisibleGuideTicks,
+  withAxisGapOffsets,
+} from '../../resolve';
+import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
 import {
-  AxisGridApplyTo,
   CoordinateViewPlacementKind,
   PLOT_NAMESPACE,
-  BuiltinPlotCoordinate,
   PlotLayerZIndex,
+  PlotMark,
   PlotSchema,
   PlotType,
 } from '../../schemas';
-import { createPlotTextMeasurer, DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
+import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
+import type { PlotWarningCollector } from '../diagnostics';
+import { createPlotWarningCollector, plotWarningSubPathOf } from '../diagnostics';
 import { lowerCustomAxis, lowerGuide } from '../guide';
-import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
+import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
-import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
 import { preparePlotDataScopes } from './data-scopes';
+import { lowerFacetPlot } from './facet';
+import type { ScopedFramesResolveContext } from './frame';
 import { resolveScopedFrames } from './frame';
-import { lowerFrameGridLayers } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
-import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
+import { lowerMark } from './mark';
+import type { PlotLayoutOptions, PlotsLoweringOptions } from './types';
+import type { ScopedPlacementRanges } from './view';
+import {
+  arePlacementRangesEqual,
+  assertPlacementRangeCompatible,
+  inspectRenderedPathLayer,
+  intersectContainmentRanges,
+  plotAreaBorderNode,
+  plotBackgroundNode,
+  supportsPlotArea,
+  withGuideMasterColor,
+  withScopeContext,
+} from './view';
 
-type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
+/** Plot 组合节点在 layout 阶段向 compose 阶段传递的内部产物 */
+type PlotCompositeOutputInput = Readonly<{
+  /** 已完成布局的下沉子图句柄 */
+  layout: LayoutChildHandle;
+  /** 本次下沉采集到的聚合告警列表 */
+  warnings: ReadonlyArray<PlotWarning>;
+  /** 告警发布时触发的外部回调 */
+  onWarning?: PlotsLoweringOptions['onWarning'];
+}>;
+
+type PlotCompositeRuntimeInput =
+  | PreparedPlotData
+  | Readonly<{
+      preparedData?: PreparedPlotData;
+      resolveLabel?: PlotsLoweringOptions['resolveLabel'];
+      hasWarnings?: boolean;
+      warnings?: PlotsLoweringOptions['warnings'];
+      onWarning?: PlotsLoweringOptions['onWarning'];
+    }>;
+
+type PlotLoweringRuntime = {
+  readonly node: IRPlot;
+  readonly width: number;
+  readonly height: number;
+  readonly options: PlotLayoutOptions;
+  readonly viewResolution: ViewResolution;
+  readonly rootDataView: DataView;
+  readonly markDataViews: Array<MarkDataView>;
+  readonly provenance: ProvenanceContext | undefined;
+  readonly coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
+  readonly scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
+  readonly fieldOrderRegistry: ReadonlyMap<string, FieldOrderDefinition>;
+  readonly markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+  readonly positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  readonly coordinateRegistries: {
+    coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
+    marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+    fieldOrders: ReadonlyMap<string, FieldOrderDefinition>;
+    scales: ReadonlyMap<string, ScaleDefinition>;
+  };
+  readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
+  readonly channelCtx: ChannelResolveContext;
+  readonly resolvedTheme: CanonicalPlotGuideTheme;
+  readonly defaultColorPaletteIndices: ReadonlyArray<number>;
+  readonly explicitGridAxisKeys: ReadonlySet<string>;
+  readonly legendGuides: Array<IRPlotLegendGuide>;
+  readonly guideMasterColor: string;
+  readonly warningCollector: PlotWarningCollector;
+  readonly hasPlacementMark: boolean;
+  markPadding: MarkPaddingContext | undefined;
+  readonly registerDatumId: DatumIdRegistrar | undefined;
+  readonly markChannelCache: Map<number, MarkChannels>;
+  readonly markDiagnosticsCache: Map<number, PlotWarningReporter | undefined>;
+  readonly coordinateTypeByScopeId: ReadonlyMap<string, string>;
+  readonly defaultCoordinateScopeId: string;
+  readonly panelRowOffsetByView: WeakMap<MarkDataView, number>;
+  facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
+};
+
+/** 下沉阶段保留的结构化作用域视图，供无独立 datum Node 的图元执行上下文锚点定位 */
+export type PlotStructuralScope = Readonly<{
+  /** 该作用域对应图元的实际数据视图 */
+  markDataView: MarkDataView;
+  /** 该作用域对应的运行时坐标帧 */
+  frame: CoordinateFrame;
+  /** 该作用域下沉到根坐标系的平移偏移 */
+  offset: Vector2;
+  /** 该作用域已解析的图元通道（供区间定位复用伴生投影通道解析结果） */
+  channels?: MarkChannels;
+  /** 该作用域携带的布局上下文元数据 */
+  scopeContext?: JsonObject;
+  /** 对于带 series 编码的已绘制 path 图层，记录实际下沉产出的系列集合，过滤未绘出的单点系列 */
+  renderedSeries?: ReadonlySet<string | number>;
+}>;
+
+/** Plot 数据阶段的一次性解析产物，供场景下沉与运行时附属结果共用 */
+export type PlotDataArtifact = {
+  /** 根级变换后的数据视图 */
+  rootDataView: DataView;
+  /** 根作用域内各图元完成局部变换后的数据视图 */
+  rootMarkDataViews: Array<MarkDataView>;
+  /** 根级变换的数据追溯；仅在追溯入口生成 */
+  rootLineage?: DataLineageRun;
+  /** 与实际 markDataViews 同序的图元局部数据追溯；仅在追溯入口生成 */
+  markLineages?: Array<DataLineageRun>;
+  /** 基于 rootDataView 生成的规范化多视图解析结果 */
+  viewResolution: ViewResolution;
+  /** 本次场景下沉实际消费的图元数据视图 */
+  markDataViews: Array<MarkDataView>;
+  /** 本次场景下沉实际解析的坐标框架，以坐标作用域标识索引 */
+  frameByCoordinateScopeId: ReadonlyMap<string, CoordinateFrame>;
+  /** 各作用域下沉时对应的图元数据视图、坐标帧与屏幕平移偏移 */
+  structuralScopes: Array<PlotStructuralScope>;
+};
+
+/** Plot 下沉与数据产物的一次性运行结果 */
+export type PlotDataArtifactLowerResult = {
+  /** 下沉得到的Core IR */
+  child: IRChild;
+  /** 本次下沉实际消费的数据产物 */
+  dataArtifact: PlotDataArtifact;
+  /** 本次下沉中已启用的聚合告警列表；全部关闭或无异常时为空数组 */
+  readonly warnings: ReadonlyArray<PlotWarning>;
+};
+
+const explicitGridAxisKeyOf = (guide: IRPlotAxisGuide): string =>
+  `${guide.coordinateView ?? ''}::${guide.dimension}::${guide.id ?? ''}`;
 
 const frameRoleRangesOf = (
   frames: ReadonlyMap<string, CoordinateFrame>,
@@ -137,92 +235,6 @@ const frameRoleRangesOf = (
       ),
     ]),
   );
-
-const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: ScopedPlacementRanges): boolean => {
-  if (left.size !== right.size) return false;
-
-  for (const [scopeId, leftByRole] of left) {
-    const rightByRole = right.get(scopeId);
-    if (rightByRole === undefined) return false;
-
-    const roles = Object.keys(leftByRole);
-    if (roles.length !== Object.keys(rightByRole).length) return false;
-
-    for (const role of roles) {
-      const leftRange = leftByRole[role];
-      const rightRange = rightByRole[role];
-      if (
-        leftRange === undefined ||
-        rightRange === undefined ||
-        Math.abs(leftRange[0] - rightRange[0]) > 1e-6 ||
-        Math.abs(leftRange[1] - rightRange[1]) > 1e-6
-      ) {
-        return false;
-      }
-    }
-  }
-
-  return true;
-};
-
-/** 判断坐标帧是否具有可承载背景与区域锚点的二维绘图区 */
-const supportsPlotArea = (frame: CoordinateFrame | undefined): boolean =>
-  frame !== undefined && frame.supportsPlotArea !== false;
-
-const coordinateScaleNameOf = (coordinate: IRPlotCoordinateOperation, role: DimensionRole): string | undefined => {
-  const field =
-    coordinate.type === BuiltinPlotCoordinate.Polar1D || coordinate.type === BuiltinPlotCoordinate.Polar2D
-      ? role === 'x'
-        ? 'angle'
-        : role === 'y'
-          ? 'radius'
-          : role
-      : role;
-  const value = (coordinate as Record<string, unknown>)[field];
-
-  return typeof value === 'string' ? value : undefined;
-};
-
-const areRangesEqual = (left: readonly [number, number], right: readonly [number, number]): boolean =>
-  Math.abs(left[0] - right[0]) <= 1e-6 && Math.abs(left[1] - right[1]) <= 1e-6;
-
-/** 显式 continuous range 不允许被 placement containment 静默收窄 */
-const assertPlacementRangeCompatible = (
-  plot: IRPlot,
-  coordinate: IRPlotCoordinateOperation,
-  role: DimensionRole,
-  {
-    candidateRange,
-    boundaryRange,
-  }: { candidateRange: readonly [number, number]; boundaryRange: readonly [number, number] | undefined },
-  {
-    scaleRegistry,
-    channels,
-  }: { scaleRegistry: ReadonlyMap<string, ScaleDefinition>; channels: ReadonlyArray<AnyChannelDefinition> | undefined },
-): void => {
-  if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
-
-  const scaleName = coordinateScaleNameOf(coordinate, role);
-  if (scaleName === undefined) return;
-
-  const scaleOperation = plot.scales.find(operation => operation.name === scaleName);
-  if (scaleOperation === undefined) return;
-
-  const authoredRange = (scaleOperation as Record<string, unknown>).range;
-  if (
-    !Array.isArray(authoredRange) ||
-    authoredRange.length !== 2 ||
-    !authoredRange.every(value => typeof value === 'number') ||
-    resolvePositionScaleContinuity(scaleOperation, { registry: scaleRegistry, channels, role }) !==
-      PositionScaleContinuity.Continuous
-  ) {
-    return;
-  }
-
-  throw new RetikzPlotError(
-    `plot: explicit range of scale "${scaleName}" for role "${role}" cannot satisfy position adjustment containment`,
-  );
-};
 
 /** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
 const defaultColorPaletteIndicesOf = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
@@ -240,96 +252,12 @@ const defaultColorPaletteIndicesOf = (marks: ReadonlyArray<IRPlotMark>): Readonl
 
     const index = nextIndex++;
     indices.set(group, index);
-
     return index;
   });
 };
 
-/** 按坐标帧取得绘图区表面的实际几何 */
-const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undefined) =>
-  frame !== undefined && isPolarCoordinateFrame(frame)
-    ? { position: frame.center, shape: 'circle' as const, minimumSize: frame.outerRadius * 2 }
-    : {
-        position: [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2] as Position,
-        shape: 'rectangle' as const,
-        minimumSize: { width: plotArea.width, height: plotArea.height },
-      };
-
-/** 按坐标帧的实际绘图区几何生成背景节点 */
-const plotBackgroundNode = (
-  plotArea: BoundsRect,
-  frame: CoordinateFrame | undefined,
-  fill: NonNullable<IRNode['style']>['fill'] | undefined,
-  masterColor: string,
-): IRNode | null => {
-  if (!supportsPlotArea(frame) || fill === undefined || fill === 'none') return null;
-
-  const geometry = plotAreaGeometryOf(plotArea, frame);
-
-  return {
-    type: 'node',
-    position: geometry.position,
-    shape: geometry.shape,
-    zIndex: PlotLayerZIndex.Background,
-    style: { strokeWidth: 0, color: masterColor, fill },
-    layout: { minimumSize: geometry.minimumSize, padding: 0 },
-  };
-};
-
-/** 在数据图元之上按实际绘图区几何绘制边框 */
-const plotAreaBorderNode = (
-  plotArea: BoundsRect,
-  frame: CoordinateFrame | undefined,
-  border: IRPlotAreaDefaults['border'],
-  masterColor: string,
-): IRNode | null => {
-  if (!supportsPlotArea(frame) || border === undefined || border === false) return null;
-
-  const geometry = plotAreaGeometryOf(plotArea, frame);
-
-  return {
-    type: 'node',
-    position: geometry.position,
-    shape: geometry.shape,
-    zIndex: PlotLayerZIndex.Axis,
-    style: {
-      color: masterColor,
-      fill: 'none',
-      stroke: border.stroke ?? 'currentColor',
-      strokeWidth: border.strokeWidth ?? 1,
-      opacity: { stroke: border.drawOpacity ?? 1 },
-    },
-    layout: { minimumSize: geometry.minimumSize, padding: 0 },
-  };
-};
-
-/** 只把 Plot typography 主色投影到 presentation guide 图层，不污染数据 mark 图层 */
-const withGuideMasterColor = (layer: IRScope, masterColor: string): IRScope =>
-  layer.defaults?.style?.color === undefined
-    ? {
-        ...layer,
-        defaults: { ...layer.defaults, style: { ...layer.defaults?.style, color: masterColor } },
-      }
-    : layer;
-
 const withLayerZIndex = (child: IRChild, zIndex: number): IRChild =>
   child.type === 'coordinate' ? child : { ...child, zIndex };
-
-/** 把复制进 facet panel 的 guide 图层收进 panel-local identity，避免各 panel 复用同一顶层 scope id */
-const withFacetGuideContext = (
-  layer: IRScope,
-  context: JsonObject,
-  plotId: string | undefined,
-  panelId: string,
-): IRScope => {
-  const scoped = withScopeContext(layer, context);
-  if (plotId === undefined || scoped.id === undefined) return scoped;
-
-  const plotPrefix = `${plotId}.`;
-  const localId = scoped.id.startsWith(plotPrefix) ? scoped.id.slice(plotPrefix.length) : scoped.id;
-
-  return { ...scoped, id: `${plotId}.view.${slug(panelId)}.${localId}` };
-};
 
 /** 根据父级 proposal 解析 Plot 单轴的最终 lowering 尺寸 */
 const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal): number => {
@@ -342,30 +270,278 @@ const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal):
   return intrinsic;
 };
 
-/** Plot 数据阶段的一次性解析产物，供场景下沉与运行时附属结果共用 */
-export type PlotDataArtifact = {
-  /** 根级变换后的数据视图 */
-  rootDataView: DataView;
-  /** 根作用域内各图元完成局部变换后的数据视图 */
-  rootMarkDataViews: Array<MarkDataView>;
-  /** 根级变换的数据追溯；仅在追溯入口生成 */
-  rootLineage?: DataLineageRun;
-  /** 与实际 markDataViews 同序的图元局部数据追溯；仅在追溯入口生成 */
-  markLineages?: Array<DataLineageRun>;
-  /** 基于 rootDataView 生成的规范化组合解析结果 */
-  compositionResolution: CompositionResolution;
-  /** 本次场景下沉实际消费的图元数据视图 */
-  markDataViews: Array<MarkDataView>;
-  /** 本次场景下沉实际解析的坐标框架，以坐标作用域标识索引 */
-  frameByCoordinateScopeId: ReadonlyMap<string, CoordinateFrame>;
+const markDiagnosticsOf = (runtime: PlotLoweringRuntime, source: MarkDataView): PlotWarningReporter | undefined => {
+  const view = runtime.facetChannelViews?.[source.markIndex] ?? source;
+  if (runtime.markDiagnosticsCache.has(view.markIndex)) return runtime.markDiagnosticsCache.get(view.markIndex);
+
+  const reporter = runtime.warningCollector.forMark(view.markIndex, view.mark, view.dataView.rows);
+  runtime.markDiagnosticsCache.set(view.markIndex, reporter);
+  return reporter;
 };
 
-/** Plot 下沉与数据产物的一次性运行结果 */
-export type PlotDataArtifactLowerResult = {
-  /** 下沉得到的Core IR */
-  child: IRChild;
-  /** 本次下沉实际消费的数据产物 */
-  dataArtifact: PlotDataArtifact;
+const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDataView): MarkChannels => {
+  const view = runtime.facetChannelViews?.[source.markIndex] ?? source;
+  const cached = runtime.markChannelCache.get(view.markIndex);
+  if (cached !== undefined) return cached;
+
+  const defaultColor = categoricalColorAt(
+    runtime.resolvedTheme.palette.series,
+    runtime.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
+  );
+  const scopeId = coordinateScopeIdOf(view.mark, runtime.defaultCoordinateScopeId);
+  const coordinateType = runtime.coordinateTypeByScopeId.get(scopeId);
+  const resolved = resolveMarkChannels(view.mark, {
+    ...runtime.channelCtx,
+    rows: view.dataView.rows,
+    model: view.dataView.model,
+    defaultColor,
+    ...(coordinateType === undefined ? {} : { coordinateType }),
+    diagnostics: markDiagnosticsOf(runtime, view),
+  });
+  runtime.markChannelCache.set(view.markIndex, resolved);
+  return resolved;
+};
+
+const coordinateResolveContextOf = (
+  runtime: PlotLoweringRuntime,
+  source: IRPlot,
+  frameDataView: DataView,
+  guides: Array<IRPlotGuide>,
+  overrides: Partial<CoordinateResolveContext> = {},
+): CoordinateResolveContext => ({
+  coordinate: source.coordinate,
+  channels: runtime.options.definitions?.channels,
+  markPadding: runtime.markPadding,
+  rows: frameDataView.rows,
+  model: frameDataView.model,
+  width: runtime.width,
+  height: runtime.height,
+  fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
+  margin: runtime.options.layout?.margin,
+  textMeasurer: runtime.options.textMeasurer,
+  provenance: runtime.provenance,
+  registries: runtime.coordinateRegistries,
+  legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
+  lowerGuide: (guide, ctx, guideProvenance) =>
+    lowerGuide(guide, { ...ctx, textMeasurer: runtime.options.textMeasurer }, guideProvenance),
+  lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
+    lowerCustomAxis(frame, guide, {
+      fontSize,
+      provenance: guideProvenance,
+      measure: runtime.options.textMeasurer,
+      rejectGrid: runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)),
+    }),
+  resolveGuideTicks,
+  sampleVisibleGuideTicks,
+  ...overrides,
+});
+
+const calculateScopedPlacementRanges = (
+  runtime: PlotLoweringRuntime,
+  frames: ReadonlyMap<string, CoordinateFrame>,
+  boundaryRangesByScope: ScopedPlacementRanges,
+): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> => {
+  const { node, width, height, options, viewResolution, markDataViews, markPadding } = runtime;
+  const { coordinateScopes } = viewResolution;
+  const rangesByScope = new Map<string, Partial<Record<DimensionRole, readonly [number, number]>>>();
+
+  for (const view of markDataViews) {
+    const { dataView, mark } = view;
+    const scopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
+    const frame = frames.get(scopeId);
+    if (frame === undefined) continue;
+
+    const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
+    if (
+      !operationResolution.operation.properties ||
+      !('placement' in operationResolution.operation.properties) ||
+      operationResolution.operation.properties.placement === undefined
+    ) {
+      continue;
+    }
+
+    const markChannels = resolveCachedMarkChannels(runtime, view);
+    const markRanges = calculateMarkPlacementRangeOverrides(
+      operationResolution,
+      dataView.rows,
+      {
+        frame,
+        channels: markChannels,
+        dimensions: { width, height },
+        registry: runtime.positionAdjustmentRegistry,
+      },
+      {
+        boundaryRanges: boundaryRangesByScope.get(scopeId),
+        protectedRoles: frame.roles.filter(role => markPadding?.protects(frame.roleScales?.[role], mark)),
+      },
+    );
+    if (markRanges === undefined) continue;
+
+    const scopeRanges = rangesByScope.get(scopeId) ?? {};
+    const coordinateScope = coordinateScopes.scopes.find(scope => scope.id === scopeId);
+
+    for (const [role, candidateRange] of Object.entries(markRanges)) {
+      if (candidateRange === undefined) continue;
+      if (coordinateScope !== undefined) {
+        assertPlacementRangeCompatible(
+          node,
+          coordinateScope.coordinate,
+          role,
+          { candidateRange, boundaryRange: boundaryRangesByScope.get(scopeId)?.[role] },
+          {
+            coordinateRegistry: runtime.coordinateRegistry,
+            scaleRegistry: runtime.scaleRegistry,
+            channels: options.definitions?.channels,
+          },
+        );
+      }
+
+      const currentRange = scopeRanges[role];
+      scopeRanges[role] =
+        currentRange === undefined
+          ? candidateRange
+          : intersectContainmentRanges(currentRange, candidateRange, role, scopeId);
+    }
+
+    rangesByScope.set(scopeId, scopeRanges);
+  }
+
+  return rangesByScope;
+};
+
+/** 迭代收敛非分面场景下的 mark domainPadding 与 placement containment 范围 */
+const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext: ScopedFramesResolveContext) => {
+  const { warningCollector, markPadding, hasPlacementMark } = runtime;
+  let resolution = warningCollector.runMuted(() => resolveScopedFrames(scopedFramesContext));
+
+  if (markPadding !== undefined) {
+    const boundaryRangesByScope = hasPlacementMark ? frameRoleRangesOf(resolution.frameByScope) : new Map();
+    let placementRangesByScope: ScopedPlacementRanges = new Map();
+    let stable = false;
+
+    for (let pass = 0; pass < 12; pass += 1) {
+      const paddingStable = markPadding.finishLayout();
+      const nextRanges = hasPlacementMark
+        ? warningCollector.runMuted(() =>
+            calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
+          )
+        : new Map();
+      const placementStable = arePlacementRangesEqual(placementRangesByScope, nextRanges);
+      if (paddingStable && placementStable) {
+        stable = true;
+        break;
+      }
+
+      placementRangesByScope = nextRanges;
+      markPadding.beginLayout();
+      resolution = warningCollector.runMuted(() =>
+        resolveScopedFrames({
+          ...scopedFramesContext,
+          placementRoleRangeOverridesByScope: placementRangesByScope,
+        }),
+      );
+    }
+
+    if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
+    return resolution;
+  }
+
+  if (hasPlacementMark) {
+    const boundaryRangesByScope = frameRoleRangesOf(resolution.frameByScope);
+    let placementRangesByScope: ScopedPlacementRanges = new Map();
+    let didPlacementConverge = false;
+
+    for (let pass = 0; pass < 12; pass += 1) {
+      const nextRanges = warningCollector.runMuted(() =>
+        calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
+      );
+      if (arePlacementRangesEqual(placementRangesByScope, nextRanges)) {
+        didPlacementConverge = true;
+        break;
+      }
+
+      placementRangesByScope = nextRanges;
+      resolution = warningCollector.runMuted(() =>
+        resolveScopedFrames({
+          ...scopedFramesContext,
+          placementRoleRangeOverridesByScope: placementRangesByScope,
+        }),
+      );
+    }
+
+    if (!didPlacementConverge) {
+      throw new RetikzPlotError('plot: position adjustment containment did not converge');
+    }
+  }
+
+  return resolution;
+};
+
+/** 按当前视图的数据与 frame 下沉 mark；根与分面分别提供各自的身份与引用表 */
+const lowerMarkLayer = (
+  runtime: PlotLoweringRuntime,
+  view: MarkDataView,
+  frame: CoordinateFrame,
+  dimensions: { width: number; height: number },
+  {
+    anchors,
+    targets,
+    scopeContext,
+  }: { anchors: AnchorRegistry; targets: MarkTargetResolution | undefined; scopeContext?: JsonObject },
+): IRChild | null => {
+  const { dataView, mark, markIndex } = view;
+  const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
+  const markChannels = resolveCachedMarkChannels(runtime, view);
+  const positions = resolveMarkPlacement(operationResolution, dataView.rows, {
+    frame,
+    channels: markChannels,
+    dimensions,
+    registry: runtime.positionAdjustmentRegistry,
+  });
+  const layer = lowerMark(
+    operationResolution,
+    resolveMarkInstances(operationResolution, dataView.rows),
+    frame,
+    markChannels,
+    {
+      markIndex,
+      plotId: runtime.node.id,
+      ...(runtime.provenance !== undefined
+        ? { provenance: { context: runtime.provenance, markIndex, registerDatumId: runtime.registerDatumId } }
+        : {}),
+      anchors,
+      targets,
+      ...(positions !== undefined ? { positions } : {}),
+      diagnostics: markDiagnosticsOf(runtime, view),
+      rowIndexOffset: runtime.panelRowOffsetByView.get(view) ?? 0,
+    },
+  );
+  if (layer === null) return null;
+
+  const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
+  return withLayerZIndex(scopedLayer, mark.zIndex ?? PlotLayerZIndex.Mark);
+};
+
+const lowerRootLegends = (
+  runtime: PlotLoweringRuntime,
+  area: BoundsRect,
+  views: Array<MarkDataView>,
+): Array<IRScope> => {
+  if (runtime.legendGuides.length === 0) return [];
+  return buildLegendLayers(
+    runtime.node,
+    collectChannelDescriptors(runtime.node, runtime.channelCtx, views, view =>
+      resolveCachedMarkChannels(runtime, view),
+    ),
+    runtime.legendGuides,
+    {
+      fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
+      bands: reserveLegendBands(runtime.legendGuides, runtime.width, runtime.height, area),
+      channelRegistry: runtime.channelRegistry,
+      scaleRegistry: runtime.scaleRegistry,
+      resolvedTheme: runtime.resolvedTheme,
+    },
+  ).map(layer => withGuideMasterColor(layer, runtime.guideMasterColor));
 };
 
 /** 解析并下沉 Plot IR 根节点为带 localNamespace 的 Core IR，同时返回可复用数据产物；启用溯源时写入来源元数据与带 plotId 前缀的内部 ID */
@@ -374,8 +550,21 @@ export const lowerPlotWithDataArtifact = (
   datasets: Datasets,
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  { lineageOptions, preparedData }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData } = {},
+  {
+    lineageOptions,
+    preparedData,
+    emitWarnings = true,
+  }: { lineageOptions?: DataLineageOptions; preparedData?: PreparedPlotData; emitWarnings?: boolean } = {},
 ): PlotDataArtifactLowerResult => {
+  const warningCollector = createPlotWarningCollector(options.warnings);
+  const finalizeLowerResult = (child: IRChild, dataArtifact: PlotDataArtifact): PlotDataArtifactLowerResult => {
+    const warnings = warningCollector.flush();
+    if (emitWarnings && options.onWarning !== undefined) {
+      for (const warning of warnings) options.onWarning(warning);
+    }
+    return { child, dataArtifact, warnings };
+  };
+
   // 自描述尺寸：节点自带 width/height 优先（组合时各面板本性尺寸），缺省回退全局选项、再回退默认
   const node = bindPositionFields(plotSource, options.definitions?.channels);
   const width = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
@@ -385,25 +574,24 @@ export const lowerPlotWithDataArtifact = (
   if (!Number.isFinite(width) || width <= 0) {
     throw new RetikzPlotError(`plot: width must be a positive finite number, got ${width}`);
   }
-
   if (!Number.isFinite(height) || height <= 0) {
     throw new RetikzPlotError(`plot: height must be a positive finite number, got ${height}`);
   }
 
-  const compositionResolution = resolveComposition(node);
+  const viewResolution = resolveView(node);
   const {
     coordinateScopes,
-    layout: compositionLayout,
-    resolve: compositionResolve,
-    facets: compositionFacets,
-    scaffolds: compositionScaffolds,
-    policyContext: compositionPolicyContext,
-  } = compositionResolution;
+    layout: viewLayout,
+    resolve: viewResolve,
+    facets: viewFacets,
+    scaffolds: viewScaffolds,
+    policyContext: viewPolicyContext,
+  } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
       preparedData,
-      skipRootMarks: compositionFacets.length > 0,
+      skipRootMarks: viewFacets.length > 0,
     });
   const {
     scales: scaleRegistry,
@@ -412,26 +600,27 @@ export const lowerPlotWithDataArtifact = (
     positionAdjustments: positionAdjustmentRegistry,
   } = registries;
   const resolveColorScheme = createColorSchemeResolver(options.colorSchemes);
-
   const rootMarkDataViews = rootMarkResults.map(result => result.markDataView);
-  const markDataViews: Array<MarkDataView> = rootMarkDataViews;
 
   const themeResolution = resolvePlotTheme(
     effectiveTheme,
-    {
-      defaultPlot: node.defaultPlot,
-      plotRules: node.plotRules,
-    },
+    { defaultPlot: node.defaultPlot, plotRules: node.plotRules },
     options.definitions?.plotThemeDefinitions,
   );
   const resolvedTheme = resolvePlotGuideTheme(themeResolution);
-  const defaultColorPaletteIndices = defaultColorPaletteIndicesOf(node.marks);
-  const themedGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
-    if (!isAxisGuide(guide)) return guide;
-    return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
-  });
-  const allGuides: Array<IRPlotGuide> = themedGuides;
-  const allGuidesWithCompositionGap = withAxisGapOffsets(allGuides, compositionLayout?.axisGap);
+  const explicitGridAxisKeys = new Set<string>(
+    (node.guides ?? [])
+      .filter(
+        (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && guide.grid !== undefined && guide.grid !== false,
+      )
+      .map(explicitGridAxisKeyOf),
+  );
+  const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide =>
+    isAxisGuide(guide)
+      ? mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide)
+      : guide,
+  );
+  const allGuidesWithViewGap = withAxisGapOffsets(allGuides, viewLayout?.axisGap);
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -441,37 +630,9 @@ export const lowerPlotWithDataArtifact = (
     fieldOrders: fieldOrderRegistry,
     scales: scaleRegistry,
   };
-  const coordinateResolveContextOf = (
-    source: IRPlot,
-    frameDataView: DataView,
-    guides: Array<IRPlotGuide>,
-    overrides: Partial<CoordinateResolveContext> = {},
-  ): CoordinateResolveContext => ({
-    coordinate: source.coordinate,
-    channels: options.definitions?.channels,
-    markPadding,
-    rows: frameDataView.rows,
-    model: frameDataView.model,
-    width,
-    height,
-    fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-    margin: options.layout?.margin,
-    textMeasurer: options.textMeasurer,
-    provenance,
-    registries: coordinateRegistries,
-    legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
-    lowerGuide: (guide, ctx, guideProvenance) =>
-      lowerGuide(guide, { ...ctx, textMeasurer: options.textMeasurer }, guideProvenance),
-    lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
-      lowerCustomAxis(frame, guide, fontSize, guideProvenance, options.textMeasurer),
-    resolveGuideTicks,
-    sampleVisibleGuideTicks,
-    ...overrides,
-  });
-
-  // 通道注册表：先注册内置定义再合并自定义定义，统一解析 mark、node 与 path 通道
   const channelRegistry = resolveChannelRegistry({
     custom: options.definitions?.channels,
+    coordinates: coordinateRegistry,
     resolveLabel: options.resolveLabel,
   });
   const channelCtx: ChannelResolveContext = {
@@ -480,47 +641,13 @@ export const lowerPlotWithDataArtifact = (
     node,
     rows: rootDataView.rows,
     model: rootDataView.model,
-    registries: {
-      channels: channelRegistry,
-      marks: markRegistry,
-    },
+    registries: { channels: channelRegistry, marks: markRegistry },
     defaultColor: categoricalColorAt(resolvedTheme.palette.series, 0),
     resolveChannelScale: (operation, values, context) =>
       resolveChannelScale(operation, values, context, { registry: scaleRegistry }),
     resolveCategoryDomain: (values, order) => resolveCategoryDomain(values, order, fieldOrderRegistry),
     resolveColorScheme,
     palette: resolvedTheme.palette,
-  };
-
-  const markChannelCache = new WeakMap<IRPlotMark, WeakMap<Array<DataRecord>, Map<string, MarkChannels>>>();
-  let facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
-  const resolveCachedMarkChannels = (source: MarkDataView): MarkChannels => {
-    const view = facetChannelViews?.[source.markIndex] ?? source;
-    const defaultColor = categoricalColorAt(
-      resolvedTheme.palette.series,
-      defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
-    );
-    let byRows = markChannelCache.get(view.mark);
-    if (byRows === undefined) {
-      byRows = new WeakMap();
-      markChannelCache.set(view.mark, byRows);
-    }
-    let byColor = byRows.get(view.dataView.rows);
-    if (byColor === undefined) {
-      byColor = new Map();
-      byRows.set(view.dataView.rows, byColor);
-    }
-    const cached = byColor.get(defaultColor);
-    if (cached !== undefined) return cached;
-
-    const resolved = resolveMarkChannels(view.mark, {
-      ...channelCtx,
-      rows: view.dataView.rows,
-      model: view.dataView.model,
-      defaultColor,
-    });
-    byColor.set(defaultColor, resolved);
-    return resolved;
   };
 
   const hasPlacementMark = node.marks.some(mark => {
@@ -532,7 +659,7 @@ export const lowerPlotWithDataArtifact = (
     );
   });
 
-  const markPadding =
+  const needsMarkPadding =
     node.scales.some(scale => markDomainPaddingOf(scale) !== undefined) ||
     node.marks.some(mark =>
       mark.type === 'point'
@@ -541,881 +668,139 @@ export const lowerPlotWithDataArtifact = (
           'autoPadding' in mark.properties &&
           mark.properties.autoPadding !== false &&
           mark.properties.autoPadding !== undefined,
-    )
-      ? createMarkPaddingContext(
-          channelCtx,
-          (view, frame) =>
-            resolveMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
-              frame,
-              channels: resolveCachedMarkChannels(view),
-              dimensions: { width, height },
-              registry: positionAdjustmentRegistry,
-            }),
-          view => resolveCachedMarkChannels(view),
-        )
+    );
+
+  // Plot 级 datum ID 登记器：同时配置 datumIdField 与 plotId 时创建并在所有图元间共享
+  const registerDatumId: DatumIdRegistrar | undefined =
+    provenance && provenance.datumIdField !== undefined && provenance.plotId !== undefined
+      ? createDatumIdRegistrar(provenance.datumIdField, provenance.plotId)
       : undefined;
 
-  const scopedFramesContext = {
-    buildCoordinateContext: coordinateResolveContextOf,
+  const runtime: PlotLoweringRuntime = {
+    node,
+    width,
+    height,
+    options,
+    viewResolution,
+    rootDataView,
+    markDataViews: rootMarkDataViews,
+    provenance,
+    coordinateRegistry,
+    scaleRegistry,
+    fieldOrderRegistry,
+    markRegistry,
+    positionAdjustmentRegistry,
+    coordinateRegistries,
+    channelRegistry,
+    channelCtx,
+    resolvedTheme,
+    defaultColorPaletteIndices: defaultColorPaletteIndicesOf(node.marks),
+    explicitGridAxisKeys,
+    legendGuides: allGuides.filter(isLegendGuide),
+    guideMasterColor: resolvedTheme.typography.textColor ?? 'currentColor',
+    warningCollector,
+    hasPlacementMark,
+    markPadding: undefined,
+    registerDatumId,
+    markChannelCache: new Map(),
+    markDiagnosticsCache: new Map(),
+    coordinateTypeByScopeId: new Map(coordinateScopes.scopes.map(scope => [scope.id, scope.coordinate.type] as const)),
+    defaultCoordinateScopeId: coordinateScopes.defaultScope,
+    panelRowOffsetByView: new WeakMap(),
+    facetChannelViews: undefined,
+  };
+
+  const markPadding = needsMarkPadding
+    ? createMarkPaddingContext(
+        channelCtx,
+        (view, frame) =>
+          resolveMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
+            frame,
+            channels: resolveCachedMarkChannels(runtime, view),
+            dimensions: { width, height },
+            registry: positionAdjustmentRegistry,
+          }),
+        view => resolveCachedMarkChannels(runtime, view),
+      )
+    : undefined;
+  runtime.markPadding = markPadding;
+
+  if (viewFacets.length > 0) {
+    const facetOutput = lowerFacetPlot({
+      node,
+      width,
+      height,
+      options,
+      rootDataView,
+      facets: viewFacets,
+      coordinateScopes,
+      viewLayout,
+      viewResolve,
+      allGuides,
+      legendGuides: runtime.legendGuides,
+      resolvedTheme,
+      provenance,
+      lineageOptions,
+      preparedData,
+      hasPlacementMark,
+      markPadding,
+      warningCollector,
+      coordinateRegistry,
+      scaleRegistry,
+      registries,
+      positionAdjustmentRegistry,
+      executeMarkTransform,
+      setFacetChannelViews: views => {
+        runtime.facetChannelViews = views;
+      },
+      setPanelRowOffset: (view, rowOffset) => {
+        runtime.panelRowOffsetByView.set(view, rowOffset);
+      },
+      resolveCachedMarkChannels: view => resolveCachedMarkChannels(runtime, view),
+      buildCoordinateContext: (source, frameDataView, guides, overrides) =>
+        coordinateResolveContextOf(runtime, source, frameDataView, guides, overrides),
+      lowerMarkLayer: (view, frame, dimensions, target) => lowerMarkLayer(runtime, view, frame, dimensions, target),
+      lowerRootLegends: (area, views) => lowerRootLegends(runtime, area, views),
+    });
+
+    return finalizeLowerResult(facetOutput.child, {
+      rootDataView,
+      rootMarkDataViews,
+      rootLineage: rootTransformResult.lineage,
+      ...(facetOutput.markLineages === undefined ? {} : { markLineages: facetOutput.markLineages }),
+      viewResolution,
+      markDataViews: facetOutput.markDataViews,
+      frameByCoordinateScopeId: facetOutput.frameByScope,
+      structuralScopes: facetOutput.structuralScopes,
+    });
+  }
+
+  const scopedFramesContext: ScopedFramesResolveContext = {
+    buildCoordinateContext: (source, frameDataView, guides, overrides) =>
+      coordinateResolveContextOf(runtime, source, frameDataView, guides, overrides),
     coordinateRegistry,
     node,
     dataView: rootDataView,
     width,
     height,
     options,
-    markDataViews,
-    compositionLayout,
-    compositionResolve,
-    compositionFacets,
-    compositionScaffolds,
-    compositionPolicyContext,
+    markDataViews: rootMarkDataViews,
+    viewLayout,
+    viewResolve,
+    viewFacets,
+    viewScaffolds,
+    viewPolicyContext,
     coordinateScopes,
     allGuides,
-    allGuidesWithCompositionGap,
+    allGuidesWithViewGap,
     provenance,
   };
 
-  const calculateScopedPlacementRanges = (
-    frames: ReadonlyMap<string, CoordinateFrame>,
-    boundaryRangesByScope: ScopedPlacementRanges,
-  ): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> => {
-    const rangesByScope = new Map<string, Partial<Record<DimensionRole, readonly [number, number]>>>();
-
-    for (const view of markDataViews) {
-      const { dataView, mark } = view;
-      const scopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
-      const frame = frames.get(scopeId);
-      if (frame === undefined) continue;
-
-      const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-      if (
-        !operationResolution.operation.properties ||
-        !('placement' in operationResolution.operation.properties) ||
-        operationResolution.operation.properties.placement === undefined
-      )
-        continue;
-      const markChannels = resolveCachedMarkChannels(view);
-      const markRanges = calculateMarkPlacementRangeOverrides(
-        operationResolution,
-        dataView.rows,
-        { frame, channels: markChannels, dimensions: { width, height }, registry: positionAdjustmentRegistry },
-        {
-          boundaryRanges: boundaryRangesByScope.get(scopeId),
-          protectedRoles: frame.roles.filter(role => markPadding?.protects(frame.roleScales?.[role], mark)),
-        },
-      );
-      if (markRanges === undefined) continue;
-
-      const scopeRanges = rangesByScope.get(scopeId) ?? {};
-      const coordinateScope = coordinateScopes.scopes.find(scope => scope.id === scopeId);
-
-      for (const [role, candidateRange] of Object.entries(markRanges)) {
-        if (candidateRange === undefined) continue;
-        if (coordinateScope !== undefined) {
-          assertPlacementRangeCompatible(
-            node,
-            coordinateScope.coordinate,
-            role,
-            { candidateRange, boundaryRange: boundaryRangesByScope.get(scopeId)?.[role] },
-            { scaleRegistry, channels: options.definitions?.channels },
-          );
-        }
-
-        const currentRange = scopeRanges[role];
-        scopeRanges[role] =
-          currentRange === undefined
-            ? candidateRange
-            : intersectContainmentRanges(currentRange, candidateRange, role, scopeId);
-      }
-
-      rangesByScope.set(scopeId, scopeRanges);
-    }
-
-    return rangesByScope;
-  };
-
-  const facets = compositionFacets;
-  const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): CompositionLayout | undefined =>
-    mergeArrangementLayout(compositionLayout, arrangement);
-  const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
-    mergeArrangementPolicy(compositionResolve, arrangement);
-
-  // Plot 级 datum ID 登记器：同时配置 datumIdField 与 plotId 时创建并在所有图元间共享，
-  // 若两个携带数据的图元生成相同的 `<plotId>.datum.<value>` 则立即报错
-  const registerDatumId: DatumIdRegistrar | undefined =
-    provenance && provenance.datumIdField !== undefined && provenance.plotId !== undefined
-      ? createDatumIdRegistrar(provenance.datumIdField, provenance.plotId)
-      : undefined;
-  // 按当前视图的数据与 frame 下沉 mark；根与分面分别提供各自的身份与引用表
-  const lowerMarkLayer = (
-    view: MarkDataView,
-    frame: CoordinateFrame,
-    dimensions: { width: number; height: number },
-    {
-      anchors,
-      targets,
-      scopeContext,
-    }: { anchors: AnchorRegistry; targets: MarkTargetResolution | undefined; scopeContext?: JsonObject },
-  ): IRChild | null => {
-    const { dataView, mark, markIndex } = view;
-    const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-    const markChannels = resolveCachedMarkChannels(view);
-    const positions = resolveMarkPlacement(operationResolution, dataView.rows, {
-      frame,
-      channels: markChannels,
-      dimensions,
-      registry: positionAdjustmentRegistry,
-    });
-    const layer = lowerMark(
-      operationResolution,
-      resolveMarkInstances(operationResolution, dataView.rows),
-      frame,
-      markChannels,
-      {
-        markIndex,
-        plotId: node.id,
-        ...(provenance !== undefined ? { provenance: { context: provenance, markIndex, registerDatumId } } : {}),
-        anchors,
-        targets,
-        ...(positions !== undefined ? { positions } : {}),
-      },
-    );
-    if (layer === null) return null;
-
-    const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
-    return withLayerZIndex(scopedLayer, mark.layer?.zIndex ?? PlotLayerZIndex.Mark);
-  };
-
-  const anchorRegistry = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-
-  const legendGuides = allGuides.filter(isLegendGuide);
-  const guideMasterColor = resolvedTheme.typography.textColor ?? 'currentColor';
-  const lowerRootLegends = (area: BoundsRect, views: Array<MarkDataView>): Array<IRScope> => {
-    if (legendGuides.length === 0) return [];
-    return buildLegendLayers(
-      node,
-      collectChannelDescriptors(node, channelCtx, views, view => resolveCachedMarkChannels(view)),
-      legendGuides,
-      {
-        fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
-        bands: reserveLegendBands(legendGuides, width, height, area),
-        channelRegistry,
-        scaleRegistry,
-        resolvedTheme,
-      },
-    ).map(layer => withGuideMasterColor(layer, guideMasterColor));
-  };
-
-  if (facets.length > 0) {
-    const frameByScope = new Map<string, CoordinateFrame>();
-    const dataArtifact: PlotDataArtifact = {
-      rootDataView,
-      rootMarkDataViews,
-      rootLineage: rootTransformResult.lineage,
-      compositionResolution,
-      markDataViews,
-      frameByCoordinateScopeId: frameByScope,
-    };
-    if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
-      throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
-    }
-
-    const templateOf = (facet: FacetGrid) => {
-      const scope = coordinateScopes.scopes.find(item => item.id === facet.view);
-      if (!scope) throw new RetikzPlotError(`plot: unknown facet view "${facet.view}"`);
-      return scope;
-    };
-    const matchesFacet = (item: { coordinateView?: string }, facet: FacetGrid) =>
-      item.coordinateView === undefined || item.coordinateView === templateOf(facet).id;
-    const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
-    const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
-    if (
-      preparedData !== undefined &&
-      (preparedData.panels.length !== panels.length ||
-        preparedData.panels.some(panel => panel.length !== node.marks.length))
-    )
-      throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
-
-    const panelMarkResults = panels.map((panel, panelIndex) => {
-      const panelDataView = createDataView(panel.rows, rootDataView.model);
-      return {
-        panelDataView,
-        markResults: node.marks.map((mark, markIndex) =>
-          executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex]),
-        ),
-      };
-    });
-    const sharedFacetMarkDataViews: Array<MarkDataView> = node.marks.map((mark, markIndex) => {
-      const scopedDataViews = panelMarkResults.flatMap((result, index) =>
-        matchesFacet(mark, panels[index].facet) ? [result.markResults[markIndex].markDataView.dataView] : [],
-      );
-      const representativeDataView =
-        scopedDataViews[0] ??
-        executeMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]).markDataView.dataView;
-
-      return {
-        markIndex,
-        mark,
-        dataView: createDataView(
-          scopedDataViews.flatMap(dataView => dataView.rows),
-          representativeDataView.model,
-        ),
-      };
-    });
-
-    const sharedViewsByFacet = new Map(
-      facets.map(facet => [facet, sharedFacetMarkDataViews.filter(view => matchesFacet(view.mark, facet))]),
-    );
-    facetChannelViews = sharedFacetMarkDataViews;
-    dataArtifact.markDataViews = sharedFacetMarkDataViews;
-    if (lineageOptions !== undefined) {
-      dataArtifact.markLineages = node.marks.map((_mark, markIndex) => ({
-        events: panelMarkResults.flatMap(panelResult => panelResult.markResults[markIndex]?.lineage?.events ?? []),
-      }));
-    }
-
-    const maxColumnIndex = panels.reduce((max, panel) => Math.max(max, panel.columnIndex), 0);
-    const maxRowIndex = panels.reduce((max, panel) => Math.max(max, panel.rowIndex), 0);
-    const facetLayout = arrangementLayoutOf(facets[0]);
-    const panelGap = facetLayout?.panelGap ?? 0;
-    const facetLabelsEnabled = facets.some(
-      facet => isFacetHeaderVisible(facet, 'row') || isFacetHeaderVisible(facet, 'column'),
-    );
-    const rowFacetLevelCount = facetLabelsEnabled
-      ? Math.max(
-          0,
-          ...facets.map(facet => (isFacetHeaderVisible(facet, 'row') ? facetDimensionsOf(facet.row).length : 0)),
-        )
-      : 0;
-    const columnFacetLevelCount = facetLabelsEnabled
-      ? Math.max(
-          0,
-          ...facets.map(facet => (isFacetHeaderVisible(facet, 'column') ? facetDimensionsOf(facet.column).length : 0)),
-        )
-      : 0;
-
-    const facetLabelBandSize =
-      facetLabelsEnabled && (rowFacetLevelCount > 0 || columnFacetLevelCount > 0)
-        ? Math.max((options.layout?.fontSize ?? DEFAULT_FONT_SIZE) + 10, 22)
-        : 0;
-    const facetLabelGap = facetLabelsEnabled ? (facetLayout?.labelGap ?? facetLabelBandSize) : 0;
-    const rowLabelGap = rowFacetLevelCount > 0 ? facetLabelGap : 0;
-    const columnLabelGap = columnFacetLevelCount > 0 ? facetLabelGap : 0;
-    const rowLabelWidth = rowFacetLevelCount * facetLabelBandSize + rowLabelGap;
-    const columnLabelHeight = columnFacetLevelCount * facetLabelBandSize + columnLabelGap;
-
-    const reserve = legendReserveOf(legendGuides);
-    const facetArea = {
-      x: reserve.left ?? 0,
-      y: reserve.top ?? 0,
-      width: width - (reserve.left ?? 0) - (reserve.right ?? 0),
-      height: height - (reserve.top ?? 0) - (reserve.bottom ?? 0),
-    };
-    const panelGridWidth = facetArea.width - rowLabelWidth;
-    const panelGridHeight = facetArea.height - columnLabelHeight;
-    const columnCount = maxColumnIndex + 1;
-    const rowCount = maxRowIndex + 1;
-    const panelWidth = (panelGridWidth - Math.max(0, columnCount - 1) * panelGap) / columnCount;
-    const panelHeight = (panelGridHeight - Math.max(0, rowCount - 1) * panelGap) / rowCount;
-    if (panelWidth <= 0 || panelHeight <= 0) {
-      throw new RetikzPlotError(
-        `plot: panelGap ${panelGap} leaves no room for ${columnCount}x${rowCount} facet panels`,
-      );
-    }
-
-    const panelStrideX = panelWidth + panelGap;
-    const panelStrideY = panelHeight + panelGap;
-
-    const buildFacetLabelScope = (
-      facet: FacetGrid,
-      dimension: FacetLabelDimension,
-      level: number,
-      { startIndex, span, value }: { startIndex: number; span: number; value: FacetScalar },
-      rect: BoundsRect,
-    ): IRScope => {
-      const localStyle = facetHeaderLabelStyleOf(facet, dimension);
-      const style = {
-        ...resolvedTheme.typography,
-        ...localStyle,
-        ...(resolvedTheme.typography.font !== undefined || localStyle?.font !== undefined
-          ? { font: { ...(resolvedTheme.typography.font ?? {}), ...(localStyle?.font ?? {}) } }
-          : {}),
-      };
-      const { textAlign, lineHeight, textWrap, textOverflow, maxTextWidth: authoredMaxTextWidth, ...nodeStyle } = style;
-      const rotate = facetHeaderLabelRotateOf(facet, dimension);
-      const maxTextWidth = authoredMaxTextWidth ?? Math.max(1, ((rotate ?? 0) === 0 ? rect.width : rect.height) - 8);
-      const position: Position = [rect.x + rect.width / 2, rect.y + rect.height / 2];
-
-      return {
-        type: 'scope',
-        zIndex: PlotLayerZIndex.FacetLabel,
-        meta: {
-          source: 'plot',
-          layer: 'facetLabel',
-          facet: facet.id,
-          dimension,
-          level,
-          value,
-          startIndex,
-          span,
-        },
-        children: [
-          {
-            type: 'node',
-            position,
-            text: facetLabelTextOf(facet, dimension, level, value),
-            style: nodeStyle,
-            ...(rotate !== undefined ? { rotate } : {}),
-            layout: {
-              ...(textAlign === undefined ? {} : { textAlign }),
-              ...(textWrap === undefined ? {} : { textWrap }),
-              ...(textOverflow === undefined ? {} : { textOverflow }),
-              ...(lineHeight === undefined ? {} : { lineHeight }),
-              maxTextWidth,
-            },
-          },
-        ],
-
-        defaults: {
-          style: { color: resolvedTheme.typography.textColor ?? 'currentColor' },
-          node: {
-            style: { fill: 'none', stroke: 'none' },
-            layout: { padding: 0 },
-          },
-        },
-      };
-    };
-
-    const facetLabelScopes: Array<IRScope> = facetLabelsEnabled
-      ? facets.flatMap(facet => {
-          const facetPanels = panels.filter(panel => panel.facet.id === facet.id);
-          const rowLevels = isFacetHeaderVisible(facet, 'row') ? facetDimensionsOf(facet.row).length : 0;
-          const columnLevels = isFacetHeaderVisible(facet, 'column') ? facetDimensionsOf(facet.column).length : 0;
-          const labels: Array<IRScope> = [];
-
-          for (let level = columnLevels - 1; level >= 0; level -= 1) {
-            const bandIndex = columnLevels - 1 - level;
-
-            for (const group of buildFacetLabelGroups(facetPanels, 'column', level)) {
-              const rect: BoundsRect = {
-                x: facetArea.x + rowLabelWidth + group.startIndex * panelStrideX,
-                y: facetArea.y + panelGridHeight + columnLabelGap + bandIndex * facetLabelBandSize,
-                width: group.span * panelWidth + Math.max(0, group.span - 1) * panelGap,
-                height: facetLabelBandSize,
-              };
-              labels.push(buildFacetLabelScope(facet, 'column', level, group, rect));
-            }
-          }
-
-          for (let level = rowLevels - 1; level >= 0; level -= 1) {
-            const bandIndex = rowFacetLevelCount - rowLevels + level;
-
-            for (const group of buildFacetLabelGroups(facetPanels, 'row', level)) {
-              const rect: BoundsRect = {
-                x: facetArea.x + bandIndex * facetLabelBandSize,
-                y: facetArea.y + group.startIndex * panelStrideY,
-                width: facetLabelBandSize,
-                height: group.span * panelHeight + Math.max(0, group.span - 1) * panelGap,
-              };
-              labels.push(buildFacetLabelScope(facet, 'row', level, group, rect));
-            }
-          }
-
-          return labels;
-        })
-      : [];
-    const facetGuides = withAxisGapOffsets(
-      allGuides.filter(guide => isAxisGuide(guide) && facets.some(facet => matchesFacet(guide, facet))),
-      facetLayout?.axisGap,
-    );
-
-    const keepOuterSharedAxisForPanel = (guide: IRPlotGuide, panel: FacetPanel): boolean => {
-      const resolve = arrangementResolveOf(panel.facet);
-      if (!isAxisGuide(guide)) return true;
-      if (!matchesFacet(guide, panel.facet)) return false;
-
-      const policy = compositionAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
-      if (policy === 'none') return false;
-      if (policy !== 'outerShared') {
-        return true;
-      }
-
-      const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
-      if (sharing === 'independent') return true;
-      switch (guide.dimension) {
-        case 'x':
-          return panel.rowIndex === maxRowIndex;
-        case 'y':
-          return panel.columnIndex === 0;
-        default:
-          return panel.rowIndex === 0 && panel.columnIndex === 0;
-      }
-    };
-
-    const axisConsumesFacetPanelLayout = (guide: IRPlotGuide, panel: FacetPanel): boolean => {
-      if (!isAxisGuide(guide)) return true;
-
-      const resolve = arrangementResolveOf(panel.facet);
-      const policy = compositionAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
-      if (policy !== 'outerShared') return true;
-
-      const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
-      return sharing === 'independent' ? true : guide.dimension !== 'x';
-    };
-
-    const selectorMatchesFacetPanel = (selector: GridTargetSelector, panel: FacetPanel): boolean => {
-      if (selector.view !== undefined) {
-        const views = Array.isArray(selector.view) ? selector.view : [selector.view];
-        if (views.includes(panel.id)) return true;
-      }
-
-      if (selector.facet === undefined) return false;
-
-      const facetMatches = selector.facet.arrangement === undefined || selector.facet.arrangement === panel.facet.id;
-      const rowMatches = scalarSelectorIncludes(selector.facet.row, panel.row);
-      const columnMatches = scalarSelectorIncludes(selector.facet.column, panel.column);
-
-      return facetMatches && rowMatches && columnMatches;
-    };
-
-    const axisGridTargetsFacetPanel = (guide: IRPlotAxisGuide, panel: FacetPanel): boolean => {
-      if (!matchesFacet(guide, panel.facet)) return false;
-      const applyTo = axisGridApplyToOf(guide, arrangementResolveOf(panel.facet), {
-        hasFacets: true,
-        hasScaffolds: false,
-      });
-      if (applyTo === null) return false;
-      if (applyTo === AxisGridApplyTo.None) return false;
-      if (applyTo === AxisGridApplyTo.Local || applyTo === AxisGridApplyTo.All) return true;
-
-      const selector = axisGridSelectorOf(guide);
-
-      return selector !== undefined && selectorMatchesFacetPanel(selector, panel);
-    };
-
-    const facetAxisGuidesForPanel = (panel: FacetPanel): Array<IRPlotGuide> =>
-      withoutAxisGrid(facetGuides.filter(guide => keepOuterSharedAxisForPanel(guide, panel)));
-    const facetFrameGuidesForPanel = (panel: FacetPanel): Array<IRPlotGuide> =>
-      withoutAxisGrid(
-        facetGuides.filter(
-          guide => keepOuterSharedAxisForPanel(guide, panel) && axisConsumesFacetPanelLayout(guide, panel),
-        ),
-      );
-    const facetGridGuidesForPanel = (panel: FacetPanel): Array<IRPlotAxisGuide> =>
-      facetGuides.flatMap(guide =>
-        isAxisGuide(guide) && axisGridTargetsFacetPanel(guide, panel) ? [withEnabledAxisGrid(guide, undefined)] : [],
-      );
-
-    for (const guide of facetGuides) {
-      if (!isAxisGuide(guide)) continue;
-
-      const hasSelectedTarget = panels.some(
-        panel =>
-          matchesFacet(guide, panel.facet) &&
-          axisGridApplyToOf(guide, arrangementResolveOf(panel.facet), {
-            hasFacets: true,
-            hasScaffolds: false,
-          }) === AxisGridApplyTo.Selected,
-      );
-      if (!hasSelectedTarget) continue;
-
-      const count = panels.filter(panel => axisGridTargetsFacetPanel(guide, panel)).length;
-      if (count === 0) {
-        throw new RetikzPlotError(
-          `plot: axis grid selector for dimension "${guide.dimension}" matches no target facet panel`,
-        );
-      }
-    }
-
-    const resolveFacetFrameWithPlacement = (
-      panel: FacetPanel,
-      panelNode: IRPlot,
-      {
-        panelDataView,
-        panelMarkDataViews,
-        panelFrameGuides,
-        panelLayout,
-        roleMarkDataViews,
-      }: {
-        panelDataView: DataView;
-        panelMarkDataViews: Array<MarkDataView>;
-        panelFrameGuides: Array<IRPlotGuide>;
-        panelLayout: CompositionLayout | undefined;
-        roleMarkDataViews: Record<string, Array<MarkDataView>>;
-      },
-    ): CoordinateFrameResolution => {
-      const frameContext = (roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>) =>
-        coordinateResolveContextOf(panelNode, panelDataView, panelFrameGuides, {
-          width: panelWidth,
-          height: panelHeight,
-          legendReserve: {},
-          margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
-          labelGap: panelLayout?.labelGap,
-          markDataViews: sharedViewsByFacet.get(panel.facet),
-          domainPaddingScope: panel.id,
-          paddingMarkDataViews: panelMarkDataViews,
-          roleMarkDataViews,
-          ...(roleRangeOverrides === undefined ? {} : { roleRangeOverrides, guideRoleRangeOverrides: {} }),
-        });
-      let resolution = resolveCoordinateFrame(panelNode, frameContext());
-      if (!hasPlacementMark) return resolution;
-
-      const boundaryRanges = Object.fromEntries(
-        resolution.frame.roles.flatMap(role => {
-          const range = resolution.frame.roleScales?.[role]?.range();
-          return range === undefined ? [] : [[role, range]];
-        }),
-      ) as Partial<Record<DimensionRole, readonly [number, number]>>;
-      let currentRanges: ScopedPlacementRanges = new Map();
-      let didConverge = false;
-
-      for (let pass = 0; pass < 12; pass += 1) {
-        const nextByRole: Partial<Record<DimensionRole, readonly [number, number]>> = {};
-
-        for (const view of panelMarkDataViews) {
-          const { dataView, mark } = view;
-          const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-          if (
-            !operationResolution.operation.properties ||
-            !('placement' in operationResolution.operation.properties) ||
-            operationResolution.operation.properties.placement === undefined
-          )
-            continue;
-          const markChannels = resolveCachedMarkChannels(view);
-          const markRanges = calculateMarkPlacementRangeOverrides(
-            operationResolution,
-            dataView.rows,
-            {
-              frame: resolution.frame,
-              channels: markChannels,
-              dimensions: { width: panelWidth, height: panelHeight },
-              registry: positionAdjustmentRegistry,
-            },
-            {
-              boundaryRanges,
-              protectedRoles: resolution.frame.roles.filter(role =>
-                markPadding?.protects(resolution.frame.roleScales?.[role], mark),
-              ),
-            },
-          );
-          if (markRanges === undefined) continue;
-
-          for (const [role, candidateRange] of Object.entries(markRanges)) {
-            if (candidateRange === undefined) continue;
-            if (panelNode.coordinate !== undefined) {
-              assertPlacementRangeCompatible(
-                panelNode,
-                panelNode.coordinate,
-                role,
-                { candidateRange, boundaryRange: boundaryRanges[role] },
-                { scaleRegistry, channels: options.definitions?.channels },
-              );
-            }
-
-            const currentRange = nextByRole[role];
-            nextByRole[role] =
-              currentRange === undefined
-                ? candidateRange
-                : intersectContainmentRanges(currentRange, candidateRange, role, panel.id);
-          }
-        }
-
-        const nextRanges: ScopedPlacementRanges =
-          Object.keys(nextByRole).length === 0 ? new Map() : new Map([[panel.id, nextByRole]]);
-        if (arePlacementRangesEqual(currentRanges, nextRanges)) {
-          didConverge = true;
-          break;
-        }
-
-        currentRanges = nextRanges;
-        resolution = resolveCoordinateFrame(panelNode, frameContext(nextByRole));
-      }
-
-      if (!didConverge) {
-        throw new RetikzPlotError(
-          `plot: position adjustment containment did not converge for facet panel "${panel.id}"`,
-        );
-      }
-
-      return resolution;
-    };
-
-    const resolvePanelFrames = () =>
-      panels.map((panel, panelIndex) => {
-        const panelAxisGuides = facetAxisGuidesForPanel(panel);
-        const panelFrameGuides = facetFrameGuidesForPanel(panel);
-        const panelResult = panelMarkResults[panelIndex];
-        const panelDataView = panelResult.panelDataView;
-        const panelMarkDataViews = panelResult.markResults
-          .map(markResult => markResult.markDataView)
-          .filter(view => matchesFacet(view.mark, panel.facet));
-        const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
-
-        for (const [role, sharing] of Object.entries(arrangementResolveOf(panel.facet)?.scale ?? {})) {
-          if (sharing === 'independent') roleMarkDataViews[role] = panelMarkDataViews;
-        }
-
-        const panelNode: IRPlot = {
-          ...node,
-          coordinate: panel.facet.coordinate ?? templateOf(panel.facet).coordinate,
-          composition: undefined,
-          marks: panelMarkDataViews.map(view => view.mark),
-          guides: panelFrameGuides,
-        };
-        const panelLayout = arrangementLayoutOf(panel.facet);
-        const frameResolution = resolveFacetFrameWithPlacement(panel, panelNode, {
-          panelDataView,
-          panelMarkDataViews,
-          panelFrameGuides,
-          panelLayout,
-          roleMarkDataViews,
-        });
-
-        return {
-          panel,
-          panelAxisGuides,
-          panelFrameGuides,
-          panelDataView,
-          panelMarkDataViews,
-          roleMarkDataViews,
-          panelNode,
-          panelLayout,
-          frameResolution,
-        };
-      });
-
-    let preparedPanels = resolvePanelFrames();
-    if (markPadding !== undefined) {
-      let stable = false;
-
-      for (let pass = 0; pass < 12; pass += 1) {
-        if (markPadding.finishLayout()) {
-          stable = true;
-          break;
-        }
-        markPadding.beginLayout();
-        preparedPanels = resolvePanelFrames();
-      }
-
-      if (!stable) throw new RetikzPlotError('mark domainPadding facet layout did not converge');
-    }
-
-    const panelScopes: Array<IRScope> = preparedPanels.map(
-      ({
-        panel,
-        panelAxisGuides,
-        panelFrameGuides,
-        panelDataView,
-        panelMarkDataViews,
-        roleMarkDataViews,
-        panelNode,
-        panelLayout,
-        frameResolution,
-      }) => {
-        if (markPadding !== undefined) frameByScope.set(panel.id, frameResolution.frame);
-        const axisResolution =
-          panelAxisGuides.length === panelFrameGuides.length
-            ? frameResolution
-            : resolveCoordinateFrame(
-                { ...panelNode, guides: panelAxisGuides },
-                coordinateResolveContextOf({ ...panelNode, guides: panelAxisGuides }, panelDataView, panelAxisGuides, {
-                  width: panelWidth,
-                  height: panelHeight,
-                  margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
-                  labelGap: panelLayout?.labelGap,
-                  plotAreaOverride: frameResolution.plotArea,
-                  markDataViews: sharedViewsByFacet.get(panel.facet),
-                  domainPaddingScope: panel.id,
-                  paddingMarkDataViews: panelMarkDataViews,
-                  roleMarkDataViews,
-                }),
-              );
-
-        const panelGridGuides = facetGridGuidesForPanel(panel);
-        const directGridLayers =
-          panelGridGuides.length > 0
-            ? lowerFrameGridLayers({
-                frame: frameResolution.frame,
-                gridGuides: panelGridGuides,
-                provenance,
-                hasPlacementOverride: hasPlacementMark,
-                marks: panelNode.marks,
-              })
-            : [];
-        const panelGridLayers =
-          directGridLayers ??
-          resolveCoordinateFrame(
-            { ...panelNode, guides: panelGridGuides },
-            coordinateResolveContextOf({ ...panelNode, guides: panelGridGuides }, panelDataView, panelGridGuides, {
-              width: panelWidth,
-              height: panelHeight,
-              margin: mergeCompositionMargin(panelLayout?.padding, options.layout?.margin),
-              labelGap: panelLayout?.labelGap,
-              plotAreaOverride: frameResolution.plotArea,
-              markDataViews: sharedViewsByFacet.get(panel.facet),
-              domainPaddingScope: panel.id,
-              paddingMarkDataViews: panelMarkDataViews,
-              roleMarkDataViews,
-            }),
-          ).gridLayers;
-
-        const facetContext: JsonObject = { id: panel.facet.id };
-        if (panel.row !== undefined) facetContext.row = panel.row;
-        if (panel.column !== undefined) facetContext.column = panel.column;
-        const panelContext: JsonObject = { coordinateView: panel.id, facet: facetContext };
-
-        const backgroundNode = plotBackgroundNode(
-          frameResolution.plotArea,
-          frameResolution.frame,
-          resolvedTheme.plotArea?.fill,
-          resolvedTheme.typography.textColor ?? 'currentColor',
-        );
-        const borderNode = plotAreaBorderNode(
-          frameResolution.plotArea,
-          frameResolution.frame,
-          resolvedTheme.plotArea?.border,
-          resolvedTheme.typography.textColor ?? 'currentColor',
-        );
-
-        const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-        const panelTargets = resolveMarkTargets(node.marks);
-        const markLayers: Array<IRChild> = panelMarkDataViews
-          .map(view =>
-            lowerMarkLayer(
-              view,
-              frameResolution.frame,
-              { width: panelWidth, height: panelHeight },
-              { anchors: panelAnchors, targets: panelTargets, scopeContext: panelContext },
-            ),
-          )
-          .filter((layer): layer is IRChild => layer !== null);
-
-        const meta: JsonObject = { source: 'plot', layer: 'facetPanel', facet: panel.facet.id };
-        if (panel.row !== undefined) meta.row = panel.row;
-        if (panel.column !== undefined) meta.column = panel.column;
-
-        const base: IRScope = {
-          type: 'scope',
-          id: panel.id,
-          localNamespace: true,
-          meta,
-          children: [
-            ...(backgroundNode ? [backgroundNode] : []),
-            ...panelGridLayers.map(layer =>
-              withGuideMasterColor(
-                withFacetGuideContext(layer, panelContext, node.id, panel.id),
-                resolvedTheme.typography.textColor ?? 'currentColor',
-              ),
-            ),
-            ...markLayers,
-            ...(borderNode ? [borderNode] : []),
-            ...axisResolution.axisLayers.map(layer =>
-              withGuideMasterColor(
-                withFacetGuideContext(layer, panelContext, node.id, panel.id),
-                resolvedTheme.typography.textColor ?? 'currentColor',
-              ),
-            ),
-          ],
-        };
-
-        const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
-        const translateY = facetArea.y + panel.rowIndex * panelStrideY;
-        if (translateX === 0 && translateY === 0) return base;
-
-        return {
-          ...base,
-          transforms: [
-            {
-              kind: 'translate',
-              x: translateX,
-              y: translateY,
-            },
-          ],
-        };
-      },
-    );
-
-    const children: Array<IRChild> = [
-      ...panelScopes,
-      ...facetLabelScopes,
-      ...lowerRootLegends(
-        facetArea,
-        sharedFacetMarkDataViews.filter(view => facets.some(facet => matchesFacet(view.mark, facet))),
-      ),
-    ];
-    if (node.id === undefined) {
-      const base: IRScope = { type: 'scope', localNamespace: true, children };
-      const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
-      return { child, dataArtifact };
-    }
-
-    const inner: IRScope = { type: 'scope', localNamespace: true, children };
-    const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
-    const facetContentWidth = rowLabelWidth + maxColumnIndex * panelStrideX + panelWidth;
-    const facetContentHeight = maxRowIndex * panelStrideY + panelHeight + columnLabelHeight;
-    const plotAreaCarrier: IRNode = {
-      type: 'node',
-      id: `${node.id}.plotArea`,
-      position: [facetArea.x + facetContentWidth / 2, facetArea.y + facetContentHeight / 2],
-      shape: 'rectangle',
-      style: { opacity: 0 },
-      layout: { minimumSize: { width: facetContentWidth, height: facetContentHeight }, padding: 0 },
-    };
-
-    return { child: { type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact };
-  }
-
-  let scopedFramesResolution = resolveScopedFrames(scopedFramesContext);
-  if (markPadding !== undefined) {
-    const boundaryRangesByScope = hasPlacementMark ? frameRoleRangesOf(scopedFramesResolution.frameByScope) : new Map();
-    let placementRangesByScope: ScopedPlacementRanges = new Map();
-    let stable = false;
-
-    for (let pass = 0; pass < 12; pass += 1) {
-      const paddingStable = markPadding.finishLayout();
-      const nextRanges = hasPlacementMark
-        ? calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope)
-        : new Map();
-      const placementStable = arePlacementRangesEqual(placementRangesByScope, nextRanges);
-      if (paddingStable && placementStable) {
-        stable = true;
-        break;
-      }
-
-      placementRangesByScope = nextRanges;
-      markPadding.beginLayout();
-      scopedFramesResolution = resolveScopedFrames({
-        ...scopedFramesContext,
-        placementRoleRangeOverridesByScope: placementRangesByScope,
-      });
-    }
-
-    if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
-  } else if (hasPlacementMark) {
-    const boundaryRangesByScope = frameRoleRangesOf(scopedFramesResolution.frameByScope);
-    let placementRangesByScope: ScopedPlacementRanges = new Map();
-    let didPlacementConverge = false;
-
-    for (let pass = 0; pass < 12; pass += 1) {
-      const nextRanges = calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope);
-      if (arePlacementRangesEqual(placementRangesByScope, nextRanges)) {
-        didPlacementConverge = true;
-        break;
-      }
-
-      placementRangesByScope = nextRanges;
-      scopedFramesResolution = resolveScopedFrames({
-        ...scopedFramesContext,
-        placementRoleRangeOverridesByScope: placementRangesByScope,
-      });
-    }
-
-    if (!didPlacementConverge) {
-      throw new RetikzPlotError('plot: position adjustment containment did not converge');
-    }
-  }
-
-  const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = scopedFramesResolution;
+  const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = convergeScopedFrames(
+    runtime,
+    scopedFramesContext,
+  );
+  const structuralScopes: Array<PlotStructuralScope> = [];
   const dataArtifact: PlotDataArtifact = {
     rootDataView,
     rootMarkDataViews,
@@ -1423,13 +808,13 @@ export const lowerPlotWithDataArtifact = (
     ...(lineageOptions !== undefined
       ? { markLineages: rootMarkResults.map(result => result.lineage ?? { events: [] }) }
       : {}),
-    compositionResolution,
-    markDataViews,
+    viewResolution,
+    markDataViews: rootMarkDataViews,
     frameByCoordinateScopeId: frameByScope,
+    structuralScopes,
   };
 
-  // 每个 mark 下沉成一个图层 Scope（样式上提到 nodeDefault/pathDefault）；空图层（无可绘制点）丢弃
-  // provenance 开 → 传 markProvenance（plotId / markIndex / datum 开关 + 共享 registerDatumId），各层 / datum 绑 id + 来源 meta
+  const anchorRegistry = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
   const scopeOrderById = new Map(coordinateScopes.scopes.map((scope, index) => [scope.id, index] as const));
   const targetsByScope = new Map(
     coordinateScopes.scopes.map(scope => [
@@ -1440,7 +825,8 @@ export const lowerPlotWithDataArtifact = (
       ),
     ]),
   );
-  const markLayerEntries = markDataViews
+
+  const markLayerEntries = rootMarkDataViews
     .map(view => {
       const { mark, markIndex } = view;
       const coordinateScopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
@@ -1450,17 +836,41 @@ export const lowerPlotWithDataArtifact = (
       }
 
       const scope = scopeById.get(coordinateScopeId);
+      const scopeContext = scope === undefined ? undefined : scopeContextOf(scope);
       const semanticLayer = lowerMarkLayer(
+        runtime,
         view,
         frame,
         { width, height },
         {
           anchors: anchorRegistry,
           targets: targetsByScope.get(coordinateScopeId),
-          scopeContext: scope === undefined ? undefined : scopeContextOf(scope),
+          scopeContext,
         },
       );
       if (semanticLayer === null) return null;
+
+      if (mark.type === PlotMark.Path) {
+        const renderedSeries = new Set<string | number>();
+        if (inspectRenderedPathLayer(semanticLayer, renderedSeries)) {
+          structuralScopes.push({
+            markDataView: view,
+            frame,
+            offset: [0, 0],
+            ...(scopeContext === undefined ? {} : { scopeContext }),
+            ...(provenance !== undefined && mark.encodings.series !== undefined ? { renderedSeries } : {}),
+          });
+        }
+      } else if (mark.type !== PlotMark.Link) {
+        structuralScopes.push({
+          markDataView: view,
+          frame,
+          offset: [0, 0],
+          channels: resolveCachedMarkChannels(runtime, view),
+          ...(scopeContext === undefined ? {} : { scopeContext }),
+        });
+      }
+
       const declarationOrder = scopeOrderById.get(coordinateScopeId) ?? markIndex;
       const zIndex =
         scope?.placement?.kind === CoordinateViewPlacementKind.Overlay
@@ -1475,8 +885,9 @@ export const lowerPlotWithDataArtifact = (
     .sort((a, b) => a.zIndex - b.zIndex || a.markIndex - b.markIndex)
     .map(entry => entry.layer);
 
-  // z-order：所有网格层 → marks → 所有轴层 → legend
+  // z-order：背景 → 网格层 → marks → 边框 → 轴层 → legend
   const defaultFrame = frameByScope.get(coordinateScopes.defaultScope);
+  const { guideMasterColor } = runtime;
   const backgroundNode = plotBackgroundNode(plotArea, defaultFrame, resolvedTheme.plotArea?.fill, guideMasterColor);
   const borderNode = plotAreaBorderNode(plotArea, defaultFrame, resolvedTheme.plotArea?.border, guideMasterColor);
   const children: Array<IRChild> = [
@@ -1485,22 +896,21 @@ export const lowerPlotWithDataArtifact = (
     ...markLayers,
     ...(borderNode ? [borderNode] : []),
     ...axisLayers.map(layer => withGuideMasterColor(layer, guideMasterColor)),
-    ...lowerRootLegends(plotArea, rootMarkDataViews),
+    ...lowerRootLegends(runtime, plotArea, rootMarkDataViews),
   ];
 
   // 无 id：根即为 localNamespace 内容作用域（启用溯源时附带 provenance meta）
   if (node.id === undefined) {
     const base: IRScope = { type: 'scope', localNamespace: true, children };
     const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
-    return { child, dataArtifact };
+    return finalizeLowerResult(child, dataArtifact);
   }
 
-  // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta，
-  // 并附带二维坐标的不可见 plotArea 载体，使面板 `<plotId>` 与 `<plotId>.plotArea` 对外部兄弟节点可锚定
+  // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
   const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
   if (!supportsPlotArea(defaultFrame)) {
-    return { child: { type: 'scope', id: node.id, children: [innerContent] }, dataArtifact };
+    return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent] }, dataArtifact);
   }
 
   // plotArea 精确矩形 carrier：几何 = 扣除轴 / legend 后的绘图区；opacity 0 不可见，仅登记 bbox 锚
@@ -1513,17 +923,8 @@ export const lowerPlotWithDataArtifact = (
     layout: { minimumSize: { width: plotArea.width, height: plotArea.height }, padding: 0 },
   };
 
-  return { child: { type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact };
+  return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] }, dataArtifact);
 };
-
-/** 把一个Plot IR根节点与外部数据下沉成Core IR */
-const lowerPlot = (
-  node: IRPlot,
-  datasets: Datasets,
-  options: PlotLayoutOptions,
-  effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
-  preparedData?: PreparedPlotData,
-): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, { preparedData }).child;
 
 /**
  * 构造 Plot 与图例的组合节点下沉定义，供 Core 编译选项 `composites` 注入
@@ -1535,60 +936,89 @@ export const createPlotCompositeDefinitions = (
   datasets: Datasets,
   options: PlotsLoweringOptions = {},
 ): [
-  CompositeDefinition<IRPlot, IRPlot, LayoutChildHandle, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
+  CompositeDefinition<IRPlot, IRPlot, PlotCompositeOutputInput, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
   typeof legendDefinition,
   typeof trackLayoutDefinition,
-] => [
-  defineComposite({
-    namespace: PLOT_NAMESPACE,
-    type: PlotType.Plot,
-    schema: PlotSchema,
-    prepare: (node: IRPlot) => node,
-    layout: (node, request, context) => {
-      const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
-      const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
-      const width = calculatePlotAxisSize(intrinsicWidth, request.proposal.x);
-      const height = calculatePlotAxisSize(intrinsicHeight, request.proposal.y);
-      if (request.kind === 'contribution') {
-        const { axis } = request;
-        return {
-          kind: 'contribution',
-          contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
-        };
-      }
-      const loweredNode: IRPlot = { ...node, width, height };
-      const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
-        const input = context.runtimeInput as
-          | PreparedPlotData
-          | { resolveLabel: NonNullable<PlotsLoweringOptions['resolveLabel']>; preparedData?: PreparedPlotData }
-          | undefined;
-        const local = input !== undefined && 'resolveLabel' in input;
-        return lowerPlot(
-          loweredNode,
-          datasets,
-          {
-            ...options,
-            resolveLabel: local ? input.resolveLabel : options.resolveLabel,
-            textMeasurer: createPlotTextMeasurer(context),
-          },
-          context.theme,
-          local ? input.preparedData : input,
-        );
-      });
-      const probe = context.tryLayoutChild(child, request.proposal);
-      if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+] => {
+  const warningsByChild = new WeakMap<
+    object,
+    Readonly<{ warnings: ReadonlyArray<PlotWarning>; onWarning?: PlotsLoweringOptions['onWarning'] }>
+  >();
 
-      return {
-        kind: 'layout',
-        layout: {
-          allocationBounds: { x: 0, y: 0, width, height },
-          placements: [{ layout: probe.result }],
-          outputInput: probe.result,
-        },
-      };
-    },
-    compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
-  }),
-  legendDefinition,
-  trackLayoutDefinition,
-];
+  return [
+    defineComposite({
+      namespace: PLOT_NAMESPACE,
+      type: PlotType.Plot,
+      schema: PlotSchema,
+      prepare: (node: IRPlot) => node,
+      layout: (node, request, context) => {
+        const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
+        const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
+        const width = calculatePlotAxisSize(intrinsicWidth, request.proposal.x);
+        const height = calculatePlotAxisSize(intrinsicHeight, request.proposal.y);
+        if (request.kind === 'contribution') {
+          const { axis } = request;
+          return {
+            kind: 'contribution',
+            contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+          };
+        }
+        const loweredNode: IRPlot = { ...node, width, height };
+        const input = context.runtimeInput as PlotCompositeRuntimeInput | undefined;
+        const isEnvelope = input !== undefined && !('marks' in input);
+        const effectiveWarnings = isEnvelope && input.hasWarnings ? input.warnings : options.warnings;
+        const effectiveOnWarning = (isEnvelope ? input.onWarning : undefined) ?? options.onWarning;
+        let pendingWarnings: ReadonlyArray<PlotWarning> | undefined;
+        const child = context.getOrCreateChild('plot:' + width + ':' + height, () => {
+          const result = lowerPlotWithDataArtifact(
+            loweredNode,
+            datasets,
+            {
+              ...options,
+              warnings: effectiveWarnings,
+              onWarning: effectiveOnWarning,
+              resolveLabel: isEnvelope ? (input.resolveLabel ?? options.resolveLabel) : options.resolveLabel,
+              textMeasurer: context.measureTextBlock,
+            },
+            context.theme,
+            { preparedData: isEnvelope ? input.preparedData : input, emitWarnings: false },
+          );
+          pendingWarnings = result.warnings;
+          return result.child;
+        });
+        if (pendingWarnings !== undefined) {
+          warningsByChild.set(child, { warnings: pendingWarnings, onWarning: effectiveOnWarning });
+        }
+        const probe = context.tryLayoutChild(child, request.proposal);
+        if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
+
+        const cachedDiagnostics = warningsByChild.get(child);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width, height },
+            placements: [{ layout: probe.result }],
+            outputInput: {
+              layout: probe.result,
+              warnings: cachedDiagnostics?.warnings ?? [],
+              onWarning: cachedDiagnostics?.onWarning ?? effectiveOnWarning,
+            },
+          },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => {
+        for (const warning of outputInput.warnings) {
+          ctx.warn(
+            warning.code,
+            warning.message,
+            plotWarningSubPathOf(warning),
+            outputInput.onWarning === undefined ? undefined : { onPublish: () => outputInput.onWarning!(warning) },
+          );
+        }
+        return { children: [ctx.placeChild(outputInput.layout)] };
+      },
+    }),
+    legendDefinition,
+    trackLayoutDefinition,
+  ];
+};

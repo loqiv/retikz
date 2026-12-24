@@ -18,9 +18,13 @@ export const IntervalSectorPreview = (values: IntervalSectorPreviewValues) => {
     <Plot rows={data} width={340} height={270} coordinate={{ type: 'polar2D', innerRadius: values.innerRadius }}>
       <IntervalMark
         angle="value"
-        encodings={{ color: 'source', pull: 'pull', ...(values.showLabels ? { label: { text: 'source' } } : {}) }}
+        encodings={{
+          color: 'source',
+          channels: { 'polar.pull': 'pull' },
+          ...(values.showLabels ? { label: { text: 'source' } } : {}),
+        }}
         properties={{
-          padAngle: values.padAngle,
+          projection: { padAngle: values.padAngle },
           stroke: '#ffffff',
           strokeWidth: 1.5,
           label: values.showLabels ? { position: 'right', distance: 8, font: { size: 10, weight: 'bold' } } : undefined,

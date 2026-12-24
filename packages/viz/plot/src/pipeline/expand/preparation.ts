@@ -22,9 +22,16 @@ import {
 
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { isSingleMark } from '../../resolve';
-import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
+import {
+  assertMarkEncodingFieldsAvailable,
+  bindPositionFields,
+  doesItemMatchFacet,
+  isSingleMark,
+  resolveFacetPanels,
+  resolveView,
+} from '../../resolve';
 import type { IRPlot, IRPlotMark } from '../../schemas';
+import { collectMarkEncodingFields } from '../source-fields';
 import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import type { PlotsLoweringOptions } from './types';
 
@@ -33,18 +40,19 @@ export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDec
 
 /**
  * 为 Plot 的根、图元与分面作用域异步准备数据变换计划，并绑定一次性的执行入口
- * @description 缺少数据绑定、绑定选项冲突或执行器不支持计划时，等待准备结果会收到相应错误。执行阶段的错误由 `execute()` 返回的 Promise 报告
+ * @description 缺少数据绑定、绑定选项冲突或执行器不支持计划时以 `RetikzPlotError` 拒绝；`invalid: 'error'`、`validateData` 或字段排序校验失败时以 `RetikzDataError` 拒绝。执行阶段的错误由 `execute()` 返回的 Promise 报告
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示不接入原生源
- * @param spec Plot 根 IR 节点
+ * @param rawSpec Plot 根 IR 节点
  * @param request 数据绑定、执行器、血缘与取消信号等准备参数
  * @param options Plot 编译选项
- * @returns 准备完成后兑现为单次执行句柄的 Promise。准备失败时 Promise 拒绝，尚未开始执行图元计算
+ * @returns 准备完成后兑现为单次执行句柄的 Promise；准备或数据校验失败时以 `RetikzPlotError` 或 `RetikzDataError` 拒绝，尚未开始执行图元计算
  */
 export const preparePlotData = async <TSource = never>(
-  spec: IRPlot,
+  rawSpec: IRPlot,
   request: PlotDataPreparationOptions<TSource>,
   options: PlotsLoweringOptions = {},
 ): Promise<PlotDataPreparation> => {
+  const spec = bindPositionFields(rawSpec, options.definitions?.channels);
   const reference = spec.data.reference;
   if (!Object.hasOwn(request.dataBindings, reference))
     throw new RetikzPlotError(`Plot data binding "${reference}" not found`);
@@ -131,6 +139,24 @@ export const preparePlotData = async <TSource = never>(
       : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
   );
 
+  // 对 canonical result / source 绑定同步核对图元 encoding 字段存在性（遵循空数据规则，且变换后不以变换前样本补证）
+  const sampleRows = input.kind === 'result' ? input.result.rows : undefined;
+  const hasExplicitModel = spec.data.model !== undefined || descriptor.model.length > 0;
+  for (const [markIndex, mark] of spec.marks.entries()) {
+    const resolution = markResolutions[markIndex];
+    if (resolution === undefined) continue;
+    const finalModel = resolution.stages.at(-1)?.outputModel ?? model;
+    const hasTransforms = rootResolution.stages.length > 0 || resolution.stages.length > 0;
+    assertMarkEncodingFieldsAvailable({
+      markIndex,
+      fields: collectMarkEncodingFields(mark, registries.marks),
+      model: finalModel,
+      rows: sampleRows,
+      hasTransforms,
+      hasExplicitModel,
+    });
+  }
+
   const prepareScope = async (
     scope: string,
     scopeDescriptor: typeof descriptor,
@@ -153,6 +179,7 @@ export const preparePlotData = async <TSource = never>(
 
       return prepared;
     } catch (cause) {
+      if (cause instanceof RetikzPlotError) throw cause;
       throw new RetikzPlotError(
         `Plot ${scope} preparation failed: ${cause instanceof Error ? cause.message : String(cause)}`,
         { cause },
@@ -181,7 +208,7 @@ export const preparePlotData = async <TSource = never>(
             resolution.stages.length === 0 ? undefined : request.lineage,
           ),
     );
-  const composition = resolveComposition(spec);
+  const view = resolveView(spec);
   let consumed = false;
 
   return {
@@ -205,34 +232,38 @@ export const preparePlotData = async <TSource = never>(
       };
 
       const rootResult = await run('root', root, input);
+      const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
+      const panels = view.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
+      const hasFacets = view.facets.length > 0;
       const markResults: Array<DataTransformResult | undefined> = [];
 
-      for (const [index, prepared] of marks.entries())
+      for (const [index, prepared] of marks.entries()) {
         markResults.push(
-          prepared === undefined
+          prepared === undefined || hasFacets
             ? undefined
             : await run(`mark[${index}]`, prepared, {
                 kind: 'result',
                 result: { rows: rootResult.rows, model: rootResult.model },
               }),
         );
+      }
 
-      const scopeIds = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
-      const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootResult.rows, scopeIds));
       const panelResults: Array<Array<DataTransformResult | undefined>> = [];
 
       for (const [panelIndex, panel] of panels.entries()) {
         const results: Array<DataTransformResult | undefined> = [];
 
-        for (const [markIndex, prepared] of marks.entries())
+        for (const [markIndex, prepared] of marks.entries()) {
+          const mark = spec.marks[markIndex];
           results.push(
-            prepared === undefined
+            prepared === undefined || !doesItemMatchFacet(mark, panel.facet)
               ? undefined
               : await run(`facet[${panelIndex}].mark[${markIndex}]`, prepared, {
                   kind: 'result',
                   result: { rows: panel.rows, model: rootResult.model },
                 }),
           );
+        }
 
         panelResults.push(results);
       }

@@ -1,3 +1,4 @@
+import type { TextBlockMeasurer } from '@retikz/core';
 import type {
   AnyDataRegressionDefinition,
   AnyDataSelectorDefinition,
@@ -19,13 +20,12 @@ import type {
   AnyCoordinateDefinition,
   AnyPositionAdjustmentDefinition,
   PlotThemeDefinition,
+  PlotWarning,
+  PlotWarningCode,
   LabelResolver,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
 import type { PlotMark } from '../../schemas';
-import type { PlotLabelMeasure } from '../../shared';
-
-export type { CoordinateFrameResolution, MarkDataView } from '../../resolve/coordinate';
 
 /** Plot 运行时布局覆盖，未声明字段沿用默认布局值 */
 export type PlotLayoutOverrides = {
@@ -141,12 +141,19 @@ export type PlotsLoweringOptions = {
   resolveLabel?: Record<string, LabelResolver>;
   /** 自定义命名配色方案插值器表，供比例尺按名称解析颜色插值函数 */
   colorSchemes?: Record<string, (t: number) => string>;
+  /**
+   * 启用的运行时数据异常告警类型白名单
+   * @description 省略时默认开启 `missing-channel-value` 与 `invalid-channel-value`；传 `[]` 关闭全部告警
+   */
+  warnings?: ReadonlyArray<PlotWarningCode>;
+  /** 单次下沉完成时接收每条已启用聚合告警的回调；未提供时不向控制台输出 */
+  onWarning?: (warning: PlotWarning) => void;
 };
 
 /** 本次下沉使用的布局环境，不写入 Plot IR */
 export type PlotLayoutOptions = PlotsLoweringOptions & {
-  /** 当前 Core 编译环境的文字测量 */
-  textMeasurer: PlotLabelMeasure;
+  /** 当前 Core 编译环境的文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
 };
 
 /** 同步 lowering 与异步数据准备共用的 Plot 领域注册表集合 */

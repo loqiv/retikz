@@ -28,7 +28,7 @@ describe('normalizePlotBindings', () => {
       scaffolds: [],
     });
 
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x', y: '__y.default' } },
@@ -82,7 +82,7 @@ describe('normalizePlotBindings', () => {
       scaffolds: [],
     });
 
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x.default', y: '__y' } },
@@ -137,7 +137,7 @@ describe('normalizePlotBindings', () => {
       scaffolds: [],
     });
 
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: 'time.default', y: 'value.default' } },
@@ -190,7 +190,7 @@ describe('normalizePlotBindings', () => {
       { type: 'linear', name: 'shared.top', clamp: true },
       { type: 'linear', name: 'shared.right', clamp: true },
     ]);
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: 'shared.default', y: 'shared.default' } },
@@ -273,7 +273,7 @@ describe('normalizePlotBindings', () => {
       ],
     });
 
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'incidents',
       arrangements: [
         {
@@ -336,7 +336,7 @@ describe('normalizePlotBindings', () => {
       ],
     });
 
-    expect(normalized.composition).toEqual({
+    expect(normalized.view).toEqual({
       defaultView: 'ops.panel.load',
       arrangements: [
         {

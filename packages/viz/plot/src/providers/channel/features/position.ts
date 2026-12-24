@@ -1,7 +1,9 @@
+import { FieldMeasurementType } from '@retikz/data';
+
 import type { AnyChannelDefinition, PositionChannelDefinition, PositionScalePolicy } from '../../../contract';
-import { channelField, ChannelDefinitionKind, positionField } from '../../../contract';
+import { ChannelDefinitionKind, positionField } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlot, IRPlotPositionBinding } from '../../../schemas';
+import type { IRPlotPositionBinding } from '../../../schemas';
 
 /** 内置位置通道对数学映射的消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
@@ -11,7 +13,7 @@ export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionSc
   sqrt: { continuity: 'continuous', allowsBaseline: false },
   symlog: { continuity: 'continuous', allowsBaseline: false },
   radial: { continuity: 'continuous', allowsBaseline: true, padding: 'radial' },
-  time: { continuity: 'continuous', allowsBaseline: true, tickKind: 'time' },
+  time: { continuity: 'continuous', allowsBaseline: true, tickKind: FieldMeasurementType.Temporal },
   band: { continuity: 'discrete', allowsBaseline: true },
   point: { continuity: 'discrete', allowsBaseline: true },
 };
@@ -43,23 +45,4 @@ export const createPositionChannelDefinitions = (
     out.set(definition.role, definition);
   }
   return out;
-};
-
-export const bindPositionFields = (source: IRPlot, channels?: ReadonlyArray<AnyChannelDefinition>): IRPlot => {
-  if (!channels?.some(channel => channel.kind === 'position')) return source;
-  const roles = channels.flatMap(channel => (channel.kind === 'position' ? [channel.role] : []));
-  const definitions = createPositionChannelDefinitions(roles, channels);
-  const marks = source.marks.map(mark => {
-    const position = mark.encodings?.position;
-    if (!position) return mark;
-    const bindings = { ...position };
-    for (const [role, definition] of definitions) {
-      const current = position[role as keyof typeof position];
-      if (!current || !('field' in current)) continue;
-      const picked = definition.pick(mark);
-      if (picked !== undefined) Object.assign(bindings, { [role]: { field: channelField(picked) } });
-    }
-    return Object.assign({}, mark, { encodings: { ...mark.encodings, position: bindings } });
-  });
-  return { ...source, marks };
 };

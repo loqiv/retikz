@@ -1,4 +1,4 @@
-﻿import { Plot, PlotAxis, PlotScale, PlotPathStep, PointMark, PathMark } from '@retikz/plot-react';
+﻿import { LinkMark, Plot, PlotAxis, PlotLinkStep, PlotScale, PointMark } from '@retikz/plot-react';
 
 import { coordinate1DCompositionOperation } from './coordinate-1d-composition.controls';
 import { coordinate1DCompositionRows } from './coordinate-1d-composition.zh.data';
@@ -30,14 +30,13 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
     <PlotScale dimension="x" type="linear" domain={[0, 12.5]} />
     <PointMark
       id="thing"
+      anchorId={{ field: 'thingId', prefix: 'thing' }}
       encodings={{
-        anchorId: 'thingId',
         fill: 'relationColor',
         ...(values.sourceLabelVisible ? { label: { text: 'thingLabel' } } : {}),
         position: { x: { field: 'thingX' } },
       }}
       properties={{
-        anchorId: { prefix: 'thing' },
         stroke: '#ffffff',
         strokeWidth: 1.5,
         size: values.sourcePointSize,
@@ -58,15 +57,14 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
     />
     <PointMark
       id="practice"
+      anchorId={{ field: 'practiceId', prefix: 'practice' }}
       transforms={[{ operation: coordinate1DCompositionOperation }]}
       encodings={{
-        anchorId: 'practiceId',
         text: 'practiceGlyph',
         textColor: 'relationColor',
         position: { x: { field: 'practiceX' } },
       }}
       properties={{
-        anchorId: { prefix: 'practice' },
         font: {
           size: values.targetPointSize,
           weight: 'bold',
@@ -90,7 +88,7 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
         }}
       />
     ) : null}
-    <PathMark
+    <LinkMark
       encodings={{ color: 'relationColor' }}
       properties={{
         strokeWidth: values.relationStrokeWidth,
@@ -98,20 +96,20 @@ export const Coordinate1dCompositionPreview = (values: Coordinate1dCompositionPr
         opacity: { overall: values.relationOpacity },
       }}
     >
-      <PlotPathStep kind="move" to={{ mark: 'thing', key: { field: 'thingId' } }} />
+      <PlotLinkStep kind="move" to={{ mark: 'thing', key: { field: 'thingId' } }} />
       {values.routing === 'line' ? (
-        <PlotPathStep kind="line" to={{ mark: 'practice', key: { field: 'practiceId' } }} />
+        <PlotLinkStep kind="line" to={{ mark: 'practice', key: { field: 'practiceId' } }} />
       ) : values.routing === 'orthogonal' ? (
-        <PlotPathStep kind="fold" via={values.orthogonalVia} to={{ mark: 'practice', key: { field: 'practiceId' } }} />
+        <PlotLinkStep kind="fold" via={values.orthogonalVia} to={{ mark: 'practice', key: { field: 'practiceId' } }} />
       ) : (
-        <PlotPathStep
+        <PlotLinkStep
           kind="bend"
           to={{ mark: 'practice', key: { field: 'practiceId' } }}
           bendDirection={values.bendDirection}
           bendAngle={values.bendAngle}
         />
       )}
-    </PathMark>
+    </LinkMark>
     {values.axisVisible ? (
       <PlotAxis
         dimension="x"

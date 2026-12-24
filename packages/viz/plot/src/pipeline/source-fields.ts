@@ -3,8 +3,19 @@ import { collectDataTransformFields, resolveDataTransformRegistry } from '@retik
 
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
-import { collectMarkFields } from '../resolve/mark';
-import type { IRPlot, IRPlotMark } from '../schemas';
+import { collectMarkFields, facetDimensionsOf } from '../resolve';
+import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
+import { CoordinateArrangementKind } from '../schemas';
+
+/** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
+export type PlotSourceFieldSets = Readonly<{
+  /** Plot 引用的全部外部源字段（含变换输入、分面分区字段与非编码属性） */
+  sourceFields: Set<string>;
+  /** 仅由图元 `encodings` 直接引用的外部源字段（排除变换派生与非编码属性） */
+  encodingSourceFields: Set<string>;
+  /** 仅由分面分区引用、未被变换或图元消费的外部源字段 */
+  facetOnlyFields: Set<string>;
+}>;
 
 const markTransformOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> | undefined => mark.transforms;
 
@@ -33,37 +44,73 @@ const collectTransformPipelineFields = (
   return derived;
 };
 
-/** 收集 plot spec 引用的外部源字段；派生字段会被排除，不参与 data.model strict 校验 */
-export const collectSourceFields = (
-  spec: IRPlot,
-  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
-  markRegistry: Readonly<Record<IRPlotMark['type'], AnyMarkDefinition>> = MARK_REGISTRY,
-  registries?: DataOperatorRegistries,
+/** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `anchorId` 等非编码字段） */
+export const collectMarkEncodingFields = (
+  mark: IRPlotMark,
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
 ): Set<string> => {
   const fields = new Set<string>();
+  const encodingOnlyMark: IRPlotMark = mark.anchorId === undefined ? mark : { ...mark, anchorId: undefined };
+  collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
+  return fields;
+};
+
+/** 单趟收集 plot spec 的全部外部源字段与编码外部源字段，避免重复遍历变换链与图元声明 */
+export const collectSourceFieldSets = (
+  spec: IRPlot,
+  dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
+  registries?: DataOperatorRegistries,
+): PlotSourceFieldSets => {
+  const sourceFields = new Set<string>();
+  const encodingSourceFields = new Set<string>();
+  const facetFields = new Set<string>();
   const plotDerived = collectTransformPipelineFields(
     spec.transform ?? [],
     new Set(),
-    fields,
+    sourceFields,
     dataTransformRegistry,
     registries,
   );
+
+  for (const arrangement of spec.view?.arrangements ?? []) {
+    if (arrangement.kind !== CoordinateArrangementKind.Facet) continue;
+    for (const dimension of [...facetDimensionsOf(arrangement.row), ...facetDimensionsOf(arrangement.column)]) {
+      if (!plotDerived.has(dimension.field)) facetFields.add(dimension.field);
+    }
+  }
 
   for (const mark of spec.marks) {
     const markDerived = collectTransformPipelineFields(
       markTransformOf(mark) ?? [],
       plotDerived,
-      fields,
+      sourceFields,
       dataTransformRegistry,
       registries,
     );
-    const markFields = new Set<string>();
-    collectMarkFields(mark, createFieldCollector(markFields), { registry: markRegistry });
-
-    for (const field of markFields) {
-      if (!markDerived.has(field)) fields.add(field);
+    const encodingFields = collectMarkEncodingFields(mark, markRegistry);
+    for (const field of encodingFields) {
+      if (!markDerived.has(field)) {
+        sourceFields.add(field);
+        encodingSourceFields.add(field);
+      }
+    }
+    if (mark.anchorId !== undefined) {
+      const allMarkFields = new Set<string>();
+      collectMarkFields(mark, createFieldCollector(allMarkFields), { registry: markRegistry });
+      for (const field of allMarkFields) {
+        if (!markDerived.has(field)) sourceFields.add(field);
+      }
     }
   }
 
-  return fields;
+  const facetOnlyFields = new Set<string>();
+  for (const field of facetFields) {
+    if (!sourceFields.has(field)) {
+      sourceFields.add(field);
+      facetOnlyFields.add(field);
+    }
+  }
+
+  return { sourceFields, encodingSourceFields, facetOnlyFields };
 };

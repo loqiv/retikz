@@ -6,18 +6,28 @@ import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
-  PlotCoordinateSchema,
-  VisualEncodingSchema,
+  CustomChannelBindingsSchema,
   GuideSchema,
+  LinkMarkEncodingSchema,
+  LinkMarkSchema,
   MarkSchema,
+  PathPropertiesSchema,
+  PlotCellProjectionSchema,
+  PlotCoordinateSchema,
   PlotDefaultsSchema,
-  PlotLayerSchema,
+  PlotLinkStepSchema,
   PlotSchema,
+  PlotSegmentProjectionSchema,
   PlotThemeResolutionSchema,
+  Polar2DCellProjectionSchema,
+  Polar2DSegmentProjectionSchema,
+  RibbonLinkPropertiesSchema,
   ScaleSchema,
+  StrokeLinkPropertiesSchema,
+  VisualEncodingSchema,
 } from '@retikz/plot';
 import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
-import { LegendArtifactSchema, LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
+import { LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
 import { TableSchema } from '@retikz/table';
 import GithubSlugger from 'github-slugger';
 import { describe, expect, it } from 'vitest';
@@ -43,17 +53,23 @@ describe('SCHEMA_REGISTRY', () => {
       MarkSchema: { schema: MarkSchema },
       ScaleSchema: { schema: ScaleSchema },
       PlotCoordinateSchema: { schema: PlotCoordinateSchema },
+      Polar2DCellProjectionSchema: { schema: Polar2DCellProjectionSchema },
+      Polar2DSegmentProjectionSchema: { schema: Polar2DSegmentProjectionSchema },
+      PlotCellProjectionSchema: { schema: PlotCellProjectionSchema },
+      PlotSegmentProjectionSchema: { schema: PlotSegmentProjectionSchema },
       GuideSchema: { schema: GuideSchema },
-      PlotLayerSchema: { schema: PlotLayerSchema },
+      PathPropertiesSchema: { schema: PathPropertiesSchema },
+      LinkMarkSchema: { schema: LinkMarkSchema },
+      StrokeLinkPropertiesSchema: { schema: StrokeLinkPropertiesSchema },
+      RibbonLinkPropertiesSchema: { schema: RibbonLinkPropertiesSchema },
+      PlotLinkStepSchema: { schema: PlotLinkStepSchema },
+      LinkMarkEncodingSchema: { schema: LinkMarkEncodingSchema },
+      CustomChannelBindingsSchema: { schema: CustomChannelBindingsSchema },
       PlotDefaultsSchema: { schema: PlotDefaultsSchema },
       PlotThemeResolutionSchema: { schema: PlotThemeResolutionSchema },
       LegendSchema: {
         schema: LegendSchema,
         url: '/library/standard/presentation/legend#legendschema',
-      },
-      LegendArtifactSchema: {
-        schema: LegendArtifactSchema,
-        url: '/library/standard/presentation/legend#legendartifact',
       },
       SurfaceSchema: {
         schema: SurfaceSchema,
@@ -98,7 +114,6 @@ describe('SCHEMA_REGISTRY', () => {
     expect(lookupSchema(RelativeTargetSchema)?.url).toBeUndefined();
     expect(lookupSchema(TableSchema)?.url).toBe('/viz/table/reference/contract-table#tableschema');
     expect(lookupSchema(LegendSchema)?.url).toBe('/library/standard/presentation/legend#legendschema');
-    expect(lookupSchema(LegendArtifactSchema)?.url).toBe('/library/standard/presentation/legend#legendartifact');
     expect(lookupSchema(SurfaceSchema)?.url).toBe('/library/standard/presentation/surface#surfaceschema');
   });
 

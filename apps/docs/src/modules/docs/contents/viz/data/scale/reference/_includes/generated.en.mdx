@@ -26,7 +26,7 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={60}>InputScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={65}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -61,7 +61,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={72}>ScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={77}>ScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -90,7 +90,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={80}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={85}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -128,11 +128,11 @@ export declare const defineScale: <TParams extends JsonObject>(
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature                   | Description                                                                          |
-| ---------- | --------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `custom?` | `readonly Array<ScaleDefinition>`  | Custom scale definitions; omits to reuse the cached readonly built-in scale registry |
-| Returns    | —         | `ReadonlyMap<string, TDefinition>` | Readonly map from scale type to definition                                           |
-| Throws     | —         | —                                  | A custom scale type duplicates a built-in or another custom type                     |
+| Category   | Name      | Type / signature                   | Description                                                      |
+| ---------- | --------- | ---------------------------------- | ---------------------------------------------------------------- |
+| Parameters | `custom?` | `ReadonlyArray<TDefinition>`       | —                                                                |
+| Returns    | —         | `ReadonlyMap<string, TDefinition>` | Readonly map from scale type to definition                       |
+| Throws     | —         | —                                  | A custom scale type duplicates a built-in or another custom type |
 
 </ApiTable>
 
@@ -186,7 +186,7 @@ export declare const parseScaleOperation: (
 
 #### <ApiSourceLink label={"resolveScale"} path={"packages/viz/data/src/scale/resolve.ts"} startLine={112}>resolveScale</ApiSourceLink>
 
-Explicit `domain` / `range` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`
+Explicit `domain` / `range` / `reverse` on `operation` override `context`; returned mapping methods wrap third-party errors into `RetikzDataError`
 
 <DocTabs defaultValue="members">
 
@@ -197,7 +197,7 @@ Explicit `domain` / `range` on `operation` override `context`; returned mapping 
 | Category   | Name        | Type / signature                       | Description                                                                                                                                                                                |
 | ---------- | ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Parameters | `operation` | `IRDataScaleOperation`                 | Typed scale declaration. Direct calls parse parameters with `paramsSchema`. Reusing the parameter object returned by `parseScaleOperation` with the same schema skips a second conversion. |
-|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime context (sample values, default range, and interpolators); omitting `values` defaults to an empty array                                                                   |
+|            | `context?`  | `Partial<ScaleResolveContext>`         | Optional runtime context (sample values, default range, direction reversal, and interpolators); omitting `values` defaults to an empty array                                               |
 |            | `registry?` | `ReadonlyMap<string, ScaleDefinition>` | Scale definition registry; defaults to the built-in scale registry                                                                                                                         |
 | Returns    | —           | `ScaleResolution`                      | Independent scalar scale resolution object                                                                                                                                                 |
 | Throws     | —           | —                                      | Scale type is unregistered or scale resolution fails                                                                                                                                       |
@@ -237,13 +237,14 @@ export declare const resolveScale: (
 
 <ApiTable>
 
-| Member           | Type                                                | Default | Description                                                         |
-| ---------------- | --------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| `defaultRange?`  | `IRDataScaleOperation['range']`                     | —       | Default range selected by the host                                  |
-| `domain?`        | `IRDataScaleOperation['domain']`                    | —       | An explicit domain takes precedence over sample inference           |
-| `interpolators?` | `ReadonlyMap<string, (fraction: number) => string>` | —       | Named string interpolators without theme objects                    |
-| `range?`         | `IRDataScaleOperation['range']`                     | —       | Explicit range                                                      |
-| `values`         | `ReadonlyArray<IRDataScalarValue>`                  | —       | Samples used to train the mapping, preserving repeated observations |
+| Member           | Type                                                | Default | Description                                                                                         |
+| ---------------- | --------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `defaultRange?`  | `IRDataScaleOperation['range']`                     | —       | Default range selected by the host                                                                  |
+| `domain?`        | `IRDataScaleOperation['domain']`                    | —       | An explicit domain takes precedence over sample inference                                           |
+| `interpolators?` | `ReadonlyMap<string, (fraction: number) => string>` | —       | Named string interpolators without theme objects                                                    |
+| `range?`         | `IRDataScaleOperation['range']`                     | —       | Explicit range                                                                                      |
+| `reverse?`       | `boolean`                                           | `false` | Whether to reverse the output mapping direction; keeps the original direction when omitted or false |
+| `values`         | `ReadonlyArray<IRDataScalarValue>`                  | —       | Samples used to train the mapping, preserving repeated observations                                 |
 
 </ApiTable>
 
@@ -257,6 +258,7 @@ export type ScaleResolveContext = {
   domain?: IRDataScaleOperation['domain'];
   range?: IRDataScaleOperation['range'];
   defaultRange?: IRDataScaleOperation['range'];
+  reverse?: boolean;
   interpolators?: ReadonlyMap<string, (fraction: number) => string>;
 };
 ```
@@ -273,17 +275,17 @@ export type ScaleResolveContext = {
 
 <ApiTable>
 
-| Member        | Type                                                    | Default | Description                                                                                   |
-| ------------- | ------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `bandwidth?`  | `number`                                                | —       | Category interval width, provided only by interval mappings                                   |
-| `domain`      | `ReadonlyArray<IRDataScalarValue>`                      | —       | Effective input domain                                                                        |
-| `invert?`     | `(value: number) => number \| undefined`                | —       | Inverse numeric mapping; returns undefined outside the algorithm input constraints            |
-| `map`         | `(value: IRDataScalarValue) => ScaleValue \| undefined` | —       | Maps input scalars to outputs; missing values return undefined                                |
-| `range`       | `ReadonlyArray<ScaleValue>`                             | —       | Effective output range                                                                        |
-| `rebuild?`    | `(options: ScaleRebuildOptions) => ScaleResolution`     | —       | Creates an independent mapping with replacement settings without changing the current mapping |
-| `step?`       | `number`                                                | —       | Spacing between adjacent category positions                                                   |
-| `thresholds?` | `ReadonlyArray<number>`                                 | —       | Internal bin boundaries; omitted when there are no valid samples                              |
-| `ticks?`      | `(count?: number) => ReadonlyArray<number>`             | —       | Representative input values computed by the algorithm, without labels or axis semantics       |
+| Member        | Type                                                    | Default | Description                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bandwidth?`  | `number`                                                | —       | Category interval width, provided only by interval mappings                                                                                                                  |
+| `domain`      | `ReadonlyArray<IRDataScalarValue>`                      | —       | Effective input domain                                                                                                                                                       |
+| `invert?`     | `(value: number) => number \| undefined`                | —       | Inverse numeric mapping; returns undefined outside the algorithm input constraints                                                                                           |
+| `map`         | `(value: IRDataScalarValue) => ScaleValue \| undefined` | —       | Maps input scalars to outputs; missing values return undefined                                                                                                               |
+| `range`       | `ReadonlyArray<ScaleValue>`                             | —       | Effective output range                                                                                                                                                       |
+| `rebuild?`    | `(options: ScaleRebuildOptions) => ScaleResolution`     | —       | Creates an independent mapping with replacement settings without changing the current mapping; supplied `range` values are applied literally without an implicit second flip |
+| `step?`       | `number`                                                | —       | Spacing between adjacent category positions                                                                                                                                  |
+| `thresholds?` | `ReadonlyArray<number>`                                 | —       | Internal bin boundaries; omitted when there are no valid samples                                                                                                             |
+| `ticks?`      | `(count?: number) => ReadonlyArray<number>`             | —       | Representative input values computed by the algorithm, without labels or axis semantics                                                                                      |
 
 </ApiTable>
 
@@ -327,7 +329,7 @@ export type ScaleValue = number | string;
 | --------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `clamp?`  | `boolean`                                                                                        | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
 | `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —       | Replacement range; omitted values retain the current range                                                                                              |
+| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —       | Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range                                 |
 
 </ApiTable>
 

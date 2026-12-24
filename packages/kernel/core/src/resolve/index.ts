@@ -30,12 +30,19 @@ export * from './spacing';
 export {
   combineOpacity,
   mergeArrowDefaults,
+  mergeFont,
   mergeGraphicStyle,
   mergeNodeLabelDefaults,
   resolveGraphicOpacity,
   mergePathLabel,
 } from './style';
 export type { GraphicOpacityResolution, MergedScopeDefaults } from './style';
-export { DEFAULT_BOUNDARY_LABEL, DEFAULT_TEXT_LINE_HEIGHT_FACTOR, resolveTextMetrics } from './text';
-export type { CanonicalTextBlock, CanonicalTextLine } from './text';
+export {
+  DEFAULT_BOUNDARY_LABEL,
+  DEFAULT_TEXT_LINE_HEIGHT_FACTOR,
+  resolveFont,
+  resolveTextBlock,
+  resolveTextMetrics,
+} from './text';
+export type { CanonicalTextBlock, CanonicalTextLine, LabelTextColorSource, TextLineColorSource } from './text';
 export * from './theme';

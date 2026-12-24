@@ -39,9 +39,9 @@ describe('通道消费数学比例尺', () => {
   it('直通属性不静默忽略显式比例尺', () => {
     const context = contextOf([{ type: 'ordinal', name: 'text', range: ['a', 'b'] }]);
     expect(() =>
-      BUILTIN_NODE_CHANNELS.lineCap.resolve(context, {
+      BUILTIN_NODE_CHANNELS.dashed.resolve(context, {
         type: 'point',
-        encodings: { lineCap: { field: 'value', scale: 'text' } },
+        encodings: { dashed: { field: 'value', scale: 'text' } },
       }),
     ).toThrow(/does not support scale mapping/);
   });

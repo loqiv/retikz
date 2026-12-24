@@ -33,10 +33,10 @@ const PointColorScaleOperationSchema = union([
 export const PointColorScaleBindingSchema = createChartScaleBindingSchema(PointColorScaleOperationSchema);
 
 /** Point 尺寸通道的 sqrt 尺度绑定 */
-export const PointSizeScaleBindingSchema = createChartScaleBindingSchema(union([SqrtScaleSchema]));
+export const PointSizeScaleBindingSchema = createChartScaleBindingSchema(SqrtScaleSchema);
 
 /** Point 透明度通道的线性尺度绑定 */
-export const PointOpacityScaleBindingSchema = createChartScaleBindingSchema(union([LinearScaleSchema]));
+export const PointOpacityScaleBindingSchema = createChartScaleBindingSchema(LinearScaleSchema);
 
 /** Point 颜色字段映射 */
 export const PointColorEncodingSchema = union([

@@ -271,6 +271,8 @@
       '定位几何：original 为圆角前，rounded 为圆角后；继承合并后省略时，step 使用 original，length 使用 rounded',
     side: '标签相对锚点的方位：top / bottom / left / right / center。center 放在线上，是否沿切线旋转由 sloped 独立控制',
     sloped: '是否沿采样点切线旋转标签；为 true 且省略 side 时 canonicalize 为 center，显式 side 仍控制方位',
+    keepUpright:
+      '是否在 sloped 为 true 且切向朝左时先翻转 180° 保持文字正立再按 side 偏移；默认 true，可经 defaults.path.label 继承',
     interrupt:
       '是否请求在兼容宿主描边中产生文字断口；省略时由宿主策略决定，无填充内置 Stroke 的 canonical center 自动启用',
     distance: 'side 偏移距离，默认与 Path step label 一致',

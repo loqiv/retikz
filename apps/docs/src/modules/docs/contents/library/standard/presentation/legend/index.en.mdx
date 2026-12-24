@@ -32,8 +32,8 @@ import { Legend, LegendItem } from '@retikz/standard-react/presentation';
 export const Example = () => (
   <Layout>
     <Legend kind="items">
-      <LegendItem itemKey="a" sample={<Node position={[0, 0]} text="●" />}>
-        <Node position={[0, 0]} text="A" />
+      <LegendItem sample={<Node position={[0, 0]} text="●" style={{ stroke: 'none' }} layout={{ padding: 0 }} />}>
+        A
       </LegendItem>
     </Legend>
   </Layout>
@@ -60,9 +60,8 @@ const ir: IRScene = {
         kind: 'items',
         items: [
           {
-            key: 'a',
-            sample: { type: 'node', position: [0, 0], text: '●' },
-            label: { type: 'node', position: [0, 0], text: 'A' },
+            sample: { type: 'node', position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } },
+            label: 'A',
           },
         ],
       },
@@ -85,7 +84,10 @@ const input = scene({
       content: {
         kind: 'items',
         items: [
-          { key: 'a', sample: node({ position: [0, 0], text: '●' }), label: node({ position: [0, 0], text: 'A' }) },
+          {
+            sample: node({ position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } }),
+            label: 'A',
+          },
         ],
       },
     }),
@@ -116,9 +118,8 @@ const ir: IRScene = {
         kind: 'items',
         items: [
           {
-            key: 'a',
-            sample: { type: 'node', position: [0, 0], text: '●' },
-            label: { type: 'node', position: [0, 0], text: 'A' },
+            sample: { type: 'node', position: [0, 0], text: '●', style: { stroke: 'none' }, layout: { padding: 0 } },
+            label: 'A',
           },
         ],
       },
@@ -137,17 +138,17 @@ console.log(svg);
 
 ### Discrete samples
 
-`itemKey` maps to a canonical `key` that is stable and unique inside one Legend. The example uses real Path samples for direct, indirect, and reference relationships. The caller owns the meaning of solid, dashed, and dotted lines; Legend does not hard-code domain interpretations for those styles.
+`itemKey` is optional: when provided, it maps to a canonical `key` that is stable and unique inside one Legend; when omitted, a unique key is generated during resolution. The example uses real Path samples for direct, indirect, and reference relationships. The caller owns the meaning of solid, dashed, and dotted lines; Legend does not hard-code domain interpretations for those styles.
 
 <ComponentPreview files="legend-basic" size="md" />
 
 ### Continuous sample
 
-`ramp` preserves one continuous Core child and maps each `offset` onto the sample's physical main axis. Endpoint labels may overhang the sample slot, while the typed artifact records the real allocation and visual bounds separately.
+`ramp` preserves one continuous Core child and maps each `offset` onto the sample's physical main axis. Endpoint labels may overhang the sample slot, and layout normalizes the origin automatically.
 
 <ComponentPreview files="legend-ramp" size="xs" />
 
-Style the real Node inside LegendTitle to configure title typography and text alignment. Vanilla legend(input) accepts InputLegend, whose samples and labels may be Vanilla children. Direct IR uses JSON-safe IRLegend and requires explicit registration of its Definition and nested component dependencies.
+The title and labels accept plain text strings (lowered to borderless, zero-padding text nodes that inherit root font and color defaults) as well as real `Node` or other Core children for custom typography and layout. Vanilla `legend(input)` accepts `InputLegend`, where samples accept Vanilla children and titles/labels accept strings or Vanilla children. Direct IR uses JSON-safe `IRLegend` and requires explicit registration of its Definition and nested component dependencies.
 
 ## Extended usage
 
@@ -164,18 +165,19 @@ With a fixed container allocation and viewBox, compare content-block alignment, 
 
 ## Errors and limitations
 
-Legend does not read domain data or scales and owns no filtering, selection, or click state. Keys must be nonblank and unique within items or ticks. Tick offsets lie in [0, 1] and must be non-decreasing in authored order. Failure to probe a nested component terminates the current Legend instead of leaving an empty sample.
+Legend does not read domain data or scales and owns no filtering, selection, or click state. Explicit keys must be nonblank and unique within items or ticks (omitted keys are generated automatically during resolution). Tick offsets lie in [0, 1] and must be non-decreasing in authored order. Failure to probe a nested component terminates the current Legend instead of leaving an empty sample.
 
 ### React composition boundary
 
 `Legend` interprets only its direct children as a marker list. Arrays and Fragments are transparent at the current level, while `null`, `undefined`, and booleans are ignored as empty nodes. Marker and slot rules are validated synchronously as shown below; failures name the marker or slot instead of silently dropping input.
 
-| Position                   | Valid structure                                                                                                                                     | Fails loudly for                                                                                                                                         |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| direct `kind="items"` list | zero or one `LegendTitle` and zero or more `LegendItem` markers; empty nodes may appear between markers                                             | duplicate title, `LegendRamp` / `LegendTick`, raw text, numbers, DOM elements, or unknown wrappers                                                       |
-| direct `kind="ramp"` list  | zero or one `LegendTitle`; exactly one `LegendRamp` is required; zero or more `LegendTick` markers                                                  | missing / duplicate ramp, `LegendItem`, duplicate title, or any other non-marker sibling                                                                 |
-| required slot              | `LegendTitle.children`, `LegendItem.sample`, and `LegendRamp.children` expand arrays / Fragments, remove empty nodes, and leave exactly one element | zero or multiple elements, non-element / DOM / object wrappers such as `memo` or `forwardRef`, mixed siblings, or conversion to other than one `IRChild` |
-| optional label             | empty-only `LegendItem.children` or `LegendTick.children` is omitted; otherwise exactly one convertible function element is required                | multiple elements, non-elements / DOM / object wrappers such as `memo` or `forwardRef`, mixed siblings, or conversion to other than one `IRChild`        |
+| Position                   | Valid structure                                                                                                                                    | Fails loudly for                                                                                                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| direct `kind="items"` list | zero or one `LegendTitle` and zero or more `LegendItem` markers; empty nodes may appear between markers                                            | duplicate title, `LegendRamp` / `LegendTick`, raw text, numbers, DOM elements, or unknown wrappers                                                                  |
+| direct `kind="ramp"` list  | zero or one `LegendTitle`; exactly one `LegendRamp` is required; zero or more `LegendTick` markers                                                 | missing / duplicate ramp, `LegendItem`, duplicate title, or any other non-marker sibling                                                                            |
+| required sample            | `LegendItem.sample` and `LegendRamp.children` expand arrays / Fragments, remove empty nodes, and leave exactly one convertible function element    | zero or multiple elements, raw text, numbers, DOM / object wrappers such as `memo` or `forwardRef`, mixed siblings, or conversion to other than one `IRChild`       |
+| required title             | `LegendTitle.children` expands arrays / Fragments, removes empty nodes, and leaves plain text or exactly one convertible function element          | empty content, multiple elements, numbers, DOM / object wrappers such as `memo` or `forwardRef`, mixed text and elements, or conversion to other than one `IRChild` |
+| optional label             | empty-only `LegendItem.children` or `LegendTick.children` is omitted; otherwise plain text or exactly one convertible function element is required | multiple elements, numbers, DOM / object wrappers such as `memo` or `forwardRef`, mixed text and elements, or conversion to other than one `IRChild`                |
 
 Using a marker outside `Legend`, mixing a marker with the wrong form, or violating these cardinalities fails immediately. Function Sugar inside a slot still goes through the public React builder and is valid only when it finally contributes exactly one `IRChild`.
 
@@ -184,7 +186,7 @@ Using a marker outside `Legend`, mixing a marker with the wrong form, or violati
 <ComponentAlert
   type="tip"
   title="Optional for everyday use"
-  description="Read about probes and replay when authoring Legend IR directly, diagnosing nested capabilities, or consuming typed artifacts."
+  description="Read about probes and replay when authoring Legend IR directly or diagnosing nested capabilities."
 />
 
 ### From Legend IR to Core outputs
@@ -193,27 +195,13 @@ A column `FlexLayout` stacks the title and body, applying `titleGap` only when b
 
 <ComponentPreview files="legend-pipeline" mode="simple" type="flow" />
 
-`legendDefinition` returns ordinary Core IR children and a parallel `LegendArtifact` from the same compile call. Core then compiles those children into the Scene while the artifact remains a separate output. SVG and Canvas renderers do not know `standard.legend` and have no Legend-specific branch.
+`legendDefinition` returns ordinary Core IR children that Core compiles directly into the Scene. SVG and Canvas renderers do not know `standard.legend` and have no Legend-specific branch.
 
 ### Nested capabilities and failures
 
 When compiling a nonempty discrete legend directly, register `legendDefinition` from `@retikz/standard/presentation` and `trackLayoutDefinition` from `@retikz/layout`. Flex is called directly and needs no registration. React and Vanilla legend components supply these dependencies automatically. Custom composite samples and labels still need their own definitions.
 
 An unregistered Legend produces `COMPOSITE_NOT_REGISTERED`. If a nested composite probe fails, Legend preserves the original occurrence and fails the current Legend instead of continuing with an empty sample. Duplicate `items[].key` / `ticks[].key`, whitespace-only keys, out-of-range offsets, and decreasing tick offsets fail loudly at the schema boundary.
-
-### Typed artifact
-
-`LegendArtifact` distinguishes `items` from `ramp`. Discrete legends report the container, title, body allocation (`bodyBounds`, or `null` for an empty list), and each `key` and `sourceIndex` in authored order. Sample and label slots belong to a separate `TrackLayoutArtifact` in body-local coordinates, not legend coordinates. Do not infer ownership from artifact array order. Continuous ramps still report sample placement and physical tick anchors.
-
-### LegendArtifactSchema
-
-The Core composite artifact envelope separately records occurrence, namespace, and type. This schema parses only the envelope's `value`.
-
-<details>
-  <summary>View all LegendArtifactSchema fields</summary>
-
-  <ZodSchema name="LegendArtifactSchema" expandNested />
-</details>
 
 ## API reference
 

@@ -44,7 +44,7 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 - 线使用闭合的 `<PathMark>`，把最后一点连回第一点。
 - 面仍由 `<IntervalMark>` 实现，形成按分类分隔的径向区间。
 
-`interpolation` 决定相邻极坐标位置之间的连接空间。省略时，连续角向比例尺使用 `polar`，在角度 / 半径输出空间插值后再投影；离散角向比例尺使用 `chord`，直接连接投影顶点。coordinate 的显式值会同时作用于网格与可继承图元；PathMark 和 IntervalMark 可以再局部覆盖，PointMark 没有连接边界，因此不提供该配置。
+`interpolation` 决定相邻极坐标位置之间的连接空间。省略时，连续角向比例尺使用 `polar`，在角度 / 半径输出空间插值后再投影；离散角向比例尺使用 `chord`，直接连接投影顶点。coordinate 的显式值会同时作用于网格与可继承图元；PathMark、LinkMark 和 IntervalMark 可以再局部覆盖，PointMark 没有连接边界，因此不提供该配置。
 
 试验场可以控制坐标系的插值模式，并调整 `innerRadius`、起始角度和扫过角度。扫过角度是面板中的教学参数，实际传给 coordinate 的 `endAngle` 等于 `startAngle + sweepAngle`。
 
@@ -66,18 +66,21 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 
 ### 直线投影
 
-`cartesian1D` 把位置映射到一条直线上。`orientation` 控制直线方向，默认横向；切换为纵向后，字段仍绑定到 `x`。
+`cartesian1D` 把位置映射到一条在可用布局矩形中居中内接的直线上。`direction` 控制直线方向，支持 `'horizontal'`（`0°`，左 → 右）、`'vertical'`（`-90°`，下 → 上）或任意有限角度（度，屏幕 y 向下顺时针增角），默认 `'horizontal'`；无论方向如何，位置字段始终绑定到 `x`。
 
-| 方向 | 坐标配置                                                        |
-| ---- | --------------------------------------------------------------- |
-| 横向 | `coordinate="cartesian1D"`                                      |
-| 纵向 | `coordinate={{ type: 'cartesian1D', orientation: 'vertical' }}` |
+| 方向 | 坐标配置                                                      |
+| ---- | ------------------------------------------------------------- |
+| 横向 | `coordinate="cartesian1D"`                                    |
+| 纵向 | `coordinate={{ type: 'cartesian1D', direction: 'vertical' }}` |
+| 斜向 | `coordinate={{ type: 'cartesian1D', direction: -30 }}`        |
+
+刻度与标签默认沿轴的右手法向放置，并在任意角度下保持屏幕水平；可通过 `<PlotAxis placement={{ kind: 'edge', edge: 'negative' }} />` 翻转到轴的另一侧。
 
 <ComponentPreview
   mode="showcase"
   files={['coordinate-1d-playground', 'coordinate-1d-playground.preview.tsx', 'coordinate-1d-playground.data.ts']}
   size="sm"
-  caption="切换横向与纵向，观察相同事件时刻沿直线排列；数据和比例尺保持不变。"
+  caption="切换横向、纵向与斜向，观察相同事件时刻沿居中直线排列；数据和比例尺保持不变。"
   defaultSourceFile="coordinate-1d-playground.preview.tsx"
 />
 
@@ -113,10 +116,10 @@ description: 根据位置字段的数量选择直角或极坐标投影，在平�
 <ComponentProps
   items={[
     {
-      name: 'coordinate.orientation',
+      name: 'coordinate.direction',
       kind: 'property',
-      type: "'horizontal' | 'vertical'",
-      description: 'cartesian1D 的直线方向；位置字段始终绑定 x',
+      type: "'horizontal' | 'vertical' | number",
+      description: 'cartesian1D 的直线方向：horizontal (= 0°)、vertical (= -90°) 或任意有限度数；位置字段始终绑定 x',
       defaultValue: 'horizontal',
     },
     {

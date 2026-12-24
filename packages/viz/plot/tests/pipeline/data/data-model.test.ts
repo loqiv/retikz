@@ -2,7 +2,10 @@ import { inferFieldType, resolveFieldTypes } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
+
+const collectSourceFields = (...args: Parameters<typeof collectSourceFieldSets>): Set<string> =>
+  collectSourceFieldSets(...args).sourceFields;
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
 
@@ -127,9 +130,8 @@ describe('collectSourceFields — 用户源字段集（contract）', () => {
           type: 'interval',
           encodings: {
             bounds: { y: { from: { field: 'lo' }, to: { field: 'hi' } } },
-            position: { x: { field: 'month' }, y: { field: 'revenue' } },
+            position: { x: { field: 'month' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });
@@ -178,18 +180,20 @@ describe('collectSourceFields — 用户源字段集（contract）', () => {
         {
           type: 'interval',
           encodings: {
-            position: { x: { field: 'a' }, y: { field: 'lo' } },
             bounds: {
               x: { from: { field: 'a' }, to: { field: 'b' } },
               y: { from: { field: 'lo' }, to: { field: 'hi' } },
             },
           },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         },
         {
           type: 'interval',
-          encodings: { position: { x: { field: 'a' }, y: { field: 'lo' } } },
-          properties: { bounds: { x: { kind: 'full' }, y: { kind: 'span', baseline: 90 } } },
+          encodings: {
+            bounds: {
+              x: { from: { edge: 'start' }, to: { edge: 'end' } },
+              y: { from: { value: 90 }, to: { field: 'lo' } },
+            },
+          },
         },
       ],
     });
@@ -237,7 +241,6 @@ describe('collectSourceFields — 用户源字段集（contract）', () => {
             bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
             position: { y: { field: 'totalWeight' } },
           },
-          properties: { bounds: { x: { kind: 'extent' } } },
         },
       ],
     });
@@ -272,7 +275,6 @@ describe('collectSourceFields — 用户源字段集（contract）', () => {
         {
           type: 'interval',
           encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } }, position: { y: { field: 'n' } } },
-          properties: { bounds: { x: { kind: 'extent' } } },
         },
       ],
     });
@@ -404,9 +406,8 @@ describe('collectSourceFields — 用户源字段集（contract）', () => {
           type: 'interval',
           encodings: {
             bounds: { y: { from: { field: 'lo' }, to: { field: 'hi' } } },
-            position: { x: { field: 'task' }, y: { field: 'end' } },
+            position: { x: { field: 'task' } },
           },
-          properties: { bounds: { y: { kind: 'extent' } } },
         },
       ],
     });

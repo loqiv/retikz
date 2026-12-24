@@ -194,12 +194,35 @@ export const snapshotProviderOutputJson = <T>(
         `${owner} emit produced a ${formatCurrentPath(depth)} with a non-finite number.`,
       );
     }
+    if (typeof input === 'function' || typeof input === 'symbol' || typeof input === 'bigint') {
+      throw createContractViolationError(
+        `${owner} emit produced a ${formatCurrentPath(depth)} with a non-JSON value of type '${typeof input}'.`,
+      );
+    }
     if (input === null || typeof input !== 'object') return input;
     if (Array.isArray(input)) {
-      return input.map((entry, index) => {
-        pathSegments[depth] = index;
-        return snapshotValue(entry, depth + 1, shouldCheckResources);
-      });
+      const length = input.length;
+      const output: Array<unknown> = Array.from({ length });
+      const fields = input as unknown as Record<string, unknown>;
+      // ⚡按自有可枚举键单次读取，拒绝数组非索引扩展属性后再递归复制子容器
+      for (const key of Object.keys(input)) {
+        const index = Number(key);
+        if (!Number.isInteger(index) || index < 0 || index >= length || String(index) !== key) {
+          pathSegments[depth] = key;
+          throw createContractViolationError(
+            `${owner} emit produced an array with non-index property ${formatCurrentPath(depth + 1)}.`,
+          );
+        }
+        output[index] = fields[key];
+      }
+      for (let index = 0; index < length; index++) {
+        const entry = output[index];
+        if (entry !== undefined) {
+          pathSegments[depth] = index;
+          output[index] = snapshotValue(entry, depth + 1, shouldCheckResources);
+        }
+      }
+      return output;
     }
     const expectedClip = shouldCheckResources ? hostClips?.get(input) : undefined;
     const output = Object.create(null) as Record<string, unknown>;
@@ -228,7 +251,13 @@ export const snapshotProviderOutputJson = <T>(
     }
     for (const key of keys) {
       const entry = output[key];
-      if ((entry !== null && typeof entry === 'object') || (typeof entry === 'number' && !Number.isFinite(entry))) {
+      if (
+        (entry !== null && typeof entry === 'object') ||
+        (typeof entry === 'number' && !Number.isFinite(entry)) ||
+        typeof entry === 'function' ||
+        typeof entry === 'symbol' ||
+        typeof entry === 'bigint'
+      ) {
         pathSegments[depth] = key;
         output[key] = snapshotValue(entry, depth + 1, shouldCheckResources && key !== 'meta');
       }

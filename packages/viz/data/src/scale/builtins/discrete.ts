@@ -1,4 +1,4 @@
-import { NonNegativeIntegerSchema, PositiveIntegerSchema } from '@retikz/foundation';
+import { NonNegativeIntegerSchema, NormalizedFractionSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleBand as d3ScaleBand,
@@ -16,7 +16,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution, ScaleResolveContext, ScaleValue } from '../contract';
-import { numericDomain, numericRange, outputRange } from './shared';
+import { resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
 
 const ordinalParamsSchema = strictObject({
   unknown: zodEnum(['missing', 'extend']).default('missing'),
@@ -25,17 +25,17 @@ const ordinalParamsSchema = strictObject({
 });
 
 const bandParamsSchema = strictObject({
-  paddingInner: number().min(0).max(1).default(0),
-  paddingOuter: number().min(0).max(1).default(0),
-  align: number().min(0).max(1).default(0.5),
+  paddingInner: NormalizedFractionSchema.default(0),
+  paddingOuter: NormalizedFractionSchema.default(0),
+  align: NormalizedFractionSchema.default(0.5),
 });
 
 const pointParamsSchema = strictObject({
-  padding: number().min(0).max(1).default(0),
-  align: number().min(0).max(1).default(0.5),
+  padding: NormalizedFractionSchema.default(0),
+  align: NormalizedFractionSchema.default(0.5),
 });
 
-const binsParamsSchema = strictObject({ count: number().int().positive().optional() }).describe(
+const binsParamsSchema = strictObject({ count: PositiveIntegerSchema.optional() }).describe(
   'Binning parameters only. Without an explicit count the number of bins follows the output range.',
 );
 
@@ -96,18 +96,21 @@ export const ordinalDefinition = defineScale({
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Temporal,
   resolve: (context, params) => {
     const domain = categoryDomain(context);
-    const range = outputRange(context);
+    const range = resolveOutputRange(context, { applyReverse: false });
     const { step, offset } = params;
     const indexedRange =
       step === 1 && offset === 0 ? range : range.map((_value, index) => range[(index * step + offset) % range.length]);
-    const scale = d3ScaleOrdinal<string | number | boolean, ScaleValue, undefined>().domain(domain).range(indexedRange);
+    const effectiveRange = context.reverse === true ? indexedRange.reverse() : indexedRange;
+    const scale = d3ScaleOrdinal<string | number | boolean, ScaleValue, undefined>()
+      .domain(domain)
+      .range(effectiveRange);
     if (params.unknown !== 'extend') scale.unknown(undefined);
     return {
       map: value => (value === null ? undefined : scale(value)),
       get domain() {
         return scale.domain();
       },
-      range: indexedRange,
+      range: effectiveRange,
     };
   },
 });
@@ -120,7 +123,7 @@ export const bandDefinition = defineScale({
     categoryResolution(
       d3ScaleBand<string | number | boolean>()
         .domain(categoryDomain(context))
-        .range(numericRange(context))
+        .range(resolveNumericRange(context))
         .paddingInner(params.paddingInner)
         .paddingOuter(params.paddingOuter)
         .align(params.align),
@@ -136,7 +139,7 @@ export const pointDefinition = defineScale({
     categoryResolution(
       d3ScalePoint<string | number | boolean>()
         .domain(categoryDomain(context))
-        .range(numericRange(context))
+        .range(resolveNumericRange(context))
         .padding(params.padding)
         .align(params.align),
       false,
@@ -148,10 +151,10 @@ export const quantizeDefinition = defineScale({
   paramsSchema: binsParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const range = outputRange(context);
+    const range = resolveOutputRange(context);
     if (params.count !== undefined && params.count !== range.length)
       throw new RetikzDataError('range length must equal count');
-    const scale = d3ScaleQuantize<ScaleValue>().domain(numericDomain(context)).range(range);
+    const scale = d3ScaleQuantize<ScaleValue>().domain(resolveNumericDomain(context)).range(range);
     return binsResolution(scale.domain(), range, scale.thresholds(), scale);
   },
 });
@@ -161,7 +164,7 @@ export const quantileDefinition = defineScale({
   paramsSchema: binsParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const range = outputRange(context);
+    const range = resolveOutputRange(context);
     if (params.count !== undefined && params.count !== range.length)
       throw new RetikzDataError('range length must equal count');
     const scale = d3ScaleQuantile<ScaleValue>().domain(context.values.filter(isFiniteNumber)).range(range);
@@ -177,7 +180,7 @@ export const thresholdDefinition = defineScale({
   paramsSchema: thresholdParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const range = outputRange(context);
+    const range = resolveOutputRange(context);
     const edges = params.breakpoints;
     if (range.length !== edges.length + 1)
       throw new RetikzDataError('threshold range length must equal breakpoints.length + 1');

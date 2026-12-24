@@ -88,12 +88,11 @@ describe('统计几何组合表面（契约）', () => {
               x: { from: { field: 'boxX0' }, to: { field: 'boxX1' } },
               y: { from: { field: 'boxLow' }, to: { field: 'boxHigh' } },
             },
-            position: { x: { field: 'boxX' }, y: { field: 'boxHigh' } },
           },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, opacity: { fill: 0.28 } },
+          properties: { opacity: { fill: 0.28 } },
         },
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation: boxSummary }],
           encodings: {
             from: { x: { field: 'boxX0' }, y: { field: 'median' } },
@@ -102,7 +101,7 @@ describe('统计几何组合表面（契约）', () => {
           properties: {},
         },
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation: boxSummary }],
           encodings: {
             from: { x: { field: 'boxX' }, y: { field: 'whiskerMin' } },

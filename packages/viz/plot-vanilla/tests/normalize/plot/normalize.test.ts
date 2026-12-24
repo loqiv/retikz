@@ -2,6 +2,7 @@ import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
 import { normalizePlot, normalizePlotDeclarations, renderPlot } from '../../../src';
+import { buildPositionScale } from '../../../src/normalize/plot/scale-coordinate';
 
 describe('字段模型和简写', () => {
   const position = { x: { field: 'category' }, y: { field: 'value' } };
@@ -81,7 +82,7 @@ describe('字段模型和简写', () => {
 describe('normalizePlot', () => {
   it('普通输入没有坐标、组合或空间简写时不会产生无效 Source', () => {
     expect(() => normalizePlot({ data: { reference: 'rows' }, scales: [], facets: [], marks: [] })).toThrow(
-      /coordinate.*composition/,
+      /coordinate.*view/,
     );
   });
   it('保留独立的 root 与 marks 数据执行配置', () => {
@@ -94,6 +95,51 @@ describe('normalizePlot', () => {
     });
     expect(spec.dataExecution).toEqual({ root: { mode: 'hybrid', external: 'sql' }, marks: { mode: 'builtin' } });
     expect(PlotSchema.parse(spec).dataExecution).toEqual(spec.dataExecution);
+  });
+  it('cartesian1D 在 normalizePlot 与 normalizePlotDeclarations 中等价透传 direction（含 0）及轴文本方向', () => {
+    for (const direction of ['horizontal', 'vertical', 0, 30] as const) {
+      const fromPlain = normalizePlot({
+        data: { reference: 'rows' },
+        scales: [],
+        coordinate: { type: 'cartesian1D', direction },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'value' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            tickLabels: { orientation: 'vertical' },
+            title: { text: 'T', orientation: 'vertical' },
+          },
+        ],
+      });
+      const { fragment } = normalizePlotDeclarations(
+        {
+          declarations: [
+            { kind: 'point-mark', path: [0], props: { encodings: { position: { x: { field: 'value' } } } } },
+            {
+              kind: 'axis',
+              path: [1],
+              props: {
+                dimension: 'x',
+                tickLabels: { orientation: 'vertical' },
+                title: { text: 'T', orientation: 'vertical' },
+              },
+            },
+          ],
+          runtimeSources: [],
+        },
+        {
+          mode: 'plot-root',
+          data: { reference: 'rows' },
+          coordinate: { value: { type: 'cartesian1D', direction }, path: ['coordinate'] },
+        },
+      );
+
+      expect(fromPlain.coordinate).toEqual({ type: 'cartesian1D', direction });
+      expect(fragment.coordinate).toEqual({ type: 'cartesian1D', direction });
+      expect(fromPlain.guides).toEqual(fragment.guides);
+      expect(PlotSchema.parse(fromPlain).coordinate).toEqual({ type: 'cartesian1D', direction });
+    }
   });
   it('保持 Polar Source 稀疏并保留显式零值', () => {
     const source = normalizePlot({
@@ -170,7 +216,7 @@ describe('normalizePlot', () => {
             kind: 'path-mark',
             props: {
               encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
-              properties: { interpolation: 'polar' },
+              properties: { projection: { interpolation: 'polar' } },
             },
             path: [0],
           },
@@ -178,18 +224,18 @@ describe('normalizePlot', () => {
             kind: 'interval-mark',
             props: {
               encodings: { position: { x: { field: 'angle' }, y: { field: 'radius' } } },
-              properties: { interpolation: 'chord' },
+              properties: { projection: { interpolation: 'chord' } },
             },
             path: [1],
           },
           {
-            kind: 'path-mark',
+            kind: 'link-mark',
             props: {
               encodings: {
                 from: { x: 'sourceAngle', y: 'sourceRadius' },
                 to: { x: 'targetAngle', y: 'targetRadius' },
               },
-              properties: { interpolation: 'chord' },
+              properties: { projection: { interpolation: 'chord' } },
             },
             path: [3],
           },
@@ -201,9 +247,9 @@ describe('normalizePlot', () => {
 
     expect(spec.coordinate).toMatchObject({ interpolation: 'chord' });
     expect(declaration.fragment.marks).toMatchObject([
-      { type: 'path', properties: { interpolation: 'polar' } },
-      { type: 'interval', properties: { interpolation: 'chord' } },
-      { type: 'path', properties: { interpolation: 'chord' } },
+      { type: 'path', properties: { projection: { interpolation: 'polar' } } },
+      { type: 'interval', properties: { projection: { interpolation: 'chord' } } },
+      { type: 'link', properties: { projection: { interpolation: 'chord' } } },
     ]);
   });
 
@@ -300,7 +346,7 @@ describe('normalizePlot', () => {
 
     const spec = normalizePlot(input);
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
       arrangements: [
@@ -358,7 +404,7 @@ describe('normalizePlot', () => {
     });
 
     expect(spec.scales).toEqual(scales);
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'regionTemplate',
       views: [{ id: 'regionTemplate', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
       arrangements: [
@@ -403,7 +449,7 @@ describe('normalizePlot', () => {
       ],
     });
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'regionTemplate',
       views: [{ id: 'regionTemplate' }, { id: 'channelTemplate' }],
       arrangements: [
@@ -443,7 +489,7 @@ describe('normalizePlot', () => {
       { data: { reference: 'sales' }, mode: 'plot-root' },
     );
 
-    expect(declaration.fragment.composition).toEqual(plain.composition);
+    expect(declaration.fragment.view).toEqual(plain.view);
     expect(plain.scales).toEqual([]);
     expect(declaration.fragment.scales).toEqual([]);
     const data = { sales: xValues.map((x, y) => ({ channel: 'store', region: 'north', x, y })) };
@@ -484,7 +530,7 @@ describe('normalizePlot', () => {
     const second = normalizePlot(input);
 
     expect(first).toEqual(second);
-    expect(first.composition?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
+    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
     expect(input).toEqual(snapshot);
   });
 
@@ -493,7 +539,7 @@ describe('normalizePlot', () => {
       normalizePlot({
         data: { reference: 'sales' },
         scales: [],
-        composition: {
+        view: {
           defaultView: 'main',
           views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         },
@@ -506,6 +552,38 @@ describe('normalizePlot', () => {
           },
         ],
       }),
-    ).toThrow(/plot authoring:.*composition.*facet.*scaffold/i);
+    ).toThrow(/plot authoring:.*view.*facet.*scaffold/i);
+  });
+
+  it('P-14: InputPlotScale 在 continuous / band / point 上无损透传 reverse 布尔选项', () => {
+    expect(buildPositionScale('__y', 'linear', { dimension: 'y', type: 'linear', reverse: true })).toEqual({
+      type: 'linear',
+      name: '__y',
+      reverse: true,
+    });
+    expect(buildPositionScale('__x', 'band', { dimension: 'x', type: 'band', reverse: true })).toEqual({
+      type: 'band',
+      name: '__x',
+      reverse: true,
+    });
+    expect(buildPositionScale('__x', 'point', { dimension: 'x', type: 'point', reverse: false })).toEqual({
+      type: 'point',
+      name: '__x',
+      reverse: false,
+    });
+
+    const spec = normalizePlot({
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'band', name: 'x', reverse: true },
+        { type: 'linear', name: 'y', reverse: true },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } } } }],
+    });
+    expect(spec.scales).toEqual([
+      { type: 'band', name: 'x', reverse: true },
+      { type: 'linear', name: 'y', reverse: true },
+    ]);
   });
 });

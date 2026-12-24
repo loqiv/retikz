@@ -1,7 +1,7 @@
 import { resolveDataTransformRegistry } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { collectSourceFields } from '../../../src/pipeline/source-fields';
+import { collectSourceFieldSets } from '../../../src/pipeline/source-fields';
 import { PlotSchema } from '../../../src/schemas';
 
 describe('关联变换', () => {
@@ -33,7 +33,7 @@ describe('关联变换', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [
         {
-          type: 'path',
+          type: 'link',
           transforms: [{ operation }],
           encodings: {
             label: { text: 'deltaLabel' },
@@ -45,6 +45,10 @@ describe('关联变换', () => {
       ],
     });
 
-    expect([...collectSourceFields(spec, resolveDataTransformRegistry())].sort()).toEqual(['id', 'value', 'x']);
+    expect([...collectSourceFieldSets(spec, resolveDataTransformRegistry()).sourceFields].sort()).toEqual([
+      'id',
+      'value',
+      'x',
+    ]);
   });
 });

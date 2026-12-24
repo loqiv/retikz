@@ -1,0 +1,150 @@
+---
+title: LinkMark
+description: Draw per-row endpoint connections, mark target links, step-constructed paths, and centerline ribbons with LinkMark.
+---
+
+`LinkMark` maps each data row independently to one connection (1-to-1). Provide paired endpoints with `encodings.from` / `encodings.to`, construct multi-segment routes with `encodings.steps` (or `way` / `PlotLinkStep`), or set `properties.kind="ribbon"` for centerline ribbons.
+
+Use [PathMark](/viz/plot/mark/path) to connect multiple ordered rows into polylines, curves, or closed areas. See [channel bindings](/viz/plot/channel/binding) for field bindings and [Quick start](/viz/plot/get-start) for installation and host setup.
+
+## Basic usage
+
+### Endpoint positions
+
+Set two complete positions with `encodings.from` and `encodings.to`. Each role accepts a field, a constant, or a view edge. `properties.connection` selects a coordinate-aware connection or a straight projected line; switch to polar coordinates to compare an arc with a chord.
+
+<ComponentPreview
+  mode="showcase"
+  files={['reference-path', 'reference-path.preview.tsx', '/viz/plot/mark/shared/reference-coordinate.ts']}
+  defaultSourceFile="reference-path.preview.tsx"
+  controls={{ name: 'reference-path' }}
+  size="md"
+/>
+
+### Statistical positions
+
+The following example binds fields produced by a local `summarize` transform to `LinkMark`. Change the statistic or grouping to inspect the reference line generated for each result row; small points retain the original observations.
+
+<ComponentPreview
+  mode="showcase"
+  files={[
+    'reference-data-path',
+    '/viz/plot/mark/shared/reference-data.preview.tsx',
+    '/viz/plot/mark/shared/reference-data.data.ts',
+  ]}
+  defaultSourceFile="/viz/plot/mark/shared/reference-data.preview.tsx"
+  controls={{ name: 'reference-data-path' }}
+  size="md"
+/>
+
+## Relationship usage
+
+### Mark targets
+
+An endpoint can reference generated geometry: `mark` selects the target Mark's `id`, and `key` selects an exposed instance identity. Declare targets before connections. The target uses `anchorId` (`{ field }`, `{ template }`, or `{ generator }`) to expose instance identities; the link uses `key.field` to read its current row or `key.value` for a fixed identity.
+
+<ComponentPreview mode="showcase" files={['mark-target']} size="md" />
+
+Coordinate endpoints and Mark references can be mixed. Node references accept `anchor`, `boundary`, and `offset`, using the target's actual geometry. Any connection containing a Mark reference defaults to straight and rejects `connection: 'coordinate'`.
+
+| Field      | Meaning                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `mark`     | Target Mark ID in the same view, declared before the connection                                                        |
+| `key`      | `{ field: 'sourceId' }` or `{ value: 'A' }`; no scale mapping                                                          |
+| `anchor`   | Target node anchor; omit for automatic connection                                                                      |
+| `boundary` | Optional connection-surface override; inherits the target node configuration, which defaults to its own shape boundary |
+| `offset`   | Drawing-space offset `[dx, dy]` after anchor resolution                                                                |
+
+Point and Interval expose individual nodes or regions. Vertex-based Paths expose data vertices with position and offset only; links cannot be targets. References stay within the current facet. Incorrect declaration order, duplicate identities, and targets that were not generated produce errors.
+
+### Link construction
+
+Use `encodings.steps` for orthogonal connections, bends, or multi-segment routes. Field bindings produce one complete link per result row; a link with only constant positions and appearance produces one instance.
+
+React also accepts `PlotLinkStep` children. Vanilla `normalizePlot` accepts `way` or `encodings.steps` on a link mark. All forms produce the same persisted steps.
+
+```text
+Plot
+└── LinkMark
+    ├── PlotLinkStep
+    └── PlotLinkStep
+```
+
+This example connects the before and after bars in each pair and labels their difference. Switch path types to compare straight lines, bends, and orthogonal routes above the bars. The corner radius affects joins between adjacent `line` steps, not corners within a single `fold` step:
+
+<ComponentPreview
+  mode="showcase"
+  files={['path-construction', 'path-construction.preview.tsx', 'path-construction.data.ts']}
+  defaultSourceFile="path-construction.preview.tsx"
+  size="lg"
+/>
+
+For common routes, `way` starts at its first target and connects subsequent targets with lines. Insert a fold or curve operator to change a segment. The same relationships below use three-leg orthogonal connections:
+
+```tsx
+<LinkMark
+  way={[
+    { mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' },
+    '-|-',
+    { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' },
+  ]}
+  arrow="->"
+/>
+```
+
+| Input                           | Purpose                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `from` / `to`                   | One endpoint connection per row                                               |
+| `steps` / `way` / step children | One complete constructed route per row; mutually exclusive with `from` / `to` |
+
+Full steps support `move`, `line`, `axis-line`, `fold`, `cycle`, `curve`, `cubic`, `bend`, `arc`, `circlePath`, `ellipsePath`, `rectangle`, and `smooth`, with the same parameters as Core [Path steps](/kernel/components/path/step). `way` covers common shorthand; use explicit steps for full control. `arrow` accepts Core direction shorthand or endpoint objects; configure dimensions, styles, and overlap in `arrow.start` / `arrow.end`.
+
+Data positions such as `{ x: { field: 'x' }, y: { field: 'y' } }`, including control points, pass through scales and coordinate projection before constructing the route. Tuples, radii, relative offsets, and angles retain Core drawing-space units. Axis-line steps remain horizontal or vertical after projection.
+
+Data positions contribute to domains; target identities and fixed drawing coordinates do not. Explicit steps do not use `polar` or `connection`; use steps such as `cycle` to close a route. An invalid data position fails the instance instead of dropping a step and reconnecting the remaining points.
+
+### Ribbon links
+
+`LinkMark` supports `stroke` (default) and `ribbon` forms. This minimal Sankey example uses the extension package's [ribbon](/library/extension/ribbon). Set `properties.kind` to `ribbon` to draw a band along the same centerline. Bind its width with `encodings.ribbon.width`, or declare a fixed rule in `properties.ribbon.width`.
+
+Two `LinkMark` elements share one Plot and one endpoint table. Each selects one row per node ID or flow ID to draw the rectangular nodes and ribbons without duplicates. The data already assigns node positions and connection slots. Adjust curvature to change the centerlines, or reduce the width factor to see the space occupied by each flow.
+
+<ComponentPreview mode="showcase" files={['path-ribbon', 'path-ribbon.data.ts']} size="lg" />
+
+Sankey layout is separate from rendering. Without an explicit scale, width fields use drawing units and do not contribute to position domains. Band width is independent of stroke width.
+
+## Errors and limitations
+
+- When a field in a complete `from` / `to` endpoint is missing or maps to a non-finite value, that row produces no link; independent Point marks can still display valid endpoints. Both ends are resolved, so missing data does not hide invalid constants, undeclared fields, or invalid target references. Invalid coordinate projections still raise errors.
+- `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`; see [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)); unsupported coordinate systems and `steps` mode reject it.
+- `LinkMark` does not accept multi-row trajectory properties (`position`, `series`, `order`, `curve`, `closed`, `closure`, `connectNulls`), which belong to [PathMark](/viz/plot/mark/path).
+- Ribbons reject `cornerRadius`, `arrow`, and `marks`. Host labels use `properties.label` / `encodings.label`; `placement="inside"` places them inside the band.
+- The runtime callback `resolveLabel` requires a mark `id` and is not stored in Source IR.
+
+## API Reference
+
+`properties.ribbon.width` accepts fixed, tapered, stop-based, and registered profile rules. Use `encodings.ribbon.width` / `endWidth` for field bindings with optional numeric scales. Alignment, endpoint caps, and sampling belong to `properties.ribbon`.
+
+Use `encodings.label: 'name'` for a content field or `properties.label: 'Highlight'` for fixed text. Object labels support field bindings for `font.size`, `font.weight`, `textColor` and other targets. Label arrays match by index; unencoded font leaves retain inheritance. See [label encodings](/viz/plot/channel/reference#labelencodingschema).
+
+`LinkMarkProps` is exported by `@retikz/plot-react` and reuses `InputPlotLinkMark` from `@retikz/plot-vanilla`. Source IR fields and constraints are documented by `LinkMarkSchema` below; see [shared mark APIs](/viz/plot/mark#api-reference) for common configuration.
+
+{/* @include viz/plot/mark/link/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'PathMark',
+      description: 'Connect ordered rows into polylines, curves, and closed regions.',
+      url: '/viz/plot/mark/path',
+    },
+    {
+      title: 'PointMark',
+      description: 'Provide addressable node anchors for LinkMark targets.',
+      url: '/viz/plot/mark/point',
+    },
+    { title: 'Path', description: 'Look up path steps, styles, and arrows.', url: '/kernel/components/path/step' },
+  ]}
+/>

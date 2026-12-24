@@ -1,4 +1,4 @@
-import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
+import { IntervalMark, LinkMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -28,9 +28,9 @@ export const ReferencePreview: FC<ReferencePreviewProps> = props => {
               y: { from: { edge: 'start' }, to: { edge: 'end' } },
             },
           }}
-          properties={{ fill: '#dbeafe', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } }}
+          properties={{ fill: '#dbeafe' }}
         />
-        <PathMark
+        <LinkMark
           contributeToDomain={false}
           encodings={{
             from: { x: { edge: 'start' }, y: { value: threshold } },

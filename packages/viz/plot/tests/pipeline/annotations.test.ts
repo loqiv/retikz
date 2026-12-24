@@ -6,11 +6,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MarkChannels } from '../../src/contract';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
 import { defineNodeChannel } from '../../src/contract';
+import { lowerMark } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { preparePlotData } from '../../src/pipeline/expand/preparation';
 import { lowerPlotWithLineage } from '../../src/pipeline/lineage';
-import { lowerMark, MARK_REGISTRY } from '../../src/providers';
-import { createCartesianCoordinate } from '../../src/providers';
+import { createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkOperation, resolveMarkInstances } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
 import { PointMarkSchema } from '../../src/schemas';
@@ -83,10 +83,10 @@ describe('独立注释', () => {
     { name: 'fixed body text', properties: { text: 'Body' }, encodings: undefined, expected: 'Body' },
     { name: 'encoded body text', properties: {}, encodings: { text: 'title' }, expected: 'Bound body' },
     {
-      name: 'missing encoded text',
+      name: 'missing encoded text falls back to fixed text',
       properties: { text: 'Fallback' },
       encodings: { text: 'missing' },
-      expected: undefined,
+      expected: 'Fallback',
     },
   ])('将点注释主体和附加标签分开：$name', ({ properties, encodings, expected }) => {
     const source = plot([
@@ -102,7 +102,11 @@ describe('独立注释', () => {
       },
     ]);
     const output = nodes(
-      lowerPlotWithDataArtifact(source, { data: [{ title: 'Bound body' }] }, { textMeasurer: measureLabel }).child,
+      lowerPlotWithDataArtifact(
+        source,
+        { data: [{ title: 'Bound body', missing: null }] },
+        { textMeasurer: measureLabel },
+      ).child,
     );
     expect(output).toHaveLength(1);
     expect(output[0].text).toBe(expected);
@@ -111,12 +115,12 @@ describe('独立注释', () => {
 
   it('默认使用坐标连接，并保留 JSON 中的显式直线连接', () => {
     const path = {
-      type: 'path',
+      type: 'link',
       encodings: { from: { x: { value: 0 }, y: { value: 5 } }, to: { x: { value: 5 }, y: { value: 5 } } },
       properties: {},
       contributeToDomain: false,
     };
-    expect(MarkSchema.parse(path)).toHaveProperty('properties.connection', 'coordinate');
+    expect(MarkSchema.parse(path)).not.toHaveProperty('properties.connection');
     const straight = MarkSchema.parse({
       ...path,
 
@@ -129,7 +133,7 @@ describe('独立注释', () => {
   it('穿过路径的中间类别并包括两个区间边界', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { value: 'A' }, y: { value: 5 } }, to: { x: { value: 'C' }, y: { value: 5 } } },
         properties: {},
         contributeToDomain: false,
@@ -145,7 +149,6 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 'B' }, to: { value: 'E' } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);
@@ -258,7 +261,7 @@ describe('独立注释', () => {
   it('每个实际分面仅绘制一次且不生成缺失分区', () => {
     const source = plot([{ ...point, id: 'reference', properties: { ...point.properties } }]);
     delete source.coordinate;
-    source.composition = {
+    source.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
@@ -291,7 +294,7 @@ describe('独立注释', () => {
   it('绘制一条穿过最终视图边缘和独立区域的参考线', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { edge: 'start' }, y: { value: 5 } }, to: { x: { edge: 'end' }, y: { value: 5 } } },
         properties: { stroke: 'red' },
         contributeToDomain: false,
@@ -301,7 +304,7 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 2 }, to: { value: 8 } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, fill: 'blue' },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       },
     ]);
@@ -316,7 +319,7 @@ describe('独立注释', () => {
   it('保留极坐标插值并将间隔投影为扇区', () => {
     const source = plot([
       {
-        type: 'path',
+        type: 'link',
         encodings: { from: { x: { value: 0 }, y: { value: 5 } }, to: { x: { value: 5 }, y: { value: 5 } } },
         properties: {},
         contributeToDomain: false,
@@ -326,7 +329,6 @@ describe('独立注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: 5 } }, y: { from: { value: 2 }, to: { value: 8 } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);

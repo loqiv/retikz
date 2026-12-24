@@ -1,17 +1,13 @@
-import { Layout, Node, Path, Step } from '@retikz/react';
+import { Layout, Path, Step } from '@retikz/react';
 import { Legend, LegendItem, LegendTitle } from '@retikz/standard-react/presentation';
-import { LegendContentKind } from '@retikz/standard/presentation';
 import type { FC } from 'react';
 
 /** 使用真实线型样本解释关系语义 */
 const Demo: FC = () => (
   <Layout>
-    <Legend kind={LegendContentKind.Items} gap={{ row: 10, column: 8 }} padding={12} sampleGap={12}>
-      <LegendTitle>
-        <Node id="relation-title" position={[0, 0]} text="Relationships" style={{ stroke: 'none' }} />
-      </LegendTitle>
+    <Legend kind="items" gap={{ row: 10, column: 8 }} padding={12} sampleGap={12}>
+      <LegendTitle>Relationships</LegendTitle>
       <LegendItem
-        itemKey="direct"
         sample={
           <Path id="direct-line" style={{ stroke: 'dodgerblue', strokeWidth: 2, lineCap: 'round' }}>
             <Step kind="move" to={[0, 0]} />
@@ -19,10 +15,9 @@ const Demo: FC = () => (
           </Path>
         }
       >
-        <Node id="direct-label" position={[0, 0]} text="Direct" style={{ stroke: 'none' }} />
+        Direct
       </LegendItem>
       <LegendItem
-        itemKey="indirect"
         sample={
           <Path
             id="indirect-line"
@@ -33,10 +28,9 @@ const Demo: FC = () => (
           </Path>
         }
       >
-        <Node id="indirect-label" position={[0, 0]} text="Indirect" style={{ stroke: 'none' }} />
+        Indirect
       </LegendItem>
       <LegendItem
-        itemKey="reference"
         sample={
           <Path
             id="reference-line"
@@ -47,7 +41,7 @@ const Demo: FC = () => (
           </Path>
         }
       >
-        <Node id="reference-label" position={[0, 0]} text="Reference" style={{ stroke: 'none' }} />
+        Reference
       </LegendItem>
     </Legend>
   </Layout>

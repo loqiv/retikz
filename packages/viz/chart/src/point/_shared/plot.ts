@@ -16,7 +16,7 @@ export const resolvePointScaleDefaults = (
   const pointAware = (typeof strategy === 'object' ? strategy.kind : strategy) === 'point-aware';
   const coordinates =
     context.spatial.coordinate === undefined
-      ? (context.spatial.composition?.views?.map(view => view.coordinate) ?? [])
+      ? (context.spatial.view?.views?.map(view => view.coordinate) ?? [])
       : [context.spatial.coordinate];
   const specificSide =
     typeof padding === 'object'

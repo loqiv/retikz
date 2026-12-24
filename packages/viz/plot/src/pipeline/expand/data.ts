@@ -28,11 +28,12 @@ import {
   resolveDataRegressionImplementationRegistry,
 } from '@retikz/data';
 
-import { markPositionInputs, positionField } from '../../contract';
+import { DEFAULT_PLOT_WARNINGS, PlotWarningCode } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
+import { assertSourceEncodingFieldsAvailable } from '../../resolve';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
-import { collectSourceFields } from '../source-fields';
+import { collectSourceFieldSets } from '../source-fields';
 import type { PlotsLoweringOptions, PreparedPlotRegistries } from './types';
 
 /** 对单个mark应用局部transform，返回该mark实际消费的完整DataView */
@@ -142,7 +143,11 @@ export const prepareRows = (
   assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
   assertFieldOrders(spec.data.model, registries.fieldOrders);
   const { dataTransforms, transformContext, marks } = registries;
-  const userSourceFields = collectSourceFields(spec, dataTransforms, marks, {
+  const {
+    sourceFields: userSourceFields,
+    encodingSourceFields,
+    facetOnlyFields,
+  } = collectSourceFieldSets(spec, dataTransforms, marks, {
     reducers: transformContext.registries?.reducers,
     selectors: transformContext.registries?.selectors,
     regressions: transformContext.registries?.regressions,
@@ -168,12 +173,14 @@ export const prepareRows = (
       .map(field => field.name),
   );
 
+  const resolvedFields = new Set<string>();
   const resolveField = options.resolveField;
   const trackedResolveField: PlotsLoweringOptions['resolveField'] =
     resolveField === undefined
       ? undefined
       : (field, context) => {
           const resolution = resolveField(field, context);
+          if (resolution !== undefined) resolvedFields.add(field);
           if (resolution?.type !== undefined) fieldTypeEvidence.add(field);
           return resolution;
         };
@@ -186,25 +193,39 @@ export const prepareRows = (
   });
 
   const parsers = new Map([...formatParsers, ...resolverParsers]);
-  const normalized = resolveDataRows(ingested, fieldTypeMap, fieldMap, parsers);
-  const positionFields = new Set<string>();
-  for (const mark of spec.marks)
-    for (const position of markPositionInputs(mark))
-      for (const input of Object.values(position)) {
-        const field = positionField(input);
-        if (field !== undefined) positionFields.add(field);
-      }
+  // 任一通道值告警启用时，由 @retikz/data 在归一化热循环中登记非空非法格子，确保仅开启 missing-channel-value 时也不会把非法连续值误归为缺测
+  const enabledWarnings = options.warnings ?? DEFAULT_PLOT_WARNINGS;
+  const trackInvalidFields =
+    enabledWarnings.includes(PlotWarningCode.InvalidChannelValue) ||
+    enabledWarnings.includes(PlotWarningCode.MissingChannelValue);
+  const declaredModelFields = new Set((spec.data.model ?? []).map(declaration => declaration.name));
+  // 仅用于分面分区且未声明模型、映射、格式或 resolveField 的字段保留原始 JSON 标量类型（避免将 boolean/null 强转为字符串或缺测）
+  const rowFieldTypeMap: FieldMeasurementTypeMap =
+    facetOnlyFields.size === 0
+      ? fieldTypeMap
+      : new Map(
+          [...fieldTypeMap].filter(
+            ([field]) =>
+              !facetOnlyFields.has(field) ||
+              declaredModelFields.has(field) ||
+              parsers.has(field) ||
+              resolvedFields.has(field) ||
+              (fieldMap !== undefined && Object.hasOwn(fieldMap, field)),
+          ),
+        );
+  const normalized = resolveDataRows(ingested, rowFieldTypeMap, fieldMap, parsers, { trackInvalidFields });
+
+  assertSourceEncodingFieldsAvailable({
+    reference: spec.data.reference,
+    rows: ingested,
+    encodingSourceFields,
+    declaredModelFields,
+    parsers,
+    resolvedFields,
+    fieldMap,
+  });
 
   for (const field of userSourceFields) {
-    if (
-      ingested.length > 0 &&
-      positionFields.has(field) &&
-      !spec.data.model?.some(declaration => declaration.name === field) &&
-      !parsers.has(field) &&
-      !ingested.some(row => Object.hasOwn(row, field) || readFieldPath(row, field) !== undefined)
-    ) {
-      throw new RetikzPlotError(`Plot references source field "${field}" absent from dataset "${spec.data.reference}"`);
-    }
     const hasUsableObservation = normalized.some(row => {
       const value = readFieldPath(row, field);
       return typeof value === 'number' ? Number.isFinite(value) : value !== undefined && value !== null;
@@ -216,12 +237,12 @@ export const prepareRows = (
     dataView: createDataView(
       normalized,
       [...userSourceFields].map(name => {
-        const type = fieldTypeEvidence.has(name) ? fieldTypeMap.get(name) : undefined;
+        const type = fieldTypeEvidence.has(name) ? rowFieldTypeMap.get(name) : undefined;
         const order = spec.data.model?.find(field => field.name === name)?.order;
         return { name, ...(type === undefined ? {} : { type }), ...(order === undefined ? {} : { order }) };
       }),
     ),
-    fieldTypeMap,
+    fieldTypeMap: rowFieldTypeMap,
     normalized,
     registries,
   };

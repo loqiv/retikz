@@ -16,6 +16,7 @@ import {
   assertCompositeContextKey,
   captureCompositeInputScope,
   createContractViolationError,
+  measureTextBlock,
   resolveScopeInheritance,
   selectCompositeInputScope,
 } from '@retikz/core';
@@ -24,6 +25,7 @@ import { isJsonStructurallyEqual, encodePropertyPath, readPropertyPath } from '@
 
 import type { LayoutInstance, ProvidedInputs } from '../../runtime';
 import { readBinding } from '../../runtime';
+import { attachCompileWarningPublishHook } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { raiseLayoutChildFailure } from './failure';
 import { createCompositeBoundChild, createCompositeScopeChild, readCompositeChild } from './handle';
@@ -246,13 +248,15 @@ export const createCompositeCallbackContext = (
         );
       },
 
-      warn: (code, message, subPath) => {
+      warn: (code, message, subPath, warnOptions) => {
         check();
-        (probeContext.checkWarning ?? runtime.state.workspace.diagnosticCollector.collect)({
+        const warning = {
           code,
           message,
           path: subPath === undefined || subPath.length === 0 ? compositeIrPath : [...compositeIrPath, ...subPath],
-        });
+        };
+        attachCompileWarningPublishHook(warning, warnOptions?.onPublish);
+        (probeContext.checkWarning ?? runtime.state.workspace.diagnosticCollector.collect)(warning);
       },
     };
     const getOrCreateChild: CompositeStructureContext['getOrCreateChild'] = (key, create) => {
@@ -354,6 +358,15 @@ export const createCompositeCallbackContext = (
         tryMeasureVisualBounds: handle => {
           check();
           return queries!.layout.tryMeasureVisualBounds(handle);
+        },
+        measureTextBlock: textInput => {
+          check();
+          return measureTextBlock(textInput, {
+            measureText: runtime.context.host.measureText,
+            lowerTex: runtime.context.host.lowerTex,
+            rootFontSize: runtime.context.layout.rootFontSize,
+            scopeDefaults: inheritance.defaults,
+          });
         },
         withScope: withScope as CompositeLayoutContext['withScope'],
         withTheme: theme => withScope({ theme }) as CompositeLayoutContext,

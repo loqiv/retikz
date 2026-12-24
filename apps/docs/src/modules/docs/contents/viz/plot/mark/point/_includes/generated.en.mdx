@@ -2,23 +2,24 @@
 
 **Component properties**
 
-#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={23}>PointMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={27}>PointMarkProps</ApiSourceLink>
 
 **Common members**
 
 <ApiTable>
 
-| Member                | Type                                | Default | Description                                                                          |
-| --------------------- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------ |
-| `contributeToDomain?` | `false \| true`                     | —       | —                                                                                    |
-| `defaultColorGroup?`  | `string`                            | —       | —                                                                                    |
-| `defaultColorIndex?`  | `number`                            | —       | —                                                                                    |
-| `encodings`           | `InputPlotPointMark['encodings']`   | —       | —                                                                                    |
-| `id?`                 | `string`                            | —       | —                                                                                    |
-| `layer?`              | `{ zIndex?: number \| undefined; }` | —       | —                                                                                    |
-| `properties?`         | `InputPlotPointMark['properties']`  | —       | —                                                                                    |
-| `resolveLabel?`       | `LabelResolver`                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`. |
-| `transforms?`         | `InputPlotPointMark['transforms']`  | —       | —                                                                                    |
+| Member                | Type                                                                                                                                | Default | Description                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —       | —                                                                                    |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —       | —                                                                                    |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —       | —                                                                                    |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —       | —                                                                                    |
+| `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —       | —                                                                                    |
+| `id?`                 | `string`                                                                                                                            | —       | —                                                                                    |
+| `properties?`         | `InputPlotPointMark['properties']`                                                                                                  | —       | —                                                                                    |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —       | Runtime function computing the label text for the current row. Requires a mark `id`. |
+| `transforms?`         | `InputPlotPointMark['transforms']`                                                                                                  | —       | —                                                                                    |
+| `zIndex?`             | `number`                                                                                                                            | —       | —                                                                                    |
 
 </ApiTable>
 
@@ -116,14 +117,14 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={133}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={114}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={122}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={105}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
+export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
 ```
 
 </DocTab>
@@ -136,6 +137,6 @@ export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={7}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={75}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema name="MarkNodeLabelSchema" />

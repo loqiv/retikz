@@ -1,8 +1,7 @@
-import { CssColorSchema, PaintSchema, ShapeNameSchema } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { PointAutoPaddingSchema, PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
+import { NonBlankStringSchema } from '@retikz/foundation';
+import { PointAutoPaddingSchema, PointPropertiesSchema, StrokeLinkPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, literal, strictObject, union } from 'zod';
+import { array, boolean, literal, strictObject } from 'zod';
 
 import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
@@ -14,32 +13,27 @@ import { RangedDotChartEncodingsSchema } from './encoding-schema';
 export const RangedDotPointPropertiesSchema = PointPropertiesSchema.pick({
   color: true,
   size: true,
+  shape: true,
+  fill: true,
+  stroke: true,
   strokeWidth: true,
   opacity: true,
   rotate: true,
-})
-  .extend({
-    shape: ShapeNameSchema.optional(),
-    fill: union([CssColorSchema, PaintSchema]).optional(),
-    stroke: union([CssColorSchema, PaintSchema]).optional(),
-    minimumSize: NonNegativeNumberSchema.optional(),
-  })
-  .describe('Ranged Dot endpoint constant Point appearance');
+  minimumSize: true,
+}).describe('Ranged Dot endpoint constant Point appearance');
 
-/** Ranged Dot connector 允许的常量 Path 表现 */
-export const RangedDotRangePropertiesSchema = PathPropertiesSchema.pick({
+/** Ranged Dot connector 允许的常量 Link 表现 */
+export const RangedDotRangePropertiesSchema = StrokeLinkPropertiesSchema.pick({
+  stroke: true,
   strokeWidth: true,
   opacity: true,
   lineCap: true,
   lineJoin: true,
   dashPattern: true,
+  dashOffset: true,
   shadow: true,
   blendMode: true,
-})
-  .extend({
-    stroke: union([CssColorSchema, PaintSchema]).optional(),
-  })
-  .describe('Ranged Dot connector constant Path appearance');
+}).describe('Ranged Dot connector constant Link appearance');
 
 /** 范围点标记的作者侧成员属性 */
 const RangedDotMarkPropertiesSchema = strictObject({
@@ -52,7 +46,6 @@ const RangedDotMarkPropertiesSchema = strictObject({
 
 /** 范围点配方的属性 */
 export const RangedDotChartPropertiesSchema = RangedDotMarkPropertiesSchema.extend({
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Ranged Dot recipe properties');
 

@@ -424,7 +424,7 @@ describe('<Plot spec data> 薄包装', () => {
       channel: 'position.x',
       field: 'month',
     });
-    expect(lineage?.layout).toMatchObject({ coordinateType: 'cartesian2D', hasComposition: false });
+    expect(lineage?.layout).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
   });
 
   it('lineage=false 时 React 链路解析保持关闭', () => {

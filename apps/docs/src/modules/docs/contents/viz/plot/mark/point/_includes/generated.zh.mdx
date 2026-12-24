@@ -2,23 +2,24 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={23}>PointMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={27}>PointMarkProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员                  | 类型                                | 默认值 | 说明                                                              |
-| --------------------- | ----------------------------------- | ------ | ----------------------------------------------------------------- |
-| `contributeToDomain?` | `false \| true`                     | —      | —                                                                 |
-| `defaultColorGroup?`  | `string`                            | —      | —                                                                 |
-| `defaultColorIndex?`  | `number`                            | —      | —                                                                 |
-| `encodings`           | `InputPlotPointMark['encodings']`   | —      | —                                                                 |
-| `id?`                 | `string`                            | —      | —                                                                 |
-| `layer?`              | `{ zIndex?: number \| undefined; }` | —      | —                                                                 |
-| `properties?`         | `InputPlotPointMark['properties']`  | —      | —                                                                 |
-| `resolveLabel?`       | `LabelResolver`                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
-| `transforms?`         | `InputPlotPointMark['transforms']`  | —      | —                                                                 |
+| 成员                  | 类型                                                                                                                                | 默认值 | 说明                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —      | —                                                                 |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —      | —                                                                 |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —      | —                                                                 |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
+| `encodings`           | `InputPlotPointMark['encodings']`                                                                                                   | —      | —                                                                 |
+| `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
+| `properties?`         | `InputPlotPointMark['properties']`                                                                                                  | —      | —                                                                 |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
+| `transforms?`         | `InputPlotPointMark['transforms']`                                                                                                  | —      | —                                                                 |
+| `zIndex?`             | `number`                                                                                                                            | —      | —                                                                 |
 
 </ApiTable>
 
@@ -116,14 +117,14 @@ export type PointMarkProps = InputPlotPointMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={133}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={114}>PointMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointMark"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={122}>IRPlotPointMark</ApiSourceLink> / <ApiSourceLink label={"PointMarkSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={105}>PointMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
+export type IRPlotPointMark = ZodInput<typeof PointMarkSchema>;
 ```
 
 </DocTab>
@@ -137,7 +138,7 @@ export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
     type: '点图元的类型标识。',
     id: '供图层和锚点引用的图元标识。',
     coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
-    layer: '调整整个图元图层的绘制顺序。',
+    zIndex: '调整整个图元图层的绘制顺序。',
     defaultColorGroup: '同组图元共享默认颜色。',
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
@@ -151,7 +152,7 @@ export type IRPlotPointMark = ZodInfer<typeof PointMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/label.ts"} startLine={7}>MarkNodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkNodeLabelSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={75}>MarkNodeLabelSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkNodeLabelSchema"
