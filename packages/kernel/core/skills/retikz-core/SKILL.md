@@ -7,8 +7,8 @@ Use these recipes directly; skip setup probes and help. Preserve scale and legib
 
 ## Drawing recipes
 
-- **Light and texture.** Node and path `style.fill` and `style.stroke` accept CSS colors or paints. For directional shading use `{kind:'linearGradient',angle:90,stops}`; for volume use `{kind:'radialGradient',center:[0.35,0.3],radius:0.75,stops}` (box fractions). For both define `const stops = [{offset:0,color:'#def'},{offset:1,color:'#48a'}]`. For texture use `{kind:'pattern',shape:'dots',size:8,color:ink}` (also lines/grid). Other paints: conicGradient, image.
-- **Layers.** Higher zIndex paints above siblings, ties keep order. Use `style.shadow` ('sm' to '2xl', 'none', or `{offsetX,offsetY,blur,color,opacity}`), blendMode, opacity (0–1 or overall/fill/stroke), fillRule:'evenodd' for holes. Clip a scope with `clip:{kind:'rect',params:{x,y,width,height}}` in local coordinates.
+- **Light and texture.** Node and path `style.fill` and `style.stroke` accept CSS colors or paints. For directional shading use `{kind:'linearGradient',angle:90,stops}`; for volume use `{kind:'radialGradient',center:[0.35,0.3],radius:0.75,stops}` (box fractions). For both define `const stops = [{offset:0,color:'#def'},{offset:1,color:'#48a'}]`. For hatching or texture use `{kind:'pattern',shape:'lines',size:8,rotation:45,color:ink}` (also dots/grid) instead of hand-clipping repeated hatch segments. Other paints: conicGradient, image.
+- **Layers.** Higher integer `zIndex` paints above siblings, ties keep order. Use `style.shadow` ('sm' to '2xl', 'none', or `{offsetX,offsetY,blur,color,opacity}`), blendMode, opacity (0–1 or overall/fill/stroke), fillRule:'evenodd' for holes. Clip a scope with `clip:{kind:'rect',params:{x,y,width,height}}` in local coordinates.
 - **Contours.** Use at least two steps per path. Start with move, then line (both use `to:[x,y]`), curve with control, cubic with control1 and control2, smooth through points, or bend with to and bendAngle. Put measured extrema at endpoints. Close fills with cycle. For circlePath or ellipsePath, move to the center first, then use `{type:'step',kind:'circlePath',radius:r,startAngle:0,endAngle:180,closed:'open'}`. For a partial arc specify open to avoid the default chord. Omit angles and closed for a full circle; ellipse radius is `{x,y}`. arc uses the cursor as default center. rectangle takes from/to. Route with axis-line or fold (via:'-|' or '|-'); path.cornerRadius rounds line joints.
 - **Annotations.** Add `label:{text:'A',position:'top',distance:16,pin:true}` to a node (pin only outside). On paths use `marks:[{position:0.5,shape:'stealth'}]` for tangent arrows; set arrow.start/end separately for endpoints. Defaults don't create arrows.
 - **Shapes and placement.** Node shapes: rectangle, circle, ellipse, diamond, `{type:'polygon',params:{sides:6}}`. Node/coordinate position: fixed [x,y], polar `{origin,angle,radius}`, relative `{of,direction,distance}` or `{of,offset:[dx,dy]}`, midpoint `{between:[{id:'a'},{id:'b'}],fraction:0.5}`. Right and down are positive; angles clockwise in degrees.
@@ -16,7 +16,7 @@ Use these recipes directly; skip setup probes and help. Preserve scale and legib
 
 ## Generate one scene
 
-UTF-8 ESM generator. Nodes center on position. Omit viewBox for automatic bounds. Define IDs first; reference anchors instead of computing box edges. Put `label` on the path or on a single line step, not a hand-positioned midpoint. Use `side` top/right/bottom/left.
+UTF-8 ESM generator. Keep scripts concise and focused on requested content—delegate anchors (`{id,anchor}`), `path.label`, `pattern` fills, `scope.defaults` (for shared font/stroke/fill) and `scope` `rotate` transforms to Core instead of repeating styles, hand-computing coordinates or adding unrequested decorative panels. Nodes center on position. Omit viewBox for automatic bounds. Define IDs first; reference anchors instead of computing box edges. Put `label` on the path or on a single line step, not a hand-positioned midpoint. Use `side` top/right/bottom/left.
 
 ```js
 import { writeFileSync } from 'node:fs';
@@ -57,9 +57,9 @@ writeFileSync('scene.json', JSON.stringify(scene), 'utf8');
 
 - For a dot use `shape:'circle', layout:{padding:0,minimumSize:8}`. For plain text use `style:{fill:'#00000000',stroke:'#00000000',textColor:ink}`. Set both paints on shapes inside a text scope.
 - Rotate a single text or shape node about its center with `rotate:-90` on the node. For a group or custom pivot use scope `transforms:[{kind:'rotate',degrees:-90,pivot:[x,y]}]`.
-- Use CSS font families, `weight` (normal, bold or number) and `style` (normal, italic or oblique). Prefer vector shapes to rare glyphs that may be missing. Styled lines: `text:[{text:'Title',font:{weight:'bold'}},{text:'Subtitle',fill:'#64748b'}]`.
+- Use CSS font families, `weight` (`'normal'`, `'bold'` or numeric `100`–`900`, not numeric strings) and `style` (`'normal'`, `'italic'` or `'oblique'`). Prefer vector shapes to rare glyphs that may be missing. Styled lines: `text:[{text:'Title',font:{weight:'bold'}},{text:'Subtitle',fill:'#64748b'}]`; inline styled spans on one baseline require the line array wrapper: `text:[{segments:[{text:'ΔH = '},{text:'−30',fill:'#2563eb'}]}]`.
 - `layout.textAlign` (start/middle/end) aligns lines, not the centered block. For flush text, place `{type:'coordinate',id:'c',position:[x,y]}` then use `position:{kind:'anchor',target:{id:'c'},selfAnchor:'left'}` (or right, top-left).
-- For compact SVG, collect disjoint, same-style ticks or hatch lines in one path: repeat `move`, `line` pairs. Keep overlaps, arrows, marks and named targets separate. Start with default arrow sizes; explicit length and width scale with stroke width. For inline text use `label:{text:'Flow',position:0.5,interrupt:true,gap:6,sloped:true}` on the path.
+- For compact SVG, collect disjoint, same-style ticks or hatch lines in one path: repeat `move`, `line` pairs. Keep overlaps, arrows, marks and named targets separate. Start with default arrow sizes; explicit length and width scale with stroke width. For inline text use `label:{text:'Flow',position:0.5,interrupt:true,gap:6,sloped:true}` on an unfilled path.
 
 ## When a detail is missing
 
