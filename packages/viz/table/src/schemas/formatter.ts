@@ -16,12 +16,12 @@ export const BuiltinTableCellFormatter = {
 /** 内置单元格格式化器名称取值 */
 export type BuiltinTableCellFormatter = ValueOf<typeof BuiltinTableCellFormatter>;
 
-/** 校验内置与自定义注册的单元格格式化器名称 */
+/** 单元格格式化器名称 */
 export const TableCellFormatterNameSchema = createOpenStringSchema(BuiltinTableCellFormatter).describe(
   'Exact registered Cell formatter provider name. Whitespace is preserved.',
 );
 
-/** 校验单元格格式化能力的注册名称与 JSON 选项 */
+/** 单元格格式化器引用配置 */
 export const TableFormatterReferenceSchema = strictObject({
   name: TableCellFormatterNameSchema,
   options: JsonObjectSchema.optional().describe('JSON options validated by the selected formatter provider.'),

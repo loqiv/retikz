@@ -20,7 +20,7 @@ const TableLegendDescriptorBaseSchema = strictObject({
   edges: array(number()).optional().describe('Optional strictly increasing threshold edges.'),
 });
 
-/** 校验一次表格视觉比例尺解析产生的可序列化图例描述 */
+/** 表格视觉编码图例描述 */
 export const TableLegendDescriptorSchema: ZodType<ZodInfer<typeof TableLegendDescriptorBaseSchema>> =
   discriminatedUnion('form', [
     TableLegendDescriptorBaseSchema.extend({

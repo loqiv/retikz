@@ -28,10 +28,10 @@ export const TableBorderMode = {
 /** 表格边框拓扑模式 */
 export type TableBorderMode = ValueOf<typeof TableBorderMode>;
 
-/** 校验边框候选的线条或隐藏判别种类 */
+/** 表格边框候选类型 */
 export const TableBorderKindSchema = zodEnum(TableBorderKind).describe('Discriminator for a Table border candidate.');
 
-/** 校验共享边合并或逐单元格独立绘制的边框模式 */
+/** 表格边框拓扑模式 */
 export const TableBorderModeSchema = zodEnum(TableBorderMode).describe(
   'Shared-edge collapse or per-Cell separate mode.',
 );
@@ -40,13 +40,13 @@ const TableBorderPrioritySchema = number().refine(Number.isInteger, {
   message: 'Border priority must be a finite integer.',
 });
 
-/** 校验显式抑制边框的候选项及其冲突优先级 */
+/** 表格隐藏边框候选配置 */
 export const TableNoBorderSchema = strictObject({
   kind: literal(TableBorderKind.None).describe('Discriminator for an explicit hidden border candidate.'),
   priority: TableBorderPrioritySchema.optional().describe('Finite integer conflict priority. Omitted fields use 0.'),
 }).describe('Explicit Table border suppression candidate.');
 
-/** 校验可输出为 Core 描边的边框候选及其冲突优先级 */
+/** 表格线条边框候选配置 */
 export const TableLineBorderSchema = strictObject({
   kind: literal(TableBorderKind.Line).describe('Discriminator for a Table line border candidate.'),
   stroke: PaintValueSchema.refine(value => value !== 'none', {
@@ -64,12 +64,12 @@ export const TableLineBorderSchema = strictObject({
   priority: TableBorderPrioritySchema.optional().describe('Finite integer conflict priority. Omitted fields use 0.'),
 }).describe('Core-compatible Table line border candidate.');
 
-/** 校验显式隐藏或线条形式的边框候选 */
+/** 表格边框候选配置 */
 export const TableBorderSchema = discriminatedUnion('kind', [TableNoBorderSchema, TableLineBorderSchema]).describe(
   'Table border candidate: explicit none or a complete line source.',
 );
 
-/** 校验单元格四条物理边各自的可选边框候选 */
+/** 单元格四边边框配置 */
 export const TableCellBordersSchema = strictObject({
   top: TableBorderSchema.optional().describe('Optional top-side border candidate.'),
   right: TableBorderSchema.optional().describe('Optional right-side border candidate.'),
@@ -77,7 +77,7 @@ export const TableCellBordersSchema = strictObject({
   left: TableBorderSchema.optional().describe('Optional left-side border candidate.'),
 }).describe('Optional physical-side border candidates for one Table Cell.');
 
-/** 校验单元格四条物理边的稀疏边框默认值，`null` 用于清除下层默认值 */
+/** 单元格四边边框默认配置 */
 export const TableCellBordersDefaultsSchema = strictObject({
   top: TableBorderSchema.nullable()
     .optional()
@@ -95,7 +95,7 @@ export const TableCellBordersDefaultsSchema = strictObject({
   .refine(hasDefaultFields, missingDefaultFields('Table Cell border defaults'))
   .describe('Sparse physical-side border defaults for an existing Table Cell.');
 
-/** 校验表格整体四条外边界的稀疏边框候选 */
+/** 表格外边框配置 */
 export const TableOuterBordersSchema = strictObject({
   top: TableBorderSchema.optional().describe('Optional top-side outer border candidate.'),
   right: TableBorderSchema.optional().describe('Optional right-side outer border candidate.'),
@@ -103,7 +103,7 @@ export const TableOuterBordersSchema = strictObject({
   left: TableBorderSchema.optional().describe('Optional left-side outer border candidate.'),
 }).describe('Sparse physical-side candidates for the Table outer boundary.');
 
-/** 校验表格四条外边界的稀疏边框默认值，`null` 用于清除下层默认值 */
+/** 表格外边框默认配置 */
 export const TableOuterBordersDefaultsSchema = strictObject({
   top: TableBorderSchema.nullable().optional().describe('Optional top-side outer candidate or null to clear defaults.'),
   right: TableBorderSchema.nullable()
@@ -119,7 +119,7 @@ export const TableOuterBordersDefaultsSchema = strictObject({
   .refine(hasDefaultFields, missingDefaultFields('Table outer border defaults'))
   .describe('Sparse physical-side defaults for the Table outer boundary.');
 
-/** 校验表格边框拓扑模式、外边框与内部网格默认候选 */
+/** 表格边框拓扑与网格边框配置 */
 export const TableBordersSchema = strictObject({
   mode: TableBorderModeSchema.optional().describe('Border topology mode. Omitted fields use collapse.'),
   outer: TableOuterBordersSchema.optional().describe('Optional physical-side outer-boundary defaults.'),
@@ -127,7 +127,7 @@ export const TableBordersSchema = strictObject({
   vertical: TableBorderSchema.optional().describe('Optional internal column-boundary default candidate.'),
 }).describe('Table-wide border topology and default candidates.');
 
-/** 校验表格边框拓扑与网格边框默认值，`null` 用于清除下层默认值 */
+/** 表格边框默认配置 */
 export const TableBordersDefaultsSchema = strictObject({
   mode: TableBorderModeSchema.nullable()
     .optional()

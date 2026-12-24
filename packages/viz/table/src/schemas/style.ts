@@ -7,17 +7,17 @@ import { TableStyleDefaultsSchema } from './appearance';
 import { TableBordersDefaultsSchema } from './border';
 import { TableCellLayoutSchema } from './cell';
 
-/** 校验视觉编码使用的非空分类调色板 */
+/** 表格分类视觉编码调色板 */
 export const TableCategoricalPaletteSchema = array(CssColorSchema)
   .min(1)
   .describe('Non-empty categorical color palette used by existing Table visual encodings.');
 
-/** 校验连续视觉编码使用的起止双色端点 */
+/** 表格连续视觉编码双色端点 */
 export const TableSequentialPaletteSchema = tuple([CssColorSchema, CssColorSchema]).describe(
   'Two endpoint colors used by existing Table sequential visual encodings.',
 );
 
-/** 校验视觉编码比例尺的稀疏默认调色板配置 */
+/** 表格视觉编码默认调色板配置 */
 export const TableVisualDefaultsSchema = strictObject({
   categorical: TableCategoricalPaletteSchema.nullable().optional().describe('Default categorical color palette.'),
   sequential: TableSequentialPaletteSchema.nullable().optional().describe('Default sequential color endpoints.'),
@@ -25,14 +25,14 @@ export const TableVisualDefaultsSchema = strictObject({
   .refine(hasDefaultFields, missingDefaultFields('Table visual defaults'))
   .describe('Sparse defaults for existing Table builtin visual scale ranges.');
 
-/** 校验表格级稀疏布局默认值，仅包含边框拓扑与边界候选 */
+/** 表格边框布局默认配置 */
 export const TableLayoutDefaultsSchema = strictObject({
   borders: TableBordersDefaultsSchema.nullable().optional().describe('Optional Table border defaults.'),
 })
   .refine(hasDefaultFields, missingDefaultFields('Table layout defaults'))
   .describe('Sparse Table layout defaults restricted to border topology and candidates.');
 
-/** 校验单个单元格区域的稀疏内边距默认值，`null` 用于清除下层默认值 */
+/** 单元格内边距默认配置 */
 export const TableCellPaddingDefaultsSchema = strictObject({
   padding: TableCellLayoutSchema.shape.padding
     .nullable()
@@ -41,7 +41,7 @@ export const TableCellPaddingDefaultsSchema = strictObject({
   .refine(hasDefaultFields, { message: 'Cell padding defaults must contain a field.' })
   .describe('Sparse padding defaults for an existing Table Cell.');
 
-/** 校验按表体与列表头分组的稀疏单元格内边距默认值 */
+/** 表格区域单元格内边距默认配置 */
 export const TableCellLayoutDefaultsSchema = strictObject({
   body: TableCellPaddingDefaultsSchema.nullable().optional().describe('Padding defaults for existing body Cells.'),
   columnHeader: TableCellPaddingDefaultsSchema.nullable()
@@ -51,7 +51,7 @@ export const TableCellLayoutDefaultsSchema = strictObject({
   .refine(hasDefaultFields, { message: 'Cell layout defaults must contain a region.' })
   .describe('Sparse Cell padding defaults grouped by location; explicit Cell padding takes precedence.');
 
-/** 校验聚合外观、单元格内边距、边框与视觉编码范围的稀疏表格默认值 */
+/** 表格级默认配置 */
 export const TableDefaultsSchema = strictObject({
   defaultCellLayout: TableCellLayoutDefaultsSchema.nullable().optional(),
   defaultCellStyle: TableStyleDefaultsSchema.nullable()

@@ -60,7 +60,7 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   ),
 });
 
-/** 校验绑定外部数据的可序列化明细表格组合节点 */
+/** 明细表格根配置 */
 export const DetailTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape &
@@ -79,7 +79,7 @@ export const DetailTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe detail Table composite specification bound to external data.');
 
-/** 校验直接编写内容的表格组合节点，拒绝外部数据与数据执行选项 */
+/** 手工表格根配置 */
 export const ManualTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape & {
@@ -98,7 +98,7 @@ export const ManualTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe manual Table composite specification with explicit content.');
 
-/** 校验通过注册结构能力解析、可选择绑定外部数据的表格组合节点 */
+/** 自定义结构表格根配置 */
 export const CustomTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape &
@@ -120,7 +120,7 @@ export const CustomTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe custom Table composite specification resolved by a structure definition.');
 
-/** 校验明细、显式内容与自定义结构三种精确表格根变体 */
+/** Table 根配置 */
 export const TableSchema: ZodType<TableSchemaOutput> = union([
   DetailTableSchema,
   ManualTableSchema,

@@ -69,13 +69,13 @@ const uniqueArray = <T extends ZodType>(item: T, message: string) =>
 
 const ComparableScalarSchema = union([string(), number()]);
 
-/** 校验对原始 JSON 标量进行无类型转换的严格相等匹配 */
+/** 单元格值严格相等谓词配置 */
 export const TableValueEqualPredicateSchema = strictObject({
   kind: literal(TableValuePredicateKind.Equal).describe('Discriminator for strict scalar equality.'),
   value: ScalarValueSchema.describe('JSON scalar compared without coercion.'),
 }).describe('Strict equality predicate over one JSON scalar.');
 
-/** 校验对原始 JSON 标量进行严格集合成员匹配 */
+/** 单元格值集合成员谓词配置 */
 export const TableValueOneOfPredicateSchema = strictObject({
   kind: literal(TableValuePredicateKind.OneOf).describe('Discriminator for strict scalar membership.'),
   values: uniqueArray(ScalarValueSchema, 'duplicate scalar predicate value').describe(
@@ -83,14 +83,14 @@ export const TableValueOneOfPredicateSchema = strictObject({
   ),
 }).describe('Strict membership predicate over unique JSON scalars.');
 
-/** 校验对同类型字符串或数值进行有序比较的谓词 */
+/** 单元格值关系比较谓词配置 */
 export const TableValueComparePredicateSchema = strictObject({
   kind: literal(TableValuePredicateKind.Compare).describe('Discriminator for ordered scalar comparison.'),
   operator: zodEnum(TableValueCompareOperator).describe('Relational comparison operator.'),
   value: ComparableScalarSchema.describe('String or number operand compared only with a raw value of the same type.'),
 }).describe('Same-type relational predicate over a raw string or number.');
 
-/** 校验上下界同类型且有序的区间谓词与边界包含选项 */
+/** 单元格值区间范围谓词配置 */
 export const TableValueBetweenPredicateSchema = strictObject({
   kind: literal(TableValuePredicateKind.Between).describe('Discriminator for an ordered inclusive range.'),
   min: ComparableScalarSchema.describe('Lower string or number bound.'),
@@ -110,13 +110,13 @@ export const TableValueBetweenPredicateSchema = strictObject({
   })
   .describe('Same-type ordered range predicate over a raw string or number.');
 
-/** 校验选中 null 或所有非 null 标量的谓词 */
+/** 单元格空值判定谓词配置 */
 export const TableValueNullPredicateSchema = strictObject({
   kind: literal(TableValuePredicateKind.Null).describe('Discriminator for null or non-null selection.'),
   isNull: boolean().optional().describe('Whether to select null. Omitted fields use true.'),
 }).describe('Predicate selecting null or every non-null JSON scalar.');
 
-/** 校验针对规范单元格原始标量值的闭合谓词集合 */
+/** 单元格原始值谓词配置 */
 export const TableValuePredicateSchema = discriminatedUnion('kind', [
   TableValueEqualPredicateSchema,
   TableValueOneOfPredicateSchema,
@@ -166,7 +166,7 @@ const selectorShape = {
   negate: boolean().optional().describe('Whether to negate the combined conditions inside their evaluation domain.'),
 };
 
-/** 校验基于单元格元数据与原始值的扁平选择条件 */
+/** 单元格匹配选择器配置 */
 export const TableCellSelectorSchema = strictObject(selectorShape)
   .superRefine((selector, context) => {
     const hasCondition = SELECTOR_CONDITION_FIELDS.some(field => selector[field] !== undefined);
@@ -185,7 +185,7 @@ export const TableCellSelectorSchema = strictObject(selectorShape)
   })
   .describe('Flat JSON-safe selector over canonical Table Cell metadata and raw values.');
 
-/** 校验匹配单元格后按顺序覆盖格式化、呈现或样式的规则 */
+/** 单元格条件覆盖规则配置 */
 export const TableCellRuleSchema = strictObject({
   selector: TableCellSelectorSchema.describe('Canonical Table Cell selection conditions.'),
   formatter: TableFormatterReferenceSchema.optional().describe('Formatter override for matching value Cells.'),
