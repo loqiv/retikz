@@ -867,6 +867,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Vectors and numbers',
       },
       members: [
+        'NumericRange',
         'Position',
         'Vector2',
         'AFFINE_IDENTITY',

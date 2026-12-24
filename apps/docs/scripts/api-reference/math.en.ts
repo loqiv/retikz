@@ -741,6 +741,8 @@ const translations: Readonly<Record<string, string>> = {
   '用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链':
     'Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments',
   '长度为 `knots.length - 1` 的三次贝塞尔段数组': 'An array of `knots.length - 1` cubic Bézier segments',
+  '一维数值范围，格式为 `[start, end]`（端点不要求有序，支持递增或倒序区间）':
+    'One-dimensional numeric range as `[start, end]` (endpoints need not be ordered; supports ascending or descending spans)',
 };
 
 /** 将中文 JSDoc 投影为英文文案，缺少审阅后的映射时终止生成 */
