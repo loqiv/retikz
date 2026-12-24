@@ -41,7 +41,7 @@ const AxisEdgePlacementSchema = strictObject({
   ),
 }).describe('Coordinate-native edge axis placement');
 
-/** 校验可 JSON 序列化的坐标轴辅助值 */
+/** 坐标轴标量值（字符串或数值） */
 export const AxisGuideValueSchema = union([string(), number()]).describe('JSON-safe axis guide value');
 
 const AxisOriginPlacementSchema = strictObject({
@@ -57,7 +57,7 @@ const AxisOriginPlacementSchema = strictObject({
   offset: number().optional().describe('Additional offset from the projected origin toward tickSide; omit = 0'),
 }).describe('Cartesian origin axis placement');
 
-/** 校验坐标轴的自动放置、图区方位、坐标原生边或笛卡尔原点模式 */
+/** 坐标轴放置模式配置 */
 export const AxisPlacementSchema = discriminatedUnion('kind', [
   AxisAutoPlacementSchema,
   AxisSidePlacementSchema,
@@ -79,7 +79,7 @@ const AxisLineArrowSchema = strictObject({
   )
   .describe('Axis endpoint arrows keyed by negative / positive axis direction');
 
-/** 校验轴基线样式与端点箭头 */
+/** 坐标轴基线样式与端点箭头配置 */
 export const AxisLineSchema = strictObject({
   ...GuideLineStyleSchema.shape,
   arrow: AxisLineArrowSchema.optional().describe('Axis endpoint arrows by negative / positive direction'),
@@ -96,7 +96,7 @@ const AxisTitleShiftSchema = strictObject({
   .refine(shift => shift.along !== undefined || shift.normal !== undefined, 'axis title shift requires along or normal')
   .describe('Axis title local offset in axis tangent/normal coordinates');
 
-/** 校验坐标轴标题文本、外观及放置方式 */
+/** 坐标轴标题配置 */
 export const AxisTitleSchema = strictObject({
   text: TextBlockSchema.refine(hasTextBlockContent, {
     message: 'axis title text must not be empty',
@@ -129,7 +129,7 @@ const AxisCrossingSchema = union([
   }),
 ]).describe('Axis crossing tick and label conflict policy');
 
-/** 校验由绑定维度比例尺派生的坐标轴、标签与可选对齐网格 */
+/** 坐标轴引导组件配置 */
 export const AxisGuideSchema = strictObject({
   type: literal(PlotGuide.Axis).describe(
     'Discriminator: a coordinate axis (axis line + ticks + tick labels, with optional aligned grid lines)',

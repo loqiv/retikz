@@ -26,7 +26,7 @@ export const PlotMark = {
 /** 图元类型取值 */
 export type PlotMark = ValueOf<typeof PlotMark>;
 
-/** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
+/** 图元实例稳定锚点标识规则 */
 export const AnchorIdSchema = union([
   strictObject({
     field: NonBlankStringSchema.describe('Data field path providing the per-row anchor identity'),
@@ -77,7 +77,7 @@ export const markBase = {
     .describe('Optional mark-local transform pipeline applied after the plot root transform'),
 };
 
-/** 校验附着于 Core 节点宿主的标签，几何字段复用节点标签契约 */
+/** 节点类图元单个标签配置 */
 export const MarkNodeLabelSchema = strictObject({
   ...NodeLabelSchema.shape,
   text: NodeLabelSchema.shape.text.optional(),
@@ -86,14 +86,14 @@ export const MarkNodeLabelSchema = strictObject({
   'Plot label attached to a core Node.label host; all geometry fields are inherited from core NodeLabelSchema',
 );
 
-/** 校验单个或按声明顺序排列的节点宿主标签 */
+/** 节点类图元标签配置（单个或数组） */
 export const MarkNodeLabelListSchema = union([
   string(),
   MarkNodeLabelSchema,
   array(union([string(), MarkNodeLabelSchema])).min(1),
 ]).describe('Single or multiple node-host labels; array order is preserved');
 
-/** 路径与连接图元共享的 Core Path 宿主外观、变换与实例属性 */
+/** 路径与连线图元共享的基础外观与变换属性 */
 export const PathSharedHostPropertiesSchema = strictObject({
   ...PathStyleSchema.shape,
   ...PathTransformSchema.shape,
@@ -105,7 +105,7 @@ export const PathSharedHostPropertiesSchema = strictObject({
   }).shape,
 });
 
-/** 校验附着于路径宿主的标签，几何字段复用 Core 路径标签契约 */
+/** 路径类图元单个标签配置 */
 export const MarkPathLabelSchema = strictObject({
   ...PathLabelSchema.shape,
   text: PathLabelSchema.shape.text.optional(),
@@ -114,7 +114,7 @@ export const MarkPathLabelSchema = strictObject({
   'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
 );
 
-/** 校验单个或按声明顺序排列的路径宿主标签 */
+/** 路径类图元标签配置（单个或数组） */
 export const MarkPathLabelListSchema = union([
   string(),
   MarkPathLabelSchema,

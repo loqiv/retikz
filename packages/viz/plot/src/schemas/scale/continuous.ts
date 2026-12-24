@@ -28,13 +28,13 @@ const continuousNumericBaseShape = {
   ),
 } as const;
 
-/** 校验从数值定义域连续线性映射到输出范围的比例尺 */
+/** 连续线性比例尺 */
 export const LinearScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Linear).describe('Discriminator: continuous linear scale'),
   ...continuousNumericBaseShape,
 }).describe('Linear scale: a continuous numeric mapping from domain to range');
 
-/** 校验以毫秒时间戳为输入、按可读时间边界生成刻度的时间比例尺 */
+/** 连续时间比例尺（毫秒时间戳） */
 export const TimeScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Time).describe('Discriminator: continuous time scale over epoch-millisecond instants'),
   ...continuousPositionBaseShape,
@@ -42,7 +42,7 @@ export const TimeScaleSchema = strictObject({
   'Time scale: continuous mapping from time instants (epoch ms) to range; ticks land on human-readable time boundaries',
 );
 
-/** 校验连续对数映射的位置比例尺 */
+/** 连续对数比例尺 */
 export const LogScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Log).describe(
     'Discriminator: continuous logarithmic scale (domain must be strictly positive)',
@@ -53,14 +53,14 @@ export const LogScaleSchema = strictObject({
   'Log scale: continuous logarithmic mapping; valid only on point / line marks (interval / area baseline includes 0)',
 );
 
-/** 校验按指定指数进行连续幂映射的位置比例尺 */
+/** 连续幂比例尺 */
 export const PowScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Pow).describe('Discriminator: continuous power scale'),
   ...continuousNumericBaseShape,
   exponent: number().optional().describe('Power exponent; default 2'),
 }).describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on point / line marks');
 
-/** 校验按平方根映射数值的位置比例尺，可用于面积感知的尺寸编码 */
+/** 连续平方根比例尺 */
 export const SqrtScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Sqrt).describe(
     'Discriminator: continuous square-root scale (pow with exponent 0.5; area-perceptual)',
@@ -70,7 +70,7 @@ export const SqrtScaleSchema = strictObject({
   'Sqrt scale: continuous square-root mapping (area-perceptual); valid only on point / line marks; also the default derivation target for the size channel',
 );
 
-/** 校验近零线性、两端对数且支持跨零数据的对称对数比例尺 */
+/** 连续对称对数比例尺（支持零与负值） */
 export const SymlogScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Symlog).describe(
     'Discriminator: continuous symmetric-log scale (linear near zero, logarithmic in the tails; admits zero and negative values)',
@@ -83,7 +83,7 @@ export const SymlogScaleSchema = strictObject({
   'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); valid only on point / line marks',
 );
 
-/** 校验使面积与输入值成比例的半径映射比例尺 */
+/** 面积感知径向比例尺 */
 export const RadialScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Radial).describe(
     'Discriminator: continuous radial scale whose output radius is area-true (the square-root mapping that makes encoded area proportional to value)',

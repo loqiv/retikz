@@ -13,13 +13,13 @@ import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
 import { CoordinateArrangementKind, PlotViewSchema } from '../view';
 import { PLOT_NAMESPACE, PlotType } from './constants';
 
-/** 分别配置 Plot 根管线与各图层局部管线的数据执行默认项 */
+/** 分作用域数据变换执行配置（根管线与图元管线独立） */
 export const PlotScopedDataExecutionSchema = strictObject({
   root: DataExecutionSchema.describe('Execution defaults for the plot root transform pipeline'),
   marks: DataExecutionSchema.describe('Independent execution defaults for all mark-local pipelines, including facets'),
 }).describe('Separate root and mark transform execution defaults; neither scope inherits from the other');
 
-/** Plot 级共享或分作用域的数据变换执行默认配置 */
+/** Plot 数据变换执行配置 */
 export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDataExecutionSchema]).describe(
   'Shared execution defaults or independent root and marks defaults; individual declarations override their scope',
 );
@@ -150,7 +150,7 @@ const refinePlotCoordinateViews = (
   });
 };
 
-/** 校验不携带实际数据的可序列化绘图组合节点，编译时绑定外部数据并降低为 Core 图元 */
+/** Plot 根配置 */
 export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =
   PlotBaseSchema.extend({
     marks: array(MarkSchema)

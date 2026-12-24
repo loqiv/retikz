@@ -16,7 +16,7 @@ export const PolarInterpolation = {
 /** Polar2D 相邻位置的连接空间取值 */
 export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
 
-/** 校验二维笛卡尔坐标系及其 x、y 位置比例尺绑定 */
+/** 二维笛卡尔坐标系 */
 export const Cartesian2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian2D).describe(
     'Discriminator: 2D cartesian space, x horizontal / y vertical',
@@ -29,7 +29,7 @@ export const Cartesian2DSchema = strictObject({
   ),
 }).describe('2D cartesian coordinate system; owns the positional scale bindings for x and y');
 
-/** 校验二维极坐标系的角度、半径比例尺与角度范围、内半径几何 */
+/** 二维极坐标系 */
 export const Polar2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar2D).describe(
     'Discriminator: 2D polar space, angle around the center / radius outward',
@@ -60,7 +60,7 @@ export const Polar2DSchema = strictObject({
   '2D polar coordinate system; owns the angle / radius scale bindings and the angular sweep / inner-radius geometry',
 );
 
-/** 校验 Polar2D 区间单元投影覆盖选项（通过 `properties.projection` 传入） */
+/** Polar2D 单元投影覆盖配置 */
 export const Polar2DCellProjectionSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
@@ -73,7 +73,7 @@ export const Polar2DCellProjectionSchema = strictObject({
   ),
 }).describe('Polar2D cell projection overrides accepted by projectCell-capable marks under polar2D');
 
-/** 校验 Polar2D 线段与轨迹投影覆盖选项（通过 `properties.projection` 传入） */
+/** Polar2D 线段与轨迹投影覆盖配置 */
 export const Polar2DSegmentProjectionSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()

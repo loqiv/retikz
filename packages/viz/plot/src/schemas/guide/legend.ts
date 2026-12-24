@@ -20,7 +20,7 @@ export const LegendSymbolFit = {
 /** 图例符号尺寸适配策略取值 */
 export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;
 
-/** 校验图例视觉样式，位置、方向和刻度等语义仍由图例根字段控制 */
+/** 图例视觉样式配置 */
 export const LegendGuideStyleSchema = strictObject({
   swatchSize: PositiveNumberSchema.optional().describe('Legend swatch baseline size in user units'),
   sampleGap: LayoutGapSchema.optional().describe('Gap between a legend sample and its label, in user units'),
@@ -45,7 +45,7 @@ export const LegendGuideStyleSchema = strictObject({
   'Legend visual style tokens. Semantic fields such as position, direction, ticks, and tick label format stay on the legend guide root',
 );
 
-/** 校验非位置通道图例，其表达形式由颜色比例尺或通道定义决定 */
+/** 图例引导组件配置 */
 export const LegendGuideSchema = strictObject({
   type: literal(PlotGuide.Legend).describe(
     'Discriminator: a legend that visualizes a non-positional channel as swatches, a ramp, binned classes, or graduated symbols',

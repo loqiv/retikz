@@ -22,14 +22,14 @@ export const PlotThemeLayerKind = {
 /** Plot 主题默认值来源分类取值 */
 export type PlotThemeLayerKind = ValueOf<typeof PlotThemeLayerKind>;
 
-/** 校验参与 Plot 默认值级联的单个来源层记录 */
+/** 单个 Plot 主题默认值来源记录 */
 export const PlotDefaultsSourceRecordSchema = strictObject({
   kind: zodEnum(PlotThemeLayerKind).describe('Kind of Plot defaults source'),
   path: NonBlankStringSchema.describe('Stable path for this Plot defaults source'),
   defaults: PlotDefaultsSchema.optional().describe('Sparse defaults contributed by this source'),
 }).describe('One Plot defaults source preserved in effective cascade order');
 
-/** 校验参与坐标轴规则级联的单个来源记录 */
+/** 单条 Plot 坐标轴规则来源记录 */
 export const PlotAxisRuleSourceRecordSchema = strictObject({
   kind: zodEnum(PlotThemeLayerKind).describe('Kind of Plot rule source'),
   sourcePath: NonBlankStringSchema.describe('Stable path of the Plot defaults source that owns this rule'),
@@ -37,7 +37,7 @@ export const PlotAxisRuleSourceRecordSchema = strictObject({
   rule: PlotAxisRuleSchema.describe('Axis rule preserved in effective cascade order'),
 }).describe('One Axis rule and its actual Plot source');
 
-/** 校验比例尺、图元与图例共享的完整 Plot 调色板解析结果 */
+/** 解析后的完整 Plot 调色板 */
 export const PlotPaletteResolutionSchema = strictObject({
   categorical: PlotColorPaletteSchema.describe('Resolved categorical palette'),
   series: PlotColorPaletteSchema.describe('Resolved mark and series palette'),
@@ -46,7 +46,7 @@ export const PlotPaletteResolutionSchema = strictObject({
   shape: PlotShapePaletteSchema.describe('Resolved categorical shape palette'),
 }).describe('Complete Plot palette after the defaults cascade');
 
-/** 校验 Plot 主题默认值的解析与检查结果 */
+/** Plot 主题级联解析结果 */
 export const PlotThemeResolutionSchema = strictObject({
   name: NonBlankStringSchema.optional().describe('Optional Core Theme selecting a Plot definition'),
   mode: zodEnum(ThemeMode).describe('Effective Core Theme mode selecting the Neutral Plot defaults'),
@@ -89,5 +89,5 @@ export type IRPlotAxisRuleSourceRecord = ZodInfer<typeof PlotAxisRuleSourceRecor
 /** 经主题级联解析后的完整 Plot 调色板 */
 export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
 
-/** Plot 主题默认值的解析与检查结果 */
+/** Plot 主题级联解析结果 */
 export type IRPlotThemeResolution = ZodInfer<typeof PlotThemeResolutionSchema>;

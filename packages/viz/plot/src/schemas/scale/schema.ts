@@ -26,12 +26,12 @@ import { DomainPaddingSchema } from './domain';
 /** 内置比例尺类型集合，用于自定义比例尺排除内置保留标识 */
 export const BUILTIN_SCALE_TYPES = new Set<string>(Object.values(BuiltinDataScale));
 
-/** 校验内置或已注册的自定义比例尺类型名称 */
+/** 比例尺类型名称（内置或自定义） */
 export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinDataScale).describe(
   'Built-in scale type or a custom registered scale type',
 );
 
-/** 校验内置连续、离散、时间、颜色与分箱比例尺 */
+/** 内置比例尺联合配置 */
 export const ScaleSchema = discriminatedUnion('type', [
   LinearScaleSchema,
   TimeScaleSchema,
@@ -52,7 +52,7 @@ export const ScaleSchema = discriminatedUnion('type', [
   'Scale union: linear / band / point / ordinal / time / log / pow / sqrt / symlog / radial / sequential / diverging / quantize / threshold / quantile',
 );
 
-/** 校验带名称的自定义比例尺开放配置，具体结构由运行时定义校验 */
+/** 自定义比例尺开放配置 */
 export const CustomScaleSchema = strictObject({
   type: PlotScaleTypeSchema.refine(type => !BUILTIN_SCALE_TYPES.has(type), {
     message: 'custom scale type must not collide with a built-in scale type',
@@ -71,7 +71,7 @@ export const CustomScaleSchema = strictObject({
   'Custom scale op: type is any non-built-in identifier plus a name; its config is validated at lowering time against the matching ScaleDefinition supplied via options.definitions.scales',
 );
 
-/** 校验内置或自定义比例尺操作 */
+/** 比例尺配置（内置或自定义） */
 export const PlotScaleOperationSchema = union([ScaleSchema, CustomScaleSchema]).describe(
   'Scale operation union: built-in scale configs plus custom type open config operations validated by a runtime ScaleDefinition at lowering',
 );

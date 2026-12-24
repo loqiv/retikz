@@ -12,10 +12,7 @@ const createLabelEncodingListSchema = <TSchema extends ZodType>(entrySchema: TSc
     );
 };
 
-/**
- * 校验视觉通道的字段名简写或显式字段与比例尺绑定
- * @description 对象形式必须同时提供 field 和 scale；此处不接受常量，固定外观由 properties 声明
- */
+/** 视觉通道字段或比例尺绑定 */
 export const ChannelSchema = union([
   NonBlankStringSchema,
   strictObject({
@@ -24,21 +21,18 @@ export const ChannelSchema = union([
   }),
 ]).describe('Field encoding: a non-blank field name, or a field and explicit scale pair');
 
-/** 校验用户注册扩展通道的显式键值对映射 */
+/** 自定义扩展通道绑定映射 */
 export const CustomChannelBindingsSchema = record(NonBlankStringSchema, ChannelSchema).describe(
   'Explicit map of custom registered channel bindings; unregistered channel names fail during channel resolution',
 );
 
-/** 校验标签字体的独立字段绑定，未编码的字体叶子保留固定配置和继承 */
+/** 标签字体字段编码 */
 export const LabelFontEncodingSchema = strictObject({
   size: ChannelSchema.optional().describe('Font size field, optionally mapped through an explicit numeric scale'),
   weight: ChannelSchema.optional().describe('Font weight field, optionally mapped through an explicit numeric scale'),
 }).describe('Independent font size and weight field bindings; unencoded leaves retain fixed settings and inheritance');
 
-/**
- * 校验单个标签的内容、共同外观与扩展目标的详细字段编码
- * @description 与 properties.label 按标签索引组合；常量不写入编码，自定义标签目标通过 channels 声明并经过注册和宿主校验
- */
+/** 标签内容与外观字段编码 */
 export const LabelEncodingSchema = strictObject({
   text: NonBlankStringSchema.optional().describe('Label text field; formatting is configured in fixed properties'),
   font: LabelFontEncodingSchema.optional(),
@@ -52,14 +46,14 @@ export const LabelEncodingSchema = strictObject({
   ),
 }).describe('Detailed label field bindings matched by label index; custom targets belong under channels');
 
-/** 校验节点标签的字段编码，支持内外放置与自身旋转 */
+/** 节点标签字段编码 */
 export const NodeLabelEncodingSchema = strictObject({
   ...LabelEncodingSchema.shape,
   placement: NonBlankStringSchema.optional().describe('Inside or outside placement field for node labels only'),
   rotate: NonBlankStringSchema.optional(),
 }).describe('Node label field bindings; placement and rotate are node-specific');
 
-/** 校验整体透明度简写，或图元整体、填充和描边透明度的独立字段编码；标签透明度使用单个通道 */
+/** 图元不透明度字段编码 */
 export const OpacityEncodingSchema = union([
   ChannelSchema,
   strictObject({
@@ -69,10 +63,7 @@ export const OpacityEncodingSchema = union([
   }),
 ]).describe('Overall opacity field binding shorthand, or independent overall, fill and stroke factor field encodings');
 
-/**
- * 校验图元共享外观的字段编码，不包含位置或特定宿主的几何属性
- * @description 自定义扩展通道统一写在 `channels` 中，是否已注册及适用于当前图元由通道解析阶段校验
- */
+/** 图元共享视觉外观字段编码 */
 export const VisualEncodingSchema = strictObject({
   color: ChannelSchema.optional(),
   fill: ChannelSchema.optional(),
@@ -84,14 +75,14 @@ export const VisualEncodingSchema = strictObject({
   channels: CustomChannelBindingsSchema.optional(),
 }).describe('Declared shared visual field targets; custom registered channel bindings belong under channels');
 
-/** 校验节点宿主的外观与标签字段编码；具体图元另行组合位置和构造规则 */
+/** 节点类图元视觉与标签编码 */
 export const NodeEncodingSchema = strictObject({
   ...VisualEncodingSchema.shape,
   dashed: ChannelSchema.optional(),
   label: createLabelEncodingListSchema(NodeLabelEncodingSchema),
 }).describe('Declared node-host visual field targets');
 
-/** 校验路径宿主的外观与标签字段编码；不包含顶点、端点、分组或排序规则 */
+/** 路径类图元视觉与标签编码 */
 export const PathEncodingSchema = strictObject({
   ...VisualEncodingSchema.shape,
   label: createLabelEncodingListSchema(LabelEncodingSchema),

@@ -11,7 +11,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { scaleReverseField } from './_shared';
 import { DomainPaddingSchema } from './domain';
 
-/** 校验离散比例尺接受的字符串或数值类别 */
+/** 离散比例尺类别值（字符串或数值） */
 export const CategoryValueSchema = union([string(), number()]).describe(
   'A category value: string or number (the leaf a band / point scale domain element resolves to)',
 );
@@ -31,7 +31,7 @@ const categoricalPositionBaseShape = {
   reverse: scaleReverseField,
 } as const;
 
-/** 校验将离散类别映射为等宽区间的带状比例尺 */
+/** 离散型等宽带状比例尺 */
 export const BandScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Band).describe(
     'Discriminator: categorical band scale; each category occupies one equal-width band',
@@ -48,7 +48,7 @@ export const BandScaleSchema = strictObject({
   ),
 }).describe('Band scale: maps a discrete category set to equal-width bands across the range');
 
-/** 校验将离散类别映射为等距零宽位置的点比例尺 */
+/** 离散型等距点比例尺 */
 export const PointScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Point).describe(
     'Discriminator: categorical point scale; categories land on evenly spaced points (zero bandwidth)',
@@ -58,7 +58,7 @@ export const PointScaleSchema = strictObject({
   align: NormalizedFractionSchema.optional().describe('How padding is distributed, 0..1; default 0.5 (centered)'),
 }).describe('Point scale: degenerate band (zero width) placing categories on evenly spaced positions');
 
-/** 校验离散类别到离散视觉输出范围的顺序比例尺 */
+/** 离散型序数映射比例尺（常用于分类颜色与形状） */
 export const OrdinalScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Ordinal).describe(
     'Discriminator: ordinal scale mapping a discrete domain to a discrete output range (typically colors)',

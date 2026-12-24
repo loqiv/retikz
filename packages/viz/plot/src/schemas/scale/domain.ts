@@ -32,7 +32,7 @@ const RatioDomainPaddingSchema = strictObject({
   ...createDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
 }).refine(hasDomainPaddingBound, 'domainPadding object requires lower or upper');
 
-/** 指定图元提供的逐点自动留白约束 */
+/** 图元尺寸驱动的自动定义域留白配置 */
 export const MarkDomainPaddingSchema = strictObject({
   kind: literal('mark').describe('Compute automatic ends from named mark extents'),
   marks: array(NonBlankStringSchema)
@@ -65,7 +65,7 @@ const DomainPaddingObjectSchema = discriminatedUnion('kind', [
   MarkDomainPaddingSchema,
 ]);
 
-/** 校验位置比例尺按输出单位、定义域比例或标记范围扩展边界的策略 */
+/** 位置比例尺定义域留白配置 */
 export const DomainPaddingSchema = union([NonNegativeNumberSchema, DomainPaddingObjectSchema]).describe(
   'Position scale domain padding; numbers and omitted kind use range output units, kind ratio uses source domain span fractions, and kind mark derives automatic ends from mark extents',
 );

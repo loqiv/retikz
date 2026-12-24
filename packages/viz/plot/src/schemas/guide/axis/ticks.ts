@@ -19,7 +19,7 @@ import {
   AxisTickShapeOrientation,
 } from './constants';
 
-/** 校验从候选刻度筛选可见刻度的密度策略 */
+/** 坐标轴刻度密度抽样策略 */
 export const AxisTickDensitySchema = discriminatedUnion('kind', [
   strictObject({ kind: literal(AxisTickDensityKind.All).describe('Render all candidate ticks') }),
   strictObject({
@@ -84,7 +84,7 @@ const AxisTickCustomShapeMarkSchema = strictObject({
   ...axisTickShapeMarkBase,
 }).describe('Custom shape tick mark configuration');
 
-/** 校验刻度标记开关及其形状配置 */
+/** 坐标轴刻度标记配置 */
 export const AxisTickMarkSchema = union([
   literal(false),
   AxisTickLineMarkSchema,
@@ -92,7 +92,7 @@ export const AxisTickMarkSchema = union([
   AxisTickCustomShapeMarkSchema,
 ]).describe('Axis tick mark switch and shape configuration');
 
-/** 校验坐标轴刻度来源、密度与标记样式 */
+/** 坐标轴刻度配置 */
 export const AxisTicksSchema = strictObject({
   ...GuideTickSourceSchema.shape,
   length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
@@ -124,7 +124,7 @@ export const AxisTicksSchema = strictObject({
   })
   .describe('Axis tick source and tick mark style');
 
-/** 校验刻度标签自动尝试的旋转角度与失败恢复策略 */
+/** 刻度标签自动旋转策略 */
 export const AxisTickLabelAutoRotateSchema = strictObject({
   angles: array(number()).min(1).optional().describe('Candidate label rotation angles in degrees'),
   recoverWhenFailed: boolean()
@@ -132,7 +132,7 @@ export const AxisTickLabelAutoRotateSchema = strictObject({
     .describe('Whether to fall back to the original angle when all candidates overlap; omit = true'),
 }).describe('Axis tick label auto-rotation strategy');
 
-/** 校验刻度标签重叠隐藏与首末项保留策略 */
+/** 刻度标签重叠隐藏策略 */
 export const AxisTickLabelAutoHideSchema = strictObject({
   strategy: zodEnum(AxisTickLabelHideStrategy).optional().describe('Overlap hiding strategy; omit = greedy'),
   preserveEnds: boolean()
@@ -143,7 +143,7 @@ export const AxisTickLabelAutoHideSchema = strictObject({
   ),
 }).describe('Axis tick label overlap hiding strategy');
 
-/** 校验刻度标签越界处理及容差 */
+/** 刻度标签越界处理策略 */
 export const AxisTickLabelBoundsSchema = strictObject({
   overflow: zodEnum(AxisTickLabelOverflow)
     .optional()
@@ -151,7 +151,7 @@ export const AxisTickLabelBoundsSchema = strictObject({
   tolerance: NonNegativeNumberSchema.optional().describe('Overflow tolerance in user units; omit = 1'),
 }).describe('Axis tick label boundary handling strategy');
 
-/** 校验刻度标签自适应旋转、隐藏、边界与采样策略 */
+/** 刻度标签自适应布局策略 */
 export const AxisTickLabelLayoutSchema = union([
   literal(false),
   strictObject({
@@ -168,7 +168,7 @@ export const AxisTickLabelLayoutSchema = union([
   }),
 ]).describe('Axis tick label adaptive layout strategy');
 
-/** 校验刻度标签样式，文本内容由最终刻度集合产生 */
+/** 坐标轴刻度标签配置 */
 export const AxisTickLabelsSchema = strictObject({
   ...GuideTickLabelFormatSchema.shape,
   gap: LayoutGapSchema.optional().describe('Gap between tick end and tick label center, in user units'),

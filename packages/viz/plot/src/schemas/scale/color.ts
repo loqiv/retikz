@@ -69,7 +69,7 @@ const continuousColorBaseShape = {
   ...niceClampShape,
 } as const;
 
-/** 校验非空配色方案名称，具体内置或自定义配色在编译阶段解析 */
+/** 配色方案名称（内置或自定义） */
 export const ColorSchemeNameSchema = createOpenStringSchema(BuiltinPlotColorScheme).describe(
   'Color scheme name: a built-in scheme (e.g. viridis / rdbu) or a custom name registered via options.colorSchemes. Validated as a non-blank string here; an unknown name fails loud at lowering. Interpolator functions never enter the IR — only the name string',
 );
@@ -83,10 +83,7 @@ const sampledBinColorShape = {
   ),
 } as const;
 
-/**
- * 顺序色阶比例尺 Schema，将连续数值单向渐变映射到一条色带（如温度、密度、销量）
- * @description 省略 `domain` 时从绑定字段推导 `[min, max]`；同时指定 `range` 与 `scheme` 时以 `range` 为准，均省略时默认使用 `viridis` 色带
- */
+/** 连续单向顺序色阶比例尺 */
 export const SequentialColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Sequential).describe(
     'Discriminator: continuous sequential color scale (monotone quantity to a one-directional color band)',
@@ -107,10 +104,7 @@ export const SequentialColorScaleSchema = strictObject({
   'Sequential color scale: a continuous monotone domain mapped to a one-directional color band; the workhorse for continuous / temporal color',
 );
 
-/**
- * 发散色阶比例尺 Schema，以基准中点为中心向高低两侧连续渐变（如盈亏、同比涨跌、正负相关性）
- * @description `domain` 为 `[low, mid, high]` 三元组，省略时取 `[min, (min + max) / 2, max]`；同时指定 `range` 与 `scheme` 时以 `range` 为准，均省略时默认使用 `rdbu` 色带
- */
+/** 围绕中点双向发散色阶比例尺 */
 export const DivergingColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Diverging).describe(
     'Discriminator: continuous diverging color scale (a quantity with a meaningful midpoint to a two-sided color band)',
@@ -133,10 +127,7 @@ export const DivergingColorScaleSchema = strictObject({
   'Diverging color scale: a continuous domain with a meaningful midpoint mapped to a two-sided color band (distinct hues either side, pale center); for profit / loss or deviation-from-mean quantities',
 );
 
-/**
- * 等宽分箱比例尺 Schema，将数值范围均匀切成等宽区间并为每档分配一个离散输出值
- * @description 按值域跨度等宽切分而非按样本数均分，数据分布较均匀时最直观；省略 `range` 时按 `count`（默认 `5`）从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
- */
+/** 按值域等宽分箱比例尺 */
 export const QuantizeColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantize).describe(
     'Discriminator: quantize color scale (a continuous domain cut into equal-width bins, each bin a discrete color)',
@@ -153,10 +144,7 @@ export const QuantizeColorScaleSchema = strictObject({
   'Quantize color scale: a continuous domain cut into equal-width bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
 
-/**
- * 阈值分箱比例尺 Schema，按固定的升序业务断点将数值切分为多个离散档位（如及格线、空气质量等级）
- * @description `breakpoints` 必填且须严格升序，切成 `breakpoints.length + 1` 档；省略 `range` 时从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
- */
+/** 按固定断点分箱比例尺 */
 export const ThresholdColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Threshold).describe(
     'Discriminator: threshold color scale (user-defined breakpoints cut the domain into bins, each bin a discrete color)',
@@ -177,10 +165,7 @@ export const ThresholdColorScaleSchema = strictObject({
   'Threshold color scale: user-defined ascending breakpoints cut the domain into bins, each bin mapped to one discrete color sampled from a scheme or taken from range',
 );
 
-/**
- * 分位数分箱比例尺 Schema，按样本排名将等量数据划入各档并分配离散输出值（如收入分位、热力排名）
- * @description 切分点直接由绑定数据的样本分布计算，避免偏态数据挤在同一色块中，因此不接受手动 `domain`；省略 `range` 时按 `count`（默认 `5`）从 `scheme`（默认 `viridis`）等距采样，也可用于 `shape`、`size` 等分档属性通道
- */
+/** 按样本分位数分箱比例尺 */
 export const QuantileColorScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Quantile).describe(
     'Discriminator: quantile color scale (the data is cut at quantiles into bins of roughly equal sample count, each bin a discrete color)',

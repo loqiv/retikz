@@ -11,7 +11,7 @@ import {
   Polar2DSegmentProjectionSchema,
 } from './coordinate-2d';
 
-/** 校验自定义坐标操作的开放配置，具体约束由匹配的运行时定义处理 */
+/** 自定义坐标系开放配置 */
 export const CustomCoordinateSchema = looseObject({
   type: NonBlankStringSchema.refine(type => !Object.values(BuiltinPlotCoordinate).some(builtin => builtin === type), {
     message: 'custom coordinate type must not collide with a built-in coordinate type',
@@ -24,7 +24,7 @@ export const CustomCoordinateSchema = looseObject({
     'Custom coordinate operation: type is any non-built-in identifier; its config is validated at lowering time against the matching CoordinateDefinition supplied via options.definitions.coordinates. Position roles come from the definition, not the operation.',
   );
 
-/** 校验内置一维、二维笛卡尔或极坐标配置 */
+/** 内置坐标系联合配置 */
 export const PlotCoordinateSchema = discriminatedUnion('type', [
   Cartesian2DSchema,
   Polar2DSchema,
@@ -32,17 +32,17 @@ export const PlotCoordinateSchema = discriminatedUnion('type', [
   Polar1DSchema,
 ]).describe('Built-in coordinate-system union: cartesian2D | polar2D | cartesian1D | polar1D');
 
-/** 校验内置坐标配置或运行时定义支持的自定义坐标操作 */
+/** 坐标系配置（内置或自定义） */
 export const PlotCoordinateOperationSchema = union([PlotCoordinateSchema, CustomCoordinateSchema]).describe(
   'Coordinate operation union: built-in coordinate configs plus custom type open config operations validated by a runtime CoordinateDefinition',
 );
 
-/** 校验内置单元投影覆盖配置或由当前坐标系定义校验的开放 JSON 投影配置 */
+/** 单元投影覆盖配置 */
 export const PlotCellProjectionSchema = union([Polar2DCellProjectionSchema, JsonObjectSchema]).describe(
   'Coordinate cell projection overrides: built-in coordinate cell options or open JSON object validated by the active CoordinateDefinition',
 );
 
-/** 校验内置线段/轨迹投影覆盖配置或由当前坐标系定义校验的开放 JSON 投影配置 */
+/** 线段与轨迹投影覆盖配置 */
 export const PlotSegmentProjectionSchema = union([Polar2DSegmentProjectionSchema, JsonObjectSchema]).describe(
   'Coordinate segment/polyline projection overrides: built-in coordinate segment options or open JSON object validated by the active CoordinateDefinition',
 );

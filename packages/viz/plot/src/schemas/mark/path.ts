@@ -54,7 +54,7 @@ export const PathClosureKind = {
 /** PathMark 静态闭合策略取值 */
 export type PathClosureKind = ValueOf<typeof PathClosureKind>;
 
-/** 开放轨迹跨缺值连接段的常量描边覆盖 */
+/** 开放路径跨缺值桥接段的描边覆盖样式 */
 export const PlotPathConnectNullsStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([...DEFAULT_CONNECT_NULLS_DASH_PATTERN]),
@@ -78,7 +78,7 @@ const PathBaselineClosureSchema = strictObject({
     ),
 }).describe('Path baseline closure: closes the upper outline down to a baseline; set fill to render an area');
 
-/** 校验循环或常量基线静态闭合策略；逐行堆叠闭合请通过 `encodings.closure.baseline` 声明 */
+/** 路径静态闭合策略（首尾循环或常量基线） */
 export const PathClosureSchema = discriminatedUnion('kind', [
   PathCycleClosureSchema,
   PathBaselineClosureSchema,
@@ -86,7 +86,7 @@ export const PathClosureSchema = discriminatedUnion('kind', [
   'Static path closure strategy: cycle or constant baseline. Providing closure makes PathMark geometrically closed; per-row stacked baseline is declared via encodings.closure.baseline',
 );
 
-/** 校验集合型轨迹与面积路径的固定外观、装饰、闭合、曲线、坐标系投影覆盖与标签属性 */
+/** 路径图元静态属性配置 */
 export const PathPropertiesSchema = strictObject({
   ...PathSharedHostPropertiesSchema.shape,
   ...PathDecorationSchema.omit({ label: true }).shape,
@@ -109,7 +109,7 @@ export const PathPropertiesSchema = strictObject({
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the path'),
 }).describe('Fixed trajectory path properties and construction rules');
 
-/** 校验按系列与顺序连接多行顶点的路径字段编码 */
+/** 路径图元字段编码 */
 export const PathMarkEncodingSchema = strictObject({
   ...PathEncodingSchema.shape,
   position: PositionEncodingSchema,
@@ -126,7 +126,7 @@ export const PathMarkEncodingSchema = strictObject({
   'Collective path field encodings: ordered vertex positions, optional series splitting, and per-row closure',
 );
 
-/** 校验按系列与顺序连接数据顶点的集合型路径图元 */
+/** 路径图元配置（折线、曲线、面积或雷达轮廓） */
 export const PathMarkSchema = strictObject({
   type: literal(PlotMark.Path),
   ...markBase,

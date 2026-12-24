@@ -18,13 +18,13 @@ export const BuiltinPlotPositionAdjustment = {
 /** 内置位置调整类型值 */
 export type BuiltinPlotPositionAdjustment = ValueOf<typeof BuiltinPlotPositionAdjustment>;
 
-/** 按离散步长比例表示的抖动总宽度 Schema */
+/** 按离散步长比例表示的抖动宽度 */
 export const JitterRatioSpanSchema = strictObject({
   kind: literal('ratio'),
   value: NormalizedFractionSchema.describe('Fraction of the resolved discrete position scale step'),
 }).describe('Jitter span expressed as a 0..1 fraction of the resolved discrete scale step');
 
-/** 抖动总散布宽度 Schema，支持位置角色输出单位数值或离散步长比例 */
+/** 抖动总散布宽度（数值或步长比例） */
 export const JitterSpanSchema = union([NonNegativeNumberSchema, JitterRatioSpanSchema]).describe(
   'Total jitter span in mapped-role units or as a 0..1 ratio of discrete scale step',
 );
@@ -40,13 +40,13 @@ const NormalRandomDistributionSchema = strictObject({
   ),
 }).describe('Zero-mean normal jitter distribution truncated to the normalized -1..1 support');
 
-/** 抖动使用的内置随机分布 Schema */
+/** 抖动随机分布策略（均匀或正态） */
 export const PlotRandomDistributionSchema = union([
   UniformRandomDistributionSchema,
   NormalRandomDistributionSchema,
 ]).describe('Built-in random distribution used to sample a bounded jitter offset');
 
-/** 内置角色空间抖动调整操作 Schema */
+/** 离散角色空间确定性抖动调整 */
 export const JitterPositionAdjustmentSchema = strictObject({
   kind: literal(BuiltinPlotPositionAdjustment.Jitter),
   role: NonBlankStringSchema.optional().describe(
@@ -57,7 +57,7 @@ export const JitterPositionAdjustmentSchema = strictObject({
   seed: number().optional().describe('Deterministic random seed; default 0'),
 }).describe('Role-space deterministic jitter applied after position scale mapping and before coordinate projection');
 
-/** 校验由运行时能力定义进一步解析的自定义位置调整操作 */
+/** 自定义位置调整开放配置 */
 export const CustomPositionAdjustmentSchema = looseObject({
   kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotPositionAdjustment.Jitter, {
     message: 'custom position adjustment kind must not collide with a built-in kind',
@@ -66,13 +66,13 @@ export const CustomPositionAdjustmentSchema = looseObject({
   .catchall(JsonValueSchema)
   .describe('Custom JSON-safe position adjustment operation validated by a runtime definition');
 
-/** 内置与自定义位置调整操作联合 Schema */
+/** 位置调整操作（内置或自定义） */
 export const PositionAdjustmentOperationSchema = union([
   JitterPositionAdjustmentSchema,
   CustomPositionAdjustmentSchema,
 ]).describe('Position adjustment operation resolved by the shared runtime registry');
 
-/** Mark 的有序位置调整（placement）配置 Schema */
+/** 图元有序位置调整配置 */
 export const MarkPlacementSchema = strictObject({
   adjustments: array(PositionAdjustmentOperationSchema)
     .min(1)

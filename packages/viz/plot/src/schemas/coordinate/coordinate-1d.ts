@@ -16,7 +16,7 @@ export const Cartesian1DDirectionKeyword = {
 /** 一维笛卡尔坐标系方向关键字取值 */
 export type Cartesian1DDirectionKeyword = ValueOf<typeof Cartesian1DDirectionKeyword>;
 
-/** 校验沿任意方向直线展开的一维笛卡尔坐标系，在可用矩形中居中内接 */
+/** 一维笛卡尔直线坐标系 */
 export const Cartesian1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian1D).describe(
     'Discriminator: 1D cartesian line; one position dimension unfolded along a directed line centered inside the available layout rect',
@@ -36,7 +36,7 @@ export const Cartesian1DSchema = strictObject({
   '1D cartesian coordinate system: a single position dimension on a centered straight line (rug / timeline / 1D strip / slanted scale)',
 );
 
-/** 校验将单个角度维度投影到固定半径圆周的一维极坐标系 */
+/** 一维极坐标圆周坐标系 */
 export const Polar1DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar1D).describe(
     'Discriminator: 1D polar circle; one angular position dimension on a fixed-radius circle (cyclic / periodic data)',
