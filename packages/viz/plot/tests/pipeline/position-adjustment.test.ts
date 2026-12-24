@@ -919,4 +919,37 @@ describe('标记放置管线', () => {
       positionsOf(specOf([{ kind: 'undefined-screen' }]), { definitions: { positionAdjustments: [undefinedEntry] } }),
     ).toThrow(/initializer must preserve placement target order and keys/);
   });
+
+  it('含 { edge } 固定位置的 point 仍参与 jitter containment', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'cat' }, y: { edge: 'start' } } },
+          properties: {
+            size: 6,
+            autoPadding: false,
+            placement: { adjustments: [{ kind: 'jitter', role: 'y', span: 12, seed: 1 }] },
+          },
+        },
+      ],
+    });
+    const lowered = lowerPlotWithDataArtifact(
+      spec,
+      { d: [{ cat: 'A' }, { cat: 'A' }, { cat: 'B' }] },
+      { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+    );
+    const layer = (lowered.child as IRScope).children[0] as IRScope;
+    const nodes = layer.children as Array<IRNode>;
+    expect(nodes).toHaveLength(3);
+    expect(nodes.every(node => Array.isArray(node.position) && node.position[1] <= 200 - 6 + 1e-6)).toBe(true);
+  });
 });

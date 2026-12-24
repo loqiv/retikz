@@ -1,9 +1,9 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
-import { PlotSchema } from '../../src/schemas';
+import { PlotLayerZIndex, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 const salesRows = [
@@ -730,5 +730,139 @@ describe('小面网格数据路由下沉', () => {
     };
 
     expect(() => expandOf(parsePlotIR(spec))).toThrow(/missingField/);
+  });
+
+  it('无 markPadding 分面仍写入 frameByCoordinateScopeId，且 Polar1D 分面独立辐条网格复用已解析帧半径', () => {
+    const intervalFacetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'base',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'base',
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'k' }, y: { field: 'v' } } } }],
+    });
+    const intervalResult = lowerPlotWithDataArtifact(
+      intervalFacetSpec,
+      {
+        d: [
+          { g: 'A', k: 'x1', v: 4 },
+          { g: 'B', k: 'x1', v: 8 },
+        ],
+      },
+      { layout: { width: 400, height: 240 }, textMeasurer: measureLabel },
+    );
+    expect(intervalResult.dataArtifact.frameByCoordinateScopeId.size).toBe(2);
+
+    const collectNodes = (child: IRChild): Array<IRNode> =>
+      child.type === 'node'
+        ? [child as IRNode]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectNodes)
+          : [];
+    const collectPaths = (child: IRChild): Array<IRPath> =>
+      child.type === 'path'
+        ? [child as IRPath]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectPaths)
+          : [];
+    const collectScopes = (child: IRChild): Array<IRScope> =>
+      child.type === 'scope' ? [child as IRScope, ...(child as IRScope).children.flatMap(collectScopes)] : [];
+
+    // Polar1D 分面独立网格（band 长标签 + linear 连续角尺）均输出每面板网格且不二次缩圈
+    const polarBandSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'angle' }],
+      view: {
+        defaultView: 'panel',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'polar1D', angle: 'angle', radius: 0.9 },
+            view: 'panel',
+            column: { field: 'panel' },
+          },
+        ],
+      },
+      marks: [{ type: 'point', coordinateView: 'panel', encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [{ type: 'axis', coordinateView: 'panel', dimension: 'x', grid: { applyTo: 'all' } }],
+    });
+    const loweredBand = lowerPlotWithDataArtifact(
+      polarBandSpec,
+      {
+        d: [
+          { panel: 'P1', cat: 'VeryLongCategoryLabelAlpha' },
+          { panel: 'P1', cat: 'VeryLongCategoryLabelBeta' },
+          { panel: 'P2', cat: 'VeryLongCategoryLabelAlpha' },
+          { panel: 'P2', cat: 'VeryLongCategoryLabelBeta' },
+        ],
+      },
+      { layout: { width: 480, height: 240 }, textMeasurer: measureLabel },
+    );
+    const pointNodes = collectNodes(loweredBand.child).filter(
+      node => node.text === undefined && node.position !== undefined,
+    );
+    const gridScopes = collectScopes(loweredBand.child).filter(scope => scope.zIndex === PlotLayerZIndex.Grid);
+    const gridPaths = gridScopes.flatMap(collectPaths);
+    expect(pointNodes).toHaveLength(4);
+    expect(gridScopes).toHaveLength(2);
+    expect(gridPaths).toHaveLength(2);
+    for (const path of gridPaths) {
+      const move = path.children.at(0);
+      const line = path.children.at(1);
+      if (move?.kind === 'move' && line?.kind === 'line' && Array.isArray(move.to) && Array.isArray(line.to)) {
+        const spokeRadius = Math.hypot(line.to[0] - move.to[0], line.to[1] - move.to[1]);
+        const moveTo = move.to;
+        expect(
+          pointNodes.some(
+            node =>
+              Array.isArray(node.position) &&
+              Math.abs(Math.hypot(node.position[0] - moveTo[0], node.position[1] - moveTo[1]) - spokeRadius) < 1e-4,
+          ),
+        ).toBe(true);
+      }
+    }
+
+    const polarLinearSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 }],
+      view: {
+        defaultView: 'v',
+        arrangements: [
+          { kind: 'facet', id: 'f', coordinate: { type: 'polar1D', angle: 'a' }, view: 'v', column: { field: 'g' } },
+        ],
+      },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', grid: { applyTo: 'all' } }],
+    });
+    const loweredLinear = lowerPlotWithDataArtifact(
+      polarLinearSpec,
+      {
+        d: [
+          { g: 'A', a: 0 },
+          { g: 'B', a: 90 },
+        ],
+      },
+      { layout: { width: 400, height: 220 }, textMeasurer: measureLabel, provenance: true },
+    );
+    expect(collectScopes(loweredLinear.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
   });
 });

@@ -6,6 +6,7 @@ import {
   LinkMarkSchema,
   MarkSchema,
   PathMarkSchema,
+  PlotLinkStepSchema,
 } from '../../src/schemas';
 
 describe('IntervalMarkSchema 契约', () => {
@@ -48,6 +49,17 @@ describe('PathMarkSchema 契约', () => {
     expect(parsed).toMatchObject({ properties: { connectNulls: { dashPattern: [6, 4] } } });
     expect(MarkSchema.safeParse({ ...mark, properties: { connectNulls: { fill: 'red' } } }).success).toBe(false);
     expect(MarkSchema.safeParse({ ...mark, properties: { connectNulls: { strokeOpacity: 0.5 } } }).success).toBe(false);
+
+    // 闭合或有填充路径在 Schema 阶段拒绝对象 connectNulls，fill: 'none' 放行
+    expect(
+      PathMarkSchema.safeParse({ ...mark, properties: { closed: true, connectNulls: { stroke: '#999' } } }).success,
+    ).toBe(false);
+    expect(
+      PathMarkSchema.safeParse({ ...mark, properties: { fill: '#ff0000', connectNulls: { stroke: '#999' } } }).success,
+    ).toBe(false);
+    expect(
+      PathMarkSchema.safeParse({ ...mark, properties: { fill: 'none', connectNulls: { stroke: '#999' } } }).success,
+    ).toBe(true);
   });
 
   it('encodings.closure.baseline 有效且拒绝与 properties.closure 双声明冲突', () => {
@@ -126,11 +138,16 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     expect(PathMarkSchema.safeParse({ type: 'path', encodings: { from: endpointA } }).success).toBe(false);
   });
 
-  it('LinkEndpointSchema 区分坐标与图元引用且空 properties 不物化 connection', () => {
+  it('LinkEndpointSchema 区分坐标与图元引用且 properties 省略与空对象均不物化 connection', () => {
+    const omitted = LinkMarkSchema.parse({ type: 'link', encodings: { from: coordinate, to: reference } });
+    expect(omitted.properties?.connection).toBeUndefined();
+
     for (const from of [coordinate, reference]) {
       const parsed = LinkMarkSchema.parse({ type: 'link', encodings: { from, to: reference }, properties: {} });
       expect(parsed.properties?.connection).toBeUndefined();
     }
+
+    expect(PlotLinkStepSchema.parse({ kind: 'move', to: dataPosition }).kind).toBe('move');
 
     for (const invalidFrom of [
       { ...reference, ...coordinate },

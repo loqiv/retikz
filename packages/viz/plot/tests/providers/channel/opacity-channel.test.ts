@@ -1,4 +1,4 @@
-import type { IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { DEFAULT_EPSILON } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
@@ -249,4 +249,40 @@ it('不透明度顶层简写与 overall 对象等价，且保留固定 fill/stro
   const fromScale = firstLayer(make({ field: 'a', scale: 'alpha' }), data);
   const fromScaleOverall = firstLayer(make({ overall: { field: 'a', scale: 'alpha' } }), data);
   expect(fromScale).toEqual(fromScaleOverall);
+});
+
+it('PathMark.encodings.opacity.stroke 支持裸连续字段自动映射到 [OPACITY_MIN, 1]', () => {
+  const spec = PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+      { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [
+      {
+        type: 'path',
+        encodings: {
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+          series: 's',
+          opacity: { stroke: 'score' },
+        },
+      },
+    ],
+  });
+  const layer = firstLayer(spec, {
+    d: [
+      { s: 'low', x: 0, y: 0, score: 0 },
+      { s: 'low', x: 5, y: 5, score: 0 },
+      { s: 'high', x: 0, y: 2, score: 100 },
+      { s: 'high', x: 5, y: 7, score: 100 },
+    ],
+  });
+  const paths = (layer.children as Array<IRScope>).flatMap(scope => scope.children as Array<IRPath>);
+  const opacities = paths.map(path =>
+    typeof path.style?.opacity === 'object' ? path.style.opacity.stroke : undefined,
+  );
+  expect(opacities).toEqual([OPACITY_MIN, 1]);
 });

@@ -1313,5 +1313,79 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       );
       expect(authoredPin.strokeWidth).toBe(2);
     });
+
+    it('path 与 link 绑定 stroke 时不触发未消费的 color 回退告警', () => {
+      const pathWarnings: Array<string> = [];
+      const pathSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+          { type: 'ordinal', name: 'c', domain: ['ok'], range: ['#111111'] },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'path',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              stroke: 'sColor',
+              color: { field: 'badColor', scale: 'c' },
+            },
+          },
+        ],
+      });
+      lowerPlotWithDataArtifact(
+        pathSpec,
+        {
+          d: [
+            { x: 0, y: 0, sColor: '#ff0000', badColor: null },
+            { x: 5, y: 5, sColor: '#ff0000', badColor: null },
+          ],
+        },
+        {
+          layout: { width: 300, height: 200 },
+          textMeasurer: measureLabel,
+          onWarning: warning => pathWarnings.push(warning.channel),
+        },
+      );
+      expect(pathWarnings.filter(channel => channel === 'color')).toHaveLength(0);
+
+      const linkWarnings: Array<string> = [];
+      const linkSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+          { type: 'ordinal', name: 'c', domain: ['ok'], range: ['#222222'] },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { field: 'x1' }, y: { field: 'y1' } },
+              to: { x: { field: 'x2' }, y: { field: 'y2' } },
+              stroke: 's',
+              color: { field: 'bad', scale: 'c' },
+            },
+          },
+        ],
+      });
+      lowerPlotWithDataArtifact(
+        linkSpec,
+        { d: [{ x1: 1, y1: 1, x2: 9, y2: 9, s: '#ff0000', bad: null }] },
+        {
+          layout: { width: 300, height: 200 },
+          textMeasurer: measureLabel,
+          onWarning: warning => linkWarnings.push(warning.channel),
+        },
+      );
+      expect(linkWarnings.filter(channel => channel === 'color')).toHaveLength(0);
+    });
   });
 });

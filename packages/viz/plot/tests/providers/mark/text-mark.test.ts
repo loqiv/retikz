@@ -408,4 +408,37 @@ describe('契约 schema 接受/拒绝', () => {
   it('label-content-both-reject：宿主 label.text 同时设 field 与 value → refine 拒', () => {
     expect(() => intervalSpec({ properties: { label: { text: { field: 'revenue', value: 'x' } } } })).toThrow();
   });
+
+  it('text-color-scale：PointMark.encodings.textColor 支持显式 { field, scale } 绑定', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'ordinal', name: 'tc', domain: ['lo', 'hi'], range: ['#112233', '#cc3344'] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            text: 'lbl',
+            textColor: { field: 'lvl', scale: 'tc' },
+          },
+        },
+      ],
+    });
+    const nodes = nodesOf(
+      expandOf(spec, {
+        d: [
+          { x: 2, y: 2, lbl: 'Low', lvl: 'lo' },
+          { x: 8, y: 8, lbl: 'High', lvl: 'hi' },
+        ],
+      }),
+    );
+    expect(nodes.map(node => node.style?.textColor)).toEqual(['#112233', '#cc3344']);
+  });
 });

@@ -350,4 +350,31 @@ describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () =>
     expect((node.shape as { type?: string } | undefined)?.type).toBe('contour');
     expect(createPlotLocator(spec, { share }, { ...opts, environment: {} }).datum(0)?.position).toEqual(node.position);
   });
+
+  it('空数据下 cartesian2D interval 仍校验并拒绝 projection.pull', () => {
+    const badIntervalSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x', domain: ['A'] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { projection: { pull: 4 } },
+        },
+      ],
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        badIntervalSpec,
+        { d: [] },
+        { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+      ),
+    ).toThrow(/projection.*not supported|cartesian2D/i);
+  });
 });

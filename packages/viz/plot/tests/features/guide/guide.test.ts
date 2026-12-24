@@ -1,10 +1,11 @@
-import type { IRNode, IRPath, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { pointAtArcAngle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
+import { literal, strictObject, string } from 'zod';
 
-import type { CoordinateFrame, PositionScale } from '../../../src/contract';
-import type { GuideContext } from '../../../src/contract';
-import { createCoordinateFrame } from '../../../src/contract';
+import type { CoordinateFrame, GuideContext, PositionScale } from '../../../src/contract';
+import { createCoordinateFrame, defineCoordinate } from '../../../src/contract';
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { lowerCustomAxis, lowerGuide } from '../../../src/pipeline/guide';
@@ -1503,5 +1504,206 @@ describe('createPlotCompositeDefinitions 指导编排（契约）', () => {
 
     // 默认无 domain padding，主题端点与可见 tick 端点重合并去重：3 条 grid × move/line
     expect(gridPath.children).toHaveLength(6);
+  });
+
+  it('preserveEnds: false 下两个重叠刻度标签按贪心策略隐藏其一', () => {
+    const collectNodes = (child: IRChild): Array<IRNode> =>
+      child.type === 'node'
+        ? [child as IRNode]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectNodes)
+          : [];
+    const twoLabelSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 1], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { values: [0, 1] },
+          tickLabels: {
+            format: '.6f',
+            layout: { rotate: false, hide: { strategy: 'greedy', preserveEnds: false } },
+          },
+        },
+      ],
+    });
+    const lowered = lowerPlotWithDataArtifact(
+      twoLabelSpec,
+      { d: [{ x: 0, y: 5 }] },
+      {
+        layout: { width: 40, height: 100, margin: { left: 5, right: 5, top: 5, bottom: 20 } },
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(collectNodes(lowered.child).filter(node => typeof node.text === 'string')).toHaveLength(1);
+  });
+
+  it('自定义坐标系轴支持字符串与数值 band 刻度、拒绝显式 grid 与非 auto 放置', () => {
+    const collectNodes = (child: IRChild): Array<IRNode> =>
+      child.type === 'node'
+        ? [child as IRNode]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectNodes)
+          : [];
+    const collectPaths = (child: IRChild): Array<IRPath> =>
+      child.type === 'path'
+        ? [child as IRPath]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectPaths)
+          : [];
+    const collectScopes = (child: IRChild): Array<IRScope> =>
+      child.type === 'scope' ? [child as IRScope, ...(child as IRScope).children.flatMap(collectScopes)] : [];
+
+    const customCoord = defineCoordinate({
+      type: 'custom-axis-band',
+      roles: ['x', 'y'],
+      schema: strictObject({
+        type: literal('custom-axis-band'),
+        x: NonBlankStringSchema.optional(),
+        y: string().optional(),
+      }),
+      resolve: (coord, coordCtx) => {
+        const xValues = coordCtx.collectRoleValues('x');
+        const yValues = coordCtx.collectRoleValues('y');
+        const xScale = coordCtx.buildPositionScale(coordCtx.resolveScaleForRole('x', coord.x, xValues), xValues, [
+          40,
+          coordCtx.width - 20,
+        ]);
+        const yScale = coordCtx.buildPositionScale(coordCtx.resolveScaleForRole('y', coord.y, yValues), yValues, [
+          coordCtx.height - 40,
+          20,
+        ]);
+        const mapRoles = ([x, y]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
+          const px = xScale.coordinate(x);
+          const py = yScale.coordinate(y);
+          return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
+        };
+        const projectMappedRoles = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
+        const frame = createCoordinateFrame(
+          'custom-axis-band',
+          ['x', 'y'],
+          values => {
+            const mapped = mapRoles(values);
+            return mapped === null ? null : projectMappedRoles(mapped);
+          },
+          { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
+        );
+        const axisLayers = coordCtx.axisGuides.flatMap(guide => {
+          const lowered = coordCtx.lowerCustomAxis(frame, guide, coordCtx.fontSize, coordCtx.provenance);
+          return lowered.axisLayer ? [lowered.axisLayer] : [];
+        });
+        return {
+          frame,
+          plotArea: { x: 40, y: 20, width: coordCtx.width - 60, height: coordCtx.height - 60 },
+          gridLayers: [],
+          axisLayers,
+        };
+      },
+    });
+
+    // 字符串 band 分类刻度正常渲染
+    const stringBandSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'bx' },
+        { type: 'linear', name: 'ly', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'custom-axis-band', x: 'bx', y: 'ly' },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    const stringBandLowered = lowerPlotWithDataArtifact(
+      stringBandSpec,
+      {
+        d: [
+          { cat: 'Alpha', v: 2 },
+          { cat: 'Beta', v: 8 },
+        ],
+      },
+      {
+        layout: { width: 320, height: 220 },
+        definitions: { coordinates: [customCoord] },
+        textMeasurer: measureLabel,
+        provenance: true,
+      },
+    );
+    const axisScopes = collectScopes(stringBandLowered.child).filter(scope => scope.meta?.layer === 'axis');
+    expect(axisScopes).toHaveLength(1);
+    expect(collectNodes(axisScopes[0]).map(node => node.text)).toEqual(['Alpha', 'Beta']);
+
+    // 数值 band 域 [10, 20] 刻度线长非零
+    const numericBandSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x', domain: [10, 20] },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'custom-axis-band', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    const numericRows = [
+      { x: 10, y: 3 },
+      { x: 20, y: 7 },
+    ];
+    const numericLowered = lowerPlotWithDataArtifact(
+      numericBandSpec,
+      { d: numericRows },
+      { layout: { width: 300, height: 220 }, definitions: { coordinates: [customCoord] }, textMeasurer: measureLabel },
+    );
+    const tickPath = collectPaths(numericLowered.child).find(path => path.children.length >= 4);
+    expect(tickPath).toBeDefined();
+    if (tickPath) {
+      const m = tickPath.children.at(0);
+      const l = tickPath.children.at(1);
+      if (m?.kind === 'move' && l?.kind === 'line' && Array.isArray(m.to) && Array.isArray(l.to)) {
+        expect(Math.hypot(l.to[0] - m.to[0], l.to[1] - m.to[1])).toBeGreaterThan(1);
+      }
+    }
+
+    // 拒绝显式 grid: true 与非 auto placement
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        PlotSchema.parse({ ...numericBandSpec, guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
+        { d: numericRows },
+        {
+          layout: { width: 300, height: 220 },
+          definitions: { coordinates: [customCoord] },
+          textMeasurer: measureLabel,
+        },
+      ),
+    ).toThrow(/does not render grid lines/);
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        PlotSchema.parse({
+          ...numericBandSpec,
+          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }],
+        }),
+        { d: numericRows },
+        {
+          layout: { width: 300, height: 220 },
+          definitions: { coordinates: [customCoord] },
+          textMeasurer: measureLabel,
+        },
+      ),
+    ).toThrow(/not supported for custom axes/i);
   });
 });

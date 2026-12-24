@@ -1,7 +1,9 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
+import { defineScale } from '@retikz/data';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD } from '@retikz/math';
 import type { AffineMatrix } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
@@ -730,5 +732,136 @@ describe('polar1D 圆周坐标系 (contract)', () => {
     });
 
     expect(() => expandOf(spec, { d: [{ deg: 0 }] }, opts)).toThrow(/does not support axis dimension "radius"/);
+  });
+
+  it('cartesian1D 保留显式连续 range 并支持 mark domainPadding', () => {
+    const explicitRangePlot: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian1D', x: 'x' },
+      scales: [{ type: 'linear', name: 'x', domain: [0, 10], range: [20, 120] }],
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' } } },
+          properties: { autoPadding: false, size: 4 },
+        },
+      ],
+    };
+    const rangeScope = expandOf(
+      explicitRangePlot,
+      { d: [{ x: 0 }, { x: 10 }] },
+      { layout: { width: 400, height: 100 } },
+    );
+    const rangeNodes = (rangeScope.children[0] as IRScope).children as Array<IRNode>;
+    expect(
+      (rangeNodes[1].position as [number, number])[0] - (rangeNodes[0].position as [number, number])[0],
+    ).toBeCloseTo(100, 4);
+
+    const paddedPlot: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian1D', x: 'x' },
+      scales: [{ type: 'linear', name: 'x', domain: [0, 10], domainPadding: { kind: 'mark', marks: ['pts'] } }],
+      marks: [
+        {
+          type: 'point',
+          id: 'pts',
+          encodings: { position: { x: { field: 'x' } } },
+          properties: { size: 10 },
+        },
+      ],
+    };
+    const paddedScope = expandOf(paddedPlot, { d: [{ x: 0 }, { x: 10 }] }, { layout: { width: 200, height: 80 } });
+    const paddedNodes = (paddedScope.children[0] as IRScope).children as Array<IRNode>;
+    expect((paddedNodes[0].position as [number, number])[0]).toBeGreaterThanOrEqual(9.9);
+    expect((paddedNodes[1].position as [number, number])[0]).toBeLessThanOrEqual(190.1);
+  });
+
+  it('polar1D 支持自定义连续策略、开弧 mark domainPadding 并跳过整圆周期留白', () => {
+    const customLinearScale = defineScale({
+      kind: 'custom-linear',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: operation => {
+        const rawDomain = (operation.domain as [number, number] | undefined) ?? [0, 10];
+        const rawRange = (operation.range as [number, number] | undefined) ?? [0, 100];
+        const build = (domain: [number, number], range: [number, number]) => ({
+          domain,
+          range,
+          map: (value: unknown) => {
+            const n = Number(value);
+            if (!Number.isFinite(n)) return undefined;
+            const t = domain[1] === domain[0] ? 0 : (n - domain[0]) / (domain[1] - domain[0]);
+            return range[0] + t * (range[1] - range[0]);
+          },
+          invert: (out: number) => {
+            const t = range[1] === range[0] ? 0 : (out - range[0]) / (range[1] - range[0]);
+            return domain[0] + t * (domain[1] - domain[0]);
+          },
+          ticks: () => [domain[0], (domain[0] + domain[1]) / 2, domain[1]],
+          rebuild: (changes: { domain?: ReadonlyArray<unknown>; range?: ReadonlyArray<unknown> }) =>
+            build(
+              (changes.domain as [number, number] | undefined) ?? domain,
+              (changes.range as [number, number] | undefined) ?? range,
+            ),
+        });
+        return build(rawDomain, rawRange);
+      },
+    });
+    const customSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'custom-linear', name: 'ca', domain: [0, 10] }],
+      coordinate: { type: 'polar1D', angle: 'ca' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+    });
+    const customScope = expandOf(
+      customSpec,
+      { d: [{ x: 0 }, { x: 5 }] },
+      {
+        layout: { width: 300, height: 300 },
+        definitions: {
+          scales: [customLinearScale],
+          positionScalePolicies: { 'custom-linear': { continuity: 'continuous', allowsBaseline: true } },
+        },
+      },
+    );
+    expect((customScope.children[0] as IRScope).children).toHaveLength(2);
+
+    const openArcPlot: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar1D', angle: 'a', startAngle: 0, endAngle: 180 },
+      scales: [{ type: 'linear', name: 'a', domain: [0, 10], domainPadding: { kind: 'mark', marks: ['pts'] } }],
+      marks: [{ type: 'point', id: 'pts', encodings: { position: { x: { field: 'a' } } }, properties: { size: 8 } }],
+    };
+    const openNodes = (
+      expandOf(openArcPlot, { d: [{ a: 0 }, { a: 10 }] }, { layout: { width: 200, height: 200 } })
+        .children[0] as IRScope
+    ).children as Array<IRNode>;
+    const unpaddedNodes = (
+      expandOf(
+        { ...openArcPlot, scales: [{ type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 }] },
+        { d: [{ a: 0 }, { a: 10 }] },
+        { layout: { width: 200, height: 200 } },
+      ).children[0] as IRScope
+    ).children as Array<IRNode>;
+    expect(openNodes).toHaveLength(2);
+    expect((openNodes[0].position as [number, number])[0]).not.toBeCloseTo(
+      (unpaddedNodes[0].position as [number, number])[0],
+      2,
+    );
+
+    const fullCircleScope = expandOf(
+      { ...openArcPlot, coordinate: { type: 'polar1D', angle: 'a', startAngle: 0, endAngle: 360 } },
+      { d: [{ a: 0 }, { a: 10 }] },
+      { layout: { width: 200, height: 200 } },
+    );
+    expect((fullCircleScope.children[0] as IRScope).children).toHaveLength(2);
   });
 });

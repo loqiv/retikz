@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -358,5 +358,284 @@ describe('轨道放置遏制', () => {
     expect(axisLines(baseline)).toHaveLength(2);
     expect(axisLines(jittered)).toEqual(axisLines(baseline));
     expect(markLayersOf(jittered).map(yValuesOf)).not.toEqual(markLayersOf(baseline).map(yValuesOf));
+  });
+});
+
+describe('轨道策略路由与比例尺冲突校验', () => {
+  const collectScopes = (child: IRChild): Array<IRScope> =>
+    child.type === 'scope' ? [child as IRScope, ...(child as IRScope).children.flatMap(collectScopes)] : [];
+  const collectPaths = (child: IRChild): Array<IRPath> =>
+    child.type === 'path'
+      ? [child as IRPath]
+      : child.type === 'scope'
+        ? (child as IRScope).children.flatMap(collectPaths)
+        : [];
+
+  it('tracks 支持 policy.axis=outer/local 与 policy.scale=shared/independent，并分发外轨与极坐标首尾角轴', () => {
+    const makeTrackSpec = (axisMode: 'outer' | 'local', yScaleMode: 'shared' | 'independent') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        id: 'trk',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: 0 },
+          { type: 'linear', name: 'y', domainPadding: 0 },
+        ],
+        view: {
+          defaultView: 't1',
+          arrangements: [
+            {
+              kind: 'track',
+              id: 'lanes',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              sharedRoles: ['x'],
+              policy: { axis: { x: axisMode }, scale: { y: yScaleMode }, grid: { x: 'local' } },
+              tracks: [
+                { id: 't1', view: 't1', band: { role: 'y', start: 0, end: 0.45 } },
+                { id: 't2', view: 't2', band: { role: 'y', start: 0.55, end: 1 } },
+              ],
+            },
+          ],
+        },
+        marks: [
+          { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } } },
+          { type: 'point', coordinateView: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y2' } } } },
+        ],
+        guides: [
+          { type: 'axis', dimension: 'x', coordinateView: 't1' },
+          { type: 'axis', dimension: 'x', coordinateView: 't2' },
+        ],
+      });
+    const sampleRows = [
+      { x: 0, y1: 0, y2: 0 },
+      { x: 10, y1: 10, y2: 100 },
+    ];
+    const outerLowered = lowerPlotWithDataArtifact(
+      makeTrackSpec('outer', 'shared'),
+      { d: sampleRows },
+      { layout: { width: 320, height: 240 }, textMeasurer: measureLabel, provenance: true },
+    );
+    const localLowered = lowerPlotWithDataArtifact(
+      makeTrackSpec('local', 'independent'),
+      { d: sampleRows },
+      { layout: { width: 320, height: 240 }, textMeasurer: measureLabel, provenance: true },
+    );
+    const outerXAxes = collectScopes(outerLowered.child).filter(
+      scope => scope.meta?.layer === 'axis' && scope.meta.dimension === 'x',
+    );
+    const localXAxes = collectScopes(localLowered.child).filter(
+      scope => scope.meta?.layer === 'axis' && scope.meta.dimension === 'x',
+    );
+    expect(outerXAxes).toHaveLength(1);
+    expect(outerXAxes[0].meta?.track).toBe('t1');
+    expect(localXAxes).toHaveLength(2);
+    expect(outerLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 100]);
+    expect(localLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 10]);
+
+    // side: 'top' 的共享 x 轴分发到上方外轨 topTrack
+    const topAxisSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y1', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y2', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'bottomTrack',
+        arrangements: [
+          {
+            kind: 'track',
+            id: 'stack',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y1' },
+            sharedRoles: ['x'],
+            policy: { axis: { x: 'outer' } },
+            tracks: [
+              { id: 'bottomTrack', view: 'bottomTrack', band: { role: 'y', start: 0, end: 0.45 } },
+              {
+                id: 'topTrack',
+                view: 'topTrack',
+                coordinate: { type: 'cartesian2D', x: 'x', y: 'y2' },
+                band: { role: 'y', start: 0.55, end: 1 },
+              },
+            ],
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          coordinateView: 'bottomTrack',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+        {
+          type: 'point',
+          coordinateView: 'topTrack',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+      guides: [
+        { type: 'axis', coordinateView: 'bottomTrack', dimension: 'x', placement: { kind: 'side', side: 'top' } },
+      ],
+    });
+    const topLowered = lowerPlotWithDataArtifact(
+      topAxisSpec,
+      {
+        d: [
+          { x: 2, y: 5 },
+          { x: 8, y: 5 },
+        ],
+      },
+      { layout: { width: 320, height: 240 }, textMeasurer: measureLabel },
+    );
+    expect(
+      collectScopes(topLowered.child).some(
+        scope =>
+          (scope.meta as Record<string, unknown> | undefined)?.track === 'topTrack' && collectPaths(scope).length > 0,
+      ),
+    ).toBe(true);
+
+    // 极坐标角度分轨正反扫角（0→180 与 180→0）：start/end 径向轴匹配首尾轨
+    for (const [startAngle, endAngle] of [
+      [0, 180],
+      [180, 0],
+    ] as const) {
+      const polarTrackSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        view: {
+          defaultView: 'first',
+          arrangements: [
+            {
+              kind: 'track',
+              id: 'arcs',
+              coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle, endAngle },
+              sharedRoles: ['y'],
+              policy: { axis: { y: 'outer' } },
+              tracks: [
+                { id: 'first', view: 'first', band: { role: 'x', start: 0, end: 0.45 } },
+                { id: 'second', view: 'second', band: { role: 'x', start: 0.55, end: 1 } },
+              ],
+            },
+          ],
+        },
+        marks: [
+          { type: 'point', coordinateView: 'first', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
+          {
+            type: 'point',
+            coordinateView: 'second',
+            encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          },
+        ],
+        guides: [
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'start' } },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'end' } },
+        ],
+      });
+      const polarLowered = lowerPlotWithDataArtifact(
+        polarTrackSpec,
+        { d: [{ a: 5, r: 5 }] },
+        { layout: { width: 320, height: 240 }, textMeasurer: measureLabel },
+      );
+      expect(
+        collectScopes(polarLowered.child).some(
+          scope =>
+            (scope.meta as Record<string, unknown> | undefined)?.track === 'first' && collectPaths(scope).length > 0,
+        ),
+      ).toBe(true);
+      expect(
+        collectScopes(polarLowered.child).some(
+          scope =>
+            (scope.meta as Record<string, unknown> | undefined)?.track === 'second' && collectPaths(scope).length > 0,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('tracks policy.scale 对冲突具名比例尺与未知角色显式报错', () => {
+    const conflictSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'yA', domain: [0, 10] },
+        { type: 'linear', name: 'yB', domain: [0, 100] },
+      ],
+      view: {
+        defaultView: 't1',
+        arrangements: [
+          {
+            kind: 'track',
+            id: 'tr',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'yA' },
+            sharedRoles: ['x'],
+            policy: { scale: { y: 'shared' } },
+            tracks: [
+              {
+                id: 't1',
+                view: 't1',
+                coordinate: { type: 'cartesian2D', x: 'x', y: 'yA' },
+                band: { role: 'y', start: 0, end: 0.45 },
+              },
+              {
+                id: 't2',
+                view: 't2',
+                coordinate: { type: 'cartesian2D', x: 'x', y: 'yB' },
+                band: { role: 'y', start: 0.55, end: 1 },
+              },
+            ],
+          },
+        ],
+      },
+      marks: [
+        { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', coordinateView: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+      ],
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        conflictSpec,
+        { d: [{ x: 1, y: 5 }] },
+        { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+      ),
+    ).toThrow(/conflicting scale bindings/);
+
+    const unknownRoleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'x', domain: [0, 10] }],
+      view: {
+        defaultView: 't1',
+        arrangements: [
+          {
+            kind: 'track',
+            id: 'tr',
+            coordinate: { type: 'cartesian2D', x: 'x' },
+            sharedRoles: ['x'],
+            policy: { scale: { ghost: 'shared' } },
+            tracks: [{ id: 't1', view: 't1', band: { role: 'y', start: 0, end: 1 } }],
+          },
+        ],
+      },
+      marks: [
+        { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+      ],
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        unknownRoleSpec,
+        { d: [{ x: 1, y: 5 }] },
+        { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+      ),
+    ).toThrow(/unknown coordinate role "ghost"/);
   });
 });

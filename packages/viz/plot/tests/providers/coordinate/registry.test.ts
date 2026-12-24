@@ -175,4 +175,10 @@ describe('坐标注册（契约规范）', () => {
 
     expect(archDefinition.schema.parse(JSON.parse(JSON.stringify(operation)))).toEqual(operation);
   });
+
+  it('2D createCoordinateFrame.project 委托给 projectValues', () => {
+    const frame2d = createCoordinateFrame('custom2d', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]);
+
+    expect(frame2d.project(3, 4)).toEqual([3, 4]);
+  });
 });

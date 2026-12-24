@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
 import { definePositionAdjustment } from '../../../src/contract';
-import { resolvePositionAdjustmentRegistry } from '../../../src/providers';
+import { jitterPositionAdjustmentDefinition, resolvePositionAdjustmentRegistry } from '../../../src/providers';
 
 const NudgeSchema = strictObject({ kind: literal('screen-nudge'), dx: number() });
 
@@ -36,5 +36,10 @@ describe('位置调整注册表', () => {
         },
       ]),
     ).toThrow(/duplicate position adjustment/);
+  });
+
+  it('jitterPositionAdjustmentDefinition 单例及其 containment 均处于冻结状态', () => {
+    expect(Object.isFrozen(jitterPositionAdjustmentDefinition)).toBe(true);
+    expect(Object.isFrozen(jitterPositionAdjustmentDefinition.containment)).toBe(true);
   });
 });

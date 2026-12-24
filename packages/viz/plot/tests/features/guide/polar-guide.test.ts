@@ -667,4 +667,110 @@ describe('离散角向的径向轴投影', () => {
       }
     }
   });
+
+  it('inner 角轴标签/标题向内偏移，径向 end 轴向扇区外偏移，且支持原生 edge/offset 并拒绝不支持的放置与交叉配置', () => {
+    const collectNodes = (child: IRChild): Array<IRNode> =>
+      child.type === 'node'
+        ? [child as IRNode]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectNodes)
+          : [];
+    const innerSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 100], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 100], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', innerRadius: 0.6 },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', title: 'InnerTitle', placement: { kind: 'edge', edge: 'inner' } }],
+    });
+    const innerLowered = lowerPlotWithDataArtifact(
+      innerSpec,
+      {
+        d: [
+          { a: 0, r: 0 },
+          { a: 50, r: 100 },
+        ],
+      },
+      { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },
+    );
+    const center = [150, 150];
+    const allInnerNodes = collectNodes(innerLowered.child);
+    const innerRingRadius = Math.min(
+      ...allInnerNodes
+        .filter(node => node.text === undefined && Array.isArray(node.position))
+        .map(node =>
+          Math.hypot(
+            (node.position as [number, number])[0] - center[0],
+            (node.position as [number, number])[1] - center[1],
+          ),
+        ),
+    );
+    const labelNodes = allInnerNodes.filter(node => node.text !== undefined);
+    expect(labelNodes.length).toBeGreaterThan(0);
+    for (const label of labelNodes) {
+      if (Array.isArray(label.position)) {
+        expect(Math.hypot(label.position[0] - center[0], label.position[1] - center[1])).toBeLessThan(innerRingRadius);
+      }
+    }
+
+    const radialEndSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 90 },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
+      guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'end', offset: 12 } }],
+    });
+    const radialLabels = collectNodes(
+      lowerPlotWithDataArtifact(
+        radialEndSpec,
+        { d: [{ a: 5, r: 5 }] },
+        { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },
+      ).child,
+    ).filter(node => node.text !== undefined);
+    expect(radialLabels.length).toBeGreaterThan(0);
+    for (const label of radialLabels) {
+      if (Array.isArray(label.position)) expect(label.position[0]).toBeLessThan(center[0]);
+    }
+
+    const polarBase = {
+      namespace: 'plot' as const,
+      type: 'plot' as const,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear' as const, name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear' as const, name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D' as const, angle: 'a', radius: 'r', innerRadius: 0.3 },
+      marks: [{ type: 'point' as const, encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
+    };
+    const run = (guides: Array<Record<string, unknown>>) =>
+      lowerPlotWithDataArtifact(
+        PlotSchema.parse({ ...polarBase, guides }),
+        { d: [{ a: 45, r: 5 }] },
+        { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },
+      );
+
+    expect(() =>
+      run([{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'outer', offset: 15 } }]),
+    ).not.toThrow();
+    expect(() => run([{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bogus' } }])).toThrow(
+      /unsupported polar angular axis edge/i,
+    );
+    expect(() => run([{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }])).toThrow(
+      /side axis placement/i,
+    );
+    expect(() => run([{ type: 'axis', dimension: 'x', crossing: { value: 0, tick: 'hide' } }])).toThrow(/crossing/i);
+    expect(() => run([{ type: 'axis', dimension: 'x', ticks: { endpoint: { distance: 10 } } }])).toThrow(
+      /ticks\.endpoint/i,
+    );
+  });
 });

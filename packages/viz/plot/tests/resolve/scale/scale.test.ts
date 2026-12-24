@@ -1,11 +1,15 @@
-import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
+import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import { coerceTimestamp, defineScale, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
 
 import { RetikzPlotError } from '../../../src';
+import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { builtinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
-import { ScaleSchema } from '../../../src/schemas';
+import { PlotSchema, ScaleSchema } from '../../../src/schemas';
+import { measureLabel } from '../../helpers/text-measurement';
 
 // 内置 scale registry：position 分派经 registry，测试包一层省去逐处传参
 const scaleRegistry = resolvePlotScaleRegistry();
@@ -514,5 +518,218 @@ describe('resolveChannelScale 颜色值域校验', () => {
         { checkFieldCompatible: false },
       ),
     ).toThrow(/not a color scale/);
+  });
+});
+
+describe('resolvePositionScale — 留白重算与自定义连续比例尺边界', () => {
+  const collectNodes = (child: IRChild): Array<IRNode> =>
+    child.type === 'node'
+      ? [child as IRNode]
+      : child.type === 'scope'
+        ? (child as IRScope).children.flatMap(collectNodes)
+        : [];
+
+  it('静态 range 留白（含显式 range）随 setRange 重算', () => {
+    const ops: Array<IRPlotScaleOperation> = [
+      { type: 'linear', name: 'x', domain: [0, 100], domainPadding: { kind: 'range', lower: 10, upper: 10 } },
+      {
+        type: 'linear',
+        name: 'x',
+        domain: [0, 100],
+        range: [0, 100],
+        domainPadding: { kind: 'range', lower: 10, upper: 10 },
+      },
+    ];
+    for (const op of ops) {
+      const padded = resolvePositionScale(op, [], [0, 100]);
+      padded.setRange([20, 70]);
+      expect(padded.coordinate(0)).toBeCloseTo(30, 6);
+      expect(padded.coordinate(100)).toBeCloseTo(60, 6);
+    }
+  });
+
+  it('自定义连续位置比例尺保留显式 range、支持 domainPadding、处理域外反演失败并拒绝非数值 range', () => {
+    const customLinearScale = defineScale({
+      kind: 'custom-linear',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: operation => {
+        const rawDomain = (operation.domain as [number, number] | undefined) ?? [0, 10];
+        const rawRange = (operation.range as [number, number] | undefined) ?? [0, 100];
+        const build = (domain: [number, number], range: [number, number]) => ({
+          domain,
+          range,
+          map: (value: unknown) => {
+            const n = Number(value);
+            if (!Number.isFinite(n)) return undefined;
+            const t = domain[1] === domain[0] ? 0 : (n - domain[0]) / (domain[1] - domain[0]);
+            return range[0] + t * (range[1] - range[0]);
+          },
+          invert: (out: number) => {
+            const t = range[1] === range[0] ? 0 : (out - range[0]) / (range[1] - range[0]);
+            return domain[0] + t * (domain[1] - domain[0]);
+          },
+          ticks: () => [domain[0], (domain[0] + domain[1]) / 2, domain[1]],
+          rebuild: (changes: { domain?: ReadonlyArray<unknown>; range?: ReadonlyArray<unknown> }) =>
+            build(
+              (changes.domain as [number, number] | undefined) ?? domain,
+              (changes.range as [number, number] | undefined) ?? range,
+            ),
+        });
+        return build(rawDomain, rawRange);
+      },
+    });
+    const clampedInvertScale = defineScale({
+      kind: 'clamped-invert',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: operation => {
+        const domain = (operation.domain as [number, number] | undefined) ?? [0, 10];
+        const range = (operation.range as [number, number] | undefined) ?? [0, 100];
+        const build = (d: [number, number], r: [number, number]) => ({
+          domain: d,
+          range: r,
+          map: (value: unknown) => {
+            const n = Number(value);
+            return Number.isFinite(n) ? r[0] + ((n - d[0]) / (d[1] - d[0])) * (r[1] - r[0]) : undefined;
+          },
+          invert: (out: number) => (out < 0 || out > 1 ? undefined : d[0] + out * (d[1] - d[0])),
+          rebuild: (changes: { domain?: ReadonlyArray<unknown>; range?: ReadonlyArray<unknown> }) =>
+            build(
+              (changes.domain as [number, number] | undefined) ?? d,
+              (changes.range as [number, number] | undefined) ?? r,
+            ),
+        });
+        return build(domain, range);
+      },
+    });
+    const badRangeScale = defineScale({
+      kind: 'bad-range',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: operation => {
+        const range = (operation.range as ReadonlyArray<string | number> | undefined) ?? ['not-a-number', 'still-bad'];
+        const build = (r: ReadonlyArray<string | number>) => ({
+          domain: [0, 10],
+          range: r,
+          map: (v: unknown) => Number(v),
+          invert: (out: number) => out * 10,
+          rebuild: (changes: { range?: ReadonlyArray<unknown> }) =>
+            build((changes.range as ReadonlyArray<string | number> | undefined) ?? r),
+        });
+        return build(range);
+      },
+    });
+    const positionScalePolicies = {
+      'custom-linear': { continuity: 'continuous' as const, allowsBaseline: true },
+      'clamped-invert': { continuity: 'continuous' as const, allowsBaseline: true },
+      'bad-range': { continuity: 'continuous' as const, allowsBaseline: true },
+    };
+    const definitions = {
+      scales: [customLinearScale, clampedInvertScale, badRangeScale],
+      positionScalePolicies,
+    };
+    const rows = [
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+    ];
+
+    const rangeSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'custom-linear', name: 'cx', domain: [0, 10], range: [50, 150] },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'cx', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const rangeNodes = collectNodes(
+      lowerPlotWithDataArtifact(
+        rangeSpec,
+        { d: rows },
+        { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
+      ).child,
+    );
+    expect((rangeNodes[0].position as [number, number])[0]).toBeCloseTo(50, 4);
+    expect((rangeNodes[1].position as [number, number])[0]).toBeCloseTo(150, 4);
+
+    const padSpecOf = (domainPadding: number) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'custom-linear', name: 'cx', domain: [0, 10], domainPadding },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'cx', y: 'y' },
+        marks: [
+          {
+            type: 'point',
+            properties: { autoPadding: false },
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          },
+        ],
+      });
+    const padNodes = collectNodes(
+      lowerPlotWithDataArtifact(
+        padSpecOf(20),
+        { d: rows },
+        { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
+      ).child,
+    );
+    const unpadNodes = collectNodes(
+      lowerPlotWithDataArtifact(
+        padSpecOf(0),
+        { d: rows },
+        { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
+      ).child,
+    );
+    expect((padNodes[0].position as [number, number])[0]).toBeCloseTo(
+      (unpadNodes[0].position as [number, number])[0] + 20,
+      4,
+    );
+    expect((padNodes[1].position as [number, number])[0]).toBeCloseTo(
+      (unpadNodes[1].position as [number, number])[0] - 20,
+      4,
+    );
+
+    const ratioSpec = (scaleType: string) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: scaleType, name: 'x', domain: [0, 10], domainPadding: { kind: 'ratio', lower: 0.1, upper: 0.1 } },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      });
+    const clampedXs = collectNodes(
+      lowerPlotWithDataArtifact(
+        ratioSpec('clamped-invert'),
+        { d: rows },
+        { layout: { width: 200, height: 150 }, definitions, textMeasurer: measureLabel },
+      ).child,
+    ).map(node => (node.position as [number, number])[0]);
+    expect(Math.min(...clampedXs)).toBeGreaterThan(0);
+    expect(Math.max(...clampedXs)).toBeLessThan(200);
+
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        ratioSpec('bad-range'),
+        { d: rows },
+        { layout: { width: 200, height: 150 }, definitions, textMeasurer: measureLabel },
+      ),
+    ).toThrow(/numeric range/);
   });
 });

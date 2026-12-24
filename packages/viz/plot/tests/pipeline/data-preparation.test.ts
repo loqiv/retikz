@@ -1,11 +1,25 @@
 import { createCompositeInputBindings } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
-import { applyDataTransforms, createDataTransformExecutor, readSourceIndex, tagSourceIndex } from '@retikz/data';
+import {
+  applyDataTransforms,
+  createDataTransformExecutor,
+  defineDataTransform,
+  defineDataTransformImplementation,
+  defineFieldOrder,
+  readSourceIndex,
+  tagSourceIndex,
+} from '@retikz/data';
 import type { DataTransformImplementationProvider } from '@retikz/data';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
+import { strictObject } from 'zod';
 
-import { createPlotCompositeDefinitions, preparePlotData, PlotSchema, MarkSchema } from '../../../src';
-import { compileTestResult } from '../../helpers/compilation';
+import { createPlotCompositeDefinitions, MarkSchema, PlotSchema, preparePlotData } from '../../src';
+import { preparePlotLineageData } from '../../src/pipeline/expand/data-scopes';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { readPreparedPlotLineage } from '../../src/pipeline/lineage';
+import { compileTestResult } from '../helpers/compilation';
+import { measureLabel } from '../helpers/text-measurement';
 
 const specOf = () => {
   const spec = PlotSchema.parse({
@@ -80,7 +94,6 @@ describe('Plot 全范围数据准备', () => {
     expect(prepared.marks[0]).toBeUndefined();
     expect(prepared.panels.map(panel => panel[0]!.rows.map(row => row.local))).toEqual([[1], [1]]);
 
-    // 非分面场景中根级图元继续按 marks 策略独立执行
     const plainSpec = specOf();
     plainSpec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } };
     const plainPrepared = await (
@@ -91,7 +104,6 @@ describe('Plot 全范围数据准备', () => {
     ).execute();
     expect(plainPrepared.marks[0]!.rows.map(row => row.local)).toEqual([11 / 23, 12 / 23]);
 
-    // marks 的 mode 可来自执行器默认值，但不得取得 root 的 provider 名称
     spec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: {} };
     await expect(
       preparePlotData(spec, {
@@ -153,9 +165,7 @@ describe('Plot 全范围数据准备', () => {
 
     const expected = compileTestResult(
       { ...source, children: [{ ...spec, transform: [] }] },
-      {
-        composites: createPlotCompositeDefinitions({ rows: prepared.root.rows }),
-      },
+      { composites: createPlotCompositeDefinitions({ rows: prepared.root.rows }) },
     ).scene;
 
     expect(first.primitives).toEqual(expected.primitives);
@@ -278,9 +288,8 @@ describe('Plot 全范围数据准备', () => {
     expect(computations).toBe(0);
   });
 
-  it('拒绝规范结果绑定上的源解析器', async () => {
+  it('拒绝规范结果绑定上的源解析器并在执行前校验异步结果和源模型中的类别排序', async () => {
     const spec = specOf();
-
     await expect(
       preparePlotData(
         spec,
@@ -301,5 +310,151 @@ describe('Plot 全范围数据准备', () => {
         { resolveField: () => undefined },
       ),
     ).rejects.toThrow(/canonical|parser/i);
+
+    const orderSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: {
+        reference: 'd',
+        model: [
+          { name: 'cat', type: 'categorical', order: 'business' },
+          { name: 'val', type: 'continuous' },
+        ],
+      },
+      scales: [{ type: 'linear', name: 'yv' }],
+      coordinate: { type: 'cartesian2D', y: 'yv' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } } } }],
+    });
+    const model = orderSpec.data.model ?? [];
+    await expect(preparePlotData(orderSpec, { dataBindings: { d: { kind: 'source', source: {} } } })).rejects.toThrow(
+      /unknown order/,
+    );
+    await expect(
+      preparePlotData(
+        { ...orderSpec, data: { reference: 'd' } },
+        { dataBindings: { d: { kind: 'result', result: { rows: [], model } } } },
+      ),
+    ).rejects.toThrow(/unknown order/);
+    const prepared = await preparePlotData(
+      orderSpec,
+      { dataBindings: { d: { kind: 'result', result: { rows: [], model } } } },
+      { definitions: { fieldOrders: [defineFieldOrder({ name: 'business', compare: () => 0 })] } },
+    );
+    expect((await prepared.execute()).root.model).toEqual(model);
+  });
+
+  it('分面图元局部变换按匹配面板精确执行一次，零面板零执行，且预准备槽位缺项/多余面板均 fail-loud', async () => {
+    let calls = 0;
+    const tagTransformDef = defineDataTransform({
+      kind: 'tag-exec',
+      paramsSchema: strictObject({ field: NonBlankStringSchema }),
+      inputFields: operation => [operation.params.field],
+      outputModel: () => ({ kind: 'preserve', outputs: [] }),
+    });
+    const tagImpl = defineDataTransformImplementation({
+      definition: tagTransformDef,
+      apply: inputRows => {
+        calls += 1;
+        return inputRows;
+      },
+    });
+    const facetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: {
+        reference: 'd',
+        model: [
+          { name: 'g', type: 'categorical' },
+          { name: 'x', type: 'continuous' },
+          { name: 'y', type: 'continuous' },
+        ],
+      },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'v1',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v1',
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          coordinateView: 'v1',
+          transforms: [{ operation: { kind: 'tag-exec', params: { field: 'x' } } }],
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const sharedOpts = {
+      layout: { width: 300, height: 200 },
+      definitions: { dataTransforms: [tagTransformDef] },
+      implementations: { dataTransforms: [tagImpl] },
+    };
+    const twoPanelRows = [
+      { g: 'A', x: 1, y: 2 },
+      { g: 'B', x: 3, y: 4 },
+    ];
+
+    calls = 0;
+    const preparedData = await (
+      await preparePlotData(facetSpec, { dataBindings: { d: { kind: 'rows', rows: twoPanelRows } } }, sharedOpts)
+    ).execute();
+    expect(calls).toBe(2);
+    expect(preparedData.marks[0]).toBeUndefined();
+
+    lowerPlotWithDataArtifact(
+      facetSpec,
+      { d: twoPanelRows },
+      { ...sharedOpts, textMeasurer: measureLabel },
+      undefined,
+      {
+        preparedData,
+      },
+    );
+    expect(calls).toBe(2);
+
+    calls = 0;
+    const syncPrepared = preparePlotLineageData(facetSpec, { d: twoPanelRows }, sharedOpts, {});
+    expect(calls).toBe(2);
+    expect(syncPrepared.marks[0]).toBeUndefined();
+
+    calls = 0;
+    lowerPlotWithDataArtifact(facetSpec, { d: twoPanelRows }, { ...sharedOpts, textMeasurer: measureLabel });
+    expect(calls).toBe(2);
+
+    // 零面板分面在异步/同步/下沉三条路径上均零执行
+    calls = 0;
+    const emptyPrepared = await (
+      await preparePlotData(facetSpec, { dataBindings: { d: { kind: 'rows', rows: [] } } }, sharedOpts)
+    ).execute();
+    expect(calls).toBe(0);
+    lowerPlotWithDataArtifact(facetSpec, { d: [] }, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
+      preparedData: emptyPrepared,
+    });
+    expect(calls).toBe(0);
+    preparePlotLineageData(facetSpec, { d: [] }, sharedOpts, {});
+    expect(calls).toBe(0);
+
+    // 预准备数据缺槽与多余面板在 lower 和 readPreparedPlotLineage 均 fail-loud
+    const validPrepared = preparePlotLineageData(facetSpec, { d: [{ g: 'A', x: 1, y: 2 }] }, sharedOpts, {});
+    const missingSlot = { ...validPrepared, panels: [[undefined]] };
+    expect(() =>
+      lowerPlotWithDataArtifact(facetSpec, {}, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
+        preparedData: missingSlot,
+      }),
+    ).toThrow(/prepared facet scopes/);
+    expect(() => readPreparedPlotLineage(facetSpec, missingSlot, {})).toThrow(/prepared facet scopes/);
+
+    const extraPanel = { ...validPrepared, panels: [...validPrepared.panels, validPrepared.panels[0]] };
+    expect(() => readPreparedPlotLineage(facetSpec, extraPanel, {})).toThrow(/prepared facet scopes/);
   });
 });

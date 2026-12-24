@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AxisGuideSchema, LegendGuideSchema } from '../../src/schemas/guide';
+import { AxisGridSchema, AxisGuideSchema, LegendGuideSchema } from '../../src/schemas/guide';
 
 describe('GuideSchema 自定义校验契约', () => {
   it('轴线空箭头对象或双端均关闭被拒绝', () => {
@@ -54,5 +54,12 @@ describe('GuideSchema 自定义校验契约', () => {
     if (!result.success) {
       expect(result.error.issues.some(issue => issue.message.includes('legend title'))).toBe(true);
     }
+  });
+
+  it('AxisGridSchema 拒绝缺 applyTo 的 select，AxisGuideSchema 与 LegendGuideSchema 保持 strictObject', () => {
+    expect(AxisGridSchema.safeParse({ select: { view: 'v1' } }).success).toBe(false);
+    expect(AxisGridSchema.safeParse({ applyTo: 'selected', select: { view: 'v1' } }).success).toBe(true);
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', unknownKey: true }).success).toBe(false);
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', unknownKey: true }).success).toBe(false);
   });
 });

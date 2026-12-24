@@ -1,3 +1,4 @@
+import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
@@ -240,5 +241,76 @@ describe('Point 自动留白', () => {
     expect(upper.coordinate(0) - upper.range()[0]).toBeCloseTo(10);
     const ratio = resolveFrame(undefined, { kind: 'ratio', lower: 0 }).roleScales!.x!;
     expect(ratio.coordinate(10)).toBeCloseTo(ratio.range()[1]);
+  });
+
+  it('默认 max-radius 留白计入 dx/dy 且 point-aware 按方向法向投影不跨轴挤占', () => {
+    const collectNodes = (child: IRChild): Array<IRNode> =>
+      child.type === 'node'
+        ? [child as IRNode]
+        : child.type === 'scope'
+          ? (child as IRScope).children.flatMap(collectNodes)
+          : [];
+
+    const defaultSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { dx: 30, size: 5 },
+        },
+      ],
+    });
+    const points = collectNodes(
+      lowerPlotWithDataArtifact(
+        defaultSpec,
+        {
+          d: [
+            { x: 0, y: 5 },
+            { x: 10, y: 5 },
+          ],
+        },
+        { layout: { width: 200, height: 120 }, textMeasurer: measureLabel },
+      ).child,
+    );
+    const maxPointX = Math.max(...points.map(node => (Array.isArray(node.position) ? node.position[0] : -Infinity)));
+    expect(maxPointX + 5).toBeLessThanOrEqual(200 + 1e-6);
+
+    const narrowSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { dy: 45, size: 4, autoPadding: 'point-aware' },
+        },
+      ],
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        narrowSpec,
+        {
+          d: [
+            { x: 0, y: 5 },
+            { x: 10, y: 5 },
+          ],
+        },
+        { layout: { width: 80, height: 220 }, textMeasurer: measureLabel },
+      ),
+    ).not.toThrow();
   });
 });

@@ -32,4 +32,8 @@ describe('ScaleSchema 位置域填充自定义校验契约', () => {
 
     if (!result.success) expect(result.error.issues[0]?.path).toEqual(['domainPadding', side]);
   });
+
+  it('ScaleSchema 闭合声明拒绝未知键（P-019 回归）', () => {
+    expect(ScaleSchema.safeParse({ type: 'linear', name: 'x', typo: 1 }).success).toBe(false);
+  });
 });

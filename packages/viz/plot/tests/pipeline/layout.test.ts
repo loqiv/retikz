@@ -1,6 +1,9 @@
+import type { IRNode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { layoutPlotArea } from '../../src/providers';
+import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 describe('layoutPlotArea（契约）', () => {
@@ -142,5 +145,84 @@ describe('layoutPlotArea（契约）', () => {
         margin: { left: -50 },
       }),
     ).toThrow(/margin/);
+  });
+
+  it('忽略 tickLabels: false 的隐藏标签，并按 placement edge=top 预留刻度线长度', () => {
+    const hiddenLayout = layoutPlotArea({
+      size: { width: 400, height: 300 },
+      axes: [
+        {
+          guide: { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' }, tickLabels: false },
+          ticks: { values: [0, 100], labels: ['0', '100'] },
+        },
+      ],
+      text: { fontSize: 12, measure: measureLabel },
+    });
+    expect(hiddenLayout.margins.bottom).toBe(0);
+    expect(hiddenLayout.margins.top).toBeGreaterThan(0);
+
+    const edgeTopLayout = layoutPlotArea({
+      size: { width: 400, height: 300 },
+      axes: [
+        {
+          guide: {
+            type: 'axis',
+            dimension: 'x',
+            placement: { kind: 'edge', edge: 'top' },
+            ticks: { mark: { kind: 'line', length: 12 } },
+            tickLabels: false,
+          },
+          ticks: { values: [0, 100], labels: ['0', '100'] },
+        },
+      ],
+      text: { fontSize: 12, measure: measureLabel },
+    });
+    expect(edgeTopLayout.margins.top).toBe(12);
+    expect(edgeTopLayout.margins.bottom).toBe(0);
+  });
+
+  it('cartesian2D 双同维坐标轴保留各自独立 ticks 与 format', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 100], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 100], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          placement: { kind: 'side', side: 'bottom' },
+          ticks: { values: [0, 50, 100] },
+          tickLabels: { format: '.0f' },
+        },
+        {
+          type: 'axis',
+          dimension: 'x',
+          placement: { kind: 'side', side: 'top' },
+          ticks: { values: [25, 75] },
+          tickLabels: { format: '.1f' },
+        },
+      ],
+    });
+
+    const result = lowerPlotWithDataArtifact(
+      spec,
+      { d: [{ x: 10, y: 20 }] },
+      { layout: { width: 400, height: 300 }, textMeasurer: measureLabel },
+    );
+    const collectTexts = (node: unknown): Array<string> => {
+      if (!node || typeof node !== 'object') return [];
+      const item = node as { type?: string; text?: unknown; children?: ReadonlyArray<unknown> };
+      if (item.type === 'node' && typeof (item as IRNode).text === 'string') return [(item as IRNode).text as string];
+      if (item.type === 'scope' && item.children) return item.children.flatMap(collectTexts);
+      return [];
+    };
+    const labels = collectTexts(result.child);
+    expect(labels).toEqual(expect.arrayContaining(['0', '50', '100', '25.0', '75.0']));
   });
 });

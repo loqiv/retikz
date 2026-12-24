@@ -2,6 +2,7 @@ import type { IRNode, IRScope } from '@retikz/core';
 import type { IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { defineChannel } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
@@ -179,5 +180,118 @@ describe('shape channel 类别映射', () => {
     const nodes = collectNodes(firstLayer(spec, { d: data }));
 
     expect(nodes.every(n => shapeOf(n) !== undefined && n.layout?.minimumSize !== undefined)).toBe(true);
+  });
+
+  it('按 data.model 分类顺序解析 shape domain 且对象形调色板按数据项深隔离', () => {
+    const baseSpec = (order: Array<string>) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: {
+          reference: 'd',
+          model: [
+            { name: 'x', type: 'continuous' },
+            { name: 'y', type: 'continuous' },
+            { name: 'k', type: 'categorical', order },
+          ],
+        },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, shape: 'k' } }],
+      });
+    const rows = [
+      { x: 1, y: 1, k: 'A' },
+      { x: 5, y: 5, k: 'B' },
+      { x: 9, y: 9, k: 'C' },
+    ];
+    const descNodes = collectNodes(firstLayer(baseSpec(['C', 'B', 'A']), { d: rows }));
+    const ascNodes = collectNodes(firstLayer(baseSpec(['A', 'B', 'C']), { d: rows }));
+    expect(descNodes[2].shape).toEqual(ascNodes[0].shape);
+    expect(descNodes[0].shape).toEqual(ascNodes[2].shape);
+
+    // 显式 ordinal scale.domain 优先于 data.model.order
+    const explicitScaleSpec = PlotSchema.parse({
+      ...baseSpec(['C', 'B', 'A']),
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'ordinal', name: 'shapeScale', domain: ['A', 'B', 'C'], range: [...PLOT_SHAPE_PALETTE.slice(0, 3)] },
+      ],
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, shape: { field: 'k', scale: 'shapeScale' } },
+        },
+      ],
+    });
+    const explicitNodes = collectNodes(firstLayer(explicitScaleSpec, { d: rows }));
+    expect(explicitNodes[0].shape).toEqual(ascNodes[0].shape);
+
+    // 对象形态 shape palette 项在各数据项间克隆隔离，不被自定义通道就地修改污染
+    const customSidesChannel = defineChannel<number>({
+      channel: 'customSides',
+      resolve: (_ctx, binding) => {
+        if (typeof binding !== 'string') return undefined;
+        return { resolver: row => (typeof row[binding] === 'number' ? row[binding] : undefined) };
+      },
+      deliver: {
+        node: (node, value) => {
+          if (typeof node.shape === 'object' && 'params' in node.shape && node.shape.params) {
+            (node.shape.params as Record<string, unknown>).sides = value;
+          }
+        },
+      },
+    });
+    const customShape = { type: 'polygon' as const, params: { sides: 5, rotate: 0 } };
+    const isolatedPlot: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      defaultPlot: { palette: { shape: [customShape] } },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            shape: 'cat',
+            channels: { customSides: 'sides' },
+          },
+        },
+      ],
+    };
+    const isolatedLowered = lowerPlotWithDataArtifact(
+      isolatedPlot,
+      {
+        d: [
+          { x: 1, y: 2, cat: 'a', sides: 3 },
+          { x: 5, y: 6, cat: 'b', sides: 7 },
+        ],
+      },
+      {
+        layout: { width: 200, height: 120 },
+        textMeasurer: measureLabel,
+        definitions: { channels: [customSidesChannel] },
+      },
+    );
+    const isolatedNodes = collectNodes(isolatedLowered.child as IRScope);
+    expect(
+      typeof isolatedNodes[0].shape === 'object' && 'params' in isolatedNodes[0].shape
+        ? isolatedNodes[0].shape.params?.sides
+        : undefined,
+    ).toBe(3);
+    expect(
+      typeof isolatedNodes[1].shape === 'object' && 'params' in isolatedNodes[1].shape
+        ? isolatedNodes[1].shape.params?.sides
+        : undefined,
+    ).toBe(7);
+    expect(customShape.params.sides).toBe(5);
   });
 });

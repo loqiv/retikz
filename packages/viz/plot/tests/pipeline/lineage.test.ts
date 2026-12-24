@@ -2,12 +2,14 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { defineDataTransformImplementation } from '@retikz/data';
 import type { Datasets } from '@retikz/data';
 import { defineDataTransform } from '@retikz/data';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
-import { literal, object, union } from 'zod';
+import { literal, object, strictObject, union } from 'zod';
 
 import type { IRPlot } from '../../src';
 import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
-import { channelField } from '../../src/contract';
+import { channelField, createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { preparePlotLineageData, readPreparedPlotLineage } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -596,5 +598,71 @@ describe('绘制血缘运行时间', () => {
       { channel: 'steps.1.to.x', field: 'region' },
       { channel: 'steps.1.to.y', field: 'revenue' },
     ]);
+  });
+
+  it('readPreparedPlotLineage 支持透传 definitions.coordinates，且缺数据集或零宽返回空血缘定位器', () => {
+    const customCoord = defineCoordinate({
+      type: 'custom-bound',
+      roles: ['x', 'y'],
+      schema: strictObject({ type: literal('custom-bound'), u: NonBlankStringSchema, v: NonBlankStringSchema }),
+      scaleBinding: {
+        read: coord => ({ x: coord.u, y: coord.v }),
+        bind: (coord, names) => ({
+          ...coord,
+          ...(names.x !== undefined ? { u: names.x } : {}),
+          ...(names.y !== undefined ? { v: names.y } : {}),
+        }),
+      },
+      resolve: (_coord, ctx) => ({
+        frame: createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+        plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
+        gridLayers: [],
+        axisLayers: [],
+      }),
+    });
+    const coordSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'su' },
+        { type: 'linear', name: 'sv' },
+      ],
+      coordinate: { type: 'custom-bound', u: 'su', v: 'sv' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+    });
+    const prepared = preparePlotLineageData(coordSpec, { d: [{ x: 1, y: 2 }] }, {}, {});
+    const lineage = readPreparedPlotLineage(coordSpec, prepared, {
+      lineage: { scaleMappings: true },
+      definitions: { coordinates: [customCoord] },
+    });
+    expect(lineage.scales?.find(scale => scale.name === 'su')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.x', field: 'x' },
+    ]);
+    expect(lineage.scales?.find(scale => scale.name === 'sv')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.y', field: 'y' },
+    ]);
+
+    const simpleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+    });
+    const validPrepared = preparePlotLineageData(simpleSpec, { d: [{ x: 1, y: 2 }] }, {}, {});
+    expect(createPlotLineageLocator(simpleSpec, {}, { environment: {} }).datum(0)).toBeNull();
+    expect(
+      createPlotLineageLocator(
+        simpleSpec,
+        {},
+        { layout: { width: 0, height: 200 }, environment: {} },
+        validPrepared,
+      ).datum(0),
+    ).toBeNull();
   });
 });

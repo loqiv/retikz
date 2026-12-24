@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PlotFacetConfigurationSchema, PlotSchema } from '../../src/schemas';
+import { PlotFacetConfigurationSchema, PlotSchema, TrackArrangementSchema } from '../../src/schemas';
 
 const baseSpec = {
   namespace: 'plot',
@@ -139,6 +139,122 @@ describe('PlotViewSchema 组合结构契约', () => {
     };
 
     expect(() => PlotSchema.parse(spec)).toThrow(/cannot mix facet and track arrangements/i);
+  });
+
+  it('拒绝多分面、分面图中未引用的非分面视图，以及 tracks 将 sharedRoles 标为 independent', () => {
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'v1',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f1',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'v1',
+              column: { field: 'g1' },
+            },
+            {
+              kind: 'facet',
+              id: 'f2',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'v2',
+              column: { field: 'g2' },
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/at most one facet/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'v1',
+          views: [{ id: 'orphan', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f1',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'v1',
+              column: { field: 'g' },
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/non-facet/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 't1',
+          arrangements: [
+            {
+              kind: 'track',
+              id: 'lanes',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              sharedRoles: ['x'],
+              policy: { scale: { x: 'independent' } },
+              tracks: [
+                { id: 't1', view: 't1', band: { role: 'y', start: 0, end: 0.45 } },
+                { id: 't2', view: 't2', band: { role: 'y', start: 0.55, end: 1 } },
+              ],
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/independent/i);
+  });
+
+  it('独立 TrackArrangementSchema 拒绝逆序轨道、重叠轨道与派生视图 ID 冲突', () => {
+    for (const invalid of [
+      {
+        kind: 'track',
+        id: 't',
+        coordinate: { type: 'cartesian2D' },
+        sharedRoles: ['x'],
+        tracks: [{ id: 'a', band: { role: 'y', start: 0.7, end: 0.2 } }],
+      },
+      {
+        kind: 'track',
+        id: 't',
+        coordinate: { type: 'cartesian2D' },
+        sharedRoles: ['x'],
+        tracks: [
+          { id: 'a', band: { role: 'y', start: 0, end: 0.6 } },
+          { id: 'b', band: { role: 'y', start: 0.5, end: 1 } },
+        ],
+      },
+      {
+        kind: 'track',
+        id: 't',
+        coordinate: { type: 'cartesian2D', x: 'x' },
+        sharedRoles: ['x'],
+        tracks: [
+          { id: 'a', view: 'same', band: { role: 'y', start: 0, end: 0.45 } },
+          { id: 'b', view: 'same', band: { role: 'y', start: 0.55, end: 1 } },
+        ],
+      },
+      {
+        kind: 'track',
+        id: 't',
+        coordinate: { type: 'cartesian2D', x: 'x' },
+        sharedRoles: ['x'],
+        viewIdTemplate: 'fixed-view',
+        tracks: [
+          { id: 'a', band: { role: 'y', start: 0, end: 0.45 } },
+          { id: 'b', band: { role: 'y', start: 0.55, end: 1 } },
+        ],
+      },
+    ]) {
+      expect(TrackArrangementSchema.safeParse(invalid).success).toBe(false);
+    }
   });
 });
 

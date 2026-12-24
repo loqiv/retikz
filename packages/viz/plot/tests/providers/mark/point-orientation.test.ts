@@ -4,6 +4,7 @@ import { literal, strictObject } from 'zod';
 
 import type { CoordinateFrame, ScreenPositionAdjustmentDefinition } from '../../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../../src/contract';
+import { createPlotLocator } from '../../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlotPointMark } from '../../../src/schemas';
@@ -268,4 +269,51 @@ it('Point 固定文字策略投影为 Node.layout 而不是 encoding channel', (
   const flow = { textWrap: 'nowrap', textOverflow: { mode: 'trim' } } as const;
   const nodes = render({ properties: flow, encodings: { text: 'text' } });
   expect(nodes[0].layout).toMatchObject(flow);
+});
+
+it('符号点图元生效 dx/dy 偏移并同步反映在定位器锚点中', () => {
+  const baseSpec = PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'd' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+      { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+    ],
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+  });
+  const shiftedSpec = PlotSchema.parse({
+    ...baseSpec,
+    marks: [
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        properties: { dx: 12, dy: -7 },
+      },
+    ],
+  });
+  const rows = [{ x: 5, y: 5 }];
+  const baseNode = nodesOf(
+    lowerPlotWithDataArtifact(
+      baseSpec,
+      { d: rows },
+      { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+    ).child,
+  )[0];
+  const shiftedNode = nodesOf(
+    lowerPlotWithDataArtifact(
+      shiftedSpec,
+      { d: rows },
+      { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+    ).child,
+  )[0];
+  const [bx, by] = baseNode.position as [number, number];
+  const [sx, sy] = shiftedNode.position as [number, number];
+  expect(sx).toBeCloseTo(bx + 12, 6);
+  expect(sy).toBeCloseTo(by - 7, 6);
+  expect(
+    createPlotLocator(shiftedSpec, { d: rows }, { layout: { width: 300, height: 200 }, environment: {} }).datum(0)
+      ?.position,
+  ).toEqual([sx, sy]);
 });

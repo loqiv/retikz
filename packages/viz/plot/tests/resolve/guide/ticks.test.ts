@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PositionScale } from '../../../src/contract';
+import { RetikzPlotError } from '../../../src/error';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../../src/resolve/guide';
+import { resolvePositionScale } from '../../../src/resolve/scale';
 
 const scaleOf = (
   tickKind: PositionScale['tickKind'],
@@ -144,5 +147,25 @@ describe('resolveGuideTicks 间隔和密度', () => {
     expect(ticks.values).toHaveLength(3);
     expect(new Date(ticks.values[1] as number).getUTCFullYear()).toBe(50);
     expect(new Date(ticks.values[1] as number).getUTCMonth()).toBe(1);
+  });
+
+  it('超大时间步长安全截断，非法 d3 format 包装为 RetikzPlotError', () => {
+    const registry = resolvePlotScaleRegistry();
+    const timeScale = resolvePositionScale(
+      { type: 'time', name: 't', domain: [Date.UTC(2024, 0, 1), Date.UTC(2024, 3, 1)] },
+      [],
+      [0, 100],
+      { registry },
+    );
+    expect(
+      resolveGuideTicks(timeScale, { interval: { kind: 'temporal', unit: 'month', step: 1_000_000_000 } }).values,
+    ).toEqual([Date.UTC(2024, 0, 1)]);
+
+    const linearScale = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 100] }, [], [0, 100], {
+      registry,
+    });
+    expect(() => resolveGuideTicks(linearScale, { values: [0, 50] }, { format: '%invalid-d3-format' })).toThrow(
+      RetikzPlotError,
+    );
   });
 });

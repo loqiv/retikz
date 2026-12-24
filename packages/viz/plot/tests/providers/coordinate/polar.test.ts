@@ -560,4 +560,31 @@ describe('createPlotCompositeDefinitions cartesian 回归 (contract)', () => {
     expect(positions[0]).toEqual([0, 240]);
     expect(positions[2][0]).toBe(480);
   });
+
+  it('零角跨度（startAngle === endAngle）在需要 domainPadding 时 fail-loud', () => {
+    const zeroSweepSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 10] },
+        { type: 'linear', name: 'r', domain: [0, 10] },
+      ],
+      coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 90, endAngle: 90 },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { size: 6 },
+        },
+      ],
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        zeroSweepSpec,
+        { d: [{ a: 5, r: 0 }] },
+        { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },
+      ),
+    ).toThrow(/angular sweep|domainPadding/i);
+  });
 });

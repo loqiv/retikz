@@ -1,11 +1,13 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
+import { defineScale } from '@retikz/data';
 import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { DEFAULT_EPSILON } from '@retikz/math';
 import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
+import { strictObject, string } from 'zod';
 
-import { createPlotCompositeDefinitions } from '../../../src';
+import { createPlotCompositeDefinitions, defineChannel } from '../../../src';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
@@ -1239,5 +1241,233 @@ describe('透明度图例继承共同的 mark 颜色', () => {
     expect(wideItems[1].itemBounds.x - wideItems[0].itemBounds.x).toBeGreaterThan(
       narrowItems[1].itemBounds.x - narrowItems[0].itemBounds.x,
     );
+  });
+
+  it('polar2D 结合右侧图例收缩可用 plotArea 且图例不超出画布', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'a' },
+        { type: 'linear', name: 'r', domain: [0, 10] },
+        { type: 'ordinal', name: 'c' },
+      ],
+      coordinate: { type: 'polar2D', angle: 'a', radius: 'r' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } }, color: { field: 'cat', scale: 'c' } },
+        },
+      ],
+      guides: [{ type: 'legend', channel: 'color', position: 'right' }],
+    });
+    const result = lowerPlotWithDataArtifact(
+      spec,
+      {
+        d: [
+          { cat: 'A', val: 4 },
+          { cat: 'B', val: 8 },
+        ],
+      },
+      { layout: { width: 400, height: 300 }, textMeasurer: measureLabel },
+    );
+    const legendScope = (result.child as IRScope).children.find(
+      child => child.type === 'scope' && JSON.stringify(child).includes('"type":"legend"'),
+    ) as IRScope | undefined;
+    expect(legendScope).toBeDefined();
+    const translate = legendScope?.transforms?.find(item => item.kind === 'translate');
+    expect(translate && 'x' in translate ? translate.x : undefined).toBeLessThan(400);
+    const frame = result.dataArtifact.frameByCoordinateScopeId.get('default');
+    expect(frame && 'center' in frame && Array.isArray(frame.center) ? frame.center[0] : undefined).toBeLessThan(200);
+  });
+
+  it('无 ticks 自定义连续色尺探测为 ramp、显式 range 优先于未知 scheme、缺样色带 fail-loud 且非 opacity 数值 ramp 不误报越界', () => {
+    const noTicksColorScale = defineScale({
+      kind: 'custom-ramp-no-ticks',
+      paramsSchema: strictObject({ scheme: string().optional() }),
+      isFieldCompatible: () => true,
+      resolve: operation => {
+        const range = (operation.range as ReadonlyArray<string> | undefined) ?? ['#000000', '#ffffff'];
+        return {
+          domain: [0, 100],
+          range,
+          map: (value: unknown) => {
+            const n = Number(value);
+            if (!Number.isFinite(n)) return undefined;
+            const c = Math.round(Math.max(0, Math.min(1, n / 100)) * 255);
+            return `rgb(${c}, ${c}, ${c})`;
+          },
+        };
+      },
+    });
+    const colorSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        {
+          type: 'custom-ramp-no-ticks',
+          name: 'c',
+          range: ['#112233', '#ddeeff'],
+          params: { scheme: 'nonexistent-scheme-ignored-when-range-explicit' },
+        },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, color: { field: 'v', scale: 'c' } },
+        },
+      ],
+      guides: [{ type: 'legend', channel: 'color' }],
+    });
+    const colorLowered = lowerPlotWithDataArtifact(
+      colorSpec,
+      {
+        d: [
+          { x: 2, y: 5, v: 20 },
+          { x: 8, y: 5, v: 80 },
+        ],
+      },
+      { layout: { width: 320, height: 200 }, definitions: { scales: [noTicksColorScale] }, textMeasurer: measureLabel },
+    );
+    expect(JSON.stringify(colorLowered.child)).toContain('"kind":"ramp"');
+
+    // 自定义色带域内缺样直接报错
+    const gappedColorScale = defineScale({
+      kind: 'gapped-color',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: () => ({
+        domain: [0, 100],
+        range: ['#000000', '#ffffff'],
+        map: (value: unknown) => {
+          const n = Number(value);
+          if (!Number.isFinite(n) || (n > 30 && n < 70)) return undefined;
+          return n <= 30 ? '#000000' : '#ffffff';
+        },
+        ticks: () => [0, 50, 100],
+      }),
+    });
+    const heatChannel = defineChannel<string>({
+      channel: 'heat',
+      legend: 'ramp',
+      resolve: (context, binding) => {
+        if (typeof binding !== 'object') return undefined;
+        const scale = context.resolveScaleMapping(
+          { type: 'gapped-color', name: String(binding.scale) },
+          { values: [0, 100] },
+        );
+        return {
+          resolver: row => scale.map(Number(row[String(binding.field)])) as string | undefined,
+          descriptor: {
+            channel: 'heat',
+            scaleName: String(binding.scale),
+            scaleType: 'gapped-color',
+            field: String(binding.field),
+            domain: [0, 100],
+            range: ['#000000', '#ffffff'],
+            mapping: scale,
+          },
+        };
+      },
+      deliver: { node: () => {} },
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [
+            { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+            { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+            { type: 'gapped-color', name: 'g' },
+          ],
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          marks: [
+            {
+              type: 'point',
+              encodings: {
+                position: { x: { field: 'x' }, y: { field: 'y' } },
+                channels: { heat: { field: 'v', scale: 'g' } },
+              },
+            },
+          ],
+          guides: [{ type: 'legend', channel: 'heat' }],
+        }),
+        {
+          d: [
+            { x: 1, y: 1, v: 0 },
+            { x: 9, y: 9, v: 100 },
+          ],
+        },
+        {
+          layout: { width: 320, height: 200 },
+          definitions: { scales: [gappedColorScale], channels: [heatChannel] },
+          textMeasurer: measureLabel,
+        },
+      ),
+    ).toThrow(/invalid ramp color/);
+
+    // 非 opacity 自定义数值通道 [1, 10] 生成 ramp 图例不误报 > 1
+    const weightChannel = defineChannel<number>({
+      channel: 'weight',
+      legend: 'ramp',
+      resolve: (ctx, binding) => {
+        if (typeof binding !== 'string') return undefined;
+        const mapping = ctx.resolveScaleMapping(
+          { type: 'linear', name: 'wScale', domain: [0, 100], range: [1, 10] },
+          { values: [0, 100] },
+        );
+        return {
+          resolver: row => Number(mapping.map(row[binding] as number)),
+          descriptor: {
+            channel: 'weight',
+            scaleType: 'linear',
+            domain: [0, 100],
+            range: [1, 10],
+            field: binding,
+            mapping,
+          },
+        };
+      },
+      deliver: {
+        node: (node, value) => {
+          node.style = { ...node.style, strokeWidth: value };
+        },
+      },
+    });
+    expect(() =>
+      lowerPlotWithDataArtifact(
+        PlotSchema.parse({
+          namespace: 'plot',
+          type: 'plot',
+          data: { reference: 'd' },
+          scales: [
+            { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+            { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+          ],
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          marks: [
+            {
+              type: 'point',
+              encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { weight: 'w' } },
+            },
+          ],
+          guides: [{ type: 'legend', channel: 'weight' }],
+        }),
+        {
+          d: [
+            { x: 1, y: 2, w: 0 },
+            { x: 9, y: 8, w: 100 },
+          ],
+        },
+        { layout: { width: 360, height: 220 }, definitions: { channels: [weightChannel] }, textMeasurer: measureLabel },
+      ),
+    ).not.toThrow();
   });
 });

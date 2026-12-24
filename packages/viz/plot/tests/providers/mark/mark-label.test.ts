@@ -430,3 +430,41 @@ it('将编码的字体叶子编译到与固定标签值相同的测量场景中'
   const compile = (scope: IRScope) => compileTestResult({ version: 1, type: 'scene', children: [scope] }).scene;
   expect(compile(encoded)).toEqual(compile(fixed));
 });
+
+it('encodings.label.rotate 接受关键字（tangent/radial/none）与数值角度', () => {
+  const plot: IRPlot = {
+    namespace: 'plot',
+    type: 'plot',
+    data: { reference: 'd' },
+    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+    scales: [
+      { type: 'linear', name: 'x', domain: [0, 10] },
+      { type: 'linear', name: 'y', domain: [0, 10] },
+    ],
+    marks: [
+      {
+        type: 'point',
+        encodings: {
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+          label: { text: 'name', rotate: 'rot' },
+        },
+        properties: { label: { position: 'top' } },
+      },
+    ],
+  };
+  const layer = expandOf(plot, {
+    d: [
+      { x: 1, y: 2, name: 'A', rot: 'tangent' },
+      { x: 3, y: 4, name: 'B', rot: 'radial' },
+      { x: 5, y: 6, name: 'C', rot: 'none' },
+      { x: 7, y: 8, name: 'D', rot: 45 },
+    ],
+  }).children[0] as IRScope;
+  const nodes = layer.children as Array<IRNode>;
+  expect(nodes.map(node => (node.label as { rotate?: unknown } | undefined)?.rotate)).toEqual([
+    'tangent',
+    'radial',
+    'none',
+    45,
+  ]);
+});

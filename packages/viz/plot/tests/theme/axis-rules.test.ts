@@ -1,7 +1,12 @@
-import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { resolvePlotAxisDefaults, resolvePlotTheme } from '../../src/resolve/theme';
+import {
+  mergeAxisGuideDefaults,
+  resolvePlotAxisDefaults,
+  resolvePlotAxisGuideTheme,
+  resolvePlotTheme,
+} from '../../src/resolve/theme';
 import { PlotAxisRuleSchema } from '../../src/schemas';
 
 const theme = {
@@ -39,5 +44,35 @@ describe('Plot 轴 Source 规则', () => {
     expect(y.axis?.grid).toMatchObject({ includeDomain: true });
     expect(radius.axis?.line).toMatchObject({ stroke: 'currentColor' });
     expect(radius.axis?.grid).toBe(false);
+  });
+
+  it('主题关闭 axis.title / tickLabels 后，局部显式重启仍继承 theme.typography 基线', () => {
+    const themeRes = resolvePlotTheme(DEFAULT_CANONICAL_THEME, {
+      defaultPlot: {
+        typography: { font: { family: 'Georgia', size: 15 }, textColor: '#123456' },
+        axis: { title: false, tickLabels: false },
+      },
+    });
+    const axisTheme = resolvePlotAxisGuideTheme(themeRes, 'x');
+    const merged = mergeAxisGuideDefaults(axisTheme, {
+      type: 'axis',
+      dimension: 'x',
+      title: 'Score',
+      tickLabels: { format: '.1f' },
+    });
+    expect(merged.title).toMatchObject({
+      text: 'Score',
+      font: { family: 'Georgia', size: 15 },
+      textColor: '#123456',
+    });
+    expect(merged.tickLabels).toMatchObject({
+      format: '.1f',
+      font: { family: 'Georgia', size: 15 },
+      textColor: '#123456',
+    });
+
+    const hidden = mergeAxisGuideDefaults(axisTheme, { type: 'axis', dimension: 'x' });
+    expect(hidden.tickLabels).toBe(false);
+    expect(hidden.title).toBeUndefined();
   });
 });
