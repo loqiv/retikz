@@ -131,11 +131,33 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
         encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
         properties: { projection: { interpolation: 'chord' } },
       },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'ribbon' },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'ribbon', cornerRadius: 3, ribbon: { width: { kind: 'fixed', value: 2 } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w' } },
+        properties: { kind: 'ribbon', ribbon: { width: { kind: 'profile', name: 'bulge' } } },
+      },
     ]) {
       expect(MarkSchema.safeParse(invalid).success).toBe(false);
     }
 
     expect(PathMarkSchema.safeParse({ type: 'path', encodings: { from: endpointA } }).success).toBe(false);
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        properties: { kind: 'ribbon', fill: '#336699' },
+        encodings: { position: endpointA, ribbon: { width: 'w' } },
+      }).success,
+    ).toBe(false);
   });
 
   it('LinkEndpointSchema 区分坐标与图元引用且 properties 省略与空对象均不物化 connection', () => {

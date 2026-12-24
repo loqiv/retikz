@@ -1,0 +1,474 @@
+import type { IRNode, IRPath, IRScope } from '@retikz/core';
+import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
+import { describe, expect, it } from 'vitest';
+import { number, strictObject } from 'zod';
+
+import type { ChannelScaleResolveContext } from '../../src/contract';
+import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { BUILTIN_PLOT_SCALES, resolvePlotScaleRegistry } from '../../src/providers';
+import {
+  assertBaselineScaleCompatible,
+  resolveChannelScale,
+  resolvePositionScale,
+  resolvePositionScalePolicy,
+} from '../../src/resolve/scale';
+import type { IRPlot } from '../../src/schemas';
+import { BUILTIN_SCALE_TYPES, PlotSchema } from '../../src/schemas';
+import { measureLabel } from '../helpers/text-measurement';
+
+const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+
+const expandOf = (
+  spec: IRPlot,
+  datasets: Record<string, Array<Record<string, unknown>>>,
+  options: PlotsLoweringOptions = cartOpts,
+): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+
+const collectNodes = (layer: IRScope): Array<IRNode> => {
+  const out: Array<IRNode> = [];
+
+  const walk = (children: ReadonlyArray<unknown>): void => {
+    for (const child of children) {
+      const node = child as { type?: string; children?: ReadonlyArray<unknown> };
+      if (node.type === 'node') out.push(child as IRNode);
+      else if (node.type === 'scope' && node.children) walk(node.children);
+    }
+  };
+
+  walk(layer.children);
+
+  return out;
+};
+
+const collectPaths = (layer: IRScope): Array<IRPath> => {
+  const out: Array<IRPath> = [];
+
+  const walk = (children: ReadonlyArray<unknown>): void => {
+    for (const child of children) {
+      const node = child as { type?: string; children?: ReadonlyArray<unknown> };
+      if (node.type === 'path') out.push(child as IRPath);
+      else if (node.type === 'scope' && node.children) walk(node.children);
+    }
+  };
+
+  walk(layer.children);
+
+  return out;
+};
+
+describe('Plot 直接扩展数学映射定义与位置策略', () => {
+  const positionScalePolicies = {
+    'scaled-unit': { continuity: 'continuous' as const, allowsBaseline: false },
+  };
+  const mathematical = defineScale({
+    kind: 'scaled-unit',
+    paramsSchema: strictObject({ maximum: number() }),
+    isFieldCompatible: () => true,
+    resolve: (context, params) =>
+      resolveScale({ kind: 'linear', domain: [0, params.maximum], range: context.range }, context),
+  });
+
+  it('同一数学定义独立用于 Data 与 Plot，实例参数进入同一解析回调', () => {
+    const registry = resolvePlotScaleRegistry([defineScale({ ...mathematical })]);
+    const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
+    expect(position.coordinate(5)).toBe(50);
+    expect(position.ticks(2).values).toEqual([0, 5, 10]);
+    position.setRange([0, 200]);
+    expect(position.coordinate(5)).toBe(100);
+    expect(mathematical.resolve({ values: [], range: [0, 1] }, { maximum: 10 }).map(5)).toBe(0.5);
+  });
+
+  it('能映射零不等于允许零基线，策略由 Plot 明确声明', () => {
+    const registry = resolvePlotScaleRegistry([defineScale({ ...mathematical })]);
+    expect(() =>
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, positionScalePolicies }),
+    ).toThrow(/baseline/);
+    expect(() =>
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], {
+        registry,
+        positionScalePolicies,
+      }),
+    ).not.toThrow();
+  });
+
+  it('未声明位置策略的数值定义不能隐式成为坐标角色', () => {
+    const registry = resolvePlotScaleRegistry([mathematical]);
+    expect(() =>
+      resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], { registry }),
+    ).toThrow(/cannot drive a positional/);
+  });
+
+  it('自定义位置策略跨角色通用，但不得覆盖内置位置比例尺类型，且策略查找仅匹配自有键', () => {
+    const registry = resolvePlotScaleRegistry([mathematical]);
+    const positionY = resolvePositionScale({ type: 'scaled-unit', name: 'y', params: { maximum: 10 } }, [], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
+    expect(positionY.coordinate(5)).toBe(50);
+    expect(() =>
+      resolvePositionScale({ type: 'linear', name: 'x' }, [0, 10], [0, 100], {
+        registry,
+        positionScalePolicies: { linear: { continuity: 'continuous', allowsBaseline: false } },
+      }),
+    ).toThrow(/collides with a built-in scale type/);
+
+    expect(resolvePositionScalePolicy('constructor')).toBeUndefined();
+    expect(
+      resolvePositionScalePolicy('constructor', {
+        positionScalePolicies: { constructor: { continuity: 'continuous' as const, allowsBaseline: true } },
+      }),
+    ).toEqual({ continuity: 'continuous', allowsBaseline: true });
+  });
+
+  it('只绘制位置不要求刻度，实际请求轴刻度时才诊断缺失能力', () => {
+    const registry = resolvePlotScaleRegistry([
+      defineScale({
+        ...mathematical,
+        resolve: (context, params) => {
+          const mapping = mathematical.resolve(context, params);
+          return { ...mapping, ticks: undefined };
+        },
+      }),
+    ]);
+    const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
+    expect(position.coordinate(5)).toBe(50);
+    expect(() => position.ticks(5)).toThrow(/does not provide ticks/);
+  });
+
+  it('缺值可跳过，实际产生非数值位置时明确报错', () => {
+    const registry = resolvePlotScaleRegistry([
+      defineScale({
+        ...mathematical,
+        resolve: (context, params) => ({
+          ...mathematical.resolve(context, params),
+          map: value => (value === null ? undefined : 'invalid-position'),
+        }),
+      }),
+    ]);
+    const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
+    expect(position.coordinate(null)).toBeNaN();
+    expect(() => position.coordinate(5)).toThrow(/must produce finite numbers/);
+  });
+});
+
+describe('比例尺注册表与通道/位置分派契约', () => {
+  const unitScale = defineScale({
+    kind: 'unit',
+    paramsSchema: strictObject({}),
+    isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
+    resolve: context => resolveScale({ kind: 'linear', domain: [0, 1] }, context),
+  });
+  const positionScalePolicies = {
+    unit: { continuity: 'continuous' as const, allowsBaseline: true },
+  };
+  const monoScale = defineScale({
+    kind: 'mono',
+    paramsSchema: strictObject({}),
+    isFieldCompatible: fieldType => fieldType === undefined || fieldType === FieldMeasurementType.Categorical,
+    resolve: context => resolveScale({ kind: 'ordinal', range: ['#111111', '#eeeeee'] }, context),
+  });
+  const channelCtx = (over: Partial<ChannelScaleResolveContext> = {}): ChannelScaleResolveContext => ({
+    toNumber: value => (typeof value === 'number' && Number.isFinite(value) ? value : undefined),
+    coerceTimestamp: () => undefined,
+    resolveColorScheme: () => () => '#000000',
+    ...over,
+  });
+
+  it('内置比例尺覆盖公共内置类型，注册表合并内置与自定义并拒绝重复注册', () => {
+    expect(BUILTIN_PLOT_SCALES.map(def => def.kind).sort()).toEqual([...BUILTIN_SCALE_TYPES].sort());
+
+    const registry = resolvePlotScaleRegistry([unitScale, monoScale]);
+    expect(registry.get('unit')).toBe(unitScale);
+    expect(registry.get('mono')).toBe(monoScale);
+    expect(registry.get('linear')).toBeDefined();
+
+    expect(() => resolvePlotScaleRegistry([{ ...unitScale, kind: 'linear' }])).toThrow(/invalid scale registry/);
+    expect(() => resolvePlotScaleRegistry([unitScale, unitScale])).toThrow(/invalid scale registry/);
+  });
+
+  it('未知类型、通道/位置误用与不兼容字段均 fail-loud', () => {
+    const registry = resolvePlotScaleRegistry([monoScale]);
+
+    expect(() =>
+      resolvePositionScale({ type: 'nope', name: 'x' }, [], [0, 1], { registry, positionScalePolicies }),
+    ).toThrow(/scale type "nope" is not registered/);
+    expect(() =>
+      resolvePositionScale({ type: 'ordinal', name: 'c' }, [], [0, 1], { registry, positionScalePolicies }),
+    ).toThrow(/cannot drive a positional/);
+    expect(() =>
+      resolveChannelScale({ type: 'linear', name: 'x' }, [], channelCtx(), { registry, positionScalePolicies }),
+    ).toThrow(/is not a color scale/);
+    expect(() =>
+      resolveChannelScale(
+        { type: 'mono', name: 'c' },
+        [1, 2],
+        channelCtx({ fieldType: FieldMeasurementType.Continuous }),
+        { registry },
+      ),
+    ).toThrow(/incompatible/i);
+  });
+
+  it('报告反转带和点范围的正离散步长，同时连续保持为零', () => {
+    const registry = resolvePlotScaleRegistry();
+    const band = resolvePositionScale({ type: 'band', name: 'band' }, ['A', 'B'], [100, 0], { registry });
+    const point = resolvePositionScale({ type: 'point', name: 'point' }, ['A', 'B'], [100, 0], { registry });
+    const continuous = resolvePositionScale({ type: 'linear', name: 'linear' }, [0, 1], [100, 0], { registry });
+
+    expect(band.step).toBeGreaterThan(0);
+    expect(point.step).toBeGreaterThan(0);
+    expect(continuous.step).toBe(0);
+  });
+
+  it('自定义通道比例以图例形式解析，自定义颜色方案参与求值', () => {
+    const registry = resolvePlotScaleRegistry([monoScale]);
+    const resolution = resolveChannelScale(
+      { type: 'mono', name: 'c' },
+      ['a', 'b', 'a'],
+      channelCtx({ fieldType: FieldMeasurementType.Categorical }),
+      { registry },
+    );
+    expect(resolution.legendForm).toBe('swatch');
+    expect(resolution.of('a')).toBe('#111111');
+    expect(resolution.of('b')).toBe('#eeeeee');
+    expect(resolution.domain).toEqual(['a', 'b']);
+
+    const schemeResolution = resolveChannelScale(
+      { type: 'sequential', name: 'c', scheme: 'brand' },
+      [0, 1],
+      channelCtx({
+        fieldType: FieldMeasurementType.Continuous,
+        resolveColorScheme: name => (name === 'brand' ? () => '#ff00ff' : () => '#000000'),
+      }),
+      { registry },
+    );
+    expect(schemeResolution.of(0.5)).toBe('#ff00ff');
+  });
+
+  it('自定义位置与颜色比例尺在 Plot 下沉中生效且 params 保持 JSON 往返', () => {
+    const posSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'unit', name: 'x', params: { foo: 7 } },
+        { type: 'linear', name: 'y' },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    expect(PlotSchema.parse(JSON.parse(JSON.stringify(posSpec))).scales[0]).toMatchObject({
+      type: 'unit',
+      name: 'x',
+      params: { foo: 7 },
+    });
+
+    const posLayer = expandOf(
+      {
+        ...posSpec,
+        scales: [
+          { type: 'unit', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+      },
+      {
+        d: [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+        ],
+      },
+      { layout: { width: 200, height: 200 }, definitions: { positionScalePolicies, scales: [unitScale] } },
+    ).children[0] as IRScope;
+    const nodes = collectNodes(posLayer);
+    expect(nodes).toHaveLength(2);
+    expect((nodes[0].position as [number, number])[0]).toBeCloseTo(0, 6);
+    expect((nodes[1].position as [number, number])[0]).toBeCloseTo(200, 6);
+
+    const colorSpec: IRPlot = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x' },
+        { type: 'linear', name: 'y' },
+        { type: 'mono', name: 'col' },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { color: { field: 'g', scale: 'col' }, position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    };
+    const colorLayer = expandOf(
+      colorSpec,
+      {
+        d: [
+          { x: 0, y: 0, g: 'a' },
+          { x: 1, y: 1, g: 'b' },
+        ],
+      },
+      { layout: { width: 200, height: 200 }, definitions: { scales: [monoScale] } },
+    ).children[0] as IRScope;
+    const json = JSON.stringify(colorLayer);
+    expect(json).toContain('#111111');
+    expect(json).toContain('#eeeeee');
+  });
+});
+
+describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护', () => {
+  const lineSpec = (yScale: Record<string, unknown>): IRPlot =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { ...yScale, name: 'y', domainPadding: yScale.domainPadding ?? 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'path', encodings: { order: 'i', position: { x: { field: 'i' }, y: { field: 'v' } } } }],
+    });
+
+  it('log 推断正值域并跳过非正数据点', () => {
+    const data = [
+      { i: 0, v: 0 },
+      { i: 1, v: 10 },
+      { i: 2, v: 100 },
+    ];
+    const path = collectPaths(expandOf(lineSpec({ type: 'log' }), { d: data }).children[0] as IRScope)[0];
+    expect(path.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(2);
+  });
+
+  it.each([
+    ['log 含零域', { type: 'log', domain: [0, 100] }, /strictly positive/],
+    ['log 含负域', { type: 'log', domain: [-1, 100] }, /strictly positive/],
+    ['sqrt 含负域', { type: 'sqrt', domain: [-1, 9] }, /non-negative/],
+    ['pow 非整数指数含负域', { type: 'pow', exponent: 0.5, domain: [-1, 9] }, /non-negative domain/],
+  ] as const)('拒绝非法显式域：%s', (_label, yScale, pattern) => {
+    expect(() =>
+      expandOf(lineSpec(yScale), {
+        d: [
+          { i: 0, v: 1 },
+          { i: 1, v: 4 },
+        ],
+      }),
+    ).toThrow(pattern);
+  });
+
+  it('radial 驱动极坐标玫瑰外半径单调递增', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'a' },
+        { type: 'radial', name: 'r', domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'val' } } } }],
+    });
+    const layer = expandOf(spec, {
+      d: [
+        { cat: 'A', val: 1 },
+        { cat: 'B', val: 4 },
+        { cat: 'C', val: 9 },
+      ],
+    }).children[0] as IRScope;
+    const nodes = collectNodes(layer);
+    const radii = nodes.map(
+      node => (node.shape as { params?: { outerRadius?: number } } | undefined)?.params?.outerRadius ?? NaN,
+    );
+
+    expect(nodes).toHaveLength(3);
+    expect(nodes.every(node => (node.shape as { type?: string } | undefined)?.type === 'sector')).toBe(true);
+    expect(radii).toEqual([...radii].sort((a, b) => a - b));
+  });
+
+  it('baseline 守卫拦截 interval/area 上的非线性比例尺，放行 radial 与开放折线', () => {
+    const MSG = /nonlinear continuous scale \((log|pow|sqrt|symlog)\) cannot be used with interval\/area/;
+    const barSpec = (yScale: Record<string, unknown>): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'band', name: 'x' },
+          { ...yScale, name: 'y', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } } }],
+      });
+    const areaSpec = (yScale: Record<string, unknown>): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: 0 },
+          { ...yScale, name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'path',
+            encodings: { order: 'i', position: { x: { field: 'i' }, y: { field: 'v' } } },
+            properties: { closure: { kind: 'baseline' } },
+          },
+        ],
+      });
+
+    for (const scale of [{ type: 'log' }, { type: 'pow', exponent: 2 }, { type: 'symlog' }]) {
+      expect(() =>
+        expandOf(barSpec(scale), {
+          d: [
+            { cat: 'a', v: 1 },
+            { cat: 'b', v: 4 },
+          ],
+        }),
+      ).toThrow(MSG);
+    }
+
+    expect(() =>
+      expandOf(areaSpec({ type: 'sqrt' }), {
+        d: [
+          { i: 0, v: 1 },
+          { i: 1, v: 4 },
+        ],
+      }),
+    ).toThrow(MSG);
+
+    expect(() =>
+      expandOf(barSpec({ type: 'radial' }), {
+        d: [
+          { cat: 'a', v: 1 },
+          { cat: 'b', v: 4 },
+        ],
+      }),
+    ).not.toThrow();
+    expect(() =>
+      expandOf(lineSpec({ type: 'log' }), {
+        d: [
+          { i: 0, v: 1 },
+          { i: 1, v: 10 },
+        ],
+      }),
+    ).not.toThrow();
+  });
+});

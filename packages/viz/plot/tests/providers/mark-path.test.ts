@@ -1,0 +1,884 @@
+import type { IRPath, IRScope, IRStep } from '@retikz/core';
+import { describe, expect, it } from 'vitest';
+
+import { RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../src/contract';
+import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { pointsToCurveSteps } from '../../src/providers/mark/features/path-curve';
+import type { IRPlot, IRPlotPathMark } from '../../src/schemas';
+import { PathCurve, PlotSchema } from '../../src/schemas';
+import { compileTestResult } from '../helpers/compilation';
+import { measureLabel } from '../helpers/text-measurement';
+
+const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
+
+const polarOpts: PlotsLoweringOptions = { layout: { width: 400, height: 400 } };
+
+const expandOf = (
+  spec: IRPlot,
+  datasets: Record<string, Array<Record<string, unknown>>>,
+  options: PlotsLoweringOptions,
+): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+
+const firstLayer = (
+  spec: IRPlot,
+  datasets: Record<string, Array<Record<string, unknown>>>,
+  options: PlotsLoweringOptions,
+): IRScope => expandOf(spec, datasets, options).children[0] as IRScope;
+
+const collectPaths = (layer: IRScope): Array<IRPath> => {
+  const out: Array<IRPath> = [];
+
+  const walk = (children: ReadonlyArray<unknown>): void => {
+    for (const child of children) {
+      const node = child as { type?: string; children?: ReadonlyArray<unknown> };
+      if (node.type === 'path') out.push(child as IRPath);
+      else if (node.type === 'scope' && node.children) walk(node.children);
+    }
+  };
+
+  walk(layer.children);
+
+  return out;
+};
+
+const stepPoint = (step: IRStep): [number, number] => (step as { to: [number, number] }).to;
+
+const isClosedSteps = (steps: ReadonlyArray<IRStep>): boolean => {
+  if (steps.some(s => s.kind === 'cycle')) return true;
+
+  const withTo = steps.filter(s => s.kind === 'move' || s.kind === 'line');
+  if (withTo.length < 2) return false;
+
+  const first = stepPoint(withTo[0]);
+  const last = stepPoint(withTo[withTo.length - 1]);
+
+  return Math.abs(first[0] - last[0]) < 1e-6 && Math.abs(first[1] - last[1]) < 1e-6;
+};
+
+describe('pointsToCurveSteps basis 样条', () => {
+  it('两点退化为直线段', () => {
+    expect(
+      pointsToCurveSteps(
+        [
+          [0, 0],
+          [10, 20],
+        ],
+        false,
+        PathCurve.Basis,
+      ),
+    ).toEqual([
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'line', to: [10, 20] },
+    ]);
+  });
+
+  it('三点生成完整首尾衔接且无重复段的 B 样条', () => {
+    expect(
+      pointsToCurveSteps(
+        [
+          [0, 0],
+          [6, 12],
+          [12, 0],
+        ],
+        false,
+        PathCurve.Basis,
+      ),
+    ).toEqual([
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'line', to: [1, 2] },
+      { type: 'step', kind: 'cubic', control1: [2, 4], control2: [4, 8], to: [6, 8] },
+      { type: 'step', kind: 'cubic', control1: [8, 8], control2: [10, 4], to: [11, 2] },
+      { type: 'step', kind: 'line', to: [12, 0] },
+    ]);
+  });
+
+  it('四点与五点推进所有内部控制点且首段不重复', () => {
+    const four = pointsToCurveSteps(
+      [
+        [0, 0],
+        [6, 12],
+        [12, 12],
+        [18, 0],
+      ],
+      false,
+      PathCurve.Basis,
+    );
+
+    expect(four).toEqual([
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'line', to: [1, 2] },
+      { type: 'step', kind: 'cubic', control1: [2, 4], control2: [4, 8], to: [6, 10] },
+      { type: 'step', kind: 'cubic', control1: [8, 12], control2: [10, 12], to: [12, 10] },
+      { type: 'step', kind: 'cubic', control1: [14, 8], control2: [16, 4], to: [17, 2] },
+      { type: 'step', kind: 'line', to: [18, 0] },
+    ]);
+
+    const five = pointsToCurveSteps(
+      [
+        [0, 0],
+        [6, 6],
+        [12, 12],
+        [18, 6],
+        [24, 0],
+      ],
+      false,
+      PathCurve.Basis,
+    );
+    const cubics = five?.filter(step => step.kind === 'cubic') ?? [];
+    expect(cubics).toHaveLength(4);
+    expect(cubics[0]?.to).toEqual([6, 6]);
+    expect(cubics[1]?.to).toEqual([12, 10]);
+    expect(cubics[2]?.to).toEqual([18, 6]);
+    expect(cubics[3]?.to).toEqual([23, 1]);
+  });
+});
+
+describe('PathMark 笛卡尔面积路径', () => {
+  const SALES = [
+    { month: 0, revenue: 10 },
+    { month: 1, revenue: 14 },
+    { month: 2, revenue: 9 },
+  ];
+  const areaSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          ...extra,
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, ...extra.encodings },
+          properties: { closure: { kind: 'baseline' }, ...extra.properties },
+        },
+      ],
+    });
+
+  it('区域闭合默认未填充，显式启用填充时以 move 开始并闭合', () => {
+    const plainLayer = firstLayer(
+      areaSpec({ encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' } }),
+      { sales: SALES },
+      cartOpts,
+    );
+    const plainPath = collectPaths(plainLayer)[0];
+    expect(plainPath.style?.fill ?? plainLayer.defaults?.path?.style?.fill).toBeUndefined();
+
+    const filledLayer = firstLayer(
+      areaSpec({
+        encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' },
+        properties: { fill: 'rgba(14, 165, 233, 0.22)' },
+      }),
+      { sales: SALES },
+      cartOpts,
+    );
+    const filledPath = collectPaths(filledLayer)[0];
+    expect(filledPath.style?.fill ?? filledLayer.defaults?.path?.style?.fill).toBe('rgba(14, 165, 233, 0.22)');
+    expect(filledPath.children[0].kind).toBe('move');
+    expect(isClosedSteps(filledPath.children)).toBe(true);
+  });
+
+  it('面积上轮廓与数值投影一致，基线回到零沿或值域边缘', () => {
+    const upperPath = collectPaths(
+      firstLayer(
+        areaSpec({ encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' } }),
+        { sales: SALES },
+        cartOpts,
+      ),
+    )[0];
+    const first = stepPoint(upperPath.children[0]);
+    expect(first[0]).toBeCloseTo(0, 6);
+    expect(first[1]).toBeGreaterThan(0);
+    expect(first[1]).toBeLessThan(300);
+
+    const zeroBasePath = collectPaths(
+      firstLayer(
+        areaSpec({
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' },
+          properties: { closure: { kind: 'baseline', baseline: 0 } },
+        }),
+        { sales: SALES },
+        cartOpts,
+      ),
+    )[0];
+    const zeroBaseYs = zeroBasePath.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => stepPoint(s)[1]);
+    expect(Math.max(...zeroBaseYs)).toBeCloseTo(300, 6);
+
+    const edgeBaseSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [30, 70], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          properties: { closure: { kind: 'baseline' } },
+        },
+      ],
+    });
+    const edgeBasePath = collectPaths(
+      firstLayer(
+        edgeBaseSpec,
+        {
+          sales: [
+            { month: 0, revenue: 40 },
+            { month: 1, revenue: 60 },
+            { month: 2, revenue: 50 },
+          ],
+        },
+        cartOpts,
+      ),
+    )[0];
+    const edgeYs = edgeBasePath.children.filter(s => s.kind === 'move' || s.kind === 'line').map(s => stepPoint(s)[1]);
+    expect(Math.max(...edgeYs)).toBeCloseTo(300, 6);
+  });
+
+  it.each([
+    ['空数据', []],
+    ['单点数据', [{ month: 1, revenue: 5 }]],
+  ])('面积%s时不生成图层', (_label, rows) => {
+    expect(expandOf(areaSpec(), { sales: rows }, cartOpts).children).toHaveLength(0);
+  });
+
+  it('区域非有限点跳过', () => {
+    const rows = [
+      { month: 0, revenue: 10 },
+      { month: 'oops', revenue: 14 },
+      { month: 2, revenue: 9 },
+    ];
+    const path = collectPaths(
+      firstLayer(
+        areaSpec({ encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } }, order: 'month' } }),
+        { sales: rows },
+        cartOpts,
+      ),
+    )[0];
+
+    expect(path.type).toBe('path');
+  });
+});
+
+describe('PathMark 笛卡尔折线、connectNulls 与闭合策略', () => {
+  const SALES = [
+    { month: 0, revenue: 10 },
+    { month: 1, revenue: 14 },
+    { month: 2, revenue: 9 },
+  ];
+  const lineSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          ...extra,
+          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+        },
+      ],
+    });
+
+  it('闭合线返回至第一个点，缺失点默认分割成多个核心路径', () => {
+    const closedPath = collectPaths(
+      firstLayer(lineSpec({ properties: { closed: true } }), { sales: SALES }, cartOpts),
+    )[0];
+    expect(isClosedSteps(closedPath.children)).toBe(true);
+
+    const splitRows = [
+      { month: 0, revenue: 10 },
+      { month: 1, revenue: 12 },
+      { month: 2, revenue: null },
+      { month: 3, revenue: 9 },
+      { month: 4, revenue: 11 },
+    ];
+    const splitPaths = collectPaths(firstLayer(lineSpec(), { sales: splitRows }, cartOpts));
+    expect(splitPaths).toHaveLength(2);
+    expect(splitPaths.map(path => path.children.filter(step => step.kind === 'move').length)).toEqual([1, 1]);
+    expect(splitPaths.map(path => path.children.filter(step => step.kind === 'line').length)).toEqual([1, 1]);
+  });
+
+  it.each([true, {}])('开线 connectNulls %j 仅对桥接段应用虚线样式', connectNulls => {
+    const rows = [
+      { month: 0, revenue: 10 },
+      { month: 1, revenue: 12 },
+      { month: 2, revenue: null },
+      { month: 3, revenue: 9 },
+      { month: 4, revenue: 11 },
+    ];
+    const paths = collectPaths(firstLayer(lineSpec({ properties: { connectNulls } }), { sales: rows }, cartOpts));
+
+    expect(paths).toHaveLength(3);
+    expect(paths.map(path => path.children.filter(step => step.kind === 'line').length)).toEqual([1, 1, 1]);
+    expect(paths.map(path => path.style?.dashPattern)).toEqual([undefined, [6, 4], undefined]);
+  });
+
+  it.each([0, 0.4])('connectNulls 覆盖桥不透明度 %s，而不更改正常运行或外推端点', opacity => {
+    const rows = [
+      { month: -1, revenue: null },
+      { month: 0, revenue: 10 },
+      { month: 1, revenue: 12 },
+      { month: 2, revenue: null },
+      { month: 3, revenue: null },
+      { month: 4, revenue: 9 },
+      { month: 5, revenue: 11 },
+      { month: 6, revenue: null },
+    ];
+    const paths = collectPaths(
+      firstLayer(
+        lineSpec({
+          properties: {
+            strokeWidth: 2,
+            connectNulls: { stroke: '#ff0000', strokeWidth: 4, opacity, dashPattern: [2, 3] },
+          },
+        }),
+        { sales: rows },
+        cartOpts,
+      ),
+    );
+
+    expect(paths).toHaveLength(3);
+    expect(paths[1].style).toMatchObject({
+      stroke: '#ff0000',
+      strokeWidth: 4,
+      opacity: { overall: opacity },
+      dashPattern: [2, 3],
+    });
+    expect(paths[0].style?.strokeWidth).toBe(2);
+    expect(paths[2].style?.strokeWidth).toBe(2);
+    expect(paths[0].style?.dashPattern).toBeUndefined();
+    expect(
+      compileTestResult({ type: 'scene', version: 1, children: [paths[1]] }).scene.primitives.length,
+    ).toBeGreaterThan(0);
+    expect(
+      firstLayer(lineSpec({ properties: { connectNulls: true } }), { sales: [{ month: 0, revenue: null }] }, cartOpts),
+    ).toBeUndefined();
+  });
+
+  it.each([{ closed: true }, { closure: { kind: 'baseline' as const, baseline: 0 } }, { fill: '#ff0000' }])(
+    '闭合或填充路径保留布尔行为并拒绝桥样式：%j',
+    extra => {
+      const rows = [
+        { month: 0, revenue: 10 },
+        { month: 1, revenue: null },
+        { month: 2, revenue: 12 },
+      ];
+
+      expect(
+        collectPaths(firstLayer(lineSpec({ properties: { ...extra, connectNulls: true } }), { sales: rows }, cartOpts)),
+      ).toHaveLength(1);
+      expect(() =>
+        firstLayer(lineSpec({ properties: { ...extra, connectNulls: {} } }), { sales: rows }, cartOpts),
+      ).toThrow('open unfilled path');
+    },
+  );
+
+  const SERIES = [
+    { x: 0, y: 10, y0: 0, y1: 3 },
+    { x: 1, y: 14, y0: 1, y1: 4 },
+    { x: 2, y: 12, y0: 2, y1: 6 },
+  ];
+  const pathSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'series' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          ...extra,
+          encodings: { order: 'x', position: { x: { field: 'x' }, y: { field: 'y' } }, ...extra.encodings },
+        },
+      ],
+    });
+
+  it('baseline 路径闭合可禁用描边、保留上轮廓曲线并在缺失点处分割填充', () => {
+    const noStrokeLayer = firstLayer(
+      pathSpec({ properties: { closure: { kind: 'baseline', baseline: 8 }, stroke: 'none' } }),
+      { series: SERIES },
+      cartOpts,
+    );
+    const noStrokePath = collectPaths(noStrokeLayer)[0];
+    expect(noStrokePath.style?.stroke ?? noStrokeLayer.defaults?.path?.style?.stroke).toBe('none');
+    expect(isClosedSteps(noStrokePath.children)).toBe(true);
+
+    const curvedPath = collectPaths(
+      firstLayer(
+        pathSpec({ properties: { curve: 'monotoneX', closure: { kind: 'baseline', baseline: 8 } } }),
+        { series: SERIES },
+        cartOpts,
+      ),
+    )[0];
+    expect(curvedPath.children.some(step => step.kind === 'cubic')).toBe(true);
+    expect(curvedPath.children[curvedPath.children.length - 1].kind).toBe('cycle');
+
+    const splitLayer = firstLayer(
+      pathSpec({
+        properties: { closure: { kind: 'baseline', baseline: 8 }, fill: 'rgba(14, 165, 233, 0.22)', stroke: 'none' },
+      }),
+      {
+        series: [
+          { x: 0, y: 10 },
+          { x: 1, y: 12 },
+          { x: 2, y: null },
+          { x: 3, y: 9 },
+          { x: 4, y: 11 },
+        ],
+      },
+      cartOpts,
+    );
+    const splitPaths = collectPaths(splitLayer);
+    expect(splitPaths).toHaveLength(2);
+    expect(splitPaths.every(path => isClosedSteps(path.children))).toBe(true);
+    expect(
+      splitPaths.every(
+        path => (path.style?.fill ?? splitLayer.defaults?.path?.style?.fill) === 'rgba(14, 165, 233, 0.22)',
+      ),
+    ).toBe(true);
+  });
+
+  it('路径闭合堆叠使用每行基线字段并将曲线应用于返回边缘', () => {
+    const linearStackPath = collectPaths(
+      firstLayer(
+        pathSpec({
+          encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+        }),
+        { series: SERIES },
+        cartOpts,
+      ),
+    )[0];
+    expect(isClosedSteps(linearStackPath.children)).toBe(true);
+    const linePoints = linearStackPath.children.filter(s => s.kind === 'move' || s.kind === 'line').map(stepPoint);
+    expect(linePoints.find(([x, y]) => Math.abs(x - 480) < 1e-6 && y > 100)?.[1]).toBeCloseTo(200, 6);
+    expect(linePoints.find(([x, y]) => Math.abs(x) < 1e-6 && y > 250)?.[1]).toBeCloseTo(300, 6);
+
+    const curvedStackPath = collectPaths(
+      firstLayer(
+        pathSpec({
+          encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          properties: { curve: 'cardinal' },
+        }),
+        { series: SERIES },
+        cartOpts,
+      ),
+    )[0];
+    expect(curvedStackPath.children.filter(step => step.kind === 'cubic')).toHaveLength(4);
+  });
+});
+
+describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
+  const POLAR = [
+    { a: 0, r: 5 },
+    { a: 9, r: 10 },
+  ];
+  const polarLineSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+    PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      scales: [
+        { type: 'linear', name: 'a', domainPadding: 0 },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          ...extra,
+          encodings: { order: 'a', position: { x: { field: 'a' }, y: { field: 'r' } }, ...extra.encodings },
+        },
+      ],
+    });
+
+  it('极坐标路径默认闭合，单调曲线回退线性步骤', () => {
+    const defaultPath = collectPaths(firstLayer(polarLineSpec(), { d: POLAR }, polarOpts))[0];
+    expect(isClosedSteps(defaultPath.children)).toBe(true);
+
+    const monotonePath = collectPaths(
+      firstLayer(polarLineSpec({ properties: { curve: 'monotoneY' } }), { d: POLAR }, polarOpts),
+    )[0];
+    expect(monotonePath.children.some(step => step.kind === 'cubic' || step.kind === 'smooth')).toBe(false);
+    expect(monotonePath.children.some(step => step.kind === 'line')).toBe(true);
+  });
+
+  it('极坐标连续轴加密路径段且采样点位于投影弧上，band 轴沿弦线不采样', () => {
+    const openPath = collectPaths(
+      firstLayer(polarLineSpec({ properties: { closed: false } }), { d: POLAR }, polarOpts),
+    )[0];
+    const center = [200, 200];
+    const radii = openPath.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => {
+        const [x, y] = stepPoint(s);
+        return Math.hypot(x - center[0], y - center[1]);
+      });
+
+    expect(radii.length).toBeGreaterThan(2);
+    expect(radii[0]).toBeCloseTo(0, 6);
+    expect(radii[radii.length - 1]).toBeCloseTo(200, 6);
+    for (let i = 1; i < radii.length; i += 1) {
+      expect(radii[i]).toBeGreaterThanOrEqual(radii[i - 1] - 1e-6);
+    }
+
+    const catSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      scales: [
+        { type: 'band', name: 'a' },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      marks: [{ type: 'path', encodings: { position: { x: { field: 'dim' }, y: { field: 'v' } } } }],
+    });
+    const catPath = collectPaths(
+      firstLayer(
+        catSpec,
+        {
+          d: [
+            { dim: 'A', v: 5 },
+            { dim: 'B', v: 8 },
+            { dim: 'C', v: 6 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    expect(catPath.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(3);
+  });
+
+  it('极坐标闭合线加密接缝，chord/polar 标记覆盖优先于坐标配置并展开整圈接缝', () => {
+    const closedPath = collectPaths(
+      firstLayer(polarLineSpec({ properties: { closed: true } }), { d: POLAR }, polarOpts),
+    )[0];
+    expect(isClosedSteps(closedPath.children)).toBe(true);
+    expect(closedPath.children.filter(s => s.kind === 'move' || s.kind === 'line').length).toBeGreaterThan(
+      2 + RETIKZ_POLAR_SEGMENT_SAMPLES,
+    );
+
+    const chordOverride = collectPaths(
+      firstLayer(
+        polarLineSpec({ properties: { closed: true, projection: { interpolation: 'chord' } } }),
+        { d: POLAR },
+        polarOpts,
+      ),
+    )[0];
+    expect(isClosedSteps(chordOverride.children)).toBe(true);
+    expect(chordOverride.children.filter(step => step.kind === 'move' || step.kind === 'line')).toHaveLength(2);
+
+    const polarOverrideSpec = PlotSchema.parse({
+      ...polarLineSpec({ properties: { closed: false, projection: { interpolation: 'polar' } } }),
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
+    });
+    const polarOverride = collectPaths(firstLayer(polarOverrideSpec, { d: POLAR }, polarOpts))[0];
+    expect(polarOverride.children.filter(step => step.kind === 'move' || step.kind === 'line').length).toBeGreaterThan(
+      2,
+    );
+
+    const seamSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: true },
+        },
+      ],
+    });
+    const seamPath = collectPaths(
+      firstLayer(
+        seamSpec,
+        {
+          d: [
+            { a: 0, r: 8 },
+            { a: 90, r: 8 },
+            { a: 270, r: 8 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    const seamPoints = seamPath.children.filter(step => step.kind === 'move' || step.kind === 'line').map(stepPoint);
+    const penultimate = seamPoints[seamPoints.length - 2];
+    expect(penultimate[0]).toBeGreaterThan(200);
+    expect(penultimate[1]).toBeLessThan(200);
+  });
+
+  it('笛卡尔路径与 from/to 链接拒绝 projection 覆盖，polar2D 下 from/to 遵循标记插值覆盖', () => {
+    const cartPath = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'series' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } },
+          properties: { projection: { interpolation: 'polar' } },
+        },
+      ],
+    });
+    expect(() =>
+      firstLayer(
+        cartPath,
+        {
+          series: [
+            { x: 0, y1: 1 },
+            { x: 1, y1: 2 },
+          ],
+        },
+        cartOpts,
+      ),
+    ).toThrow(/projection.*not supported|cartesian2D/i);
+
+    const cartLink = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x0' }, y: { field: 'y0' } },
+            to: { x: { field: 'x1' }, y: { field: 'y1' } },
+          },
+          properties: { projection: { interpolation: 'chord' } },
+        },
+      ],
+    });
+    const rows = [{ x0: 0, y0: 5, x1: 9, y1: 10 }];
+    expect(() => firstLayer(cartLink, { d: rows }, cartOpts)).toThrow(/projection.*not supported|cartesian2D/i);
+
+    const makePolarLink = (coordInterpolation: 'polar' | 'chord', markInterpolation?: 'polar' | 'chord') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: coordInterpolation },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { field: 'x0' }, y: { field: 'y0' } },
+              to: { x: { field: 'x1' }, y: { field: 'y1' } },
+            },
+            ...(markInterpolation === undefined
+              ? {}
+              : { properties: { projection: { interpolation: markInterpolation } } }),
+          },
+        ],
+      });
+
+    const polarOverride = collectPaths(firstLayer(makePolarLink('chord', 'polar'), { d: rows }, polarOpts))[0];
+    const polarBaseline = collectPaths(firstLayer(makePolarLink('polar'), { d: rows }, polarOpts))[0];
+    const chordOverride = collectPaths(firstLayer(makePolarLink('polar', 'chord'), { d: rows }, polarOpts))[0];
+    const chordBaseline = collectPaths(firstLayer(makePolarLink('chord'), { d: rows }, polarOpts))[0];
+
+    expect(polarOverride.children).toEqual(polarBaseline.children);
+    expect(chordOverride.children).toEqual(chordBaseline.children);
+    expect(polarOverride.children.length).toBeGreaterThan(chordOverride.children.length);
+  });
+
+  it('雷达图生成分布在多角度轴的闭合多边形并编译到场景', () => {
+    const METRICS = [
+      { dim: 'speed', value: 3 },
+      { dim: 'power', value: 5 },
+      { dim: 'range', value: 2 },
+      { dim: 'cost', value: 4 },
+    ];
+    const radarSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'm' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      scales: [
+        { type: 'point', name: 'a' },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
+          properties: { closed: true },
+        },
+      ],
+    });
+    const path = collectPaths(firstLayer(radarSpec, { m: METRICS }, polarOpts))[0];
+    const center = [200, 200];
+    const angles = path.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => {
+        const [x, y] = stepPoint(s);
+        return Math.round(Math.atan2(y - center[1], x - center[0]) * 1e4);
+      });
+
+    expect(isClosedSteps(path.children)).toBe(true);
+    expect(new Set(angles).size).toBeGreaterThanOrEqual(4);
+
+    const scene = compileTestResult(
+      { version: 1, type: 'scene', children: [radarSpec] },
+      { composites: createPlotCompositeDefinitions({ m: METRICS }, polarOpts) },
+    ).scene;
+    expect(scene.primitives.length).toBeGreaterThan(0);
+  });
+
+  it('极坐标面积与堆叠面积正确处理基线回边、单调回退与 closed:false', () => {
+    const METRICS = [
+      { dim: 'a', value: 4 },
+      { dim: 'b', value: 8 },
+      { dim: 'c', value: 6 },
+    ];
+    const STACK = [
+      { dim: 'a', y0: 0, y1: 4 },
+      { dim: 'b', y0: 0, y1: 8 },
+      { dim: 'c', y0: 0, y1: 6 },
+    ];
+    const polarAreaSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'm' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+        scales: [
+          { type: 'point', name: 'a' },
+          { type: 'linear', name: 'r', domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            ...extra,
+            encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
+            properties: { closure: { kind: 'baseline', baseline: 0 }, ...extra.properties },
+          },
+        ],
+      });
+    const polarStackSpec = (extra: Partial<IRPlotPathMark> = {}): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'm' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+        scales: [
+          { type: 'point', name: 'a' },
+          { type: 'linear', name: 'r', domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            ...extra,
+            encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'dim' }, y: { field: 'y1' } } },
+            ...(extra.properties === undefined ? {} : { properties: extra.properties }),
+          },
+        ],
+      });
+
+    const center = [200, 200];
+    const filledLayer = firstLayer(
+      polarAreaSpec({ properties: { fill: 'rgba(16, 185, 129, 0.22)' } }),
+      { m: METRICS },
+      polarOpts,
+    );
+    const filledPath = collectPaths(filledLayer)[0];
+    expect(filledPath.children[0].kind).toBe('move');
+    expect(isClosedSteps(filledPath.children)).toBe(true);
+    expect(filledPath.style?.fill ?? filledLayer.defaults?.path?.style?.fill).toBe('rgba(16, 185, 129, 0.22)');
+    const radii = filledPath.children
+      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => Math.hypot(stepPoint(s)[0] - center[0], stepPoint(s)[1] - center[1]));
+    expect(Math.min(...radii)).toBeCloseTo(0, 6);
+
+    const offsetBaseSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'm' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      scales: [
+        { type: 'point', name: 'a' },
+        { type: 'linear', name: 'r', domain: [30, 70], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
+          properties: { closure: { kind: 'baseline' } },
+        },
+      ],
+    });
+    const offsetRadii = collectPaths(
+      firstLayer(
+        offsetBaseSpec,
+        {
+          m: [
+            { dim: 'a', value: 40 },
+            { dim: 'b', value: 60 },
+            { dim: 'c', value: 50 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0]
+      .children.filter(s => s.kind === 'move' || s.kind === 'line')
+      .map(s => Math.hypot(stepPoint(s)[0] - center[0], stepPoint(s)[1] - center[1]));
+    expect(Math.min(...offsetRadii)).toBeCloseTo(0, 6);
+
+    const stackClosed = collectPaths(firstLayer(polarStackSpec(), { m: STACK }, polarOpts))[0];
+    expect(isClosedSteps(stackClosed.children)).toBe(true);
+    expect(stackClosed.children.filter(s => s.kind === 'move' || s.kind === 'line').length).toBeGreaterThan(
+      STACK.length * 2,
+    );
+
+    const stackMonotone = collectPaths(
+      firstLayer(polarStackSpec({ properties: { curve: 'monotoneY' } }), { m: STACK }, polarOpts),
+    )[0];
+    expect(stackMonotone.children.some(step => step.kind === 'cubic' || step.kind === 'smooth')).toBe(false);
+    expect(stackMonotone.children.some(step => step.kind === 'line')).toBe(true);
+
+    const stackOpen = collectPaths(
+      firstLayer(polarStackSpec({ properties: { closed: false } }), { m: STACK }, polarOpts),
+    )[0];
+    expect(isClosedSteps(stackOpen.children)).toBe(true);
+    expect(stackOpen.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK.length * 2);
+  });
+});

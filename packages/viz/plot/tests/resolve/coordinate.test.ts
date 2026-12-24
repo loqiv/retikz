@@ -1,14 +1,24 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { literal, object } from 'zod';
 
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
-const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
-    .child as IRScope;
+const expandOf = (
+  spec: IRPlot,
+  datasets: Record<string, Array<Record<string, unknown>>>,
+  options?: PlotsLoweringOptions,
+): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, {
+    layout: { width: 480, height: 300 },
+    textMeasurer: measureLabel,
+    ...options,
+  }).child as IRScope;
 
 describe('resolveRoleOrder — 同角色分类顺序解析与优先级', () => {
   it('显式比例尺 domain 优先于字段 order', () => {
@@ -123,5 +133,176 @@ describe('resolveRoleOrder — 同角色分类顺序解析与优先级', () => {
       ],
     });
     expect(() => expandOf(conflictingEnumPlot, { d: [{ a: 'x', b: 'p', val: 1 }] })).toThrow();
+  });
+});
+
+describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校验', () => {
+  const custom1D = defineCoordinate({
+    type: 'sine',
+    schema: object({ type: literal('sine') }),
+    roles: ['x'],
+    resolve: (_operation, context) => {
+      const values = context.collectRoleValues('x');
+      const scale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, values), values, [
+        0,
+        context.width,
+      ]);
+      return {
+        frame: createCoordinateFrame('sine', ['x'], ([v]) => {
+          const sx = scale.coordinate(v);
+          return Number.isFinite(sx) ? [sx, 0] : null;
+        }),
+        plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        gridLayers: [],
+        axisLayers: [],
+      };
+    },
+  });
+
+  const custom2D = defineCoordinate({
+    type: 'bridge',
+    schema: object({ type: literal('bridge') }),
+    roles: ['x', 'y'],
+    resolve: (_operation, context) => ({
+      frame: createCoordinateFrame('bridge', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+      plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+      gridLayers: [],
+      axisLayers: [],
+    }),
+  });
+
+  it('cartesian2D 与 polar2D 缺少必填位置角色或未知比例尺时 fail-loud', () => {
+    const cartMissingY = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'x', domainPadding: 0 }],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'x' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
+    });
+    expect(() => expandOf(cartMissingY, { d: [{ a: 1 }] })).toThrow(/cartesian2D|requires|y/i);
+
+    const polarMissingY = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domainPadding: 0 },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'a', y: 'r' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'theta' } } } }],
+    });
+    expect(() => expandOf(polarMissingY, { d: [{ theta: 0 }] })).toThrow(/polar2D|requires|y/i);
+
+    const polarUnknownScale = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'a', domainPadding: 0 },
+        { type: 'linear', name: 'r', domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'missing', y: 'r' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'theta' }, y: { field: 'value' } } } }],
+    });
+    expect(() => expandOf(polarUnknownScale, { d: [{ theta: 0, value: 1 }] })).toThrow(/missing|unknown scale/);
+  });
+
+  it.each(['angle', 'radius'] as const)('cartesian2D 坐标定义角色拒绝 %s 轴维度', dimension => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } } }],
+      guides: [{ type: 'axis', dimension }],
+    });
+
+    expect(() => expandOf(spec, { d: [{ a: 0, b: 0 }] })).toThrow(
+      new RegExp(`does not support axis dimension "${dimension}"`),
+    );
+  });
+
+  it('自定义坐标 definition 返回的 frame type 或 roles 不一致时 fail-loud', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'sine' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'v' } } }, properties: { autoPadding: false } }],
+    });
+
+    const badType = defineCoordinate({
+      ...custom1D,
+      resolve: (op, ctx) => {
+        const res = custom1D.resolve(op, ctx);
+        return { ...res, frame: { ...res.frame, type: 'other' } };
+      },
+    });
+    expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [badType] } })).toThrow(
+      /sine.*frame type/,
+    );
+
+    const badRoles = defineCoordinate({
+      ...custom1D,
+      resolve: (op, ctx) => {
+        const res = custom1D.resolve(op, ctx);
+        return { ...res, frame: { ...res.frame, roles: ['y'] } };
+      },
+    });
+    expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [badRoles] } })).toThrow(
+      /frame roles.*x/,
+    );
+  });
+
+  it('未注册自定义坐标、缺少自定义必填角色或非法引导维度均 fail-loud', () => {
+    const unknownSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'sine' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'v' } } }, properties: { autoPadding: false } }],
+    });
+    expect(() => expandOf(unknownSpec, { d: [{ v: 1 }] }, { definitions: { coordinates: [custom2D] } })).toThrow(
+      /coordinate type "sine" is not registered/i,
+    );
+
+    const missingRoleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'bridge' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' } } }, properties: { autoPadding: false } }],
+    });
+    expect(() => expandOf(missingRoleSpec, { d: [{ x: 1 }] }, { definitions: { coordinates: [custom2D] } })).toThrow(
+      /bridge.*requires.*y/i,
+    );
+
+    const invalidDimSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'bridge' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { autoPadding: false },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'angle' }],
+    });
+    expect(() =>
+      expandOf(invalidDimSpec, { d: [{ x: 0, y: 0 }] }, { definitions: { coordinates: [custom2D] } }),
+    ).toThrow(/does not support axis dimension "angle"/);
   });
 });
