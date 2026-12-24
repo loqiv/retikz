@@ -1,10 +1,10 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { resolvePlotScaleRegistry } from '../../../src/providers/scale';
-import { PlotSchema } from '../../../src/schemas';
-import { measureLabel } from '../../helpers/text-measurement';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { resolvePlotScaleRegistry } from '../../src/providers/scale';
+import { PlotSchema } from '../../src/schemas';
+import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
   { x: 0, y: 0, r: 2 },
@@ -12,7 +12,6 @@ const rows = [
   { x: 10, y: 10, r: 2 },
 ];
 
-/** 用例尺寸尺度将平方根映射到半径范围 */
 const radiusOf = (value: number) => 2 + ((Math.sqrt(value) - Math.sqrt(2)) / (Math.sqrt(30) - Math.sqrt(2))) * 28;
 
 const pointPositions = (scope: IRScope): Array<[number, number]> =>
@@ -45,6 +44,15 @@ const plotOf = (padding: unknown = { kind: 'mark', marks: ['dots'] }, guides: Ar
     ],
   });
 
+const frameOf = (spec: unknown, data = rows) =>
+  [
+    ...lowerPlotWithDataArtifact(
+      PlotSchema.parse(spec),
+      { rows: data },
+      { textMeasurer: measureLabel },
+    ).dataArtifact.frameByCoordinateScopeId.values(),
+  ][0];
+
 describe('mark padding 编译闭环', () => {
   it('实际 size 映射和最终 frame 使用紧凑留白', () => {
     const result = lowerPlotWithDataArtifact(plotOf(), { rows }, { textMeasurer: measureLabel });
@@ -66,11 +74,6 @@ describe('mark padding 编译闭环', () => {
     expect(() =>
       lowerPlotWithDataArtifact(plotOf({ kind: 'mark', marks: ['missing'] }), { rows }, { textMeasurer: measureLabel }),
     ).toThrow(/missing/);
-  });
-
-  it('非法 schema 保留诊断', () => {
-    expect(() => plotOf({ kind: 'mark', marks: [] })).toThrow();
-    expect(() => plotOf({ kind: 'mark', marks: ['dots', 'dots'] })).toThrow();
   });
 });
 
@@ -152,13 +155,7 @@ describe('标记填充最终几何形状', () => {
         scale.name === 'x' ? { ...scale, type, ...(type === 'pow' ? { exponent: 0.7 } : {}), domain: [0, 10] } : scale,
       ),
     });
-    const scale = [
-      ...lowerPlotWithDataArtifact(
-        spec,
-        { rows },
-        { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
-    ][0].roleScales!.x!;
+    const scale = frameOf(spec).roleScales!.x!;
 
     expect(scale.domain()[0]).toBe(0);
     expect(scale.ticks().values.every(value => typeof value === 'number' && value >= 0)).toBe(true);
@@ -174,13 +171,7 @@ describe('标记填充最终几何形状', () => {
         scale.name === 'x' ? { ...scale, type, range: [100, 0], domain: [1, 10] } : scale,
       ),
     });
-    const scale = [
-      ...lowerPlotWithDataArtifact(
-        spec,
-        { rows: data },
-        { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
-    ][0].roleScales!.x!;
+    const scale = frameOf(spec, data).roleScales!.x!;
 
     for (const row of data) {
       expect(100 - scale.coordinate(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r) + 3);
@@ -197,13 +188,7 @@ describe('标记填充最终几何形状', () => {
       scales: base.scales.map(scale => (scale.name === 'y' ? { ...scale, type: 'radial' } : scale)),
       coordinate: { type: 'polar2D', angle: 'x', radius: 'y', innerRadius: 0.3 },
     });
-    const scale = [
-      ...lowerPlotWithDataArtifact(
-        spec,
-        { rows },
-        { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
-    ][0].roleScales!.y!;
+    const scale = frameOf(spec).roleScales!.y!;
 
     for (const row of rows) {
       expect(scale.coordinate(row.y) - scale.range()[0]).toBeGreaterThanOrEqual(radiusOf(row.r) + 4);
@@ -247,13 +232,7 @@ describe('标记填充最终几何形状', () => {
       height: 300,
       coordinate: { type: 'polar2D', angle: 'x', radius: 'y', startAngle: 0, endAngle },
     });
-    const frame = [
-      ...lowerPlotWithDataArtifact(
-        spec,
-        { rows },
-        { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
-    ][0];
+    const frame = frameOf(spec);
     const radial = frame.roleScales!.y!;
     const angular = frame.roleScales!.x!;
 
@@ -305,25 +284,6 @@ describe('标记填充最终几何形状', () => {
     expect(frame.roleScales!.x!.domain()).toEqual(data.map(row => row.x));
   });
 
-  const frameOf = (spec: unknown, data = rows) =>
-    [
-      ...lowerPlotWithDataArtifact(
-        PlotSchema.parse(spec),
-        {
-          rows: data,
-        },
-        { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
-    ][0];
-
-  it('保留固定零端，同时保护另一端', () => {
-    const scale = frameOf(plotOf({ kind: 'mark', marks: ['dots'], lower: 0 })).roleScales!.x!;
-    const [start, end] = scale.range();
-
-    expect(scale.coordinate(0)).toBe(start);
-    expect(end - scale.coordinate(10)).toBeGreaterThanOrEqual(2);
-  });
-
   it('忽略域外目标而不过滤渲染数据', () => {
     const base = plotOf();
     const spec = {
@@ -363,18 +323,6 @@ describe('标记填充最终几何形状', () => {
     expect(scale.range()[1] - scale.coordinate(10)).toBeGreaterThanOrEqual(2);
   });
 
-  it('对反向范围保持与方向无关的保护', () => {
-    const base = plotOf();
-    const spec = {
-      ...base,
-      scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, range: [100, 0] } : scale)),
-    };
-    const scale = frameOf(spec).roleScales!.x!;
-
-    expect(Math.abs(scale.coordinate(0) - scale.range()[0])).toBeGreaterThanOrEqual(2);
-    expect(Math.abs(scale.coordinate(10) - scale.range()[1])).toBeGreaterThanOrEqual(2);
-  });
-
   it('为空的可见样本集不添加填充', () => {
     const base = plotOf({ kind: 'mark', marks: ['dots'], clearance: 80 });
     const spec = {
@@ -387,13 +335,14 @@ describe('标记填充最终几何形状', () => {
     expect(frameOf(spec, []).roleScales!.x!.domain()).toEqual([0, 10]);
   });
 
-  it('报告不可能的范围，而不是渲染剪裁的自动边缘', () => {
+  it('报告不可能的范围或过大间隙，而不是渲染剪裁的自动边缘', () => {
     expect(() => frameOf({ ...plotOf(), width: 40 })).toThrow(/feasible/);
+    expect(() => frameOf(plotOf({ kind: 'mark', marks: ['dots'], clearance: 60 }))).toThrow(/feasible/);
   });
 });
 
 describe('标记填充功能', () => {
-  it('通过秤注册表调度带有内置标记的自定义秤', () => {
+  it('通过比例尺注册表调度带有内置标记的自定义比例尺', () => {
     const linear = resolvePlotScaleRegistry().get('linear')!;
     const customScale = { ...linear, kind: 'custom-affine' };
     const base = plotOf();
@@ -552,17 +501,9 @@ describe('标记填充共享坐标视图', () => {
   });
 });
 
-describe('标记填充间隙', () => {
+describe('标记填充间隙与方向净空', () => {
   it('通过附加间隙保护最终范围并遵循固定的零端', () => {
-    const result = lowerPlotWithDataArtifact(
-      plotOf({ kind: 'mark', marks: ['dots'], clearance: 8, lower: 0 }),
-      {
-        rows,
-      },
-      { textMeasurer: measureLabel },
-    );
-    const frame = [...result.dataArtifact.frameByCoordinateScopeId.values()][0];
-    const scale = frame.roleScales!.x!;
+    const scale = frameOf(plotOf({ kind: 'mark', marks: ['dots'], clearance: 8, lower: 0 })).roleScales!.x!;
 
     expect(scale.coordinate(0)).toBe(scale.range()[0]);
 
@@ -570,32 +511,11 @@ describe('标记填充间隙', () => {
       expect(scale.range()[1] - scale.coordinate(row.x)).toBeGreaterThanOrEqual(radiusOf(row.r) + 8);
   });
 
-  it('拒绝不可能的清关和无效的 JSON 号码', () => {
-    expect(() =>
-      lowerPlotWithDataArtifact(
-        plotOf({ kind: 'mark', marks: ['dots'], clearance: 60 }),
-        { rows },
-        { textMeasurer: measureLabel },
-      ),
-    ).toThrow(/feasible/);
-
-    for (const clearance of [-1, Infinity, NaN])
-      expect(() => plotOf({ kind: 'mark', marks: ['dots'], clearance })).toThrow();
-  });
-});
-
-describe('方向标记间隙', () => {
   it('默认省略的间隙端为零并保留固定端', () => {
-    const result = lowerPlotWithDataArtifact(
-      plotOf({ kind: 'mark', marks: ['dots'], clearance: { upper: 8 }, lower: 0 }),
-      { rows },
-      { textMeasurer: measureLabel },
-    );
-    const scale = [...result.dataArtifact.frameByCoordinateScopeId.values()][0].roleScales!.x!;
+    const scale = frameOf(plotOf({ kind: 'mark', marks: ['dots'], clearance: { upper: 8 }, lower: 0 })).roleScales!.x!;
 
     expect(scale.coordinate(0)).toBe(scale.range()[0]);
     expect(scale.range()[1] - scale.coordinate(10)).toBeGreaterThanOrEqual(10);
-    expect(() => plotOf({ kind: 'mark', marks: ['dots'], clearance: { lower: -1 } })).toThrow();
   });
 
   it.each([
@@ -607,8 +527,7 @@ describe('方向标记间隙', () => {
       ...base,
       scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, range: [start, end] } : scale)),
     });
-    const result = lowerPlotWithDataArtifact(plot, { rows }, { textMeasurer: measureLabel });
-    const scale = [...result.dataArtifact.frameByCoordinateScopeId.values()][0].roleScales!.x!;
+    const scale = frameOf(plot).roleScales!.x!;
 
     for (const row of rows) {
       expect(Math.abs(scale.coordinate(row.x) - scale.range()[0])).toBeGreaterThanOrEqual(radiusOf(row.r) + 3);

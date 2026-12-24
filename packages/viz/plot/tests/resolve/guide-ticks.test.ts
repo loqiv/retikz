@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PositionScale } from '../../../src/contract';
-import { RetikzPlotError } from '../../../src/error';
-import { resolvePlotScaleRegistry } from '../../../src/providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../../src/resolve/guide';
-import { resolvePositionScale } from '../../../src/resolve/scale';
+import type { PositionScale } from '../../src/contract';
+import { RetikzPlotError } from '../../src/error';
+import { resolvePlotScaleRegistry } from '../../src/providers';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve/guide';
+import { resolvePositionScale } from '../../src/resolve/scale';
 
 const scaleOf = (
   tickKind: PositionScale['tickKind'],
@@ -32,6 +32,7 @@ describe('resolveGuideTicks 间隔和密度', () => {
     expect(ticks.values).toEqual([0, 1e-13, 2e-13, 3e-13, 4e-13]);
     expect(new Set(ticks.labels).size).toBe(5);
   });
+
   it('数字间隔生成固定步长刻度', () => {
     const scale = scaleOf('continuous', [0, 50], [0, 25, 50]);
     const ticks = resolveGuideTicks(scale, { interval: { kind: 'continuous', step: 10 } });

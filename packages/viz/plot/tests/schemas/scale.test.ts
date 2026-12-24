@@ -36,4 +36,11 @@ describe('ScaleSchema 位置域填充自定义校验契约', () => {
   it('ScaleSchema 闭合声明拒绝未知键（P-019 回归）', () => {
     expect(ScaleSchema.safeParse({ type: 'linear', name: 'x', typo: 1 }).success).toBe(false);
   });
+
+  it('mark domainPadding 拒绝重复的 mark 引用', () => {
+    expect(
+      ScaleSchema.safeParse({ type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['dots', 'dots'] } })
+        .success,
+    ).toBe(false);
+  });
 });

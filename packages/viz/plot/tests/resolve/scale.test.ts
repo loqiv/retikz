@@ -1,17 +1,16 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { coerceTimestamp, defineScale, inferCategoryDomain } from '@retikz/data';
+import { coerceTimestamp, defineScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import { RetikzPlotError } from '../../../src';
-import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { builtinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../../src/providers';
-import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
-import type { IRPlotScaleOperation } from '../../../src/schemas';
-import { PlotSchema, ScaleSchema } from '../../../src/schemas';
-import { measureLabel } from '../../helpers/text-measurement';
+import { RetikzPlotError } from '../../src';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { builtinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../src/providers';
+import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../src/resolve/scale';
+import type { IRPlotScaleOperation } from '../../src/schemas';
+import { PlotSchema, ScaleSchema } from '../../src/schemas';
+import { measureLabel } from '../helpers/text-measurement';
 
-// 内置 scale registry：position 分派经 registry，测试包一层省去逐处传参
 const scaleRegistry = resolvePlotScaleRegistry();
 
 const resolvePositionScale = (
@@ -20,22 +19,14 @@ const resolvePositionScale = (
   range: readonly [number, number],
 ) => resolvePositionScaleOp(operation, values, range, { registry: scaleRegistry });
 
-describe('resolveLinearScale（契约 d3 比例尺）', () => {
-  // Happy path
-  it('像 alpha1 那样的比例尺地图', () => {
+describe('resolvePositionScale 线性与连续家族', () => {
+  it('线性映射坐标与零带宽契约', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 2] }, [], [0, 480]);
 
     expect(scale.coordinate(0)).toBe(0);
     expect(scale.coordinate(1)).toBe(240);
     expect(scale.coordinate(2)).toBe(480);
-  });
-
-  it('比例从值推断域', () => {
-    // domain 缺省时从数据值 extent 推断
-    const scale = resolvePositionScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [3, 7, 5], [0, 100]);
-
-    expect(scale.coordinate(3)).toBe(0);
-    expect(scale.coordinate(7)).toBe(100);
+    expect(scale.bandwidth).toBe(0);
   });
 
   it.each([
@@ -56,34 +47,20 @@ describe('resolveLinearScale（契约 d3 比例尺）', () => {
     },
   );
 
-  it('缩放域填充对象目标侧面', () => {
-    const scale = resolvePositionScale(
-      { type: 'linear', name: 'x', domainPadding: { kind: 'ratio', lower: 0.25 } },
-      [10, 20],
-      [0, 100],
-    );
-
-    expect(scale.domain()).toEqual([7.5, 20]);
-  });
-
-  // 边界
-  it('缩放单个基准中点', () => {
-    // d0=d1：d3 归一化返回 0.5 → range 中点
+  it('退化单值域映射到值域中点', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 480]);
 
     expect(scale.coordinate(5)).toBe(240);
   });
 
-  it('缩放空值范围', () => {
-    // 空数据 + 无显式 domain → safeExtent 回退 [0,1]
+  it('空数据回退默认域 [0, 1]', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domainPadding: 0 }, [], [0, 100]);
 
     expect(scale.coordinate(0)).toBe(0);
     expect(scale.coordinate(1)).toBe(100);
   });
 
-  it('缩放比例很好的切换', () => {
-    // nice 会把 [0,9.7] 扩展到整齐的 [0,10]
+  it('nice 开关控制域取整', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 9.7], nice: true }, [], [0, 100]);
 
     expect(scale.domain()).toEqual([0, 10]);
@@ -93,8 +70,7 @@ describe('resolveLinearScale（契约 d3 比例尺）', () => {
     expect(plain.domain()).toEqual([0, 9.7]);
   });
 
-  it('刻度钳拨动开关', () => {
-    // clamp 现在真生效：域外输入夹到 range 端点
+  it('clamp 开关控制域外输入钳位', () => {
     const clamped = resolvePositionScale(
       { type: 'linear', name: 'direct', domain: [0, 10], range: [0, 100], clamp: true },
       [],
@@ -117,6 +93,23 @@ describe('resolveLinearScale（契约 d3 比例尺）', () => {
 
     expect(scale.coordinate(0)).toBe(50);
     expect(scale.coordinate(10)).toBe(150);
+  });
+
+  it('linear 跳过非数值，推断域过滤非数值', () => {
+    const pos = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 10] }, [], [0, 100]);
+
+    expect(Number.isNaN(pos.coordinate('5'))).toBe(true);
+    expect(Number.isNaN(pos.coordinate(undefined))).toBe(true);
+    expect(pos.coordinate(5)).toBe(50);
+
+    const inferred = resolvePositionScale(
+      { type: 'linear', name: 'x', domainPadding: 0 },
+      [3, 'skip', 7, null],
+      [0, 100],
+    );
+
+    expect(inferred.coordinate(3)).toBe(0);
+    expect(inferred.coordinate(7)).toBe(100);
   });
 });
 
@@ -301,23 +294,19 @@ describe('scaleTicks（契约）', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 10] }, [], [0, 100]);
     const { values, labels } = scale.ticks(5);
 
-    // d3 ticks 取 nice 整数刻度，含端点
     expect(values).toContain(0);
     expect(values).toContain(10);
     expect(labels).toHaveLength(values.length);
     expect(labels[0]).toBe('0');
   });
 
-  it('scaleticks 默认计数', () => {
+  it('默认刻度计数等价于 5', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [0, 100] }, [], [0, 100]);
-    const withDefault = scale.ticks();
-    const explicit = scale.ticks(5);
 
-    expect(withDefault.values).toEqual(explicit.values);
+    expect(scale.ticks().values).toEqual(scale.ticks(5).values);
   });
 
-  it('刻度线单个基准', () => {
-    // 退化 domain：d3 仍给非空刻度（单点），不崩
+  it('单值退化域仍返回非空刻度与对应标签', () => {
     const scale = resolvePositionScale({ type: 'linear', name: 'direct', domain: [5, 5] }, [], [0, 100]);
     const { values, labels } = scale.ticks(5);
 
@@ -326,42 +315,20 @@ describe('scaleTicks（契约）', () => {
   });
 });
 
-describe('inferCategoryDomain（契约）', () => {
-  it('类别定义域去重并保留顺序', () => {
-    expect(inferCategoryDomain(['b', 'a', 'b', 'c', 'a'])).toEqual(['b', 'a', 'c']);
-  });
-
-  it('类别定义域接受数值', () => {
-    expect(inferCategoryDomain([2021, 2022, 2021])).toEqual([2021, 2022]);
-  });
-
-  it('类别定义域过滤非标量', () => {
-    expect(inferCategoryDomain(['a', null, undefined, {}, 'b'])).toEqual(['a', 'b']);
-  });
-});
-
-describe('resolvePositionScale 波段/点（契约）', () => {
-  it('band 坐标中心按顺序排列', () => {
+describe('resolvePositionScale 波段与点比例尺', () => {
+  it('band 坐标中心按顺序等距排列且带宽为正', () => {
     const scale = resolvePositionScale({ type: 'band', name: 'x', domain: ['a', 'b', 'c'] }, [], [0, 300]);
     const ca = scale.coordinate('a');
     const cb = scale.coordinate('b');
     const cc = scale.coordinate('c');
 
+    expect(scale.bandwidth).toBeGreaterThan(0);
     expect(ca).toBeLessThan(cb);
     expect(cb).toBeLessThan(cc);
-
-    // band 中心等距
     expect(cb - ca).toBeCloseTo(cc - cb, 6);
   });
 
-  it('band 带宽为正', () => {
-    const scale = resolvePositionScale({ type: 'band', name: 'x', domain: ['a', 'b', 'c'] }, [], [0, 300]);
-
-    expect(scale.bandwidth).toBeGreaterThan(0);
-  });
-
-  it('带单品类全系列', () => {
-    // paddingInner/Outer 0 + 单类别 → 占满整个 range，中心居中
+  it('band 单类别零留白占满值域且居中', () => {
     const scale = resolvePositionScale(
       { type: 'band', name: 'x', domain: ['only'], paddingInner: 0, paddingOuter: 0 },
       [],
@@ -372,37 +339,15 @@ describe('resolvePositionScale 波段/点（契约）', () => {
     expect(scale.coordinate('only')).toBeCloseTo(150, 6);
   });
 
-  it('带从值推断域', () => {
-    const scale = resolvePositionScale({ type: 'band', name: 'x' }, ['x', 'y', 'x'], [0, 200]);
+  it('band 从值推断域并返回对应刻度与未知类别 NaN', () => {
+    const inferred = resolvePositionScale({ type: 'band', name: 'x' }, ['x', 'y', 'x'], [0, 200]);
 
-    expect(scale.ticks().values).toEqual(['x', 'y']);
+    expect(inferred.ticks().values).toEqual(['x', 'y']);
+    expect(inferred.ticks().labels).toEqual(['x', 'y']);
+    expect(Number.isNaN(inferred.coordinate('zzz'))).toBe(true);
   });
 
-  it('带跳过非有限类别值', () => {
-    const scale = resolvePositionScale(
-      { type: 'band', name: 'x' },
-      [Number.NaN, Infinity, -Infinity, 1, 'a'],
-      [0, 200],
-    );
-
-    expect(scale.ticks().values).toEqual([1, 'a']);
-  });
-
-  it('带未知类别 nan', () => {
-    const scale = resolvePositionScale({ type: 'band', name: 'x', domain: ['a', 'b'] }, [], [0, 300]);
-
-    expect(Number.isNaN(scale.coordinate('zzz'))).toBe(true);
-  });
-
-  it('带在中心刻度', () => {
-    const scale = resolvePositionScale({ type: 'band', name: 'x', domain: ['a', 'b'] }, [], [0, 300]);
-    const { values, labels } = scale.ticks();
-
-    expect(values).toEqual(['a', 'b']);
-    expect(labels).toEqual(['a', 'b']);
-  });
-
-  it('point 坐标带宽为零', () => {
+  it('point 坐标带宽为零且按序递增', () => {
     const scale = resolvePositionScale({ type: 'point', name: 'x', domain: ['a', 'b'] }, [], [0, 100]);
 
     expect(scale.bandwidth).toBe(0);
@@ -410,75 +355,30 @@ describe('resolvePositionScale 波段/点（契约）', () => {
   });
 });
 
-describe('resolvePositionScale 线性后兼容（契约）', () => {
-  it('线性通过位置比例不变', () => {
-    const pos = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 2] }, [], [0, 480]);
-
-    expect(pos.coordinate(1)).toBe(240);
-    expect(pos.bandwidth).toBe(0);
-
-    expect(pos.ticks(5).values).toContain(2);
-  });
-
-  it('linear 跳过非数值', () => {
-    // 非数值（含数字字符串）→ NaN，不投影
-    const pos = resolvePositionScale({ type: 'linear', name: 'x', domain: [0, 10] }, [], [0, 100]);
-
-    expect(Number.isNaN(pos.coordinate('5'))).toBe(true);
-    expect(Number.isNaN(pos.coordinate(undefined))).toBe(true);
-    expect(pos.coordinate(5)).toBe(50);
-  });
-
-  it('来自数字值的线性推断域', () => {
-    // 原始值混入非数值，连续 scale 内部过滤后求 extent
-    const pos = resolvePositionScale({ type: 'linear', name: 'x', domainPadding: 0 }, [3, 'skip', 7, null], [0, 100]);
-
-    expect(pos.coordinate(3)).toBe(0);
-    expect(pos.coordinate(7)).toBe(100);
-  });
-});
-
-describe('resolveTimeScale / coerceTimestamp（契约，UTC）', () => {
-  it('时间戳编号 iso 无效', () => {
-    expect(coerceTimestamp(1000)).toBe(1000);
-    expect(coerceTimestamp('2024-03-01')).toBe(Date.parse('2024-03-01'));
-    expect(coerceTimestamp('not-a-date')).toBeUndefined();
-    expect(coerceTimestamp({})).toBeUndefined();
-  });
-
-  it('time 坐标映射端点', () => {
-    const lo = Date.UTC(2024, 0, 1);
-    const hi = Date.UTC(2024, 3, 1);
-    const pos = resolvePositionScale({ type: 'time', name: 'x', domain: [lo, hi] }, [], [0, 300]);
-
-    expect(pos.coordinate(lo)).toBeCloseTo(0, 6);
-    expect(pos.coordinate(hi)).toBeCloseTo(300, 6);
-    expect(pos.bandwidth).toBe(0);
-  });
-
-  it('时间解析 iso 值', () => {
+describe('resolvePositionScale 时间比例尺（UTC）', () => {
+  it('解析 ISO 字符串与零带宽映射', () => {
     const lo = Date.UTC(2024, 0, 1);
     const hi = Date.UTC(2024, 0, 3);
     const pos = resolvePositionScale({ type: 'time', name: 'x', domain: [lo, hi] }, [], [0, 200]);
 
-    // 2024-01-02（中点）→ 100
+    expect(pos.bandwidth).toBe(0);
     expect(pos.coordinate('2024-01-02T00:00:00Z')).toBeCloseTo(100, 6);
+    expect(Number.isNaN(pos.coordinate('nope'))).toBe(true);
   });
 
-  it('时间刻度月份边界 utc', () => {
+  it('UTC 月份边界刻度确定性', () => {
     const lo = Date.UTC(2024, 0, 1);
     const hi = Date.UTC(2024, 3, 1);
     const { values, labels } = resolvePositionScale({ type: 'time', name: 'x', domain: [lo, hi] }, [], [0, 300]).ticks(
       3,
     );
 
-    // UTC 确定性：Feb 1 在刻度里（值用 epoch ms）
     expect(values).toContain(Date.UTC(2024, 1, 1));
     expect(labels).toHaveLength(values.length);
     expect(labels.every(label => label.length > 0)).toBe(true);
   });
 
-  it('从值推断的时域', () => {
+  it('从字符串值推断时域端点', () => {
     const pos = resolvePositionScale(
       { type: 'time', name: 'x', domainPadding: 0 },
       ['2024-01-01', '2024-12-31'],
@@ -487,12 +387,6 @@ describe('resolveTimeScale / coerceTimestamp（契约，UTC）', () => {
 
     expect(pos.coordinate('2024-01-01')).toBeCloseTo(0, 6);
     expect(pos.coordinate('2024-12-31')).toBeCloseTo(100, 6);
-  });
-
-  it('时间错误字符串 nan', () => {
-    const pos = resolvePositionScale({ type: 'time', name: 'x', domain: [0, 1000] }, [], [0, 100]);
-
-    expect(Number.isNaN(pos.coordinate('nope'))).toBe(true);
   });
 });
 

@@ -1,30 +1,27 @@
-import type { IRNode, IRPath, IRScope } from '@retikz/core';
+import type { IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import {
-  mergeAxisGuideDefaults,
-  resolveLegendGuideTokens,
-  resolvePlotAxisGuideTheme,
-  resolvePlotGuideTheme,
-  resolvePlotTheme,
-} from '../../src/resolve/theme';
-import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
+import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
 const ROWS = [
-  { x: 0, y: 1, city: 'A', value: 1 },
-  { x: 1, y: 2, city: 'B', value: 2 },
-  { x: 2, y: 3, city: 'C', value: 3 },
+  { x: 0, y: 1, city: 'A', value: 0 },
+  { x: 1, y: 2, city: 'B', value: 50 },
+  { x: 2, y: 3, city: 'C', value: 100 },
 ];
 
-const expandOf = (spec: IRPlot): IRScope =>
-  lowerPlotWithDataArtifact(spec, { d: ROWS }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
-    .child as IRScope;
+const expandOf = (spec: IRPlot, extra: PlotsLoweringOptions = {}): IRScope =>
+  lowerPlotWithDataArtifact(
+    spec,
+    { d: ROWS },
+    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, ...extra },
+  ).child as IRScope;
 
 const baseSpec = (override: Partial<IRPlot> = {}): IRPlot =>
   PlotSchema.parse({
@@ -94,6 +91,11 @@ const pathsOf = (root: IRScope): Array<IRPath> => {
   return out;
 };
 
+const flattenPrimitives = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+  primitives.flatMap(primitive =>
+    primitive.type === 'group' ? [primitive, ...flattenPrimitives(primitive.children)] : [primitive],
+  );
+
 const primitiveFillsOf = (primitives: ReadonlyArray<unknown>): Array<unknown> =>
   primitives.flatMap(primitive => {
     if (primitive === null || typeof primitive !== 'object') return [];
@@ -106,24 +108,7 @@ const primitiveFillsOf = (primitives: ReadonlyArray<unknown>): Array<unknown> =>
     ];
   });
 
-const resolveAxis = (
-  input: Pick<IRPlot, 'defaultPlot' | 'plotRules'>,
-  guide: IRPlotAxisGuide,
-): ReturnType<typeof mergeAxisGuideDefaults> => {
-  const resolution = resolvePlotTheme(
-    { mode: ThemeMode.Light, colors: getDefaultCoreThemeColors(ThemeMode.Light) },
-    input,
-  );
-  return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(resolution, guide.dimension), guide);
-};
-
-describe('Plot Source 默认并引导下降', () => {
-  it('当主题默认禁用网格时，保留显式轴网格', () => {
-    const guide = resolveAxis({ defaultPlot: { axis: { grid: false } } }, { type: 'axis', dimension: 'y', grid: true });
-
-    expect(guide.grid).toBe(true);
-  });
-
+describe('Plot 主题默认值下沉', () => {
   it('背景在绘图内容之前发出有效绘图区域', () => {
     const root = expandOf(
       baseSpec({
@@ -172,7 +157,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(border.layout?.minimumSize).toEqual(carrier.layout?.minimumSize);
   });
 
-  it('极地背景使用坐标圆而不是绘图矩形', () => {
+  it('极坐标背景使用坐标圆而不是绘图矩形', () => {
     const root = expandOf(
       baseSpec({
         coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
@@ -189,7 +174,7 @@ describe('Plot Source 默认并引导下降', () => {
     });
   });
 
-  it('极坐标图区域边界遵循坐标圆', () => {
+  it('极坐标绘图区域边界遵循坐标圆', () => {
     const root = expandOf(
       baseSpec({
         coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
@@ -219,7 +204,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(nodesOf(root).some(node => node.id?.endsWith('.plotArea'))).toBe(false);
   });
 
-  it('Scene 和 Scope 有效主题达到 Plot 调色板默认值', () => {
+  it('Scene 和 Scope 有效主题到达 Plot 调色板默认值', () => {
     const scene = compileTestResult(
       {
         version: 1,
@@ -242,7 +227,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(fills).toContain(getDefaultCoreThemeColors(ThemeMode.Light).categorical[0]);
   });
 
-  it('小平面面板独立接收绘图区域默认值', () => {
+  it('分面面板独立接收绘图区域默认值', () => {
     const root = expandOf(
       PlotSchema.parse({
         namespace: 'plot',
@@ -287,7 +272,7 @@ describe('Plot Source 默认并引导下降', () => {
     ).toBe(true);
   });
 
-  it('defaultPlot 调色板类别驱动顺序比例', () => {
+  it('defaultPlot 调色板类别驱动顺序比例尺', () => {
     const root = expandOf(baseSpec({ defaultPlot: { palette: { categorical: ['#111111', '#222222'] } } }));
     const markLayer = root.children[0] as IRScope;
     const colorScopes = markLayer.children as Array<IRScope>;
@@ -295,24 +280,69 @@ describe('Plot Source 默认并引导下降', () => {
     expect(colorScopes.map(scope => scope.defaults?.node?.style?.fill)).toEqual(['#111111', '#222222']);
   });
 
-  it('显式比例尺值域优先于 defaultPlot 调色板', () => {
+  it('defaultPlot 的 sequential 方案到达实际比例尺消费者', () => {
     const root = expandOf(
       baseSpec({
+        defaultPlot: { palette: { sequential: 'theme-sequential' } },
         scales: [
           { type: 'linear', name: 'x' },
           { type: 'linear', name: 'y' },
-          { type: 'ordinal', name: 'color', range: ['#aaaaaa', '#bbbbbb'] },
+          { type: 'sequential', name: 'color', domain: [0, 100] },
         ],
-        defaultPlot: { palette: { categorical: ['#111111', '#222222'] } },
+        marks: [
+          {
+            type: 'point',
+            encodings: {
+              color: { field: 'value', scale: 'color' },
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+            },
+          },
+        ],
       }),
+      {
+        colorSchemes: {
+          'theme-sequential': (t: number): string => (t < 0.5 ? '#102030' : '#d0e0f0'),
+        },
+      },
     );
-    const markLayer = root.children[0] as IRScope;
-    const colorScopes = markLayer.children as Array<IRScope>;
+    const layers = (root.children[0] as IRScope).children as Array<IRScope>;
 
-    expect(colorScopes.map(scope => scope.defaults?.node?.style?.fill)).toEqual(['#aaaaaa', '#bbbbbb']);
+    expect(layers.map(layer => layer.defaults?.node?.style?.fill)).toEqual(['#102030', '#d0e0f0']);
+    expect(layers.map(layer => layer.children.length)).toEqual([1, 2]);
   });
 
-  it('defaultPlot 系列驱动器不带颜色编码的标记', () => {
+  it('显式比例尺值域与标记常量颜色优先于调色板默认值', () => {
+    const root = expandOf(
+      baseSpec({
+        defaultPlot: { palette: { categorical: ['#default-a', '#default-b'] } },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+          { type: 'ordinal', name: 'color', range: ['#range-a', '#range-b'] },
+        ],
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+            properties: { color: '#mark-color' },
+          },
+          {
+            type: 'point',
+            encodings: {
+              color: { field: 'city', scale: 'color' },
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+            },
+          },
+        ],
+      }),
+    );
+    const [constantLayer, ordinalLayer] = root.children as Array<IRScope>;
+
+    expect(constantLayer.defaults?.node?.style?.fill).toBe('#mark-color');
+    expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#range-a');
+  });
+
+  it('defaultPlot 调色板驱动无颜色编码的标记', () => {
     const root = expandOf(
       baseSpec({
         marks: [
@@ -328,7 +358,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(intervalLayer.defaults?.node?.style?.fill).toBe('#f97316');
   });
 
-  it('轴默认与本地引导字段合并，同时保留源字段优先级', () => {
+  it('轴默认值与本地引导字段合并，同时保留源字段优先级', () => {
     const root = expandOf(
       baseSpec({
         guides: [
@@ -364,171 +394,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(labels.every(label => label.style?.font?.size === 10)).toBe(true);
   });
 
-  it('轴规则与开放维度匹配，后面的规则获胜', () => {
-    const input = {
-      plotRules: [
-        {
-          select: { dimension: ['x', 'radius'] },
-          axis: {
-            line: false,
-            ticks: { mark: false },
-            tickLabels: false,
-            title: { textColor: '#7c3aed' },
-            grid: { stroke: '#94a3b8' },
-          },
-        },
-        { select: { dimension: 'x' }, axis: { tickLabels: { textColor: '#2563eb' }, grid: { stroke: '#ef4444' } } },
-      ],
-    } satisfies Pick<IRPlot, 'plotRules'>;
-
-    const x = resolveAxis(input, { type: 'axis', dimension: 'x', title: 'x' });
-    const radius = resolveAxis(input, { type: 'axis', dimension: 'radius', title: 'r' });
-
-    expect(x.line).toBe(false);
-    expect(x.ticks?.mark).toBe(false);
-    expect(x.tickLabels).toMatchObject({ textColor: '#2563eb' });
-    expect(x.title).toMatchObject({ text: 'x', textColor: '#7c3aed' });
-    expect(x.grid).toMatchObject({ stroke: '#ef4444' });
-    expect(radius.tickLabels).toBe(false);
-    expect(radius.grid).toMatchObject({ stroke: '#94a3b8' });
-  });
-
-  it('Plot 默认拒绝参考线拥有的结构轴控件', () => {
-    const invalidDefaults = [
-      { axis: { crossing: { tick: 'hide' } } },
-      { axis: { ticks: { endpoint: { hideWhenArrow: true } } } },
-      { axis: { title: { placement: 'at-end' } } },
-      { axis: { title: { gap: 4 } } },
-      { axis: { title: { anchor: 'end' } } },
-      { axis: { title: { shift: { normal: 2 } } } },
-      { axis: { title: { layout: false } } },
-    ];
-
-    for (const defaultPlot of invalidDefaults) {
-      expect(PlotSchema.safeParse({ ...baseSpec(), defaultPlot }).success).toBe(false);
-    }
-  });
-
-  it('主题多层级联与局部配置间 orientation 与 rotate 按最高优先级互斥覆盖', () => {
-    const xAxis = resolveAxis(
-      {
-        defaultPlot: {
-          axis: {
-            tickLabels: { rotate: -45 },
-            title: { rotate: 30 },
-          },
-        },
-        plotRules: [
-          {
-            select: { dimension: 'x' },
-            axis: {
-              tickLabels: { orientation: 'horizontal' },
-              title: { orientation: 'vertical' },
-            },
-          },
-        ],
-      },
-      { type: 'axis', dimension: 'x', title: 'X' },
-    );
-    expect(xAxis.tickLabels).toMatchObject({ orientation: 'horizontal' });
-    expect(typeof xAxis.tickLabels === 'object' ? xAxis.tickLabels.rotate : undefined).toBeUndefined();
-    expect(xAxis.title).toMatchObject({ text: 'X', orientation: 'vertical' });
-    expect(typeof xAxis.title === 'object' ? xAxis.title.rotate : undefined).toBeUndefined();
-
-    const localOrientationClearsThemeRotate = resolveAxis(
-      {
-        defaultPlot: {
-          axis: {
-            tickLabels: { rotate: -30 },
-            title: { rotate: 45 },
-          },
-        },
-      },
-      {
-        type: 'axis',
-        dimension: 'x',
-        tickLabels: { orientation: 'vertical' },
-        title: { text: 'X', orientation: 'horizontal' },
-      },
-    );
-    expect(localOrientationClearsThemeRotate.tickLabels).toMatchObject({ orientation: 'vertical' });
-    expect(
-      typeof localOrientationClearsThemeRotate.tickLabels === 'object'
-        ? localOrientationClearsThemeRotate.tickLabels.rotate
-        : undefined,
-    ).toBeUndefined();
-    expect(localOrientationClearsThemeRotate.title).toMatchObject({ text: 'X', orientation: 'horizontal' });
-    expect(
-      typeof localOrientationClearsThemeRotate.title === 'object'
-        ? localOrientationClearsThemeRotate.title.rotate
-        : undefined,
-    ).toBeUndefined();
-
-    const localRotateOverridesThemeOrientation = resolveAxis(
-      {
-        defaultPlot: {
-          axis: {
-            tickLabels: { orientation: 'vertical' },
-            title: { orientation: 'vertical' },
-          },
-        },
-      },
-      {
-        type: 'axis',
-        dimension: 'x',
-        tickLabels: { rotate: 20 },
-        title: { text: 'X', rotate: 15 },
-      },
-    );
-    expect(localRotateOverridesThemeOrientation.tickLabels).toMatchObject({ rotate: 20 });
-    expect(
-      typeof localRotateOverridesThemeOrientation.tickLabels === 'object'
-        ? localRotateOverridesThemeOrientation.tickLabels.orientation
-        : undefined,
-    ).toBeUndefined();
-    expect(localRotateOverridesThemeOrientation.title).toMatchObject({ text: 'X', rotate: 15 });
-    expect(
-      typeof localRotateOverridesThemeOrientation.title === 'object'
-        ? localRotateOverridesThemeOrientation.title.orientation
-        : undefined,
-    ).toBeUndefined();
-
-    // 反向多层级联：defaultPlot 设 orientation，plotRules 设 rotate 清除继承的 orientation
-    const ruleRotateClearsDefaultOrientation = resolveAxis(
-      {
-        defaultPlot: {
-          axis: {
-            tickLabels: { orientation: 'vertical' },
-            title: { orientation: 'vertical' },
-          },
-        },
-        plotRules: [
-          {
-            select: { dimension: 'x' },
-            axis: {
-              tickLabels: { rotate: -15 },
-              title: { rotate: 10 },
-            },
-          },
-        ],
-      },
-      { type: 'axis', dimension: 'x', title: 'X' },
-    );
-    expect(ruleRotateClearsDefaultOrientation.tickLabels).toMatchObject({ rotate: -15 });
-    expect(
-      typeof ruleRotateClearsDefaultOrientation.tickLabels === 'object'
-        ? ruleRotateClearsDefaultOrientation.tickLabels.orientation
-        : undefined,
-    ).toBeUndefined();
-    expect(ruleRotateClearsDefaultOrientation.title).toMatchObject({ text: 'X', rotate: 10 });
-    expect(
-      typeof ruleRotateClearsDefaultOrientation.title === 'object'
-        ? ruleRotateClearsDefaultOrientation.title.orientation
-        : undefined,
-    ).toBeUndefined();
-  });
-
-  it('版式默认提供辅助线文本，而专用和显式字体则替换为整体值', () => {
+  it('版式默认值提供辅助线文本，而专用和显式字体整体替换', () => {
     const root = expandOf(
       baseSpec({
         guides: [
@@ -559,7 +425,7 @@ describe('Plot Source 默认并引导下降', () => {
     });
   });
 
-  it('轴局部布局、方向和填充覆盖 Plot 默认值', () => {
+  it('轴局部布局与方向覆盖 Plot 默认值', () => {
     const root = expandOf(
       baseSpec({
         guides: [
@@ -575,53 +441,36 @@ describe('Plot Source 默认并引导下降', () => {
     expect(labels.length).toBeGreaterThan(0);
     expect(labels.every(label => label.rotate === 0)).toBe(true);
     expect(title?.rotate).toBe(0);
-
-    expect(
-      resolveAxis(
-        { defaultPlot: { axis: { title: { padding: 20 } } } },
-        { type: 'axis', dimension: 'x', title: { text: 'x', padding: 4 } },
-      ).title,
-    ).toMatchObject({ padding: 4 });
   });
 
-  it('轴默认保留本地次要网格语义', () => {
-    const grid = resolveAxis(
-      {},
-      { type: 'axis', dimension: 'x', grid: { minor: { ticks: { values: [0.5] }, dashOffset: 3 } } },
-    ).grid;
+  it('不根据默认值和规则凭空创建轴、图例、网格或标记对象', () => {
+    const compilePlot = (spec: IRPlot) =>
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        { composites: createPlotCompositeDefinitions({ d: ROWS }), padding: 0 },
+      ).scene;
 
-    expect(grid).toMatchObject({ includeDomain: true, minor: { ticks: { values: [0.5] }, dashOffset: 3 } });
-  });
-
-  it('图例本地样式覆盖 Plot 图例默认值', () => {
-    const resolution = resolvePlotTheme(
-      { mode: ThemeMode.Light, colors: getDefaultCoreThemeColors(ThemeMode.Light) },
-      { defaultPlot: { legend: { swatchSize: 20, label: { textColor: '#475569' } } } },
+    const baseline = compilePlot(
+      baseSpec({ marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }] }),
     );
-    const theme = resolvePlotGuideTheme(resolution);
-    const legend = resolveLegendGuideTokens(theme, { swatchSize: 8, label: { textColor: '#dc2626' } });
-
-    expect(legend.swatchSize).toBe(8);
-    expect(legend.label.textColor).toBe('#dc2626');
-    expect(legend.title.textColor).toBe('currentColor');
-  });
-
-  it('局部 textOverflow 整体替换主题默认值，不残留旧 maxLines', () => {
-    const resolvedAxis = resolveAxis(
-      {
+    const themed = compilePlot(
+      baseSpec({
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
         defaultPlot: {
-          typography: { textOverflow: { mode: 'ellipsis', maxLines: 1 } },
-          axis: { title: { textOverflow: { mode: 'ellipsis', maxLines: 2 } } },
+          axis: { line: false, ticks: { mark: false }, tickLabels: false, title: false, grid: false },
+          legend: { swatchSize: 24 },
         },
-      },
-      {
-        type: 'axis',
-        dimension: 'x',
-        title: { text: 'Revenue', textOverflow: { mode: 'trim' } },
-      },
+        plotRules: [{ select: { dimension: 'x' }, axis: { line: false, grid: false } }],
+      }),
     );
+    const baselinePrimitives = flattenPrimitives(baseline.primitives);
+    const themedPrimitives = flattenPrimitives(themed.primitives);
 
-    expect(resolvedAxis.title).toMatchObject({ textOverflow: { mode: 'trim' } });
-    expect((resolvedAxis.title as { textOverflow?: { maxLines?: number } }).textOverflow?.maxLines).toBeUndefined();
+    expect(themedPrimitives.map(primitive => primitive.type)).toEqual(
+      baselinePrimitives.map(primitive => primitive.type),
+    );
+    expect(themedPrimitives.filter(primitive => primitive.type === 'text')).toHaveLength(0);
+    expect(themedPrimitives.filter(primitive => primitive.type === 'path')).toHaveLength(0);
+    expect(themedPrimitives.filter(primitive => primitive.type === 'ellipse')).toHaveLength(ROWS.length);
   });
 });

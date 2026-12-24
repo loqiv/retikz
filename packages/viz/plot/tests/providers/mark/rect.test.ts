@@ -482,4 +482,60 @@ describe('矩形 schema', () => {
 
     expect(spec.marks[0].type).toBe('interval');
   });
+
+  it('Interval 透传 Core 宿主外观与实例属性', () => {
+    const animations = [
+      {
+        property: 'opacity',
+        duration: 200,
+        keyframes: [
+          { at: 0, value: 0 },
+          { at: 1, value: 1 },
+        ],
+      },
+    ] as const;
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
+          },
+          properties: {
+            fillRule: 'evenodd',
+            rotate: 15,
+            zIndex: 7,
+            animations: [...animations],
+            paintOnly: true,
+            pointerEvents: 'none',
+          },
+        },
+      ],
+    });
+    const rows = [
+      { x: 2, y: 3 },
+      { x: 8, y: 7 },
+    ];
+    const intervalNodes = nodesOf(expandOf(spec, { d: rows }, cartOpts)).filter(node => node.zIndex === 7);
+
+    expect(intervalNodes).toHaveLength(rows.length);
+    for (const node of intervalNodes) {
+      expect(node).toMatchObject({
+        rotate: 15,
+        zIndex: 7,
+        animations,
+        paintOnly: true,
+        pointerEvents: 'none',
+        style: { fillRule: 'evenodd' },
+      });
+    }
+  });
 });

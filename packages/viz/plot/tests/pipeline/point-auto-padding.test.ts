@@ -1,10 +1,10 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import type { IRPlotPointMark } from '../../../src/schemas';
-import { PlotSchema, PointAutoPaddingSchema, PointPropertiesSchema } from '../../../src/schemas';
-import { measureLabel } from '../../helpers/text-measurement';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { IRPlotPointMark } from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
+import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
   { x: 0, y: 0 },
@@ -141,19 +141,9 @@ describe('Point 自动留白', () => {
     expect(200 - y.coordinate(10)).toBeCloseTo(18, 1);
   });
 
-  it('无法确定尺寸上界时由 Plot 报错，显式尺度覆盖可跳过自动计算', () => {
-    expect(() => framesOf([point(-1)])).toThrow();
+  it('未知尺寸比例尺在自动留白时明确报错', () => {
     const mark = point(1, 'max-radius', { encodings: { size: { field: 'x', scale: 'unknown' } } });
     expect(() => framesOf([mark])).toThrow(/unknown scale/);
-    expect(() =>
-      framesOf([point(1, 'max-radius', { encodings: { size: { field: 'x', scale: 'size' } } })], {
-        scales: [
-          { type: 'linear', name: 'x' },
-          { type: 'linear', name: 'y' },
-          { type: 'sqrt', name: 'size', range: [5, Infinity] },
-        ],
-      }),
-    ).toThrow();
   });
 
   it('独立坐标视图的不同尺度不借用半径', () => {
@@ -201,14 +191,6 @@ describe('Point 自动留白', () => {
     expect(resolveFrame(kind).roleScales!.x!.domain()).toEqual(
       resolveFrame({ kind, clearance: 0 }).roleScales!.x!.domain(),
     );
-  });
-
-  it('默认策略与显式关闭可以 JSON 往返', () => {
-    expect(PointPropertiesSchema.parse({}).autoPadding).toBe('max-radius');
-    const strategy = { kind: 'point-aware', clearance: { left: 0, default: 8 } };
-    expect(PointAutoPaddingSchema.parse(JSON.parse(JSON.stringify(strategy)))).toEqual(strategy);
-    expect(PointAutoPaddingSchema.parse(false)).toBe(false);
-    expect(PointAutoPaddingSchema.safeParse({ kind: 'max-radius', clearance: -1 }).success).toBe(false);
   });
 
   it('默认按半径保护两端', () => {

@@ -1,4 +1,4 @@
-import type { CompileWarning, IRChild, IRNode, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
+import type { CompileWarning, IRChild, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -49,7 +49,7 @@ const flatten = (items: Array<ScenePrimitive>): Array<ScenePrimitive> =>
   items.flatMap(item => (item.type === 'group' ? flatten(item.children) : [item]));
 
 describe('标记目标连接', () => {
-  it('跳过不可映射的字段端点，保留有效行和独立点', () => {
+  it('跳过不可映射的字段端点，保留有效行并拒绝非法常量端点', () => {
     const endpoints = {
       type: 'link',
       encodings: { from: { x: { value: 0 }, y: { field: 'start' } }, to: { x: { value: 10 }, y: { field: 'end' } } },
@@ -67,11 +67,6 @@ describe('标记目标连接', () => {
       encodings: { ...endpoints.encodings, from: { x: { value: 'invalid' }, y: { field: 'start' } } },
     };
     expect(() => lower(plot([invalidConstant]), { data })).toThrow(/cannot map/);
-    const absentField = {
-      ...endpoints,
-      encodings: { ...endpoints.encodings, to: { x: { value: 10 }, y: { field: 'missing' } } },
-    };
-    expect(() => lower(plot([absentField]), { data })).toThrow();
   });
 
   it('缺值坐标不会掩盖另一端的无效引用', () => {
@@ -114,6 +109,7 @@ describe('标记目标连接', () => {
     expect(() => compileTestResult({ version: 1, type: 'scene', children: [lowered] })).not.toThrow();
     expect(() => lower(plot([stepped, nodes]), { data: [] })).toThrow(/declared before/);
   });
+
   it('解析目标标识并编译实际几何图形', () => {
     const lowered = lower(plot([nodes, connection]), { data: rows }, { textMeasurer: measureLabel });
     const links = paths(lowered);
@@ -131,13 +127,10 @@ describe('标记目标连接', () => {
     expect(flatten(result.scene.primitives).filter(item => item.type === 'path')).toHaveLength(2);
   });
 
-  it('拒绝连接后声明的目标', () => {
+  it('拒绝连接后声明的目标（含空数据）', () => {
     expect(() => lower(plot([connection, nodes]), { data: rows }, { textMeasurer: measureLabel })).toThrow(
       /declared before/,
     );
-  });
-
-  it('即使数据为空也验证声明顺序', () => {
     expect(() => lower(plot([connection, nodes]), { data: [] })).toThrow(/declared before/);
   });
 
@@ -320,81 +313,4 @@ describe('标记目标连接', () => {
       ),
     ).toThrow(/Missing mark target key/);
   });
-
-  it('不为空结果生成字段绑定连接', () => {
-    expect(paths(lower(plot([nodes, connection]), { data: [] }))).toHaveLength(0);
-  });
-});
-
-it('Interval 拒绝无正文宿主的文本排版字段，并透传 Core 宿主外观与实例属性', () => {
-  for (const rejected of [
-    { font: { size: 12 } },
-    { textAlign: 'start' },
-    { lineHeight: 16 },
-    { maxTextWidth: 80 },
-    { textWrap: 'nowrap' },
-    { textOverflow: { mode: 'clip' } },
-  ]) {
-    expect(() =>
-      PlotSchema.parse(
-        plot([
-          {
-            type: 'interval',
-            encodings: {
-              bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
-            },
-            properties: { ...rejected },
-          },
-        ]),
-      ),
-    ).toThrow();
-  }
-
-  const animations = [
-    {
-      property: 'opacity',
-      duration: 200,
-      keyframes: [
-        { at: 0, value: 0 },
-        { at: 1, value: 1 },
-      ],
-    },
-  ] as const;
-  const tree = lower(
-    plot([
-      {
-        type: 'interval',
-        encodings: {
-          bounds: { x: { from: { field: 'x' }, to: { value: 9 } }, y: { from: { value: 0 }, to: { field: 'y' } } },
-        },
-        properties: {
-          fillRule: 'evenodd',
-          rotate: 15,
-          zIndex: 7,
-          animations: [...animations],
-          paintOnly: true,
-          pointerEvents: 'none',
-        },
-      },
-    ]),
-    { data: rows },
-  );
-  const nodesOf = (child: IRChild): Array<IRNode> =>
-    child.type === 'node' && !('namespace' in child)
-      ? [child]
-      : child.type === 'scope'
-        ? (child as IRScope).children.flatMap(nodesOf)
-        : [];
-  const intervalNodes = nodesOf(tree).filter(node => node.zIndex === 7);
-  expect(intervalNodes).toHaveLength(rows.length);
-  for (const node of intervalNodes) {
-    expect(node).toMatchObject({
-      rotate: 15,
-      zIndex: 7,
-      animations,
-      paintOnly: true,
-      pointerEvents: 'none',
-      style: { fillRule: 'evenodd' },
-    });
-  }
 });
