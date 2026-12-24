@@ -195,7 +195,7 @@ const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
     .map(arrangement => ({ id: arrangement.id, view: arrangement.view }));
   const tracks = viewRegistry?.arrangements
-    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Tracks)
+    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Track)
     .map(arrangement => ({ id: arrangement.id, count: arrangement.tracks.length }));
 
   return {

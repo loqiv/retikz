@@ -136,7 +136,7 @@ const lanesSpec = {
     defaultView: 'events',
     arrangements: [
       {
-        kind: 'tracks',
+        kind: 'track',
         id: 'tracks',
         coordinate: { type: 'cartesian2D', x: 'xShared', y: 'yLane' },
         sharedRoles: ['x'],
@@ -622,7 +622,7 @@ describe('构图引导布局下沉', () => {
         defaultView: 'events',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'tracks',
             coordinate: { type: 'cartesian2D', x: 'xShared', y: 'yLane' },
             sharedRoles: ['x'],

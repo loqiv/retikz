@@ -55,7 +55,7 @@ export const resolvePlotFacetView = (
 const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry => {
   if (node.view !== undefined) {
     const scaffolds = (node.view.arrangements ?? []).filter(
-      (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
+      (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Track,
     );
     const explicitScopes: Array<CoordinateScopeRegistryEntry> = (node.view.views ?? []).map(view => {
       const placement = view.placement;
@@ -124,7 +124,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
     throw new RetikzPlotError('plot: view supports at most one facet arrangement in the same plot');
   }
   const scaffolds = arrangements.filter(
-    (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Tracks,
+    (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Track,
   );
   if (facets.length > 0 && scaffolds.length > 0) {
     throw new RetikzPlotError('plot: view cannot mix facet and track arrangements in the same plot');

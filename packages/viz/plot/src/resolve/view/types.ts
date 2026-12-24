@@ -32,7 +32,7 @@ export type CoordinateArrangement = NonNullable<PlotView['arrangements']>[number
 export type FacetGrid = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Facet }>;
 
 /** shared track arrangement 消费态 */
-export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Tracks }>;
+export type SharedScaffold = Extract<CoordinateArrangement, { kind: typeof CoordinateArrangementKind.Track }>;
 
 /** shared track arrangement 中的单个 track */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];

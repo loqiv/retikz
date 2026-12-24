@@ -765,7 +765,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           defaultView: 't1',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 's',
               coordinate: { type: 'cartesian2D', x: 'sharedX', y: 'scaffoldY' },
               sharedRoles: ['x'],

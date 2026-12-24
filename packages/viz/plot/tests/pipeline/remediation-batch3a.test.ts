@@ -87,7 +87,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
           defaultView: 't1',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 'lanes',
               coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               sharedRoles: ['x'],
@@ -118,7 +118,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
           defaultView: 't1',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 'lanes',
               coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               sharedRoles: ['x'],

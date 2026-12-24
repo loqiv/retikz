@@ -23,7 +23,7 @@ const cartesianScaffoldSpec = {
     defaultView: 'events',
     arrangements: [
       {
-        kind: 'tracks',
+        kind: 'track',
         id: 'lanes',
         coordinate: { type: 'cartesian2D', x: 'xShared', y: 'yLane' },
         sharedRoles: ['x'],
@@ -69,7 +69,7 @@ const polarScaffoldSpec = {
     defaultView: 'inner',
     arrangements: [
       {
-        kind: 'tracks',
+        kind: 'track',
         id: 'rings',
         coordinate: { type: 'polar2D', angle: 'angleShared', radius: 'radiusTrack' },
         sharedRoles: ['x'],
@@ -159,7 +159,7 @@ describe('共享基础结构跟踪 schema', () => {
 
   it('轨迹视图可以继承基础结构坐标', () => {
     const parsed = parsePlotIR(cartesianScaffoldSpec);
-    const tracks = parsed.view?.arrangements?.find(arrangement => arrangement.kind === 'tracks')?.tracks ?? [];
+    const tracks = parsed.view?.arrangements?.find(arrangement => arrangement.kind === 'track')?.tracks ?? [];
 
     expect(tracks.every(track => track.coordinate === undefined)).toBe(true);
   });
@@ -269,7 +269,7 @@ describe('共用基础结构轨道下降', () => {
         defaultView: 'events',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'single',
             coordinate: { type: 'cartesian2D', x: 'xShared', y: 'yLane' },
             sharedRoles: ['x'],

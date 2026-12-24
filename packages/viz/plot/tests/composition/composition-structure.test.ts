@@ -72,7 +72,7 @@ describe('组合结构 schema', () => {
         ...baseSpec.view,
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'lanes',
             coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             sharedRoles: ['x'],
@@ -104,7 +104,7 @@ describe('组合结构 schema', () => {
             column: { field: 'region' },
           },
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'lanes',
             coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             sharedRoles: ['x'],

@@ -59,7 +59,7 @@ export const CoordinateArrangementKind = {
   /** 数据驱动的分面面板 */
   Facet: 'facet',
   /** 共享坐标的轨道组合 */
-  Tracks: 'tracks',
+  Track: 'track',
 } as const;
 
 /** 坐标排列结构类型取值 */

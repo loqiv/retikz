@@ -57,7 +57,7 @@ describe('schema 词汇常量', () => {
 
   it('从其所属模块导出封闭图 schema 词汇', () => {
     expect(Object.values(CoordinateViewPlacementKind).sort()).toEqual(['overlay', 'root', 'slot']);
-    expect(Object.values(CoordinateArrangementKind).sort()).toEqual(['facet', 'tracks']);
+    expect(Object.values(CoordinateArrangementKind).sort()).toEqual(['facet', 'track']);
     expect(Object.values(PairMeasureOperationKind)).toEqual(['difference']);
     expect(Object.values(NormalizeBasis).sort()).toEqual(['fraction', 'percent']);
     expect(Object.values(JitterAxis).sort()).toEqual(['both', 'x', 'y']);

@@ -199,7 +199,7 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
         defaultView: 'top',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'stack',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'y1' },
             sharedRoles: ['x'],

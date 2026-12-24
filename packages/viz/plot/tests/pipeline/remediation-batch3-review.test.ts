@@ -44,7 +44,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
         defaultView: 'bottomTrack',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'stack',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'y1' },
             sharedRoles: ['x'],
@@ -111,7 +111,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
           defaultView: 'first',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 'arcs',
               coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle, endAngle },
               sharedRoles: ['y'],
@@ -168,7 +168,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
         defaultView: 't1',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'tr',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'yA' },
             sharedRoles: ['x'],
@@ -212,7 +212,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
         defaultView: 't1',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'tr',
             coordinate: { type: 'cartesian2D', x: 'x' },
             sharedRoles: ['x'],
@@ -806,7 +806,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
     // B3-12: 独立 TrackArrangementSchema 拒绝同排列内派生视图 ID 冲突
     expect(
       TrackArrangementSchema.safeParse({
-        kind: 'tracks',
+        kind: 'track',
         id: 't',
         coordinate: { type: 'cartesian2D', x: 'x' },
         sharedRoles: ['x'],
@@ -818,7 +818,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
     ).toBe(false);
     expect(
       TrackArrangementSchema.safeParse({
-        kind: 'tracks',
+        kind: 'track',
         id: 't',
         coordinate: { type: 'cartesian2D', x: 'x' },
         sharedRoles: ['x'],

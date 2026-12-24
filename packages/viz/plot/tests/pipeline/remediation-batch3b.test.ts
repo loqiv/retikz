@@ -445,7 +445,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
     // P-021(4): TrackArrangementSchema 独立调用也拒绝重叠与逆序轨道
     expect(
       TrackArrangementSchema.safeParse({
-        kind: 'tracks',
+        kind: 'track',
         id: 't',
         coordinate: { type: 'cartesian2D' },
         sharedRoles: ['x'],
@@ -454,7 +454,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
     ).toBe(false);
     expect(
       TrackArrangementSchema.safeParse({
-        kind: 'tracks',
+        kind: 'track',
         id: 't',
         coordinate: { type: 'cartesian2D' },
         sharedRoles: ['x'],

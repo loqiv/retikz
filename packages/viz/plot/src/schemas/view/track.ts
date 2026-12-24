@@ -48,7 +48,7 @@ const refineTrackArrangementLocal = (
     ctx.addIssue({
       code: 'custom',
       path: [...pathPrefix, 'sharedRoles'],
-      message: `tracks arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
+      message: `track arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
     });
   }
 
@@ -57,7 +57,7 @@ const refineTrackArrangementLocal = (
       ctx.addIssue({
         code: 'custom',
         path: [...pathPrefix, 'resolve', 'scale', role],
-        message: `tracks arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
       });
     }
   }
@@ -125,7 +125,7 @@ const refineTrackArrangementLocal = (
 
 /** 校验为共享轨道派生坐标视图的排列配置 */
 export const TrackArrangementSchema = strictObject({
-  kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
+  kind: literal(CoordinateArrangementKind.Track).describe('Arrangement discriminator: shared coordinate track'),
   id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
   coordinate: PlotCoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
   sharedRoles: array(NonBlankStringSchema).describe(
@@ -158,7 +158,7 @@ export const refineTrackArrangement = (
       ctx.addIssue({
         code: 'custom',
         path: ['arrangements', arrangementIndex, 'resolve', 'scale', role],
-        message: `tracks arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
       });
     }
   }

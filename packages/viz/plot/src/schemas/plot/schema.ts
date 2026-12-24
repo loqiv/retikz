@@ -121,7 +121,7 @@ const refinePlotCoordinateViews = (
       ? new Set([
           ...(spec.view.views ?? []).map(view => view.id),
           ...(spec.view.arrangements ?? []).flatMap(arrangement =>
-            arrangement.kind === CoordinateArrangementKind.Tracks
+            arrangement.kind === CoordinateArrangementKind.Track
               ? arrangement.tracks.map(track => formatTrackViewId(arrangement, track))
               : [],
           ),

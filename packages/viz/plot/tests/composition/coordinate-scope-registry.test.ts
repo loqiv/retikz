@@ -274,7 +274,7 @@ describe('坐标组合注册表 schema', () => {
         defaultView: 'main',
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'shared-x',
             coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yValue' },
             sharedRoles: ['x'],

@@ -81,7 +81,7 @@ const trackSpec = {
     defaultView: 'temp',
     arrangements: [
       {
-        kind: 'tracks',
+        kind: 'track',
         id: 'lanes',
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yValue' },
         sharedRoles: ['x'],

@@ -10,7 +10,7 @@ import {
   ViewSpacingSchema,
 } from './_shared';
 import { FacetArrangementSchema } from './facet';
-import { refineTrackArrangement, TrackArrangementSchema } from './tracks';
+import { refineTrackArrangement, TrackArrangementSchema } from './track';
 
 /** 校验显式坐标视图标识唯一性、叠放目标引用及叠放环路 */
 const refineCoordinateViews = (
@@ -101,7 +101,7 @@ const refineCoordinateArrangements = (
 ): void => {
   const arrangementIds = new Set<string>();
   const arrangementKinds = new Set(arrangements.map(arrangement => arrangement.kind));
-  if (arrangementKinds.has(CoordinateArrangementKind.Facet) && arrangementKinds.has(CoordinateArrangementKind.Tracks)) {
+  if (arrangementKinds.has(CoordinateArrangementKind.Facet) && arrangementKinds.has(CoordinateArrangementKind.Track)) {
     ctx.addIssue({
       code: 'custom',
       path: ['arrangements'],
@@ -155,7 +155,7 @@ const refineCoordinateArrangements = (
       });
     }
 
-    if (arrangement.kind === CoordinateArrangementKind.Tracks) {
+    if (arrangement.kind === CoordinateArrangementKind.Track) {
       refineTrackArrangement(arrangement, arrangementIndex, registeredViewIds, ctx, viewResolve);
     }
   });
@@ -241,7 +241,7 @@ export const PlotViewSchema = strictObject({
       const placement = view.placement;
       if (placement?.kind !== CoordinateViewPlacementKind.Slot) return;
       const owner = viewRegistry.arrangements?.find(item => item.id === placement.arrangement);
-      if (owner?.kind !== CoordinateArrangementKind.Tracks || !owner.tracks.some(track => track.id === placement.slot))
+      if (owner?.kind !== CoordinateArrangementKind.Track || !owner.tracks.some(track => track.id === placement.slot))
         ctx.addIssue({
           code: 'custom',
           path: ['views', index, 'placement', 'slot'],

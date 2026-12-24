@@ -446,7 +446,7 @@ const resolveTrackScopeOverrides = (
   for (const role of Object.keys(effectiveTrackScaleResolve ?? {})) {
     if (!scaffoldRoles.has(role)) {
       throw new RetikzPlotError(
-        `plot: tracks arrangement "${scaffold.id}" resolve.scale references unknown coordinate role "${role}"`,
+        `plot: track arrangement "${scaffold.id}" resolve.scale references unknown coordinate role "${role}"`,
       );
     }
   }
@@ -470,7 +470,7 @@ const resolveTrackScopeOverrides = (
     const conflictBindings = effectiveBindings.size > 1 ? effectiveBindings : explicitBindings;
     if (conflictBindings.size > 1) {
       throw new RetikzPlotError(
-        `plot: tracks arrangement "${scaffold.id}" shared role "${role}" has conflicting scale bindings: ${[...conflictBindings].join(', ')}`,
+        `plot: track arrangement "${scaffold.id}" shared role "${role}" has conflicting scale bindings: ${[...conflictBindings].join(', ')}`,
       );
     }
     const [sharedBinding] = effectiveBindings;
@@ -494,7 +494,7 @@ const resolveTrackScopeOverrides = (
   for (const role of scaffold.sharedRoles) {
     if (effectiveTrackScaleResolve?.[role] === 'independent') {
       throw new RetikzPlotError(
-        `plot: tracks arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        `plot: track arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
       );
     }
     assertScaffoldRole(role, scopeRoles, scaffold.id);
