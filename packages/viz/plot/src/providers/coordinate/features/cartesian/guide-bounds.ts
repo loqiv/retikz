@@ -2,7 +2,7 @@ import type { IRNode, IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
-import type { CoordinateDefinitionResolveContext, LoweredGuide } from '../../../../contract';
+import type { CoordinateDefinitionResolveContext } from '../../../../contract';
 import { nodeTextMeasurementOf } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
@@ -69,7 +69,7 @@ const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number
 
 /** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出 */
 export const guideOverflowOf = (
-  guides: ReadonlyArray<LoweredGuide>,
+  axisLayers: ReadonlyArray<IRScope | null>,
   tickLabelsByGuide: ReadonlyArray<ReadonlySet<string>>,
   {
     width,
@@ -79,10 +79,10 @@ export const guideOverflowOf = (
   }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'>,
 ): BoundsInsets => {
   let bounds: AxisAlignedBounds | undefined;
-  guides.forEach((guide, index) => {
-    if (guide.axisLayer === null) return;
+  axisLayers.forEach((axisLayer, index) => {
+    if (axisLayer === null) return;
     const labels = tickLabelsByGuide[index];
-    for (const node of collectAxisTextNodes(guide.axisLayer)) {
+    for (const node of collectAxisTextNodes(axisLayer)) {
       if (labels.has(textBlockMeasureText(node.text))) {
         bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
       }
@@ -94,7 +94,7 @@ export const guideOverflowOf = (
 
 /** 计算坐标轴全部文本节点（刻度标签与轴标题）相对 Plot allocation 四边的视觉溢出 */
 export const axisTextOverflowOf = (
-  guides: ReadonlyArray<LoweredGuide>,
+  axisLayers: ReadonlyArray<IRScope | null>,
   {
     width,
     height,
@@ -103,9 +103,9 @@ export const axisTextOverflowOf = (
   }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'>,
 ): BoundsInsets => {
   let bounds: AxisAlignedBounds | undefined;
-  for (const guide of guides) {
-    if (guide.axisLayer === null) continue;
-    for (const node of collectAxisTextNodes(guide.axisLayer)) {
+  for (const axisLayer of axisLayers) {
+    if (axisLayer === null) continue;
+    for (const node of collectAxisTextNodes(axisLayer)) {
       bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
     }
   }

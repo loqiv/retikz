@@ -47,16 +47,10 @@ export const bridgeCoordinate = defineCoordinate({
     const frame = createCoordinateFrame('bridge', ['x', 'y'], projectRoles, {
       roleScales: { x: xScale, y: yScale },
     });
-    const axisLayers = context.axisGuides.flatMap(guide => {
-      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
-      return lowered.axisLayer ? [lowered.axisLayer] : [];
-    });
 
     return {
       frame,
       plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers: [],
-      axisLayers,
     };
   },
 });

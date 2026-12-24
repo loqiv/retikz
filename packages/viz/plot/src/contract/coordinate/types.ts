@@ -1,10 +1,10 @@
-import type { IRScope } from '@retikz/core';
+import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { JsonObject, ValueOf } from '@retikz/foundation';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateConnection, IRPlotAxisGuide, IRPlotMark } from '../../schemas';
+import type { CoordinateConnection, IRPlotAxisGuide } from '../../schemas';
 import type { ProvenanceContext } from '../runtime';
-import type { PositionScale } from '../scale';
+import type { PositionScale, TickSet } from '../scale';
 import type { CellGeometry, CoordinateCell } from './cell';
 
 /** 坐标系位置维度角色 */
@@ -48,16 +48,40 @@ export type PolylineProjectionOptions = {
   projection?: JsonObject;
 };
 
+/** 在已有坐标帧上直接下沉坐标轴图层时提供的上下文 */
+export type CoordinateAxisLoweringContext = Readonly<{
+  /** 需要下沉的坐标轴引导配置列表 */
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  /** 引导标签与标题使用的基础字号 */
+  fontSize: number;
+  /** 坐标轴标题与刻度标签之间的固定间距 */
+  labelGap?: number;
+  /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
+  /** 按角色覆盖的自定义刻度（如区间边界推导出的刻度） */
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  /**
+   * 可选的角色引导范围覆盖
+   * @description 传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 与通用曲轴回退忽略该覆盖
+   */
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
+  /** 可选数据来源追踪上下文 */
+  provenance?: ProvenanceContext;
+}>;
+
 /** 在已有坐标帧上直接下沉网格图层时提供的上下文 */
 export type CoordinateGridLoweringContext = Readonly<{
   /** 需要下沉网格的坐标轴引导配置列表 */
-  gridGuides: ReadonlyArray<IRPlotAxisGuide>;
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  /** 按角色覆盖的自定义刻度（如区间边界推导出的刻度） */
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  /**
+   * 可选的角色引导范围覆盖
+   * @description 传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖
+   */
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 可选数据来源追踪上下文 */
   provenance?: ProvenanceContext;
-  /** 可选的角色引导范围覆盖 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
-  /** 当前作用域内的图元列表 */
-  marks: ReadonlyArray<IRPlotMark>;
 }>;
 
 /**
@@ -149,6 +173,14 @@ export type CoordinateFrame = {
   validateSegmentProjection?: (projection: JsonObject) => JsonObject;
   /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
   cellProjectionChannels?: Readonly<Record<string, string>>;
-  /** 在已有坐标帧上直接下沉网格图层（可选）；未提供或返回 `undefined` 时由管线回退到完整坐标解析 */
-  lowerGridLayers?: (context: CoordinateGridLoweringContext) => Array<IRScope> | undefined;
+  /**
+   * 在已有坐标帧上直接下沉坐标轴图层（可选）
+   * @description 须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时由 `pipeline/guide` 回退通用曲轴下沉
+   */
+  lowerAxis?: (context: CoordinateAxisLoweringContext) => Array<IRScope | null>;
+  /**
+   * 在已有坐标帧上直接下沉网格图层（可选）
+   * @description 省略时，若作者显式开启并派发到当前帧的 `guide.grid` 将报错（主题默认网格不会触发报错）
+   */
+  lowerGrid?: (context: CoordinateGridLoweringContext) => Array<IRScope>;
 };

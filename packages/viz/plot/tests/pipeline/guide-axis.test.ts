@@ -8,7 +8,7 @@ import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { lowerAxis } from '../../src/pipeline/guide';
-import { lowerCartesianGuide } from '../../src/providers/coordinate/features/cartesian/axis';
+import { lowerCartesianAxis, lowerCartesianGrid } from '../../src/providers/coordinate/features/cartesian/axis';
 import type { CartesianGuideContext } from '../../src/providers/coordinate/features/cartesian/types';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
@@ -60,8 +60,21 @@ const fakeBandScale = (
 
 const tickResolvers = { resolveGuideTicks, sampleVisibleGuideTicks };
 
-const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) =>
-  lowerCartesianGuide(guide, guideContext, undefined);
+const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) => {
+  const isX = guide.dimension === 'x';
+  return {
+    axisLayer: lowerCartesianAxis(guide, guideContext, undefined),
+    gridLayer: lowerCartesianGrid({
+      guide,
+      plotArea: guideContext.plotArea,
+      isX,
+      project: isX ? guideContext.projectX : guideContext.projectY,
+      ticks: isX ? guideContext.xTicks : guideContext.yTicks,
+      tickResolvers: guideContext.tickResolvers,
+      context: undefined,
+    }),
+  };
+};
 
 const ctx: CartesianGuideContext = {
   textMeasurer: measureLabel,
@@ -243,7 +256,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
       },
       { roleScales: { x: scale } },
     );
-    const { axisLayer } = lowerAxis(
+    const axisLayer = lowerAxis(
       frame,
       { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } },
       { fontSize: 11, measure: measureLabel },
@@ -930,15 +943,9 @@ describe('管线导轨编排与自定义坐标轴', () => {
           },
           { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
         );
-        const axisLayers = coordCtx.axisGuides.flatMap(guide => {
-          const lowered = coordCtx.lowerAxis(frame, guide, coordCtx.fontSize, coordCtx.provenance);
-          return lowered.axisLayer ? [lowered.axisLayer] : [];
-        });
         return {
           frame,
           plotArea: { x: 40, y: 20, width: coordCtx.width - 60, height: coordCtx.height - 60 },
-          gridLayers: [],
-          axisLayers,
         };
       },
     });

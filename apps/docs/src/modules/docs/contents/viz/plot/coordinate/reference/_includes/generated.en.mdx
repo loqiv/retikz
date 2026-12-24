@@ -286,7 +286,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={138}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={158}>CoordinateDefinition</ApiSourceLink>
 
 A definition is a runtime object containing functions and is not stored in JSON IR; IR stores only the coordinate operation as `{ type, ...config }`
 
@@ -296,19 +296,21 @@ A definition is a runtime object containing functions and is not stored in JSON 
 
 <ApiTable>
 
-| Member                                  | Type                                                                                                 | Default | Description                                                                                                                                                   |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                      | —       | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution                                                          |
-| `TType` (Type parameter)                | `extends string = TCoordinateOperation['type']`                                                      | —       | Coordinate registry key, defaulting to the operation’s `type`                                                                                                 |
-| `cellProjectionChannels?`               | `Readonly<Record<string, string>>`                                                                   | —       | Map from companion cell-projection channel names to `projectCell` projection option keys                                                                      |
-| `channels?`                             | `ReadonlyArray<AnyChannelDefinition>`                                                                | —       | Companion extension channels registered by this coordinate system (bound via `encodings.channels` or `label.channels` and allowed only under this coordinate) |
-| `domainPadding?`                        | `CoordinateDomainPaddingCapability`                                                                  | —       | Output-space boundary metrics for position roles                                                                                                              |
-| `projectionSchemas?`                    | `CoordinateProjectionSchemas`                                                                        | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                            |
-| `resolve`                               | `(operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution` | —       | Resolves a coordinate operation into a runtime frame and guide layers                                                                                         |
-| `roles`                                 | `ReadonlyArray<DimensionRole>`                                                                       | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                            |
-| `scaleBinding?`                         | `CoordinateScaleBinding<TCoordinateOperation>`                                                       | —       | Optional binding between operation fields and position roles; defaults to fields with the same names as the roles                                             |
-| `schema`                                | `ZodType<TCoordinateOperation>`                                                                      | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                             |
-| `type`                                  | `TType`                                                                                              | —       | Unique registration key of the coordinate system, matching the literal `type` declared by `schema`                                                            |
+| Member                                  | Type                                                                                                            | Default | Description                                                                                                                                                   |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                                 | —       | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution                                                          |
+| `TType` (Type parameter)                | `extends string = TCoordinateOperation['type']`                                                                 | —       | Coordinate registry key, defaulting to the operation’s `type`                                                                                                 |
+| `cellProjectionChannels?`               | `Readonly<Record<string, string>>`                                                                              | —       | Map from companion cell-projection channel names to `projectCell` projection option keys                                                                      |
+| `channels?`                             | `ReadonlyArray<AnyChannelDefinition>`                                                                           | —       | Companion extension channels registered by this coordinate system (bound via `encodings.channels` or `label.channels` and allowed only under this coordinate) |
+| `domainPadding?`                        | `CoordinateDomainPaddingCapability`                                                                             | —       | Output-space boundary metrics for position roles                                                                                                              |
+| `maxAxisReservePasses?`                 | `number`                                                                                                        | —       | Maximum outer axis-overflow convergence passes (must be a finite positive integer); applies only when `refineAxisReserve` is provided, defaulting to `3`      |
+| `projectionSchemas?`                    | `CoordinateProjectionSchemas`                                                                                   | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                            |
+| `refineAxisReserve?`                    | `(operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => CoordinateAxisReserveStep \| null` | —       | Computes additional four-sided reserve from the current pass’s lowered axes; returns `null` when converged                                                    |
+| `resolve`                               | `(operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`            | —       | Resolves a coordinate operation in a single pass into a runtime `frame` and `plotArea`                                                                        |
+| `roles`                                 | `ReadonlyArray<DimensionRole>`                                                                                  | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                            |
+| `scaleBinding?`                         | `CoordinateScaleBinding<TCoordinateOperation>`                                                                  | —       | Optional binding between operation fields and position roles; defaults to fields with the same names as the roles                                             |
+| `schema`                                | `ZodType<TCoordinateOperation>`                                                                                 | —       | Complete coordinate operation schema whose `type` field must match the definition                                                                             |
+| `type`                                  | `TType`                                                                                                         | —       | Unique registration key of the coordinate system, matching the literal `type` declared by `schema`                                                            |
 
 </ApiTable>
 
@@ -329,6 +331,11 @@ export type CoordinateDefinition<
   projectionSchemas?: CoordinateProjectionSchemas;
   channels?: ReadonlyArray<AnyChannelDefinition>;
   cellProjectionChannels?: Readonly<Record<string, string>>;
+  maxAxisReservePasses?: number;
+  refineAxisReserve?: (
+    operation: TCoordinateOperation,
+    context: CoordinateAxisReserveContext,
+  ) => CoordinateAxisReserveStep | null;
   resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 ```
@@ -337,7 +344,7 @@ export type CoordinateDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={125}>CoordinateProjectionSchemas</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionSchemas"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={145}>CoordinateProjectionSchemas</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -367,7 +374,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={339}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={369}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with different operation types. Each schema narrows its operation before invocation; never prevents calling resolve directly through the wide registry type.
 
@@ -382,7 +389,9 @@ The registry stores definitions with different operation types. Each schema narr
 | `cellProjectionChannels?` | `Readonly<Record<string, string>>`                                                                                                                                                               | —       | Map from companion cell-projection channel names to `projectCell` projection option keys                                                                      |
 | `channels?`               | `ReadonlyArray<AnyChannelDefinition>`                                                                                                                                                            | —       | Companion extension channels registered by this coordinate system (bound via `encodings.channels` or `label.channels` and allowed only under this coordinate) |
 | `domainPadding?`          | `CoordinateDomainPaddingCapability`                                                                                                                                                              | —       | Output-space boundary metrics for position roles                                                                                                              |
+| `maxAxisReservePasses?`   | `number`                                                                                                                                                                                         | —       | Maximum outer axis-overflow convergence passes (must be a finite positive integer); applies only when `refineAxisReserve` is provided, defaulting to `3`      |
 | `projectionSchemas?`      | `CoordinateProjectionSchemas`                                                                                                                                                                    | —       | Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)                            |
+| `refineAxisReserve?`      | `(operation: never, context: CoordinateAxisReserveContext) => CoordinateAxisReserveStep \| null`                                                                                                 | —       | Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation                                   |
 | `resolve`                 | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —       | Wide internal placeholder; parse the operation with this definition.schema before invocation                                                                  |
 | `roles`                   | `ReadonlyArray<DimensionRole>`                                                                                                                                                                   | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                                                            |
 | `scaleBinding?`           | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation                                                   |
@@ -398,7 +407,7 @@ The registry stores definitions with different operation types. Each schema narr
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation>,
-  'type' | 'scaleBinding' | 'schema' | 'resolve'
+  'type' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'resolve'
 > & {
   type: string;
   schema: ZodType;
@@ -406,6 +415,7 @@ export type AnyCoordinateDefinition = Omit<
     read: (operation: never) => CoordinateScaleNames;
     bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
+  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => CoordinateAxisReserveStep | null;
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 ```
@@ -414,7 +424,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={238}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={265}>defineCoordinate</ApiSourceLink>
 
 The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.
 
@@ -486,7 +496,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={82}>CoordinateDefinitionResolveContext</ApiSourceLink>
 
 Exposes coordinate-independent canvas sizing, data collection, scale resolution, guide lowering, and provenance helpers
 
@@ -499,22 +509,19 @@ Exposes coordinate-independent canvas sizing, data collection, scale resolution,
 | Member                           | Type                                                                                                                                                          | Default | Description                                                                                                                                                           |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `assertBaselineScaleCompatible`  | `(scaleType: string, marks: ReadonlyArray<IRPlotMark>) => void`                                                                                               | —       | Checks whether baseline-dependent marks such as intervals and areas can safely use the scale type, including custom types                                             |
-| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —       | All axis guides in the current plot; the definition controls lowering into grid and axis layers                                                                       |
+| `axisGuides`                     | `ReadonlyArray<IRPlotAxisGuide>`                                                                                                                              | —       | Read-only axis guides in the current plot used for initial reserve estimation                                                                                         |
 | `buildPositionScale`             | `(def: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale`                                                                   | —       | Combines a scale operation, data domain, and screen range into a position scale                                                                                       |
 | `collectAxisTicks`               | `(role: DimensionRole) => TickSet \| undefined`                                                                                                               | —       | Overrides axis ticks for marks whose role positions are derived from interval bounds                                                                                  |
 | `collectPositionValues`          | `(role: DimensionRole, opts?: {`<br />`axis?: 'primary' \| 'secondary';`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                        | —       | Collects position values using built-in coordinate semantics, preserving interval-bound and baseline contributions to the domain                                      |
 | `collectRoleValues`              | `(role: DimensionRole, opts?: {`<br />`includeBaseline?: boolean;`<br />`}) => Array<unknown>`                                                                | —       | Collects raw mark channel values by position role; includeBaseline adds the baseline to continuous value-axis domains                                                 |
 | `fontSize`                       | `number`                                                                                                                                                      | —       | Base font size for guides and labels                                                                                                                                  |
-| `guideRoleRangeOverrides?`       | `Partial<Record<DimensionRole, NumericRange>>`                                                                                                                | —       | Role boundary overrides for axes and grids; an empty object uses layout bounds, omission uses the final role range, and ticks still use the mapping scale             |
+| `guideReserve?`                  | `Partial<BoundsInsets>`                                                                                                                                       | —       | Accumulated guide reserve from outer axis-overflow convergence; built-in coordinates add it to plot-area margins                                                      |
 | `height`                         | `number`                                                                                                                                                      | —       | Canvas height                                                                                                                                                         |
-| `labelGap?`                      | `number`                                                                                                                                                      | —       | Fixed spacing for guide titles and composition labels                                                                                                                 |
 | `layoutReserve?`                 | `Partial<BoundsInsets>`                                                                                                                                       | —       | Automatic space reserved by plot layout or decorations; built-in coordinates add it to automatic plot-area margins                                                    |
 | `legendReserve`                  | `Partial<BoundsInsets>`                                                                                                                                       | —       | Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed                                     |
-| `lowerAxis`                      | `(frame: CoordinateFrame, guide: IRPlotAxisGuide, fontSize: number, provenance?: ProvenanceContext) => LoweredGuide`                                          | —       | Unified entry for lowering role axes from a generic `CoordinateFrame`, using `frame.roleScales` and `frame.projectRoles`                                              |
 | `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —       | User margin overrides; custom coordinates may choose whether to consume them                                                                                          |
 | `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —       | Marks in the current plot, primarily for scale compatibility and coordinate-specific validation                                                                       |
 | `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —       | Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range                                         |
-| `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —       | Provenance context passed into guide lowering to retain diagnostic sources                                                                                            |
 | `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —       | Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers                                          |
 | `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —       | Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly                                                 |
 | `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —       | Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types                                        |
@@ -536,14 +543,12 @@ export type CoordinateDefinitionResolveContext = {
   width: number;
   height: number;
   fontSize: number;
-  labelGap?: number;
   margin?: Partial<BoundsInsets>;
   layoutReserve?: Partial<BoundsInsets>;
   legendReserve: Partial<BoundsInsets>;
+  guideReserve?: Partial<BoundsInsets>;
   plotAreaOverride?: BoundsRect;
   roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  provenance?: ProvenanceContext;
   collectRoleValues: (
     role: DimensionRole,
     opts?: {
@@ -577,12 +582,6 @@ export type CoordinateDefinitionResolveContext = {
   buildPositionScale: (def: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale;
   assertBaselineScaleCompatible: (scaleType: string, marks: ReadonlyArray<IRPlotMark>) => void;
   axisGuides: ReadonlyArray<IRPlotAxisGuide>;
-  lowerAxis: (
-    frame: CoordinateFrame,
-    guide: IRPlotAxisGuide,
-    fontSize: number,
-    provenance?: ProvenanceContext,
-  ) => LoweredGuide;
   rows: Array<DataRecord>;
   marks: ReadonlyArray<IRPlotMark>;
 };
@@ -592,9 +591,9 @@ export type CoordinateDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={20}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={17}>CoordinateResolution</ApiSourceLink>
 
-frame projects marks; plotArea supports layout, clipping, and locators. gridLayers and axisLayers are guide layers lowered during coordinate resolution, keeping marks and guides on the same projection state.
+Contains only spatial resolution outputs: `frame` handles mark projection and optional axis/grid lowering, and `plotArea` feeds layout, clipping, and locators
 
 <DocTabs defaultValue="members">
 
@@ -602,12 +601,10 @@ frame projects marks; plotArea supports layout, clipping, and locators. gridLaye
 
 <ApiTable>
 
-| Member       | Type              | Default | Description                                                    |
-| ------------ | ----------------- | ------- | -------------------------------------------------------------- |
-| `axisLayers` | `Array<IRScope>`  | —       | IR scopes produced by axis-guide lowering                      |
-| `frame`      | `CoordinateFrame` | —       | Runtime coordinate frame shared by marks, guides, and locators |
-| `gridLayers` | `Array<IRScope>`  | —       | IR scopes produced by grid-guide lowering                      |
-| `plotArea`   | `BoundsRect`      | —       | Plot area computed by the current coordinate                   |
+| Member     | Type              | Default | Description                                                    |
+| ---------- | ----------------- | ------- | -------------------------------------------------------------- |
+| `frame`    | `CoordinateFrame` | —       | Runtime coordinate frame shared by marks, guides, and locators |
+| `plotArea` | `BoundsRect`      | —       | Plot area computed by the current coordinate                   |
 
 </ApiTable>
 
@@ -619,9 +616,89 @@ frame projects marks; plotArea supports layout, clipping, and locators. gridLaye
 export type CoordinateResolution = {
   frame: CoordinateFrame;
   plotArea: BoundsRect;
-  gridLayers: Array<IRScope>;
-  axisLayers: Array<IRScope>;
 };
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateAxisReserveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={33}>CoordinateAxisReserveContext</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                             | Type                                                            | Default | Description                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `readonly axisLayers`              | `ReadonlyArray<IRScope \| null>`                                | —       | Axis layers lowered in the current pass (aligned one-to-one with `guides`, with `null` for empty axes) |
+| `readonly axisTicksByRole?`        | `Partial<Record<DimensionRole, TickSet>>`                       | —       | Custom ticks overridden per role                                                                       |
+| `readonly fontSize`                | `number`                                                        | —       | Base font size used for guide labels and titles                                                        |
+| `readonly frame`                   | `CoordinateFrame`                                               | —       | Coordinate frame resolved in the current pass                                                          |
+| `readonly guides`                  | `ReadonlyArray<IRPlotAxisGuide>`                                | —       | Axis guides participating in layout for the current pass                                               |
+| `readonly height`                  | `number`                                                        | —       | Canvas height                                                                                          |
+| `readonly pass`                    | `number`                                                        | —       | Zero-based index of the current convergence pass                                                       |
+| `readonly plotArea`                | `BoundsRect`                                                    | —       | Plot area resolved in the current pass                                                                 |
+| `readonly previousOverflow`        | `BoundsInsets`                                                  | —       | Four-sided visual overflow from the previous pass (all zeros on pass `0`)                              |
+| `readonly resolveGuideTicks`       | `CoordinateDefinitionResolveContext['resolveGuideTicks']`       | —       | Resolves candidate axis ticks                                                                          |
+| `readonly sampleVisibleGuideTicks` | `CoordinateDefinitionResolveContext['sampleVisibleGuideTicks']` | —       | Filters candidate ticks into visible ticks by guide density                                            |
+| `readonly textMeasurer`            | `TextBlockMeasurer`                                             | —       | Core logical text-block size measurer                                                                  |
+| `readonly width`                   | `number`                                                        | —       | Canvas width                                                                                           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateAxisReserveContext = Readonly<{
+  frame: CoordinateFrame;
+  plotArea: BoundsRect;
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  axisLayers: ReadonlyArray<IRScope | null>;
+  width: number;
+  height: number;
+  fontSize: number;
+  textMeasurer: TextBlockMeasurer;
+  pass: number;
+  previousOverflow: BoundsInsets;
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  resolveGuideTicks: CoordinateDefinitionResolveContext['resolveGuideTicks'];
+  sampleVisibleGuideTicks: CoordinateDefinitionResolveContext['sampleVisibleGuideTicks'];
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateAxisReserveStep"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={25}>CoordinateAxisReserveStep</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member               | Type           | Default | Description                                                                                          |
+| -------------------- | -------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| `readonly delta`     | `BoundsInsets` | —       | Four-sided reserve delta to add to `guideReserve` in this pass                                       |
+| `readonly overflow?` | `BoundsInsets` | —       | Raw four-sided visual overflow for the next pass convergence check; defaults to `delta` when omitted |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateAxisReserveStep = Readonly<{
+  delta: BoundsInsets;
+  overflow?: BoundsInsets;
+}>;
 ```
 
 </DocTab>
@@ -642,7 +719,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={32}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={63}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -670,7 +747,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={40}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={71}>CoordinateScaleBinding</ApiSourceLink>
 
 read maps operation-specific fields to position roles; bind writes roles back to those fields. When omitted, Plot reads and writes operation fields with the same names as the roles.
 
@@ -703,7 +780,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={163}>CoordinateScaleBindingDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBindingDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={190}>CoordinateScaleBindingDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -738,7 +815,7 @@ export type CoordinateScaleBindingDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={184}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={211}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -770,7 +847,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={207}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={234}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -807,7 +884,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## Position projection
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={67}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={91}>CoordinateFrame</ApiSourceLink>
 
 Unified contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs
 
@@ -817,30 +894,31 @@ Unified contract implemented by both built-in and custom registered coordinates;
 
 <ApiTable>
 
-| Member                       | Type                                                                                                                                                                                                                                                                                                         | Default | Description                                                                                                                                                                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cellProjectionChannels?`    | `Readonly<Record<string, string>>`                                                                                                                                                                                                                                                                           | —       | Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)                                                                                                                        |
-| `defaultPathClosed?`         | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                                                             |
-| `lowerGridLayers?`           | `(context: CoordinateGridLoweringContext) => Array<IRScope> \| undefined`                                                                                                                                                                                                                                    | —       | Optional fast path to lower grid layers directly from an existing coordinate frame; falls back to full coordinate resolution when omitted or returning `undefined`                                                                                      |
-| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —       | Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling                                                                                                                             |
-| `placementBoundary?`         | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —       | Coordinate boundary metrics required for role-space containment; when omitted, adjustments requiring automatic containment are unsupported                                                                                                              |
-| `plotAreaGeometry?`          | `CellGeometry`                                                                                                                                                                                                                                                                                               | —       | Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`                                                                                           |
-| `project`                    | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —       | Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable                                                                                                                                                        |
-| `projectCell?`               | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null`                                                                                                                                                                                                                            | —       | Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback<br />Returns `null` for degenerate or unrenderable cells                                                       |
-| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —       | Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling                                                                                                                              |
-| `projectPolyline?`           | `(vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => Array<Position>`                                                                                                                                                                                                   | —       | Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides                                                                                                   |
-| `projectRoles`               | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —       | Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs                                                                                                                                                   |
-| `projectSegment?`            | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>, options?: SegmentProjectionOptions) => Array<Position> \| null`                                                                                                                                                                                    | —       | Connects two mapped role endpoints along coordinate geometry; returns `null` when projection fails                                                                                                                                                      |
-| `roles`                      | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —       | Order of position roles determining how values are extracted from encodings and passed to `projectRoles`                                                                                                                                                |
-| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —       | Optional position scales by role used by guides and interval mark construction<br />A custom axis samples its own ticks. Other roles use their first tick or zero if no scale exists. Omitting this table disables custom axes.                         |
-| `supportsAxisMonotoneCurve?` | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                                                      |
-| `supportsCellProjection?`    | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback<br />When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection                                |
-| `supportsClosedPath?`        | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                                                           |
-| `supportsPlotArea?`          | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                                                |
-| `tangentAt?`                 | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —       | Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`<br />Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation |
-| `type`                       | `string`                                                                                                                                                                                                                                                                                                     | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                |
-| `validateCellProjection?`    | `(projection: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                     | —       | Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                            |
-| `validateSegmentProjection?` | `(projection: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                     | —       | Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                |
+| Member                       | Type                                                                                                                                                                                                                                                                                                         | Default | Description                                                                                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cellProjectionChannels?`    | `Readonly<Record<string, string>>`                                                                                                                                                                                                                                                                           | —       | Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)                                                                                                                                                 |
+| `defaultPathClosed?`         | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                                                                                      |
+| `lowerAxis?`                 | `(context: CoordinateAxisLoweringContext) => Array<IRScope \| null>`                                                                                                                                                                                                                                         | —       | Optional frame-level axis lowering<br />Must return an array aligned one-to-one with `context.guides` in original order, keeping `null` slots for empty axes (so outer `refineAxisReserve` matches by index); falls back to generic curved axes in `pipeline/guide` when omitted |
+| `lowerGrid?`                 | `(context: CoordinateGridLoweringContext) => Array<IRScope>`                                                                                                                                                                                                                                                 | —       | Optional frame-level grid lowering<br />When omitted, an author-explicit `guide.grid` dispatched to this frame throws (theme-default grids do not throw)                                                                                                                         |
+| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —       | Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling                                                                                                                                                      |
+| `placementBoundary?`         | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —       | Coordinate boundary metrics required for role-space containment; when omitted, adjustments requiring automatic containment are unsupported                                                                                                                                       |
+| `plotAreaGeometry?`          | `CellGeometry`                                                                                                                                                                                                                                                                                               | —       | Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`                                                                                                                    |
+| `project`                    | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —       | Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable                                                                                                                                                                                 |
+| `projectCell?`               | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null`                                                                                                                                                                                                                            | —       | Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback<br />Returns `null` for degenerate or unrenderable cells                                                                                |
+| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —       | Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling                                                                                                                                                       |
+| `projectPolyline?`           | `(vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => Array<Position>`                                                                                                                                                                                                   | —       | Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides                                                                                                                            |
+| `projectRoles`               | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —       | Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs                                                                                                                                                                            |
+| `projectSegment?`            | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>, options?: SegmentProjectionOptions) => Array<Position> \| null`                                                                                                                                                                                    | —       | Connects two mapped role endpoints along coordinate geometry; returns `null` when projection fails                                                                                                                                                                               |
+| `roles`                      | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —       | Order of position roles determining how values are extracted from encodings and passed to `projectRoles`                                                                                                                                                                         |
+| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —       | Optional position scales by role used by guides and interval mark construction<br />A custom axis samples its own ticks. Other roles use their first tick or zero if no scale exists. Omitting this table disables custom axes.                                                  |
+| `supportsAxisMonotoneCurve?` | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                                                                               |
+| `supportsCellProjection?`    | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback<br />When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection                                                         |
+| `supportsClosedPath?`        | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                                                                                    |
+| `supportsPlotArea?`          | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                                                                         |
+| `tangentAt?`                 | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —       | Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`<br />Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation                          |
+| `type`                       | `string`                                                                                                                                                                                                                                                                                                     | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                                         |
+| `validateCellProjection?`    | `(projection: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                     | —       | Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                                     |
+| `validateSegmentProjection?` | `(projection: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                     | —       | Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                         |
 
 </ApiTable>
 
@@ -886,7 +964,8 @@ export type CoordinateFrame = {
   validateCellProjection?: (projection: JsonObject) => JsonObject;
   validateSegmentProjection?: (projection: JsonObject) => JsonObject;
   cellProjectionChannels?: Readonly<Record<string, string>>;
-  lowerGridLayers?: (context: CoordinateGridLoweringContext) => Array<IRScope> | undefined;
+  lowerAxis?: (context: CoordinateAxisLoweringContext) => Array<IRScope | null>;
+  lowerGrid?: (context: CoordinateGridLoweringContext) => Array<IRScope>;
 };
 ```
 
@@ -894,7 +973,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={246}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={273}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -902,23 +981,24 @@ export type CoordinateFrame = {
 
 <ApiTable>
 
-| Member                       | Type                                                                | Default | Description                                                                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultPathClosed?`         | `boolean`                                                           | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                             |
-| `lowerGridLayers?`           | `CoordinateFrame['lowerGridLayers']`                                | —       | Optional fast path to lower grid layers directly from an existing frame; falls back to full coordinate resolution when omitted or returning `undefined` |
-| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null` | —       | Maps raw role values through position scales; provide together with `projectMappedRoles` for role-space placement adjustments and default cell sampling |
-| `placementBoundary?`         | `NonNullable<CoordinateFrame['placementBoundary']>`                 | —       | Coordinate boundary metrics required for role-space placement containment                                                                               |
-| `plotAreaGeometry?`          | `CellGeometry`                                                      | —       | Core node geometry for the plot-area background and border; defaults to the axis-aligned `plotArea` rectangle when omitted                              |
-| `projectCell?`               | `CoordinateFrame['projectCell']`                                    | —       | Optional closed-form or custom cell projection override; when omitted, 2D frames with `projectMappedRoles` use the default sampled-polygon fallback     |
-| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`               | —       | Projects mapped role values to the screen; provide together with `mapRoles` for role-space placement adjustments and default cell sampling              |
-| `projectPolyline?`           | `CoordinateFrame['projectPolyline']`                                | —       | Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides              |
-| `projectSegment?`            | `CoordinateFrame['projectSegment']`                                 | —       | Connects mapped role endpoints along coordinate geometry                                                                                                |
-| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                     | —       | Position scales by role for guides and interval marks; omission disables axis drawing                                                                   |
-| `supportsAxisMonotoneCurve?` | `boolean`                                                           | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                      |
-| `supportsCellProjection?`    | `boolean`                                                           | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback                                              |
-| `supportsClosedPath?`        | `boolean`                                                           | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                           |
-| `supportsPlotArea?`          | `boolean`                                                           | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                |
-| `tangentAt?`                 | `CoordinateFrame['tangentAt']`                                      | —       | Screen tangent as a mapped role increases; requires both split projection functions                                                                     |
+| Member                       | Type                                                                | Default | Description                                                                                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultPathClosed?`         | `boolean`                                                           | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                               |
+| `lowerAxis?`                 | `CoordinateFrame['lowerAxis']`                                      | —       | Optional capability to lower axis layers directly on the frame; must return an array aligned one-to-one with `guides` keeping `null` for empty axes, falling back to generic curved axes in `pipeline/guide` when omitted |
+| `lowerGrid?`                 | `CoordinateFrame['lowerGrid']`                                      | —       | Optional capability to lower grid layers directly on the frame; throws when omitted and an author-explicit `guide.grid` dispatches to this frame                                                                          |
+| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null` | —       | Maps raw role values through position scales; provide together with `projectMappedRoles` for role-space placement adjustments and default cell sampling                                                                   |
+| `placementBoundary?`         | `NonNullable<CoordinateFrame['placementBoundary']>`                 | —       | Coordinate boundary metrics required for role-space placement containment                                                                                                                                                 |
+| `plotAreaGeometry?`          | `CellGeometry`                                                      | —       | Core node geometry for the plot-area background and border; defaults to the axis-aligned `plotArea` rectangle when omitted                                                                                                |
+| `projectCell?`               | `CoordinateFrame['projectCell']`                                    | —       | Optional closed-form or custom cell projection override; when omitted, 2D frames with `projectMappedRoles` use the default sampled-polygon fallback                                                                       |
+| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`               | —       | Projects mapped role values to the screen; provide together with `mapRoles` for role-space placement adjustments and default cell sampling                                                                                |
+| `projectPolyline?`           | `CoordinateFrame['projectPolyline']`                                | —       | Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides                                                                                |
+| `projectSegment?`            | `CoordinateFrame['projectSegment']`                                 | —       | Connects mapped role endpoints along coordinate geometry                                                                                                                                                                  |
+| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                     | —       | Position scales by role for guides and interval marks; omission disables axis drawing                                                                                                                                     |
+| `supportsAxisMonotoneCurve?` | `boolean`                                                           | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                        |
+| `supportsCellProjection?`    | `boolean`                                                           | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback                                                                                                                |
+| `supportsClosedPath?`        | `boolean`                                                           | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                             |
+| `supportsPlotArea?`          | `boolean`                                                           | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                  |
+| `tangentAt?`                 | `CoordinateFrame['tangentAt']`                                      | —       | Screen tangent as a mapped role increases; requires both split projection functions                                                                                                                                       |
 
 </ApiTable>
 
@@ -942,7 +1022,8 @@ export type CoordinateFrameOptions = {
   mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
   placementBoundary?: NonNullable<CoordinateFrame['placementBoundary']>;
-  lowerGridLayers?: CoordinateFrame['lowerGridLayers'];
+  lowerAxis?: CoordinateFrame['lowerAxis'];
+  lowerGrid?: CoordinateFrame['lowerGrid'];
 };
 ```
 
@@ -950,7 +1031,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateGridLoweringContext"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={52}>CoordinateGridLoweringContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLoweringContext"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={52}>CoordinateAxisLoweringContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -958,12 +1039,52 @@ export type CoordinateFrameOptions = {
 
 <ApiTable>
 
-| Member                              | Type                                                                               | Default | Description                               |
-| ----------------------------------- | ---------------------------------------------------------------------------------- | ------- | ----------------------------------------- |
-| `readonly gridGuides`               | `ReadonlyArray<IRPlotAxisGuide>`                                                   | —       | Axis guides whose grids should be lowered |
-| `readonly guideRoleRangeOverrides?` | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>` | —       | Optional role guide range overrides       |
-| `readonly marks`                    | `ReadonlyArray<IRPlotMark>`                                                        | —       | Marks in the current coordinate scope     |
-| `readonly provenance?`              | `ProvenanceContext`                                                                | —       | Optional provenance tracking context      |
+| Member                              | Type                                           | Default | Description                                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly axisTicksByRole?`         | `Partial<Record<DimensionRole, TickSet>>`      | —       | Custom ticks overridden per role (for example, ticks derived from interval bounds)                                                                                                                                                                                                                                                                      |
+| `readonly fontSize`                 | `number`                                       | —       | Base font size used for guide labels and titles                                                                                                                                                                                                                                                                                                         |
+| `readonly guideRoleRangeOverrides?` | `Partial<Record<DimensionRole, NumericRange>>` | —       | Optional role guide range overrides<br />Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` and generic curved-axis fallback ignore this override |
+| `readonly guides`                   | `ReadonlyArray<IRPlotAxisGuide>`               | —       | Axis guides to lower                                                                                                                                                                                                                                                                                                                                    |
+| `readonly labelGap?`                | `number`                                       | —       | Fixed spacing between axis titles and tick labels                                                                                                                                                                                                                                                                                                       |
+| `readonly provenance?`              | `ProvenanceContext`                            | —       | Optional provenance tracking context                                                                                                                                                                                                                                                                                                                    |
+| `readonly textMeasurer`             | `TextBlockMeasurer`                            | —       | Core logical text-block size measurer bound to the active Plot entry scope                                                                                                                                                                                                                                                                              |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type CoordinateAxisLoweringContext = Readonly<{
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  fontSize: number;
+  labelGap?: number;
+  textMeasurer: TextBlockMeasurer;
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
+  provenance?: ProvenanceContext;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"CoordinateGridLoweringContext"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={73}>CoordinateGridLoweringContext</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member                              | Type                                           | Default | Description                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------- | ---------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly axisTicksByRole?`         | `Partial<Record<DimensionRole, TickSet>>`      | —       | Custom ticks overridden per role (for example, ticks derived from interval bounds)                                                                                                                                                                                                                                      |
+| `readonly guideRoleRangeOverrides?` | `Partial<Record<DimensionRole, NumericRange>>` | —       | Optional role guide range overrides<br />Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` ignores this override |
+| `readonly guides`                   | `ReadonlyArray<IRPlotAxisGuide>`               | —       | Axis guides whose grids should be lowered                                                                                                                                                                                                                                                                               |
+| `readonly provenance?`              | `ProvenanceContext`                            | —       | Optional provenance tracking context                                                                                                                                                                                                                                                                                    |
 
 </ApiTable>
 
@@ -973,10 +1094,10 @@ export type CoordinateFrameOptions = {
 
 ```ts
 export type CoordinateGridLoweringContext = Readonly<{
-  gridGuides: ReadonlyArray<IRPlotAxisGuide>;
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   provenance?: ProvenanceContext;
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
-  marks: ReadonlyArray<IRPlotMark>;
 }>;
 ```
 
@@ -1042,9 +1163,9 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={306}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={335}>createCoordinateFrame</ApiSourceLink>
 
-Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerGridLayers`. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.
+Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerAxis` / `lowerGrid` lowering. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.
 
 <DocTabs defaultValue="members">
 

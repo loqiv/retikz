@@ -37,17 +37,28 @@ export const resolveCoordinateRegistry = (
     }
   };
 
+  const assertMaxAxisReservePasses = (type: string, maxPasses: number | undefined): void => {
+    if (maxPasses === undefined) return;
+    if (!Number.isInteger(maxPasses) || maxPasses < 1) {
+      throw new RetikzPlotError(
+        `plot: coordinate "${type}" maxAxisReservePasses must be a positive integer (got ${String(maxPasses)})`,
+      );
+    }
+  };
+
   const registry = new Map<string, AnyCoordinateDefinition>();
 
   for (const def of BUILTIN_COORDINATES) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
+    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     registry.set(type, def);
   }
 
   for (const def of custom ?? []) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
+    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     if (registry.has(type)) {
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
     }

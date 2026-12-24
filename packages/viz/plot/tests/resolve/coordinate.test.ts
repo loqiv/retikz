@@ -153,8 +153,6 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
           return Number.isFinite(sx) ? [sx, 0] : null;
         }),
         plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-        gridLayers: [],
-        axisLayers: [],
       };
     },
   });
@@ -166,8 +164,6 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
     resolve: (_operation, context) => ({
       frame: createCoordinateFrame('bridge', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
       plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers: [],
-      axisLayers: [],
     }),
   });
 

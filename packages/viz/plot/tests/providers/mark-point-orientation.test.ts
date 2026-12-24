@@ -246,8 +246,6 @@ describe('PointMark 坐标方向与偏移', () => {
           },
         ),
         plotArea: { x: 0, y: 0, width: 300, height: 300 },
-        gridLayers: [],
-        axisLayers: [],
       }),
     });
 

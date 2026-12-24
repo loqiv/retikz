@@ -29,8 +29,6 @@ const archDefinition = defineCoordinate({
         return Number.isFinite(x) ? [x, ctx.height - operation.archHeight] : null;
       }),
       plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-      gridLayers: [],
-      axisLayers: [],
     };
   },
 });

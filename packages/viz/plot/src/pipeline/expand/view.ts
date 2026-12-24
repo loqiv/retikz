@@ -17,18 +17,12 @@ import {
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import {
-  isAxisGuide,
-  orientNumericRange,
-  requireCoordinateDefinition,
-  resolvePositionScaleContinuity,
-} from '../../resolve';
+import { orientNumericRange, requireCoordinateDefinition, resolvePositionScaleContinuity } from '../../resolve';
 import type {
   IRPlot,
   IRPlotAreaDefaults,
   IRPlotAxisGuide,
   IRPlotCoordinateOperation,
-  IRPlotGuide,
   IRPlotScaleOperation,
 } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
@@ -54,10 +48,6 @@ const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undef
 const isIRScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';
 const isIRNode = (child: IRChild): child is IRNode => !('namespace' in child) && child.type === 'node';
 const isIRPath = (child: IRChild): child is IRPathBase => !('namespace' in child) && child.type === 'path';
-
-/** 关闭 axis guide 的 grid 输出，同时保留其它 guide 字段 */
-export const withoutAxisGrid = (guides: ReadonlyArray<IRPlotGuide>): Array<IRPlotGuide> =>
-  guides.map(guide => (isAxisGuide(guide) && guide.grid !== undefined ? { ...guide, grid: false } : guide));
 
 /** 为指定 scope 启用 axis grid */
 export const withEnabledAxisGrid = (guide: IRPlotAxisGuide, coordinateView: string | undefined): IRPlotAxisGuide => ({

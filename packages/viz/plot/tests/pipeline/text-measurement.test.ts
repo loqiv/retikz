@@ -11,6 +11,7 @@ import {
   lowerPlotWithLineage,
 } from '../../src';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import { lowerAxis } from '../../src/pipeline/guide';
 import { PlotSchema } from '../../src/schemas';
 import { nodeTextMeasurementOf } from '../../src/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -361,15 +362,6 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
           ctx.collectRoleValues('y'),
           [ctx.height - 40, 20],
         );
-        const frame = createCoordinateFrame(
-          'customProbeCoord',
-          ['x', 'y'],
-          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-          { roleScales: { x: xScale, y: yScale } },
-        );
-        const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
-        const xAxis = ctx.lowerAxis(frame, ctx.axisGuides[0], ctx.fontSize, ctx.provenance);
-        const yAxis = ctx.lowerAxis(frame, ctx.axisGuides[1], ctx.fontSize, ctx.provenance);
         const entryMeasured = ctx.textMeasurer({ text: 'custom' });
         const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
         observed.customLoweredWidth = entryMeasured.width;
@@ -386,14 +378,28 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
             },
           ],
         };
-        return {
-          frame,
-          plotArea,
-          gridLayers: [],
-          axisLayers: [xAxis.axisLayer, yAxis.axisLayer, manualAxisLayer].filter(
-            (layer): layer is NonNullable<typeof layer> => layer !== null,
-          ),
-        };
+        const frame = createCoordinateFrame(
+          'customProbeCoord',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          {
+            roleScales: { x: xScale, y: yScale },
+            lowerAxis: axisCtx => [
+              ...axisCtx.guides.map(guide =>
+                lowerAxis(frame, guide, {
+                  fontSize: axisCtx.fontSize,
+                  labelGap: axisCtx.labelGap,
+                  provenance: axisCtx.provenance,
+                  measure: axisCtx.textMeasurer,
+                  axisTicksByRole: axisCtx.axisTicksByRole,
+                }),
+              ),
+              manualAxisLayer,
+            ],
+          },
+        );
+        const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
+        return { frame, plotArea };
       },
     });
 

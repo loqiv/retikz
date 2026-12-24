@@ -1476,8 +1476,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         return {
           frame,
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });

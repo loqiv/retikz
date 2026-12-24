@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
-import type { LoweredGuide, ProvenanceContext, TickSet } from '../../../../contract';
+import type { ProvenanceContext, TickSet } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
@@ -194,13 +194,13 @@ export const lowerPolarRadialGrid = ({
   };
 };
 
-/** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度、象限外展标签及可选辐条网格 */
+/** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度与象限外展标签 */
 const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
   guideContext: PolarGuideContext,
   frame: PolarCoordinateFrame,
   provenance: ProvenanceContext | undefined,
-): LoweredGuide => {
+): IRScope | null => {
   const measure = guideContext.textMeasurer;
 
   const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
@@ -354,7 +354,7 @@ const lowerAngularAxis = (
     });
   }
 
-  const axisLayer: IRScope = {
+  return {
     type: 'scope',
     ...guideScopeProps(guide, 'axis', provenance),
     children: [...axisChildren, ...labels],
@@ -368,26 +368,15 @@ const lowerAngularAxis = (
       },
     },
   };
-
-  // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
-  const gridLayer = lowerPolarAngularGrid({
-    guide,
-    frame,
-    ticks,
-    tickResolvers: guideContext.tickResolvers,
-    context: provenance,
-  });
-
-  return { gridLayer, axisLayer };
 };
 
-/** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度、标签及可选同心网格 */
+/** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度与标签 */
 const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
   guideContext: PolarGuideContext,
   frame: PolarCoordinateFrame,
   provenance: ProvenanceContext | undefined,
-): LoweredGuide => {
+): IRScope | null => {
   const measure = guideContext.textMeasurer;
 
   const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
@@ -552,25 +541,16 @@ const lowerRadialAxis = (
         }
       : null;
 
-  // ---- 网格层（grid:true → 每径向刻度一个同心圆环）----
-  const gridLayer = lowerPolarRadialGrid({
-    guide,
-    frame,
-    ticks,
-    tickResolvers: guideContext.tickResolvers,
-    context: provenance,
-  });
-
-  return { gridLayer, axisLayer };
+  return axisLayer;
 };
 
 /** 校验并下沉极坐标角向或径向坐标轴（拦截仅笛卡尔支持的 placement / crossing / endpoint） */
-export const lowerPolarGuide = (
+export const lowerPolarAxis = (
   guide: IRPlotAxisGuide,
   guideContext: PolarGuideContext,
   frame: PolarCoordinateFrame,
   provenance: ProvenanceContext | undefined,
-): LoweredGuide => {
+): IRScope | null => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement?.kind === AxisPlacementKind.Origin) {
     throw new RetikzPlotError('plot: origin axis placement is only supported for cartesian axes');

@@ -4,9 +4,9 @@ import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
+  CoordinateAxisLoweringContext,
   CoordinateFrame,
   DimensionRole,
-  LoweredGuide,
   PositionScale,
   PositionScalePolicy,
   ProvenanceContext,
@@ -16,14 +16,6 @@ import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../../schemas';
 import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
-
-/** 通用坐标轴下沉器，由 pipeline 提供，resolve 只消费其窄契约 */
-type CoordinateAxisLowerer = (
-  frame: CoordinateFrame,
-  guide: IRPlotAxisGuide,
-  fontSize: number,
-  provenance?: ProvenanceContext,
-) => LoweredGuide;
 
 /** 坐标帧解析所需的只读注册表集合 */
 export type CoordinateResolveRegistries = Readonly<{
@@ -83,8 +75,8 @@ export type CoordinateResolveContext = {
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
-  /** 基于通用坐标帧的坐标轴下沉器 */
-  lowerAxis: CoordinateAxisLowerer;
+  /** 坐标轴下沉入口（优先坐标帧专属 `lowerAxis`，缺省回退通用曲轴） */
+  lowerCoordinateAxis: (frame: CoordinateFrame, context: CoordinateAxisLoweringContext) => Array<IRScope | null>;
   /** 解析轴 / 网格候选刻度；由 resolve 层实现，provider 通过 contract callback 消费 */
   resolveGuideTicks: (
     scale: PositionScale,
@@ -99,14 +91,16 @@ export type CoordinateResolveContext = {
   ) => TickSet;
 };
 
-/** mark / guide 共用的坐标投影帧及其已下沉 guide 层 */
+/** mark / guide 共用的坐标投影帧及收敛期复用的坐标轴层 */
 export type CoordinateFrameResolution = {
   /** mark、guide 与 locator 共用的坐标投影帧 */
   frame: CoordinateFrame;
-  /** 网格层 */
-  gridLayers: Array<IRScope>;
-  /** 轴层 */
+  /** 已按最终坐标帧下沉的坐标轴层（已过滤空轴，与收敛轮复用，无重复下沉） */
   axisLayers: Array<IRScope>;
+  /** 与参与布局的 `axisGuides` 一一对应的原始下沉槽位（空轴为 `null`，供分面局部复用） */
+  axisLayerSlots: ReadonlyArray<IRScope | null>;
+  /** 由区间边界等图元推导出的按角色自定义刻度（供独立 axis/grid 下沉复用） */
+  axisTicksByRole: Partial<Record<DimensionRole, TickSet>>;
   /** 已扣除 decoration 预留的绘图区 */
   plotArea: BoundsRect;
 };

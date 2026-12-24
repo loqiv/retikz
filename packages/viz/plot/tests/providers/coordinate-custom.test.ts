@@ -62,8 +62,6 @@ const sineCoordinate = defineCoordinate({
         return [screenX, MID_Y - amplitude * Math.sin((screenX / context.width) * 2 * Math.PI * cycles)];
       }),
       plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers: [],
-      axisLayers: [],
     };
   },
 });
@@ -116,20 +114,9 @@ const bridgeCoordinate = defineCoordinate({
       projectMappedRoles,
       tangentAt,
     });
-    const gridLayers: Array<IRScope> = [];
-    const axisLayers: Array<IRScope> = [];
-
-    for (const guide of context.axisGuides) {
-      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
-      if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
-      if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
-    }
-
     return {
       frame,
       plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers,
-      axisLayers,
     };
   },
 });
@@ -185,20 +172,10 @@ const uvCoordinate = defineCoordinate({
     };
 
     const frame = createCoordinateFrame('uv', ['x', 'y'], projectRoles, { roleScales: { x: uScale, y: vScale } });
-    const gridLayers: Array<IRScope> = [];
-    const axisLayers: Array<IRScope> = [];
-
-    for (const guide of context.axisGuides) {
-      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
-      if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
-      if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
-    }
 
     return {
       frame,
       plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers,
-      axisLayers,
     };
   },
 });
@@ -251,20 +228,9 @@ const defineSineCoordinate = (
         projectMappedRoles,
         ...(tangentAt !== undefined ? { tangentAt } : {}),
       });
-      const gridLayers: Array<IRScope> = [];
-      const axisLayers: Array<IRScope> = [];
-
-      for (const guide of context.axisGuides) {
-        const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
-        if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
-        if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
-      }
-
       return {
         frame,
         plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-        gridLayers,
-        axisLayers,
       };
     },
   });
@@ -613,7 +579,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     }
   });
 
-  it('TC-08 & TC-09: 自定义坐标系通过 plotAreaGeometry 与 lowerGridLayers 接入绘图区背景与网格快路', () => {
+  it('TC-08 & TC-09: 自定义坐标系通过 plotAreaGeometry 与 lowerGrid 接入绘图区背景与网格下沉', () => {
     const customGridAndArea = defineCoordinate({
       type: 'diamond',
       schema: object({ type: literal('diamond') }),
@@ -640,8 +606,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               shape: 'diamond',
               minimumSize: { width: context.width, height: context.height },
             },
-            lowerGridLayers: gridCtx =>
-              gridCtx.gridGuides
+            lowerGrid: gridCtx =>
+              gridCtx.guides
                 .filter(guide => Boolean(guide.grid))
                 .map(guide => ({
                   type: 'scope' as const,
@@ -665,8 +631,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         return {
           frame,
           plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });
@@ -725,5 +689,440 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       scope => scope.meta?.layer === 'grid' && scope.meta.custom === 'x',
     );
     expect(customGridScopes.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('外层轴溢出收敛只迭代 resolve 与 frame.lowerAxis，收敛后仅下沉一次 frame.lowerGrid', () => {
+    const events: Array<string> = [];
+    const seenReserves: Array<number> = [];
+
+    const convergentCoord = defineCoordinate({
+      type: 'convergent',
+      schema: object({ type: literal('convergent') }),
+      roles: ['x', 'y'],
+      maxAxisReservePasses: 3,
+      refineAxisReserve: (_op, context) => {
+        events.push(`refine:${context.pass}`);
+        if (context.pass === 0) return { delta: { top: 0, right: 0, bottom: 20, left: 0 } };
+        return null;
+      },
+      resolve: (_op, context) => {
+        const bottomReserve = context.guideReserve?.bottom ?? 0;
+        seenReserves.push(bottomReserve);
+        events.push(`resolve:${bottomReserve}`);
+        const xValues = context.collectRoleValues('x');
+        const yValues = context.collectRoleValues('y');
+        const plotArea = {
+          x: 0,
+          y: 0,
+          width: context.width,
+          height: context.height - bottomReserve,
+        };
+        const xScale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, xValues), xValues, [
+          0,
+          plotArea.width,
+        ]);
+        const yScale = context.buildPositionScale(context.resolveScaleForRole('y', undefined, yValues), yValues, [
+          plotArea.height,
+          0,
+        ]);
+        const frame = createCoordinateFrame(
+          'convergent',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          {
+            roleScales: { x: xScale, y: yScale },
+            lowerAxis: axisCtx => {
+              events.push(`lowerAxis:${bottomReserve}`);
+              return axisCtx.guides.map(guide => ({
+                type: 'scope' as const,
+                meta: { source: 'plot', layer: 'axis', customReserve: bottomReserve, dim: guide.dimension },
+                children: [],
+              }));
+            },
+            lowerGrid: gridCtx => {
+              events.push(`lowerGrid:${bottomReserve}`);
+              return gridCtx.guides
+                .filter(guide => Boolean(guide.grid))
+                .map(guide => ({
+                  type: 'scope' as const,
+                  meta: { source: 'plot', layer: 'grid', customReserve: bottomReserve, dim: guide.dimension },
+                  children: [],
+                }));
+            },
+          },
+        );
+        return { frame, plotArea };
+      },
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'convergent' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', grid: true }],
+    });
+    const root = expandOf(
+      spec,
+      {
+        d: [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+        ],
+      },
+      opts([convergentCoord]),
+    );
+
+    expect(seenReserves).toEqual([0, 20]);
+    expect(events).toEqual([
+      'resolve:0',
+      'lowerAxis:0',
+      'refine:0',
+      'resolve:20',
+      'lowerAxis:20',
+      'refine:1',
+      'lowerGrid:20',
+    ]);
+    const scopes = root.children.filter((child): child is IRScope => !('namespace' in child) && child.type === 'scope');
+    expect(scopes.some(scope => scope.meta?.layer === 'axis' && scope.meta.customReserve === 20)).toBe(true);
+    expect(scopes.some(scope => scope.meta?.layer === 'grid' && scope.meta.customReserve === 20)).toBe(true);
+  });
+
+  it('maxAxisReservePasses 校验非法值并遵守默认（3 轮）与显式轮数上限，且保留空轴 null 槽位对齐', () => {
+    const makeDef = (type: string, maxAxisReservePasses?: number) => {
+      const observedSlots: Array<Array<boolean>> = [];
+      let resolveCount = 0;
+      const def = defineCoordinate({
+        type,
+        schema: object({ type: literal(type) }),
+        roles: ['x', 'y'],
+        ...(maxAxisReservePasses !== undefined ? { maxAxisReservePasses } : {}),
+        refineAxisReserve: (_op, context) => {
+          observedSlots.push(context.axisLayers.map(layer => layer !== null));
+          return { delta: { top: 0, right: 0, bottom: 5, left: 0 } };
+        },
+        resolve: (_op, context) => {
+          resolveCount += 1;
+          const xValues = context.collectRoleValues('x');
+          const yValues = context.collectRoleValues('y');
+          const xScale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, xValues), xValues, [
+            0,
+            context.width,
+          ]);
+          const yScale = context.buildPositionScale(context.resolveScaleForRole('y', undefined, yValues), yValues, [
+            context.height,
+            0,
+          ]);
+          const frame = createCoordinateFrame(
+            type,
+            ['x', 'y'],
+            values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            {
+              roleScales: { x: xScale, y: yScale },
+              lowerAxis: axisCtx =>
+                axisCtx.guides.map((guide, index) =>
+                  index === 0
+                    ? null
+                    : {
+                        type: 'scope' as const,
+                        meta: { source: 'plot', layer: 'axis', dim: guide.dimension },
+                        children: [],
+                      },
+                ),
+            },
+          );
+          return { frame, plotArea: { x: 0, y: 0, width: context.width, height: context.height } };
+        },
+      });
+      return { def, getResolveCount: () => resolveCount, observedSlots };
+    };
+
+    const runWith = (type: string, maxPasses?: number) => {
+      const built = makeDef(type, maxPasses);
+      const spec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [],
+        coordinate: { type },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        guides: [
+          { type: 'axis', dimension: 'x' },
+          { type: 'axis', dimension: 'y' },
+        ],
+      });
+      expandOf(
+        spec,
+        {
+          d: [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        },
+        opts([built.def]),
+      );
+      return built;
+    };
+
+    for (const invalid of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1, 1.5]) {
+      expect(() => runWith('bad-passes', invalid)).toThrow(/bad-passes.*maxAxisReservePasses/);
+    }
+
+    const defaultCapped = runWith('default-cap');
+    expect(defaultCapped.getResolveCount()).toBe(3);
+    expect(defaultCapped.observedSlots).toEqual([
+      [false, true],
+      [false, true],
+    ]);
+
+    const explicitCapped = runWith('explicit-cap', 2);
+    expect(explicitCapped.getResolveCount()).toBe(2);
+    expect(explicitCapped.observedSlots).toEqual([[false, true]]);
+  });
+
+  it('跨视图显式开启网格投放到无 lowerGrid 的自定义视图时报错，且校验目标坐标系角色', () => {
+    const noGridCoord = defineCoordinate({
+      type: 'no-grid-target',
+      schema: object({ type: literal('no-grid-target') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xValues = context.collectRoleValues('x');
+        const yValues = context.collectRoleValues('y');
+        const xScale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, xValues), xValues, [
+          0,
+          context.width,
+        ]);
+        const yScale = context.buildPositionScale(context.resolveScaleForRole('y', undefined, yValues), yValues, [
+          context.height,
+          0,
+        ]);
+        return {
+          frame: createCoordinateFrame(
+            'no-grid-target',
+            ['x', 'y'],
+            values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+            { roleScales: { x: xScale, y: yScale } },
+          ),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+
+    const crossViewRejectSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      view: {
+        defaultView: 'viewA',
+        views: [
+          { id: 'viewA', coordinate: { type: 'cartesian2D' } },
+          {
+            id: 'viewB',
+            coordinate: { type: 'no-grid-target' },
+            placement: { kind: 'overlay', target: 'viewA' },
+          },
+        ],
+      },
+      marks: [
+        { type: 'point', coordinateView: 'viewA', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', coordinateView: 'viewB', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+      ],
+      guides: [
+        {
+          type: 'axis',
+          coordinateView: 'viewA',
+          dimension: 'x',
+          grid: { applyTo: 'selected', select: { view: 'viewB' } },
+        },
+      ],
+    });
+
+    expect(() =>
+      expandOf(
+        crossViewRejectSpec,
+        {
+          d: [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        },
+        opts([noGridCoord]),
+      ),
+    ).toThrow(/does not render grid lines/);
+
+    const crossRoleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      view: {
+        defaultView: 'main2d',
+        views: [
+          { id: 'main2d', coordinate: { type: 'cartesian2D' } },
+          {
+            id: 'line1d',
+            coordinate: { type: 'cartesian1D' },
+            placement: { kind: 'overlay', target: 'main2d' },
+          },
+        ],
+      },
+      marks: [
+        { type: 'point', coordinateView: 'main2d', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', coordinateView: 'line1d', encodings: { position: { x: { field: 'x' } } } },
+      ],
+      guides: [
+        {
+          type: 'axis',
+          coordinateView: 'main2d',
+          dimension: 'y',
+          grid: { applyTo: 'selected', select: { view: 'line1d' } },
+        },
+      ],
+    });
+
+    expect(() =>
+      expandOf(crossRoleSpec, {
+        d: [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+        ],
+      }),
+    ).toThrow(/cartesian1D coordinate system does not support axis dimension "y"/);
+  });
+
+  it('分面底行面板复用已参与布局的 y 轴槽位，仅补下沉未参与留白的共享 x 轴', () => {
+    const calls: Array<Array<string>> = [];
+    const trackedCoord = defineCoordinate({
+      type: 'tracked-facet',
+      schema: object({ type: literal('tracked-facet') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xValues = context.collectRoleValues('x');
+        const yValues = context.collectRoleValues('y');
+        const xScale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, xValues), xValues, [
+          0,
+          context.width,
+        ]);
+        const yScale = context.buildPositionScale(context.resolveScaleForRole('y', undefined, yValues), yValues, [
+          context.height,
+          0,
+        ]);
+        const frame = createCoordinateFrame(
+          'tracked-facet',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          {
+            roleScales: { x: xScale, y: yScale },
+            lowerAxis: axisCtx => {
+              calls.push(axisCtx.guides.map(guide => guide.dimension));
+              return axisCtx.guides.map(guide => ({
+                type: 'scope' as const,
+                meta: { source: 'plot', layer: 'axis', dim: guide.dimension },
+                children: [],
+              }));
+            },
+          },
+        );
+        return { frame, plotArea: { x: 0, y: 0, width: context.width, height: context.height } };
+      },
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'main',
+            coordinate: { type: 'tracked-facet' },
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [
+        { type: 'axis', dimension: 'x' },
+        { type: 'axis', dimension: 'y' },
+      ],
+    });
+
+    expandOf(
+      spec,
+      {
+        d: [
+          { g: 'A', x: 0, y: 0 },
+          { g: 'B', x: 10, y: 10 },
+        ],
+      },
+      opts([trackedCoord]),
+    );
+
+    // 左面板：布局阶段下沉 ['y']，展示阶段仅补下沉 ['x']（不再重下沉 'y'）；右面板：仅展示阶段下沉 ['x']
+    expect(calls).toEqual([['y'], ['x'], ['x']]);
+  });
+
+  it('polar1D 分类角轴经 density 抽样时，网格辐条仍与完整角骨架轴边界对齐', () => {
+    const categories = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'polar-1d-skeleton',
+      data: { reference: 'd' },
+      scales: [{ name: 'theta', type: 'point' }],
+      coordinate: { type: 'polar1D', x: 'theta', radius: 0.8 },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'k' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { density: { kind: 'sample', maxCount: 3 } },
+          grid: { includeDomain: false, ticks: { values: ['B'] } },
+        },
+      ],
+    });
+
+    const root = expandOf(
+      spec,
+      { d: categories.map(k => ({ k })) },
+      { layout: { width: 320, height: 320 }, provenance: true },
+    );
+
+    const collectAllScopes = (scope: IRScope): Array<IRScope> =>
+      scope.children.flatMap(child =>
+        'namespace' in child ? [] : child.type === 'scope' ? [child, ...collectAllScopes(child)] : [],
+      );
+    const scopes = collectAllScopes(root);
+    const axisScope = scopes.find(scope => scope.meta?.layer === 'axis');
+    const gridScope = scopes.find(scope => scope.meta?.layer === 'grid');
+    expect(axisScope).toBeDefined();
+    expect(gridScope).toBeDefined();
+
+    const allPathSteps = (scope: IRScope) =>
+      scope.children.flatMap(child => (!('namespace' in child) && child.type === 'path' ? (child.children ?? []) : []));
+
+    // 提取轴边界闭环折线顶点（来自首条轴路径）
+    const axisPath = axisScope!.children.find(child => !('namespace' in child) && child.type === 'path');
+    const axisSteps =
+      axisPath && !('namespace' in axisPath) && axisPath.type === 'path' ? (axisPath.children ?? []) : [];
+    const axisVertices = axisSteps.flatMap(step => ('to' in step && Array.isArray(step.to) ? [step.to] : []));
+    expect(axisVertices.length).toBeGreaterThanOrEqual(categories.length);
+
+    const gridEndpoints = allPathSteps(gridScope!).flatMap(step =>
+      step.kind === 'line' && Array.isArray(step.to) ? [step.to] : [],
+    );
+    expect(gridEndpoints).toHaveLength(1);
+
+    // 未入选抽样刻度的 'B' 网格辐条必须落到 6 边形轴骨架的真实顶点上，而非退化 3 边形弦线中点
+    const [gx, gy] = gridEndpoints[0];
+    const matchesAxisVertex = axisVertices.some(([ax, ay]) => Math.hypot(gx - ax, gy - ay) < 1e-3);
+    expect(matchesAxisVertex).toBe(true);
   });
 });

@@ -634,10 +634,68 @@ const translations: Partial<Record<string, string>> = {
     'Projected Core node geometry, or `null` when the cell is degenerate or unrenderable',
   '当坐标帧不支持单元投影或 `cell` 缺少所需角色区间时抛出':
     'Throws when the frame does not support cell projection or `cell` is missing required role intervals',
-  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，\nsupportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerGridLayers 开启帧级网格快路。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
-    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerGridLayers`. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
   '按需声明比例尺、分段投影、路径闭合、单元投影与网格下沉等能力':
     'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, cell projection, and grid lowering',
+  '外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3`':
+    'Maximum outer axis-overflow convergence passes (must be a finite positive integer); applies only when `refineAxisReserve` is provided, defaulting to `3`',
+  '泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation`':
+    'Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation',
+  在已有坐标帧上直接下沉坐标轴图层时提供的上下文:
+    'Context provided when lowering axis layers directly on an existing coordinate frame',
+  '按角色覆盖的自定义刻度（如区间边界推导出的刻度）':
+    'Custom ticks overridden per role (for example, ticks derived from interval bounds)',
+  引导标签与标题使用的基础字号: 'Base font size used for guide labels and titles',
+  '可选的角色引导范围覆盖；空对象表示回退布局范围，省略时沿用当前比例尺范围':
+    'Optional role guide range overrides; an empty object falls back to layout ranges, and omission uses the active scale ranges',
+  需要下沉的坐标轴引导配置列表: 'Axis guides to lower',
+  坐标轴标题与刻度标签之间的固定间距: 'Fixed spacing between axis titles and tick labels',
+  '当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器':
+    'Core logical text-block size measurer bound to the active Plot entry scope',
+  '外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文':
+    'Context passed to `CoordinateDefinition.refineAxisReserve` during each outer axis-overflow convergence pass',
+  '当前轮次下沉得到的坐标轴图层（与 `guides` 一一对应，空轴为 `null`）':
+    'Axis layers lowered in the current pass (aligned one-to-one with `guides`, with `null` for empty axes)',
+  按角色覆盖的自定义刻度: 'Custom ticks overridden per role',
+  当前轮次已解析的坐标帧: 'Coordinate frame resolved in the current pass',
+  当前轮次参与布局的坐标轴配置列表: 'Axis guides participating in layout for the current pass',
+  '当前收敛轮次下标（从 `0` 开始）': 'Zero-based index of the current convergence pass',
+  当前轮次已解析的绘图区: 'Plot area resolved in the current pass',
+  '上一轮计算得到的四边溢出量（第 `0` 轮为全零）':
+    'Four-sided visual overflow from the previous pass (all zeros on pass `0`)',
+  解析轴候选刻度: 'Resolves candidate axis ticks',
+  '按 guide density 从候选刻度中筛出可见刻度': 'Filters candidate ticks into visible ticks by guide density',
+  'Core 文本块逻辑尺寸测量器': 'Core logical text-block size measurer',
+  轴溢出收敛单轮回算结果: 'Single-pass refinement result for axis-overflow convergence',
+  '本轮需累加到 `guideReserve` 的四边留白增量': 'Four-sided reserve delta to add to `guideReserve` in this pass',
+  '本轮原始四边视觉溢出量，供下一轮收敛判断使用；省略时默认等于 `delta`':
+    'Raw four-sided visual overflow for the next pass convergence check; defaults to `delta` when omitted',
+  '根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛':
+    'Computes additional four-sided reserve from the current pass’s lowered axes; returns `null` when converged',
+  '将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea`':
+    'Resolves a coordinate operation in a single pass into a runtime `frame` and `plotArea`',
+  '当前 plot 内参与初始留白估算的 axis guide（只读）':
+    'Read-only axis guides in the current plot used for initial reserve estimation',
+  '外层轴溢出收敛累计追加的引导留白；内置坐标系将其叠加到绘图区留白中':
+    'Accumulated guide reserve from outer axis-overflow convergence; built-in coordinates add it to plot-area margins',
+  '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 与通用曲轴回退忽略该覆盖':
+    'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` and generic curved-axis fallback ignore this override',
+  '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖':
+    'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` ignores this override',
+  '在已有坐标帧上直接下沉坐标轴图层（可选）': 'Optional frame-level axis lowering',
+  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时由 `pipeline/guide` 回退通用曲轴下沉':
+    'Must return an array aligned one-to-one with `context.guides` in original order, keeping `null` slots for empty axes (so outer `refineAxisReserve` matches by index); falls back to generic curved axes in `pipeline/guide` when omitted',
+  '在已有坐标帧上直接下沉网格图层（可选）': 'Optional frame-level grid lowering',
+  '省略时，若作者显式开启并派发到当前帧的 `guide.grid` 将报错（主题默认网格不会触发报错）':
+    'When omitted, an author-explicit `guide.grid` dispatched to this frame throws (theme-default grids do not throw)',
+  '在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时由 `pipeline/guide` 回退通用曲轴':
+    'Optional capability to lower axis layers directly on the frame; must return an array aligned one-to-one with `guides` keeping `null` for empty axes, falling back to generic curved axes in `pipeline/guide` when omitted',
+  '在已有坐标帧上直接下沉网格图层的可选能力；省略时若作者显式开启并派发到当前帧的 `guide.grid` 将报错':
+    'Optional capability to lower grid layers directly on the frame; throws when omitted and an author-explicit `guide.grid` dispatches to this frame',
+  '仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用':
+    'Contains only spatial resolution outputs: `frame` handles mark projection and optional axis/grid lowering, and `plotArea` feeds layout, clipping, and locators',
+  'mark、guide 与 locator 共用的运行时坐标帧': 'Runtime coordinate frame shared by marks, guides, and locators',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，\nsupportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerAxis / lowerGrid 提供帧级引导下沉能力。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerAxis` / `lowerGrid` lowering. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

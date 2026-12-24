@@ -3,7 +3,14 @@ import { FieldMeasurementType } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
+import type {
+  CoordinateAxisLoweringContext,
+  CoordinateFrame,
+  CoordinateGridLoweringContext,
+  DimensionRole,
+  ProvenanceContext,
+  TickSet,
+} from '../../contract';
 import { isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { Segment, TickShapePlacement } from '../../providers';
@@ -26,7 +33,7 @@ import {
   segmentsToPath,
   shiftedAxisTitlePosition,
 } from '../../providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
+import { assertValidGuideDimensions, resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, rotatedBoxSizeOf } from '../../shared';
@@ -48,17 +55,18 @@ const CUSTOM_AXIS_SAMPLES = 40;
 
 type LowerAxisOptions = Readonly<{
   fontSize: number;
+  labelGap?: number;
   provenance?: ProvenanceContext;
   measure: TextBlockMeasurer;
-  rejectGrid?: boolean;
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
 }>;
 
-/** 基于通用 `CoordinateFrame` 下沉角色坐标轴；沿 `projectRoles` 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 `roleScale` 时返回空 */
+/** 基于通用 `CoordinateFrame` 下沉单条角色坐标轴；沿 `projectRoles` 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 `roleScale` 时返回 `null` */
 export const lowerAxis = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,
-  { fontSize, provenance, measure, rejectGrid = true }: LowerAxisOptions,
-): LoweredGuide => {
+  { fontSize, labelGap: configuredLabelGap, provenance, measure, axisTicksByRole }: LowerAxisOptions,
+): IRScope | null => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
     throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`);
@@ -69,29 +77,25 @@ export const lowerAxis = (
   if (guide.ticks?.endpoint !== undefined) {
     throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes');
   }
-  if (rejectGrid && guide.grid !== undefined && guide.grid !== false) {
-    throw new RetikzPlotError(
-      'plot: custom axis helper does not render grid lines; provide gridLayers in CoordinateDefinition.resolve or disable guide.grid',
-    );
-  }
 
   const dimension = guide.dimension;
-  if (!isDimensionRole(dimension)) return { gridLayer: null, axisLayer: null };
+  if (!isDimensionRole(dimension)) return null;
   const scale = frame.roleScales?.[dimension];
-  if (!scale) return { gridLayer: null, axisLayer: null };
+  if (!scale) return null;
 
-  const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+  const candidateTicks =
+    axisTicksByRole?.[dimension] ?? resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
   const ticks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
   const tickEntries = ticks.values
     .map((raw, index) => ({ raw, mapped: scale.coordinate(raw), label: ticks.labels[index] ?? String(raw) }))
     .filter(entry => Number.isFinite(entry.mapped));
-  if (tickEntries.length === 0) return { gridLayer: null, axisLayer: null };
+  if (tickEntries.length === 0) return null;
 
   const tickLength = axisTickLengthOf(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
   const tickLabelStyle = axisTickLabelStyleOf(guide);
   const showLabels = tickLabelStyle !== false;
-  const labelGap = DEFAULT_AXIS_LABEL_GAP;
+  const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
 
   // 其它角色锚在各自 scale 首刻度（≈ domain 起点）；按 frame.roles 序拼 values 喂 projectRoles
   const anchorByRole = new Map<DimensionRole, unknown>();
@@ -328,9 +332,9 @@ export const lowerAxis = (
   if (tickPath) lineChildren.push(tickPath);
   const tickShapeNodes = shapeTickEnabled ? axisTickShapeNodesOf(guide, tickShapePlacements) : [];
   const axisChildren: Array<IRPath | IRNode> = [...lineChildren, ...tickShapeNodes, ...labels];
-  if (axisChildren.length === 0) return { gridLayer: null, axisLayer: null };
+  if (axisChildren.length === 0) return null;
 
-  const axisLayer: IRScope = {
+  return {
     type: 'scope',
     ...guideScopeProps(guide, 'axis', provenance),
     children: axisChildren,
@@ -344,6 +348,46 @@ export const lowerAxis = (
       },
     },
   };
+};
 
-  return { gridLayer: null, axisLayer };
+/** 使用坐标帧专属 `lowerAxis` 或通用曲轴回退批量下沉坐标轴图层（与 `guides` 一一对应，空轴为 `null`） */
+export const lowerCoordinateAxis = (
+  frame: CoordinateFrame,
+  context: CoordinateAxisLoweringContext,
+): Array<IRScope | null> => {
+  if (context.guides.length === 0) return [];
+  assertValidGuideDimensions(frame.type, frame.roles, context.guides);
+  if (frame.lowerAxis !== undefined) return frame.lowerAxis(context);
+
+  return context.guides.map(guide =>
+    lowerAxis(frame, guide, {
+      fontSize: context.fontSize,
+      labelGap: context.labelGap,
+      provenance: context.provenance,
+      measure: context.textMeasurer,
+      axisTicksByRole: context.axisTicksByRole,
+    }),
+  );
+};
+
+/** 使用坐标帧专属 `lowerGrid` 批量下沉网格图层；未声明 `lowerGrid` 且作者显式开启并派发到当前帧的 `guide.grid` 时抛出错误 */
+export const lowerCoordinateGrid = (
+  frame: CoordinateFrame,
+  context: CoordinateGridLoweringContext,
+  options?: Readonly<{ shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean }>,
+): Array<IRScope> => {
+  if (context.guides.length === 0) return [];
+  assertValidGuideDimensions(frame.type, frame.roles, context.guides);
+  if (frame.lowerGrid !== undefined) return frame.lowerGrid(context);
+
+  const shouldRejectGrid = options?.shouldRejectGrid ?? (guide => guide.grid !== undefined && guide.grid !== false);
+  for (const guide of context.guides) {
+    if (shouldRejectGrid(guide)) {
+      throw new RetikzPlotError(
+        'plot: custom coordinate frame does not render grid lines; provide lowerGrid on CoordinateFrame or disable guide.grid',
+      );
+    }
+  }
+
+  return [];
 };

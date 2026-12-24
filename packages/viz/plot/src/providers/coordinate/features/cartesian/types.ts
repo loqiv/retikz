@@ -75,7 +75,7 @@ export type Cartesian1DCoordinateFrame = CoordinateFrame & {
   placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
 };
 
-/** 笛卡尔坐标轴下沉上下文（provider 内部使用） */
+/** 二维笛卡尔坐标轴下沉上下文（provider 内部使用） */
 export type CartesianGuideContext = Readonly<{
   textMeasurer: TextBlockMeasurer;
   plotArea: BoundsRect;
@@ -86,4 +86,12 @@ export type CartesianGuideContext = Readonly<{
   fontSize: number;
   labelGap?: number;
   tickResolvers: AxisGridTickResolvers;
+}>;
+
+/** 一维笛卡尔坐标轴下沉上下文（provider 内部使用） */
+export type Cartesian1DGuideContext = Readonly<{
+  textMeasurer: TextBlockMeasurer;
+  xTicks: TickSet;
+  fontSize: number;
+  labelGap?: number;
 }>;

@@ -741,8 +741,6 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
                   return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
                 }),
                 plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-                gridLayers: [],
-                axisLayers: [],
               };
             },
           }),
@@ -790,8 +788,6 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             },
           }),
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });
@@ -901,8 +897,6 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             },
           }),
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });

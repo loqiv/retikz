@@ -279,15 +279,9 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
             tangentAt: (_role, mapped) => [-Math.sin(mapped[0]), Math.cos(mapped[0])],
           },
         );
-        const axisLayers = ctx.axisGuides.flatMap(guide => {
-          const lowered = ctx.lowerAxis(frame, guide, ctx.fontSize, ctx.provenance);
-          return lowered.axisLayer ? [lowered.axisLayer] : [];
-        });
         return {
           frame,
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-          gridLayers: [],
-          axisLayers,
         };
       },
     });

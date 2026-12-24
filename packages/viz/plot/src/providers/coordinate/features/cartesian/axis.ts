@@ -4,7 +4,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { BoundsRect, Position, Vector2 } from '@retikz/math';
 
-import type { LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../../../contract';
+import type { PositionScale, ProvenanceContext, TickSet } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
@@ -51,7 +51,7 @@ import {
   segmentsToPath,
   shiftedAxisTitlePosition,
 } from '../../_shared';
-import type { Cartesian1DCoordinateFrame, CartesianGuideContext } from './types';
+import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from './types';
 
 /** 将显式启用的坐标轴端点转换为 Core 箭头 */
 const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPath['arrow'] => {
@@ -282,7 +282,7 @@ const buildAxisLayerScope = (
 
 const buildCartesian1DTickLabels = (
   guide: IRPlotAxisGuide,
-  ctx: CartesianGuideContext,
+  ctx: Cartesian1DGuideContext,
   entries: ReadonlyArray<CartesianTickEntry>,
   geometry: Cartesian1DGeometry,
 ): Array<IRNode> => {
@@ -345,7 +345,7 @@ const buildCartesian1DTickLabels = (
 
 const buildCartesian1DTitleNode = (
   guide: IRPlotAxisGuide,
-  ctx: CartesianGuideContext,
+  ctx: Cartesian1DGuideContext,
   labels: ReadonlyArray<IRNode>,
   geometry: Cartesian1DGeometry,
 ): IRNode | null => {
@@ -462,12 +462,12 @@ export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope |
   };
 };
 
-/** 二维笛卡尔坐标轴：水平 / 垂直轴线 + 刻度 + 跨绘图区网格 */
-export const lowerCartesianGuide = (
+/** 二维笛卡尔坐标轴：水平 / 垂直轴线 + 刻度 + 标签与标题 */
+export const lowerCartesianAxis = (
   guide: IRPlotAxisGuide,
   guideContext: CartesianGuideContext,
   provenance: ProvenanceContext | undefined,
-): LoweredGuide => {
+): IRScope | null => {
   const measure = guideContext.textMeasurer;
 
   const { plotArea, fontSize, labelGap: configuredLabelGap, xTicks, yTicks, projectX, projectY } = guideContext;
@@ -684,27 +684,16 @@ export const lowerCartesianGuide = (
     ...labels,
   ];
   if (titleNode) axisChildren.push(titleNode);
-  const axisLayer = buildAxisLayerScope(guide, axisChildren, provenance);
-
-  const gridLayer = lowerCartesianGrid({
-    guide,
-    plotArea,
-    isX,
-    project,
-    ticks,
-    tickResolvers: guideContext.tickResolvers,
-    context: provenance,
-  });
-  return { gridLayer, axisLayer };
+  return buildAxisLayerScope(guide, axisChildren, provenance);
 };
 
 /** 一维笛卡尔任意方向直线轴下沉；无二维绘图区，不产出网格 */
-export const lowerCartesian1DGuide = (
+export const lowerCartesian1DAxis = (
   guide: IRPlotAxisGuide,
-  guideContext: CartesianGuideContext,
+  guideContext: Cartesian1DGuideContext,
   frame: Cartesian1DCoordinateFrame,
   provenance: ProvenanceContext | undefined,
-): LoweredGuide => {
+): IRScope | null => {
   if (guide.crossing !== undefined && guide.crossing !== false) {
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
@@ -772,5 +761,5 @@ export const lowerCartesian1DGuide = (
   ];
   if (titleNode) axisChildren.push(titleNode);
 
-  return { gridLayer: null, axisLayer: buildAxisLayerScope(guide, axisChildren, provenance) };
+  return buildAxisLayerScope(guide, axisChildren, provenance);
 };

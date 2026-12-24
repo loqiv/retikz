@@ -664,8 +664,6 @@ describe('标记放置管线', () => {
             },
           ),
           plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });
@@ -749,8 +747,6 @@ describe('标记放置管线', () => {
             { roleScales: { x: scale } },
           ),
           plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-          gridLayers: [],
-          axisLayers: [],
         };
       },
     });

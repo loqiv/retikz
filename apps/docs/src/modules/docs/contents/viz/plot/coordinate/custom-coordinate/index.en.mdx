@@ -24,7 +24,7 @@ A coordinate maps position values into screen geometry. When built-in coordinate
 | `scaleBinding` | Optionally maps canonical position roles to named-scale fields owned by the operation   |
 | `resolve`      | Builds a `CoordinateResolution` from the operation, domains, scales, canvas, and guides |
 
-The returned `frame` projects points and optional Cells; `plotArea` describes the drawing region; `axisLayers` and `gridLayers` deliver guide output.
+The returned `frame` projects points, optional Cells, and optional frame-level axis/grid lowering; `plotArea` describes the drawing region.
 
 Without `scaleBinding`, Plot reads and writes fields named after each role, so `roles: ['x', 'y']` uses `operation.x` and `operation.y`. A definition whose operation uses domain-specific field names can provide one bidirectional hook:
 
@@ -80,12 +80,12 @@ Pass `definitions: { coordinates: [bridgeCoordinate] }` in the third argument to
 2. Lowering looks up `coordinate.type`; a miss fails when Plot parses that Source, while a hit validates the JSON operation with the definition schema.
 3. When named scales must survive a coordinate change, the host reads and writes canonical roles through `scaleBinding`, then validates the operation again.
 4. `CoordinateDefinitionResolveContext` collects each role's domain, resolves position scales, and exposes canvas and guide information.
-5. `resolve` builds a frame with `createCoordinateFrame`, then returns the `plotArea`, axis layers, and grid layers.
+5. `resolve` builds a `frame` with `createCoordinateFrame` and returns `{ frame, plotArea }`; axes and grids are lowered separately through `frame.lowerAxis` (falling back to generic curved axes when omitted) and `frame.lowerGrid`.
 6. Marks project through `frame.projectRoles` or the unified `projectCoordinateCell` helper; placement uses the same model split into `mapRoles` and `projectMappedRoles`.
 
-`roleRangeOverrides` specifies the final data-mapping ranges; `guideRoleRangeOverrides` separately specifies axis-line and grid boundaries. An empty object uses layout ranges; omitting it uses the final mapping ranges. Jitter containment narrows data mapping without narrowing axis boundaries, while track layouts retain their own boundaries. Tick positions always use the final scales.
+`roleRangeOverrides` on the `resolve` context specifies the final data-mapping ranges; `guideRoleRangeOverrides` on the `lowerAxis` / `lowerGrid` contexts separately specifies axis-line and grid boundaries. A partial override uses layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omitting it uses the final mapping ranges. Jitter containment narrows data mapping without narrowing axis boundaries, while track layouts retain their own boundaries. Tick positions always use the final scales.
 
-`createCoordinateFrame` can receive `roleScales`, `mapRoles`, `projectMappedRoles`, `placementBoundary`, `tangentAt`, `projectSegment`, `projectPolyline`, `projectCell`, `supportsCellProjection`, `plotAreaGeometry`, and `lowerGridLayers`. Position Adjustment uses the split-projection capabilities, automatic containment adds boundary measurement, `plotAreaGeometry` overrides non-rectangular plot-area background and border geometry, and `lowerGridLayers` opts into frame-level grid lowering across single views and facets.
+`createCoordinateFrame` can receive `roleScales`, `mapRoles`, `projectMappedRoles`, `placementBoundary`, `tangentAt`, `projectSegment`, `projectPolyline`, `projectCell`, `supportsCellProjection`, `plotAreaGeometry`, `lowerAxis`, and `lowerGrid`. Position Adjustment uses the split-projection capabilities, automatic containment adds boundary measurement, `plotAreaGeometry` overrides non-rectangular plot-area background and border geometry, and `lowerAxis` / `lowerGrid` supply coordinate-specific axis and grid lowering (omitting `lowerAxis` automatically falls back to generic curved axes).
 
 Path marks call `projectSegment(from, to)` by default. Its inputs are scale-mapped positions in role order; its output is a screen-point sequence following coordinate geometry. Interval marks project cells through `projectCoordinateCell(frame, cell, options)` into an open Core `CellGeometry` (`position`, `anchor?`, `shape?`, `minimumSize?`, `cornerRadius?`): any 2D coordinate providing `projectMappedRoles` automatically receives a sampled closed-`contour` fallback, and may also override `projectCell` with a closed-form optimization returning any Core `IRShapeValue` (or `null` for degenerate cells). `connection: "coordinate"` samples along coordinate boundaries and fillets the four logical corners by screen arc-length retreat, whereas `"straight"` connects projected corners directly and forwards `cornerRadius`. Without `projectSegment`, a path mark must explicitly use `connection="straight"`; there is no silent fallback. See [marks](/viz/plot/mark).
 
@@ -105,7 +105,7 @@ Tangents need not be normalized, but must be finite and nonzero. Return `null` a
 - Interval-like marks require matching `roleScales` plus either 2D `projectMappedRoles` (for the default sampled fallback) or an explicit `projectCell` closed-form override; 2D coordinates that do not support cell projection can set `supportsCellProjection: false`.
 - A custom coordinate uses the `plotArea` returned by its definition and does not automatically inherit cartesian margin and legend reservation.
 - `CoordinateDefinitionResolveContext.textMeasurer` uses Core's public `TextBlockMeasurer`, bound to the Plot composite's entry scope and returning unrotated logical text-block dimensions (`text` is required, explicit empty strings occupy logical line height, and pathless TeX formulas still contribute logical size). If a custom coordinate overrides node font or text-width defaults on a nested `IRScope`, sync those fields explicitly on emitted nodes or derive a scoped context with `withScope` inside its own composite.
-- Generic curved axes can be generated through `lowerAxis`; grids can be returned via `gridLayers` from `resolve` or via `lowerGridLayers` on the frame; 3D spaces and multi-plot composition require explicit definition capabilities.
+- Generic curved axes are lowered automatically when a frame omits `lowerAxis` and exposes `roleScales`; grids can be provided via `lowerGrid` on the frame; coordinates requiring iterative axis-overflow margin refinement can declare `refineAxisReserve`; 3D spaces and multi-plot composition require explicit definition capabilities.
 
 This operation fails because its config key is misspelled:
 

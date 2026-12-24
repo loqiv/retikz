@@ -44,14 +44,13 @@ import type {
   IRPlotScaleOperation,
 } from '../../schemas';
 import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackFrameMode } from '../../schemas';
-import { lowerFrameGridLayers } from './grid';
+import { lowerCoordinateGrid } from '../guide';
 import type { PlotLayoutOptions } from './types';
 import {
   intersectContainmentRanges,
   isBoundRoleReversed,
   isCoordinateRoleReversed,
   withEnabledAxisGrid,
-  withoutAxisGrid,
   withScopeContext,
 } from './view';
 
@@ -101,6 +100,8 @@ export type ScopedFramesResolveContext = {
   allGuidesWithViewGap: Array<IRPlotGuide>;
   /** 当前 Plot 启用溯源时的上下文，供网格层直出复用 */
   provenance?: ProvenanceContext;
+  /** 判断自定义无网格坐标帧在遇到某条 axis guide 时是否应因显式启用 `grid` 而报错 */
+  shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
   placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
 };
@@ -119,15 +120,15 @@ type ScopedFramesResolution = {
   ) => ResolvedViewAxisMode;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
-  /** 下沉后承载网格线的场景作用域 */
-  gridLayers: Array<IRScope>;
+  /** 延迟到外层布局稳定后再按最终帧下沉全部网格图层 */
+  lowerGridLayers: () => Array<IRScope>;
   /** 下沉后承载坐标轴的场景作用域 */
   axisLayers: Array<IRScope>;
   /** 布局计算得到的绘图区矩形 */
   plotArea: BoundsRect;
 };
 
-type ResolvedScopedFrame = CoordinateFrameResolution & { scopeId: string };
+type ResolvedScopedFrame = CoordinateFrameResolution & { scopeId: string; lowerGridLayers: () => Array<IRScope> };
 
 type ScopedFramesRuntime = {
   readonly context: ScopedFramesResolveContext;
@@ -684,44 +685,32 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   );
   const scopedAxisSourceGuides =
     scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap);
-  const scopedGridGuides = allGuides.flatMap(guide =>
-    isAxisGuide(guide) && axisGridTargetsScope(runtime, guide, scope) ? [withEnabledAxisGrid(guide, scope.id)] : [],
-  );
-  const scopedGridSourceGuides = allGuides.filter(
-    (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && axisGridTargetsScope(runtime, guide, scope),
-  );
-  const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
   const rawScopedGuideSet = new Set(rawScopedGuides);
-  const canInlineGridInPrimaryPass =
-    scopedGridGuides.length > 0 &&
-    scopedGridSourceGuides.length === scopedGridGuides.length &&
-    scopedGridSourceGuides.every(
-      guide =>
-        rawScopedGuideSet.has(guide) &&
-        (!provenanceNeedsGridViewId || guide.id !== undefined || guide.coordinateView === scope.id),
-    );
-  const scopedGridSourceSet = canInlineGridInPrimaryPass ? new Set<IRPlotGuide>(scopedGridSourceGuides) : undefined;
-  const scopedGuides: Array<IRPlotGuide> = canInlineGridInPrimaryPass
-    ? scopedAxisSourceGuides.map((guide, index) => {
-        const sourceGuide = rawScopedGuides[index];
-        if (!isAxisGuide(guide)) return guide;
-        if (scopedGridSourceSet?.has(sourceGuide)) return withEnabledAxisGrid(guide, undefined);
-        return guide.grid !== undefined ? { ...guide, grid: false } : guide;
-      })
-    : withoutAxisGrid(scopedAxisSourceGuides);
+  const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
+  const scopedGridGuides: Array<IRPlotAxisGuide> = [];
+  const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
+  for (const guide of allGuides) {
+    if (!isAxisGuide(guide) || !axisGridTargetsScope(runtime, guide, scope)) continue;
+    const needsScopeViewId =
+      !rawScopedGuideSet.has(guide) ||
+      (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
+    const dispatched = withEnabledAxisGrid(guide, needsScopeViewId ? scope.id : undefined);
+    scopedGridGuides.push(dispatched);
+    if (runtime.context.shouldRejectGrid?.(guide) === true) explicitDispatchedGridGuides.add(dispatched);
+  }
 
   const scopedNode: IRPlot = {
     ...node,
     coordinate: effectiveScopeCoordinate,
     view: undefined,
     marks: scopedMarkDataViews.map(view => view.mark),
-    guides: scopedGuides,
+    guides: scopedAxisSourceGuides,
   };
 
   const hasRoleRangeOverrides = Object.keys(roleRangeOverrides).length > 0;
   const rawResolution = resolveCoordinateFrame(
     scopedNode,
-    buildCoordinateContext(scopedNode, dataView, scopedGuides, {
+    buildCoordinateContext(scopedNode, dataView, scopedAxisSourceGuides, {
       margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
       labelGap: scopedLayout?.labelGap,
       ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
@@ -736,42 +725,23 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
     }),
   );
 
-  let resolvedGridLayers: Array<IRScope>;
-  if (canInlineGridInPrimaryPass) {
-    resolvedGridLayers = rawResolution.gridLayers;
-  } else if (scopedGridGuides.length === 0) {
-    resolvedGridLayers = [];
-  } else {
-    const directGridLayers = lowerFrameGridLayers({
-      frame: rawResolution.frame,
-      gridGuides: scopedGridGuides,
-      provenance,
-      guideRoleRangeOverrides: hasRoleRangeOverrides ? guideRoleRangeOverrides : undefined,
-      hasPlacementOverride: placementRoleRangeOverridesByScope?.has(scope.id) ?? false,
-      marks: scopedNode.marks,
-    });
-    resolvedGridLayers =
-      directGridLayers ??
-      resolveCoordinateFrame(
-        { ...scopedNode, guides: scopedGridGuides },
-        buildCoordinateContext({ ...scopedNode, guides: scopedGridGuides }, dataView, scopedGridGuides, {
-          margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
-          labelGap: scopedLayout?.labelGap,
-          plotAreaOverride: rawResolution.plotArea,
-          ...(hasRoleRangeOverrides ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),
-          domainPaddingScope: scope.id,
-          paddingMarkDataViews: scopedMarkDataViews,
-          markDataViews: scopedMarkDataViews,
-          ...(Object.keys(roleMarkDataViews).length > 0 ? { roleMarkDataViews } : {}),
-        }),
-      ).gridLayers;
-  }
-
   const scopeContext = buildScopeContext(node, scope);
   const resolved: ResolvedScopedFrame = {
     scopeId: scope.id,
     ...rawResolution,
-    gridLayers: resolvedGridLayers.map(layer => withScopeContext(layer, scopeContext)),
+    lowerGridLayers: () =>
+      lowerCoordinateGrid(
+        rawResolution.frame,
+        {
+          guides: scopedGridGuides,
+          axisTicksByRole: rawResolution.axisTicksByRole,
+          ...(hasRoleRangeOverrides ? { guideRoleRangeOverrides } : {}),
+          ...(provenance !== undefined ? { provenance } : {}),
+        },
+        ...(runtime.context.shouldRejectGrid !== undefined
+          ? [{ shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitDispatchedGridGuides.has(guide) }]
+          : []),
+      ).map(layer => withScopeContext(layer, scopeContext)),
     axisLayers: rawResolution.axisLayers.map(layer => withScopeContext(layer, scopeContext)),
   };
 
@@ -813,7 +783,6 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
   const scopedFrames = coordinateScopes.scopes.map(scope => resolveScopedFrame(runtime, scope));
   const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
-  const gridLayers = scopedFrames.flatMap(scopeFrame => scopeFrame.gridLayers);
   const axisLayers = scopedFrames.flatMap(scopeFrame => scopeFrame.axisLayers);
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
@@ -822,7 +791,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     scopeContextOf: scope => buildScopeContext(node, scope),
     axisPolicyFor: (policy, viewState, dimension) => viewAxisPolicyOf(policy, viewState, dimension),
     frameByScope,
-    gridLayers,
+    lowerGridLayers: () => scopedFrames.flatMap(scopeFrame => scopeFrame.lowerGridLayers()),
     axisLayers,
     plotArea,
   };

@@ -597,8 +597,6 @@ describe('绘制血缘运行时间', () => {
       resolve: (_coord, ctx) => ({
         frame: createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
         plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-        gridLayers: [],
-        axisLayers: [],
       }),
     });
     const coordSpec = PlotSchema.parse({

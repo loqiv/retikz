@@ -493,15 +493,19 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
         resolvePositionScale(scaleDef, values, range, { registry: scaleRegistry }),
       resolveGuideTicks,
       sampleVisibleGuideTicks,
-      lowerAxis: () => ({ gridLayer: null, axisLayer: null }),
       roleRangeOverrides: { x: [40, 200] },
-      guideRoleRangeOverrides: { x: [10, 300] },
     });
 
     const p0 = resolution.frame.projectRoles([0])!;
     const p10 = resolution.frame.projectRoles([10])!;
     expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
-    const axisPath = pathsOf(resolution.axisLayers[0])[0];
+    const axisLayer = resolution.frame.lowerAxis!({
+      guides: [axisGuide],
+      fontSize: 11,
+      textMeasurer: measureLabel,
+      guideRoleRangeOverrides: { x: [10, 300] },
+    })[0]!;
+    const axisPath = pathsOf(axisLayer)[0];
     const startStep = axisPath.children[0] as { to: [number, number] };
     const endStep = axisPath.children[1] as { to: [number, number] };
     expect(endStep.to[0] - startStep.to[0]).toBeCloseTo(290, 5);

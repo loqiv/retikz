@@ -128,6 +128,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'resolveCoordinateRegistry',
         'CoordinateDefinitionResolveContext',
         'CoordinateResolution',
+        'CoordinateAxisReserveContext',
+        'CoordinateAxisReserveStep',
       ],
     },
     {
@@ -146,6 +148,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateFrame',
         'CoordinateFrameOptions',
+        'CoordinateAxisLoweringContext',
         'CoordinateGridLoweringContext',
         'SegmentProjectionOptions',
         'PolylineProjectionOptions',

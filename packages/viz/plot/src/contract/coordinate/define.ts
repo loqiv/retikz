@@ -6,27 +6,58 @@ import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import type { AnyChannelDefinition } from '../channel';
-import type { LoweredGuide } from '../guide';
-import type { ProvenanceContext } from '../runtime';
 import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CellGeometry } from './cell';
 import type { CoordinateFrame, DimensionRole } from './types';
 
 /**
  * 坐标系 definition 的解析结果
- * @description frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；gridLayers 与 axisLayers
- *   是坐标系在解析阶段同步下沉出的 guide 层，避免 mark 与 guide 使用不同的临时投影状态
+ * @description 仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用
  */
 export type CoordinateResolution = {
-  /** mark / guide / locator 共用的运行时坐标帧 */
+  /** mark、guide 与 locator 共用的运行时坐标帧 */
   frame: CoordinateFrame;
   /** 当前坐标系计算出的绘图区 */
   plotArea: BoundsRect;
-  /** guide grid 下沉后的 IR scope 列表 */
-  gridLayers: Array<IRScope>;
-  /** guide axis 下沉后的 IR scope 列表 */
-  axisLayers: Array<IRScope>;
 };
+
+/** 轴溢出收敛单轮回算结果 */
+export type CoordinateAxisReserveStep = Readonly<{
+  /** 本轮需累加到 `guideReserve` 的四边留白增量 */
+  delta: BoundsInsets;
+  /** 本轮原始四边视觉溢出量，供下一轮收敛判断使用；省略时默认等于 `delta` */
+  overflow?: BoundsInsets;
+}>;
+
+/** 外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文 */
+export type CoordinateAxisReserveContext = Readonly<{
+  /** 当前轮次已解析的坐标帧 */
+  frame: CoordinateFrame;
+  /** 当前轮次已解析的绘图区 */
+  plotArea: BoundsRect;
+  /** 当前轮次参与布局的坐标轴配置列表 */
+  guides: ReadonlyArray<IRPlotAxisGuide>;
+  /** 当前轮次下沉得到的坐标轴图层（与 `guides` 一一对应，空轴为 `null`） */
+  axisLayers: ReadonlyArray<IRScope | null>;
+  /** 画布宽度 */
+  width: number;
+  /** 画布高度 */
+  height: number;
+  /** 引导标签与标题使用的基础字号 */
+  fontSize: number;
+  /** Core 文本块逻辑尺寸测量器 */
+  textMeasurer: TextBlockMeasurer;
+  /** 当前收敛轮次下标（从 `0` 开始） */
+  pass: number;
+  /** 上一轮计算得到的四边溢出量（第 `0` 轮为全零） */
+  previousOverflow: BoundsInsets;
+  /** 按角色覆盖的自定义刻度 */
+  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
+  /** 解析轴候选刻度 */
+  resolveGuideTicks: CoordinateDefinitionResolveContext['resolveGuideTicks'];
+  /** 按 guide density 从候选刻度中筛出可见刻度 */
+  sampleVisibleGuideTicks: CoordinateDefinitionResolveContext['sampleVisibleGuideTicks'];
+}>;
 
 /** 坐标 operation 中按位置角色索引的命名 scale binding */
 export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string>>>;
@@ -57,22 +88,18 @@ export type CoordinateDefinitionResolveContext = {
   height: number;
   /** guide / label 使用的基础字号 */
   fontSize: number;
-  /** guide title / composition label 固定间距 */
-  labelGap?: number;
   /** 用户传入的边距覆盖；自定义坐标系可选择是否消费 */
   margin?: Partial<BoundsInsets>;
   /** plot layout / decoration 触发的自动预留；内置坐标系把它叠加到自动 plotArea 边距 */
   layoutReserve?: Partial<BoundsInsets>;
   /** 图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费 */
   legendReserve: Partial<BoundsInsets>;
+  /** 外层轴溢出收敛累计追加的引导留白；内置坐标系将其叠加到绘图区留白中 */
+  guideReserve?: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
   plotAreaOverride?: BoundsRect;
   /** 指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围 */
   roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  /** provenance 上下文，透传给 guide 下沉以保留诊断来源 */
-  provenance?: ProvenanceContext;
   /** 按定位角色收集 mark 通道原始值；includeBaseline 用于需要把 baseline 纳入连续域的值轴 */
   collectRoleValues: (role: DimensionRole, opts?: { includeBaseline?: boolean }) => Array<unknown>;
   /** 按内置坐标系语义收集定位值；会保留 interval bounds / baseline 的既有特殊域贡献 */
@@ -106,15 +133,8 @@ export type CoordinateDefinitionResolveContext = {
   buildPositionScale: (def: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale;
   /** 校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义） */
   assertBaselineScaleCompatible: (scaleType: string, marks: ReadonlyArray<IRPlotMark>) => void;
-  /** 当前 plot 内所有 axis guide；definition 决定如何将其下沉到 grid / axis 层 */
+  /** 当前 plot 内参与初始留白估算的 axis guide（只读） */
   axisGuides: ReadonlyArray<IRPlotAxisGuide>;
-  /** 基于通用 `CoordinateFrame` 下沉角色坐标轴的统一入口，依赖 `frame.roleScales` 与 `frame.projectRoles` */
-  lowerAxis: (
-    frame: CoordinateFrame,
-    guide: IRPlotAxisGuide,
-    fontSize: number,
-    provenance?: ProvenanceContext,
-  ) => LoweredGuide;
   /** 已解析的外部数据行；高级坐标系可按需读取完整数据 */
   rows: Array<DataRecord>;
   /** 当前 plot 的 mark 列表；主要用于 scale 兼容性与坐标系特定校验 */
@@ -155,7 +175,14 @@ export type CoordinateDefinition<
   channels?: ReadonlyArray<AnyChannelDefinition>;
   /** 伴生单元投影通道名到 `projectCell` 投影参数键的映射表 */
   cellProjectionChannels?: Readonly<Record<string, string>>;
-  /** 将 coordinate operation 解析成运行时 frame 与 guide 层 */
+  /** 外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3` */
+  maxAxisReservePasses?: number;
+  /** 根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
+  refineAxisReserve?: (
+    operation: TCoordinateOperation,
+    context: CoordinateAxisReserveContext,
+  ) => CoordinateAxisReserveStep | null;
+  /** 将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea` */
   resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 
@@ -284,8 +311,10 @@ export type CoordinateFrameOptions = {
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
   /** 角色空间位置调整边界约束所需的坐标边界度量 */
   placementBoundary?: NonNullable<CoordinateFrame['placementBoundary']>;
-  /** 在已有坐标帧上直接下沉网格图层的快速入口；未提供或返回 `undefined` 时回退完整坐标解析 */
-  lowerGridLayers?: CoordinateFrame['lowerGridLayers'];
+  /** 在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时由 `pipeline/guide` 回退通用曲轴 */
+  lowerAxis?: CoordinateFrame['lowerAxis'];
+  /** 在已有坐标帧上直接下沉网格图层的可选能力；省略时若作者显式开启并派发到当前帧的 `guide.grid` 将报错 */
+  lowerGrid?: CoordinateFrame['lowerGrid'];
 };
 
 /**
@@ -295,7 +324,7 @@ export type CoordinateFrameOptions = {
  *   roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，
  *   placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，
  *   supportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，
- *   supportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerGridLayers 开启帧级网格快路。
+ *   supportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerAxis / lowerGrid 提供帧级引导下沉能力。
  *   supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
@@ -329,7 +358,8 @@ export const createCoordinateFrame = (
   ...(options?.projectSegment !== undefined ? { projectSegment: options.projectSegment } : {}),
   ...(options?.projectPolyline !== undefined ? { projectPolyline: options.projectPolyline } : {}),
   ...(options?.projectCell !== undefined ? { projectCell: options.projectCell } : {}),
-  ...(options?.lowerGridLayers !== undefined ? { lowerGridLayers: options.lowerGridLayers } : {}),
+  ...(options?.lowerAxis !== undefined ? { lowerAxis: options.lowerAxis } : {}),
+  ...(options?.lowerGrid !== undefined ? { lowerGrid: options.lowerGrid } : {}),
 });
 
 /**
@@ -338,7 +368,7 @@ export const createCoordinateFrame = (
  */
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation>,
-  'type' | 'scaleBinding' | 'schema' | 'resolve'
+  'type' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'resolve'
 > & {
   /** 坐标系唯一注册键 */
   type: string;
@@ -351,6 +381,8 @@ export type AnyCoordinateDefinition = Omit<
     /** 把选中的位置尺度名称写入坐标操作并返回新描述 */
     bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
+  /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
+  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => CoordinateAxisReserveStep | null;
   /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };

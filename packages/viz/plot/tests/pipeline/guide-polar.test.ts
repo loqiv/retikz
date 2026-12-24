@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { lowerPolarGuide } from '../../src/providers/coordinate/features/polar/axis';
+import {
+  lowerPolarAngularGrid,
+  lowerPolarAxis,
+  lowerPolarRadialGrid,
+} from '../../src/providers/coordinate/features/polar/axis';
 import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers/coordinate/features/polar/types';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
@@ -116,8 +120,20 @@ type PolarGuideInput = {
   frame: PolarCoordinateFrame;
 };
 
-const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) =>
-  lowerPolarGuide(guide, input.guideContext, input.frame, undefined);
+const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
+  const isAngular = guide.dimension === 'x';
+  const gridInput = {
+    guide,
+    frame: input.frame,
+    ticks: isAngular ? input.guideContext.angularTicks : input.guideContext.radialTicks,
+    tickResolvers: input.guideContext.tickResolvers,
+    context: undefined,
+  };
+  return {
+    axisLayer: lowerPolarAxis(guide, input.guideContext, input.frame, undefined),
+    gridLayer: isAngular ? lowerPolarAngularGrid(gridInput) : lowerPolarRadialGrid(gridInput),
+  };
+};
 
 const createPolarGuideContext = ({
   center = [100, 100],

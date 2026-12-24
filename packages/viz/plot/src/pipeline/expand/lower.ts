@@ -89,7 +89,7 @@ import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../.
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
 import { createPlotWarningCollector, plotWarningSubPathOf } from '../diagnostics';
-import { lowerAxis } from '../guide';
+import { lowerCoordinateAxis } from '../guide';
 import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
@@ -321,13 +321,7 @@ const coordinateResolveContextOf = (
   provenance: runtime.provenance,
   registries: runtime.coordinateRegistries,
   legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
-  lowerAxis: (frame, guide, fontSize, guideProvenance) =>
-    lowerAxis(frame, guide, {
-      fontSize,
-      provenance: guideProvenance,
-      measure: runtime.options.textMeasurer,
-      rejectGrid: runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)),
-    }),
+  lowerCoordinateAxis,
   resolveGuideTicks,
   sampleVisibleGuideTicks,
   ...overrides,
@@ -440,7 +434,7 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
     }
 
     if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
-    return resolution;
+    return { ...resolution, gridLayers: resolution.lowerGridLayers() };
   }
 
   if (hasPlacementMark) {
@@ -471,7 +465,7 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
     }
   }
 
-  return resolution;
+  return { ...resolution, gridLayers: resolution.lowerGridLayers() };
 };
 
 /** 按当前视图的数据与 frame 下沉 mark；根与分面分别提供各自的身份与引用表 */
@@ -737,6 +731,10 @@ export const lowerPlotWithDataArtifact = (
       legendGuides: runtime.legendGuides,
       resolvedTheme,
       provenance,
+      shouldRejectGrid: guide =>
+        runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)) ||
+        (guide.coordinateView !== undefined &&
+          runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf({ ...guide, coordinateView: undefined }))),
       lineageOptions,
       preparedData,
       hasPlacementMark,
@@ -791,6 +789,10 @@ export const lowerPlotWithDataArtifact = (
     allGuides,
     allGuidesWithViewGap,
     provenance,
+    shouldRejectGrid: guide =>
+      runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)) ||
+      (guide.coordinateView !== undefined &&
+        runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf({ ...guide, coordinateView: undefined }))),
   };
 
   const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = convergeScopedFrames(

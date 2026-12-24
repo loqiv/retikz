@@ -29,7 +29,7 @@ pipeline/     创建 context、排阶段并调度 resolver，消费已确定结�
 - `contract` 只定义作者扩展契约和公开类型；`providers` 只提供内置 definition / implementation、`BUILTIN_*` 集合与内置/自定义 registry 合并，不拥有 pipeline dispatch、领域 apply 或 context resolve。
 - `resolve` 拥有 channel、scale、coordinate、mark、guide、theme、view 与 lineage 的 Source IR + context determination，以及 lookup、默认/级联、补全后校验和 Canonical / Effective / Resolution；`resolveXxxRegistry` 仅用于 providers 的 registry 合并。
 - `pipeline` 负责建立并维护 context、确定阶段顺序、调用 `resolveXxx`，并消费结果执行 data transform、guide / locator 编排与 Core IR lowering / emit；不得直接 lookup registry、解释领域默认或建立平行 resolve / apply 阶段。
-- `pipeline/guide` 负责通用曲线轴（`lowerAxis`）与 legend 下沉为 Kernel IR；内置坐标系专属轴与网格下沉归属对应 `providers/coordinate/features/*`；`contract/guide` 只放公开 `LegendForm` 与 `LoweredGuide` 契约。
+- `pipeline/guide` 负责通用曲线轴（`lowerAxis`）、帧级引导统一调度（`lowerCoordinateAxis` / `lowerCoordinateGrid`）与 legend 下沉为 Kernel IR；内置坐标系专属轴与网格下沉归属对应 `providers/coordinate/features/*` 并挂载于 `CoordinateFrame`；`contract/guide` 只放公开 `LegendForm` 契约。
 - `view` 的 registry、arrangement policy/layout、facet panel 与相关 context determination 属于 `resolve/view`；pipeline 只消费其结果编排 frame / layout / lowering。
 - `lineage` 的默认与有效选项属于 `resolve/lineage`；pipeline 只执行 lineage lowering / locator。
 - `theme` 的内置 catalog、preset、token definition 与 registry merge 属于 `providers/theme`；Plot theme mapping、cascade、effective token 与 resolution 属于 `resolve/theme`。`scale`、`channel`、`mark` 遵循同一规则：definition / implementation / registry merge 在 providers，lookup、默认、校验与语义 determination 在 resolve。
