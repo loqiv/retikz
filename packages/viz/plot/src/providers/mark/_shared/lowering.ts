@@ -1,6 +1,5 @@
 import type {
   IRChild,
-  IRContextualColor,
   IRGraphicStyle,
   IRNode,
   IRNodeDefault,
@@ -10,6 +9,13 @@ import type {
   IRPathLabel,
   IRScope,
   IRShapeValue,
+} from '@retikz/core';
+import {
+  DrawableInstanceSchema,
+  NodeLayoutSchema,
+  NodeStyleSchema,
+  PathStyleSchema,
+  PathTransformSchema,
 } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
@@ -46,6 +52,42 @@ import type {
 import { PlotMark } from '../../../schemas';
 import { labelOf } from '../../channel';
 
+const PAINT_STYLE_KEYS: ReadonlySet<string> = new Set(['color', 'fill', 'stroke']);
+
+const DRAWABLE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.keys(
+  DrawableInstanceSchema.pick({
+    animations: true,
+    zIndex: true,
+    paintOnly: true,
+    pointerEvents: true,
+  }).shape,
+);
+
+const NODE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = [
+  'cornerRadius',
+  'scale',
+  'boundary',
+  'rotate',
+  ...DRAWABLE_HOST_PROPERTY_KEYS,
+];
+
+const PATH_RIBBON_HOST_PROPERTY_KEYS: ReadonlyArray<string> = [
+  ...Object.keys(PathTransformSchema.shape),
+  ...DRAWABLE_HOST_PROPERTY_KEYS,
+];
+
+const PATH_HOST_PROPERTY_KEYS: ReadonlyArray<string> = ['cornerRadius', ...PATH_RIBBON_HOST_PROPERTY_KEYS];
+
+const NODE_STATIC_STYLE_KEYS: ReadonlyArray<string> = Object.keys(NodeStyleSchema.shape).filter(
+  key => !PAINT_STYLE_KEYS.has(key),
+);
+
+const NODE_STATIC_LAYOUT_KEYS: ReadonlyArray<string> = Object.keys(NodeLayoutSchema.shape);
+
+const PATH_STYLE_KEYS: ReadonlyArray<string> = Object.keys(PathStyleSchema.shape);
+
+const PATH_STATIC_STYLE_KEYS: ReadonlyArray<string> = PATH_STYLE_KEYS.filter(key => !PAINT_STYLE_KEYS.has(key));
+
 /** 折线默认描边宽度（user units） */
 export const LINE_STROKE_WIDTH = 2;
 
@@ -60,6 +102,21 @@ type KnownChannelValueMap = {
   strokeWidth: number;
   'ribbon.width': number;
   'ribbon.endWidth': number;
+};
+
+const pickDefinedProperties = <T extends Record<string, unknown>>(
+  source: Record<string, unknown> | undefined,
+  keys: ReadonlyArray<string>,
+): T | undefined => {
+  if (source === undefined) return undefined;
+  let result: Record<string, unknown> | undefined;
+  for (const key of keys) {
+    const value = source[key];
+    if (value === undefined) continue;
+    result ??= {};
+    result[key] = value;
+  }
+  return result as T | undefined;
 };
 
 /** 按内置已知通道名或扩展通道名读取逐行视觉值解析器；未解析该通道时返回 `undefined` */
@@ -282,6 +339,22 @@ export const attachDatumLabel = (
   return label === undefined ? node : { ...node, label };
 };
 
+/** 按 Core 路径宿主属性键集合提取变换、实例参与与可选圆角属性 */
+export const pickPathHostProperties = (
+  properties: Record<string, unknown> | undefined,
+  includeCornerRadius = true,
+): Partial<IRPath> =>
+  pickDefinedProperties<Partial<IRPath>>(
+    properties,
+    includeCornerRadius ? PATH_HOST_PROPERTY_KEYS : PATH_RIBBON_HOST_PROPERTY_KEYS,
+  ) ?? {};
+
+/** 按 Core `PathStyleSchema` 键集合从图元属性中提取路径样式，避免 Plot 专属字段泄漏至 `IRPath.style` */
+export const pickPathStyleProperties = (
+  properties: Record<string, unknown> | undefined,
+): NonNullable<IRPath['style']> =>
+  pickDefinedProperties<NonNullable<IRPath['style']>>(properties, PATH_STYLE_KEYS) ?? {};
+
 /** 预解析图元静态 Node 属性；返回前后置应用器以避免逐行重复查询与对象形状双重克隆 */
 export type StaticNodeApplier = Readonly<{
   /** 在逐行通道投递前写入静态标量与样式基线 */
@@ -292,108 +365,23 @@ export type StaticNodeApplier = Readonly<{
 
 /** 按图元一次性预解析静态 Node 属性，无静态属性时返回 `undefined` */
 export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | undefined => {
-  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
-  const scale = authoredMarkProperty<IRNode['scale']>(mark, 'scale');
-  const boundary = authoredMarkProperty<IRNode['boundary']>(mark, 'boundary');
-  const zIndex = authoredMarkProperty<number>(mark, 'zIndex');
-  const rotate = authoredMarkProperty<number>(mark, 'rotate');
+  const properties = mark.properties as Record<string, unknown> | undefined;
+  if (properties === undefined) return undefined;
+
   const shape = authoredMarkProperty<IRShapeValue>(mark, 'shape');
   const deferObjectShape =
     shape !== undefined && typeof shape !== 'string' && markChannelEncoding(mark, 'shape') !== undefined;
-  const animations = authoredMarkProperty<IRNode['animations']>(mark, 'animations');
-  const paintOnly = authoredMarkProperty<IRNode['paintOnly']>(mark, 'paintOnly');
-  const pointerEvents = authoredMarkProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
 
-  const opacity = authoredMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
-  const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
-  const dashed = authoredMarkProperty<boolean>(mark, 'dashed');
-  const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
-  const textColor = authoredMarkProperty<IRContextualColor>(mark, 'textColor');
-  const fillRule = authoredMarkProperty<NonNullable<IRNode['style']>['fillRule']>(mark, 'fillRule');
-  const dotted = authoredMarkProperty<boolean>(mark, 'dotted');
-  const dashOffset = authoredMarkProperty<number>(mark, 'dashOffset');
-  const lineCap = authoredMarkProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
-  const lineJoin = authoredMarkProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
-  const font = authoredMarkProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
-  const shadow = authoredMarkProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
-  const blendMode = authoredMarkProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
-  const staticStyle =
-    opacity !== undefined ||
-    strokeWidth !== undefined ||
-    dashed !== undefined ||
-    dashPattern !== undefined ||
-    textColor !== undefined ||
-    fillRule !== undefined ||
-    dotted !== undefined ||
-    dashOffset !== undefined ||
-    lineCap !== undefined ||
-    lineJoin !== undefined ||
-    font !== undefined ||
-    shadow !== undefined ||
-    blendMode !== undefined
-      ? {
-          ...(opacity === undefined ? {} : { opacity }),
-          ...(strokeWidth === undefined ? {} : { strokeWidth }),
-          ...(dashed === undefined ? {} : { dashed }),
-          ...(dashPattern === undefined ? {} : { dashPattern }),
-          ...(textColor === undefined ? {} : { textColor }),
-          ...(fillRule === undefined ? {} : { fillRule }),
-          ...(dotted === undefined ? {} : { dotted }),
-          ...(dashOffset === undefined ? {} : { dashOffset }),
-          ...(lineCap === undefined ? {} : { lineCap }),
-          ...(lineJoin === undefined ? {} : { lineJoin }),
-          ...(font === undefined ? {} : { font }),
-          ...(shadow === undefined ? {} : { shadow }),
-          ...(blendMode === undefined ? {} : { blendMode }),
-        }
-      : undefined;
-
-  const textAlign = authoredMarkProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
-  const lineHeight = authoredMarkProperty<number>(mark, 'lineHeight');
-  const maxTextWidth = authoredMarkProperty<number>(mark, 'maxTextWidth');
-  const textWrap = authoredMarkProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
-  const textOverflow = authoredMarkProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
-  const width = authoredMarkProperty<number>(mark, 'width');
+  const staticHost = pickDefinedProperties<Partial<IRNode>>(properties, NODE_HOST_PROPERTY_KEYS);
+  const staticStyle = pickDefinedProperties<NonNullable<IRNode['style']>>(properties, NODE_STATIC_STYLE_KEYS);
+  const baseLayout = pickDefinedProperties<NonNullable<IRNode['layout']>>(properties, NODE_STATIC_LAYOUT_KEYS);
   const authoredSize = authoredMarkProperty<number>(mark, 'size');
-  const minimumSize =
-    authoredSize !== undefined
-      ? authoredSize * Math.SQRT2
-      : authoredMarkProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
-  const padding = authoredMarkProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
-  const margin = authoredMarkProperty<NonNullable<IRNode['layout']>['margin']>(mark, 'margin');
   const staticLayout =
-    textAlign !== undefined ||
-    lineHeight !== undefined ||
-    maxTextWidth !== undefined ||
-    textWrap !== undefined ||
-    textOverflow !== undefined ||
-    width !== undefined ||
-    minimumSize !== undefined ||
-    padding !== undefined ||
-    margin !== undefined
-      ? {
-          ...(textAlign === undefined ? {} : { textAlign }),
-          ...(lineHeight === undefined ? {} : { lineHeight }),
-          ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
-          ...(textWrap === undefined ? {} : { textWrap }),
-          ...(textOverflow === undefined ? {} : { textOverflow }),
-          ...(width === undefined ? {} : { width }),
-          ...(minimumSize === undefined ? {} : { minimumSize }),
-          ...(padding === undefined ? {} : { padding }),
-          ...(margin === undefined ? {} : { margin }),
-        }
-      : undefined;
+    authoredSize !== undefined ? { ...baseLayout, minimumSize: authoredSize * Math.SQRT2 } : baseLayout;
 
   const hasBase =
-    cornerRadius !== undefined ||
-    scale !== undefined ||
-    boundary !== undefined ||
-    zIndex !== undefined ||
-    rotate !== undefined ||
+    staticHost !== undefined ||
     (shape !== undefined && !deferObjectShape) ||
-    animations !== undefined ||
-    paintOnly !== undefined ||
-    pointerEvents !== undefined ||
     staticStyle !== undefined ||
     staticLayout !== undefined;
 
@@ -401,17 +389,10 @@ export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | u
 
   return {
     applyBase: node => {
-      if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
-      if (scale !== undefined) node.scale = scale;
-      if (boundary !== undefined) node.boundary = boundary;
-      if (zIndex !== undefined) node.zIndex = zIndex;
-      if (rotate !== undefined) node.rotate = rotate;
+      if (staticHost !== undefined) Object.assign(node, staticHost);
       if (shape !== undefined && !deferObjectShape) {
         node.shape = typeof shape === 'string' ? shape : structuredClone(shape);
       }
-      if (animations !== undefined) node.animations = animations;
-      if (paintOnly !== undefined) node.paintOnly = paintOnly;
-      if (pointerEvents !== undefined) node.pointerEvents = pointerEvents;
       if (staticStyle !== undefined) node.style = { ...node.style, ...staticStyle };
       if (staticLayout !== undefined) node.layout = { ...node.layout, ...staticLayout };
     },
@@ -435,67 +416,16 @@ export const applyStaticNodeProperties = (node: IRNode, mark: IRPlotMark): void 
 
 /** 按图元一次性预解析静态 Path 属性，无静态属性时返回 `undefined` */
 export const createStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => void) | undefined => {
-  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
-  const rotate = authoredMarkProperty<number>(mark, 'rotate');
-  const scale = authoredMarkProperty<IRPath['scale']>(mark, 'scale');
-  const zIndex = authoredMarkProperty<number>(mark, 'zIndex');
-  const animations = authoredMarkProperty<IRPath['animations']>(mark, 'animations');
-  const paintOnly = authoredMarkProperty<IRPath['paintOnly']>(mark, 'paintOnly');
-  const pointerEvents = authoredMarkProperty<IRPath['pointerEvents']>(mark, 'pointerEvents');
+  const properties = mark.properties as Record<string, unknown> | undefined;
+  if (properties === undefined) return undefined;
 
-  const opacity = authoredMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
-  const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
-  const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
-  const fillRule = authoredMarkProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');
-  const dashOffset = authoredMarkProperty<number>(mark, 'dashOffset');
-  const lineCap = authoredMarkProperty<NonNullable<IRPath['style']>['lineCap']>(mark, 'lineCap');
-  const lineJoin = authoredMarkProperty<NonNullable<IRPath['style']>['lineJoin']>(mark, 'lineJoin');
-  const shadow = authoredMarkProperty<NonNullable<IRPath['style']>['shadow']>(mark, 'shadow');
-  const blendMode = authoredMarkProperty<NonNullable<IRPath['style']>['blendMode']>(mark, 'blendMode');
-  const staticStyle =
-    opacity !== undefined ||
-    strokeWidth !== undefined ||
-    dashPattern !== undefined ||
-    fillRule !== undefined ||
-    dashOffset !== undefined ||
-    lineCap !== undefined ||
-    lineJoin !== undefined ||
-    shadow !== undefined ||
-    blendMode !== undefined
-      ? {
-          ...(opacity === undefined ? {} : { opacity }),
-          ...(strokeWidth === undefined ? {} : { strokeWidth }),
-          ...(dashPattern === undefined ? {} : { dashPattern }),
-          ...(fillRule === undefined ? {} : { fillRule }),
-          ...(dashOffset === undefined ? {} : { dashOffset }),
-          ...(lineCap === undefined ? {} : { lineCap }),
-          ...(lineJoin === undefined ? {} : { lineJoin }),
-          ...(shadow === undefined ? {} : { shadow }),
-          ...(blendMode === undefined ? {} : { blendMode }),
-        }
-      : undefined;
+  const staticHost = pickDefinedProperties<Partial<IRPath>>(properties, PATH_HOST_PROPERTY_KEYS);
+  const staticStyle = pickDefinedProperties<NonNullable<IRPath['style']>>(properties, PATH_STATIC_STYLE_KEYS);
 
-  if (
-    cornerRadius === undefined &&
-    rotate === undefined &&
-    scale === undefined &&
-    zIndex === undefined &&
-    animations === undefined &&
-    paintOnly === undefined &&
-    pointerEvents === undefined &&
-    staticStyle === undefined
-  ) {
-    return undefined;
-  }
+  if (staticHost === undefined && staticStyle === undefined) return undefined;
 
   return path => {
-    if (cornerRadius !== undefined) path.cornerRadius = cornerRadius;
-    if (rotate !== undefined) path.rotate = rotate;
-    if (scale !== undefined) path.scale = scale;
-    if (zIndex !== undefined) path.zIndex = zIndex;
-    if (animations !== undefined) path.animations = animations;
-    if (paintOnly !== undefined) path.paintOnly = paintOnly;
-    if (pointerEvents !== undefined) path.pointerEvents = pointerEvents;
+    if (staticHost !== undefined) Object.assign(path, staticHost);
     if (staticStyle !== undefined) path.style = { ...path.style, ...staticStyle };
   };
 };
@@ -597,7 +527,7 @@ export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotField
   for (const target of ['color', 'fill', 'stroke', 'strokeWidth', 'dashPattern', 'zIndex'] as const) {
     fields.addChannel(encodings[target]);
   }
-  for (const target of ['opacity', 'fillOpacity', 'strokeOpacity'] as const) {
+  for (const target of ['opacity', 'opacity.fill', 'opacity.stroke'] as const) {
     fields.addChannel(markChannelEncoding(mark, target));
   }
   if ('dashed' in encodings) fields.addChannel(encodings.dashed);

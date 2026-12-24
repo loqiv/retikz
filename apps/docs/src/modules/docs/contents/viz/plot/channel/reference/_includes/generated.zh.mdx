@@ -210,7 +210,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={11}>LegendForm</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={5}>LegendForm</ApiSourceLink>
 
 ```ts
 export const LegendForm = {
@@ -837,7 +837,7 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark/access.ts"} startLine={27}>markChannelEncoding</ApiSourceLink>
+#### <ApiSourceLink label={"markChannelEncoding"} path={"packages/viz/plot/src/contract/mark/access.ts"} startLine={17}>markChannelEncoding</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -845,11 +845,11 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名                  | 说明                                                                                                    |
-| ------ | -------- | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 参数   | `mark`   | `IRPlotMark`                 | 待读取的图元声明                                                                                        |
-|        | `target` | `string`                     | 视觉目标或扩展通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity` 或 `channels` 中的自定义键） |
-| 返回值 | —        | `IRPlotChannel \| undefined` | 对应的字段编码；未声明时返回 `undefined`                                                                |
+| 类别   | 名称     | 类型 / 签名                  | 说明                                                                                                      |
+| ------ | -------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 参数   | `mark`   | `IRPlotMark`                 | 待读取的图元声明                                                                                          |
+|        | `target` | `string`                     | 视觉目标或扩展通道名（如 `fill`、`opacity`、`opacity.fill`、`opacity.stroke` 或 `channels` 中的自定义键） |
+| 返回值 | —        | `IRPlotChannel \| undefined` | 对应的字段编码；未声明时返回 `undefined`                                                                  |
 
 </ApiTable>
 

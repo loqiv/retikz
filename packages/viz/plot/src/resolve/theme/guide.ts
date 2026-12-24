@@ -8,14 +8,10 @@ import type {
   IRPlotThemeResolution,
   IRPlotTypographyDefaults,
 } from '../../schemas';
-import { LegendSymbolFit } from '../../schemas';
-import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
+import { AxisTickMarkKind, LegendSymbolFit } from '../../schemas';
+import { mergeGuideTextStyle, mergeOpacityValue, stripConflictingAxisTextRotation } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, LegendStyle } from './types';
-
-type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
-
-type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
 
 const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');
 
@@ -34,6 +30,10 @@ const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   title: DEFAULT_TYPOGRAPHY,
   label: DEFAULT_TYPOGRAPHY,
 };
+
+type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
+
+type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
 
 const mergePathStyle = <T extends IRPlotGuideLineStyle>(
   base: IRPlotGuideLineStyle | undefined,
@@ -72,17 +72,6 @@ const guideThemeFromDefaults = (
   };
 };
 
-/** 把解析完成的 Plot defaults 转成 guide lowering 消费态 */
-export const resolvePlotGuideTheme = (resolution: IRPlotThemeResolution): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolution.defaults, resolution.palette);
-
-/** 为一个既有 Axis dimension 解析其匹配规则后的 guide 默认值 */
-export const resolvePlotAxisGuideTheme = (
-  resolution: IRPlotThemeResolution,
-  dimension: string,
-): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.palette);
-
 const mergeAxisTicks = (
   theme: IRPlotAxisDefaults['ticks'] | undefined,
   local: IRPlotAxisGuide['ticks'],
@@ -93,7 +82,9 @@ const mergeAxisTicks = (
 
   const lineMarkFromShorthand = (): AxisTicksDefaults['mark'] => {
     const themeLineMark =
-      themeMark !== undefined && themeMark !== false && themeMark.kind === 'line' ? themeMark : undefined;
+      themeMark !== undefined && themeMark !== false && themeMark.kind === AxisTickMarkKind.Line
+        ? themeMark
+        : undefined;
     const line =
       local?.line === false
         ? false
@@ -102,7 +93,7 @@ const mergeAxisTicks = (
           : themeLineMark?.line;
 
     return {
-      ...(themeLineMark ?? { kind: 'line' as const }),
+      ...(themeLineMark ?? { kind: AxisTickMarkKind.Line }),
       ...(local?.length === undefined ? {} : { length: local.length }),
       ...(line === undefined ? {} : { line }),
     };
@@ -121,8 +112,8 @@ const mergeAxisTicks = (
     if (local?.mark === false) return false;
     if (local?.mark === undefined) return themeMark;
     if (themeMark === undefined || themeMark === false || themeMark.kind !== local.mark.kind) return local.mark;
-    if (local.mark.kind === 'line') {
-      if (themeMark.kind !== 'line') return local.mark;
+    if (local.mark.kind === AxisTickMarkKind.Line) {
+      if (themeMark.kind !== AxisTickMarkKind.Line) return local.mark;
 
       const line =
         local.mark.line === false
@@ -134,7 +125,10 @@ const mergeAxisTicks = (
       return { ...themeMark, ...local.mark, ...(line === undefined ? {} : { line }) };
     }
 
-    return { ...themeMark, ...local.mark };
+    if (themeMark.kind !== AxisTickMarkKind.Shape) return local.mark;
+
+    const opacity = mergeOpacityValue(themeMark.opacity, local.mark.opacity);
+    return { ...themeMark, ...local.mark, ...(opacity === undefined ? {} : { opacity }) };
   })();
 
   return {
@@ -196,6 +190,17 @@ const mergeAxisGrid = (
 
   return { ...mergePathStyle(theme, local), ...local };
 };
+
+/** 把解析完成的 Plot defaults 转成 guide lowering 消费态 */
+export const resolvePlotGuideTheme = (resolution: IRPlotThemeResolution): CanonicalPlotGuideTheme =>
+  guideThemeFromDefaults(resolution.defaults, resolution.palette);
+
+/** 为一个既有 Axis dimension 解析其匹配规则后的 guide 默认值 */
+export const resolvePlotAxisGuideTheme = (
+  resolution: IRPlotThemeResolution,
+  dimension: string,
+): CanonicalPlotGuideTheme =>
+  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.palette);
 
 /** 合并 axis guide 的 Plot 视觉默认字段及 grid 视觉与端点默认，保持刻度值、格式化与投影等局部语义不变 */
 export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IRPlotAxisGuide): IRPlotAxisGuide => ({

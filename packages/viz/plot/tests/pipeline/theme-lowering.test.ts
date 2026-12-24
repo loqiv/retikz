@@ -372,7 +372,7 @@ describe('Plot 主题默认值下沉', () => {
         defaultPlot: {
           axis: {
             line: { lineCap: 'round' },
-            ticks: { mark: { kind: 'circle', size: 4, fill: '#111827' } },
+            ticks: { mark: { kind: 'shape', shape: 'circle', size: 4, fill: '#111827' } },
             grid: { stroke: '#94a3b8', opacity: 0.4, dashPattern: [4, 2], dashOffset: 5 },
             tickLabels: { textColor: '#475569', font: { size: 10 } },
           },
@@ -394,7 +394,7 @@ describe('Plot 主题默认值下沉', () => {
     expect(labels.every(label => label.style?.font?.size === 10)).toBe(true);
   });
 
-  it('版式默认值提供辅助线文本，而专用和显式字体整体替换', () => {
+  it('版式默认值提供辅助线文本，专用与显式字体按字段继承合并', () => {
     const root = expandOf(
       baseSpec({
         guides: [
@@ -415,12 +415,12 @@ describe('Plot 主题默认值下沉', () => {
     const tickLabels = textNodes.filter(node => node.text !== 'Revenue');
 
     expect(tickLabels.length).toBeGreaterThan(0);
-    expect(tickLabels.every(label => label.style?.font?.family === undefined)).toBe(true);
+    expect(tickLabels.every(label => label.style?.font?.family === 'Source Serif 4')).toBe(true);
     expect(tickLabels.every(label => label.style?.font?.size === 10)).toBe(true);
     expect(tickLabels.every(label => label.style?.textColor === '#2563eb')).toBe(true);
     expect(tickLabels.every(label => label.layout?.lineHeight === 1.4)).toBe(true);
     expect(title).toMatchObject({
-      style: { textColor: '#dc2626', font: { weight: 700 } },
+      style: { textColor: '#dc2626', font: { family: 'Source Serif 4', size: 15, weight: 700 } },
       layout: { lineHeight: 1.4 },
     });
   });

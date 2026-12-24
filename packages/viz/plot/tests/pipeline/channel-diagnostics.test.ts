@@ -446,8 +446,8 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         expect.arrayContaining([
           expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'size', count: 1 }),
           expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'fillOpacity', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'strokeOpacity', count: 1 }),
+          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity.fill', count: 1 }),
+          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity.stroke', count: 1 }),
           expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'fill', count: 1 }),
         ]),
       );

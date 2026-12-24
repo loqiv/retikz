@@ -511,13 +511,22 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     expect(posY.arrow).toEqual({ end: { shape: 'stealth', length: 8 } });
   });
 
-  it('形状刻度、自定义形状刻度、渐进式透明度透传与 mark:false 隐藏刻度线', () => {
+  it('形状刻度统一复用 Core ShapeValue、渐进式透明度透传与 mark:false 隐藏刻度线', () => {
     const shaped = lowerGuide(
       {
         type: 'axis',
         dimension: 'x',
         tickLabels: false,
-        ticks: { values: [0, 1], mark: { kind: 'triangle', size: 6, orientation: 'outward', fill: '#111' } },
+        ticks: {
+          values: [0, 1],
+          mark: {
+            kind: 'shape',
+            shape: { type: 'polygon', params: { sides: 3 } },
+            size: 6,
+            orientation: 'outward',
+            fill: '#111',
+          },
+        },
       },
       ctx,
     ).axisLayer as IRScope;
@@ -534,7 +543,10 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         type: 'axis',
         dimension: 'x',
         tickLabels: false,
-        ticks: { values: [1], mark: { kind: 'triangle', size: 6, orientation: 'inward' } },
+        ticks: {
+          values: [1],
+          mark: { kind: 'shape', shape: { type: 'polygon', params: { sides: 3 } }, size: 6, orientation: 'inward' },
+        },
       },
       ctx,
     ).axisLayer as IRScope;
@@ -547,7 +559,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         tickLabels: false,
         ticks: {
           values: [0],
-          mark: { kind: 'custom', shape: { type: 'polygon', params: { sides: 5 } }, width: 8, height: 6 },
+          mark: { kind: 'shape', shape: { type: 'polygon', params: { sides: 5 } }, width: 8, height: 6 },
         },
       },
       ctx,
@@ -563,7 +575,8 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         ticks: {
           values: [1],
           mark: {
-            kind: 'square',
+            kind: 'shape',
+            shape: 'rectangle',
             size: 6,
             fill: '#1e293b',
             stroke: '#94a3b8',

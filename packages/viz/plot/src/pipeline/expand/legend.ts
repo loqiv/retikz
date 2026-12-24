@@ -330,7 +330,7 @@ const buildChannelLegendContent = (
     throw new RetikzPlotError(`legend for channel "${guide.channel}" requires the channel mapping`);
   }
   const isOpacityChannel =
-    guide.channel === 'opacity' || guide.channel === 'fillOpacity' || guide.channel === 'strokeOpacity';
+    guide.channel === 'opacity' || guide.channel === 'opacity.fill' || guide.channel === 'opacity.stroke';
   const numericValue = (value: string | number | boolean | null): number => {
     const mapped = numericMapping?.map(value);
     if (

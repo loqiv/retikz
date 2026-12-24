@@ -78,7 +78,7 @@ describe('Plot 主题解析与层级合并', () => {
       [style],
     );
 
-    expect(result.defaults.typography).toEqual({ font: { family: 'monospace' }, textColor: '#334155' });
+    expect(result.defaults.typography).toEqual({ font: { family: 'monospace', size: 14 }, textColor: '#334155' });
     expect(result.palette).toMatchObject({
       categorical: ['#source-categorical'],
       sequential: 'plasma',
@@ -483,5 +483,141 @@ describe('Plot 引导默认值合并与排版级联', () => {
 
     expect(resolvedAxis.title).toMatchObject({ textOverflow: { mode: 'trim' } });
     expect((resolvedAxis.title as { textOverflow?: { maxLines?: number } }).textOverflow?.maxLines).toBeUndefined();
+  });
+
+  it('主题与局部 font 按 Core mergeFont 逐字段继承合并，空 font 不覆盖基线', () => {
+    const style = definePlotTheme({
+      name: 'font-cascade',
+      resolve: () => ({
+        defaults: {
+          axis: { tickLabels: { font: { family: 'serif', size: 10, weight: 'bold' } } },
+        },
+      }),
+    });
+    const resolution = resolvePlotTheme(
+      themeOf(style.name, ThemeMode.Light),
+      {
+        defaultPlot: {
+          typography: { font: { family: 'monospace' } },
+          axis: { title: { font: {} } },
+        },
+      },
+      [style],
+    );
+    const axisTheme = resolvePlotAxisGuideTheme(resolution, 'x');
+    const merged = mergeAxisGuideDefaults(axisTheme, {
+      type: 'axis',
+      dimension: 'x',
+      tickLabels: { font: { size: 12 } },
+      title: { text: 'Score', font: { weight: 'bold' } },
+    });
+
+    expect(merged.tickLabels).toMatchObject({ font: { family: 'monospace', size: 12, weight: 'bold' } });
+    expect(merged.title).toMatchObject({ font: { family: 'monospace', weight: 'bold' } });
+  });
+
+  it('形状刻度在主题级联与局部覆盖间按 Core mergeGraphicStyle 逐因子合并 opacity', () => {
+    const style = definePlotTheme({
+      name: 'shape-tick-opacity',
+      resolve: () => ({
+        defaults: {
+          axis: {
+            ticks: {
+              mark: { kind: 'shape', shape: 'circle', size: 4, opacity: 0.8 },
+            },
+          },
+        },
+      }),
+    });
+    const resolution = resolvePlotTheme(
+      themeOf(style.name, ThemeMode.Light),
+      {
+        defaultPlot: {
+          axis: {
+            ticks: {
+              mark: { kind: 'shape', shape: 'circle', opacity: { fill: 0.4 } },
+            },
+          },
+        },
+      },
+      [style],
+    );
+    const axisTheme = resolvePlotAxisGuideTheme(resolution, 'x');
+
+    expect(axisTheme.axis.ticks?.mark).toMatchObject({
+      kind: 'shape',
+      shape: 'circle',
+      size: 4,
+      opacity: { overall: 0.8, fill: 0.4 },
+    });
+
+    const withStrokeOverride = mergeAxisGuideDefaults(axisTheme, {
+      type: 'axis',
+      dimension: 'x',
+      ticks: { mark: { kind: 'shape', shape: 'diamond', opacity: { stroke: 0.5 } } },
+    });
+    expect(withStrokeOverride.ticks?.mark).toMatchObject({
+      kind: 'shape',
+      shape: 'diamond',
+      size: 4,
+      opacity: { overall: 0.8, fill: 0.4, stroke: 0.5 },
+    });
+
+    const withScalarOverride = mergeAxisGuideDefaults(axisTheme, {
+      type: 'axis',
+      dimension: 'x',
+      ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.6 } },
+    });
+    expect(withScalarOverride.ticks?.mark).toMatchObject({
+      opacity: { overall: 0.6, fill: 0.4 },
+    });
+
+    const scalarToScalar = resolveAxis(
+      { defaultPlot: { axis: { ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.8 } } } } },
+      { type: 'axis', dimension: 'x', ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.5 } } },
+    );
+    expect(scalarToScalar.ticks?.mark).toMatchObject({ opacity: 0.5 });
+  });
+
+  it('参数化形状刻度在主题级联中整体替换 shape，不残留旧 params 字段', () => {
+    const style = definePlotTheme({
+      name: 'shape-tick-atomic',
+      resolve: () => ({
+        defaults: {
+          axis: {
+            ticks: {
+              mark: {
+                kind: 'shape',
+                shape: { type: 'polygon', params: { sides: 3, rotate: 90 } },
+                size: 4,
+              },
+            },
+          },
+        },
+      }),
+    });
+    const resolution = resolvePlotTheme(
+      themeOf(style.name, ThemeMode.Light),
+      {
+        defaultPlot: {
+          axis: {
+            ticks: {
+              mark: {
+                kind: 'shape',
+                shape: { type: 'polygon', params: { sides: 5 } },
+              },
+            },
+          },
+        },
+      },
+      [style],
+    );
+    const axisTheme = resolvePlotAxisGuideTheme(resolution, 'x');
+
+    expect(axisTheme.axis.ticks?.mark).toEqual({
+      kind: 'shape',
+      shape: { type: 'polygon', params: { sides: 5 } },
+      size: 4,
+    });
   });
 });

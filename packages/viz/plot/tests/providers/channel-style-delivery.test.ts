@@ -640,4 +640,54 @@ describe('共享图形样式传递', () => {
     expect(paths[1].style).not.toHaveProperty('paintOnly');
     expect(paths[1].style).not.toHaveProperty('pointerEvents');
   });
+
+  it('Ribbon Link 按 Core PathStyleSchema 分桶，仅透传合法样式字段且不泄漏 Plot 专属配置', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: 0 },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { value: 0 }, y: { value: 0 } },
+            to: { x: { value: 1 }, y: { value: 1 } },
+          },
+          properties: {
+            kind: 'ribbon',
+            ribbon: { width: { kind: 'fixed', value: 6 } },
+            connection: 'straight',
+            fill: '#60a5fa',
+            stroke: '#1d4ed8',
+            strokeWidth: 2,
+            dashPattern: [4, 2],
+            dashOffset: 1,
+            lineCap: 'round',
+            lineJoin: 'bevel',
+            opacity: { overall: 0.9, fill: 0.5 },
+          },
+        },
+      ],
+    });
+    const [path] = collectPaths(expandOf(spec, { d: [{ x: 0, y: 0 }] }));
+
+    expect(path.style).toEqual({
+      fill: '#60a5fa',
+      stroke: '#1d4ed8',
+      strokeWidth: 2,
+      dashPattern: [4, 2],
+      dashOffset: 1,
+      lineCap: 'round',
+      lineJoin: 'bevel',
+      opacity: { overall: 0.9, fill: 0.5 },
+    });
+    expect(path.style).not.toHaveProperty('kind');
+    expect(path.style).not.toHaveProperty('ribbon');
+    expect(path.style).not.toHaveProperty('connection');
+  });
 });

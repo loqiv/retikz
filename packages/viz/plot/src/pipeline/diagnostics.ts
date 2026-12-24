@@ -163,14 +163,5 @@ export const plotWarningSubPathOf = (warning: PlotWarning): PropertyPath => {
     const rest = warning.channel.slice('label.'.length).split('.');
     return [...base, 'label', ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]), ...rest];
   }
-  switch (warning.channel) {
-    case 'opacity':
-      return [...base, 'opacity', 'overall'];
-    case 'fillOpacity':
-      return [...base, 'opacity', 'fill'];
-    case 'strokeOpacity':
-      return [...base, 'opacity', 'stroke'];
-    default:
-      return [...base, ...warning.channel.split('.')];
-  }
+  return warning.channel === 'opacity' ? [...base, 'opacity', 'overall'] : [...base, ...warning.channel.split('.')];
 };

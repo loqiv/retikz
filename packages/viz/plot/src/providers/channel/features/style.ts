@@ -66,8 +66,8 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     },
   }),
   defineChannel<number>({
-    channel: 'fillOpacity',
-    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'fillOpacity', OPACITY_RANGE),
+    channel: 'opacity.fill',
+    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'opacity.fill', OPACITY_RANGE),
     deliver: {
       node: (node, value) => {
         node.style = mergeGraphicStyle(node.style, { opacity: { fill: value } });
@@ -78,8 +78,8 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     },
   }),
   defineChannel<number>({
-    channel: 'strokeOpacity',
-    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'strokeOpacity', OPACITY_RANGE),
+    channel: 'opacity.stroke',
+    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'opacity.stroke', OPACITY_RANGE),
     deliver: {
       node: (node, value) => {
         node.style = mergeGraphicStyle(node.style, { opacity: { stroke: value } });

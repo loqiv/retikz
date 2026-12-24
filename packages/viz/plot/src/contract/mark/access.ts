@@ -11,7 +11,7 @@ export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | u
 /**
  * 读取图元指定视觉目标或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员
  * @param mark 待读取的图元声明
- * @param target 视觉目标或扩展通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity` 或 `channels` 中的自定义键）
+ * @param target 视觉目标或扩展通道名（如 `fill`、`opacity`、`opacity.fill`、`opacity.stroke` 或 `channels` 中的自定义键）
  * @returns 对应的字段编码；未声明时返回 `undefined`
  */
 export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotChannel | undefined => {
@@ -25,9 +25,9 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
   switch (target) {
     case 'opacity':
       return opacity === undefined ? undefined : isPlotChannel(opacity) ? opacity : opacity.overall;
-    case 'fillOpacity':
+    case 'opacity.fill':
       return opacity === undefined || isPlotChannel(opacity) ? undefined : opacity.fill;
-    case 'strokeOpacity':
+    case 'opacity.stroke':
       return opacity === undefined || isPlotChannel(opacity) ? undefined : opacity.stroke;
     default: {
       const direct = encodings?.[target];
@@ -46,8 +46,8 @@ export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined
       return (markChannelEncoding(mark, 'opacity') === undefined ? opacity : undefined) as T | undefined;
     }
     const overall = markChannelEncoding(mark, 'opacity') === undefined ? opacity.overall : undefined;
-    const fill = markChannelEncoding(mark, 'fillOpacity') === undefined ? opacity.fill : undefined;
-    const stroke = markChannelEncoding(mark, 'strokeOpacity') === undefined ? opacity.stroke : undefined;
+    const fill = markChannelEncoding(mark, 'opacity.fill') === undefined ? opacity.fill : undefined;
+    const stroke = markChannelEncoding(mark, 'opacity.stroke') === undefined ? opacity.stroke : undefined;
     if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
     return {
       ...(overall === undefined ? {} : { overall }),

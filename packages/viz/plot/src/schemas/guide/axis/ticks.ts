@@ -19,22 +19,6 @@ import {
   AxisTickShapeOrientation,
 } from './constants';
 
-/** 坐标轴刻度密度抽样策略 */
-export const AxisTickDensitySchema = discriminatedUnion('kind', [
-  strictObject({ kind: literal(AxisTickDensityKind.All).describe('Render all candidate ticks') }),
-  strictObject({
-    kind: literal(AxisTickDensityKind.Sample).describe('Deterministically sample candidate ticks'),
-    maxCount: PositiveIntegerSchema.optional().describe('Hard upper bound for visible ticks'),
-    minGap: NonNegativeNumberSchema.optional().describe('Minimum projected gap between adjacent visible ticks'),
-    preserveEnds: boolean()
-      .optional()
-      .describe('Whether to always preserve first and last candidate ticks; omit = true'),
-  }).refine(
-    density => density.maxCount !== undefined || density.minGap !== undefined,
-    'sample tick density requires maxCount or minGap',
-  ),
-]).describe('Candidate tick to visible tick density strategy');
-
 const AxisTickEndpointPolicySchema = union([
   literal(false),
   strictObject({
@@ -54,7 +38,9 @@ const AxisTickLineMarkSchema = strictObject({
     .describe('Line tick style; false hides line marks'),
 }).describe('Line tick mark configuration');
 
-const axisTickShapeMarkBase = {
+const AxisTickShapeMarkSchema = strictObject({
+  kind: literal(AxisTickMarkKind.Shape).describe('Core Node shape tick mark'),
+  shape: ShapeValueSchema.describe('Core shape reference used by this tick mark'),
   size: NonNegativeNumberSchema.optional().describe('Uniform shape tick size in user units'),
   width: NonNegativeNumberSchema.optional().describe('Shape tick width; overrides size for width'),
   height: NonNegativeNumberSchema.optional().describe('Shape tick height; overrides size for height'),
@@ -66,31 +52,28 @@ const axisTickShapeMarkBase = {
   ...GraphicFillSchema.shape,
   ...GraphicStrokeSchema.shape,
   ...GraphicOpacitySchema.shape,
-};
+}).describe('Core Node shape tick mark configuration');
 
-const AxisTickBuiltinShapeMarkSchema = strictObject({
-  kind: zodEnum([
-    AxisTickMarkKind.Circle,
-    AxisTickMarkKind.Square,
-    AxisTickMarkKind.Triangle,
-    AxisTickMarkKind.Diamond,
-  ]).describe('Builtin shape tick mark kind'),
-  ...axisTickShapeMarkBase,
-}).describe('Builtin shape tick mark configuration');
-
-const AxisTickCustomShapeMarkSchema = strictObject({
-  kind: literal(AxisTickMarkKind.Custom).describe('Custom core Node shape tick mark'),
-  shape: ShapeValueSchema.describe('Core shape reference used by this tick mark'),
-  ...axisTickShapeMarkBase,
-}).describe('Custom shape tick mark configuration');
+/** 坐标轴刻度密度抽样策略 */
+export const AxisTickDensitySchema = discriminatedUnion('kind', [
+  strictObject({ kind: literal(AxisTickDensityKind.All).describe('Render all candidate ticks') }),
+  strictObject({
+    kind: literal(AxisTickDensityKind.Sample).describe('Deterministically sample candidate ticks'),
+    maxCount: PositiveIntegerSchema.optional().describe('Hard upper bound for visible ticks'),
+    minGap: NonNegativeNumberSchema.optional().describe('Minimum projected gap between adjacent visible ticks'),
+    preserveEnds: boolean()
+      .optional()
+      .describe('Whether to always preserve first and last candidate ticks; omit = true'),
+  }).refine(
+    density => density.maxCount !== undefined || density.minGap !== undefined,
+    'sample tick density requires maxCount or minGap',
+  ),
+]).describe('Candidate tick to visible tick density strategy');
 
 /** 坐标轴刻度标记配置 */
-export const AxisTickMarkSchema = union([
-  literal(false),
-  AxisTickLineMarkSchema,
-  AxisTickBuiltinShapeMarkSchema,
-  AxisTickCustomShapeMarkSchema,
-]).describe('Axis tick mark switch and shape configuration');
+export const AxisTickMarkSchema = union([literal(false), AxisTickLineMarkSchema, AxisTickShapeMarkSchema]).describe(
+  'Axis tick mark switch and line or shape configuration',
+);
 
 /** 坐标轴刻度配置 */
 export const AxisTicksSchema = strictObject({

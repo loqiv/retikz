@@ -122,10 +122,15 @@ describe('字段编码的消费', () => {
 
     const fullyEncodedObject = PointMarkSchema.parse({
       type: 'point',
-      encodings: { opacity: { overall: 'a', fill: 'b' }, position: { x: { value: 1 }, y: { value: 2 } } },
+      encodings: { opacity: { overall: 'a', fill: 'b', stroke: 'c' }, position: { x: { value: 1 }, y: { value: 2 } } },
       properties: { opacity: { overall: 0.8, fill: 0.4 } },
       contributeToDomain: false,
     });
+    expect(markChannelEncoding(fullyEncodedObject, 'opacity')).toBe('a');
+    expect(markChannelEncoding(fullyEncodedObject, 'opacity.fill')).toBe('b');
+    expect(markChannelEncoding(fullyEncodedObject, 'opacity.stroke')).toBe('c');
+    expect(markChannelEncoding(fullyEncodedObject, 'fillOpacity')).toBeUndefined();
+    expect(markChannelEncoding(fullyEncodedObject, 'strokeOpacity')).toBeUndefined();
     expect(markProperty(fullyEncodedObject, 'opacity')).toBeUndefined();
   });
 });

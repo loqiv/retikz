@@ -89,7 +89,7 @@ const angleOf = (vector: Readonly<Vector2>): number => Math.atan2(vector[1], vec
 
 const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | null => {
   const mark = guide.ticks?.mark;
-  return mark !== undefined && mark !== false && mark.kind !== AxisTickMarkKind.Line ? mark : null;
+  return mark !== undefined && mark !== false && mark.kind === AxisTickMarkKind.Shape ? mark : null;
 };
 
 /** 判断坐标轴是否启用了非线段形状刻度标记 */
@@ -116,21 +116,6 @@ const axisTitleAlignOf = (
   if (align === AxisTitleAnchor.Start) return positiveDirectionGoesRight ? 'start' : 'end';
 
   return positiveDirectionGoesRight ? 'end' : 'start';
-};
-
-const axisTickShapeRefOf = (mark: AxisShapeTickMarkToken): IRNode['shape'] => {
-  switch (mark.kind) {
-    case AxisTickMarkKind.Circle:
-      return 'circle';
-    case AxisTickMarkKind.Square:
-      return 'rectangle';
-    case AxisTickMarkKind.Triangle:
-      return { type: 'polygon', params: { sides: 3 } };
-    case AxisTickMarkKind.Diamond:
-      return 'diamond';
-    default:
-      return 'shape' in mark ? mark.shape : 'rectangle';
-  }
 };
 
 const axisTickShapeBaseRotationOf = (
@@ -339,28 +324,30 @@ export const axisTickShapeNodesOf = (
   if (mark === null) return [];
 
   const { width, height, offset } = shapeMarkSizeOf(mark);
+  const style: IRNode['style'] = {
+    fill: mark.fill ?? 'currentColor',
+    ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
+    ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
+    ...(mark.dashPattern !== undefined ? { dashPattern: mark.dashPattern } : {}),
+    ...(mark.dashOffset !== undefined ? { dashOffset: mark.dashOffset } : {}),
+    ...(mark.lineCap !== undefined ? { lineCap: mark.lineCap } : {}),
+    ...(mark.lineJoin !== undefined ? { lineJoin: mark.lineJoin } : {}),
+    ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
+  };
+  const layout: IRNode['layout'] = {
+    padding: 0,
+    minimumSize: { width, height },
+  };
 
   return placements.map((placement): IRNode => {
     const rotate = axisTickShapeRotationOf(mark, placement);
     return {
       type: 'node',
       position: [placement.point[0] + placement.normal[0] * offset, placement.point[1] + placement.normal[1] * offset],
-      shape: axisTickShapeRefOf(mark),
+      shape: mark.shape,
       ...(rotate !== undefined ? { rotate } : {}),
-      style: {
-        fill: mark.fill ?? 'currentColor',
-        ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
-        ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
-        ...(mark.dashPattern !== undefined ? { dashPattern: mark.dashPattern } : {}),
-        ...(mark.dashOffset !== undefined ? { dashOffset: mark.dashOffset } : {}),
-        ...(mark.lineCap !== undefined ? { lineCap: mark.lineCap } : {}),
-        ...(mark.lineJoin !== undefined ? { lineJoin: mark.lineJoin } : {}),
-        ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
-      },
-      layout: {
-        padding: 0,
-        minimumSize: { width, height },
-      },
+      style,
+      layout,
     };
   });
 };

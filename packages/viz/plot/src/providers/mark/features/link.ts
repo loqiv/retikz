@@ -32,6 +32,8 @@ import {
   channelValueOf,
   applyPathChannelDeliveries,
   buildGeometryMarkLabels,
+  pickPathHostProperties,
+  pickPathStyleProperties,
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
 } from '../_shared';
@@ -40,66 +42,30 @@ import { lowerLinkSteps } from './link-steps';
 
 type SplitLinkInstanceProperties = {
   connection?: CoordinateConnection;
-  rotate?: IRPath['rotate'];
-  scale?: IRPath['scale'];
-  cornerRadius?: IRPath['cornerRadius'];
+  host: Partial<IRPath>;
   label?: NonNullable<IRPlotLinkMark['properties']>['label'];
   marks?: IRPath['marks'];
   arrow?: IRPath['arrow'];
-  zIndex?: IRPath['zIndex'];
-  animations?: IRPath['animations'];
-  paintOnly?: IRPath['paintOnly'];
-  pointerEvents?: IRPath['pointerEvents'];
-  style: IRPath['style'];
+  style: NonNullable<IRPath['style']>;
 };
 
 const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): SplitLinkInstanceProperties => {
-  if (properties === undefined) return { style: {} };
+  if (properties === undefined) return { host: {}, style: {} };
+  const style = pickPathStyleProperties(properties);
   if (properties.kind === LinkMarkKind.Ribbon) {
-    const {
-      connection,
-      rotate,
-      scale,
-      label,
-      zIndex,
-      animations,
-      paintOnly,
-      pointerEvents,
-      projection: _projection,
-      kind: _kind,
-      ribbon: _ribbon,
-      ...style
-    } = properties;
-    return { connection, rotate, scale, label, zIndex, animations, paintOnly, pointerEvents, style };
+    return {
+      connection: properties.connection,
+      host: pickPathHostProperties(properties, false),
+      label: properties.label,
+      style,
+    };
   }
-  const {
-    connection,
-    rotate,
-    scale,
-    cornerRadius,
-    label,
-    marks,
-    arrow,
-    zIndex,
-    animations,
-    paintOnly,
-    pointerEvents,
-    projection: _projection,
-    kind: _kind,
-    ...style
-  } = properties;
   return {
-    connection,
-    rotate,
-    scale,
-    cornerRadius,
-    label,
-    marks,
-    arrow,
-    zIndex,
-    animations,
-    paintOnly,
-    pointerEvents,
+    connection: properties.connection,
+    host: pickPathHostProperties(properties, true),
+    label: properties.label,
+    marks: properties.marks,
+    arrow: properties.arrow,
     style,
   };
 };
@@ -132,20 +98,7 @@ export const lowerLinkInstances = (
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;
-  const {
-    connection,
-    rotate,
-    scale,
-    cornerRadius,
-    label,
-    marks,
-    arrow,
-    zIndex,
-    animations,
-    paintOnly,
-    pointerEvents,
-    style,
-  } = splitLinkInstanceProperties(mark.properties);
+  const { connection, host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
   const labelResolver = channels.labelTexts?.[0];
   const fillResolver = channelValueOf(channels, 'fill');
@@ -321,27 +274,16 @@ export const lowerLinkInstances = (
             width,
             ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
           },
-          ...(rotate === undefined ? {} : { rotate }),
-          ...(scale === undefined ? {} : { scale }),
-          ...(zIndex === undefined ? {} : { zIndex }),
-          ...(animations === undefined ? {} : { animations }),
-          ...(paintOnly === undefined ? {} : { paintOnly }),
-          ...(pointerEvents === undefined ? {} : { pointerEvents }),
+          ...host,
           style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
           children: steps,
         };
       } else {
         child = {
           type: 'path',
-          ...(rotate === undefined ? {} : { rotate }),
-          ...(scale === undefined ? {} : { scale }),
-          ...(cornerRadius === undefined ? {} : { cornerRadius }),
+          ...host,
           ...(marks === undefined ? {} : { marks }),
           ...(arrow === undefined ? {} : { arrow }),
-          ...(zIndex === undefined ? {} : { zIndex }),
-          ...(animations === undefined ? {} : { animations }),
-          ...(paintOnly === undefined ? {} : { paintOnly }),
-          ...(pointerEvents === undefined ? {} : { pointerEvents }),
           ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
           style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
           children: steps,

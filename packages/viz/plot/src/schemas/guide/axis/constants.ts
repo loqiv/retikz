@@ -48,16 +48,8 @@ export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
 export const AxisTickMarkKind = {
   /** 短线刻度标记 */
   Line: 'line',
-  /** 圆形刻度标记 */
-  Circle: 'circle',
-  /** 方形刻度标记 */
-  Square: 'square',
-  /** 三角形刻度标记 */
-  Triangle: 'triangle',
-  /** 菱形刻度标记 */
-  Diamond: 'diamond',
-  /** 自定义 Core Node 形状刻度标记 */
-  Custom: 'custom',
+  /** Core Node 形状刻度标记 */
+  Shape: 'shape',
 } as const;
 
 /** 刻度标记形态取值 */

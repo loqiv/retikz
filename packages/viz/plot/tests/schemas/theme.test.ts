@@ -6,7 +6,7 @@ describe('PlotAxisDefaultsSchema 视觉与语义边界', () => {
   it('接受轴视觉默认配置并拒绝仅属于引导语义的结构字段', () => {
     expect(
       PlotAxisDefaultsSchema.safeParse({
-        ticks: { mark: { kind: 'circle', size: 4 } },
+        ticks: { mark: { kind: 'shape', shape: 'circle', size: 4 } },
         tickLabels: { orientation: 'vertical', layout: { hide: { strategy: 'greedy' } } },
         title: { orientation: 'horizontal' },
         grid: { stroke: '#ddd', lineCap: 'round', includeDomain: true },
@@ -15,6 +15,8 @@ describe('PlotAxisDefaultsSchema 视觉与语义边界', () => {
 
     for (const invalid of [
       { line: { arrow: { positive: true } } },
+      { ticks: { mark: { kind: 'circle', size: 4 } } },
+      { ticks: { mark: { kind: 'custom', shape: 'circle', size: 4 } } },
       { ticks: { count: 5 } },
       { ticks: { density: { kind: 'sample', maxCount: 4 } } },
       { tickLabels: { format: '.2f' } },
