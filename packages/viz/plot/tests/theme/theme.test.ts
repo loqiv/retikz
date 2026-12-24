@@ -265,7 +265,7 @@ describe('Plot Source 默认并引导下降', () => {
             },
           ],
           spacing: { panelGap: 24 },
-          resolve: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
+          policy: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
         guides: [

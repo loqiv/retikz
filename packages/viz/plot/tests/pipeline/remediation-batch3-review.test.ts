@@ -48,7 +48,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
             id: 'stack',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'y1' },
             sharedRoles: ['x'],
-            resolve: { axis: { x: 'outer' } },
+            policy: { axis: { x: 'outer' } },
             tracks: [
               // Cartesian y range 是 [bottom, top]，start=0..0.45 位于屏幕下方，start=0.55..1 位于屏幕上方
               { id: 'bottomTrack', view: 'bottomTrack', band: { role: 'y', start: 0, end: 0.45 } },
@@ -115,7 +115,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
               id: 'arcs',
               coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle, endAngle },
               sharedRoles: ['y'],
-              resolve: { axis: { y: 'outer' } },
+              policy: { axis: { y: 'outer' } },
               tracks: [
                 { id: 'first', view: 'first', band: { role: 'x', start: 0, end: 0.45 } },
                 { id: 'second', view: 'second', band: { role: 'x', start: 0.55, end: 1 } },
@@ -154,7 +154,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
     }
   });
 
-  it('B3-02: tracks resolve.scale 对冲突具名比例尺与未知角色显式报错', () => {
+  it('B3-02: tracks policy.scale 对冲突具名比例尺与未知角色显式报错', () => {
     const conflictSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -172,7 +172,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
             id: 'tr',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'yA' },
             sharedRoles: ['x'],
-            resolve: { scale: { y: 'shared' } },
+            policy: { scale: { y: 'shared' } },
             tracks: [
               {
                 id: 't1',
@@ -216,7 +216,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
             id: 'tr',
             coordinate: { type: 'cartesian2D', x: 'x' },
             sharedRoles: ['x'],
-            resolve: { scale: { ghost: 'shared' } },
+            policy: { scale: { ghost: 'shared' } },
             tracks: [{ id: 't1', view: 't1', band: { role: 'y', start: 0, end: 1 } }],
           },
         ],

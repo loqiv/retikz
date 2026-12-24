@@ -37,7 +37,7 @@ const baseFacetSpec = {
       facetArrangement({
         id: 'region',
         column: { field: 'region', order: ['south'] },
-        resolve: { scale: { y: 'independent' } },
+        policy: { scale: { y: 'independent' } },
       }),
     ],
   },
@@ -121,7 +121,7 @@ describe('分面网格数据路由 schema', () => {
             row: { field: 'region', order: ['north', 'south'] },
             column: { field: 'channel', order: ['online', 'store'] },
             empty: 'show',
-            resolve: { scale: { x: 'shared', y: 'shared' } },
+            policy: { scale: { x: 'shared', y: 'shared' } },
           }),
         ],
       },
@@ -196,7 +196,7 @@ describe('分面网格数据路由 schema', () => {
       view: {
         ...baseFacetSpec.view,
         arrangements: [
-          facetArrangement({ id: 'region', column: { field: 'region' }, resolve: { scale: { y: 'free' } } }),
+          facetArrangement({ id: 'region', column: { field: 'region' }, policy: { scale: { y: 'free' } } }),
         ],
       },
     };
@@ -703,7 +703,7 @@ describe('小面网格数据路由下沉', () => {
           facetArrangement({
             id: 'region',
             column: { field: 'region', order: ['south'] },
-            resolve: { scale: { y: 'shared' } },
+            policy: { scale: { y: 'shared' } },
           }),
         ],
       },

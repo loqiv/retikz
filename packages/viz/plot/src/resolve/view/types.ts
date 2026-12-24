@@ -40,8 +40,8 @@ export type ScaffoldTrack = SharedScaffold['tracks'][number];
 /** view spacing 消费态 */
 export type ViewLayout = NonNullable<PlotView['spacing']>;
 
-/** view resolve 消费态 */
-export type ViewResolve = NonNullable<PlotView['resolve']>;
+/** view policy 消费态 */
+export type ViewPolicy = NonNullable<PlotView['policy']>;
 
 /** 多视图中 facet / track arrangement 的存在性上下文 */
 export type ViewPolicyContext = {
@@ -51,8 +51,8 @@ export type ViewPolicyContext = {
   hasScaffolds: boolean;
 };
 
-/** 多视图 axis 输出策略消费值 */
-export type ViewAxisPolicy = 'perScope' | 'outerShared' | 'none';
+/** 多视图 axis 输出策略解析值 */
+export type ResolvedViewAxisMode = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
 export type GridTargetSelector = NonNullable<AxisGridConfig['select']>;
@@ -144,7 +144,7 @@ export type ViewResolution = {
   /** 视图区域间距与外边距配置 */
   layout?: ViewLayout;
   /** 各维度的共享尺度与坐标轴策略 */
-  resolve?: ViewResolve;
+  policy?: ViewPolicy;
   /** 已收集的分面与轨道排列声明 */
   arrangements: Array<CoordinateArrangement>;
   /** 供分面展开使用的排列声明 */

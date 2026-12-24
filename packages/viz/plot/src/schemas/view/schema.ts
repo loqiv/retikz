@@ -6,7 +6,7 @@ import { PlotCoordinateOperationSchema } from '../coordinate';
 import {
   CoordinateArrangementKind,
   CoordinateViewPlacementKind,
-  ViewResolveSchema,
+  ViewPolicySchema,
   ViewSpacingSchema,
 } from './_shared';
 import { FacetArrangementSchema } from './facet';
@@ -85,7 +85,7 @@ type CoordinateArrangementRefinementInput = Readonly<{
   explicitViews: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>;
   explicitViewIds: ReadonlySet<string>;
   registeredViewIds: Set<string>;
-  viewResolve: ZodInfer<typeof ViewResolveSchema> | undefined;
+  viewPolicy: ZodInfer<typeof ViewPolicySchema> | undefined;
 }>;
 
 /** 校验分面与共享轨道排列标识、模板引用与衍生视图冲突 */
@@ -95,7 +95,7 @@ const refineCoordinateArrangements = (
     explicitViews,
     explicitViewIds,
     registeredViewIds,
-    viewResolve,
+    viewPolicy,
   }: CoordinateArrangementRefinementInput,
   ctx: RefinementCtx,
 ): void => {
@@ -156,7 +156,7 @@ const refineCoordinateArrangements = (
     }
 
     if (arrangement.kind === CoordinateArrangementKind.Track) {
-      refineTrackArrangement(arrangement, arrangementIndex, registeredViewIds, ctx, viewResolve);
+      refineTrackArrangement(arrangement, arrangementIndex, registeredViewIds, ctx, viewPolicy);
     }
   });
 };
@@ -218,7 +218,7 @@ export const PlotViewSchema = strictObject({
     .optional()
     .describe('Facet and shared-track arrangements that derive additional coordinate views'),
   spacing: ViewSpacingSchema.optional().describe('View-level spacing configuration'),
-  resolve: ViewResolveSchema.optional().describe('View-level scale, axis, and grid resolution policy'),
+  policy: ViewPolicySchema.optional().describe('View-level scale, axis, and grid policy'),
 })
   .superRefine((viewRegistry, ctx) => {
     const explicitViewIds = refineCoordinateViews(viewRegistry.views ?? [], ctx);
@@ -231,7 +231,7 @@ export const PlotViewSchema = strictObject({
           explicitViews: viewRegistry.views ?? [],
           explicitViewIds,
           registeredViewIds,
-          viewResolve: viewRegistry.resolve,
+          viewPolicy: viewRegistry.policy,
         },
         ctx,
       );

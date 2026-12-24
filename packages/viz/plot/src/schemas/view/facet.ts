@@ -5,7 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import { CoordinateArrangementKind, PlotPartitionScalarSchema, ViewResolveSchema, ViewSpacingSchema } from './_shared';
+import { CoordinateArrangementKind, PlotPartitionScalarSchema, ViewPolicySchema, ViewSpacingSchema } from './_shared';
 
 const facetDimensionError = { path: ['row'], error: 'facet grid requires at least one of row or column' };
 
@@ -59,13 +59,13 @@ export const PlotPartitionDimensionsSchema = union([
   array(PlotPartitionDimensionSchema).min(1),
 ]).describe('One or more Plot partition dimensions');
 
-/** 校验分面空值、标题、解析与间距选项，不包含排列身份或分区维度 */
+/** 校验分面空值、标题、策略与间距选项，不包含排列身份或分区维度 */
 export const PlotFacetOptionsSchema = strictObject({
   empty: zodEnum(FacetEmptyPolicy)
     .optional()
     .describe('Empty-panel policy; omit to drop row/column combinations that have no rows'),
   header: FacetHeaderSchema.optional().describe('Facet row and column label visibility'),
-  resolve: ViewResolveSchema.optional().describe('Facet-local scale, axis, and grid resolution policy'),
+  policy: ViewPolicySchema.optional().describe('Facet-local scale, axis, and grid policy'),
   spacing: ViewSpacingSchema.optional().describe('Facet-local spacing override'),
 }).describe('Facet options without arrangement identity or partition dimensions');
 

@@ -14,11 +14,11 @@ import type {
   CoordinateScopeRegistryEntry,
   FacetGrid,
   MarkDataView,
+  ResolvedViewAxisMode,
   ScaffoldTrack,
   SharedScaffold,
-  ViewAxisPolicy,
   ViewLayout,
-  ViewResolve,
+  ViewPolicy,
 } from '../../resolve';
 import {
   axisGridApplyToOf,
@@ -87,7 +87,7 @@ export type ScopedFramesResolveContext = {
   /** 视图区域间距与外边距配置 */
   viewLayout?: ViewLayout;
   /** 各维度的共享尺度与坐标轴策略 */
-  viewResolve?: ViewResolve;
+  viewPolicy?: ViewPolicy;
   /** 需要展开的分面排列声明 */
   viewFacets: Array<FacetGrid>;
   /** 需要装配的共享轨道排列声明 */
@@ -119,10 +119,10 @@ type ScopedFramesResolution = {
   scopeContextOf: (scope: CoordinateScopeRegistryEntry) => JsonObject;
   /** 结合显式配置与多视图种类确定指定维度的轴展示策略 */
   axisPolicyFor: (
-    resolve: ViewResolve | undefined,
+    policy: ViewPolicy | undefined,
     context: { hasFacets: boolean; hasScaffolds: boolean },
     dimension: DimensionRole,
-  ) => ViewAxisPolicy;
+  ) => ResolvedViewAxisMode;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
   /** 下沉后承载网格线的场景作用域 */
@@ -247,8 +247,8 @@ const scopeArrangementOf = (
 const scopeLayoutOf = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewLayout | undefined =>
   mergeArrangementLayout(runtime.context.viewLayout, scopeArrangementOf(runtime, scope));
 
-const scopeResolveOf = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewResolve | undefined =>
-  mergeArrangementPolicy(runtime.context.viewResolve, scopeArrangementOf(runtime, scope));
+const scopePolicyOf = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
+  mergeArrangementPolicy(runtime.context.viewPolicy, scopeArrangementOf(runtime, scope));
 
 const coordinateScaleNameOf = (
   runtime: ScopedFramesRuntime,
@@ -289,7 +289,7 @@ const axisGridTargetsScope = (
   const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, runtime.context.coordinateScopes.defaultScope));
   if (sourceScope === undefined) return false;
 
-  const applyTo = axisGridApplyToOf(guide, scopeResolveOf(runtime, sourceScope), runtime.context.viewPolicyContext);
+  const applyTo = axisGridApplyToOf(guide, scopePolicyOf(runtime, sourceScope), runtime.context.viewPolicyContext);
   switch (applyTo) {
     case null:
     case AxisGridApplyTo.None:
@@ -312,9 +312,7 @@ const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => 
 
     const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
     if (sourceScope === undefined) continue;
-    if (
-      axisGridApplyToOf(guide, scopeResolveOf(runtime, sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected
-    ) {
+    if (axisGridApplyToOf(guide, scopePolicyOf(runtime, sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected) {
       continue;
     }
 
@@ -442,17 +440,17 @@ const resolveTrackScopeOverrides = (
   );
   const scaffoldScaleNames = readParsedScaleNames(scaffold.coordinate, coordinateRegistry);
 
-  const effectiveTrackScaleResolve = scopeResolveOf(runtime, scope)?.scale;
-  for (const role of Object.keys(effectiveTrackScaleResolve ?? {})) {
+  const effectiveTrackScalePolicy = scopePolicyOf(runtime, scope)?.scale;
+  for (const role of Object.keys(effectiveTrackScalePolicy ?? {})) {
     if (!scaffoldRoles.has(role)) {
       throw new RetikzPlotError(
-        `plot: track arrangement "${scaffold.id}" resolve.scale references unknown coordinate role "${role}"`,
+        `plot: track arrangement "${scaffold.id}" policy.scale references unknown coordinate role "${role}"`,
       );
     }
   }
 
   const sharedScaleRoles = new Set<DimensionRole>(scaffold.sharedRoles);
-  for (const [role, mode] of Object.entries(effectiveTrackScaleResolve ?? {})) {
+  for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
     if (mode === 'shared') sharedScaleRoles.add(role);
   }
 
@@ -492,9 +490,9 @@ const resolveTrackScopeOverrides = (
   }
 
   for (const role of scaffold.sharedRoles) {
-    if (effectiveTrackScaleResolve?.[role] === 'independent') {
+    if (effectiveTrackScalePolicy?.[role] === 'independent') {
       throw new RetikzPlotError(
-        `plot: track arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        `plot: track arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in policy.scale`,
       );
     }
     assertScaffoldRole(role, scopeRoles, scaffold.id);
@@ -509,7 +507,7 @@ const resolveTrackScopeOverrides = (
     guideRoleRangeOverrides[role] = orientNumericRange(logicalRange, scopeReversed);
   }
 
-  for (const [role, mode] of Object.entries(effectiveTrackScaleResolve ?? {})) {
+  for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
     if (mode === 'shared' && !scaffold.sharedRoles.includes(role) && scopeRoles.has(role)) {
       roleMarkDataViews[role] = scaffoldMarkDataViews;
     }
@@ -547,7 +545,7 @@ const selectScopedAxisGuides = (
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
-    const policy = viewAxisPolicyOf(scopeResolveOf(runtime, scope), viewPolicyContext, guide.dimension);
+    const policy = viewAxisPolicyOf(scopePolicyOf(runtime, scope), viewPolicyContext, guide.dimension);
     if (policy === 'none') return false;
 
     if (trackContext !== undefined) {
@@ -806,7 +804,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   return {
     scopeById: runtime.scopeById,
     scopeContextOf: scope => buildScopeContext(node, scope),
-    axisPolicyFor: (resolve, viewState, dimension) => viewAxisPolicyOf(resolve, viewState, dimension),
+    axisPolicyFor: (policy, viewState, dimension) => viewAxisPolicyOf(policy, viewState, dimension),
     frameByScope,
     gridLayers,
     axisLayers,

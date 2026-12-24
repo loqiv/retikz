@@ -30,7 +30,7 @@ import type {
   MarkDataView,
   MarkPaddingContext,
   ViewLayout,
-  ViewResolve,
+  ViewPolicy,
 } from '../../resolve';
 import {
   axisGridApplyToOf,
@@ -131,7 +131,7 @@ export type FacetLoweringInput = Readonly<{
   facets: ReadonlyArray<FacetGrid>;
   coordinateScopes: CoordinateScopeRegistry;
   viewLayout: ViewLayout | undefined;
-  viewResolve: ViewResolve | undefined;
+  viewPolicy: ViewPolicy | undefined;
   allGuides: ReadonlyArray<IRPlotGuide>;
   legendGuides: Array<IRPlotLegendGuide>;
   resolvedTheme: CanonicalPlotGuideTheme;
@@ -383,18 +383,18 @@ const buildFacetLabelScopes = (
 const keepOuterSharedAxisForPanel = (
   guide: IRPlotGuide,
   panel: FacetPanel,
-  viewResolve: ViewResolve | undefined,
+  viewPolicy: ViewPolicy | undefined,
   maxRowIndex: number,
 ): boolean => {
-  const resolve = mergeArrangementPolicy(viewResolve, panel.facet);
+  const effectivePolicy = mergeArrangementPolicy(viewPolicy, panel.facet);
   if (!isAxisGuide(guide)) return true;
   if (!doesItemMatchFacet(guide, panel.facet)) return false;
 
-  const policy = viewAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
-  if (policy === 'none') return false;
-  if (policy !== 'outerShared') return true;
+  const axisMode = viewAxisPolicyOf(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+  if (axisMode === 'none') return false;
+  if (axisMode !== 'outerShared') return true;
 
-  const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
+  const sharing = effectivePolicy?.scale?.[guide.dimension] ?? 'shared';
   if (sharing === 'independent') return true;
   switch (guide.dimension) {
     case 'x':
@@ -409,15 +409,15 @@ const keepOuterSharedAxisForPanel = (
 const axisConsumesFacetPanelLayout = (
   guide: IRPlotGuide,
   panel: FacetPanel,
-  viewResolve: ViewResolve | undefined,
+  viewPolicy: ViewPolicy | undefined,
 ): boolean => {
   if (!isAxisGuide(guide)) return true;
 
-  const resolve = mergeArrangementPolicy(viewResolve, panel.facet);
-  const policy = viewAxisPolicyOf(resolve, { hasFacets: true, hasScaffolds: false }, guide.dimension);
-  if (policy !== 'outerShared') return true;
+  const effectivePolicy = mergeArrangementPolicy(viewPolicy, panel.facet);
+  const axisMode = viewAxisPolicyOf(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+  if (axisMode !== 'outerShared') return true;
 
-  const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
+  const sharing = effectivePolicy?.scale?.[guide.dimension] ?? 'shared';
   return sharing === 'independent' ? true : guide.dimension !== 'x';
 };
 
@@ -439,10 +439,10 @@ const doesFacetPanelMatchSelector = (selector: GridTargetSelector, panel: FacetP
 const axisGridTargetsFacetPanel = (
   guide: IRPlotAxisGuide,
   panel: FacetPanel,
-  viewResolve: ViewResolve | undefined,
+  viewPolicy: ViewPolicy | undefined,
 ): boolean => {
   if (!doesItemMatchFacet(guide, panel.facet)) return false;
-  const applyTo = axisGridApplyToOf(guide, mergeArrangementPolicy(viewResolve, panel.facet), {
+  const applyTo = axisGridApplyToOf(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
     hasFacets: true,
     hasScaffolds: false,
   });
@@ -618,7 +618,7 @@ const lowerFacetPanelScope = (
   const {
     node,
     options,
-    viewResolve,
+    viewPolicy,
     resolvedTheme,
     provenance,
     hasPlacementMark,
@@ -662,7 +662,7 @@ const lowerFacetPanelScope = (
         );
 
   const panelGridGuides = facetGuides.flatMap(guide =>
-    isAxisGuide(guide) && axisGridTargetsFacetPanel(guide, panel, viewResolve)
+    isAxisGuide(guide) && axisGridTargetsFacetPanel(guide, panel, viewPolicy)
       ? [withEnabledAxisGrid(guide, undefined)]
       : [],
   );
@@ -786,7 +786,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     facets,
     coordinateScopes,
     viewLayout,
-    viewResolve,
+    viewPolicy,
     allGuides,
     provenance,
     lineageOptions,
@@ -879,14 +879,14 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     const hasSelectedTarget = panels.some(
       panel =>
         doesItemMatchFacet(guide, panel.facet) &&
-        axisGridApplyToOf(guide, mergeArrangementPolicy(viewResolve, panel.facet), {
+        axisGridApplyToOf(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
           hasFacets: true,
           hasScaffolds: false,
         }) === AxisGridApplyTo.Selected,
     );
     if (!hasSelectedTarget) continue;
 
-    const count = panels.filter(panel => axisGridTargetsFacetPanel(guide, panel, viewResolve)).length;
+    const count = panels.filter(panel => axisGridTargetsFacetPanel(guide, panel, viewPolicy)).length;
     if (count === 0) {
       throw new RetikzPlotError(
         `plot: axis grid selector for dimension "${guide.dimension}" matches no target facet panel`,
@@ -897,13 +897,13 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   const resolvePanelFrames = (): Array<PreparedFacetPanel> =>
     panels.map((panel, panelIndex) => {
       const panelAxisGuides = withoutAxisGrid(
-        facetGuides.filter(guide => keepOuterSharedAxisForPanel(guide, panel, viewResolve, metrics.maxRowIndex)),
+        facetGuides.filter(guide => keepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex)),
       );
       const panelFrameGuides = withoutAxisGrid(
         facetGuides.filter(
           guide =>
-            keepOuterSharedAxisForPanel(guide, panel, viewResolve, metrics.maxRowIndex) &&
-            axisConsumesFacetPanelLayout(guide, panel, viewResolve),
+            keepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex) &&
+            axisConsumesFacetPanelLayout(guide, panel, viewPolicy),
         ),
       );
       const panelResult = panelMarkResults[panelIndex];
@@ -913,7 +913,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
         .filter(view => doesItemMatchFacet(view.mark, panel.facet));
       const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
 
-      for (const [role, sharing] of Object.entries(mergeArrangementPolicy(viewResolve, panel.facet)?.scale ?? {})) {
+      for (const [role, sharing] of Object.entries(mergeArrangementPolicy(viewPolicy, panel.facet)?.scale ?? {})) {
         if (sharing === 'independent') roleMarkDataViews[role] = panelMarkDataViews;
       }
 

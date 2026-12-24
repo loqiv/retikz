@@ -95,7 +95,7 @@ describe('Point 自动留白', () => {
               id: 'groups',
               view: 'root',
               column: { field: 'group' },
-              resolve: { scale: { y: 'independent' } },
+              policy: { scale: { y: 'independent' } },
             },
           ],
         },

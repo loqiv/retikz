@@ -5,7 +5,7 @@ import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 
 import { formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import { CoordinateArrangementKind, ViewResolveSchema, ViewSpacingSchema } from './_shared';
+import { CoordinateArrangementKind, ViewPolicySchema, ViewSpacingSchema } from './_shared';
 
 /** 轨道组合结构的 frame 共享模式 */
 export const ScaffoldFrameMode = {
@@ -39,7 +39,7 @@ const refineTrackArrangementLocal = (
     sharedRoles: ReadonlyArray<string>;
     frame?: ScaffoldFrameMode;
     tracks: ReadonlyArray<{ id: string; band: { role: string; start: number; end: number } }>;
-    resolve?: ZodInfer<typeof ViewResolveSchema>;
+    policy?: ZodInfer<typeof ViewPolicySchema>;
   },
   ctx: RefinementCtx,
   pathPrefix: ReadonlyArray<string | number> = [],
@@ -53,11 +53,11 @@ const refineTrackArrangementLocal = (
   }
 
   for (const role of arrangement.sharedRoles) {
-    if (arrangement.resolve?.scale?.[role] === 'independent') {
+    if (arrangement.policy?.scale?.[role] === 'independent') {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'resolve', 'scale', role],
-        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        path: [...pathPrefix, 'policy', 'scale', role],
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in policy.scale`,
       });
     }
   }
@@ -135,7 +135,7 @@ export const TrackArrangementSchema = strictObject({
     .optional()
     .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
   tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
-  resolve: ViewResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
+  policy: ViewPolicySchema.optional().describe('Track-local scale, axis, and grid policy'),
   spacing: ViewSpacingSchema.optional().describe('Track-local spacing override'),
   viewIdTemplate: NonBlankStringSchema.optional().describe(
     'Track view id template supporting {arrangement} and {track} placeholders',
@@ -150,15 +150,15 @@ export const refineTrackArrangement = (
   arrangementIndex: number,
   registeredViewIds: Set<string>,
   ctx: RefinementCtx,
-  viewResolve?: ZodInfer<typeof ViewResolveSchema>,
+  viewPolicy?: ZodInfer<typeof ViewPolicySchema>,
 ): void => {
-  const effectiveScaleResolve = { ...(viewResolve?.scale ?? {}), ...(arrangement.resolve?.scale ?? {}) };
+  const effectiveScalePolicy = { ...(viewPolicy?.scale ?? {}), ...(arrangement.policy?.scale ?? {}) };
   for (const role of arrangement.sharedRoles) {
-    if (effectiveScaleResolve[role] === 'independent' && arrangement.resolve?.scale?.[role] !== 'independent') {
+    if (effectiveScalePolicy[role] === 'independent' && arrangement.policy?.scale?.[role] !== 'independent') {
       ctx.addIssue({
         code: 'custom',
-        path: ['arrangements', arrangementIndex, 'resolve', 'scale', role],
-        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in resolve.scale`,
+        path: ['arrangements', arrangementIndex, 'policy', 'scale', role],
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in policy.scale`,
       });
     }
   }

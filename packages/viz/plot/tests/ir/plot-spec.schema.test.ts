@@ -227,7 +227,7 @@ describe('PlotFacetConfigurationSchema', () => {
       column: { field: 'species' },
       empty: 'show',
       header: { row: true, column: { rotate: -30 } },
-      resolve: { scale: { x: 'shared', y: 'independent' }, axis: { x: 'outer' }, grid: { y: 'all' } },
+      policy: { scale: { x: 'shared', y: 'independent' }, axis: { x: 'outer' }, grid: { y: 'all' } },
       spacing: { panelGap: 12, labelGap: 4 },
     };
 

@@ -52,11 +52,11 @@ const facetSpec = {
         id: 'region',
         view: 'root',
         column: { field: 'region', order: ['north', 'south'] },
-        resolve: { scale: { y: 'shared' } },
+        policy: { scale: { y: 'shared' } },
       },
     ],
     spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
-    resolve: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
+    policy: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
   },
   marks: [
     {
@@ -148,7 +148,7 @@ const lanesSpec = {
       },
     ],
     spacing: { trackGap: 20 },
-    resolve: { grid: { x: 'all', y: 'all' } },
+    policy: { grid: { x: 'all', y: 'all' } },
   },
   marks: [
     {
@@ -305,10 +305,10 @@ describe('构图引导布局下沉', () => {
             id: 'rowFacet',
             view: 'root',
             row: { field: 'row', order: ['a', 'b', 'c'] },
-            resolve: { scale: { x: 'shared', y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { y: 'local' } },
+            policy: { scale: { x: 'shared', y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { y: 'local' } },
           },
         ],
-        resolve: undefined,
+        policy: undefined,
       },
       guides: [
         { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, title: 'Month' },
@@ -338,7 +338,7 @@ describe('构图引导布局下沉', () => {
             id: 'region',
             view: 'root',
             column: { field: 'region' },
-            resolve: { scale: { y: 'independent' } },
+            policy: { scale: { y: 'independent' } },
           },
         ],
       },
@@ -390,7 +390,7 @@ describe('构图引导布局下沉', () => {
       ...facetSpec,
       view: {
         ...facetSpec.view,
-        resolve: undefined,
+        policy: undefined,
       },
     };
     const outer = expandOf(parsePlotIR(JSON.parse(JSON.stringify(spec))), { sales: salesRows });
@@ -435,7 +435,7 @@ describe('构图引导布局下沉', () => {
       ...facetSpec,
       view: {
         ...facetSpec.view,
-        resolve: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
+        policy: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
       },
     };
     const outer = expandOf(parsePlotIR(spec), { sales: salesRows });
@@ -451,7 +451,7 @@ describe('构图引导布局下沉', () => {
       ...facetSpec,
       view: {
         ...facetSpec.view,
-        resolve: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
+        policy: { axis: { x: 'local', y: 'local' }, grid: { x: 'local', y: 'local' } },
       },
     };
     const outer = expandOf(parsePlotIR(spec), { sales: salesRows });
@@ -484,14 +484,14 @@ describe('构图引导布局下沉', () => {
       view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
-        resolve: { grid: { y: 'none' } },
+        policy: { grid: { y: 'none' } },
         arrangements: [
           {
             kind: 'facet',
             id: 'region',
             view: 'root',
             column: { field: 'region', order: ['north', 'south'] },
-            resolve: { grid: { y: 'all' } },
+            policy: { grid: { y: 'all' } },
           },
         ],
       },
@@ -529,7 +529,7 @@ describe('构图引导布局下沉', () => {
             id: 'region',
             view: 'root',
             column: { field: 'region', order: ['north', 'south'] },
-            resolve: { axis: { y: 'none' } },
+            policy: { axis: { y: 'none' } },
           },
         ],
       },
@@ -563,7 +563,7 @@ describe('构图引导布局下沉', () => {
             view: 'root',
             row: { field: 'channel', order: ['a', 'b'] },
             column: { field: 'region', order: ['north', 'south'] },
-            resolve: { scale: { y: 'shared' } },
+            policy: { scale: { y: 'shared' } },
           },
         ],
       },
@@ -687,7 +687,7 @@ describe('构图引导布局下沉', () => {
       ...lanesSpec,
       view: {
         ...lanesSpec.view,
-        resolve: undefined,
+        policy: undefined,
       },
     };
     const outer = expandOf(parsePlotIR(JSON.parse(JSON.stringify(spec))), { lanes: laneRows });

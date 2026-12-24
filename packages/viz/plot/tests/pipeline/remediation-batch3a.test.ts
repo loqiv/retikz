@@ -25,7 +25,7 @@ const collectNodes = (child: IRChild): Array<IRNode> => {
 };
 
 describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、Point 偏移与轴/主题修复', () => {
-  it('P-010 & SOL-001: 拒绝多分面和孤立非分面视图；tracks 支持 resolve.axis=outer 并与 resolve.scale 对齐', () => {
+  it('P-010 & SOL-001: 拒绝多分面和孤立非分面视图；tracks 支持 policy.axis=outer 并与 policy.scale 对齐', () => {
     // 1. 多个 facet arrangement 明确拒绝
     expect(() =>
       PlotSchema.parse({
@@ -73,7 +73,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
       }),
     ).toThrow(/non-facet/i);
 
-    // 3. tracks 中 resolve.scale 禁止把 sharedRoles 标为 independent
+    // 3. tracks 中 policy.scale 禁止把 sharedRoles 标为 independent
     expect(() =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -91,7 +91,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
               id: 'lanes',
               coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               sharedRoles: ['x'],
-              resolve: { scale: { x: 'independent' } },
+              policy: { scale: { x: 'independent' } },
               tracks: [
                 { id: 't1', view: 't1', band: { role: 'y', start: 0, end: 0.45 } },
                 { id: 't2', view: 't2', band: { role: 'y', start: 0.55, end: 1 } },
@@ -103,7 +103,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
       }),
     ).toThrow(/independent/i);
 
-    // 4. tracks 的 resolve.axis.x = 'outer' 只保留底轨外缘轴，'local' 保留两轨轴；resolve.scale.y = 'shared' 共享域
+    // 4. tracks 的 policy.axis.x = 'outer' 只保留底轨外缘轴，'local' 保留两轨轴；policy.scale.y = 'shared' 共享域
     const makeTrackSpec = (axisMode: 'outer' | 'local', yScaleMode: 'shared' | 'independent') =>
       PlotSchema.parse({
         namespace: 'plot',
@@ -122,7 +122,7 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
               id: 'lanes',
               coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               sharedRoles: ['x'],
-              resolve: { axis: { x: axisMode }, scale: { y: yScaleMode }, grid: { x: 'local' } },
+              policy: { axis: { x: axisMode }, scale: { y: yScaleMode }, grid: { x: 'local' } },
               tracks: [
                 { id: 't1', view: 't1', band: { role: 'y', start: 0, end: 0.45 } },
                 { id: 't2', view: 't2', band: { role: 'y', start: 0.55, end: 1 } },

@@ -82,13 +82,13 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
   defaultSourceFile="coordinate-composition-facet.preview.tsx"
 />
 
-| 目标               | 配置                                        | 说明                           |
-| ------------------ | ------------------------------------------- | ------------------------------ |
-| 只按列拆分         | `column={{ field: 'product' }}`             | 生成一排小图                   |
-| 同时按行列拆分     | 再加 `row={{ field: 'tier' }}`              | 生成二维面板网格               |
-| 保留无数据组合     | `empty="show"`                              | 按显式顺序保留空面板           |
-| 各面板独立纵轴范围 | `resolve={{ scale: { y: 'independent' } }}` | 让量级差异大的面板填满各自空间 |
-| 显示行列标题       | `header={{ row: true, column: true }}`      | 标出每个面板所属分组           |
+| 目标               | 配置                                       | 说明                           |
+| ------------------ | ------------------------------------------ | ------------------------------ |
+| 只按列拆分         | `column={{ field: 'product' }}`            | 生成一排小图                   |
+| 同时按行列拆分     | 再加 `row={{ field: 'tier' }}`             | 生成二维面板网格               |
+| 保留无数据组合     | `empty="show"`                             | 按显式顺序保留空面板           |
+| 各面板独立纵轴范围 | `policy={{ scale: { y: 'independent' } }}` | 让量级差异大的面板填满各自空间 |
+| 显示行列标题       | `header={{ row: true, column: true }}`     | 标出每个面板所属分组           |
 
 默认情况下，缺少数据的组合会被隐藏，同一位置方向的范围会在面板间统一，便于直接比较高低。
 
@@ -160,11 +160,11 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 下面三个 Props 类型都从 `@retikz/plot-react` 公开导出。表格只列组织坐标结构时最常查的字段。
 
-| 类型                | 关键字段                                                                                                 | 职责                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`resolve`、`spacing`、`children`                               | 声明按数据字段生成的分面面板       |
-| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`header`、`viewIdTemplate`、`resolve`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
-| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`header`、`children`                                        | 声明单条轨道的占位区间与局部内容   |
+| 类型                | 关键字段                                                                                                | 职责                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`policy`、`spacing`、`children`                               | 声明按数据字段生成的分面面板       |
+| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`header`、`viewIdTemplate`、`policy`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
+| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`header`、`children`                                       | 声明单条轨道的占位区间与局部内容   |
 
 Facet 的 partition Source 原子从 `@retikz/plot` 包根导出：
 

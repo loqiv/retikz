@@ -50,8 +50,8 @@ export type InputPlotScaffold = Omit<SharedScaffold, 'kind' | 'coordinate'> & {
   coordinate?: SharedScaffold['coordinate'];
   /** 当前轨道排列的间距配置 */
   spacing?: PlotView['spacing'];
-  /** 当前轨道排列的比例尺、坐标轴与网格合并解析策略 */
-  resolve?: PlotView['resolve'];
+  /** 当前轨道排列的比例尺、坐标轴与网格策略 */
+  policy?: PlotView['policy'];
 };
 
 /** 标记数组中可能提供位置轴绑定的字段；联合类型按成员判断 */

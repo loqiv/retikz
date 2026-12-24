@@ -51,7 +51,7 @@ describe('组合结构 schema', () => {
             row: [{ field: 'market' }, { field: 'segment' }],
             column: { field: 'quarter' },
             header: { row: true, column: true },
-            resolve: {
+            policy: {
               scale: { y: 'shared' },
               axis: { x: 'outer', y: 'outer' },
               grid: { y: 'all' },
@@ -80,7 +80,7 @@ describe('组合结构 schema', () => {
               { id: 'price', band: { role: 'y', start: 0, end: 0.4 } },
               { id: 'volume', view: 'volumeLane', band: { role: 'y', start: 0.5, end: 1 } },
             ],
-            resolve: { axis: { x: 'outer', y: 'local' }, grid: { x: 'all' } },
+            policy: { axis: { x: 'outer', y: 'local' }, grid: { x: 'all' } },
             spacing: { trackGap: 6, labelGap: 4 },
             viewIdTemplate: '{arrangement}.track.{track}',
           },

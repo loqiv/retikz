@@ -97,7 +97,7 @@ describe('共享标记填充', () => {
             id: 'groups',
             view: 'root',
             column: { field: 'group' },
-            resolve: { scale: { y: 'independent' } },
+            policy: { scale: { y: 'independent' } },
           },
         ],
       },

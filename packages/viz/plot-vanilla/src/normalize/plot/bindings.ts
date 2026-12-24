@@ -319,7 +319,7 @@ const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: st
 
 /** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  const { coordinate: scaffoldCoordinate, spacing, resolve, ...rest } = scaffold;
+  const { coordinate: scaffoldCoordinate, spacing, policy, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
@@ -327,7 +327,7 @@ const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordi
     coordinate: fillCoordinateScaleBindings(scaffoldCoordinate ?? coordinate, coordinate),
     tracks: tracks.map(track => ({ ...track, view: trackViewIdOf(track, scaffold.id, scaffold.viewIdTemplate) })),
     ...(spacing !== undefined ? { spacing } : {}),
-    ...(resolve !== undefined ? { resolve } : {}),
+    ...(policy !== undefined ? { policy } : {}),
   };
 };
 

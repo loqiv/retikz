@@ -390,7 +390,7 @@ describe('normalizePlot', () => {
           viewIdTemplate: '{arrangement}.panel.{row}.{column}',
           empty: 'show',
           header: { row: false },
-          resolve: { scale: { x: 'shared' } },
+          policy: { scale: { x: 'shared' } },
           spacing: { panelGap: 8 },
         },
       ],
@@ -415,7 +415,7 @@ describe('normalizePlot', () => {
           row: { field: 'region' },
           empty: 'show',
           header: { row: false },
-          resolve: { scale: { x: 'shared' } },
+          policy: { scale: { x: 'shared' } },
           spacing: { panelGap: 8 },
           coordinate: {
             type: 'polar2D',

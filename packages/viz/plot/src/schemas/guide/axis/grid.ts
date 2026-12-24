@@ -28,7 +28,7 @@ const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, 
 const axisGridProjectionShape = {
   applyTo: zodEnum(AxisGridApplyTo)
     .optional()
-    .describe('Where this axis grid is projected; omit to use view.resolve.grid or arrangement defaults'),
+    .describe('Where this axis grid is projected; omit to use view.policy.grid or arrangement defaults'),
   select: ViewTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
 } as const;
 

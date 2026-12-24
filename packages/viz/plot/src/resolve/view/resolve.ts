@@ -15,12 +15,12 @@ import type {
   FacetPanelValue,
   GridTargetSelector,
   PlotFacetViewResolveContext,
+  ResolvedViewAxisMode,
   SharedScaffold,
-  ViewAxisPolicy,
   ViewLayout,
+  ViewPolicy,
   ViewPolicyContext,
   ViewResolution,
-  ViewResolve,
 } from './types';
 
 const DEFAULT_COORDINATE_SCOPE_ID = 'default';
@@ -154,7 +154,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
   return {
     coordinateScopes,
     ...(node.view?.spacing !== undefined ? { layout: node.view.spacing } : {}),
-    ...(node.view?.resolve !== undefined ? { resolve: node.view.resolve } : {}),
+    ...(node.view?.policy !== undefined ? { policy: node.view.policy } : {}),
     arrangements,
     facets,
     scaffolds,
@@ -175,11 +175,11 @@ export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string)
 
 /** 解析多视图 axis 的默认与显式输出策略 */
 export const viewAxisPolicyOf = (
-  resolve: ViewResolve | undefined,
+  policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
   dimension: DimensionRole,
-): ViewAxisPolicy => {
-  const mode = resolve?.axis?.[dimension];
+): ResolvedViewAxisMode => {
+  const mode = policy?.axis?.[dimension];
   switch (mode) {
     case 'none':
       return 'none';
@@ -194,11 +194,11 @@ export const viewAxisPolicyOf = (
 
 /** 解析多视图 grid 的默认与显式投放策略 */
 const viewGridPlacementOf = (
-  resolve: ViewResolve | undefined,
+  policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
   dimension: DimensionRole,
 ): string =>
-  resolve?.grid?.[dimension] ??
+  policy?.grid?.[dimension] ??
   (context.hasFacets || context.hasScaffolds ? AxisGridApplyTo.All : AxisGridApplyTo.Local);
 
 /** 合并根 view 与 arrangement 的 layout 覆盖 */
@@ -208,7 +208,7 @@ const mergeViewLayout = (base: ViewLayout | undefined, override: ViewLayout | un
   return { ...base, ...override };
 };
 
-const mergeViewResolveRecord = <T extends string>(
+const mergeViewPolicyRecord = <T extends string>(
   base: Record<string, T> | undefined,
   override: Record<string, T> | undefined,
 ): Record<string, T> | undefined => {
@@ -217,16 +217,13 @@ const mergeViewResolveRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 view 与 arrangement 的 scale/axis/grid resolve */
-const mergeViewResolve = (
-  base: ViewResolve | undefined,
-  override: ViewResolve | undefined,
-): ViewResolve | undefined => {
+/** 合并根 view 与 arrangement 的 scale/axis/grid 策略 */
+const mergeViewPolicy = (base: ViewPolicy | undefined, override: ViewPolicy | undefined): ViewPolicy | undefined => {
   if (override === undefined) return base;
 
-  const scale = mergeViewResolveRecord(base?.scale, override.scale);
-  const axis = mergeViewResolveRecord(base?.axis, override.axis);
-  const grid = mergeViewResolveRecord(base?.grid, override.grid);
+  const scale = mergeViewPolicyRecord(base?.scale, override.scale);
+  const axis = mergeViewPolicyRecord(base?.axis, override.axis);
+  const grid = mergeViewPolicyRecord(base?.grid, override.grid);
   return {
     ...(scale !== undefined ? { scale } : {}),
     ...(axis !== undefined ? { axis } : {}),
@@ -240,21 +237,21 @@ export const mergeArrangementLayout = (
   arrangement: CoordinateArrangement | undefined,
 ): ViewLayout | undefined => mergeViewLayout(base, arrangement?.spacing);
 
-/** 合并根 view 与指定 arrangement 的 resolve */
+/** 合并根 view 与指定 arrangement 的策略 */
 export const mergeArrangementPolicy = (
-  base: ViewResolve | undefined,
+  base: ViewPolicy | undefined,
   arrangement: CoordinateArrangement | undefined,
-): ViewResolve | undefined => mergeViewResolve(base, arrangement?.resolve);
+): ViewPolicy | undefined => mergeViewPolicy(base, arrangement?.policy);
 
 /** 解析 axis grid 的最终 applyTo 策略 */
 export const axisGridApplyToOf = (
   guide: IRPlotAxisGuide,
-  resolve: ViewResolve | undefined,
+  policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
 ): string | null => {
   if (guide.grid === undefined || guide.grid === false) return null;
-  if (guide.grid === true) return viewGridPlacementOf(resolve, context, guide.dimension);
-  return guide.grid.applyTo ?? viewGridPlacementOf(resolve, context, guide.dimension);
+  if (guide.grid === true) return viewGridPlacementOf(policy, context, guide.dimension);
+  return guide.grid.applyTo ?? viewGridPlacementOf(policy, context, guide.dimension);
 };
 
 /** 读取 axis grid 的显式目标选择器 */
