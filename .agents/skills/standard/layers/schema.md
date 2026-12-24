@@ -22,6 +22,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - Schema 运行时解析用于外部数据入口，内部调用与跨包传递不重复执行结构校验；例如 Core 已生成的 Scene 交给官方 renderer 时不重新 parse，外部反序列化的 Scene 则在入口校验。已类型化的 Tier 2 封装和扩展回调由作者负责满足契约，不强制 Schema 解析；用户编写的代码不等同于外部数据。内部可复用 schema 派生类型、读取权威默认值，但不因此重新解析完整对象；仅检查当前阶段新增的领域不变量和上下文约束。
 - 只有独立的 runtime callback 变异隔离或公开 immutable output 契约，才可在精确 schema parse 之后单独复制或冻结；这类操作不属于 Source IR 校验，内部 canonical 数据和中间对象不额外复制或冻结
 - 闭合对象 schema 优先用 `z.strictObject({...})`；不要新增 `z.object({...}).strict()`，除非已有链式组合无法直接表达。
+- 闭合 `strictObject` IR Schema 承载开放式扩展键时，使用显式扩展槽（如 `channels?: Record<...>`）替代 `.catchall(...)`，并在解析期拒绝内置键进入扩展槽，避免 `ZodInput` 退化、被迫补 `Omit`/`never()` 或形成新旧双轨。
 - 字段级约束写在字段 schema 上；跨字段、跨 kind 规则放在最终 schema 上，按诊断需求选择校验方式。
 - schema 改动影响公开 IR / DSL / docs demo 时，同步 docs、schema registry、测试和示例。
 - 修改或审阅 Zod schema 时，扫描受影响 workspace 与关联 docs demo 中当前安装版本标记为 `@deprecated` 的 API；替换前确认输入契约不变。Zod 4 的 `z.number()` 默认拒绝无穷值，不使用无行为差异的 `.finite()`。
@@ -60,7 +61,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 1. **优先由上游变换或已有原语表达**：可由数据变换或既有位置/样式原语组合产出的语义不进入目标 Schema。
 2. **真同构则泛化**：跨坐标系或跨模式本质相同的能力抽象为统一语义属性；假同构不强行硬凑。
 3. **主形态大面积互斥则拆联合**：按主形态拆为 `discriminatedUnion` / 互斥 `union`，不在顶层平铺后再用长 `superRefine` 逐项互禁（不对多正交维度做笛卡尔积）。
-4. **特定坐标系或环境的稀疏专属微调收进命名空间子对象**：以稳定命名空间对象承载（如 `polar?: { ... }`），顶层保持通用语义纯净，并在不适用环境下对整组子对象统一 fail-loud，禁止同类专属字段部分报错、部分静默忽略。
+4. **特定 Provider / 环境专属微调不按内置名硬编码在消费方 Schema**：依赖可插拔 Provider（如坐标系）的稀疏微调参数，在消费方提供统一透传槽（如 `projection`，可用聚合的“内置联合 | 开放 JSON 对象”保留提示与扩展性），具体校验 Schema 与伴生扩展通道归属对应 Provider Definition，由内置与自定义共用同一契约并统一 fail-loud，禁止同类专属字段部分报错、部分静默忽略。
 
 ## 对象字段顺序
 
