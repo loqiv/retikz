@@ -475,6 +475,22 @@ test('union schema errors preserve exact field paths without cross-branch leakag
     expect.objectContaining({
       code: 'IR_SCHEMA',
       path: '/children/0/text',
+      message: 'Invalid input: expected string or array, received number',
+      hint: 'Check this value against retikz schema core node --path text.',
+    }),
+  ]);
+
+  const unwrappedSegments = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({ type: 'scene', version: 1, children: [{ type: 'node', text: { segments: [{ text: 'A' }] } }] }),
+  );
+  expect(unwrappedSegments.errors).toEqual([
+    expect.objectContaining({
+      code: 'IR_SCHEMA',
+      path: '/children/0/text',
+      message: 'Invalid input: expected string or array, received object',
+      hint: 'Check this value against retikz schema core node --path text.',
     }),
   ]);
 
@@ -487,6 +503,33 @@ test('union schema errors preserve exact field paths without cross-branch leakag
     expect.objectContaining({
       code: 'IR_TYPE',
       path: '/children/0/id',
+      hint: 'Check this value against retikz schema core node --path id.',
+    }),
+  ]);
+
+  const badPathZIndex = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          type: 'path',
+          zIndex: 1.5,
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to: [10, 0] },
+          ],
+        },
+      ],
+    }),
+  );
+  expect(badPathZIndex.errors).toEqual([
+    expect.objectContaining({
+      code: 'IR_TYPE',
+      path: '/children/0/zIndex',
+      hint: 'Check this value against retikz schema core path --path zIndex.',
     }),
   ]);
 
