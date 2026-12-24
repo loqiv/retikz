@@ -48,8 +48,8 @@ export const projectCoordinateCell = (
   return buildContourCellGeometry(points, isStraight ? cornerRadius : undefined);
 };
 
-/** 构造坐标系投影覆盖参数的 fail-loud 校验函数，供内置与自定义坐标系共用 */
-export const createProjectionValidator =
+/** 构造坐标系投影覆盖参数的 fail-loud 解析函数，供内置与自定义坐标系共用 */
+export const createProjectionParser =
   (
     schema: ZodType<JsonObject>,
     coordinateType: string,
@@ -65,8 +65,8 @@ export const createProjectionValidator =
     return parsed.data;
   };
 
-/** 校验 mark 传入的 `properties.projection` 是否被当前坐标帧支持且满足其声明的投影契约 */
-export const validateCoordinateProjection = (
+/** 解析 mark 传入的 `properties.projection`，校验其被当前坐标帧支持且满足声明契约；不支持或非法时抛出 `RetikzPlotError` */
+export const parseCoordinateProjection = (
   projection: JsonObject | undefined,
   frame: CoordinateFrame,
   target: 'cell' | 'segment',

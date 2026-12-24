@@ -30,7 +30,7 @@ import {
   PositionScaleContinuity,
   projectCoordinateCell,
   runWithDiagnosticRowIndex,
-  validateCoordinateProjection,
+  parseCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
@@ -303,7 +303,7 @@ export const projectIntervalCellGeometry = (
       ? undefined
       : options?.validatedStaticProjection !== undefined
         ? (options.validatedStaticProjection ?? undefined)
-        : validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
+        : parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
   const cell = buildMarkCell(mark, row, frame, ctx);
   if (!cell) return null;
   const projection =
@@ -327,7 +327,7 @@ const lowerCells = (
   markContext: MarkLoweringContext | undefined,
 ): IRScope | null => {
   if (!canProjectCell(frame)) return null;
-  const staticProjection = validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
+  const staticProjection = parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
   const colorOf = getChannelValueResolver(channels, 'color');

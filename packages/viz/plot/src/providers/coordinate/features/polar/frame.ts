@@ -5,7 +5,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAng
 import type { DimensionRole, PositionScale } from '../../../../contract';
 import {
   buildContourCellGeometry,
-  createProjectionValidator,
+  createProjectionParser,
   DEFAULT_CURVE_SAMPLES,
   requireCellInterval,
 } from '../../../../contract';
@@ -312,13 +312,13 @@ const projectPolarSegmentWith = (
 /** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
 export const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
 
-const validatePolarCellProjection = createProjectionValidator(
+const parsePolarCellProjection = createProjectionParser(
   Polar2DCellProjectionSchema,
   BuiltinPlotCoordinate.Polar2D,
   'cell',
 );
 
-const validatePolarSegmentProjection = createProjectionValidator(
+const parsePolarSegmentProjection = createProjectionParser(
   Polar2DSegmentProjectionSchema,
   BuiltinPlotCoordinate.Polar2D,
   'segment',
@@ -370,8 +370,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     supportsClosedPath: true,
     defaultPathClosed: true,
     supportsAxisMonotoneCurve: false,
-    validateCellProjection: validatePolarCellProjection,
-    validateSegmentProjection: validatePolarSegmentProjection,
+    validateCellProjection: parsePolarCellProjection,
+    validateSegmentProjection: parsePolarSegmentProjection,
     cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
     projectSegment: (from, to, options) => {
       const interpolation =
@@ -561,7 +561,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 };
 
 /** 将固定半径的极坐标边界下沉为 Core Path 步骤序列；`polar` 模式生成圆或圆弧，`chord` 模式沿角向骨架生成折线，顶点数不足时返回 `null` */
-export const polarFixedRadiusSteps = (
+export const buildPolarFixedRadiusSteps = (
   frame: PolarCoordinateFrame,
   radius: number,
   interpolation: PolarInterpolation = frame.interpolation,

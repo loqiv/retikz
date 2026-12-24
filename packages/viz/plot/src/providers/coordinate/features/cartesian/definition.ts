@@ -31,7 +31,7 @@ import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirect
 import type { AxisGridTickResolvers } from '../../_shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { lowerCartesian1DAxis, lowerCartesianAxis, lowerCartesianGrid } from './axis';
-import { axisTextOverflowOf, guideOverflowOf } from './guide-bounds';
+import { calculateAxisTextOverflow, calculateGuideOverflow } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
 import type {
   Cartesian1DCoordinateFrame,
@@ -392,7 +392,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
               return new Set(visibleTicks.labels);
             });
           })();
-    const overflow = guideOverflowOf(context.axisLayers, tickLabelsByGuide, context);
+    const overflow = calculateGuideOverflow(context.axisLayers, tickLabelsByGuide, context);
     return Object.values(overflow).every(value => value <= 1e-6) ? null : { delta: overflow };
   },
   resolve: (coordinate, ctx) => {
@@ -462,7 +462,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
   domainPadding: { roles: ['x'] },
   maxAxisReservePasses: MAX_1D_GUIDE_LAYOUT_PASSES,
   refineAxisReserve: (coordinate, context) => {
-    const overflow = axisTextOverflowOf(context.axisLayers, context);
+    const overflow = calculateAxisTextOverflow(context.axisLayers, context);
     if (Object.values(overflow).every(value => value <= 1e-6)) return null;
 
     const angle = resolveCartesian1DDirection(coordinate.direction);

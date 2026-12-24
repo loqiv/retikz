@@ -12,7 +12,7 @@ import type {
 } from '../../contract';
 import {
   collectMarkPositionInputs,
-  createProjectionValidator,
+  createProjectionParser,
   getIntervalExtentBound,
   getPositionForRole,
   isBuiltinScaleOperation,
@@ -837,15 +837,11 @@ export const resolveCoordinateFrame = (
       ? {
           ...resolution.frame,
           ...(cellSchema !== undefined && resolution.frame.validateCellProjection === undefined
-            ? { validateCellProjection: createProjectionValidator(cellSchema, coordinateDefinition.type, 'cell') }
+            ? { validateCellProjection: createProjectionParser(cellSchema, coordinateDefinition.type, 'cell') }
             : {}),
           ...(segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined
             ? {
-                validateSegmentProjection: createProjectionValidator(
-                  segmentSchema,
-                  coordinateDefinition.type,
-                  'segment',
-                ),
+                validateSegmentProjection: createProjectionParser(segmentSchema, coordinateDefinition.type, 'segment'),
               }
             : {}),
           ...(coordinateDefinition.cellProjectionChannels !== undefined &&

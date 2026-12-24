@@ -164,7 +164,7 @@ export const isCoordinateRoleReversed = (
   );
 
 /** 将各角色的生效范围覆盖还原为逻辑范围（供 `roleRangeOverrides` / `PositionScale.setRange` 消费） */
-export const logicalRoleRangesOf = (
+export const resolveLogicalRoleRanges = (
   effectiveRanges: Partial<Record<DimensionRole, NumericRange>>,
   scaleNames: Partial<Record<DimensionRole, string>> | undefined,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
@@ -178,17 +178,17 @@ export const logicalRoleRangesOf = (
 };
 
 /** 判断坐标帧是否具有可承载背景与区域锚点的二维绘图区 */
-export const supportsPlotArea = (frame: CoordinateFrame | undefined): boolean =>
+export const hasPlotArea = (frame: CoordinateFrame | undefined): boolean =>
   frame !== undefined && frame.supportsPlotArea !== false;
 
 /** 按坐标帧的实际绘图区几何生成背景节点 */
-export const plotBackgroundNode = (
+export const buildPlotBackgroundNode = (
   plotArea: BoundsRect,
   frame: CoordinateFrame | undefined,
   fill: IRPaintValue | undefined,
   masterColor: string,
 ): IRNode | null => {
-  if (!supportsPlotArea(frame) || fill === undefined || fill === 'none') return null;
+  if (!hasPlotArea(frame) || fill === undefined || fill === 'none') return null;
 
   const base = buildCellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {
@@ -200,13 +200,13 @@ export const plotBackgroundNode = (
 };
 
 /** 在数据图元之上按实际绘图区几何绘制边框 */
-export const plotAreaBorderNode = (
+export const buildPlotAreaBorderNode = (
   plotArea: BoundsRect,
   frame: CoordinateFrame | undefined,
   border: IRPlotAreaDefaults['border'],
   masterColor: string,
 ): IRNode | null => {
-  if (!supportsPlotArea(frame) || border === undefined || border === false) return null;
+  if (!hasPlotArea(frame) || border === undefined || border === false) return null;
 
   const base = buildCellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {

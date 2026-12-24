@@ -23,7 +23,7 @@ import {
   resolvePathClosure,
   runWithDiagnosticRowIndex,
   runWithDiagnosticsMuted,
-  validateCoordinateProjection,
+  parseCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
@@ -567,7 +567,7 @@ const lowerPath = (
   markContext?: Pick<MarkLoweringContext, 'provenance' | 'diagnostics' | 'rowIndexOffset'>,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
-  const projection = validateCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
 
   const markProvenance = markContext?.provenance;
   const diagnostics = markContext?.diagnostics;
@@ -826,7 +826,7 @@ export const pathMarkDefinition: MarkDefinition<IRPlotPathMark> = {
   },
   lower: (mark, input, frame, channels, context) => {
     if (input.kind === 'single') {
-      validateCoordinateProjection(mark.properties?.projection, frame, 'segment');
+      parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
       return null;
     }
     return lowerPathLayer(mark, input.rows, frame, channels, context);

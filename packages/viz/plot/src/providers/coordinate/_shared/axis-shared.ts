@@ -203,7 +203,7 @@ export const assertNoCartesianOnlyAxisLineGeometry = (guide: IRPlotAxisGuide): v
 };
 
 /** 计算坐标轴刻度在法向占用的长度 */
-export const axisTickLengthOf = (guide: IRPlotAxisGuide): number => {
+export const calculateAxisTickLength = (guide: IRPlotAxisGuide): number => {
   const line = axisTickLineMarkOf(guide);
   if (line !== null) return line === false ? 0 : line.length;
 
@@ -222,7 +222,7 @@ export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyl
 };
 
 /** 将轴标题位置关键字或数值折算为 [0, 1] 沿轴比例 */
-export const axisTitlePlacementRatioOf = (placement: AxisTitlePlacementValue | undefined): number => {
+export const resolveAxisTitlePlacementRatio = (placement: AxisTitlePlacementValue | undefined): number => {
   if (typeof placement === 'number') return placement;
 
   switch (placement) {
@@ -243,8 +243,8 @@ export const axisTitlePlacementRatioOf = (placement: AxisTitlePlacementValue | u
   }
 };
 
-/** 归一化轴标题配置对象，未配置标题时返回 null */
-export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
+/** 解析轴标题配置对象，未配置标题时返回 null */
+export const resolveAxisTitle = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
   if (guide.title === undefined) return null;
   if (typeof guide.title === 'string') return { text: guide.title };
 
@@ -260,7 +260,7 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
 };
 
 /** 按刻度标签显式方向策略与当前位置轴切向计算旋转角度（度） */
-export const axisTickLabelOrientationAngleOf = (
+export const calculateAxisTickLabelOrientationAngle = (
   orientation: AxisTickLabelOrientation,
   axisTangent: Readonly<Vector2>,
 ): number => {
@@ -275,7 +275,7 @@ export const axisTickLabelOrientationAngleOf = (
 };
 
 /** 计算轴标题最终旋转角度 */
-export const axisTitleRotateOf = (
+export const calculateAxisTitleRotation = (
   title: AxisTitleConfig,
   fallback: number | undefined,
   axisTangent: Readonly<Vector2> | undefined,
@@ -294,7 +294,7 @@ export const axisTitleRotateOf = (
 };
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
-export const shiftedAxisTitlePosition = (
+export const calculateShiftedAxisTitlePosition = (
   position: Readonly<Position>,
   tangent: Readonly<Vector2>,
   normal: Readonly<Vector2>,
@@ -310,13 +310,13 @@ export const shiftedAxisTitlePosition = (
 };
 
 /** 结合锚点方向与切向解析轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
+export const resolveAxisTitleTextStyle = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
 };
 
 /** 生成形状刻度标记对应的 Core Node 列表 */
-export const axisTickShapeNodesOf = (
+export const buildAxisTickShapeNodes = (
   guide: IRPlotAxisGuide,
   placements: ReadonlyArray<TickShapePlacement>,
 ): Array<IRNode> => {
@@ -374,7 +374,7 @@ export const axisGridStyleOf = (
 ): IRPlotGuideLineStyle | undefined => (grid === undefined ? undefined : lineStyleProps(grid));
 
 /** 计算带状比例尺上按 bandPosition 偏移后的网格线坐标 */
-export const gridCoordinateOf = (
+export const calculateGridCoordinate = (
   scale: PositionScale,
   value: IRDataScalarValue,
   bandPosition: number | undefined,
@@ -436,7 +436,7 @@ export const segmentsToPath = (segments: Array<Segment>, style?: IRPlotGuideLine
 };
 
 /** 生成轴或网格作用域的 id、meta 与 zIndex；未启用溯源时仅在 axis 且显式提供 guide.id 时绑定裸 id */
-export const guideScopeProps = (
+export const buildGuideScopeProps = (
   guide: IRPlotAxisGuide,
   layer: 'axis' | 'grid',
   context: ProvenanceContext | undefined,

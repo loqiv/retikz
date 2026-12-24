@@ -15,9 +15,9 @@ import {
   expandMarkInstances,
   linkStepTargets,
   mapPositionInput,
+  parseCoordinateProjection,
   PlotWarningCode,
   runWithDiagnosticRowIndex,
-  validateCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { CoordinateConnection, IRPlotLinkMark, IRPlotPositionBinding, IRPlotLinkEndpoint } from '../../../schemas';
@@ -92,7 +92,7 @@ export const lowerLinkInstances = (
       );
     }
   }
-  const projection = validateCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
   const segmentOptions = projection === undefined ? undefined : { projection };
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;

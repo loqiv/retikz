@@ -19,19 +19,19 @@ import {
   axisLineStyleOf,
   axisTickLabelGapOf,
   axisTickLabelStyleOf,
-  axisTickLengthOf,
+  calculateAxisTickLength,
   axisTickLineStyleOf,
-  axisTickShapeNodesOf,
-  axisTitleOf,
-  axisTitlePlacementRatioOf,
-  axisTitleRotateOf,
-  axisTitleTextStyleOf,
-  guideScopeProps,
+  buildAxisTickShapeNodes,
+  resolveAxisTitle,
+  resolveAxisTitlePlacementRatio,
+  calculateAxisTitleRotation,
+  resolveAxisTitleTextStyle,
+  buildGuideScopeProps,
   hasAxisTickShape,
   layoutTickLabelNodes,
-  rotatedLabelSizeOf,
+  calculateRotatedLabelSize,
   segmentsToPath,
-  shiftedAxisTitlePosition,
+  calculateShiftedAxisTitlePosition,
 } from '../../providers';
 import { assertValidGuideDimensions, resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
@@ -96,7 +96,7 @@ export const lowerAxis = (
     .filter(entry => Number.isFinite(entry.mapped));
   if (tickEntries.length === 0) return null;
 
-  const tickLength = axisTickLengthOf(guide);
+  const tickLength = calculateAxisTickLength(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
   const tickLabelStyle = axisTickLabelStyleOf(guide);
   const showLabels = tickLabelStyle !== false;
@@ -292,16 +292,16 @@ export const lowerAxis = (
     axis: 'both',
     tickTangents,
   });
-  const title = axisTitleOf(guide);
+  const title = resolveAxisTitle(guide);
   if (title !== null) {
-    const placementRatio = axisTitlePlacementRatioOf(title.placement);
+    const placementRatio = resolveAxisTitlePlacementRatio(title.placement);
     const resolved = titlePointAndTangent(placementRatio);
     if (resolved) {
       const [point, tangent] = resolved;
       const unitTangent = vector2.normalize(tangent, [0, 0]);
       const normal = vector2.normal(unitTangent);
-      const rotate = axisTitleRotateOf(title, undefined, unitTangent);
-      const titleStyle = axisTitleTextStyleOf(title, unitTangent);
+      const rotate = calculateAxisTitleRotation(title, undefined, unitTangent);
+      const titleStyle = resolveAxisTitleTextStyle(title, unitTangent);
       const titleSize =
         title.text === undefined
           ? { width: 0, height: 0 }
@@ -309,7 +309,7 @@ export const lowerAxis = (
       const labelBand = Math.max(
         0,
         ...labels.map(node => {
-          const size = rotatedLabelSizeOf(node, fontSize, node.rotate ?? 0, measure);
+          const size = calculateRotatedLabelSize(node, fontSize, node.rotate ?? 0, measure);
           return Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height;
         }),
       );
@@ -322,7 +322,7 @@ export const lowerAxis = (
       const basePosition: Position = [point[0] + normal[0] * offset, point[1] + normal[1] * offset];
       labels.push({
         type: 'node',
-        position: shiftedAxisTitlePosition(basePosition, unitTangent, normal, title.shift),
+        position: calculateShiftedAxisTitlePosition(basePosition, unitTangent, normal, title.shift),
         text: title.text,
         ...buildGuideTextSourceProps(titleStyle, fontSize),
         ...(rotate !== undefined ? { rotate } : {}),
@@ -335,13 +335,13 @@ export const lowerAxis = (
     lineChildren.push({ ...axisLinePath, style: { ...axisLinePath.style, ...axisLineStyle } });
   const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
   if (tickPath) lineChildren.push(tickPath);
-  const tickShapeNodes = shapeTickEnabled ? axisTickShapeNodesOf(guide, tickShapePlacements) : [];
+  const tickShapeNodes = shapeTickEnabled ? buildAxisTickShapeNodes(guide, tickShapePlacements) : [];
   const axisChildren: Array<IRPath | IRNode> = [...lineChildren, ...tickShapeNodes, ...labels];
   if (axisChildren.length === 0) return null;
 
   return {
     type: 'scope',
-    ...guideScopeProps(guide, 'axis', provenance),
+    ...buildGuideScopeProps(guide, 'axis', provenance),
     children: axisChildren,
     defaults: {
       path: {

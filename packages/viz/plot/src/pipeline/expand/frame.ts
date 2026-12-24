@@ -21,7 +21,7 @@ import type {
   ViewPolicy,
 } from '../../resolve';
 import {
-  axisGridApplyToOf,
+  resolveAxisGridApplyTo,
   axisGridSelectorOf,
   axisGuideScopeIdOf,
   coordinateScopeIdOf,
@@ -33,7 +33,7 @@ import {
   orientNumericRange,
   requireCoordinateDefinition,
   resolveCoordinateFrame,
-  viewAxisPolicyOf,
+  resolveViewAxisPolicy,
   withAxisGapOffsets,
 } from '../../resolve';
 import type {
@@ -265,7 +265,7 @@ const isScopeRoleReversed = (
   role: DimensionRole,
 ): boolean => isBoundRoleReversed(runtime.scaleNames.get(scope), role, runtime.scaleByName);
 
-const scopeSharesAxisRole = (
+const doesScopeShareAxisRole = (
   runtime: ScopedFramesRuntime,
   source: CoordinateScopeRegistryEntry,
   target: CoordinateScopeRegistryEntry,
@@ -284,7 +284,7 @@ const scopeSharesAxisRole = (
   return sourceScale !== undefined && sourceScale === targetScale;
 };
 
-const axisGridTargetsScope = (
+const doesAxisGridTargetScope = (
   runtime: ScopedFramesRuntime,
   guide: IRPlotAxisGuide,
   scope: CoordinateScopeRegistryEntry,
@@ -292,7 +292,7 @@ const axisGridTargetsScope = (
   const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, runtime.context.coordinateScopes.defaultScope));
   if (sourceScope === undefined) return false;
 
-  const applyTo = axisGridApplyToOf(guide, scopePolicyOf(runtime, sourceScope), runtime.context.viewPolicyContext);
+  const applyTo = resolveAxisGridApplyTo(guide, scopePolicyOf(runtime, sourceScope), runtime.context.viewPolicyContext);
   switch (applyTo) {
     case null:
     case AxisGridApplyTo.None:
@@ -300,7 +300,7 @@ const axisGridTargetsScope = (
     case AxisGridApplyTo.Local:
       return sourceScope.id === scope.id;
     case AxisGridApplyTo.All:
-      return isDimensionRole(guide.dimension) && scopeSharesAxisRole(runtime, sourceScope, scope, guide.dimension);
+      return isDimensionRole(guide.dimension) && doesScopeShareAxisRole(runtime, sourceScope, scope, guide.dimension);
   }
 
   const selector = axisGridSelectorOf(guide);
@@ -315,11 +315,13 @@ const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => 
 
     const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
     if (sourceScope === undefined) continue;
-    if (axisGridApplyToOf(guide, scopePolicyOf(runtime, sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected) {
+    if (
+      resolveAxisGridApplyTo(guide, scopePolicyOf(runtime, sourceScope), viewPolicyContext) !== AxisGridApplyTo.Selected
+    ) {
       continue;
     }
 
-    const count = coordinateScopes.scopes.filter(scope => axisGridTargetsScope(runtime, guide, scope)).length;
+    const count = coordinateScopes.scopes.filter(scope => doesAxisGridTargetScope(runtime, guide, scope)).length;
     if (count === 0) {
       throw new RetikzPlotError(`plot: axis grid selector for dimension "${guide.dimension}" matches no target scope`);
     }
@@ -562,7 +564,7 @@ const selectScopedAxisGuides = (
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
-    const policy = viewAxisPolicyOf(scopePolicyOf(runtime, scope), viewPolicyContext, guide.dimension);
+    const policy = resolveViewAxisPolicy(scopePolicyOf(runtime, scope), viewPolicyContext, guide.dimension);
     if (policy === 'none') return false;
 
     if (trackContext !== undefined) {
@@ -690,7 +692,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   const scopedGridGuides: Array<IRPlotAxisGuide> = [];
   const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
   for (const guide of allGuides) {
-    if (!isAxisGuide(guide) || !axisGridTargetsScope(runtime, guide, scope)) continue;
+    if (!isAxisGuide(guide) || !doesAxisGridTargetScope(runtime, guide, scope)) continue;
     const needsScopeViewId =
       !rawScopedGuideSet.has(guide) ||
       (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
@@ -789,7 +791,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   return {
     scopeById: runtime.scopeById,
     scopeContextOf: scope => buildScopeContext(node, scope),
-    axisPolicyFor: (policy, viewState, dimension) => viewAxisPolicyOf(policy, viewState, dimension),
+    axisPolicyFor: (policy, viewState, dimension) => resolveViewAxisPolicy(policy, viewState, dimension),
     frameByScope,
     lowerGridLayers: () => scopedFrames.flatMap(scopeFrame => scopeFrame.lowerGridLayers()),
     axisLayers,

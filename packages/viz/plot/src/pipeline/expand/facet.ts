@@ -33,15 +33,15 @@ import type {
   ViewPolicy,
 } from '../../resolve';
 import {
-  axisGridApplyToOf,
+  resolveAxisGridApplyTo,
   axisGridSelectorOf,
   buildFacetLabelGroups,
   doesFacetValueMatch,
   doesItemMatchFacet,
-  facetDimensionsOf,
-  facetHeaderLabelRotateOf,
+  expandFacetDimensions,
+  resolveFacetHeaderLabelRotation,
   facetHeaderLabelStyleOf,
-  facetLabelTextOf,
+  resolveFacetLabelText,
   isAxisGuide,
   isFacetHeaderVisible,
   mergeArrangementLayout,
@@ -52,7 +52,7 @@ import {
   resolveFacetPanels,
   resolveMarkOperation,
   resolveMarkTargets,
-  viewAxisPolicyOf,
+  resolveViewAxisPolicy,
   withAxisGapOffsets,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
@@ -71,9 +71,9 @@ import {
   assertPlacementRangeCompatible,
   inspectRenderedPathLayer,
   intersectContainmentRanges,
-  logicalRoleRangesOf,
-  plotAreaBorderNode,
-  plotBackgroundNode,
+  resolveLogicalRoleRanges,
+  buildPlotAreaBorderNode,
+  buildPlotBackgroundNode,
   withEnabledAxisGrid,
   withGuideMasterColor,
   withScopeContext,
@@ -193,7 +193,7 @@ const withFacetGuideContext = (
   return { ...scoped, id: `${plotId}.view.${formatIdentifierSlug(panelId)}.${localId}` };
 };
 
-const computeFacetGridMetrics = (input: FacetLoweringInput, panels: ReadonlyArray<FacetPanel>): FacetGridMetrics => {
+const calculateFacetGridMetrics = (input: FacetLoweringInput, panels: ReadonlyArray<FacetPanel>): FacetGridMetrics => {
   const { facets, width, height, options, viewLayout, legendGuides } = input;
   const maxColumnIndex = panels.reduce((max, panel) => Math.max(max, panel.columnIndex), 0);
   const maxRowIndex = panels.reduce((max, panel) => Math.max(max, panel.rowIndex), 0);
@@ -205,13 +205,15 @@ const computeFacetGridMetrics = (input: FacetLoweringInput, panels: ReadonlyArra
   const rowFacetLevelCount = facetLabelsEnabled
     ? Math.max(
         0,
-        ...facets.map(facet => (isFacetHeaderVisible(facet, 'row') ? facetDimensionsOf(facet.row).length : 0)),
+        ...facets.map(facet => (isFacetHeaderVisible(facet, 'row') ? expandFacetDimensions(facet.row).length : 0)),
       )
     : 0;
   const columnFacetLevelCount = facetLabelsEnabled
     ? Math.max(
         0,
-        ...facets.map(facet => (isFacetHeaderVisible(facet, 'column') ? facetDimensionsOf(facet.column).length : 0)),
+        ...facets.map(facet =>
+          isFacetHeaderVisible(facet, 'column') ? expandFacetDimensions(facet.column).length : 0,
+        ),
       )
     : 0;
 
@@ -278,7 +280,7 @@ const buildFacetLabelScope = (
       : {}),
   };
   const { textAlign, lineHeight, textWrap, textOverflow, maxTextWidth: authoredMaxTextWidth, ...nodeStyle } = style;
-  const rotate = facetHeaderLabelRotateOf(facet, dimension);
+  const rotate = resolveFacetHeaderLabelRotation(facet, dimension);
   const maxTextWidth = authoredMaxTextWidth ?? Math.max(1, ((rotate ?? 0) === 0 ? rect.width : rect.height) - 8);
   const position: Position = [rect.x + rect.width / 2, rect.y + rect.height / 2];
 
@@ -299,7 +301,7 @@ const buildFacetLabelScope = (
       {
         type: 'node',
         position,
-        text: facetLabelTextOf(facet, dimension, level, value),
+        text: resolveFacetLabelText(facet, dimension, level, value),
         style: nodeStyle,
         ...(rotate !== undefined ? { rotate } : {}),
         layout: {
@@ -345,8 +347,8 @@ const buildFacetLabelScopes = (
 
   return facets.flatMap(facet => {
     const facetPanels = panels.filter(panel => panel.facet.id === facet.id);
-    const rowLevels = isFacetHeaderVisible(facet, 'row') ? facetDimensionsOf(facet.row).length : 0;
-    const columnLevels = isFacetHeaderVisible(facet, 'column') ? facetDimensionsOf(facet.column).length : 0;
+    const rowLevels = isFacetHeaderVisible(facet, 'row') ? expandFacetDimensions(facet.row).length : 0;
+    const columnLevels = isFacetHeaderVisible(facet, 'column') ? expandFacetDimensions(facet.column).length : 0;
     const labels: Array<IRScope> = [];
 
     for (let level = columnLevels - 1; level >= 0; level -= 1) {
@@ -379,7 +381,7 @@ const buildFacetLabelScopes = (
   });
 };
 
-const keepOuterSharedAxisForPanel = (
+const shouldKeepOuterSharedAxisForPanel = (
   guide: IRPlotGuide,
   panel: FacetPanel,
   viewPolicy: ViewPolicy | undefined,
@@ -389,7 +391,7 @@ const keepOuterSharedAxisForPanel = (
   if (!isAxisGuide(guide)) return true;
   if (!doesItemMatchFacet(guide, panel.facet)) return false;
 
-  const axisMode = viewAxisPolicyOf(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+  const axisMode = resolveViewAxisPolicy(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
   if (axisMode === 'none') return false;
   if (axisMode !== 'outerShared') return true;
 
@@ -405,7 +407,7 @@ const keepOuterSharedAxisForPanel = (
   }
 };
 
-const axisConsumesFacetPanelLayout = (
+const doesAxisConsumeFacetPanelLayout = (
   guide: IRPlotGuide,
   panel: FacetPanel,
   viewPolicy: ViewPolicy | undefined,
@@ -413,7 +415,7 @@ const axisConsumesFacetPanelLayout = (
   if (!isAxisGuide(guide)) return true;
 
   const effectivePolicy = mergeArrangementPolicy(viewPolicy, panel.facet);
-  const axisMode = viewAxisPolicyOf(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
+  const axisMode = resolveViewAxisPolicy(effectivePolicy, { hasFacets: true, hasScaffolds: false }, guide.dimension);
   if (axisMode !== 'outerShared') return true;
 
   const sharing = effectivePolicy?.scale?.[guide.dimension] ?? 'shared';
@@ -435,13 +437,13 @@ const doesFacetPanelMatchSelector = (selector: GridTargetSelector, panel: FacetP
   return facetMatches && rowMatches && columnMatches;
 };
 
-const axisGridTargetsFacetPanel = (
+const doesAxisGridTargetFacetPanel = (
   guide: IRPlotAxisGuide,
   panel: FacetPanel,
   viewPolicy: ViewPolicy | undefined,
 ): boolean => {
   if (!doesItemMatchFacet(guide, panel.facet)) return false;
-  const applyTo = axisGridApplyToOf(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
+  const applyTo = resolveAxisGridApplyTo(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
     hasFacets: true,
     hasScaffolds: false,
   });
@@ -586,7 +588,7 @@ const resolveFacetFrameWithPlacement = (
     }
 
     currentRanges = nextRanges;
-    finalRoleRangeOverrides = logicalRoleRangesOf(nextByRole, panelScaleNames, panelScaleByName);
+    finalRoleRangeOverrides = resolveLogicalRoleRanges(nextByRole, panelScaleNames, panelScaleByName);
     resolution = resolveCoordinateFrame(panelNode, frameContext(finalRoleRangeOverrides));
   }
 
@@ -663,7 +665,7 @@ const lowerFacetPanelScope = (
   const panelGridGuides: Array<IRPlotAxisGuide> = [];
   const explicitPanelGridGuides = new Set<IRPlotAxisGuide>();
   for (const guide of facetGuides) {
-    if (!isAxisGuide(guide) || !axisGridTargetsFacetPanel(guide, panel, viewPolicy)) continue;
+    if (!isAxisGuide(guide) || !doesAxisGridTargetFacetPanel(guide, panel, viewPolicy)) continue;
     const dispatched = withEnabledAxisGrid(guide, undefined);
     panelGridGuides.push(dispatched);
     if (input.shouldRejectGrid?.(guide) === true) explicitPanelGridGuides.add(dispatched);
@@ -687,13 +689,13 @@ const lowerFacetPanelScope = (
   const panelContext: JsonObject = { coordinateView: panel.id, facet: facetContext };
 
   const masterColor = resolvedTheme.typography.textColor ?? 'currentColor';
-  const backgroundNode = plotBackgroundNode(
+  const backgroundNode = buildPlotBackgroundNode(
     frameResolution.plotArea,
     frameResolution.frame,
     resolvedTheme.plotArea?.fill,
     masterColor,
   );
-  const borderNode = plotAreaBorderNode(
+  const borderNode = buildPlotAreaBorderNode(
     frameResolution.plotArea,
     frameResolution.frame,
     resolvedTheme.plotArea?.border,
@@ -847,7 +849,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
           events: panelMarkResults.flatMap(panelResult => panelResult.markResults[markIndex]?.lineage?.events ?? []),
         }));
 
-  const metrics = computeFacetGridMetrics(input, panels);
+  const metrics = calculateFacetGridMetrics(input, panels);
   const facetLabelScopes = buildFacetLabelScopes(input, panels, metrics);
   const facetLayout = mergeArrangementLayout(viewLayout, facets[0]);
   const facetGuides = withAxisGapOffsets(
@@ -861,14 +863,14 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     const hasSelectedTarget = panels.some(
       panel =>
         doesItemMatchFacet(guide, panel.facet) &&
-        axisGridApplyToOf(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
+        resolveAxisGridApplyTo(guide, mergeArrangementPolicy(viewPolicy, panel.facet), {
           hasFacets: true,
           hasScaffolds: false,
         }) === AxisGridApplyTo.Selected,
     );
     if (!hasSelectedTarget) continue;
 
-    const count = panels.filter(panel => axisGridTargetsFacetPanel(guide, panel, viewPolicy)).length;
+    const count = panels.filter(panel => doesAxisGridTargetFacetPanel(guide, panel, viewPolicy)).length;
     if (count === 0) {
       throw new RetikzPlotError(
         `plot: axis grid selector for dimension "${guide.dimension}" matches no target facet panel`,
@@ -879,12 +881,12 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   const resolvePanelFrames = (): Array<PreparedFacetPanel> =>
     panels.map((panel, panelIndex) => {
       const panelAxisGuides = facetGuides.filter(guide =>
-        keepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex),
+        shouldKeepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex),
       );
       const panelFrameGuides = facetGuides.filter(
         guide =>
-          keepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex) &&
-          axisConsumesFacetPanelLayout(guide, panel, viewPolicy),
+          shouldKeepOuterSharedAxisForPanel(guide, panel, viewPolicy, metrics.maxRowIndex) &&
+          doesAxisConsumeFacetPanelLayout(guide, panel, viewPolicy),
       );
       const panelResult = panelMarkResults[panelIndex];
       const panelDataView = panelResult.panelDataView;

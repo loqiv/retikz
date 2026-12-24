@@ -5,7 +5,7 @@ import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { buildDatumMeta, validateCoordinateProjection } from '../contract';
+import { buildDatumMeta, parseCoordinateProjection } from '../contract';
 import type {
   IntervalContext,
   PlotAnchorResolution,
@@ -342,7 +342,7 @@ export const buildPlotLocatorFromDataArtifact = (
       geometryOptions: {
         validatedStaticProjection:
           mark.type === PlotMark.Interval
-            ? (validateCoordinateProjection(mark.properties?.projection, scope.frame, 'cell') ?? null)
+            ? (parseCoordinateProjection(mark.properties?.projection, scope.frame, 'cell') ?? null)
             : null,
         channels: scope.channels,
         projectionResolvers:

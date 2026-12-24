@@ -5,7 +5,7 @@ import type { Position, Vector2 } from '@retikz/math';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
 import { buildNodeTextMeasurement, calculateRotatedBoxSize, snapTrigZero } from '../../../shared';
-import { axisTickLabelOrientationAngleOf } from './axis-shared';
+import { calculateAxisTickLabelOrientationAngle } from './axis-shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
 
@@ -42,7 +42,7 @@ const axisTickLabelsTokenOf = (guide: IRPlotAxisGuide): AxisTickLabelsToken | un
   guide.tickLabels !== undefined && guide.tickLabels !== false ? guide.tickLabels : undefined;
 
 /** 解析坐标轴刻度标签的显式固定旋转角（度）；未显式配置 rotate 或 orientation 时返回 undefined */
-export const fixedAxisTickLabelRotateOf = (
+export const resolveFixedAxisTickLabelRotation = (
   guide: IRPlotAxisGuide,
   axisTangent: Readonly<Vector2>,
 ): number | undefined => {
@@ -50,7 +50,7 @@ export const fixedAxisTickLabelRotateOf = (
   if (token === undefined) return undefined;
   if (token.rotate !== undefined) return token.rotate;
   if (token.orientation !== undefined)
-    return snapTrigZero(axisTickLabelOrientationAngleOf(token.orientation, axisTangent));
+    return snapTrigZero(calculateAxisTickLabelOrientationAngle(token.orientation, axisTangent));
 
   return undefined;
 };
@@ -66,7 +66,7 @@ const measureNodeTextSize = (
 };
 
 /** 计算文本节点按指定角度旋转后的轴对齐包围盒尺寸 */
-export const rotatedLabelSizeOf = (
+export const calculateRotatedLabelSize = (
   node: IRNode,
   fontSize: number,
   rotate: number,
@@ -132,7 +132,7 @@ const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: nu
 const defaultTickLabelAutoAnglesOf = (mode: TickLabelLayoutMode): Array<number> =>
   mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0];
 
-const tickLabelAutoRotateOf = (
+const resolveAutoTickLabelRotation = (
   guide: IRPlotAxisGuide,
   nodes: ReadonlyArray<IRNode>,
   layout: AxisTickLabelLayoutConfig | undefined,
@@ -276,7 +276,7 @@ const fixedTickLabelRotateOf = (
   if (token.rotate !== undefined) return token.rotate;
   if (token.orientation !== undefined) {
     const tangent = options.tickTangents?.[index] ?? options.axisTangent ?? [1, 0];
-    return snapTrigZero(axisTickLabelOrientationAngleOf(token.orientation, tangent));
+    return snapTrigZero(calculateAxisTickLabelOrientationAngle(token.orientation, tangent));
   }
 
   return undefined;
@@ -378,7 +378,7 @@ export const layoutTickLabelNodes = (
   const rotated = hasFixedTickLabelRotation(token)
     ? nodes.map(applyFixedRotation)
     : (() => {
-        const autoRotate = tickLabelAutoRotateOf(guide, nodes, layout, options, sizeOf);
+        const autoRotate = resolveAutoTickLabelRotation(guide, nodes, layout, options, sizeOf);
         return nodes
           .map(node => cloneWithSize(node, { ...node, ...(autoRotate !== 0 ? { rotate: autoRotate } : {}) }))
           .map(node => cloneWithSize(node, alignRotatedTickLabelEndpoint(node, options.sideNormal, sizeOf)))

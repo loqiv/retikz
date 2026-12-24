@@ -6,7 +6,7 @@ import type { CoordinateDefinitionResolveContext } from '../../../../contract';
 import { buildNodeTextMeasurement } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
-const textBlockMeasureText = (text: IRNode['text']): string => {
+const formatTextBlockMeasureText = (text: IRNode['text']): string => {
   if (text === undefined) return '';
   if (typeof text === 'string') return text;
 
@@ -20,7 +20,7 @@ const textBlockMeasureText = (text: IRNode['text']): string => {
 };
 
 /** 测量已经完成旋转与端点对齐的 guide 文本节点视觉边界 */
-const textNodeBoundsOf = (
+const measureTextNodeBounds = (
   node: IRNode,
   fallbackFontSize: number,
   measure: TextBlockMeasurer,
@@ -68,7 +68,7 @@ const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number
 };
 
 /** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出 */
-export const guideOverflowOf = (
+export const calculateGuideOverflow = (
   axisLayers: ReadonlyArray<IRScope | null>,
   tickLabelsByGuide: ReadonlyArray<ReadonlySet<string>>,
   {
@@ -83,8 +83,8 @@ export const guideOverflowOf = (
     if (axisLayer === null) return;
     const labels = tickLabelsByGuide[index];
     for (const node of collectAxisTextNodes(axisLayer)) {
-      if (labels.has(textBlockMeasureText(node.text))) {
-        bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
+      if (labels.has(formatTextBlockMeasureText(node.text))) {
+        bounds = mergeBounds(bounds, measureTextNodeBounds(node, fontSize, textMeasurer));
       }
     }
   });
@@ -93,7 +93,7 @@ export const guideOverflowOf = (
 };
 
 /** 计算坐标轴全部文本节点（刻度标签与轴标题）相对 Plot allocation 四边的视觉溢出 */
-export const axisTextOverflowOf = (
+export const calculateAxisTextOverflow = (
   axisLayers: ReadonlyArray<IRScope | null>,
   {
     width,
@@ -106,7 +106,7 @@ export const axisTextOverflowOf = (
   for (const axisLayer of axisLayers) {
     if (axisLayer === null) continue;
     for (const node of collectAxisTextNodes(axisLayer)) {
-      bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
+      bounds = mergeBounds(bounds, measureTextNodeBounds(node, fontSize, textMeasurer));
     }
   }
 

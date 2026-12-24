@@ -34,7 +34,10 @@ export const facetHeaderLabelStyleOf = (
 };
 
 /** 解析 facet header label 的旋转角 */
-export const facetHeaderLabelRotateOf = (facet: FacetGrid, dimension: FacetLabelDimension): number | undefined => {
+export const resolveFacetHeaderLabelRotation = (
+  facet: FacetGrid,
+  dimension: FacetLabelDimension,
+): number | undefined => {
   const style = facetHeaderLabelStyleOf(facet, dimension);
   if (style?.rotate !== undefined) return style.rotate;
   return dimension === 'row' ? -90 : undefined;
@@ -55,14 +58,14 @@ const facetValueOf = (row: DataRecord, field: string): FacetScalar => {
   return value;
 };
 
-/** 把单层或多层 facet 声明归一化为数组 */
-export const facetDimensionsOf = (dimension: FacetDimension | undefined): Array<FacetDimensionItem> => {
+/** 将单层或多层 facet 声明展开为数组 */
+export const expandFacetDimensions = (dimension: FacetDimension | undefined): Array<FacetDimensionItem> => {
   if (dimension === undefined) return [];
   return Array.isArray(dimension) ? dimension : [dimension];
 };
 
 const facetTupleOf = (row: DataRecord, dimension: FacetDimension | undefined): FacetTuple | undefined => {
-  const dimensions = facetDimensionsOf(dimension);
+  const dimensions = expandFacetDimensions(dimension);
   return dimensions.length === 0 ? undefined : dimensions.map(item => facetValueOf(row, item.field));
 };
 
@@ -106,7 +109,7 @@ const orderedFacetTuples = (
   dimension: FacetDimension | undefined,
   rows: ReadonlyArray<DataRecord>,
 ): Array<FacetTuple | undefined> => {
-  const dimensions = facetDimensionsOf(dimension);
+  const dimensions = expandFacetDimensions(dimension);
   if (dimensions.length === 0) return [undefined];
   return cartesianFacetTuples(dimensions.map(item => orderedFacetValues(item, rows)));
 };
@@ -239,12 +242,12 @@ const facetDimensionItemOf = (
   dimension: FacetLabelDimension,
   level: number,
 ): FacetDimensionItem | undefined => {
-  const dimensions = facetDimensionsOf(dimension === 'column' ? facet.column : facet.row);
+  const dimensions = expandFacetDimensions(dimension === 'column' ? facet.column : facet.row);
   return dimensions[level];
 };
 
 /** 解析 facet header label 文本 */
-export const facetLabelTextOf = (
+export const resolveFacetLabelText = (
   facet: FacetGrid,
   dimension: FacetLabelDimension,
   level: number,

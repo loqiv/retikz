@@ -3,7 +3,7 @@ import { collectDataTransformFields, resolveDataTransformRegistry } from '@retik
 
 import type { AnyMarkDefinition } from '../providers';
 import { createFieldCollector, MARK_REGISTRY } from '../providers';
-import { collectMarkFields, facetDimensionsOf } from '../resolve';
+import { collectMarkFields, expandFacetDimensions } from '../resolve';
 import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 
@@ -75,7 +75,7 @@ export const collectSourceFieldSets = (
 
   for (const arrangement of spec.view?.arrangements ?? []) {
     if (arrangement.kind !== CoordinateArrangementKind.Facet) continue;
-    for (const dimension of [...facetDimensionsOf(arrangement.row), ...facetDimensionsOf(arrangement.column)]) {
+    for (const dimension of [...expandFacetDimensions(arrangement.row), ...expandFacetDimensions(arrangement.column)]) {
       if (!plotDerived.has(dimension.field)) facetFields.add(dimension.field);
     }
   }

@@ -36,8 +36,8 @@ export type AxisRoleOf = (dimension: string) => string;
 /** 返回原点坐标轴未显式指定 `tickSide` 时的默认刻度侧（`x` 默认 `bottom`，其余默认 `left`） */
 export const defaultOriginAxisTickSideOf = (dimension: string): Side => (dimension === 'x' ? Side.Bottom : Side.Left);
 
-/** 计算坐标轴放置位置的归一化唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
-export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
+/** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
+export const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
   const role = roleOf(guide.dimension);
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
@@ -59,7 +59,7 @@ export const assertUniqueAxisPlacement = (
   const seen = new Set<string>();
 
   for (const guide of guides) {
-    const key = axisPlacementKeyOf(guide, roleOf);
+    const key = formatAxisPlacementKey(guide, roleOf);
     if (seen.has(key)) {
       throw new RetikzPlotError(
         `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,

@@ -157,7 +157,7 @@ export const createPlotWarningCollector = (
 };
 
 /** 将 `PlotWarning` 映射为相对 `IRPlot` 根的属性路径，供 Core `CompositeContext.warn` 桥接 */
-export const plotWarningSubPathOf = (warning: PlotWarning): PropertyPath => {
+export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
   if (warning.channel.startsWith('label.')) {
     const rest = warning.channel.slice('label.'.length).split('.');

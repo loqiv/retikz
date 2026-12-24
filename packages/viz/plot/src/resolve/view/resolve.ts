@@ -218,7 +218,7 @@ export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string)
   guide.coordinateView ?? defaultScope;
 
 /** 解析多视图 axis 的默认与显式输出策略 */
-export const viewAxisPolicyOf = (
+export const resolveViewAxisPolicy = (
   policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
   dimension: string,
@@ -237,7 +237,11 @@ export const viewAxisPolicyOf = (
 };
 
 /** 解析多视图 grid 的默认与显式投放策略 */
-const viewGridPlacementOf = (policy: ViewPolicy | undefined, context: ViewPolicyContext, dimension: string): string =>
+const resolveViewGridPlacement = (
+  policy: ViewPolicy | undefined,
+  context: ViewPolicyContext,
+  dimension: string,
+): string =>
   policy?.grid?.[dimension] ??
   (context.hasFacets || context.hasScaffolds ? AxisGridApplyTo.All : AxisGridApplyTo.Local);
 
@@ -284,14 +288,14 @@ export const mergeArrangementPolicy = (
 ): ViewPolicy | undefined => mergeViewPolicy(base, arrangement?.policy);
 
 /** 解析 axis grid 的最终 applyTo 策略 */
-export const axisGridApplyToOf = (
+export const resolveAxisGridApplyTo = (
   guide: IRPlotAxisGuide,
   policy: ViewPolicy | undefined,
   context: ViewPolicyContext,
 ): string | null => {
   if (guide.grid === undefined || guide.grid === false) return null;
-  if (guide.grid === true) return viewGridPlacementOf(policy, context, guide.dimension);
-  return guide.grid.applyTo ?? viewGridPlacementOf(policy, context, guide.dimension);
+  if (guide.grid === true) return resolveViewGridPlacement(policy, context, guide.dimension);
+  return guide.grid.applyTo ?? resolveViewGridPlacement(policy, context, guide.dimension);
 };
 
 /** 读取 axis grid 的显式目标选择器 */

@@ -88,7 +88,7 @@ import {
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
-import { createPlotWarningCollector, plotWarningSubPathOf } from '../diagnostics';
+import { createPlotWarningCollector, buildPlotWarningSubPath } from '../diagnostics';
 import { lowerCoordinateAxis } from '../guide';
 import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
@@ -105,9 +105,9 @@ import {
   assertPlacementRangeCompatible,
   inspectRenderedPathLayer,
   intersectContainmentRanges,
-  plotAreaBorderNode,
-  plotBackgroundNode,
-  supportsPlotArea,
+  buildPlotAreaBorderNode,
+  buildPlotBackgroundNode,
+  hasPlotArea,
   withGuideMasterColor,
   withScopeContext,
 } from './view';
@@ -217,10 +217,10 @@ export type PlotDataArtifactLowerResult = {
   readonly warnings: ReadonlyArray<PlotWarning>;
 };
 
-const explicitGridAxisKeyOf = (guide: IRPlotAxisGuide): string =>
+const formatExplicitGridAxisKey = (guide: IRPlotAxisGuide): string =>
   `${guide.coordinateView ?? ''}::${guide.dimension}::${guide.id ?? ''}`;
 
-const frameRoleRangesOf = (
+const collectFrameRoleRanges = (
   frames: ReadonlyMap<string, CoordinateFrame>,
 ): Map<string, Partial<Record<DimensionRole, NumericRange>>> =>
   new Map(
@@ -236,7 +236,7 @@ const frameRoleRangesOf = (
   );
 
 /** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
-const defaultColorPaletteIndicesOf = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
+const assignDefaultColorPaletteIndices = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
   const indices = new Map<string, number>();
   let nextIndex = 0;
 
@@ -406,7 +406,7 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
   let resolution = warningCollector.runMuted(() => resolveScopedFrames(scopedFramesContext));
 
   if (markPadding !== undefined) {
-    const boundaryRangesByScope = hasPlacementMark ? frameRoleRangesOf(resolution.frameByScope) : new Map();
+    const boundaryRangesByScope = hasPlacementMark ? collectFrameRoleRanges(resolution.frameByScope) : new Map();
     let placementRangesByScope: ScopedPlacementRanges = new Map();
     let stable = false;
 
@@ -438,7 +438,7 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
   }
 
   if (hasPlacementMark) {
-    const boundaryRangesByScope = frameRoleRangesOf(resolution.frameByScope);
+    const boundaryRangesByScope = collectFrameRoleRanges(resolution.frameByScope);
     let placementRangesByScope: ScopedPlacementRanges = new Map();
     let didPlacementConverge = false;
 
@@ -604,7 +604,7 @@ export const lowerPlotWithDataArtifact = (
       .filter(
         (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && guide.grid !== undefined && guide.grid !== false,
       )
-      .map(explicitGridAxisKeyOf),
+      .map(formatExplicitGridAxisKey),
   );
   const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide =>
     isAxisGuide(guide)
@@ -685,7 +685,7 @@ export const lowerPlotWithDataArtifact = (
     channelRegistry,
     channelCtx,
     resolvedTheme,
-    defaultColorPaletteIndices: defaultColorPaletteIndicesOf(node.marks),
+    defaultColorPaletteIndices: assignDefaultColorPaletteIndices(node.marks),
     explicitGridAxisKeys,
     legendGuides: allGuides.filter(isLegendGuide),
     guideMasterColor: resolvedTheme.typography.textColor ?? 'currentColor',
@@ -732,9 +732,9 @@ export const lowerPlotWithDataArtifact = (
       resolvedTheme,
       provenance,
       shouldRejectGrid: guide =>
-        runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)) ||
+        runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey(guide)) ||
         (guide.coordinateView !== undefined &&
-          runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf({ ...guide, coordinateView: undefined }))),
+          runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey({ ...guide, coordinateView: undefined }))),
       lineageOptions,
       preparedData,
       hasPlacementMark,
@@ -790,9 +790,9 @@ export const lowerPlotWithDataArtifact = (
     allGuidesWithViewGap,
     provenance,
     shouldRejectGrid: guide =>
-      runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf(guide)) ||
+      runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey(guide)) ||
       (guide.coordinateView !== undefined &&
-        runtime.explicitGridAxisKeys.has(explicitGridAxisKeyOf({ ...guide, coordinateView: undefined }))),
+        runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey({ ...guide, coordinateView: undefined }))),
   };
 
   const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = convergeScopedFrames(
@@ -887,8 +887,13 @@ export const lowerPlotWithDataArtifact = (
   // z-order：背景 → 网格层 → marks → 边框 → 轴层 → legend
   const defaultFrame = frameByScope.get(coordinateScopes.defaultScope);
   const { guideMasterColor } = runtime;
-  const backgroundNode = plotBackgroundNode(plotArea, defaultFrame, resolvedTheme.plotArea?.fill, guideMasterColor);
-  const borderNode = plotAreaBorderNode(plotArea, defaultFrame, resolvedTheme.plotArea?.border, guideMasterColor);
+  const backgroundNode = buildPlotBackgroundNode(
+    plotArea,
+    defaultFrame,
+    resolvedTheme.plotArea?.fill,
+    guideMasterColor,
+  );
+  const borderNode = buildPlotAreaBorderNode(plotArea, defaultFrame, resolvedTheme.plotArea?.border, guideMasterColor);
   const children: Array<IRChild> = [
     ...(backgroundNode ? [backgroundNode] : []),
     ...gridLayers.map(layer => withGuideMasterColor(layer, guideMasterColor)),
@@ -908,7 +913,7 @@ export const lowerPlotWithDataArtifact = (
   // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
   const innerContent: IRScope = provenance ? { ...inner, meta: buildRootMeta(provenance.dataReference) } : inner;
-  if (!supportsPlotArea(defaultFrame)) {
+  if (!hasPlotArea(defaultFrame)) {
     return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent] }, dataArtifact);
   }
 
@@ -1010,7 +1015,7 @@ export const createPlotCompositeDefinitions = (
           ctx.warn(
             warning.code,
             warning.message,
-            plotWarningSubPathOf(warning),
+            buildPlotWarningSubPath(warning),
             outputInput.onWarning === undefined ? undefined : { onPublish: () => outputInput.onWarning!(warning) },
           );
         }
