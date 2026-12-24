@@ -225,7 +225,7 @@ describe('React 与 framework-neutral authoring parity', () => {
 
     expect(spec.scales).toEqual([]);
     expect(spec.view?.arrangements?.[0]).toMatchObject({
-      kind: 'tracks',
+      kind: 'track',
       coordinate: { type: 'cartesian2D' },
     });
     expect(() => compilePlot(spec, { ops: [{ week: 'W1', incidents: 2, load: 0.5 }] })).not.toThrow();

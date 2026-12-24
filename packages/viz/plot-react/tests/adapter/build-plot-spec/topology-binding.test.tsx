@@ -39,7 +39,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
@@ -85,7 +85,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view?.arrangements?.[0]).toMatchObject({
-      kind: 'tracks',
+      kind: 'track',
       coordinate: {
         type: 'polar2D',
         angle: '__angle',
@@ -115,7 +115,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           sharedRoles: ['x'],
           tracks: [

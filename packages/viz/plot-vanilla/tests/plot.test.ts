@@ -345,7 +345,7 @@ describe('情节', () => {
         views: [{ id: 'default', coordinate }],
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'a',
             coordinate,
             sharedRoles: ['x'],
@@ -406,7 +406,7 @@ describe('情节', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],

@@ -274,7 +274,7 @@ const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoo
     ...(viewRegistry.arrangements !== undefined
       ? {
           arrangements: viewRegistry.arrangements.map(arrangement =>
-            arrangement.kind === 'tracks'
+            arrangement.kind === 'track'
               ? {
                   ...arrangement,
                   coordinate: fillCoordinateScaleBindings(arrangement.coordinate, defaults),
@@ -317,13 +317,13 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: string | undefined): string =>
   track.view ?? template?.replaceAll('{arrangement}', arrangementId).replaceAll('{track}', track.id) ?? track.id;
 
-/** 把 scaffold authoring 输入转为 canonical tracks arrangement */
+/** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
   const { coordinate: scaffoldCoordinate, spacing, resolve, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
-    kind: 'tracks',
+    kind: 'track',
     coordinate: fillCoordinateScaleBindings(scaffoldCoordinate ?? coordinate, coordinate),
     tracks: tracks.map(track => ({ ...track, view: trackViewIdOf(track, scaffold.id, scaffold.viewIdTemplate) })),
     ...(spacing !== undefined ? { spacing } : {}),
@@ -592,7 +592,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
     const viewIds = new Set<string>();
     for (const item of explicitView.views ?? []) viewIds.add(item.id);
     for (const arrangement of explicitView.arrangements ?? []) {
-      if (arrangement.kind !== 'tracks') continue;
+      if (arrangement.kind !== 'track') continue;
       const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
       for (const track of arrangement.tracks) viewIds.add(trackViewIdOf(track, arrangement.id, template));
     }

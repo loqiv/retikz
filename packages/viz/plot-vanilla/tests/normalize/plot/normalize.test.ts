@@ -530,7 +530,7 @@ describe('normalizePlot', () => {
     const second = normalizePlot(input);
 
     expect(first).toEqual(second);
-    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
+    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'track', id: 'ops' });
     expect(input).toEqual(snapshot);
   });
 
