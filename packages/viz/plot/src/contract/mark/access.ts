@@ -1,22 +1,12 @@
+import type { IRGraphicStyle } from '@retikz/core';
+
 import { RetikzPlotError } from '../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
 import { isPlotChannel } from '../channel';
 
-/** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退使用 */
-export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
-  const properties = mark.properties as Record<string, unknown> | undefined;
-  const opacity = properties?.opacity as number | { overall?: number; fill?: number; stroke?: number } | undefined;
-  switch (target) {
-    case 'opacity':
-      return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
-    case 'fillOpacity':
-      return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
-    case 'strokeOpacity':
-      return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
-    default:
-      return properties?.[target] as T | undefined;
-  }
-};
+/** 读取作者在 `mark.properties` 中声明的原始固定属性值（不因同目标存在字段编码而屏蔽），仅供内部异常行回退与静态基线使用 */
+export const authoredMarkProperty = <T>(mark: IRPlotMark, target: string): T | undefined =>
+  (mark.properties as Record<string, unknown> | undefined)?.[target] as T | undefined;
 
 /**
  * 读取图元指定视觉目标或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员
@@ -47,8 +37,24 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
   }
 };
 
-/** 读取未被同目标字段编码覆盖的固定属性值 */
+/** 读取未被同目标字段编码覆盖的固定属性值；`opacity` 按 `overall`/`fill`/`stroke` 独立因子剔除，未编码的标量简写保留原样 */
 export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined => {
+  if (target === 'opacity') {
+    const opacity = authoredMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+    if (opacity === undefined) return undefined;
+    if (typeof opacity === 'number') {
+      return (markChannelEncoding(mark, 'opacity') === undefined ? opacity : undefined) as T | undefined;
+    }
+    const overall = markChannelEncoding(mark, 'opacity') === undefined ? opacity.overall : undefined;
+    const fill = markChannelEncoding(mark, 'fillOpacity') === undefined ? opacity.fill : undefined;
+    const stroke = markChannelEncoding(mark, 'strokeOpacity') === undefined ? opacity.stroke : undefined;
+    if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
+    return {
+      ...(overall === undefined ? {} : { overall }),
+      ...(fill === undefined ? {} : { fill }),
+      ...(stroke === undefined ? {} : { stroke }),
+    } as T;
+  }
   if (markChannelEncoding(mark, target) !== undefined) return undefined;
   return authoredMarkProperty<T>(mark, target);
 };
@@ -68,13 +74,8 @@ export const unencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['prope
     if (isPlotChannel(binding)) delete properties[target];
   }
   if (properties.opacity !== undefined) {
-    const opacity = Object.fromEntries(
-      (['overall', 'fill', 'stroke'] as const).flatMap((factor, index) => {
-        const value = markProperty<number>(mark, ['opacity', 'fillOpacity', 'strokeOpacity'][index]);
-        return value === undefined ? [] : [[factor, value]];
-      }),
-    );
-    if (Object.keys(opacity).length === 0) delete properties.opacity;
+    const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+    if (opacity === undefined) delete properties.opacity;
     else properties.opacity = opacity;
   }
   return properties;

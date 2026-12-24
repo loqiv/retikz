@@ -1,5 +1,4 @@
 import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
-import { mergeGraphicStyle } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -356,26 +355,14 @@ const resolveLabelDeliveries = (
 /** 确定可提升到外层 `IRScope.defaults.style` 的未编码共享静态样式（优先级裁决归 resolve 层） */
 const resolveStaticScopeStyle = (mark: IRPlotMark): IRGraphicStyle | undefined => {
   const strokeWidth = markProperty<number>(mark, 'strokeWidth');
-  const overall = markProperty<number>(mark, 'opacity');
-  const fill = markProperty<number>(mark, 'fillOpacity');
-  const stroke = markProperty<number>(mark, 'strokeOpacity');
+  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
 
-  if (strokeWidth === undefined && overall === undefined && fill === undefined && stroke === undefined) {
-    return undefined;
-  }
+  if (strokeWidth === undefined && opacity === undefined) return undefined;
 
-  return mergeGraphicStyle(
-    strokeWidth === undefined ? undefined : { strokeWidth },
-    overall === undefined && fill === undefined && stroke === undefined
-      ? undefined
-      : {
-          opacity: {
-            ...(overall === undefined ? {} : { overall }),
-            ...(fill === undefined ? {} : { fill }),
-            ...(stroke === undefined ? {} : { stroke }),
-          },
-        },
-  );
+  return {
+    ...(strokeWidth === undefined ? {} : { strokeWidth }),
+    ...(opacity === undefined ? {} : { opacity }),
+  };
 };
 
 /** 解析当前 mark 可消费的视觉通道定义，并组装 values / text / labelTexts / scopeStyle / deliveries / descriptors */

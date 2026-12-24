@@ -478,7 +478,7 @@ describe('共享图形样式传递', () => {
         lineCap: 'round',
         lineJoin: 'bevel',
       });
-      const fixedStyle = { fill: 0, stroke: 0.4, opacity: { overall: 0.6 } };
+      const fixedStyle = { fill: 0, stroke: 0.4, opacity: 0.6 };
       if (type === 'path') expect(elements[0].style).toMatchObject(fixedStyle);
       else
         expect(collectScopes(output)).toEqual(
@@ -583,7 +583,7 @@ describe('共享图形样式传递', () => {
       expect.arrayContaining([
         expect.objectContaining({
           defaults: expect.objectContaining({
-            node: expect.objectContaining({ style: expect.objectContaining({ opacity: { overall: 0.4 } }) }),
+            node: expect.objectContaining({ style: expect.objectContaining({ opacity: 0.4 }) }),
           }),
         }),
       ]),

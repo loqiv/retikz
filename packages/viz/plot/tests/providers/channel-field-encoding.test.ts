@@ -1,7 +1,14 @@
 import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { getChannelField, getChannelScale, markChannelEncoding, markProperty, positionValue } from '../../src/contract';
+import {
+  authoredMarkProperty,
+  getChannelField,
+  getChannelScale,
+  markChannelEncoding,
+  markProperty,
+  positionValue,
+} from '../../src/contract';
 import { createMarkValueResolver, MARK_REGISTRY } from '../../src/providers';
 import { channelValue, createFieldCollector, labelOf } from '../../src/providers/channel';
 import { collectMarkFields, isSingleMark } from '../../src/resolve/mark';
@@ -89,11 +96,37 @@ describe('字段编码的消费', () => {
       properties: { color: 'red', opacity: { overall: 0.8, fill: 0.4 } },
       contributeToDomain: false,
     });
+    expect(authoredMarkProperty(mark, 'opacity')).toEqual({ overall: 0.8, fill: 0.4 });
     expect(markProperty(mark, 'color')).toBeUndefined();
-    expect(markProperty(mark, 'opacity')).toBeUndefined();
-    expect(markProperty(mark, 'fillOpacity')).toBe(0.4);
+    expect(markProperty(mark, 'opacity')).toEqual({ fill: 0.4 });
     expect(markChannelEncoding(mark, 'opacity')).toBe('alpha');
     expect(channelValue(markChannelEncoding(mark, 'color'), {})).toBeUndefined();
+
+    const scalarWithFillEncoding = PointMarkSchema.parse({
+      type: 'point',
+      encodings: { opacity: { fill: 'alpha' }, position: { x: { value: 1 }, y: { value: 2 } } },
+      properties: { opacity: 0.4 },
+      contributeToDomain: false,
+    });
+    expect(authoredMarkProperty(scalarWithFillEncoding, 'opacity')).toBe(0.4);
+    expect(markProperty(scalarWithFillEncoding, 'opacity')).toBe(0.4);
+
+    const scalarWithOverallEncoding = PointMarkSchema.parse({
+      type: 'point',
+      encodings: { opacity: 'alpha', position: { x: { value: 1 }, y: { value: 2 } } },
+      properties: { opacity: 0.4 },
+      contributeToDomain: false,
+    });
+    expect(authoredMarkProperty(scalarWithOverallEncoding, 'opacity')).toBe(0.4);
+    expect(markProperty(scalarWithOverallEncoding, 'opacity')).toBeUndefined();
+
+    const fullyEncodedObject = PointMarkSchema.parse({
+      type: 'point',
+      encodings: { opacity: { overall: 'a', fill: 'b' }, position: { x: { value: 1 }, y: { value: 2 } } },
+      properties: { opacity: { overall: 0.8, fill: 0.4 } },
+      contributeToDomain: false,
+    });
+    expect(markProperty(fullyEncodedObject, 'opacity')).toBeUndefined();
   });
 });
 

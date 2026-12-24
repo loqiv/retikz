@@ -1,6 +1,7 @@
 import type {
   IRChild,
   IRContextualColor,
+  IRGraphicStyle,
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
@@ -98,18 +99,13 @@ export const colorGroupedScope = (
 export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
   const stroke = markProperty<IRPaintValue>(mark, 'stroke');
   const strokeWidth = markProperty<number>(mark, 'strokeWidth');
-  const opacity = Object.fromEntries(
-    (['opacity', 'fillOpacity', 'strokeOpacity'] as const).flatMap((target, index) => {
-      const value = markProperty<number>(mark, target);
-      return value === undefined ? [] : [[['overall', 'fill', 'stroke'][index], value]];
-    }),
-  );
+  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
 
   return {
     style: {
       ...(stroke === undefined ? {} : { stroke }),
       ...(strokeWidth === undefined ? {} : { strokeWidth }),
-      ...(Object.keys(opacity).length === 0 ? {} : { opacity }),
+      ...(opacity === undefined ? {} : { opacity }),
     },
   };
 };
@@ -286,18 +282,6 @@ export const attachDatumLabel = (
   return label === undefined ? node : { ...node, label };
 };
 
-const authoredOpacityFactors = (mark: IRPlotMark): { overall?: number; fill?: number; stroke?: number } | undefined => {
-  const overall = authoredMarkProperty<number>(mark, 'opacity');
-  const fill = authoredMarkProperty<number>(mark, 'fillOpacity');
-  const stroke = authoredMarkProperty<number>(mark, 'strokeOpacity');
-  if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
-  return {
-    ...(overall === undefined ? {} : { overall }),
-    ...(fill === undefined ? {} : { fill }),
-    ...(stroke === undefined ? {} : { stroke }),
-  };
-};
-
 /** 预解析图元静态 Node 属性；返回前后置应用器以避免逐行重复查询与对象形状双重克隆 */
 export type StaticNodeApplier = Readonly<{
   /** 在逐行通道投递前写入静态标量与样式基线 */
@@ -320,7 +304,7 @@ export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | u
   const paintOnly = authoredMarkProperty<IRNode['paintOnly']>(mark, 'paintOnly');
   const pointerEvents = authoredMarkProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
 
-  const opacity = authoredOpacityFactors(mark);
+  const opacity = authoredMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
   const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
   const dashed = authoredMarkProperty<boolean>(mark, 'dashed');
   const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
@@ -459,7 +443,7 @@ export const createStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => vo
   const paintOnly = authoredMarkProperty<IRPath['paintOnly']>(mark, 'paintOnly');
   const pointerEvents = authoredMarkProperty<IRPath['pointerEvents']>(mark, 'pointerEvents');
 
-  const opacity = authoredOpacityFactors(mark);
+  const opacity = authoredMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
   const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
   const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
   const fillRule = authoredMarkProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');

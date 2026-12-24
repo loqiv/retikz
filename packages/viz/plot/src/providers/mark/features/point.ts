@@ -1,4 +1,13 @@
-import type { IRPaintValue, IRAxisScale, IRBoxSize, IRChild, IRNode, IRNodeDefault, IRScope } from '@retikz/core';
+import type {
+  IRAxisScale,
+  IRBoxSize,
+  IRChild,
+  IRGraphicStyle,
+  IRNode,
+  IRNodeDefault,
+  IRPaintValue,
+  IRScope,
+} from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type {
@@ -45,12 +54,7 @@ import { pointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
 /** 自由文本 node 样式（无 shape 边框：padding0 + 无描边 + textColor 上提到子 Scope；色走文本而非 fill） */
 const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
   const padding = markProperty<NonNullable<IRNodeDefault['layout']>['padding']>(mark, 'padding');
-  const opacity = Object.fromEntries(
-    (['opacity', 'fillOpacity', 'strokeOpacity'] as const).flatMap((target, index) => {
-      const value = markProperty<number>(mark, target);
-      return value === undefined ? [] : [[['overall', 'fill', 'stroke'][index], value]];
-    }),
-  );
+  const opacity = markProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
   const rotate = markProperty<number>(mark, 'rotate');
 
   return {
@@ -61,7 +65,7 @@ const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
       strokeWidth: 0,
       color: textColor,
       textColor,
-      ...(Object.keys(opacity).length === 0 ? {} : { opacity }),
+      ...(opacity === undefined ? {} : { opacity }),
     },
     layout: {
       padding: padding ?? 0,
