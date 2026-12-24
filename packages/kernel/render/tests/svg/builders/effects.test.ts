@@ -1,7 +1,7 @@
 import type { EllipsePrimitive, PathPrimitive, RectPrimitive, CompiledArrowEnd, Scene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { renderToSvgString } from '../../../src/svg/serialize';
+import { buildSvgDocument, renderToSvgString } from '../../../src/svg';
 
 /** 最小可渲染的端点箭头规格（用于断言箭头与主路径同元素受效果牵连） */
 const arrowEndSpec: CompiledArrowEnd = {
@@ -36,6 +36,16 @@ const sceneOf = (primitives: Scene['primitives']): Scene => ({
   primitives,
   layout: { x: 0, y: 0, width: 100, height: 100 },
 });
+
+/** 读取文档里唯一的共享投影滤镜，不依赖属性序列化顺序。 */
+const shadowFilterOf = (scene: Scene) => {
+  const root = buildSvgDocument(scene, { idPrefix: 'shadow' });
+  const filters = root.children
+    ?.flatMap(child => (typeof child !== 'string' && child.tag === 'defs' ? (child.children ?? []) : []))
+    .flatMap(child => (typeof child !== 'string' && child.tag === 'filter' ? [child.attrs] : []));
+  if (filters?.length !== 1) throw new Error('Expected a single shadow filter');
+  return filters[0];
+};
 
 describe('[svg 效果] 阴影', () => {
   it('阴影矩形 → <feDropShadow> def + 过滤器引用', () => {
@@ -91,12 +101,46 @@ describe('[svg 效果] 阴影', () => {
       stroke: 'steelblue',
       shadow: { offsetX: 0, offsetY: 2, blur: 4, color: '#000' },
     };
-    const out = renderToSvgString(sceneOf([line]), { idPrefix: 'd1' });
-
-    expect(out).toMatch(
-      /<filter [^>]*filterUnits="userSpaceOnUse"[^>]*x="-4"[^>]*y="-4"[^>]*width="108"[^>]*height="110"/,
-    );
+    const scene = sceneOf([line]);
+    const out = renderToSvgString(scene, { idPrefix: 'd1' });
+    // 水平范围包含路径的保守描边边界；垂直范围覆盖外扩后的画布。
+    const { filterUnits, x, y, width, height } = shadowFilterOf(scene);
+    expect(filterUnits).toBe('userSpaceOnUse');
+    expect(x).toBeLessThanOrEqual(-4);
+    expect(y).toBeLessThanOrEqual(-4);
+    expect(Number(x) + Number(width)).toBeGreaterThanOrEqual(104);
+    expect(Number(y) + Number(height)).toBeGreaterThanOrEqual(106);
     expect(out).toMatch(/<path [^>]*filter="url\(#retikz-shadow-/);
+  });
+
+  it('同一滤镜覆盖不同分组内的局部路径和旋转前的椭圆', () => {
+    const shadow = { offsetX: 0, offsetY: 2, blur: 4, color: '#000' };
+    const scene = sceneOf([
+      {
+        type: 'group',
+        transforms: [{ kind: 'translate', x: 50, y: 50 }],
+        children: [
+          {
+            type: 'path',
+            commands: [
+              { kind: 'move', to: [-40, -10] },
+              { kind: 'line', to: [10, -10] },
+              { kind: 'line', to: [0, 20] },
+              { kind: 'close' },
+            ],
+            fill: 'gold',
+            shadow,
+          },
+        ],
+      },
+      {
+        type: 'group',
+        transforms: [{ kind: 'translate', x: -100, y: 0 }],
+        children: [{ type: 'ellipse', cx: 180, cy: 50, rx: 20, ry: 5, rotate: 90, fill: 'gold', shadow }],
+      },
+    ]);
+    // 两个图元均在画布内，但滤镜在各自变换前求值，需覆盖局部 x = -40…200。
+    expect(shadowFilterOf(scene)).toMatchObject({ x: -44, y: -14, width: 248, height: 120 });
   });
 
   it('阴影不​​透明度→泛光不透明度', () => {

@@ -1,0 +1,58 @@
+{
+  "type": "scene",
+  "version": 1,
+  "children": [
+    {
+      "namespace": "standard",
+      "type": "grid",
+      "bounds": { "start": [0, 0], "end": [280, 160] },
+      "line": { "spacing": 20, "style": { "stroke": "#cadce0" } }
+    },
+    {
+      "namespace": "standard",
+      "type": "axes",
+      "origin": { "position": [80, 120], "label": "O" },
+      "x": { "extent": { "negative": 80, "positive": 200 }, "label": "u" },
+      "y": { "extent": { "negative": 40, "positive": 120 }, "label": "v" }
+    },
+    { "namespace": "standard", "type": "circle", "center": [200, 60], "radius": 6, "style": { "fill": "#16a38b" } },
+    {
+      "type": "scope",
+      "children": [
+        {
+          "namespace": "standard",
+          "type": "surface",
+          "padding": 12,
+          "cornerRadius": 8,
+          "border": { "stroke": "#234361" },
+          "child": {
+            "namespace": "standard",
+            "type": "legend",
+            "content": {
+              "kind": "items",
+              "items": [
+                {
+                  "key": "p",
+                  "sample": {
+                    "namespace": "standard",
+                    "type": "circle",
+                    "center": [0, 0],
+                    "radius": 6,
+                    "style": { "fill": "#16a38b" }
+                  },
+                  "label": {
+                    "type": "node",
+                    "position": [0, 0],
+                    "text": "Station",
+                    "style": { "fill": "none", "stroke": "none" }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "position": [305, 35]
+    }
+  ]
+}

@@ -73,7 +73,9 @@ export const QueueSchema: ZodUnion<
   readonly [typeof QueueItemsSchema, typeof QueueDataSchema, typeof QueueSkeletonInputSchema]
 > = union([QueueItemsSchema, QueueDataSchema, QueueSkeletonInputSchema])
   .superRefine(refineLinearCellIds)
-  .describe('Static queue presentation ordered from front to back.');
+  .describe(
+    'Cells run from front to back. Operation arrows belong to the queue, not the cells or border. Set arrow.input or arrow.output with style for the path and arrowDetail for its tip.',
+  );
 
 /** 队列排列方向与相邻单元格间距的声明配置 */
 export type IRQueueLayout = input<typeof QueueLayoutSchema>;

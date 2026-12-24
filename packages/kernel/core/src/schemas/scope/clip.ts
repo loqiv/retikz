@@ -17,7 +17,7 @@ export const ClipFillRule = {
 export type ClipFillRule = ValueOf<typeof ClipFillRule>;
 
 /** 校验路径裁剪区域采用的填充判定规则 */
-export const ClipFillRuleSchema = zodEnum(ClipFillRule).describe('Fill rule used by path-like clip regions.');
+export const ClipFillRuleSchema = zodEnum(ClipFillRule).describe('Path clip fill rule.');
 
 /** 校验作用域局部坐标中的矩形裁剪区域；零宽或零高表示空区域 */
 export const RectClipSchema = strictObject({

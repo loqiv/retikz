@@ -41,10 +41,10 @@ export const MarkStyleSchema = strictObject({
   ),
   scale: PositiveNumberSchema.optional().describe('Scales both length and width; defaults to 1.'),
   length: NonNegativeNumberSchema.optional().describe(
-    'Mark length along the path direction, in user units. Defaults to the shape definition value, or 8.',
+    'Length along the path, in multiples of the host path stroke width. Nominal length = length × scale × path strokeWidth. Defaults to the shape definition value, or 8.',
   ),
   width: NonNegativeNumberSchema.optional().describe(
-    'Mark width perpendicular to the path, in user units. Defaults to the shape definition value, or 8.',
+    'Width across the path, in multiples of the host path stroke width. Nominal width = width × scale × path strokeWidth. Defaults to the shape definition value, or 8.',
   ),
   color: ContextualColorSchema.optional().describe(
     'Mark master color when the path has no effective color. The effective path color overrides this field; explicit mark stroke and fill take precedence. Without either master color, marks inherit the path stroke.',

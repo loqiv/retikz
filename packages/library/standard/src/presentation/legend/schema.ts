@@ -179,7 +179,9 @@ export const LegendSchema = CompositeBaseSchema.extend({
       }
     });
   })
-  .describe('Canonical JSON-safe Standard Legend composite.');
+  .describe(
+    'Use content.direction for item or ramp orientation. Set contentAlign only for explicit overall alignment. Keep requested wrapping and drawing positions; sample text is not an id.',
+  );
 
 /** 离散图例项的可序列化 IR 类型 */
 export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
