@@ -1,7 +1,20 @@
 import { isFiniteNumber } from '@retikz/math';
+import { boolean, strictObject } from 'zod';
 
 import { RetikzDataError } from '../../error';
 import type { ScaleResolveContext, ScaleValue } from '../contract';
+
+/** 连续比例尺（数值与渐变）共用的实例参数 Schema（`nice` 与 `clamp`） */
+export const continuousParamsSchema = strictObject({
+  nice: boolean()
+    .default(false)
+    .describe(
+      'Round the input domain endpoints to convenient ticks; false leaves them unchanged. Independent of clamping.',
+    ),
+  clamp: boolean()
+    .default(false)
+    .describe('Limit out-of-domain inputs to the nearest endpoint. Does not round or extend the domain.'),
+});
 
 /** 解析连续比例尺的输入域：优先校验并使用显式 `domain`，否则从有限样本中求极值，无有效样本时回落到 `emptyFallback` */
 export const resolveNumericDomain = (

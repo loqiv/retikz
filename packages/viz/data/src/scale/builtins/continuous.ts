@@ -9,7 +9,7 @@ import {
   scaleUtc as d3ScaleUtc,
 } from 'd3-scale';
 import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scale';
-import { boolean, enum as zodEnum, number, strictObject } from 'zod';
+import { enum as zodEnum, number } from 'zod';
 
 import { RetikzDataError } from '../../error';
 import { FieldMeasurementType, coerceTimestamp } from '../../model';
@@ -17,19 +17,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution } from '../contract';
-import { resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
-
-/** 连续数值比例尺共用的实例参数 Schema（`nice` 与 `clamp`） */
-const continuousParamsSchema = strictObject({
-  nice: boolean()
-    .default(false)
-    .describe(
-      'Round the input domain endpoints to convenient ticks; false leaves them unchanged. Independent of clamping.',
-    ),
-  clamp: boolean()
-    .default(false)
-    .describe('Limit out-of-domain inputs to the nearest endpoint. Does not round or extend the domain.'),
-});
+import { continuousParamsSchema, resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
 
 const linearParamsSchema = continuousParamsSchema.extend({
   interpolation: zodEnum(['number', 'color']).default('number'),

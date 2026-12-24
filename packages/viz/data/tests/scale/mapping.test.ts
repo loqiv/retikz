@@ -623,4 +623,112 @@ describe('宿主无关的值映射', () => {
       expect(received).toEqual([true, false]);
     });
   });
+
+  describe('sequential / diverging 的 nice 与 clamp 契约', () => {
+    it('sequential 支持 nice 向外取整两端，默认关闭且退化域保持不变', () => {
+      const interpolators = new Map([['t', (fraction: number) => `t=${fraction}`]]);
+      const raw = resolveScale({ kind: 'sequential', domain: [1.3, 98.7], params: { scheme: 't' } }, { interpolators });
+      expect(raw.domain).toEqual([1.3, 98.7]);
+
+      const niced = resolveScale(
+        { kind: 'sequential', domain: [1.3, 98.7], params: { scheme: 't', nice: true } },
+        { interpolators },
+      );
+      expect(niced.domain).toEqual([0, 100]);
+      expect(niced.map(0)).toBe('t=0');
+      expect(niced.map(50)).toBe('t=0.5');
+      expect(niced.map(100)).toBe('t=1');
+
+      const degenerate = resolveScale(
+        { kind: 'sequential', params: { scheme: 't', nice: true } },
+        { values: [5], interpolators },
+      );
+      expect(degenerate.domain).toEqual([5, 5]);
+      expect(degenerate.map(5)).toBe('t=0.5');
+    });
+
+    it('diverging 支持 nice 保持中点不动并仅对外侧两端取整，退化域保持不变', () => {
+      const interpolators = new Map([['t', (fraction: number) => `t=${fraction}`]]);
+      const niced = resolveScale(
+        { kind: 'diverging', domain: [-7.3, 1.3, 12.4], params: { scheme: 't', nice: true } },
+        { interpolators },
+      );
+      expect(niced.domain).toEqual([-8, 1.3, 14]);
+      expect(niced.map(-8)).toBe('t=0');
+      expect(niced.map(1.3)).toBe('t=0.5');
+      expect(niced.map(14)).toBe('t=1');
+
+      const degenerate = resolveScale(
+        { kind: 'diverging', params: { scheme: 't', nice: true } },
+        { values: [5], interpolators },
+      );
+      expect(degenerate.domain).toEqual([5, 5, 5]);
+      expect(degenerate.map(5)).toBe('t=0');
+      expect(degenerate.map(6)).toBe('t=1');
+    });
+
+    it('sequential / diverging 显式 range 遵循 clamp 开关（默认 false 外推，true 钳制两端）', () => {
+      const seqUnclamped = resolveScale({ kind: 'sequential', domain: [0, 100], range: ['#444444', '#888888'] });
+      expect(seqUnclamped.map(-50)).toBe('rgb(34, 34, 34)');
+      expect(seqUnclamped.map(150)).toBe('rgb(170, 170, 170)');
+
+      const seqClamped = resolveScale({
+        kind: 'sequential',
+        domain: [0, 100],
+        range: ['#444444', '#888888'],
+        params: { clamp: true },
+      });
+      expect(seqClamped.map(-50)).toBe('rgb(68, 68, 68)');
+      expect(seqClamped.map(150)).toBe('rgb(136, 136, 136)');
+
+      const divUnclamped = resolveScale({
+        kind: 'diverging',
+        domain: [-10, 0, 10],
+        range: ['#444444', '#666666', '#888888'],
+      });
+      expect(divUnclamped.map(-20)).toBe('rgb(34, 34, 34)');
+      expect(divUnclamped.map(20)).toBe('rgb(170, 170, 170)');
+
+      const divClamped = resolveScale({
+        kind: 'diverging',
+        domain: [-10, 0, 10],
+        range: ['#444444', '#666666', '#888888'],
+        params: { clamp: true },
+      });
+      expect(divClamped.map(-20)).toBe('rgb(68, 68, 68)');
+      expect(divClamped.map(20)).toBe('rgb(136, 136, 136)');
+    });
+
+    it('sequential / diverging 命名插值器遵循 clamp 开关并兼容 reverse', () => {
+      const interpolators = new Map([['t', (fraction: number) => `t=${fraction}`]]);
+
+      const seqUnclamped = resolveScale(
+        { kind: 'sequential', domain: [0, 100], params: { scheme: 't' } },
+        { interpolators },
+      );
+      expect(seqUnclamped.map(-50)).toBe('t=-0.5');
+      expect(seqUnclamped.map(150)).toBe('t=1.5');
+
+      const seqClamped = resolveScale(
+        { kind: 'sequential', domain: [0, 100], reverse: true, params: { scheme: 't', clamp: true } },
+        { interpolators },
+      );
+      expect(seqClamped.map(-50)).toBe('t=1');
+      expect(seqClamped.map(150)).toBe('t=0');
+
+      const divUnclamped = resolveScale(
+        { kind: 'diverging', domain: [-10, 0, 20], params: { scheme: 't' } },
+        { interpolators },
+      );
+      expect(divUnclamped.map(-20)).toBe('t=-0.5');
+      expect(divUnclamped.map(40)).toBe('t=1.5');
+
+      const divClamped = resolveScale(
+        { kind: 'diverging', domain: [-10, 0, 20], reverse: true, params: { scheme: 't', clamp: true } },
+        { interpolators },
+      );
+      expect(divClamped.map(-20)).toBe('t=1');
+      expect(divClamped.map(40)).toBe('t=0');
+    });
+  });
 });
