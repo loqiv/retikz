@@ -10,19 +10,13 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
-import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../../src/pipeline/locator';
-import type { IRPlot } from '../../../src/schemas';
-import { PlotSchema } from '../../../src/schemas';
-import { measureLabel } from '../../helpers/text-measurement';
-
-/**
- * datum locator：逻辑地址 → 位置/元素的确定性解析函数
- * @description createPlotLocator 与 createPlotCompositeDefinitions 同参，locator.datum(i).position 应与 lowering 实际摆放一致。
- *   sector/polar 锚点取扇片 centroid，断言落在渲染扇区内
- */
+import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
+import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../src/pipeline/locator';
+import type { IRPlot } from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
+import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
@@ -85,17 +79,12 @@ const SALES = [
   { month: 2, revenue: 9 },
 ];
 
-// ── lowering 侧 helper（找 lowered datum Node 作 parity 对照）────────────
-
-/** 用 createPlotCompositeDefinitions 把 spec 展成外层 plot scope */
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
-/** 取第一个 mark 图层 scope（无 guides 时即外层 plot scope 的第一个子 scope） */
 const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
 
-/** 深度收集图层内所有 datum Node（无 color 时直接子；有 color 时藏在子 Scope 里）——渲染序 */
 const datumNodes = (layer: IRScope): Array<IRNode> => {
   const out: Array<IRNode> = [];
 
@@ -112,7 +101,6 @@ const datumNodes = (layer: IRScope): Array<IRNode> => {
   return out;
 };
 
-/** 读 sector node 的 shape params（断言其确为 sector shape ref） */
 const sectorParams = (
   node: IRNode,
 ): { innerRadius: number; outerRadius: number; startAngle: number; endAngle: number } => {
@@ -122,9 +110,6 @@ const sectorParams = (
   return shape!.params as { innerRadius: number; outerRadius: number; startAngle: number; endAngle: number };
 };
 
-// ── spec 工厂（沿用 scope-id-meta SALES 风格）──────────────────────────
-
-/** band-x interval(bar) spec；可带 root id */
 const barSpec = (over: { id?: string } = {}): IRPlot =>
   PlotSchema.parse({
     namespace: 'plot',
@@ -139,7 +124,6 @@ const barSpec = (over: { id?: string } = {}): IRPlot =>
     marks: [{ type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
   });
 
-/** linear point spec；可带 root id */
 const pointSpec = (over: { id?: string } = {}): IRPlot =>
   PlotSchema.parse({
     namespace: 'plot',
@@ -154,7 +138,6 @@ const pointSpec = (over: { id?: string } = {}): IRPlot =>
     marks: [{ type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
   });
 
-/** 饼图 sector spec（stack transform 产累积界 → sector mark） */
 const pieSpec = (over: { id?: string } = {}): IRPlot =>
   PlotSchema.parse({
     namespace: 'plot',
@@ -186,33 +169,14 @@ const PIE_ROWS = [
   { k: 'B', v: 7 },
 ];
 
-/** 正方形画布（sector parity 用，对齐 sector.test.ts：center=[200,200] outerRadius=200） */
 const squareOpts: PlotsLoweringOptions = { layout: { width: 400, height: 400 } };
 
-// =====================================================================
-// Happy path
-// =====================================================================
 describe('基准定位器 - 快乐路径', () => {
-  it('基准位置匹配下沉点', () => {
-    // point mark：locator.datum(i).position === lowering 第 i 行 Node.position（cartesian）
-    const spec = pointSpec({ id: 'sales' });
-    const datasets: Datasets = { sales: SALES };
-    const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
-    const nodes = datumNodes(firstLayer(spec, datasets, opts));
-
-    expect(nodes).toHaveLength(SALES.length);
-
-    for (let index = 0; index < nodes.length; index++) {
-      const anchor = locator.datum(index);
-
-      expect(anchor).not.toBeNull();
-      expect(anchor!.position).toEqual(nodes[index].position);
-    }
-  });
-
-  it('基准位置与下降间隔匹配', () => {
-    // interval mark：柱锚点 === lowering 柱 Node.position（柱中心 [xCenter,(yBase+yValue)/2]）
-    const spec = barSpec({ id: 'sales' });
+  it.each([
+    ['point', pointSpec],
+    ['interval', barSpec],
+  ])('基准位置与下沉 %s 节点严格一致', (_label, makeSpec) => {
+    const spec = makeSpec({ id: 'sales' });
     const datasets: Datasets = { sales: SALES };
     const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
     const nodes = datumNodes(firstLayer(spec, datasets, opts));
@@ -228,7 +192,6 @@ describe('基准定位器 - 快乐路径', () => {
   });
 
   it('数据元合成', () => {
-    // datumProvenance 关（默认）→ locator.datum(i).meta 仍给同构 meta（locator 按需合成，零 IR 代价）
     const spec = barSpec({ id: 'sales' });
     const datasets: Datasets = { sales: SALES };
     const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
@@ -248,14 +211,11 @@ describe('基准定位器 - 快乐路径', () => {
       expect(meta.mark).toBe('interval');
       expect(meta.markIndex).toBe(0);
       expect(meta.transformedIndex).toBe(index);
-
-      // 无 transform → sourceIndex 回指、等于 transformedIndex
       expect(meta.sourceIndex).toBe(index);
     }
   });
 
   it('解析路径系列', () => {
-    // resolve('<plotId>.series.<v>') → 该 series 已渲染 datum 锚点 centroid
     const TREND = [
       { t: 0, v: 4, city: 'X' },
       { t: 1, v: 8, city: 'X' },
@@ -272,7 +232,6 @@ describe('基准定位器 - 快乐路径', () => {
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      // series-bearing mark：point 无 series 字段（schema 会剥离），改用 line（含 series）以承载多系列拆分
       marks: [{ type: 'path', encodings: { series: 'city', position: { x: { field: 't' }, y: { field: 'v' } } } }],
     });
     const datasets: Datasets = { t: TREND };
@@ -280,15 +239,11 @@ describe('基准定位器 - 快乐路径', () => {
     const anchor = locator.resolve('trend.series.X');
 
     expect(anchor).not.toBeNull();
-
-    // centroid = X series 两行锚点均值；meta 带 series
     expect((anchor!.meta as { series?: unknown }).series).toBe('X');
     expect(Array.isArray(anchor!.position)).toBe(true);
     expect(anchor!.position).toHaveLength(2);
     expect(Number.isFinite(anchor!.position[0])).toBe(true);
     expect(Number.isFinite(anchor!.position[1])).toBe(true);
-
-    // resolve 与结构 series() 等价
     expect(locator.series('X')).toEqual(anchor);
   });
 
@@ -372,12 +327,8 @@ describe('基准定位器 - 快乐路径', () => {
   });
 });
 
-// =====================================================================
-// 边界
-// =====================================================================
-describe('基准定位器 — 边界', () => {
-  it('数据超出范围', () => {
-    // datum(负 / ≥ rowCount) → null（不抛）
+describe('基准定位器 — 边界与错误', () => {
+  it('数据超出范围返回 null', () => {
     const spec = pointSpec({ id: 'sales' });
     const locator = createPlotLocator(spec, { sales: SALES }, { ...opts, environment: {} });
 
@@ -386,11 +337,10 @@ describe('基准定位器 — 边界', () => {
     expect(locator.datum(999)).toBeNull();
   });
 
-  it('未渲染的数据为空', () => {
-    // 中间行投影无效（y=NaN）被 lowering 跳过 → locator.datum(该行)=null；且不计入 series centroid
+  it('未渲染的数据为空且不计入 series centroid', () => {
     const rows = [
       { month: 0, revenue: 10, city: 'X' },
-      { month: 1, revenue: Number.NaN, city: 'X' }, // 跳过
+      { month: 1, revenue: Number.NaN, city: 'X' },
       { month: 2, revenue: 9, city: 'X' },
     ];
     const spec = PlotSchema.parse({
@@ -403,7 +353,6 @@ describe('基准定位器 — 边界', () => {
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      // series-bearing mark：point 无 series 字段（schema 会剥离），改用 line（含 series）
       marks: [
         {
           type: 'path',
@@ -414,12 +363,10 @@ describe('基准定位器 — 边界', () => {
     });
     const locator = createPlotLocator(spec, { sales: rows }, { ...opts, environment: {} });
 
-    // 被跳过的中间行（transformedIndex 1）→ null；存活行 0 / 2 仍可解析
     expect(locator.datum(1)).toBeNull();
     expect(locator.datum(0)).not.toBeNull();
     expect(locator.datum(2)).not.toBeNull();
 
-    // series centroid 只计存活两点（= 行0、行2 锚点均值），不含幽灵中点
     const centroid = locator.series('X');
 
     expect(centroid).not.toBeNull();
@@ -431,11 +378,10 @@ describe('基准定位器 — 边界', () => {
     expect(centroid!.position[1]).toBeCloseTo((a0[1] + a2[1]) / 2, 6);
   });
 
-  it('系列未找到', () => {
-    // series(不存在值) → null；全被跳过的 series → null
+  it('缺失或全被跳过的系列返回 null', () => {
     const rows = [
       { month: 0, revenue: 10, city: 'X' },
-      { month: 1, revenue: Number.NaN, city: 'Z' }, // Z 系列全非有限
+      { month: 1, revenue: Number.NaN, city: 'Z' },
     ];
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -447,7 +393,6 @@ describe('基准定位器 — 边界', () => {
         { type: 'linear', name: 'y' },
       ],
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      // series-bearing mark：point 无 series 字段（schema 会剥离），改用 line（含 series）
       marks: [
         { type: 'path', encodings: { series: 'city', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
       ],
@@ -455,14 +400,11 @@ describe('基准定位器 — 边界', () => {
     const locator = createPlotLocator(spec, { sales: rows }, { ...opts, environment: {} });
 
     expect(locator.series('does-not-exist')).toBeNull();
-
-    // Z 系列唯一行被跳过 → centroid 无成员 → null
     expect(locator.series('Z')).toBeNull();
   });
 
-  it('无情节 ID 结构', () => {
-    // root 无 id → 结构寻址 datum(i) 仍解析（不依赖 plotId）；点路径支持无前缀形式 'datum.<i>'
-    const spec = pointSpec(); // 无 id
+  it('无 plot id 时支持结构与无前缀地址寻址', () => {
+    const spec = pointSpec();
     const locator = createPlotLocator(spec, { sales: SALES }, { ...opts, environment: {} });
     const nodes = datumNodes(firstLayer(spec, { sales: SALES }, opts));
 
@@ -471,8 +413,6 @@ describe('基准定位器 — 边界', () => {
 
       expect(anchor).not.toBeNull();
       expect(anchor!.position).toEqual(nodes[index].position);
-
-      // 无具名 Node 可连 → id 省略
       expect(anchor!.id).toBeUndefined();
     }
 
@@ -481,14 +421,8 @@ describe('基准定位器 — 边界', () => {
     expect(viaAddress).not.toBeNull();
     expect(viaAddress!.position).toEqual(nodes[0].position);
   });
-});
 
-// =====================================================================
-// 错误路径
-// =====================================================================
-describe('基准定位器 — 错误', () => {
-  it('无效地址', () => {
-    // 非法 address → null（不抛）：垃圾串、错 plotId、错段、越界、错类别值
+  it('无效地址返回 null 而不抛错', () => {
     const spec = pointSpec({ id: 'sales' });
     const locator = createPlotLocator(spec, { sales: SALES }, { ...opts, environment: {} });
 
@@ -497,15 +431,13 @@ describe('基准定位器 — 错误', () => {
     expect(locator.resolve('sales.datum.  ')).toBeNull();
     expect(locator.resolve('garbage')).toBeNull();
     expect(locator.resolve('')).toBeNull();
-    expect(locator.resolve('wrongPlot.datum.0')).toBeNull(); // plotId 不符
-    expect(locator.resolve('sales.bogus.0')).toBeNull(); // 未知段类型
-    expect(locator.resolve('sales.datum.999')).toBeNull(); // 越界 datum
-    expect(locator.resolve('sales.datum.notanumber')).toBeNull(); // datum 索引非数字
-    // 不抛——以上调用全程不 throw（被 expect 包住即说明无异常逸出）
+    expect(locator.resolve('wrongPlot.datum.0')).toBeNull();
+    expect(locator.resolve('sales.bogus.0')).toBeNull();
+    expect(locator.resolve('sales.datum.999')).toBeNull();
+    expect(locator.resolve('sales.datum.notanumber')).toBeNull();
   });
 
-  it('定位器纯无 ir 突变', () => {
-    // 建 locator + 多次解析：不改 spec / 不污染输入 datasets / 不产 IR / 不注册 core 元素
+  it('定位器纯无 IR 与输入数据集突变', () => {
     const rows = [
       { month: 0, revenue: 10 },
       { month: 1, revenue: 14 },
@@ -513,9 +445,8 @@ describe('基准定位器 — 错误', () => {
     const datasets: Datasets = { sales: rows };
     const specSnapshot = JSON.stringify(barSpec({ id: 'sales' }));
     const spec = barSpec({ id: 'sales' });
-    const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
+    const locator = createPlotLocator(spec, datasets, { ...opts, datumProvenance: true, environment: {} });
 
-    // 多次解析稳定（同输入同输出，无内部状态漂移）
     const first = locator.datum(0);
     const second = locator.datum(0);
 
@@ -525,39 +456,30 @@ describe('基准定位器 — 错误', () => {
     locator.series('whatever');
     locator.resolve('sales.datum.1');
 
-    // 输入行未被打来源标记（locator 不污染调用方数据）
     for (const row of rows) {
       expect(readSourceIndex(row)).toBeUndefined();
       expect(Object.getOwnPropertySymbols(row)).toHaveLength(0);
     }
 
-    // spec 未被改写
     expect(JSON.stringify(spec)).toBe(specSnapshot);
   });
 });
 
-// =====================================================================
-// 交互
-// =====================================================================
-describe('基准定位器——交互', () => {
-  it('极坐标数据项保持等价', () => {
-    // sector(饼图)：centroid 落在渲染扇区内（inner ≤ |anchor-center| ≤ outer，角度在 [start,end]）
-    //   不与 Node.position（圆心）相等——sector 锚点取扇片 centroid
+describe('基准定位器——交互与变换等价性', () => {
+  it('极坐标扇区数据项取扇片质心且落在渲染扇区内', () => {
     const spec = pieSpec({ id: 'pie' });
     const locator = createPlotLocator(spec, { d: PIE_ROWS }, { ...squareOpts, environment: {} });
     const nodes = datumNodes(firstLayer(spec, { d: PIE_ROWS }, squareOpts));
 
     expect(nodes.length).toBeGreaterThan(0);
 
-    const center: [number, number] = [200, 200]; // 正方形画布圆心
+    const center: [number, number] = [200, 200];
 
     for (let index = 0; index < nodes.length; index++) {
       const params = sectorParams(nodes[index]);
       const anchor = locator.datum(index);
 
       expect(anchor).not.toBeNull();
-
-      // sector 锚点 ≠ 圆心 Node.position
       expect(anchor!.position).not.toEqual(nodes[index].position);
 
       const [ax, ay] = anchor!.position;
@@ -565,18 +487,15 @@ describe('基准定位器——交互', () => {
       const dy = ay - center[1];
       const r = Math.hypot(dx, dy);
 
-      // 径向落在扇环内
       expect(r).toBeGreaterThanOrEqual(params.innerRadius - 1e-6);
       expect(r).toBeLessThanOrEqual(params.outerRadius + 1e-6);
 
-      // 角度落在 [startAngle, endAngle]（度，0°=+x、90°=+y、屏幕 y 向下，与 projectPolar 同约定）
       let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
       if (angle < params.startAngle - 1e-6) angle += 360;
 
       expect(angle).toBeGreaterThanOrEqual(params.startAngle - 1e-6);
       expect(angle).toBeLessThanOrEqual(params.endAngle + 1e-6);
 
-      // 显式对照预期 centroid 公式：mid-angle θ=(start+end)/2、mid-radius r=(inner+outer)/2
       const midAngle = ((params.startAngle + params.endAngle) / 2) * (Math.PI / 180);
       const midRadius = (params.innerRadius + params.outerRadius) / 2;
 
@@ -586,7 +505,6 @@ describe('基准定位器——交互', () => {
   });
 
   it('datumIdField 上的 id 回填', () => {
-    // datumIdField 设 → datum(i).id === '<plotId>.datum.<slug(value)>'（与 lowering 给该 Node 绑的 id 一致）
     const rows = [
       { month: 0, revenue: 10, q: 'Q1' },
       { month: 1, revenue: 14, q: 'Q2' },
@@ -595,8 +513,6 @@ describe('基准定位器——交互', () => {
     const options: PlotsLoweringOptions = { ...opts, datumIdField: 'q' };
     const spec = barSpec({ id: 'sales' });
     const locator = createPlotLocator(spec, { sales: rows }, { ...options, environment: {} });
-
-    // 与 lowering 实际绑定的 Node.id 对照
     const nodeIds = datumNodes(firstLayer(spec, { sales: rows }, options)).map(n => n.id);
 
     expect(nodeIds).toEqual(['sales.datum.Q1', 'sales.datum.Q2', 'sales.datum.Q3']);
@@ -604,36 +520,12 @@ describe('基准定位器——交互', () => {
     expect(locator.datum(1)!.id).toBe('sales.datum.Q2');
     expect(locator.datum(2)!.id).toBe('sales.datum.Q3');
 
-    // 未设 datumIdField 时 id 省略
     const plain = createPlotLocator(spec, { sales: rows }, { ...opts, environment: {} });
 
     expect(plain.datum(0)!.id).toBeUndefined();
   });
 
-  it('共享锚点无漂移', () => {
-    // 共享几何单一真源：point / interval 下 locator.position 与 lowering Node.position 完全一致（同 #datum_position_matches_*，
-    //   此处显式命名「无漂移」——验证 datumAnchor 被 mark.ts 与 locate.ts 同源调用，无两套投影偏差）
-    for (const make of [pointSpec, barSpec]) {
-      const spec = make({ id: 'sales' });
-      const datasets: Datasets = { sales: SALES };
-      const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
-      const nodes = datumNodes(firstLayer(spec, datasets, opts));
-
-      for (let index = 0; index < nodes.length; index++) {
-        // 逐点严格相等（非近似）——共享 datumAnchor 保证无浮点漂移
-        expect(locator.datum(index)!.position).toEqual(nodes[index].position);
-      }
-    }
-  });
-});
-
-// =====================================================================
-// Bug Hunter 回归（stage 3 对抗提升为正式测试）
-// =====================================================================
-describe('数据定位器 - bug 猎人回归', () => {
-  it('定位器匹配变换下的下沉', () => {
-    // 关键对抗：locator 必须与 lowering 用「同一份 transform 后行」。带 descending sort 时，
-    //   locator.datum(i) 须对齐 lowering 渲染序第 i 个 Node（而非原始数据序），且 meta.sourceIndex 正确回指
+  it('定位器匹配图级变换下的下沉序与 sourceIndex', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -652,18 +544,14 @@ describe('数据定位器 - bug 猎人回归', () => {
     const nodes = datumNodes(firstLayer(spec, datasets, options));
     const locator = createPlotLocator(spec, datasets, { ...options, environment: {} });
 
-    // 渲染序：revenue 降序 → [14(month1),10(month0),9(month2)] = source 行 [1,0,2]
     expect(nodes).toHaveLength(3);
 
     for (let index = 0; index < nodes.length; index++) {
       const anchor = locator.datum(index);
 
       expect(anchor).not.toBeNull();
-
-      // 位置与 lowering 渲染序逐点一致（locator 复用同一 transform 后行 + frame）
       expect(anchor!.position).toEqual(nodes[index].position);
 
-      // meta 渲染序与 lowering Node.meta 一致
       const nodeMeta = nodes[index].meta as { transformedIndex: number; sourceIndex?: number };
       const anchorMeta = anchor!.meta as { transformedIndex: number; sourceIndex?: number };
 
@@ -671,32 +559,9 @@ describe('数据定位器 - bug 猎人回归', () => {
       expect(anchorMeta.sourceIndex).toBe(nodeMeta.sourceIndex);
     }
 
-    // sourceIndex 反映降序后回指原始行：[1,0,2]
     expect(nodes.map(n => (n.meta as { sourceIndex?: number }).sourceIndex)).toEqual([1, 0, 2]);
   });
 
-  it('定位器不会改变输入数据集', () => {
-    // locator 为合成 meta 需 tagSourceIndex，但必须打在克隆行、不污染调用方原始数据
-    const rows = [
-      { month: 0, revenue: 10 },
-      { month: 1, revenue: 14 },
-    ];
-    const locator = createPlotLocator(
-      barSpec({ id: 'sales' }),
-      { sales: rows },
-      { environment: {}, ...opts, datumProvenance: true },
-    );
-    locator.datum(0);
-    locator.series('x'); // 触发各路径
-
-    for (const row of rows) {
-      expect(readSourceIndex(row)).toBeUndefined();
-      expect(Object.getOwnPropertySymbols(row)).toHaveLength(0);
-    }
-  });
-});
-
-describe('数据定位器变换注册表等价性', () => {
   it('自定义变换定位器匹配下沉', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
@@ -804,11 +669,145 @@ describe('数据定位器变换注册表等价性', () => {
   });
 });
 
-// =====================================================================
-// 跨评审回归（BLOCKER #1/#2/#3 + WARNING #4 的正式回归网）
-// =====================================================================
+describe('多视图定位器上下文消歧', () => {
+  const weatherRows = [
+    { region: 'north', day: 0, temperature: 10, rainfall: 100 },
+    { region: 'south', day: 0, temperature: 20, rainfall: 50 },
+    { region: 'north', day: 1, temperature: 15, rainfall: 80 },
+    { region: 'south', day: 1, temperature: 25, rainfall: 70 },
+  ];
+
+  const overlaySpec = PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    id: 'weather',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yTemp' },
+      { type: 'linear', name: 'yRain' },
+    ],
+    view: {
+      defaultView: 'temp',
+      views: [
+        { id: 'temp', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } },
+        {
+          id: 'rain',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
+          placement: { kind: 'overlay', target: 'temp' },
+        },
+      ],
+    },
+    marks: [
+      { type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } },
+      {
+        type: 'point',
+        coordinateView: 'rain',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
+      },
+    ],
+    guides: [
+      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+    ],
+  });
+
+  const facetSpec = PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    id: 'sales',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yTemp' },
+    ],
+    view: {
+      defaultView: 'root',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'region',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+          view: 'root',
+          column: { field: 'region', order: ['north', 'south'] },
+        },
+      ],
+    },
+    marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } }],
+  });
+
+  const trackSpec = PlotSchema.parse({
+    namespace: 'plot',
+    type: 'plot',
+    id: 'tracks',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yValue' },
+    ],
+    view: {
+      defaultView: 'temp',
+      arrangements: [
+        {
+          kind: 'track',
+          id: 'lanes',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yValue' },
+          sharedRoles: ['x'],
+          tracks: [
+            { id: 'temp', view: 'temp', band: { role: 'y', start: 0, end: 0.45 } },
+            { id: 'rain', view: 'rain', band: { role: 'y', start: 0.55, end: 1 } },
+          ],
+        },
+      ],
+    },
+    marks: [
+      {
+        type: 'point',
+        coordinateView: 'temp',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
+      },
+      {
+        type: 'point',
+        coordinateView: 'rain',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
+      },
+    ],
+    guides: [{ type: 'axis', dimension: 'x', coordinateView: 'rain', grid: true }],
+  });
+
+  it('定位器按坐标视图区分相同索引并解析根地址与视图地址', () => {
+    const locator = createPlotLocator(overlaySpec, { weather: weatherRows }, { ...opts, environment: {} });
+    const temp = locator.datum(0, { coordinateView: 'temp' });
+    const rain = locator.datum(0, { coordinateView: 'rain' });
+
+    expect(temp?.meta.coordinateView).toBe('temp');
+    expect(rain?.meta.coordinateView).toBe('rain');
+    expect(rain?.position).not.toEqual(temp?.position);
+    expect(locator.resolve('weather.datum.0')?.meta.transformedIndex).toBe(0);
+    expect(locator.resolve('weather.view.rain.datum.0')?.meta.coordinateView).toBe('rain');
+  });
+
+  it('分面键消歧与未知视图或无效分面返回空', () => {
+    const locator = createPlotLocator(facetSpec, { weather: weatherRows }, { ...opts, environment: {} });
+    const north = locator.datum(0, { facet: { id: 'region', column: 'north' } });
+    const south = locator.datum(0, { facet: { id: 'region', column: 'south' } });
+
+    expect(north?.meta.facet).toEqual({ id: 'region', column: 'north' });
+    expect(south?.meta.facet).toEqual({ id: 'region', column: 'south' });
+    expect(south?.position[0]).toBeGreaterThan(north?.position[0] ?? 0);
+    expect(locator.datum(0, { coordinateView: 'missing' })).toBeNull();
+    expect(locator.datum(0, { facet: { id: 'region', column: 'west' } })).toBeNull();
+  });
+
+  it('轨道定位器返回轨道上下文', () => {
+    const locator = createPlotLocator(trackSpec, { weather: weatherRows }, { ...opts, environment: {} });
+    const rain = locator.datum(0, { track: 'rain' });
+
+    expect(rain?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
+  });
+});
+
 describe('数据项定位器的锚点等价性及明确报错', () => {
-  // dodge：2 系列分组柱（band-x，series 切等分子带）
   const dodgeSpec = (): IRPlot =>
     PlotSchema.parse({
       namespace: 'plot',
@@ -838,7 +837,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     { cat: 'B', g: 'q', v: 2 },
   ];
 
-  // stack：带 stack transform 的堆叠柱（派生 y0/y1）
   const stackSpec = (): IRPlot =>
     PlotSchema.parse({
       namespace: 'plot',
@@ -869,7 +867,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     { cat: 'B', g: 'q', v: 2 },
   ];
 
-  // polar dodge：极坐标 2 系列 interval（径向柱 / 玫瑰，子角带）
   const polarDodgeSpec = (): IRPlot =>
     PlotSchema.parse({
       namespace: 'plot',
@@ -900,8 +897,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
   ];
 
   it('锚奇偶笛卡尔闪避', () => {
-    // dodge 柱：每个已渲染行 locator.datum(i).position 与 lowered Node.position 逐点相等
-    //   修 #1 前 barCenterAnchor 只匹配 plain → 子带柱漂移；修后共享 intervalRect
     const spec = dodgeSpec();
     const datasets: Datasets = { d: DODGE_ROWS };
     const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
@@ -918,7 +913,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
   });
 
   it('锚等价性笛卡尔堆叠', () => {
-    // stack 柱：每行 locator.datum(i).position === lowered Node.position（y0/y1 中点）
     const spec = stackSpec();
     const datasets: Datasets = { d: STACK_ROWS };
     const locator = createPlotLocator(spec, datasets, { ...opts, environment: {} });
@@ -935,7 +929,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
   });
 
   it('锚定奇偶性极闪避', () => {
-    // polar 2 系列 interval：locator datum centroid 落在 lowered 扇区内 + 等于该扇区 params 的 wedgeCentroid
     const spec = polarDodgeSpec();
     const datasets: Datasets = { d: POLAR_DODGE_ROWS };
     const locator = createPlotLocator(spec, datasets, { ...squareOpts, environment: {} });
@@ -952,14 +945,11 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       expect(anchor).not.toBeNull();
 
       const [ax, ay] = anchor!.position;
-
-      // 落在 lowered 扇区内（径向）
       const r = Math.hypot(ax - center[0], ay - center[1]);
 
       expect(r).toBeGreaterThanOrEqual(params.innerRadius - 1e-6);
       expect(r).toBeLessThanOrEqual(params.outerRadius + 1e-6);
 
-      // 等于该扇区 params 的 wedgeCentroid（mid-angle / mid-radius）
       const midAngle = ((params.startAngle + params.endAngle) / 2) * (Math.PI / 180);
       const midRadius = (params.innerRadius + params.outerRadius) / 2;
 
@@ -968,9 +958,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     }
   });
 
-  it('基准 id 十字标记抛出', () => {
-    // point + bar 两 datum-bearing mark 同 datumIdField 同数据 → 跨 mark 撞同 id（每个 mark 各渲染一遍同值）
-    //   → lowering 抛 + createPlotLocator 抛（plot 级共享 registrar，#2/#3 parity）
+  it('跨标记重复 datumId 与缺失 datumId 字段均明确报错', () => {
     const rows = [
       { month: 0, revenue: 10, q: 'Q1' },
       { month: 1, revenue: 14, q: 'Q2' },
@@ -994,25 +982,20 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
 
     expect(() => expandOf(spec, { d: rows }, options)).toThrow();
     expect(() => createPlotLocator(spec, { d: rows }, { ...options, environment: {} })).toThrow();
-  });
 
-  it('数据项定位器的 id 无效时明确报错', () => {
-    // datumIdField 指向某行缺字段 → createPlotLocator 抛（与 lowering fail-loud parity，#3）
-    const rows = [
+    const missingRows = [
       { month: 0, revenue: 10, q: 'Q1' },
-      { month: 1, revenue: 14 }, // 缺 q
+      { month: 1, revenue: 14 },
       { month: 2, revenue: 9, q: 'Q3' },
     ];
-    const options: PlotsLoweringOptions = { ...opts, datumIdField: 'q' };
 
-    expect(() => expandOf(barSpec({ id: 'sales' }), { sales: rows }, options)).toThrow();
+    expect(() => expandOf(barSpec({ id: 'sales' }), { sales: missingRows }, options)).toThrow();
     expect(() =>
-      createPlotLocator(barSpec({ id: 'sales' }), { sales: rows }, { ...options, environment: {} }),
+      createPlotLocator(barSpec({ id: 'sales' }), { sales: missingRows }, { ...options, environment: {} }),
     ).toThrow();
   });
 
   it('解析系列数字', () => {
-    // 数值 series 值经 resolve('plotId.series.<n>')（字符串 token）可达——宽松字符串比对（#4）
     const TREND = [
       { t: 0, v: 4, g: 5 },
       { t: 1, v: 8, g: 5 },
@@ -1038,7 +1021,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     expect(Number.isFinite(viaAddress!.position[0])).toBe(true);
     expect(Number.isFinite(viaAddress!.position[1])).toBe(true);
 
-    // 位置与结构 series(5)（数值）一致——宽松字符串比对让 '5' token 命中数值 5
     const structural = locator.series(5);
 
     expect(structural).not.toBeNull();

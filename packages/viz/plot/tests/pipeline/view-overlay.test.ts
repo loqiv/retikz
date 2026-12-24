@@ -153,68 +153,7 @@ const pathYValues = (path: IRPath): Array<number> =>
 
 const spanOf = (values: ReadonlyArray<number>): number => Math.max(...values) - Math.min(...values);
 
-describe('同面板多轴叠加方案', () => {
-  it('轴放置和叠加 zindex 往返', () => {
-    const parsed = parsePlotIR(JSON.parse(JSON.stringify(dualAxisSpec)));
-
-    expect(parsed).toEqual(dualAxisSpec);
-  });
-
-  it('轴放置需要已知类型', () => {
-    const spec = {
-      ...dualAxisSpec,
-      guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'corner' } }],
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow();
-  });
-
-  it('轴侧需要基侧', () => {
-    const spec = {
-      ...dualAxisSpec,
-      guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'center' } }],
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow();
-  });
-
-  it('覆盖循环被拒绝', () => {
-    const spec = {
-      ...dualAxisSpec,
-      view: {
-        defaultView: 'a',
-        views: [
-          {
-            id: 'a',
-            coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
-            placement: { kind: 'overlay', target: 'b' },
-          },
-          {
-            id: 'b',
-            coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-            placement: { kind: 'overlay', target: 'a' },
-          },
-        ],
-      },
-      marks: [
-        {
-          contributeToDomain: true,
-          type: 'path',
-          coordinateView: 'a',
-          encodings: { order: 'day', position: { x: { field: 'day' }, y: { field: 'temperature' } } },
-        },
-      ],
-      guides: [
-        { type: 'axis', dimension: 'y', coordinateView: 'a' },
-        { type: 'axis', dimension: 'y', coordinateView: 'b' },
-      ],
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/cycle|overlay/i);
-  });
-});
-
-describe('同面板多轴叠加下降', () => {
+describe('同面板多轴叠加下沉', () => {
   it('左和右 y 轴可以共存', () => {
     const outer = expandOf(parsePlotIR(dualAxisSpec));
     const yAxes = axisLayersOf(outer).filter(axis => axis.meta?.dimension === 'y');
@@ -235,22 +174,24 @@ describe('同面板多轴叠加下降', () => {
     expect(() => expandOf(parsePlotIR(spec))).toThrow(/duplicate axis/i);
   });
 
-  it('笛卡尔坐标拒绝不兼容的方位边', () => {
-    const spec = {
-      ...dualAxisSpec,
-      guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'right' } }],
-    };
+  it('笛卡尔坐标拒绝不兼容的方位边与未知本机边缘', () => {
+    expect(() =>
+      expandOf(
+        parsePlotIR({
+          ...dualAxisSpec,
+          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'right' } }],
+        }),
+      ),
+    ).toThrow(/cartesian x axis.*top or bottom/i);
 
-    expect(() => expandOf(parsePlotIR(spec))).toThrow(/cartesian x axis.*top or bottom/i);
-  });
-
-  it('笛卡尔拒绝未知的本机边缘', () => {
-    const spec = {
-      ...dualAxisSpec,
-      guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'hypotenuse' } }],
-    };
-
-    expect(() => expandOf(parsePlotIR(spec))).toThrow(/cartesian axis edge.*top, right, bottom, or left/i);
+    expect(() =>
+      expandOf(
+        parsePlotIR({
+          ...dualAxisSpec,
+          guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'hypotenuse' } }],
+        }),
+      ),
+    ).toThrow(/cartesian axis edge.*top, right, bottom, or left/i);
   });
 
   it('叠加范围使用目标绘图区域进行投影', () => {
@@ -291,11 +232,25 @@ describe('同面板多轴叠加下降', () => {
     expect(first.roleScales!.x!.domain()).not.toEqual(second.roleScales!.x!.domain());
   });
 
-  it('覆盖 zindex 更改标记层顺序', () => {
-    const outer = expandOf(parsePlotIR(dualAxisSpec));
-    const marks = markLayersOf(outer);
+  it('覆盖 zIndex 改变标记层排序顺序', () => {
+    const reorderedSpec = {
+      ...dualAxisSpec,
+      view: {
+        ...dualAxisSpec.view,
+        views: [
+          dualAxisSpec.view.views[0],
+          {
+            ...dualAxisSpec.view.views[1],
+            placement: { kind: 'overlay', target: 'temp', zIndex: -1 },
+          },
+        ],
+      },
+    };
+    const defaultOrder = markLayersOf(expandOf(parsePlotIR(dualAxisSpec))).map(mark => mark.meta?.mark);
+    const reordered = markLayersOf(expandOf(parsePlotIR(reorderedSpec))).map(mark => mark.meta?.mark);
 
-    expect(marks.map(mark => mark.meta?.mark)).toEqual(['path', 'interval']);
+    expect(defaultOrder).toEqual(['path', 'interval']);
+    expect(reordered).toEqual(['interval', 'path']);
   });
 
   it('仅在目标范围上声明的 x 轴不会复制到覆盖', () => {
@@ -303,5 +258,52 @@ describe('同面板多轴叠加下降', () => {
     const xAxes = axisLayersOf(outer).filter(axis => axis.meta?.dimension === 'x');
 
     expect(xAxes).toHaveLength(1);
+  });
+
+  it('1D 与 2D 视图叠加时各自绑定标记并允许轴绑定仅存在于目标视图的维度', () => {
+    const spec = parsePlotIR({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'mixed',
+      data: { reference: 'weather' },
+      scales: [
+        { type: 'linear', name: 'xDay' },
+        { type: 'linear', name: 'yTemp' },
+      ],
+      view: {
+        defaultView: 'line',
+        views: [
+          { id: 'line', coordinate: { type: 'cartesian1D', x: 'xDay' }, placement: { kind: 'root' } },
+          {
+            id: 'plane',
+            coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+            placement: { kind: 'overlay', target: 'line' },
+          },
+        ],
+      },
+      marks: [
+        { contributeToDomain: true, type: 'point', encodings: { position: { x: { field: 'day' } } } },
+        {
+          contributeToDomain: true,
+          type: 'point',
+          coordinateView: 'plane',
+          encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
+        },
+      ],
+      guides: [
+        { type: 'axis', dimension: 'x' },
+        { type: 'axis', dimension: 'y', coordinateView: 'plane' },
+      ],
+    });
+
+    const outer = expandOf(spec);
+    const marks = markLayersOf(outer);
+    const axes = axisLayersOf(outer);
+
+    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['line', 'plane']);
+    expect(axes.map(axis => [axis.meta?.coordinateView, axis.meta?.dimension])).toEqual([
+      ['line', 'x'],
+      ['plane', 'y'],
+    ]);
   });
 });

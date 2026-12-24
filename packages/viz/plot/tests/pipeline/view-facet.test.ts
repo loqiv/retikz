@@ -85,12 +85,6 @@ const panelKeyOf = (panel: IRScope): string => String(panel.meta?.column ?? pane
 
 const facetPanelMetaOf = (panel: IRScope): NonNullable<IRScope['meta']> => panel.meta ?? {};
 
-it('保留点号、下划线和不同类型分组值的独立面板', () => {
-  const sales = ['a.b', 'a_b', 1, '1'].map((region, month) => ({ region, month, revenue: month }));
-  const panels = facetPanelsOf(expandOf(parsePlotIR(baseFacetSpec), {}, { sales }));
-  expect(panels.map(panel => panel.meta?.column)).toEqual(['a.b', 'a_b', 1, '1']);
-});
-
 const tupleMetaMatches = (value: unknown, expected: ReadonlyArray<unknown>): boolean =>
   Array.isArray(value) && expected.every((item, index) => value[index] === item);
 
@@ -99,115 +93,15 @@ const translateOf = (scope: IRScope): { x: number; y: number } => {
   return { x: translate?.x ?? 0, y: translate?.y ?? 0 };
 };
 
-describe('分面网格数据路由 schema', () => {
-  it('分面列 schema 解析', () => {
-    expect(parsePlotIR(baseFacetSpec)).toEqual(baseFacetSpec);
+describe('分面网格数据路由下沉', () => {
+  it('保留点号、下划线和不同类型分组值的独立面板', () => {
+    const sales = ['a.b', 'a_b', 1, '1'].map((region, month) => ({ region, month, revenue: month }));
+    const panels = facetPanelsOf(expandOf(parsePlotIR(baseFacetSpec), {}, { sales }));
+
+    expect(panels.map(panel => panel.meta?.column)).toEqual(['a.b', 'a_b', 1, '1']);
   });
 
-  it('通过 json 进行切面网格往返', () => {
-    const parsed = parsePlotIR(JSON.parse(JSON.stringify(baseFacetSpec)));
-
-    expect(parsed).toEqual(baseFacetSpec);
-  });
-
-  it('方面行列显示空 schema 解析', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [
-          facetArrangement({
-            id: 'region-channel',
-            row: { field: 'region', order: ['north', 'south'] },
-            column: { field: 'channel', order: ['online', 'store'] },
-            empty: 'show',
-            policy: { scale: { x: 'shared', y: 'shared' } },
-          }),
-        ],
-      },
-    };
-
-    expect(parsePlotIR(spec)).toEqual(spec);
-  });
-
-  it('facet 多级维度 schema 解析', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [
-          facetArrangement({
-            id: 'region-channel',
-            row: [
-              { field: 'region', order: ['north', 'south'] },
-              { field: 'channel', order: ['online', 'store'] },
-            ],
-            column: { field: 'month', order: [0, 1] },
-          }),
-        ],
-      },
-    };
-
-    expect(parsePlotIR(spec)).toEqual(spec);
-  });
-
-  it('没有行或列的构面被拒绝', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [facetArrangement({ id: 'bad' })],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/row or column/);
-  });
-
-  it('重复的构面 ID 被拒绝', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [
-          facetArrangement({ id: 'region', column: { field: 'region' } }),
-          facetArrangement({ id: 'region', column: { field: 'channel' } }),
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/duplicate arrangement/i);
-  });
-
-  it('方面 ID 与范围 ID 冲突被拒绝', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
-        arrangements: [facetArrangement({ id: 'root', column: { field: 'region' } })],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/arrangement/i);
-  });
-
-  it('未知时拒绝面尺度共享模式', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [
-          facetArrangement({ id: 'region', column: { field: 'region' }, policy: { scale: { y: 'free' } } }),
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow();
-  });
-});
-
-describe('小面网格数据路由下沉', () => {
-  it('分面排列自带坐标并支持省略 view 回退 id，同时拒绝未被引用的非分面视图', () => {
+  it('分面排列自带坐标并支持省略 view 回退 id', () => {
     const coordinate = { type: 'cartesian2D', x: 'xMonth', y: 'alt' };
     const render = (explicitView: boolean) =>
       expandOf(
@@ -228,29 +122,11 @@ describe('小面网格数据路由下沉', () => {
           },
         }),
       );
+
     expect(allNodes(render(false))).toEqual(allNodes(render(true)));
     expect(allNodes(render(false))).toHaveLength(salesRows.length);
-
-    expect(() =>
-      parsePlotIR({
-        ...baseFacetSpec,
-        scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
-        marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
-        view: {
-          ...baseFacetSpec.view,
-          views: [{ id: 'other', coordinate }],
-          arrangements: [
-            facetArrangement({
-              id: 'facets',
-              coordinate,
-              view: 'root',
-              column: { field: 'region' },
-            }),
-          ],
-        },
-      }),
-    ).toThrow(/non-facet/i);
   });
+
   it('整图只输出一个图例，显式图层顺序作用于每个分面', () => {
     const root = expandOf(
       parsePlotIR({
@@ -269,6 +145,7 @@ describe('小面网格数据路由下沉', () => {
         ],
       }),
     );
+
     expect(root.children.filter(child => child.id === 'legend.color')).toHaveLength(1);
     const panels = facetPanelsOf(root);
     expect(panels).toHaveLength(2);
@@ -437,12 +314,12 @@ describe('小面网格数据路由下沉', () => {
     expect(labels.map(label => label.meta?.dimension)).toEqual([expectedDimension, expectedDimension]);
   });
 
-  it('小平面标签带与面板网格保留标签间隙', () => {
-    const spec = {
+  it('小平面标签带支持显式与默认 labelGap', () => {
+    const buildHeaderSpec = (spacing?: { labelGap: number }) => ({
       ...baseFacetSpec,
       view: {
         ...baseFacetSpec.view,
-        spacing: { labelGap: 12 },
+        ...(spacing ? { spacing } : {}),
         arrangements: [
           facetArrangement({
             id: 'region-channel',
@@ -459,53 +336,32 @@ describe('小面网格数据路由下沉', () => {
           }),
         ],
       },
-    };
+    });
 
-    const outer = expandOf(parsePlotIR(spec), { width: 660, height: 480 });
-    const panels = facetPanelsOf(outer);
-    const firstPanel = panels.find(panel => {
+    const explicitPanels = facetPanelsOf(
+      expandOf(parsePlotIR(buildHeaderSpec({ labelGap: 12 })), { width: 660, height: 480 }),
+    );
+    const firstExplicit = explicitPanels.find(panel => {
       const meta = facetPanelMetaOf(panel);
       return tupleMetaMatches(meta.row, ['north']) && tupleMetaMatches(meta.column, ['north']);
     });
-    const secondRowPanel = panels.find(panel => tupleMetaMatches(facetPanelMetaOf(panel).row, ['north', 'store']));
+    const secondRowExplicit = explicitPanels.find(panel =>
+      tupleMetaMatches(facetPanelMetaOf(panel).row, ['north', 'store']),
+    );
 
-    expect(firstPanel).toBeDefined();
-    expect(secondRowPanel).toBeDefined();
-    expect(translateOf(firstPanel as IRScope).x).toBe(56);
-    expect(translateOf(secondRowPanel as IRScope).y).toBe(106);
-  });
+    expect(firstExplicit).toBeDefined();
+    expect(secondRowExplicit).toBeDefined();
+    expect(translateOf(firstExplicit as IRScope).x).toBe(56);
+    expect(translateOf(secondRowExplicit as IRScope).y).toBe(106);
 
-  it('分面标签带使用一个标签带作为默认间隙', () => {
-    const spec = {
-      ...baseFacetSpec,
-      view: {
-        ...baseFacetSpec.view,
-        arrangements: [
-          facetArrangement({
-            id: 'region-channel',
-            header: { row: true, column: true },
-            row: [
-              { field: 'region', order: ['north', 'south'] },
-              { field: 'channel', order: ['online', 'store'] },
-            ],
-            column: [
-              { field: 'region', order: ['north', 'south'] },
-              { field: 'channel', order: ['online', 'store'] },
-            ],
-            empty: 'show',
-          }),
-        ],
-      },
-    };
-
-    const outer = expandOf(parsePlotIR(spec), { width: 660, height: 480 });
-    const firstPanel = facetPanelsOf(outer).find(panel => {
+    const defaultPanels = facetPanelsOf(expandOf(parsePlotIR(buildHeaderSpec()), { width: 660, height: 480 }));
+    const firstDefault = defaultPanels.find(panel => {
       const meta = facetPanelMetaOf(panel);
       return tupleMetaMatches(meta.row, ['north']) && tupleMetaMatches(meta.column, ['north']);
     });
 
-    expect(firstPanel).toBeDefined();
-    expect(translateOf(firstPanel as IRScope).x).toBe(66);
+    expect(firstDefault).toBeDefined();
+    expect(translateOf(firstDefault as IRScope).x).toBe(66);
   });
 
   it('分面标题标签样式控制行旋转', () => {
@@ -767,22 +623,13 @@ describe('小面网格数据路由下沉', () => {
     );
     expect(intervalResult.dataArtifact.frameByCoordinateScopeId.size).toBe(2);
 
-    const collectNodes = (child: IRChild): Array<IRNode> =>
-      child.type === 'node'
-        ? [child as IRNode]
-        : child.type === 'scope'
-          ? (child as IRScope).children.flatMap(collectNodes)
-          : [];
     const collectPaths = (child: IRChild): Array<IRPath> =>
       child.type === 'path'
         ? [child as IRPath]
         : child.type === 'scope'
           ? (child as IRScope).children.flatMap(collectPaths)
           : [];
-    const collectScopes = (child: IRChild): Array<IRScope> =>
-      child.type === 'scope' ? [child as IRScope, ...(child as IRScope).children.flatMap(collectScopes)] : [];
 
-    // Polar1D 分面独立网格（band 长标签 + linear 连续角尺）均输出每面板网格且不二次缩圈
     const polarBandSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -815,10 +662,10 @@ describe('小面网格数据路由下沉', () => {
       },
       { layout: { width: 480, height: 240 }, textMeasurer: measureLabel },
     );
-    const pointNodes = collectNodes(loweredBand.child).filter(
+    const pointNodes = allNodes(loweredBand.child).filter(
       node => node.text === undefined && node.position !== undefined,
     );
-    const gridScopes = collectScopes(loweredBand.child).filter(scope => scope.zIndex === PlotLayerZIndex.Grid);
+    const gridScopes = allScopes(loweredBand.child).filter(scope => scope.zIndex === PlotLayerZIndex.Grid);
     const gridPaths = gridScopes.flatMap(collectPaths);
     expect(pointNodes).toHaveLength(4);
     expect(gridScopes).toHaveLength(2);
@@ -863,6 +710,6 @@ describe('小面网格数据路由下沉', () => {
       },
       { layout: { width: 400, height: 220 }, textMeasurer: measureLabel, provenance: true },
     );
-    expect(collectScopes(loweredLinear.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
+    expect(allScopes(loweredLinear.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
   });
 });

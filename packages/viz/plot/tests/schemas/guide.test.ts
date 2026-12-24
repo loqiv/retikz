@@ -46,7 +46,7 @@ describe('GuideSchema 自定义校验契约', () => {
     ).toBe(false);
   });
 
-  it('图例空标题报告图例相关错误消息', () => {
+  it('图例空标题与缺失颜色源的复合符号被拒绝', () => {
     const result = LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', title: '' });
 
     expect(result.success).toBe(false);
@@ -54,10 +54,23 @@ describe('GuideSchema 自定义校验契约', () => {
     if (!result.success) {
       expect(result.error.issues.some(issue => issue.message.includes('legend title'))).toBe(true);
     }
+
+    const noSourceSymbol = LegendGuideSchema.safeParse({
+      type: 'legend',
+      channel: 'color',
+      symbols: [{ kind: 'point' }],
+    });
+
+    expect(noSourceSymbol.success).toBe(false);
+
+    if (!noSourceSymbol.success) {
+      expect(noSourceSymbol.error.issues.some(issue => /paint or scale/i.test(issue.message))).toBe(true);
+    }
   });
 
-  it('AxisGridSchema 拒绝缺 applyTo 的 select，AxisGuideSchema 与 LegendGuideSchema 保持 strictObject', () => {
+  it('AxisGridSchema 校验 selected 与 select 互依赖，AxisGuideSchema 与 LegendGuideSchema 保持 strictObject', () => {
     expect(AxisGridSchema.safeParse({ select: { view: 'v1' } }).success).toBe(false);
+    expect(AxisGridSchema.safeParse({ applyTo: 'selected' }).success).toBe(false);
     expect(AxisGridSchema.safeParse({ applyTo: 'selected', select: { view: 'v1' } }).success).toBe(true);
     expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', unknownKey: true }).success).toBe(false);
     expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', unknownKey: true }).success).toBe(false);

@@ -10,7 +10,7 @@ const rows = [
   { eventX: 1, eventY: 1, volumeX: 11, volumeY: 200, angleA: 30, radiusA: 2, angleB: 330, radiusB: 20 },
 ];
 
-const cartesianScaffoldSpec = {
+const cartesianTrackSpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'lanesPlot',
@@ -56,7 +56,7 @@ const cartesianScaffoldSpec = {
   ],
 };
 
-const polarScaffoldSpec = {
+const polarTrackSpec = {
   namespace: 'plot',
   type: 'plot',
   id: 'ringsPlot',
@@ -135,9 +135,9 @@ const distancesFromCenter = (scope: IRScope, center: [number, number]): Array<nu
     return Math.hypot(x - center[0], y - center[1]);
   });
 
-describe('共享基础结构跟踪 schema', () => {
+describe('轨道视图下沉与投影', () => {
   it('显式视图的命名槽位与直接绑定轨道投影一致', () => {
-    const spec = cartesianScaffoldSpec;
+    const spec = cartesianTrackSpec;
     const coordinate = spec.view.arrangements[0].coordinate;
     const slotted = {
       ...spec,
@@ -151,109 +151,17 @@ describe('共享基础结构跟踪 schema', () => {
       yValuesOf(markLayersOf(expandOf(spec, true))[0]),
     );
   });
-  it('共享基础结构规格保留 JSON 往返', () => {
-    const parsed = parsePlotIR(JSON.parse(JSON.stringify(cartesianScaffoldSpec)));
 
-    expect(parsed).toEqual(cartesianScaffoldSpec);
-  });
-
-  it('轨迹视图可以继承基础结构坐标', () => {
-    const parsed = parsePlotIR(cartesianScaffoldSpec);
-    const tracks = parsed.view?.arrangements?.find(arrangement => arrangement.kind === 'track')?.tracks ?? [];
-
-    expect(tracks.every(track => track.coordinate === undefined)).toBe(true);
-  });
-
-  it('带子可以接触基础结构边缘', () => {
-    expect(() => parsePlotIR(cartesianScaffoldSpec)).not.toThrow();
-  });
-
-  it('不良频带范围被拒绝', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
-      view: {
-        ...cartesianScaffoldSpec.view,
-        arrangements: [
-          {
-            ...cartesianScaffoldSpec.view.arrangements[0],
-            tracks: [{ id: 'events', band: { role: 'y', start: 0.8, end: 0.2 } }],
-          },
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/band|start|end/i);
-  });
-
-  it('同一角色上的重叠带被拒绝', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
-      view: {
-        ...cartesianScaffoldSpec.view,
-        arrangements: [
-          {
-            ...cartesianScaffoldSpec.view.arrangements[0],
-            tracks: [
-              { id: 'a', band: { role: 'y', start: 0, end: 0.6 } },
-              { id: 'b', band: { role: 'y', start: 0.5, end: 1 } },
-            ],
-          },
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/overlap|band/i);
-  });
-
-  it('重复的轨道 ID 被拒绝', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
-      view: {
-        ...cartesianScaffoldSpec.view,
-        arrangements: [
-          {
-            ...cartesianScaffoldSpec.view.arrangements[0],
-            tracks: [
-              { id: 'events', band: { role: 'y', start: 0, end: 0.4 } },
-              { id: 'events', band: { role: 'y', start: 0.6, end: 1 } },
-            ],
-          },
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/duplicate track/i);
-  });
-
-  it('本地频段角色不得共享', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
-      view: {
-        ...cartesianScaffoldSpec.view,
-        arrangements: [
-          {
-            ...cartesianScaffoldSpec.view.arrangements[0],
-            sharedRoles: ['x', 'y'],
-          },
-        ],
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow(/sharedRoles|band/i);
-  });
-});
-
-describe('共用基础结构轨道下降', () => {
-  it('笛卡尔通道共享 x 并使用独立的 y 波段', () => {
-    const outer = expandOf(cartesianScaffoldSpec, true);
+  it('笛卡尔轨道共享 x 并使用独立的 y 波段', () => {
+    const outer = expandOf(cartesianTrackSpec, true);
     const [events, volume] = markLayersOf(outer);
 
     expect(Math.max(...xValuesOf(events))).toBeLessThan(Math.min(...xValuesOf(volume)));
     expect(Math.min(...yValuesOf(events))).toBeGreaterThan(Math.max(...yValuesOf(volume)));
   });
 
-  it('极环共享角支架并使用不同的半径带', () => {
-    const outer = expandOf(polarScaffoldSpec, true);
+  it('极环共享角角色并使用不同的半径带', () => {
+    const outer = expandOf(polarTrackSpec, true);
     const [inner, outerRing] = markLayersOf(outer);
     const center: [number, number] = [150, 150];
 
@@ -262,9 +170,9 @@ describe('共用基础结构轨道下降', () => {
     );
   });
 
-  it('单轨基础结构像本地带一样下沉', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
+  it('单轨与空 sharedRoles 轨道正常下沉', () => {
+    const singleSpec = {
+      ...cartesianTrackSpec,
       view: {
         defaultView: 'events',
         arrangements: [
@@ -277,21 +185,16 @@ describe('共用基础结构轨道下降', () => {
           },
         ],
       },
-      marks: [cartesianScaffoldSpec.marks[0]],
+      marks: [cartesianTrackSpec.marks[0]],
       guides: [],
     };
-
-    expect(markLayersOf(expandOf(spec, true))).toHaveLength(1);
-  });
-
-  it('空 sharedRoles 只能共用基础结构框架', () => {
-    const spec = {
-      ...cartesianScaffoldSpec,
+    const emptySharedRolesSpec = {
+      ...cartesianTrackSpec,
       view: {
-        ...cartesianScaffoldSpec.view,
+        ...cartesianTrackSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.view.arrangements[0],
+            ...cartesianTrackSpec.view.arrangements[0],
             sharedRoles: [],
             frame: 'shared',
           },
@@ -299,34 +202,27 @@ describe('共用基础结构轨道下降', () => {
       },
     };
 
-    expect(markLayersOf(expandOf(spec, true))).toHaveLength(2);
+    expect(markLayersOf(expandOf(singleSpec, true))).toHaveLength(1);
+    expect(markLayersOf(expandOf(emptySharedRolesSpec, true))).toHaveLength(2);
   });
 
-  it('辅助线可以绑定到轨迹视图', () => {
-    const outer = expandOf(cartesianScaffoldSpec, true);
-    const axes = axisLayersOf(outer);
-
-    expect(axes.map(axis => axis.meta?.dimension)).toEqual(['x', 'y']);
-  });
-
-  it('来源追溯元携带排列和曲目标识', () => {
-    const outer = expandOf(cartesianScaffoldSpec, true);
+  it('辅助线绑定轨道视图且标记层携带排列与轨道来源元数据', () => {
+    const outer = expandOf(cartesianTrackSpec, true);
     const [events, volume] = markLayersOf(outer);
 
+    expect(axisLayersOf(outer).map(axis => axis.meta?.dimension)).toEqual(['x', 'y']);
     expect(events.meta).toMatchObject({ arrangement: 'lanes', track: 'events' });
     expect(volume.meta).toMatchObject({ arrangement: 'lanes', track: 'volume' });
-    expect(events.meta?.scaffold).toBeUndefined();
-    expect(volume.meta?.scaffold).toBeUndefined();
   });
 
   it('未知的共享角色在下降过程中失败', () => {
     const spec = {
-      ...cartesianScaffoldSpec,
+      ...cartesianTrackSpec,
       view: {
-        ...cartesianScaffoldSpec.view,
+        ...cartesianTrackSpec.view,
         arrangements: [
           {
-            ...cartesianScaffoldSpec.view.arrangements[0],
+            ...cartesianTrackSpec.view.arrangements[0],
             sharedRoles: ['theta'],
           },
         ],
@@ -335,15 +231,13 @@ describe('共用基础结构轨道下降', () => {
 
     expect(() => expandOf(spec, true)).toThrow(/shared role|theta/i);
   });
-});
 
-describe('轨道放置遏制', () => {
-  it('保持轨迹轴边界，同时抖动缩小映射位置', () => {
-    const baseline = expandOf(cartesianScaffoldSpec, true);
+  it('保持轨道轴边界，同时抖动缩小映射位置', () => {
+    const baseline = expandOf(cartesianTrackSpec, true);
     const jittered = expandOf(
       {
-        ...cartesianScaffoldSpec,
-        marks: cartesianScaffoldSpec.marks.map(mark => ({
+        ...cartesianTrackSpec,
+        marks: cartesianTrackSpec.marks.map(mark => ({
           ...mark,
           properties: {
             ...mark.properties,
@@ -433,7 +327,6 @@ describe('轨道策略路由与比例尺冲突校验', () => {
     expect(outerLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 100]);
     expect(localLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 10]);
 
-    // side: 'top' 的共享 x 轴分发到上方外轨 topTrack
     const topAxisSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -497,12 +390,11 @@ describe('轨道策略路由与比例尺冲突校验', () => {
       ),
     ).toBe(true);
 
-    // 极坐标角度分轨正反扫角（0→180 与 180→0）：start/end 径向轴匹配首尾轨
     for (const [startAngle, endAngle] of [
       [0, 180],
       [180, 0],
     ] as const) {
-      const polarTrackSpec = PlotSchema.parse({
+      const polarSpec = PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
         data: { reference: 'd' },
@@ -540,7 +432,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
         ],
       });
       const polarLowered = lowerPlotWithDataArtifact(
-        polarTrackSpec,
+        polarSpec,
         { d: [{ a: 5, r: 5 }] },
         { layout: { width: 320, height: 240 }, textMeasurer: measureLabel },
       );

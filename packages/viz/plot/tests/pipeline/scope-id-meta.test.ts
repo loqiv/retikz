@@ -757,3 +757,181 @@ describe('范围 id/meta — bug 猎人回归', () => {
     }
   });
 });
+
+describe('多视图来源追溯与坐标视图元数据', () => {
+  const weatherRows = [
+    { region: 'north', day: 0, temperature: 10, rainfall: 100 },
+    { region: 'south', day: 0, temperature: 20, rainfall: 50 },
+    { region: 'north', day: 1, temperature: 15, rainfall: 80 },
+    { region: 'south', day: 1, temperature: 25, rainfall: 70 },
+  ];
+
+  const overlaySpec = {
+    namespace: 'plot',
+    type: 'plot',
+    id: 'weather',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yTemp' },
+      { type: 'linear', name: 'yRain' },
+    ],
+    view: {
+      defaultView: 'temp',
+      views: [
+        { id: 'temp', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } },
+        {
+          id: 'rain',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
+          placement: { kind: 'overlay', target: 'temp' },
+        },
+      ],
+    },
+    marks: [
+      { type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } },
+      {
+        type: 'point',
+        coordinateView: 'rain',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
+      },
+    ],
+    guides: [
+      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+    ],
+  };
+
+  const facetSpec = {
+    namespace: 'plot',
+    type: 'plot',
+    id: 'sales',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yTemp' },
+    ],
+    view: {
+      defaultView: 'root',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'region',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+          view: 'root',
+          column: { field: 'region', order: ['north', 'south'] },
+        },
+      ],
+    },
+    marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } }],
+  };
+
+  const trackSpec = {
+    namespace: 'plot',
+    type: 'plot',
+    id: 'tracks',
+    data: { reference: 'weather' },
+    scales: [
+      { type: 'linear', name: 'xDay' },
+      { type: 'linear', name: 'yValue' },
+    ],
+    view: {
+      defaultView: 'temp',
+      arrangements: [
+        {
+          kind: 'track',
+          id: 'lanes',
+          coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yValue' },
+          sharedRoles: ['x'],
+          tracks: [
+            { id: 'temp', view: 'temp', band: { role: 'y', start: 0, end: 0.45 } },
+            { id: 'rain', view: 'rain', band: { role: 'y', start: 0.55, end: 1 } },
+          ],
+        },
+      ],
+    },
+    marks: [
+      {
+        type: 'point',
+        coordinateView: 'temp',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
+      },
+      {
+        type: 'point',
+        coordinateView: 'rain',
+        encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
+      },
+    ],
+    guides: [{ type: 'axis', dimension: 'x', coordinateView: 'rain', grid: true }],
+  };
+
+  const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
+
+  const isNode = (child: IRChild): child is IRNode => child.type === 'node';
+
+  const allScopes = (child: IRChild): Array<IRScope> =>
+    isScope(child) ? [child, ...child.children.flatMap(allScopes)] : [];
+
+  const allNodes = (child: IRChild): Array<IRNode> => {
+    if (isNode(child)) return [child];
+    if (!isScope(child)) return [];
+    return child.children.flatMap(allNodes);
+  };
+
+  const expandMultiView = (spec: unknown): IRScope =>
+    expandOf(PlotSchema.parse(spec), { weather: weatherRows }, { ...opts, provenance: true, datumProvenance: true });
+
+  it('叠加视图的标记层元数据包含 coordinateView', () => {
+    const outer = expandMultiView(overlaySpec);
+    const markLayers = allScopes(outer).filter(child => child.meta?.source === 'plot' && child.meta.layer === 'mark');
+
+    expect(markLayers.map(layer => layer.meta?.coordinateView)).toEqual(['temp', 'rain']);
+  });
+
+  it('分面数据元数据携带 coordinateView 与 facet 上下文', () => {
+    const outer = expandMultiView(facetSpec);
+    const datum = allNodes(outer).find(node => node.meta?.transformedIndex === 0);
+
+    expect(datum?.meta).toMatchObject({
+      coordinateView: 'region.panel._.north',
+      facet: { id: 'region', column: 'north' },
+    });
+  });
+
+  it('轨道数据与网格层元数据携带排列和轨道上下文', () => {
+    const outer = expandMultiView(trackSpec);
+    const datum = allNodes(outer).find(node => node.meta?.markIndex === 1 && node.meta.transformedIndex === 0);
+    const rainGridLayer = allScopes(outer).find(
+      layer => layer.meta?.source === 'plot' && layer.meta.layer === 'grid' && layer.meta.coordinateView === 'rain',
+    );
+
+    expect(datum?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
+    expect(rainGridLayer?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
+  });
+
+  it('显式与匿名网格层按所属坐标视图或辅助线 ID 生成稳定 ID', () => {
+    const explicitIds = allScopes(
+      expandMultiView({
+        ...overlaySpec,
+        guides: overlaySpec.guides.map((guide, index) => ({
+          ...guide,
+          id: index === 0 ? 'temperature-axis' : 'rainfall-axis',
+          grid: true,
+        })),
+      }),
+    )
+      .filter(child => child.meta?.source === 'plot' && child.meta.layer === 'grid')
+      .map(layer => layer.id);
+
+    const anonymousIds = allScopes(
+      expandMultiView({
+        ...overlaySpec,
+        guides: overlaySpec.guides.map(guide => ({ ...guide, grid: true })),
+      }),
+    )
+      .filter(child => child.meta?.source === 'plot' && child.meta.layer === 'grid')
+      .map(layer => layer.id);
+
+    expect(explicitIds).toEqual(['weather.temperature-axis.grid', 'weather.rainfall-axis.grid']);
+    expect(anonymousIds).toEqual(['weather.view.temp.grid.y', 'weather.view.rain.grid.y']);
+  });
+});

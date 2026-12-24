@@ -2,7 +2,6 @@ import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { mergeViewMargin } from '../../src/resolve/view/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { AxisGridApplyTo, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -171,7 +170,6 @@ const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, un
   lowerPlotWithDataArtifact(spec, datasets, {
     layout: { width: 480, height: 300 },
     textMeasurer: measureLabel,
-
     provenance: true,
   }).child as IRScope;
 
@@ -216,78 +214,14 @@ const nodeYSpanOf = (scope: IRScope): number => {
   return Math.max(...ys) - Math.min(...ys);
 };
 
-describe('组合引导布局 schema', () => {
-  it('布局引导政策往返', () => {
-    const parsed = parsePlotIR(JSON.parse(JSON.stringify(facetSpec)));
-
-    expect(parsed).toEqual(facetSpec);
-  });
-
-  it('轴网格定位往返', () => {
-    const spec = {
-      ...lanesSpec,
-      guides: [
-        {
-          type: 'axis',
-          dimension: 'y',
-          coordinateView: 'volume',
-          grid: {
-            applyTo: AxisGridApplyTo.Selected,
-            select: { track: { arrangement: 'tracks', id: ['volume'] } },
-          },
-        },
-      ],
-    };
-    const parsed = parsePlotIR(JSON.parse(JSON.stringify(spec)));
-
-    expect(parsed.guides?.[0]).toEqual(spec.guides[0]);
-  });
-
-  it('没有选择器的选定网格被拒绝', () => {
-    expect(() =>
-      parsePlotIR({
-        ...lanesSpec,
-        guides: [{ type: 'axis', dimension: 'x', grid: { applyTo: AxisGridApplyTo.Selected } }],
-      }),
-    ).toThrow(/select/i);
-  });
-
-  it('负间隙被拒绝', () => {
-    const spec = {
-      ...facetSpec,
-      view: {
-        ...facetSpec.view,
-        spacing: { panelGap: -1 },
-      },
-    };
-
-    expect(() => parsePlotIR(spec)).toThrow();
-  });
-
-  it('零间隙有效', () => {
-    const spec = {
-      ...facetSpec,
-      view: {
-        ...facetSpec.view,
-        spacing: { panelGap: 0, trackGap: 0, axisGap: 0, labelGap: 0 },
-      },
-    };
-
-    expect(parsePlotIR(spec).view?.spacing).toEqual({
-      panelGap: 0,
-      trackGap: 0,
-      axisGap: 0,
-      labelGap: 0,
-    });
-  });
-});
-
-describe('构图引导布局下沉', () => {
-  it('小平面外共享轴仅保留外共享轴', () => {
+describe('组合引导布局下沉', () => {
+  it('小平面外共享轴仅保留外共享轴且可保留每个面板网格', () => {
     const outer = expandOf(parsePlotIR(facetSpec), { sales: salesRows });
+    const panels = panelScopesOf(outer);
     const yAxes = axisLayersOf(outer).filter(axis => axis.meta?.dimension === 'y');
 
     expect(yAxes).toHaveLength(1);
+    expect(panels.map(panel => gridLayersOf(panel).length)).toEqual([2, 2]);
   });
 
   it('外部共享 x 轴不收缩最后一行构面数据视口', () => {
@@ -387,7 +321,7 @@ describe('构图引导布局下沉', () => {
     expect(allNodes(axis).some(node => node.text === longTitle)).toBe(true);
   });
 
-  it('省略的方面策略使用外部共享轴', () => {
+  it('省略的分面策略默认使用外部共享轴', () => {
     const spec = {
       ...facetSpec,
       view: {
@@ -432,23 +366,7 @@ describe('构图引导布局下沉', () => {
     expect(panels.flatMap(gridLayersOf).every(layer => firstPathOf(layer).style?.stroke === '#ffffff')).toBe(true);
   });
 
-  it('小平面外共享轴可以保留每个面板网格', () => {
-    const spec = {
-      ...facetSpec,
-      view: {
-        ...facetSpec.view,
-        policy: { axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
-      },
-    };
-    const outer = expandOf(parsePlotIR(spec), { sales: salesRows });
-    const panels = panelScopesOf(outer);
-    const yAxes = axisLayersOf(outer).filter(axis => axis.meta?.dimension === 'y');
-
-    expect(yAxes).toHaveLength(1);
-    expect(panels.map(panel => gridLayersOf(panel).length)).toEqual([2, 2]);
-  });
-
-  it('方面本地参考线使用面板本地 ID', () => {
+  it('分面本地参考线使用面板本地 ID', () => {
     const spec = {
       ...facetSpec,
       view: {
@@ -592,115 +510,45 @@ describe('构图引导布局下沉', () => {
     ]);
   });
 
-  it('轨道间隙打开相邻轨道带之间的空间', () => {
-    const noGapSpec = {
-      ...lanesSpec,
-      view: {
-        ...lanesSpec.view,
-        spacing: { trackGap: 0 },
-      },
+  it.each(['view', 'arrangement'] as const)('轨道间距（%s 级）打开相邻轨道带之间的空间', level => {
+    const buildSpec = (trackGap: number) =>
+      level === 'view'
+        ? {
+            ...lanesSpec,
+            view: { ...lanesSpec.view, spacing: { trackGap } },
+          }
+        : {
+            ...lanesSpec,
+            view: {
+              ...lanesSpec.view,
+              spacing: undefined,
+              policy: undefined,
+              arrangements: [{ ...lanesSpec.view.arrangements[0], spacing: { trackGap } }],
+            },
+            guides: [],
+          };
+    const gapDistanceOf = (spec: unknown): number => {
+      const layers = markLayersOf(expandOf(parsePlotIR(spec), { lanes: laneRows }));
+      return (
+        Math.min(...allNodes(layers[0]).map(node => (node.position as [number, number])[1])) -
+        Math.max(...allNodes(layers[1]).map(node => (node.position as [number, number])[1]))
+      );
     };
-    const withGap = markLayersOf(expandOf(parsePlotIR(lanesSpec), { lanes: laneRows }));
-    const withoutGap = markLayersOf(expandOf(parsePlotIR(noGapSpec), { lanes: laneRows }));
-    const withGapDistance =
-      Math.min(...allNodes(withGap[0]).map(node => (node.position as [number, number])[1])) -
-      Math.max(...allNodes(withGap[1]).map(node => (node.position as [number, number])[1]));
-    const withoutGapDistance =
-      Math.min(...allNodes(withoutGap[0]).map(node => (node.position as [number, number])[1])) -
-      Math.max(...allNodes(withoutGap[1]).map(node => (node.position as [number, number])[1]));
 
-    expect(withGapDistance).toBeGreaterThan(withoutGapDistance);
+    expect(gapDistanceOf(buildSpec(18))).toBeGreaterThan(gapDistanceOf(buildSpec(0)));
   });
 
-  it('轨道局部间距打开相邻轨道带之间的空间', () => {
-    const directLanesSpec = {
-      namespace: 'plot',
-      type: 'plot',
-      id: 'lanes',
-      data: { reference: 'lanes' },
-      scales: [
-        { type: 'linear', name: 'xShared' },
-        { type: 'linear', name: 'yLane' },
-      ],
-      view: {
-        defaultView: 'events',
-        arrangements: [
-          {
-            kind: 'track',
-            id: 'tracks',
-            coordinate: { type: 'cartesian2D', x: 'xShared', y: 'yLane' },
-            sharedRoles: ['x'],
-            spacing: { trackGap: 18 },
-            tracks: [
-              { id: 'events', view: 'events', band: { role: 'y', start: 0, end: 0.5 } },
-              { id: 'volume', view: 'volume', band: { role: 'y', start: 0.5, end: 1 } },
-            ],
-          },
-        ],
-      },
-      marks: [
-        {
-          contributeToDomain: true,
-          type: 'point',
-          coordinateView: 'events',
-          encodings: { position: { x: { field: 'eventX' }, y: { field: 'eventY' } } },
-        },
-        {
-          contributeToDomain: true,
-          type: 'point',
-          coordinateView: 'volume',
-          encodings: { position: { x: { field: 'volumeX' }, y: { field: 'volumeY' } } },
-        },
-      ],
-      guides: [],
-    };
-    const noGapSpec = PlotSchema.parse({
-      ...directLanesSpec,
-      view: {
-        ...directLanesSpec.view,
-        arrangements: [
-          {
-            ...directLanesSpec.view.arrangements[0],
-            spacing: { trackGap: 0 },
-          },
-        ],
-      },
-    });
-    const withGap = markLayersOf(expandOf(PlotSchema.parse(directLanesSpec), { lanes: laneRows }));
-    const withoutGap = markLayersOf(expandOf(noGapSpec, { lanes: laneRows }));
-    const withGapDistance =
-      Math.min(...allNodes(withGap[0]).map(node => (node.position as [number, number])[1])) -
-      Math.max(...allNodes(withGap[1]).map(node => (node.position as [number, number])[1]));
-    const withoutGapDistance =
-      Math.min(...allNodes(withoutGap[0]).map(node => (node.position as [number, number])[1])) -
-      Math.max(...allNodes(withoutGap[1]).map(node => (node.position as [number, number])[1]));
+  it.each([
+    ['explicit policy', lanesSpec.view.policy],
+    ['omitted policy', undefined],
+  ])('轨道共享网格投影到所有共享轨道（%s）', (_label, policy) => {
+    const outer = expandOf(parsePlotIR({ ...lanesSpec, view: { ...lanesSpec.view, policy } }), { lanes: laneRows });
 
-    expect(withGapDistance).toBeGreaterThan(withoutGapDistance);
+    expect(gridLayersOf(outer).map(layer => layer.meta?.track)).toEqual(['events', 'volume']);
   });
 
-  it('基础结构共享网格为每个维度保留一个网格', () => {
-    const outer = expandOf(parsePlotIR(lanesSpec), { lanes: laneRows });
-    const trackGridScopes = gridLayersOf(outer).map(layer => layer.meta?.track);
-
-    expect(trackGridScopes).toEqual(['events', 'volume']);
-  });
-
-  it('省略基础结构策略时将网格投影到共享轨道', () => {
-    const spec = {
-      ...lanesSpec,
-      view: {
-        ...lanesSpec.view,
-        policy: undefined,
-      },
-    };
-    const outer = expandOf(parsePlotIR(JSON.parse(JSON.stringify(spec))), { lanes: laneRows });
-    const trackGridScopes = gridLayersOf(outer).map(layer => layer.meta?.track);
-
-    expect(trackGridScopes).toEqual(['events', 'volume']);
-  });
-
-  it('所选轨道网格目标仅命名轨道', () => {
-    const spec = {
+  it('所选轨道网格仅命中指定轨道，且空命中选择器报错', () => {
+    const selectedSpec = {
       ...lanesSpec,
       guides: [
         {
@@ -714,13 +562,11 @@ describe('构图引导布局下沉', () => {
         },
       ],
     };
-    const outer = expandOf(parsePlotIR(spec), { lanes: laneRows });
+    const outer = expandOf(parsePlotIR(selectedSpec), { lanes: laneRows });
 
     expect(gridLayersOf(outer).map(layer => layer.meta?.track)).toEqual(['volume']);
-  });
 
-  it('网格选择器匹配没有目标被拒绝', () => {
-    const spec = {
+    const missingSpec = {
       ...lanesSpec,
       guides: [
         {
@@ -735,25 +581,7 @@ describe('构图引导布局下沉', () => {
       ],
     };
 
-    expect(() => expandOf(parsePlotIR(spec), { lanes: laneRows })).toThrow(/grid selector/i);
-  });
-
-  it('mergeViewMargin 按 BoxSpacing 优先级展开并保留未指定边', () => {
-    expect(mergeViewMargin(16, undefined)).toEqual({ top: 16, right: 16, bottom: 16, left: 16 });
-    expect(mergeViewMargin({ x: 24 }, undefined)).toEqual({ left: 24, right: 24 });
-    expect(mergeViewMargin({ default: 10, x: 20, left: 0 }, undefined)).toEqual({
-      top: 10,
-      right: 20,
-      bottom: 10,
-      left: 0,
-    });
-    expect(mergeViewMargin({ default: 10, y: 18 }, { top: 4, left: undefined })).toEqual({
-      top: 4,
-      right: 10,
-      bottom: 18,
-      left: 10,
-    });
-    expect(mergeViewMargin({}, { right: 8 })).toEqual({ right: 8 });
+    expect(() => expandOf(parsePlotIR(missingSpec), { lanes: laneRows })).toThrow(/grid selector/i);
   });
 
   it('view.spacing.padding 支持数值与轴向简写并与显式四边等价', () => {

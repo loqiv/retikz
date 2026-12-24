@@ -34,6 +34,252 @@ describe('PlotViewSchema 组合结构契约', () => {
     expect(() => PlotSchema.parse({ ...baseSpec, view: { defaultView: 'main', views: [view] } })).toThrow(/slot/);
   });
 
+  it('视图中允许自定义坐标系并透传往返', () => {
+    const spec = {
+      ...baseSpec,
+      view: {
+        defaultView: 'arch',
+        views: [{ id: 'arch', coordinate: { type: 'arch', x: 'xMonth', archHeight: 30 } }],
+      },
+      marks: [{ contributeToDomain: true, type: 'point', encodings: { position: { x: { field: 'month' } } } }],
+      guides: [],
+    };
+
+    expect(PlotSchema.parse(JSON.parse(JSON.stringify(spec)))).toEqual(spec);
+  });
+
+  it('拒绝坐标与组合共存、重复视图 ID、缺失 defaultView 与非法 coordinateView 引用', () => {
+    expect(() =>
+      PlotSchema.parse({ ...baseSpec, coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }),
+    ).toThrow(/view/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          views: [
+            { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } },
+            { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } },
+          ],
+        },
+      }),
+    ).toThrow(/duplicate coordinate view/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: { ...baseSpec.view, defaultView: 'missing' },
+      }),
+    ).toThrow(/defaultView/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        marks: [{ ...baseSpec.marks[0], coordinateView: 'missing' }],
+      }),
+    ).toThrow(/coordinateView/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        guides: [{ type: 'axis', dimension: 'x', coordinateView: 'missing' }],
+      }),
+    ).toThrow(/coordinateView/);
+
+    const shorthandSpec = {
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'sales' },
+      scales: baseSpec.scales,
+      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+      marks: baseSpec.marks,
+      guides: [{ type: 'axis', dimension: 'x' }],
+    };
+
+    expect(() =>
+      PlotSchema.parse({
+        ...shorthandSpec,
+        marks: [{ ...baseSpec.marks[0], coordinateView: 'missing' }],
+      }),
+    ).toThrow(/coordinateView/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...shorthandSpec,
+        guides: [{ type: 'axis', dimension: 'x', coordinateView: 'missing' }],
+      }),
+    ).toThrow(/coordinateView/);
+  });
+
+  it('拒绝缺失、自引用与环状的 overlay target', () => {
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          views: [
+            { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } },
+            {
+              id: 'overlay',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              placement: { kind: 'overlay', target: 'missing' },
+            },
+          ],
+        },
+      }),
+    ).toThrow(/target/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          views: [
+            {
+              id: 'main',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              placement: { kind: 'overlay', target: 'main' },
+            },
+          ],
+        },
+      }),
+    ).toThrow(/target/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'a',
+          views: [
+            {
+              id: 'a',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              placement: { kind: 'overlay', target: 'b' },
+            },
+            {
+              id: 'b',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              placement: { kind: 'overlay', target: 'a' },
+            },
+          ],
+        },
+        marks: [{ ...baseSpec.marks[0], coordinateView: 'a' }],
+        guides: [],
+      }),
+    ).toThrow(/cycle|overlay/i);
+  });
+
+  it('拒绝无行列分面、重复排列 ID、排列与视图 ID 冲突、重复轨道 ID 以及共享局部带角色', () => {
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'bad',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'main',
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/row or column/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'region',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'main',
+              column: { field: 'region' },
+            },
+            {
+              kind: 'facet',
+              id: 'region',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'main',
+              column: { field: 'channel' },
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/duplicate arrangement/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'main',
+          views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'main',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              view: 'main',
+              column: { field: 'region' },
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/arrangement/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'events',
+          arrangements: [
+            {
+              kind: 'track',
+              id: 'lanes',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              sharedRoles: ['x'],
+              tracks: [
+                { id: 'events', band: { role: 'y', start: 0, end: 0.4 } },
+                { id: 'events', band: { role: 'y', start: 0.6, end: 1 } },
+              ],
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/duplicate track/i);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        view: {
+          defaultView: 'events',
+          arrangements: [
+            {
+              kind: 'track',
+              id: 'lanes',
+              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+              sharedRoles: ['x', 'y'],
+              tracks: [
+                { id: 'events', view: 'events', band: { role: 'y', start: 0, end: 0.45 } },
+                { id: 'volume', view: 'volume', band: { role: 'y', start: 0.55, end: 1 } },
+              ],
+            },
+          ],
+        },
+        guides: [],
+      }),
+    ).toThrow(/sharedRoles|band/i);
+  });
+
   it('分面排列可省略样板 views 并按 view 或 arrangement.id 解析视图', () => {
     const spec = {
       ...baseSpec,

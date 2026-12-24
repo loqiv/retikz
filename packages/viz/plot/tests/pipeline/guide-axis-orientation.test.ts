@@ -3,13 +3,13 @@ import { DEG_TO_RAD } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import { defineCoordinate, createCoordinateFrame } from '../../../src/contract';
-import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import type { IRPlot } from '../../../src/schemas';
-import { PlotSchema } from '../../../src/schemas';
-import { nodeTextMeasurementOf } from '../../../src/shared';
-import { measureLabel } from '../../helpers/text-measurement';
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
+import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { IRPlot } from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
+import { nodeTextMeasurementOf } from '../../src/shared';
+import { measureLabel } from '../helpers/text-measurement';
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 
@@ -46,7 +46,6 @@ const normalizeAngleDiff = (a: number, b: number): number => {
 };
 
 describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
-  // C14: cartesian2D / cartesian1D(30°) / layout:false
   it('cartesian2D 与斜角 cartesian1D 支持 tickLabels.orientation 且默认保持屏幕水平', () => {
     const build1D = (tickLabels?: Record<string, unknown>) =>
       PlotSchema.parse({
@@ -61,11 +60,9 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
         ],
       });
 
-    // 默认（省略 orientation）：斜角轴上刻度标签仍保持屏幕水平（无旋转 / 0）
     const defaultLabels = textNodesOf(axisScopesOf(expandOf(build1D(), { d: [{ v: 0 }, { v: 10 }] }))[0]);
     expect(defaultLabels.every(node => (node.rotate ?? 0) === 0)).toBe(true);
 
-    // horizontal / vertical / axis，且在 layout: false 下同样生效
     for (const layout of [undefined, false] as const) {
       const horiz = textNodesOf(
         axisScopesOf(
@@ -95,20 +92,17 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       expect(alongAxis.every(node => Math.abs((node.rotate ?? 0) - 30) < 1e-6)).toBe(true);
     }
 
-    // 校验斜角 1D 轴刻度标签偏移无二次偏移：点到标签中心沿法向距离精确等于 tickLength(4) + gap(6) + 旋转后半法向支撑距
     const root = expandOf(build1D({ orientation: 'vertical', layout: false }), { d: [{ v: 0 }, { v: 5 }, { v: 10 }] });
     const midPoint = ((root.children[0] as IRScope).children[1] as IRNode).position as [number, number];
     const midLabel = textNodesOf(axisScopesOf(root)[0])[1];
     const normal: [number, number] = [-Math.sin(30 * DEG_TO_RAD), Math.cos(30 * DEG_TO_RAD)];
     const measured = measureLabel(nodeTextMeasurementOf(midLabel, 11)!);
-    // rotate = -90° → rotated width = measured.height, rotated height = measured.width
     const expectedNormalOffset =
       4 + 6 + (Math.abs(normal[0]) * measured.height + Math.abs(normal[1]) * measured.width) / 2;
     const labelPos = midLabel.position as [number, number];
     const actualNormalOffset = (labelPos[0] - midPoint[0]) * normal[0] + (labelPos[1] - midPoint[1]) * normal[1];
     expect(actualNormalOffset).toBeCloseTo(expectedNormalOffset, 4);
 
-    // cartesian2D y 轴 orientation: 'axis' 与 'vertical'
     const spec2D = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -133,11 +127,9 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       }),
     );
     expect(textNodesOf(axes2D[0]).every(node => node.rotate === -90)).toBe(true);
-    // y 轴自下而上切向为 (0, -1) → -90°
     expect(textNodesOf(axes2D[1]).every(node => node.rotate === -90)).toBe(true);
   });
 
-  // C14: polar2D（角向正/反向 sweep + 径向轴）、polar1D 与 custom 轴逐刻度切向
   it('polar2D（含反向 sweep 与径向轴）、polar1D 与 custom 轴支持 tickLabels.orientation: axis 逐刻度切向', () => {
     const polarForward = PlotSchema.parse({
       namespace: 'plot',
@@ -179,12 +171,10 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       }),
     );
     const angularLabels = textNodesOf(polarAxes[0]);
-    // 正向 sweep：0° 处切向 (0, 1) -> 90°；90° 处切向 (-1, 0) -> 180°；180° 处切向 (0, -1) -> -90°
     expect(normalizeAngleDiff(angularLabels[0].rotate ?? 0, 90)).toBeLessThan(1e-4);
     expect(normalizeAngleDiff(angularLabels[1].rotate ?? 0, 180)).toBeLessThan(1e-4);
     expect(normalizeAngleDiff(angularLabels[2].rotate ?? 0, -90)).toBeLessThan(1e-4);
 
-    // 径向轴在非零 startAngle = 45° 下沿 45° 方向（区分于默认 0°）
     const polarSlantedRadial = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -226,7 +216,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     expect(slantedRadialLabels.every(node => normalizeAngleDiff(node.rotate ?? 0, 45) < 1e-4)).toBe(true);
     expect(slantedRadialTitle?.rotate).toBe(-90);
 
-    // 反向 sweep (startAngle = 360, endAngle = 0)：切向反向
     const polarReversed = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -253,11 +242,9 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       ],
     });
     const revLabels = textNodesOf(axisScopesOf(expandOf(polarReversed, { d: [{ a: 0, r: 10 }] }))[0]);
-    // 反向 sweep：value=0 -> 360° 切向 (0, -1) -> -90°；value=90 -> 270° 切向 (-1, 0) -> 180°
     expect(normalizeAngleDiff(revLabels[0].rotate ?? 0, -90)).toBeLessThan(1e-4);
     expect(normalizeAngleDiff(revLabels[1].rotate ?? 0, 180)).toBeLessThan(1e-4);
 
-    // polar1D orientation: 'vertical'
     const polar1DSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -272,7 +259,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     const p1dLabels = textNodesOf(axisScopesOf(expandOf(polar1DSpec, { d: [{ a: 0 }, { a: 240 }] }))[0]);
     expect(p1dLabels.every(node => node.rotate === -90)).toBe(true);
 
-    // custom 曲线轴 orientation: 'axis' 按逐刻度切向旋转
     const arcCoord = defineCoordinate({
       type: 'arc1d',
       schema: strictObject({ type: literal('arc1d') }),
@@ -323,7 +309,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     expect(normalizeAngleDiff(customLabels[1].rotate ?? 0, 180)).toBeLessThan(1e-4);
   });
 
-  // C15: title.orientation: 'vertical' 与 cartesian1D 下省略/'auto' 连续水平
   it('title.orientation 支持 vertical(-90°)，且 cartesian1D 省略/auto 在全角度连续保持屏幕水平', () => {
     const titleRotateOf = (spec: IRPlot, data: Array<Record<string, unknown>>): number | undefined => {
       const nodes = textNodesOf(axisScopesOf(expandOf(spec, { d: data }))[0]);
@@ -332,7 +317,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       return titleNode?.rotate;
     };
 
-    // cartesian1D 省略 / auto 在 0° / -90° / 30° 均保持水平（rotate 为 undefined 或 0）
     for (const direction of [0, -90, 30] as const) {
       for (const title of ['Title', { text: 'Title', orientation: 'auto' as const }]) {
         const spec = PlotSchema.parse({
@@ -368,7 +352,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       expect(titleRotateOf(verticalSpec, [{ v: 0 }, { v: 10 }])).toBe(-90);
     }
 
-    // cartesian1D 30° 下 title.orientation: 'axis' -> 30°, 'horizontal' -> 0°
     const axisTitle30Spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -400,7 +383,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     });
     expect(titleRotateOf(horizTitle30Spec, [{ v: 0 }, { v: 10 }]) ?? 0).toBe(0);
 
-    // cartesian1D 显式启用 layout.rotate 自动旋转时，旋转后标签沿法向自动外移而不压住刻度线
     const autoRotate1DSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -425,13 +407,11 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     expect(autoRotLabels.every(n => n.rotate === -90)).toBe(true);
     const sampleLabel = autoRotLabels[0];
     const sampleSize = measureLabel(nodeTextMeasurementOf(sampleLabel, 11)!);
-    // 旋转 -90° 后高度变为 sampleSize.width，法向距离应为 tickLength(4) + gap(6) + sampleSize.width / 2
     expect((sampleLabel.position as [number, number])[1] - autoRotPoints[0][1]).toBeCloseTo(
       4 + 6 + sampleSize.width / 2,
       4,
     );
 
-    // cartesian2D x 轴标题 orientation: 'vertical' -> -90°
     const spec2D = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -452,14 +432,12 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     ).toBe(-90);
   });
 
-  // C16: 显式 rotate 优先于 orientation、显式 orientation 抑制 layout.rotate 自动旋转、主题字符串简写继承
   it('显式 rotate 优先于 orientation，显式 orientation 抑制自动旋转且字符串标题继承主题 orientation', () => {
     const denseCategories = Array.from({ length: 12 }, (_, i) => ({
       cat: `VeryLongCategory_${i}`,
       val: i + 1,
     }));
 
-    // 1. 显式 rotate 优先于 orientation
     const explicitRotateSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -485,7 +463,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     expect(explicitTicks.every(n => n.rotate === 15)).toBe(true);
     expect(explicitTitle?.rotate).toBe(25);
 
-    // 2. 拥挤 cartesian-x 显式配 orientation: 'horizontal' 必须保持 0° 不触发自动斜转
     const fixedHorizSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -502,7 +479,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     expect(fixedHorizTicks.length).toBeGreaterThan(0);
     expect(fixedHorizTicks.every(n => (n.rotate ?? 0) === 0)).toBe(true);
 
-    // 3. 字符串简写 title: 'Title' 继承主题 defaultPlot.axis.title.orientation
     const inheritedTitleSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
