@@ -1,15 +1,10 @@
 import { ShapeNameSchema } from '@retikz/core';
-import { BuiltinDataTransform, CustomDataTransformSchema } from '@retikz/data';
+import { BuiltinDataScale, BuiltinDataTransform, CustomDataTransformSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
 
 import { PointPropertiesSchema } from '../../src/schemas';
-import {
-  ColorSchemeNameSchema,
-  BuiltinPlotColorScheme,
-  BuiltinPlotScale,
-  PlotScaleTypeSchema,
-} from '../../src/schemas/scale';
+import { ColorSchemeNameSchema, BuiltinPlotColorScheme, PlotScaleTypeSchema } from '../../src/schemas/scale';
 
 describe('Plot 注册表支持的开放字符串 schema', () => {
   it('提示内置配色方案，同时保留自定义解析器名称', () => {
@@ -32,7 +27,7 @@ describe('Plot 注册表支持的开放字符串 schema', () => {
 
   it.each([
     ['transform', CustomDataTransformSchema.shape.kind, Object.values(BuiltinDataTransform)],
-    ['scale', PlotScaleTypeSchema, Object.values(BuiltinPlotScale)],
+    ['scale', PlotScaleTypeSchema, Object.values(BuiltinDataScale)],
   ])('保持 %s 提供者键打开，同时保留内置提示', (_label, schema, builtins) => {
     expect(toJSONSchema(schema)).toMatchObject({
       anyOf: [

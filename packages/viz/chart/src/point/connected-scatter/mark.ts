@@ -5,7 +5,7 @@ import { PlotMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
+import { mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
 import { PointChartType } from '../constants';
 import type { IRConnectedScatterChartProperties, IRConnectedScatterMark } from './schema';
 import { ConnectedScatterChartMarkSchema, ConnectedScatterChartPropertiesSchema } from './schema';
@@ -33,17 +33,23 @@ const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonOb
   const source = properties.path ?? {};
   const result: JsonObject = {};
 
-  for (const name of ['strokeWidth', 'lineCap', 'lineJoin', 'dashPattern', 'shadow', 'blendMode'] as const) {
+  for (const name of [
+    'strokeWidth',
+    'lineCap',
+    'lineJoin',
+    'dashPattern',
+    'dashOffset',
+    'shadow',
+    'blendMode',
+  ] as const) {
     if (source[name] !== undefined) result[name] = source[name];
   }
 
-  const opacity = markOpacityOf(
-    mergeMarkProperties(
-      getConnectedScatterColorMode(properties) === 'muted' ? { opacity: { stroke: 0.6 } } : {},
-      source,
-    ),
-  );
-  if (opacity !== undefined) result.opacity = opacity;
+  const mergedOpacity =
+    getConnectedScatterColorMode(properties) === 'muted'
+      ? mergeMarkProperties({ opacity: { stroke: 0.6 } }, source).opacity
+      : source.opacity;
+  if (mergedOpacity !== undefined) result.opacity = mergedOpacity;
 
   if (source.connectNulls !== undefined) result.connectNulls = source.connectNulls;
   if (source.curve !== undefined) result.curve = source.curve;

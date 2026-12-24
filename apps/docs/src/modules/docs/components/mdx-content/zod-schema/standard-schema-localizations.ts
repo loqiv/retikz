@@ -1,5 +1,5 @@
 import { chainSchemaLocalization } from './chain-schema-localizations';
-import { LegendSchemaZhLocalization, LegendArtifactSchemaZhLocalization } from './legend-schema-localizations';
+import { LegendSchemaZhLocalization } from './legend-schema-localizations';
 import { matrixSchemaLocalization } from './matrix-schema-localizations';
 import { queueSchemaLocalization } from './queue-schema-localizations';
 import { stackSchemaLocalization } from './stack-schema-localizations';
@@ -794,7 +794,6 @@ export const standardSchemaLocalizations: Record<
   GridSchema: GridSchemaZhLocalization,
   GridLineDirectionSchema: GridLineSchemaZhLocalization,
   LegendSchema: LegendSchemaZhLocalization,
-  LegendArtifactSchema: LegendArtifactSchemaZhLocalization,
 };
 for (const name of ['AxesSchema', 'SurfaceSchema']) {
   standardSchemaLocalizations[name] = {

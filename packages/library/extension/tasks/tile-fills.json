@@ -1,0 +1,25 @@
+{
+  "id": "extension.tile-fills",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，把画幅等分成三行三列无缝相接的区域。按行从左到右铺满九种无缝重复纹理：首行棋盘格、错缝砖墙、错行圆点；第二行五角星、蜂窝网、连续波浪线；第三行连续锯齿折线、三角形密铺、十字加号。每区横纵至少各四个周期，不留外边距，不画边框或文字。",
+  "variants": [
+    {
+      "frame": [720, 540],
+      "coverage": [
+        "pattern.checkerboard",
+        "pattern.bricks",
+        "pattern.staggeredDots",
+        "pattern.stars",
+        "pattern.honeycomb",
+        "pattern.waves",
+        "pattern.chevron",
+        "pattern.triangles",
+        "pattern.crosses"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["九种纹理逐格对应，圆点与砖墙均错行，曲线和折线不能混用。"],
+    "visual": ["每区 240 × 180，独立重复，边界对齐，区域内部无断缝、串色或大块缺口。"]
+  }
+}

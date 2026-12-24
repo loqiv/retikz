@@ -1,0 +1,142 @@
+---
+title: link · 链接图元
+description: 用 LinkMark 按每行数据绘制独立连接、图元目标连线、显式步骤构造路径和中心线流带。
+---
+
+`LinkMark` 把每一行数据独立映射为一条连接（1-to-1）。可以用 `encodings.from` / `encodings.to` 指定成对端点，也可以用 `encodings.steps`（或 `way` / `PlotLinkStep`）显式构造多段路线，或设置 `properties.kind="ribbon"` 绘制中心线流带。
+
+需要按顺序把多行顶点连成折线、曲线或闭合面积时，使用 [PathMark](/viz/plot/mark/path)。字段绑定见[通道绑定](/viz/plot/channel/binding)，安装和宿主接入见[快速开始](/viz/plot/get-start)。
+
+## 基础用法
+
+### 端点位置
+
+通过 `encodings.from`、`encodings.to` 指定两个完整位置，每个角色可绑定字段、常量或视图边界。`properties.connection` 选择沿坐标系连接或投影后的直线连接；切换极坐标，观察圆弧与弦的区别。
+
+<ComponentPreview
+  mode="showcase"
+  files={['reference-path', 'reference-path.preview.tsx', '/viz/plot/mark/shared/reference-coordinate.ts']}
+  defaultSourceFile="reference-path.preview.tsx"
+  controls={{ name: 'reference-path' }}
+  size="md"
+/>
+
+### 统计结果位置
+
+下面通过局部 `summarize` 变换计算统计字段，再绑定到 `LinkMark`。切换平均值 / 中位数或分组，观察每个结果行产生的独立参考线；小点保留原始观测。
+
+<ComponentPreview
+  mode="showcase"
+  files={[
+    'reference-data-path',
+    '/viz/plot/mark/shared/reference-data.preview.tsx',
+    '/viz/plot/mark/shared/reference-data.data.ts',
+  ]}
+  defaultSourceFile="/viz/plot/mark/shared/reference-data.preview.tsx"
+  controls={{ name: 'reference-data-path' }}
+  size="md"
+/>
+
+## 关系用法
+
+### 图元目标
+
+端点也可以连接已生成的图元：`mark` 指定目标 Mark 的 `id`，`key` 指定它暴露的实例身份。先声明目标，再声明连线；目标 Mark 用 `anchorId`（`{ field }`、`{ template }` 或 `{ generator }`）暴露实例身份，连线用 `key.field` 读取当前行，或用 `key.value` 指定固定身份。
+
+<ComponentPreview mode="showcase" files={['mark-target']} size="md" />
+
+坐标端点与图元引用可以混用。引用节点时可设置 `anchor`、`boundary` 和 `offset`，由目标的实际几何确定连接位置。涉及图元引用时默认直连，不支持 `connection: 'coordinate'`。
+
+| 字段       | 含义                                                         |
+| ---------- | ------------------------------------------------------------ |
+| `mark`     | 同一视图内、先于当前连线声明的目标 Mark ID                   |
+| `key`      | `{ field: 'sourceId' }` 或 `{ value: 'A' }`；不经过比例尺    |
+| `anchor`   | 目标节点的锚点，可省略以使用自动连接                         |
+| `boundary` | 可选连接面覆盖；省略时沿用目标节点配置，默认使用自身形状边界 |
+| `offset`   | 锚点解析后的绘图空间偏移 `[dx, dy]`                          |
+
+Point 与 Interval 引用单个节点或区域；顶点型 Path 引用数据顶点，只支持位置与偏移，不能把整条链接作为目标。引用不会跨分面查找；声明顺序错误、身份重复或目标未生成都会报错。
+
+### 路径构造
+
+需要折角、弯曲连接或多段路线时，用 `encodings.steps` 声明完整步骤。字段绑定会让每条结果数据生成一条链接；全部位置与外观都是常量时，只生成一条链接。
+
+React 可以把步骤写成 `PlotLinkStep` 子组件，Vanilla 的 `normalizePlot` 则接受链接图元的 `way` 或 `encodings.steps`。三种写法最终保存为相同的步骤结构。
+
+```text
+Plot
+└── LinkMark
+    ├── PlotLinkStep
+    └── PlotLinkStep
+```
+
+下面连接每组柱子的前后值，并标出差值。切换路径类型，对比直线、弯曲与经过柱顶上方的折线。圆角半径作用于相邻 `line` 步骤的接缝，不改变单个 `fold` 步骤内部的转角：
+
+<ComponentPreview
+  mode="showcase"
+  files={['path-construction', 'path-construction.preview.tsx', 'path-construction.data.ts']}
+  defaultSourceFile="path-construction.preview.tsx"
+  size="lg"
+/>
+
+常见路线可用 `way` 简写：首个目标是起点，后续目标默认直线连接；在目标之间插入折线、曲线或弯曲算子，可以改变这一段的构造。下面将相同关系改成三段折线：
+
+```tsx
+<LinkMark
+  way={[
+    { mark: 'bars', key: { field: 'sourceId' }, anchor: 'top' },
+    '-|-',
+    { mark: 'bars', key: { field: 'targetId' }, anchor: 'top' },
+  ]}
+  arrow="->"
+/>
+```
+
+| 输入                         | 用途                                       |
+| ---------------------------- | ------------------------------------------ |
+| `from` / `to`                | 每条数据的一次端点连接                     |
+| `steps` / `way` / 步骤子组件 | 每条数据的一条完整构造路线；与端点输入互斥 |
+
+完整步骤支持 `move`、`line`、`axis-line`、`fold`、`cycle`、`curve`、`cubic`、`bend`、`arc`、`circlePath`、`ellipsePath`、`rectangle` 和 `smooth`，参数与底层 [Path 步骤](/kernel/components/path/step) 一致。`way` 覆盖常见简写，完整控制参数使用步骤形式。`arrow` 沿用底层方向简写或端点对象；尺寸、样式与重叠量配置在 `arrow.start` / `arrow.end` 中。
+
+数据位置 `{ x: { field: 'x' }, y: { field: 'y' } }` 先经过比例尺和坐标投影，再构造路线；控制点也遵循这个顺序。`[x, y]`、半径、相对偏移和角度使用 Core 绘图空间单位。单轴步骤始终沿投影后的水平或垂直方向。
+
+步骤中的数据位置参与 domain 推导，图元身份与固定绘图坐标不参与。显式步骤不使用 `polar` 或 `connection`；闭合由 `cycle` 等步骤表达。某个数据位置无效时会报错，不会删掉该步骤后继续连接。
+
+### 流带链接
+
+`LinkMark` 支持 `stroke`（默认）和 `ribbon` 两种形态。下面以扩展包的[流带](/library/extension/ribbon)为例，实现一个最小桑基图。将 `properties.kind` 设为 `ribbon`，同一条中心线就能绘制成带状连接；带宽通过 `encodings.ribbon.width` 绑定字段，固定规则写在 `properties.ribbon.width`。
+
+两个 `LinkMark` 共享一个 Plot 和一份端点数据，分别按节点 ID、流带 ID 去重，绘制矩形节点和流带。数据已分配节点位置和连接槽位；改变曲率调整中心线，缩小带宽倍率可观察每条流带占据的范围。
+
+<ComponentPreview mode="showcase" files={['path-ribbon', 'path-ribbon.data.ts']} size="lg" />
+
+桑基布局与绘制分开处理。宽度字段未绑定比例尺时使用绘图单位，不参与位置定义域；宽度不等同于描边线宽。
+
+## 错误与限制
+
+- 完整 `from` / `to` 端点中的字段值缺失或映射为非有限值时，跳过该行链接，不补零；独立 Point 图元仍可显示有效端点。两个端点都会解析，缺失数据不会掩盖非法常量、缺少字段声明或无效目标引用；坐标投影错误仍会报错。
+- `properties.projection` 由当前坐标系定义校验与消费（如 `polar2D` 接受 `interpolation`，见 [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)）；在不支持的坐标系或 `steps` 模式下显式设置会报错。
+- `LinkMark` 不支持多行轨迹属性（`position`、`series`、`order`、`curve`、`closed`、`closure`、`connectNulls`），这些能力属于 [PathMark](/viz/plot/mark/path)。
+- Ribbon 形态不接受 `cornerRadius`、`arrow`、`marks`；整条流带标签仍写 `properties.label` / `encodings.label`，可用 `placement="inside"` 放入带内。
+- `resolveLabel` 是运行时回调，必须同时提供图元 `id`，不会存入 Source IR。
+
+## API 参考
+
+`properties.ribbon.width` 支持固定、首尾渐变、多控制点及注册 profile 规则。`encodings.ribbon.width` / `endWidth` 绑定字段，可使用显式数值比例尺。对齐、端帽与采样写在 `properties.ribbon` 中。
+
+标签内容可简写为 `encodings.label: 'name'`，固定文字写 `properties.label: '重点'`。对象形式支持 `font.size`、`font.weight`、`textColor` 等字段编码，多标签数组按索引配对；未编码的字体叶子继续继承。详见[标签编码](/viz/plot/channel/reference#labelencodingschema)。
+
+`LinkMarkProps` 从 `@retikz/plot-react` 导出，复用 `@retikz/plot-vanilla` 的 `InputPlotLinkMark`。Source IR 的字段与约束由本页的 `LinkMarkSchema` 展示；共享配置见[图元 API 参考](/viz/plot/mark#api-参考)。
+
+{/* @include viz/plot/mark/link/generated */}
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'path · 路径图元', description: '按顺序连接多行顶点，绘制折线与闭合区域。', url: '/viz/plot/mark/path' },
+    { title: 'point · 点图元', description: '提供可被 LinkMark 引用的节点锚点。', url: '/viz/plot/mark/point' },
+    { title: 'Path', description: '查阅路径步骤、样式和箭头。', url: '/kernel/components/path/step' },
+  ]}
+/>

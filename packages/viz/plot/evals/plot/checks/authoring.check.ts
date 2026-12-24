@@ -37,7 +37,7 @@ it('从实际注册表反查图元与坐标覆盖，拒绝重复题号', () => {
   expect(
     new Set(
       specs.flatMap(spec =>
-        spec.coordinate ? [spec.coordinate.type] : (spec.composition?.views?.map(view => view.coordinate.type) ?? []),
+        spec.coordinate ? [spec.coordinate.type] : (spec.view?.views?.map(view => view.coordinate.type) ?? []),
       ),
     ),
   ).toEqual(new Set(resolveCoordinateRegistry().keys()));
@@ -45,7 +45,7 @@ it('从实际注册表反查图元与坐标覆盖，拒绝重复题号', () => {
 it('本地校验拒绝 JSON Schema 无法表达的跨字段冲突和图元错层', () => {
   const item = suite.cases[0];
   for (const invalid of [
-    { ...item.expected, composition: { defaultView: 'a', views: [{ id: 'a', coordinate: { type: 'cartesian2D' } }] } },
+    { ...item.expected, view: { defaultView: 'a', views: [{ id: 'a', coordinate: { type: 'cartesian2D' } }] } },
     {
       ...item.expected,
       scales: [

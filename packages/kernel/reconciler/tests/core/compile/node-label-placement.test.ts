@@ -85,15 +85,20 @@ describe('Node 标签放置', () => {
       expect(() => NodeLabelSchema.parse({ text: 'L', align: 'left' })).toThrow();
     });
 
-    it('拒绝 inside placement 与 pin 同时出现', () => {
-      expect(() =>
-        NodeLabelSchema.parse({
-          text: 'L',
-          position: 'top',
-          placement: 'inside',
-          pin: true,
-        }),
-      ).toThrow();
+    it('inside placement 接受 pin 配置但在编译期忽略引线', () => {
+      const label = NodeLabelSchema.parse({
+        text: 'L',
+        position: 'top',
+        placement: 'inside',
+        pin: true,
+      });
+      expect(label).toMatchObject({ placement: 'inside', pin: true });
+      const withPin = compileTestResult(sceneWithLabel(label), silent).scene;
+      const withoutPin = compileTestResult(
+        sceneWithLabel({ text: 'L', position: 'top', placement: 'inside' }),
+        silent,
+      ).scene;
+      expect(withPin.primitives).toEqual(withoutPin.primitives);
     });
 
     it('IR JSON round-trip 保留 boundary label position', () => {

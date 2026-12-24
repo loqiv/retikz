@@ -8,7 +8,7 @@
     dimension: '该轴可视化的坐标位置角色，在 lowering 时从 CoordinateDefinition.roles 解析。',
     id: '用作轴 Scope id 和锚点目标的可选 guide id。',
     coordinateView: '该轴绑定的坐标视图 id；省略时使用组合默认视图。',
-    layer: '生成轴 Scope 的语义图层覆盖；网格仍保持 grid 图层。',
+    zIndex: '生成轴 Scope 的 zIndex 覆盖；网格仍保持 grid 图层。',
     placement: '自动、图区侧边、坐标原生边或直角原点放置。',
     line: '坐标轴基线；false 只隐藏基线，不隐藏刻度、标签与网格。',
     ticks: '刻度源与刻度 mark 样式。',
@@ -27,15 +27,15 @@
 
 <ZodSchema
   name="AxisLineSchema"
-  description="坐标轴基线的线样式、可见 extent 与两端箭头。"
+  description="坐标轴基线的线样式与两端箭头。"
   descriptions={{
     stroke: '基线描边 paint。',
     strokeWidth: '基线描边宽度。',
-    drawOpacity: '基线描边不透明度。',
+    opacity: '基线不透明度。',
     dashPattern: '基线虚线数组。',
     dashOffset: '基线虚线偏移。',
     lineCap: '基线端点样式。',
-    extent: '基线沿所绑定维度的范围；省略或 plotArea 表示整个可见图区。',
+    lineJoin: '基线拐角连接样式。',
     arrow: '按轴的负向 / 正向端点指定箭头。',
     'arrow.negative': '轴负方向端点的箭头开关或视觉细节。',
     'arrow.positive': '轴正方向端点的箭头开关或视觉细节。',
@@ -78,8 +78,9 @@
   descriptions={{
     format: '数值 d3-format 或 UTC d3-time-format 格式字符串。',
     gap: '刻度末端到标签中心的距离。',
-    rotate: '标签绕中心的旋转角。',
-    anchor: '供主题 / 布局 resolver 消费的语义锚点提示。',
+    orientation:
+      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
+    rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
     layout: '自动旋转、重叠隐藏与轴范围边界处理。',
     font: '刻度标签字体。',
     textColor: '刻度标签颜色。',
@@ -136,13 +137,12 @@
     text: '不得为空的标题文本块。',
     padding: '刻度标签带到标题中心的距离。',
     placement: '标题沿轴基线的关键词或归一化位置。',
-    orientation: '标题旋转策略。',
-    rotate: '绕标题中心的显式旋转角。',
+    orientation: '标题旋转策略（auto 自动、horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）。',
+    rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
     anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
     'shift.along': '沿轴正方向的附加偏移，单位为用户坐标。',
     'shift.normal': '沿轴外法线方向的附加偏移，单位为用户坐标。',
-    layout: '标题空间预留与避让策略。',
     font: '轴标题字体。',
     textColor: '轴标题颜色。',
     opacity: '轴标题不透明度。',
@@ -180,17 +180,18 @@
     minor: '次网格刻度源与样式；false 关闭次网格。',
     stroke: '网格描边 paint。',
     strokeWidth: '网格描边宽度。',
-    drawOpacity: '网格描边不透明度。',
+    opacity: '网格不透明度。',
     dashPattern: '网格虚线数组。',
     dashOffset: '网格虚线偏移。',
     lineCap: '网格线端点样式。',
+    lineJoin: '网格线拐角连接样式。',
   }}
 />
 
-## GuideTargetSelectorSchema
+## ViewTargetSelectorSchema
 
 <ZodSchema
-  name="GuideTargetSelectorSchema"
+  name="ViewTargetSelectorSchema"
   description="为轴网格选择坐标视图、分面 panel 或 track。"
   descriptions={{
     view: '要匹配的坐标视图 id 或 id 列表。',

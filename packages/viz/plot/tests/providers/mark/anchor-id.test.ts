@@ -72,8 +72,8 @@ describe('Mark anchor identities', () => {
       baseSpec([
         {
           type: 'point',
-          encodings: { anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { anchorId: { prefix: 'pt' } },
+          anchorId: { field: 'id', prefix: 'pt' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ]),
       { d: rows },
@@ -89,8 +89,8 @@ describe('Mark anchor identities', () => {
       baseSpec([
         {
           type: 'interval',
-          encodings: { anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { anchorId: { prefix: 'bar' } },
+          anchorId: { field: 'id', prefix: 'bar' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ]),
       { d: rows },
@@ -104,8 +104,8 @@ describe('Mark anchor identities', () => {
       baseSpec([
         {
           type: 'point',
+          anchorId: { generator: 'city' },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { anchorId: { generator: 'city' } },
         },
       ]),
       { d: rows },
@@ -127,8 +127,8 @@ describe('Mark anchor identities', () => {
       baseSpec([
         {
           type: 'path',
+          anchorId: { generator: 'key' },
           encodings: { order: 'rank', position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { anchorId: { generator: 'key' } },
         },
       ]),
       { d: rows.map((row, i) => ({ ...row, rank: -i })) },
@@ -152,8 +152,8 @@ describe('Mark anchor identities', () => {
       baseSpec([
         {
           type: 'path',
-          encodings: { anchorId: 'id', position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { anchorId: { prefix: 'way' } },
+          anchorId: { field: 'id', prefix: 'way' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ]),
       { d: rows },
@@ -167,8 +167,8 @@ describe('Mark anchor identities', () => {
     const spec = baseSpec([
       {
         type: 'point',
-        encodings: { anchorId: 'source', position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { anchorId: { prefix: 'pt' } },
+        anchorId: { field: 'source', prefix: 'pt' },
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       },
     ]);
 

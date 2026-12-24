@@ -2,13 +2,13 @@
 
 **共享图元配置**
 
-#### <ApiSourceLink label={"MarkSchema"} path={"packages/viz/plot/src/schemas/mark/mark.ts"} startLine={14}>MarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkSchema"} path={"packages/viz/plot/src/schemas/mark/schema.ts"} startLine={22}>MarkSchema</ApiSourceLink>
 
 <ZodSchema name="MarkSchema" description="Point、Path 与 Interval 内置图元的判别联合。" />
 
 所有图元都可用 `defaultColorGroup` 声明默认颜色共享关系。同名组只按首次出现位置消费一个 `palette.series` 槽位；未分组图元各自按声明顺序消费。显式颜色编码或常量 paint 仍然优先。
 
-#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={84}>MarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={76}>MarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema
   name="MarkPlacementSchema"
@@ -18,14 +18,14 @@
   }}
 />
 
-#### <ApiSourceLink label={"PositionAdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={78}>PositionAdjustmentOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionAdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={70}>PositionAdjustmentOperationSchema</ApiSourceLink>
 
 <ZodSchema
   name="PositionAdjustmentOperationSchema"
   description="内置 jitter 或运行时 Definition 校验的自定义位置调整联合。"
 />
 
-#### <ApiSourceLink label={"JitterPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={55}>JitterPositionAdjustmentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"JitterPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={50}>JitterPositionAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema
   name="JitterPositionAdjustmentSchema"
@@ -41,7 +41,7 @@
   }}
 />
 
-#### <ApiSourceLink label={"PlotRandomDistributionSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={49}>PlotRandomDistributionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotRandomDistributionSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={44}>PlotRandomDistributionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotRandomDistributionSchema"
@@ -52,7 +52,7 @@
   }}
 />
 
-#### <ApiSourceLink label={"JitterRatioSpanSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={27}>JitterRatioSpanSchema</ApiSourceLink>
+#### <ApiSourceLink label={"JitterRatioSpanSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={22}>JitterRatioSpanSchema</ApiSourceLink>
 
 <ZodSchema
   name="JitterRatioSpanSchema"
@@ -60,7 +60,7 @@
   descriptions={{ kind: '比例形式判别值 ratio。', value: '离散 step 的 0 到 1 比例。' }}
 />
 
-#### <ApiSourceLink label={"CustomPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/position-adjustment.ts"} startLine={73}>CustomPositionAdjustmentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={61}>CustomPositionAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema
   name="CustomPositionAdjustmentSchema"
@@ -68,11 +68,7 @@
   descriptions={{ kind: '已注册的自定义 adjustment key，不得与内置 jitter 冲突。' }}
 />
 
-#### <ApiSourceLink label={"MarkTransformSchema"} path={"packages/viz/plot/src/schemas/mark/base.ts"} startLine={38}>MarkTransformSchema</ApiSourceLink>
-
-<ZodSchema name="MarkTransformSchema" description="在 Plot 根变换后执行、且只影响当前图元的变换数组。" />
-
-#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/anchor.ts"} startLine={27}>AnchorIdSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AnchorIdSchema"} path={"packages/viz/plot/src/schemas/mark/\_shared.ts"} startLine={30}>AnchorIdSchema</ApiSourceLink>
 
 <ZodSchema
   name="AnchorIdSchema"
@@ -86,11 +82,3 @@
 />
 
 `field`、`template` 与 `generator` 必须且只能出现一个。
-
-#### <ApiSourceLink label={"PlotLayerSchema"} path={"packages/viz/plot/src/schemas/plot/layer.ts"} startLine={30}>PlotLayerSchema</ApiSourceLink>
-
-<ZodSchema
-  name="PlotLayerSchema"
-  description="Plot 语义图层的叠放顺序覆盖。"
-  descriptions={{ zIndex: '传递到 Core 的整数 zIndex；省略时使用该语义图层的默认值。' }}
-/>

@@ -19,7 +19,7 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
  *   operation，并调用 definition.resolve 得到运行时 frame
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
- * @throws {RetikzPlotError} 位置角色重复、命中保留类型名或注册类型冲突
+ * @throws {RetikzPlotError} 位置角色重复或注册类型冲突
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
@@ -52,7 +52,6 @@ export const resolveCoordinateRegistry = (
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
     }
 
-    if (type === 'custom') throw new RetikzPlotError(`plot: invalid custom coordinate type: "${type}"`);
     registry.set(type, def);
   }
 

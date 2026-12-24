@@ -1,8 +1,10 @@
-import type { BoundsInsets, Position } from '@retikz/math';
+import type { TextBlockMeasurer } from '@retikz/core';
+import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import type { PlotLabelMeasure } from '../../../../shared';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { assertNonNegativeMargins } from '../../_shared';
 import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
@@ -18,28 +20,38 @@ const polarDirectionSign = (component: number): -1 | 0 | 1 => {
 const polarLabelRadialSupport = (horizontal: number, vertical: number, width: number, height: number): number =>
   Math.abs(horizontal) * (width / 2) + Math.abs(vertical) * (height / 2);
 
-/** 计算角向标签在极坐标外圈之外的屏幕中心位置与水平对齐方式，沿径向额外外移矩形支撑距离使其内侧与刻度末端加间距处相切 */
+/** 计算角向标签在极坐标环外侧（`direction = 1`）或环内侧（`direction = -1`）的屏幕中心位置与水平对齐方式 */
 export const layoutPolarAngularLabel = (
   { center, outerRadius }: { center: Readonly<Position>; outerRadius: number },
   label: PolarAngularLabel,
-  fontSize: number,
-  radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
-  measure: PlotLabelMeasure,
+  options: {
+    fontSize: number;
+    measure: TextBlockMeasurer;
+    radialOffset?: number;
+    direction?: 1 | -1;
+  },
 ): PolarAngularLabelLayout => {
-  const radians = (label.angle * Math.PI) / 180;
+  const {
+    fontSize,
+    measure,
+    radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP,
+    direction = 1,
+  } = options;
+  const radians = label.angle * DEG_TO_RAD;
   const horizontal = Math.cos(radians);
   const vertical = Math.sin(radians);
   const horizontalSign = polarDirectionSign(horizontal);
   const verticalSign = polarDirectionSign(vertical);
   const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
   const projectedVertical = verticalSign === 0 ? 0 : vertical;
-  const { width, height } = measure({ type: 'node', ...label.node, text: label.text }, fontSize);
+  const { width, height } = measure(guideTextMeasurementOf(label.text, label.style ?? {}, fontSize));
   const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
-  const labelRadius = outerRadius + radialOffset + support;
+  const labelRadius = Math.max(0, outerRadius + direction * (radialOffset + support));
+  const effectiveHorizontalSign = horizontalSign * direction;
 
   return {
     position: [center[0] + projectedHorizontal * labelRadius, center[1] + projectedVertical * labelRadius],
-    align: horizontalSign < 0 ? 'end' : horizontalSign > 0 ? 'start' : 'middle',
+    align: effectiveHorizontalSign < 0 ? 'end' : effectiveHorizontalSign > 0 ? 'start' : 'middle',
   };
 };
 
@@ -48,36 +60,42 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
   const { width, height } = context.size;
   const fontSize = context.text.fontSize;
   const measure = context.text.measure;
-  const explicit: Partial<BoundsInsets> = context.margin ?? {};
-  const layoutReserve = context.reserve ?? {};
-  const margins: BoundsInsets = {
-    top: explicit.top ?? layoutReserve.top ?? 0,
-    right: explicit.right ?? layoutReserve.right ?? 0,
-    bottom: explicit.bottom ?? layoutReserve.bottom ?? 0,
-    left: explicit.left ?? layoutReserve.left ?? 0,
-  };
-
-  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
-    const value = margins[side];
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzPlotError(`plot: margin.${side} must be a non-negative finite number, got ${value}`);
-    }
+  let plotArea: BoundsRect;
+  if (context.bounds !== undefined) {
+    plotArea = context.bounds;
+  } else {
+    const explicit: Partial<BoundsInsets> = context.margin ?? {};
+    const layoutReserve = context.reserve ?? {};
+    const margins: BoundsInsets = {
+      top: Math.max(explicit.top ?? layoutReserve.top ?? 0, layoutReserve.top ?? 0),
+      right: Math.max(explicit.right ?? layoutReserve.right ?? 0, layoutReserve.right ?? 0),
+      bottom: Math.max(explicit.bottom ?? layoutReserve.bottom ?? 0, layoutReserve.bottom ?? 0),
+      left: Math.max(explicit.left ?? layoutReserve.left ?? 0, layoutReserve.left ?? 0),
+    };
+    assertNonNegativeMargins(margins);
+    plotArea = {
+      x: margins.left,
+      y: margins.top,
+      width: width - margins.left - margins.right,
+      height: height - margins.top - margins.bottom,
+    };
   }
 
-  const availableWidth = width - margins.left - margins.right;
-  const availableHeight = height - margins.top - margins.bottom;
-  const center: Position = [margins.left + availableWidth / 2, margins.top + availableHeight / 2];
-  const minX = margins.left;
-  const maxX = width - margins.right;
-  const minY = margins.top;
-  const maxY = height - margins.bottom;
+  const availableWidth = plotArea.width;
+  const availableHeight = plotArea.height;
+  const center: Position = [plotArea.x + availableWidth / 2, plotArea.y + availableHeight / 2];
+  const minX = plotArea.x;
+  const maxX = plotArea.x + availableWidth;
+  const minY = plotArea.y;
+  const maxY = plotArea.y + availableHeight;
   const radialOffset = DEFAULT_AXIS_TICK_LENGTH + DEFAULT_AXIS_LABEL_GAP;
   let outerRadius = Math.min(availableWidth, availableHeight) / 2;
 
   for (const label of context.angularLabels) {
     if (!Number.isFinite(label.angle)) continue;
 
-    const radians = (label.angle * Math.PI) / 180;
+    const labelRadialOffset = label.radialOffset ?? radialOffset;
+    const radians = label.angle * DEG_TO_RAD;
     const horizontal = Math.cos(radians);
     const vertical = Math.sin(radians);
     const horizontalSign = polarDirectionSign(horizontal);
@@ -85,8 +103,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
     const projectedVertical = verticalSign === 0 ? 0 : vertical;
     const { width: labelWidth, height: labelHeight } = measure(
-      { type: 'node', ...label.node, text: label.text },
-      fontSize,
+      guideTextMeasurementOf(label.text, label.style ?? {}, fontSize),
     );
     const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, labelWidth, labelHeight);
 
@@ -95,8 +112,8 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     } else {
       const horizontalLimit =
         horizontalSign > 0
-          ? (maxX - center[0] - labelWidth / 2) / horizontal - radialOffset - support
-          : (center[0] - minX - labelWidth / 2) / -horizontal - radialOffset - support;
+          ? (maxX - center[0] - labelWidth / 2) / horizontal - labelRadialOffset - support
+          : (center[0] - minX - labelWidth / 2) / -horizontal - labelRadialOffset - support;
       outerRadius = Math.min(outerRadius, horizontalLimit);
     }
 
@@ -105,8 +122,8 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     } else {
       const verticalLimit =
         verticalSign > 0
-          ? (maxY - center[1] - labelHeight / 2) / vertical - radialOffset - support
-          : (center[1] - minY - labelHeight / 2) / -vertical - radialOffset - support;
+          ? (maxY - center[1] - labelHeight / 2) / vertical - labelRadialOffset - support
+          : (center[1] - minY - labelHeight / 2) / -vertical - labelRadialOffset - support;
       outerRadius = Math.min(outerRadius, verticalLimit);
     }
   }
@@ -117,5 +134,5 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     );
   }
 
-  return { center, outerRadius };
+  return { center, outerRadius, plotArea };
 };

@@ -226,7 +226,7 @@ describe('size channel 映射节点半径', () => {
 });
 
 describe('size channel 边界输入', () => {
-  it('字段大小省略缺失 null 和非有限值的字形', () => {
+  it('字段大小对缺失 null 和非有限值回退默认半径并保留字形', () => {
     const data = [
       { x: 0, y: 0, p: undefined },
       { x: 1, y: 1, p: null },
@@ -234,13 +234,30 @@ describe('size channel 边界输入', () => {
       { x: 3, y: 3, p: Number.POSITIVE_INFINITY },
       { x: 4, y: 4, p: 9 },
     ];
+    const warnings: Array<{ code: string; count: number }> = [];
     const nodes = collectNodes(
-      firstLayer(pointSpec('p'), { d: data }, { ...cartOpts, provenance: true, datumProvenance: true }),
+      firstLayer(
+        pointSpec('p'),
+        { d: data },
+        {
+          ...cartOpts,
+          provenance: true,
+          datumProvenance: true,
+          onWarning: warning => warnings.push({ code: warning.code, count: warning.count }),
+        },
+      ),
     );
 
-    expect(nodes).toHaveLength(1);
-    expect(nodes[0]?.meta).toMatchObject({ transformedIndex: 4 });
-    expect(radiusOf(nodes[0])).toBeCloseTo(SIZE_MAX_RADIUS, 6);
+    expect(nodes).toHaveLength(5);
+    expect(nodes[4]?.meta).toMatchObject({ transformedIndex: 4 });
+    expect(radiusOf(nodes[4])).toBeCloseTo(SIZE_MAX_RADIUS, 6);
+    expect(nodes.slice(0, 4).every(node => radiusOf(node) === undefined)).toBe(true);
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        { code: 'missing-channel-value', count: 2 },
+        { code: 'invalid-channel-value', count: 2 },
+      ]),
+    );
   });
 
   it('字段大小不过滤通用点文本模式', () => {
@@ -329,7 +346,7 @@ describe('size channel 边界输入', () => {
 
     const data = rows.map(row => ({ x: 0, y: 0, ...row }));
 
-    expect(collectNodes(expandOf(pointSpec('p'), { d: data }, cartOpts))).toEqual([]);
+    expect(collectNodes(expandOf(pointSpec('p'), { d: data }, cartOpts))).toHaveLength(rows.length);
   });
 
   it('所有零数据在解析器和描述符中使用显式 sqrt 范围', () => {
@@ -572,13 +589,27 @@ describe('size channel 错误输入', () => {
     expect(() => expandOf(pointSpec('p'), { d: rows }, cartOpts)).toThrow(/size requires a continuous field/);
   });
 
-  it('字段值为负时明确报错', () => {
+  it('字段值为负时发出非法值告警并回退默认半径', () => {
     const data = [
       { x: 0, y: 0, p: 1 },
       { x: 1, y: 1, p: -3 },
     ];
+    const warnings: Array<{ code: string; channel: string; count: number }> = [];
+    const nodes = collectNodes(
+      firstLayer(
+        pointSpec('p'),
+        { d: data },
+        {
+          ...cartOpts,
+          onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel, count: warning.count }),
+        },
+      ),
+    );
 
-    expect(() => expandOf(pointSpec('p'), { d: data }, cartOpts)).toThrow(/negative/);
+    expect(nodes).toHaveLength(2);
+    expect(radiusOf(nodes[0])).toBeCloseTo(SIZE_MAX_RADIUS, 6);
+    expect(radiusOf(nodes[1])).toBeUndefined();
+    expect(warnings).toEqual([{ code: 'invalid-channel-value', channel: 'size', count: 1 }]);
   });
 
   it('未知尺寸比例尺明确报错', () => {

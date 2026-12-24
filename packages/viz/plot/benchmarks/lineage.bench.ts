@@ -4,13 +4,13 @@ import { expect } from 'vitest';
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import { lowerPlotWithLineage } from '../src';
 import type { IRPlot } from '../src';
-import { isIRNode, isIRScope } from '../src/shared';
 
 const countNodes = (children: ReadonlyArray<IRChild>): number => {
   let total = 0;
   for (const child of children) {
-    if (isIRNode(child)) total++;
-    if (isIRScope(child)) total += countNodes(child.children);
+    if ('namespace' in child) continue;
+    if (child.type === 'node') total++;
+    if (child.type === 'scope') total += countNodes(child.children);
   }
   return total;
 };

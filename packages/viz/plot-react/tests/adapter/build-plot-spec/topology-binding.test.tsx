@@ -35,7 +35,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'incidents',
       arrangements: [
         {
@@ -84,7 +84,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       { deferPositionScaleInference: false, coordinate: { type: 'polar2D' } },
     );
 
-    expect(spec.composition?.arrangements?.[0]).toMatchObject({
+    expect(spec.view?.arrangements?.[0]).toMatchObject({
       kind: 'tracks',
       coordinate: {
         type: 'polar2D',
@@ -111,7 +111,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       'ops',
     );
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'incidents',
       arrangements: [
         {
@@ -161,7 +161,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
       arrangements: [
@@ -200,7 +200,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       { deferPositionScaleInference: false },
     );
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
       arrangements: [{ kind: 'facet', id: 'sales', view: 'salesPanel', column: { field: 'region' } }],
@@ -234,7 +234,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       { deferPositionScaleInference: false },
     );
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
       arrangements: [

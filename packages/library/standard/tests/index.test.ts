@@ -16,7 +16,6 @@ import {
   createGrid,
   createLegend,
   gridDefinition,
-  LegendArtifactSchema,
   legendDefinition,
   LegendSchema,
   StandardPresentationType,
@@ -69,7 +68,7 @@ describe('@retikz/standard 公开出口与直接定义加载', () => {
     expect(gridDefinition).toBe(presentationExports.gridDefinition);
     expect(legendDefinition).toBe(presentationExports.legendDefinition);
     expect(legendDefinition.schema).toBe(LegendSchema);
-    expect(legendDefinition.artifactSchema).toBe(LegendArtifactSchema);
+    expect(legendDefinition.artifactSchema).toBeUndefined();
   });
 
   it('通过 Core 编译选项直接编译选定的 Standard 复合组件，未注册时保留 Core 警告', () => {

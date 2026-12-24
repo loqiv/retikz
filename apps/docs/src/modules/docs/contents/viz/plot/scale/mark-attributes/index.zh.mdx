@@ -116,7 +116,7 @@ resolver 按 scale 类型解析 domain、分档边界与 scheme / range，得到
 | `threshold`  | 必填升序 `breakpoints`           | 色档数为断点数加一，`range` 长度必须匹配     |
 | `quantile`   | 按数据分位切分；`count` 默认 `5` | scheme 采样或显式离散 `range`                |
 
-`range` 同时出现时会覆盖 `scheme`；`quantize` / `quantile` 同时提供 `count` 与 `range` 时长度必须一致。自定义 scale operation 也遵循同一套公开 IR 契约。
+`range` 同时出现时会覆盖 `scheme`；`quantize` / `quantile` 同时提供 `count` 与 `range` 时长度必须一致。所有内置与自定义比例尺均支持顶层 `reverse: true` 反转输出色带、分档输出、离散序列或数值/符号通道（`size` / `opacity` / `shape`），同时保持输入 `domain` / 分档标签顺序不变且与图例完全同源。自定义 scale operation 也遵循同一套公开 IR 契约。
 
 ## 延伸阅读
 

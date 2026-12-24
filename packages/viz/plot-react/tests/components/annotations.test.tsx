@@ -1,9 +1,9 @@
 import { MarkSchema } from '@retikz/plot';
 import { normalizePlot } from '@retikz/plot-vanilla';
-import type { InputPlotPointMark, InputPlotPathMark, InputPlotIntervalMark } from '@retikz/plot-vanilla';
+import type { InputPlotPointMark, InputPlotLinkMark, InputPlotIntervalMark } from '@retikz/plot-vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { buildPlotIR, PointMark, PathMark, IntervalMark } from '../../src';
+import { buildPlotIR, PointMark, LinkMark, IntervalMark } from '../../src';
 
 describe('标记编写奇偶性', () => {
   it.each([false, true])('与 Vanilla 共享字段、常数和边缘位置（常数 = %s）', constant => {
@@ -13,7 +13,7 @@ describe('标记编写奇偶性', () => {
       properties: { text: 'target', fill: 'red' },
       transforms: [],
     };
-    const path: InputPlotPathMark = {
+    const link: InputPlotLinkMark = {
       contributeToDomain: false,
       encodings: {
         from: { x: { edge: 'start' }, y: constant ? { value: 5 } : { field: 'y' } },
@@ -29,12 +29,12 @@ describe('标记编写奇偶性', () => {
           y: { from: { value: 0 }, to: constant ? { value: 7 } : { field: 'y' } },
         },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } }, fill: 'green', connection: 'coordinate' },
+      properties: { fill: 'green', connection: 'coordinate' },
     };
     const source = buildPlotIR(
       <>
         <PointMark {...point} />
-        <PathMark {...path} />
+        <LinkMark {...link} />
         <IntervalMark {...interval} />
       </>,
       'data',
@@ -45,14 +45,14 @@ describe('标记编写奇偶性', () => {
       data: { reference: 'data' },
       marks: [
         { type: 'point', ...point },
-        { type: 'path', ...path },
+        { type: 'link', ...link },
         { type: 'interval', ...interval },
       ],
     });
     expect(source.data.reference).toBe('data');
     expect(source.marks.map(mark => MarkSchema.parse(mark))).toEqual(vanilla.marks.map(mark => MarkSchema.parse(mark)));
     expect(source.marks[0]).toMatchObject({ transforms: [], encodings: point.encodings });
-    expect(source.marks[1]).toMatchObject({ encodings: path.encodings });
+    expect(source.marks[1]).toMatchObject({ encodings: link.encodings });
     expect(source.marks[2]).toMatchObject({ encodings: interval.encodings });
   });
 });

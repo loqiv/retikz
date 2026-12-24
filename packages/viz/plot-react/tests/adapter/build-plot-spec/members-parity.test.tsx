@@ -101,7 +101,6 @@ describe('Plot 成员提取表征', () => {
           type: 'interval',
           id: 'bars',
           encodings: { position: { x: { field: 'category' }, y: { field: 'value' } } },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'span' } } },
         },
       ],
       guides: [
@@ -170,7 +169,7 @@ describe('Plot 成员提取表征', () => {
       'weather',
     );
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x', y: '__y.default' } },

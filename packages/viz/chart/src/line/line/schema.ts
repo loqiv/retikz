@@ -1,4 +1,3 @@
-import { CssColorSchema, StrokeWidthSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
@@ -22,22 +21,22 @@ export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
 /** 折线图中路径成员的常量视觉与连接属性 schema */
 export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
   curve: true,
+  stroke: true,
   opacity: true,
   lineCap: true,
   lineJoin: true,
   dashPattern: true,
+  dashOffset: true,
   shadow: true,
   blendMode: true,
   connectNulls: true,
 })
   .extend({
-    /** 固定路径描边颜色，优先于系列颜色 */
-    stroke: CssColorSchema.optional(),
     /**
      * 路径描边宽度
      * @default 2
      */
-    strokeWidth: StrokeWidthSchema.default(2).optional(),
+    strokeWidth: PathPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional(),
   })
   .describe('Line open Path constant properties');
 

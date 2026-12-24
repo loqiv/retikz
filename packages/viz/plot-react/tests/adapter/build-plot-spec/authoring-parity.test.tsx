@@ -8,7 +8,7 @@ import { buildPlotIR } from '../../../src/adapter';
 import { collectPlotDeclarations } from '../../../src/adapter/collector';
 import { PlotFacet, PlotScaffold, PlotTrack } from '../../../src/components/composition';
 import { PlotAxis } from '../../../src/components/guides';
-import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
+import { IntervalMark, LinkMark, PathMark, PointMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -37,8 +37,8 @@ describe('React 与 framework-neutral authoring parity', () => {
     };
     const react = buildPlotIR(
       <>
-        <PointMark id="nodes" encodings={{ position, anchorId: 'id' }} />
-        <PathMark encodings={endpoints} />
+        <PointMark id="nodes" anchorId={{ field: 'id' }} encodings={{ position }} />
+        <LinkMark encodings={endpoints} />
       </>,
       'points',
       { deferPositionScaleInference: false },
@@ -51,8 +51,8 @@ describe('React 与 framework-neutral authoring parity', () => {
         { name: '__y', type: 'linear' },
       ],
       marks: [
-        { type: 'point', id: 'nodes', encodings: { position, anchorId: 'id' } },
-        { type: 'path', encodings: endpoints },
+        { type: 'point', id: 'nodes', anchorId: { field: 'id' }, encodings: { position } },
+        { type: 'link', encodings: endpoints },
       ],
     });
     expect(react).toEqual(plain);
@@ -159,65 +159,6 @@ describe('React 与 framework-neutral authoring parity', () => {
     expect(react).toEqual(plain);
   });
 
-  it('单 scaffold 的骨架与轨道 header 保留显式 false 和缺省差异', () => {
-    const react = buildPlotIR(
-      <>
-        <PlotScaffold id="ops" sharedRoles={['x']} header={{ track: false }}>
-          <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} header={false} />
-          <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
-        </PlotScaffold>
-        <PathMark
-          trackId="incidents"
-          encodings={{ order: 'week', position: { x: { field: 'week' }, y: { field: 'incidents' } } }}
-        />
-        <PathMark
-          trackId="load"
-          encodings={{ order: 'week', position: { x: { field: 'week' }, y: { field: 'load' } } }}
-        />
-        <PlotAxis scaffoldId="ops" dimension="x" grid />
-      </>,
-      'ops',
-      { deferPositionScaleInference: false },
-    );
-    const plain = normalizePlot({
-      data: { reference: 'ops' },
-      scales: [
-        { type: 'linear', name: '__x' },
-        { type: 'linear', name: '__y' },
-      ],
-      coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-      scaffolds: [
-        {
-          id: 'ops',
-          sharedRoles: ['x'],
-          header: { track: false },
-          tracks: [
-            { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 }, header: false },
-            { id: 'load', band: { role: 'y', start: 0.58, end: 1 } },
-          ],
-        },
-      ],
-      marks: [
-        {
-          type: 'path',
-          trackId: 'incidents',
-          encodings: { order: 'week', position: { x: { field: 'week' }, y: { field: 'incidents' } } },
-        },
-        {
-          type: 'path',
-          trackId: 'load',
-          encodings: { order: 'week', position: { x: { field: 'week' }, y: { field: 'load' } } },
-        },
-      ],
-      guides: [{ type: 'axis', scaffoldId: 'ops', dimension: 'x', grid: true }],
-    });
-
-    expect(react).toEqual(plain);
-    expect(react.composition?.arrangements).toMatchObject([
-      { header: { track: false }, tracks: [{ id: 'incidents', header: false }, { id: 'load' }] },
-    ]);
-  });
-
   it('facet 在 model 驱动推断时不把分类位置字段固定为 linear scale', () => {
     const spec = buildPlotIR(
       <>
@@ -235,7 +176,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([]);
-    expect(spec.composition?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }]);
+    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }]);
     expect(() => compilePlot(spec, { sales: [{ region: 'north', month: 'Jan', revenue: 10 }] })).not.toThrow();
   });
 
@@ -257,7 +198,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([{ type: 'time', name: '__x' }]);
-    expect(spec.composition?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x' } }]);
+    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x' } }]);
     expect(() =>
       compilePlot(spec, {
         sales: [
@@ -283,7 +224,7 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([]);
-    expect(spec.composition?.arrangements?.[0]).toMatchObject({
+    expect(spec.view?.arrangements?.[0]).toMatchObject({
       kind: 'tracks',
       coordinate: { type: 'cartesian2D' },
     });
@@ -385,7 +326,7 @@ describe('React 与 framework-neutral authoring parity', () => {
   });
 
   it('显式 composition 的 scale binding 产出完全一致', () => {
-    const composition = {
+    const view = {
       defaultView: 'temp',
       views: [
         { id: 'temp', coordinate: { type: 'cartesian2D' as const } },
@@ -403,7 +344,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         <PointMark encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }} />
       </>,
       'weather',
-      { composition },
+      { view },
     );
     const plain = normalizePlot({
       data: { reference: 'weather' },
@@ -412,7 +353,7 @@ describe('React 与 framework-neutral authoring parity', () => {
         { type: 'linear', name: '__y' },
       ],
       coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-      composition,
+      view,
       marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } }],
     });
 
@@ -429,12 +370,12 @@ it('三种图元在 React、Vanilla 与 JSON 入口保留同一份 Core 样式',
     lineCap: 'round',
     lineJoin: 'bevel',
   } as const;
-  const intervalProperties = { ...properties, bounds: { x: { kind: 'band' }, y: { kind: 'span' } } } as const;
+  const intervalProperties = { ...properties } as const;
   const encodings = {
     position: { x: { field: 'x' }, y: { field: 'y' } },
-    dashOffset: 'offset',
-    lineCap: 'cap',
-    lineJoin: 'join',
+    strokeWidth: 'width',
+    dashPattern: 'dash',
+    channels: { customCap: 'cap' },
   };
   const react = buildPlotIR(
     <>

@@ -1,21 +1,6 @@
-import type { PlotLabelMeasure } from '../../src/shared';
-import { compileTestResult } from './compilation';
+import { DEFAULT_FONT_SIZE, fallbackMeasurer, measureTextBlock } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 
 /** 布局单元测试显式使用 Core 默认字体环境；宿主继承由编译集成测试覆盖 */
-export const measureLabel: PlotLabelMeasure = (node, fontSize) =>
-  compileTestResult(
-    {
-      version: 1,
-      type: 'scene',
-      children: [
-        {
-          type: 'node',
-          position: [0, 0],
-          text: node.text,
-          style: { font: { ...node.style?.font, size: node.style?.font?.size ?? fontSize } },
-          layout: { ...node.layout, padding: 0, minimumSize: 0 },
-        },
-      ],
-    },
-    { padding: 0 },
-  ).scene.layout;
+export const measureLabel: TextBlockMeasurer = input =>
+  measureTextBlock(input, { measureText: fallbackMeasurer, rootFontSize: DEFAULT_FONT_SIZE });

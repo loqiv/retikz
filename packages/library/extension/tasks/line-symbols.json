@@ -1,0 +1,25 @@
+{
+  "id": "extension.line-symbols",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，只画五条从左向右的水平线，横向范围 40 至 480，纵坐标依次为 50、100、150、200、250。各线左端和右端依次为：① 垂直短杠和一对多关系的三叉脚；② 实心菱形和空心菱形；③ 实心风筝箭头和空心风筝箭头；④ 实心方块和空心方块；⑤ 无符号和两条直线构成的开放 V 形倒钩箭头。",
+  "variants": [
+    {
+      "frame": [520, 300],
+      "coverage": [
+        "arrow.bar",
+        "arrow.crowFoot",
+        "arrow.diamond",
+        "arrow.openDiamond",
+        "arrow.kite",
+        "arrow.openKite",
+        "arrow.square",
+        "arrow.openSquare",
+        "arrow.straightBarb"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["逐端核对九种符号，左右箭头朝外，最后一行仅右端有符号。"],
+    "visual": ["空心符号内部无线段穿过，三叉可分辨，倒钩两臂直且无底边。"]
+  }
+}

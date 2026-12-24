@@ -6,43 +6,15 @@
 
 <ZodSchema
   name="GuideLineStyleSchema"
-  description="映射到 Core Path 的共享 guide 线样式。"
+  description="复用 Core 描边与不透明度片段的共享 guide 线样式。"
   descriptions={{
     stroke: '线描边 paint。',
     strokeWidth: '线宽。',
-    drawOpacity: '描边不透明度。',
+    opacity: '线不透明度。',
     dashPattern: '虚线长度数组。',
     dashOffset: '虚线偏移。',
-  }}
-/>
-
-## AxisLineStyleSchema
-
-<ZodSchema
-  name="AxisLineStyleSchema"
-  description="坐标轴基线的纯线视觉字段。"
-  descriptions={{
-    stroke: '基线描边 paint。',
-    strokeWidth: '基线线宽。',
-    drawOpacity: '基线不透明度。',
-    dashPattern: '基线虚线数组。',
-    dashOffset: '基线虚线偏移。',
-    lineCap: '基线端点样式。',
-  }}
-/>
-
-## AxisGridLineStyleSchema
-
-<ZodSchema
-  name="AxisGridLineStyleSchema"
-  description="坐标网格的纯线视觉字段。"
-  descriptions={{
-    stroke: '网格描边 paint。',
-    strokeWidth: '网格线宽。',
-    drawOpacity: '网格不透明度。',
-    dashPattern: '网格虚线数组。',
-    dashOffset: '网格虚线偏移。',
-    lineCap: '网格线端点样式。',
+    lineCap: '线端点样式。',
+    lineJoin: '线拐角连接样式。',
   }}
 />
 
@@ -85,4 +57,4 @@
 
 ## AxisGuideValueSchema
 
-<ZodSchema name="AxisGuideValueSchema" description="坐标轴刻度、原点或 extent 中使用的 JSON-safe 字符串 / 数值。" />
+<ZodSchema name="AxisGuideValueSchema" description="坐标轴刻度或原点配置中使用的 JSON-safe 字符串 / 数值。" />

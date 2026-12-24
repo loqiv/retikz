@@ -23,7 +23,7 @@ export const CustomChannelPreview = (values: CustomChannelPreviewValues) => (
     <PlotScale dimension="y" type="linear" domainPadding={16} />
     <PointMark
       encodings={{
-        ...(values.bindingMode === 'field' ? { intensity: 'score' } : {}),
+        ...(values.bindingMode === 'field' ? { channels: { intensity: 'score' } } : {}),
         position: { x: { field: 'x' }, y: { field: 'y' } },
       }}
       properties={{

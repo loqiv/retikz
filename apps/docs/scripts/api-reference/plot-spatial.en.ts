@@ -9,6 +9,8 @@ const translations: Partial<Record<string, string>> = {
     'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
   '位置留白；分类比例尺保留类别域并压缩输出范围':
     'Position padding; categorical scales retain their category domain and compress the output range',
+  '是否反转输出映射方向；省略或 `false` 时保持原方向':
+    'Whether to reverse the output mapping direction; keeps the original direction when omitted or `false`',
   对数底数: 'Logarithm base',
   '显式数值或时间定义域；省略时从绑定数据推断':
     'Explicit numeric or temporal domain; inferred from bound data when omitted',
@@ -70,8 +72,14 @@ const translations: Partial<Record<string, string>> = {
     'Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
   '返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列':
     'Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales',
+  '返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）':
+    'Returns the effective output range `[start, end]` after applying `reverse`',
   '返回当前输出范围 `[start, end]`': 'Returns the current output range `[start, end]`',
+  '按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转':
+    'Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled',
   '更新比例尺输出范围 `[start, end]`': 'Updates the scale output range `[start, end]`',
+  '指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围':
+    'Logical layout range overrides per role (before applying the target scale’s `reverse`), used by scaffold tracks and placement containment',
   '当前值域下的离散刻度步长；连续比例尺为 `0`': 'Discrete tick step under the current range; `0` for continuous scales',
   '供引导组件格式化标签使用的刻度值族；自定义比例尺可省略以保留原刻度标签':
     'Tick value family used by guides to format labels; custom scales may omit it to preserve original tick labels',
@@ -164,6 +172,8 @@ const translations: Partial<Record<string, string>> = {
   'position scale 的拓扑连续性': 'Topological continuity of a position scale',
   'Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置':
     'Plot coordinate authoring input: string shorthand, built-in object configuration, or custom coordinate configuration',
+  '直线方向，`horizontal`（`0°`）、`vertical`（`-90°`）或任意有限角度（度，屏幕顺时针）':
+    'Line direction: `horizontal` (`0°`), `vertical` (`-90°`), or any finite angle in degrees (clockwise in screen coordinates)',
   '不同 definition 的 schema 泛型不同，registry 只负责执行 parse':
     'Definitions have different schema types; the registry only executes parse',
   坐标系唯一注册键: 'Unique registration key of the coordinate system',
@@ -237,8 +247,7 @@ const translations: Partial<Record<string, string>> = {
     'Custom coordinate configuration whose projection behavior is supplied by a runtime `CoordinateDefinition`',
   '一维极坐标圆周坐标系配置（polar1D）': 'One-dimensional polar circular coordinate configuration (polar1D)',
   '二维极坐标系配置（polar2D）': 'Two-dimensional polar coordinate configuration (polar2D)',
-  '位置角色重复、命中保留类型名或注册类型冲突':
-    'Position roles are duplicated, hit a reserved type name, or conflict with an existing registered type',
+  位置角色重复或注册类型冲突: 'Position roles are duplicated or conflict with an existing registered type',
   '`<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置':
     '`<Plot coordinate>` input: string shorthand, built-in object configuration, or custom coordinate configuration',
   'registry 内部使用的宽类型': 'Wide type used by the registry',
@@ -361,7 +370,8 @@ const translations: Partial<Record<string, string>> = {
   '指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band':
     'Final range for a role, allowing scaffold tracks to map local roles into their track band',
   '已解析的外部数据行；高级坐标系可按需读取完整数据': 'Resolved external data rows available to advanced coordinates',
-  '当前 Core 编译环境的标签测量': 'Label measurement from the current Core compile environment',
+  '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步':
+    'Core slotless text-block logical size measurer bound to the Plot entry scope; sync font or text-width fields explicitly on nodes if a nested Scope overrides defaults',
   画布宽度: 'Canvas width',
   'Coordinate 提供各角色的绘图区边界度量': 'Plot-area boundary metrics provided by a coordinate for each role',
   '将屏幕外缘及净空转成两端 role range 距离；循环角色返回 null，不制造接缝':
@@ -425,9 +435,7 @@ const translations: Partial<Record<string, string>> = {
     'Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms',
   '尚未应用字段转换的 Source 坐标操作': 'Source coordinate operation before field transforms',
 
-  建通用坐标帧: 'Creates a generic coordinate frame',
-  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n  不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：\n  roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\n  placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。\n  supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
-    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  创建通用坐标帧: 'Creates a generic coordinate frame',
   '定义一个坐标系 definition': 'Defines a coordinate system',
   '这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，\n  roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和\n  自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉':
     'The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.',
@@ -460,12 +468,90 @@ const translations: Partial<Record<string, string>> = {
   按坐标类型索引的完整定义表: 'Complete definition registry indexed by coordinate type',
   'Schema 缺少非空字面量 type、位置角色重复或注册类型冲突':
     'The schema lacks a nonempty literal type, position roles are duplicated, or registered types conflict',
+  '位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导':
+    'Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs',
+  '供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签':
+    'Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels',
+  坐标定义参与位置比例尺名称读写时的最小结构契约:
+    'Minimal structural contract required from a coordinate definition to read or write position scale names',
+  坐标系支持的位置角色列表: 'Position roles supported by the coordinate system',
+  '校验坐标操作的 Zod schema': 'Zod schema validating the coordinate operation',
+  '可选的比例尺名称读写钩子；省略时按角色同名字段读写':
+    'Optional scale-name read/write hooks; falls back to same-name fields per role when omitted',
+  从已解析坐标操作读取各角色的比例尺名称: 'Reads scale names per role from a parsed coordinate operation',
+  将角色比例尺名称写回坐标操作: 'Writes role scale names back to a coordinate operation',
+  坐标角色两端的留白距离或净空度量: 'Padding extents or clearance at both ends of a coordinate role',
+  角色定义域下端的外延距离或净空: 'Extent or clearance at the lower domain end of the role',
+  角色定义域上端的外延距离或净空: 'Extent or clearance at the upper domain end of the role',
+  坐标系逐点留白度量回调的输入上下文:
+    'Input context passed to a coordinate system’s per-point domain padding measurement callback',
+  当前坐标帧: 'Current coordinate frame',
+  当前测量角色: 'Role currently being measured',
+  按坐标角色顺序排列的最终映射位置: 'Final mapped positions ordered by coordinate roles',
+  当前角色上的图元外缘半径: 'Mark outer radius along the current role',
+  两端额外净空: 'Additional clearance at both ends',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n  不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\n  roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\n  placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment 提供坐标路径，projectCell 开启 cell 类 mark。\n  supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  '内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；\n自定义 `CoordinateDefinition` 若需绑定其余角色，可通过自定义 `PositionChannelDefinition` 或 `scaleBinding` 接入。\n角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验':
+    'Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Custom `CoordinateDefinition`s that need additional roles can wire them via custom `PositionChannelDefinition` or `scaleBinding`. Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.',
+  '伴生单元投影通道名到 `projectCell` 投影参数键的映射表':
+    'Map from companion cell-projection channel names to `projectCell` projection option keys',
+  '该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用）':
+    'Companion extension channels registered by this coordinate system (bound via `encodings.channels` or `label.channels` and allowed only under this coordinate)',
+  '该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）':
+    'Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)',
+  "伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`）":
+    "Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)",
+  '当 `PathMark` 未显式指定 `closed` 时是否默认闭合首尾':
+    'Whether `PathMark` closes its endpoints by default when `closed` is omitted',
+  '沿坐标几何投影有序映射角色顶点序列（可选），支持闭合回连与坐标系专属投影覆盖':
+    'Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides',
+  '是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`':
+    'Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`',
+  '是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）':
+    'Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported',
+  '校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted',
+  '校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
+  '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
+    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
+  'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
+  '沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖':
+    'Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides',
+  '坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约':
+    'Validation schema contract declared by a coordinate system for mark `properties.projection` overrides',
+  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`':
+    'Validate `properties.projection` for `projectCell`-based marks (such as `interval`)',
+  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection`':
+    'Validate `properties.projection` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
+  坐标折线与轮廓投影选项: 'Options for coordinate polyline and contour projection',
+  是否将末点回连首点闭合: 'Whether to connect the last vertex back to the first to form a closed contour',
+  当前坐标系接受并已校验的轨迹投影覆盖参数:
+    'Validated polyline projection overrides accepted by the active coordinate system',
+  坐标线段投影选项: 'Options for coordinate segment projection',
+  当前坐标系接受并已校验的线段投影覆盖参数:
+    'Validated segment projection overrides accepted by the active coordinate system',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate segment and polyline projection, closed-path and curve capabilities, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  '按需声明比例尺、分段投影、路径闭合与单元几何等能力':
+    'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, and cell projection',
+  'Polar2D 线段与轨迹投影覆盖配置': 'Polar2D segment and polyline projection override options',
+  '单元投影覆盖配置：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
+    'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
+  '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
+    'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
 };
+const normalizedTranslations = new Map<string, string>();
+for (const [key, value] of Object.entries(translations)) {
+  if (value !== undefined) normalizedTranslations.set(key.replace(/\r?\n[ \t]+/g, '\n'), value);
+}
 const missing = new Set<string>();
 /** 只翻译说明，代码标识符保持原样 */
 export const translatePlotSpatial = (source: string): string => {
   const text = source.trim();
-  if (translations[text] !== undefined) return translations[text];
+  const matched = translations[text] ?? normalizedTranslations.get(text.replace(/\r?\n[ \t]+/g, '\n'));
+  if (matched !== undefined) return matched;
   if (/\p{Script=Han}/u.test(text)) missing.add(text);
   return text;
 };

@@ -564,12 +564,8 @@ describe('ScaleSchema quantile 分位离散化', () => {
     expect(ScaleSchema.parse(s)).toEqual(s);
   });
 
-  // 关键：schema 非 strict，显式 domain 被静默 strip（不在 schema 层报错，fail-loud 留 lowering）
-  it('显式 domain 被 schema 静默 strip（fail-loud 留 lowering）', () => {
-    const parsed = ScaleSchema.parse({ type: 'quantile', name: 'col', domain: [0, 100] });
-
-    expect(parsed).not.toHaveProperty('domain');
-    expect(parsed).toEqual({ type: 'quantile', name: 'col' });
+  it('显式 domain 在 strictObject Schema 中被拒绝', () => {
+    expect(() => ScaleSchema.parse({ type: 'quantile', name: 'col', domain: [0, 100] })).toThrow(/unrecognized/i);
   });
 
   // 错误路径

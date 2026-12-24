@@ -7,7 +7,7 @@ import type { FontResolveContext, FontSizeResolveContext } from './types';
 /** 文本默认行高系数 */
 export const DEFAULT_TEXT_LINE_HEIGHT_FACTOR = 1.2;
 
-/** 将字号解析为绘图坐标数值（预设与 rem 相对根字号、em 相对继承字号、缺省继承当前字号）；继承字号非正有限数或字号不受支持时抛出 `RetikzCoreError` */
+/** 将字号解析为绘图坐标数值（预设与 rem 相对根字号、em 相对继承字号、缺省继承当前字号）；继承字号或换算结果非正有限数、或字号不受支持时抛出 `RetikzCoreError` */
 export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontSizeResolveContext): number => {
   const { rootFontSize, inheritedFontSize } = context;
   if (!Number.isFinite(inheritedFontSize) || inheritedFontSize <= 0) {
@@ -18,15 +18,28 @@ export const resolveFontSize = (size: IRFont['size'] | undefined, context: FontS
   }
 
   if (size === undefined) return inheritedFontSize;
-  if (typeof size === 'number') return size;
-  if (Object.hasOwn(webFontSizeRatio, size)) {
-    return rootFontSize * webFontSizeRatio[size as WebFontSizePreset];
+
+  let resolved: number;
+  if (typeof size === 'number') {
+    resolved = size;
+  } else if (Object.hasOwn(webFontSizeRatio, size)) {
+    resolved = rootFontSize * webFontSizeRatio[size as WebFontSizePreset];
+  } else if (size.endsWith('rem')) {
+    resolved = Number.parseFloat(size) * rootFontSize;
+  } else if (size.endsWith('em')) {
+    resolved = Number.parseFloat(size) * inheritedFontSize;
+  } else {
+    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `resolveFontSize: unsupported font size '${size}'.`);
   }
 
-  if (size.endsWith('rem')) return Number.parseFloat(size) * rootFontSize;
-  if (size.endsWith('em')) return Number.parseFloat(size) * inheritedFontSize;
+  if (!Number.isFinite(resolved) || resolved <= 0) {
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Resolve,
+      `resolveFontSize: resolved font size must be positive and finite; received '${size}' -> ${resolved}.`,
+    );
+  }
 
-  throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `resolveFontSize: unsupported font size '${size}'.`);
+  return resolved;
 };
 
 /** 将字重关键字换算为数值，保留未声明状态 */

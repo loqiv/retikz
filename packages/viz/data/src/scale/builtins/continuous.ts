@@ -1,3 +1,4 @@
+import { PositiveNumberSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleLinear as d3ScaleLinear,
@@ -16,7 +17,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution } from '../contract';
-import { numericDomain, numericRange, outputRange } from './shared';
+import { resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
 
 /** 连续数值比例尺共用的实例参数 Schema（`nice` 与 `clamp`） */
 const continuousParamsSchema = strictObject({
@@ -40,7 +41,7 @@ const logParamsSchema = continuousParamsSchema
 
 const powParamsSchema = continuousParamsSchema.extend({ exponent: number().default(2) });
 
-const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().positive().default(1) });
+const symlogParamsSchema = continuousParamsSchema.extend({ constant: PositiveNumberSchema.default(1) });
 
 /** 校验并提取连续比例尺重建时的二元有限数值域 */
 const parseNumericRebuildDomain = (
@@ -101,9 +102,9 @@ export const linearDefinition = defineScale({
   paramsSchema: linearParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const domain = numericDomain(context);
+    const domain = resolveNumericDomain(context);
     if (params.interpolation === 'color') {
-      const range = outputRange(context);
+      const range = resolveOutputRange(context);
       if (range.length !== 2 || typeof range[0] !== 'string' || typeof range[1] !== 'string')
         throw new RetikzDataError('color interpolation requires two string endpoints');
       const scale = d3ScaleLinear<string>().domain(domain).range([range[0], range[1]]).clamp(params.clamp);
@@ -116,7 +117,7 @@ export const linearDefinition = defineScale({
         range,
       };
     }
-    const scale = d3ScaleLinear().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    const scale = d3ScaleLinear().domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale);
   },
@@ -127,9 +128,9 @@ export const logDefinition = defineScale({
   paramsSchema: logParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const domain = numericDomain(context, value => value > 0, [1, 10]);
+    const domain = resolveNumericDomain(context, value => value > 0, [1, 10]);
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
-    const scale = d3ScaleLog().base(params.base).domain(domain).range(numericRange(context)).clamp(params.clamp);
+    const scale = d3ScaleLog().base(params.base).domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value > 0 });
   },
@@ -140,13 +141,13 @@ export const powDefinition = defineScale({
   paramsSchema: powParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const domain = numericDomain(context);
+    const domain = resolveNumericDomain(context);
     if (!Number.isInteger(params.exponent) && domain.some(value => value < 0))
       throw new RetikzDataError('non-integer power requires a non-negative domain');
     const scale = d3ScalePow()
       .exponent(params.exponent)
       .domain(domain)
-      .range(numericRange(context))
+      .range(resolveNumericRange(context))
       .clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale, {
@@ -160,9 +161,9 @@ export const sqrtDefinition = defineScale({
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    const domain = numericDomain(context, value => value >= 0);
+    const domain = resolveNumericDomain(context, value => value >= 0);
     if (domain.some(value => value < 0)) throw new RetikzDataError('sqrt domain must be non-negative');
-    const scale = d3ScalePow().exponent(0.5).domain(domain).range(numericRange(context)).clamp(params.clamp);
+    const scale = d3ScalePow().exponent(0.5).domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value >= 0 });
   },
@@ -175,8 +176,8 @@ export const symlogDefinition = defineScale({
   resolve: (context, params) => {
     const scale = d3ScaleSymlog()
       .constant(params.constant)
-      .domain(numericDomain(context))
-      .range(numericRange(context))
+      .domain(resolveNumericDomain(context))
+      .range(resolveNumericRange(context))
       .clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale);
@@ -189,8 +190,8 @@ export const radialDefinition = defineScale({
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
     const scale = d3ScaleRadial()
-      .domain(numericDomain(context, value => value >= 0))
-      .range(numericRange(context))
+      .domain(resolveNumericDomain(context, value => value >= 0))
+      .range(resolveNumericRange(context))
       .clamp(params.clamp);
     if (params.nice) scale.nice();
     return continuousResolution(scale);
@@ -218,7 +219,7 @@ export const timeDefinition = defineScale({
       }
       domain = min === Infinity ? [0, 1] : [min, max];
     }
-    const scale = d3ScaleUtc().domain(domain).range(numericRange(context)).clamp(params.clamp);
+    const scale = d3ScaleUtc().domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
     const createResolution = (current: typeof scale, finalDomain = current.domain().map(Number)): ScaleResolution => {
       const numeric = d3ScaleLinear().domain(finalDomain).range(current.range()).clamp(current.clamp());

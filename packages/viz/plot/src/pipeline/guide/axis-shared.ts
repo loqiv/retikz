@@ -1,6 +1,8 @@
 import { PathLabelPosition } from '@retikz/core';
 import type { IRNode, IRPath, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
+import type { JsonObject } from '@retikz/foundation';
+import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
 import { guideLayerId, guideLayerMeta } from '../../contract';
@@ -9,16 +11,15 @@ import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { AxisGridConfig } from '../../resolve';
 import {
-  AxisLineExtentTarget,
+  AxisTickLabelOrientation,
   AxisTickMarkKind,
   AxisTickShapeOrientation,
   AxisTitleAnchor,
   AxisTitleOrientation,
   PlotLayerZIndex,
 } from '../../schemas';
-import type { IRPlotAxisGuide } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
-import type { GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = [Readonly<Position>, Readonly<Position>];
@@ -36,6 +37,8 @@ export type TickShapePlacement = {
   tangent: Readonly<Vector2>;
 };
 
+type AxisTextStyle = IRPlotGuideTextStyle & Pick<IRNode, 'rotate'>;
+
 type AxisTickMarkToken = Exclude<NonNullable<AxisTicksToken['mark']>, false>;
 
 type AxisShapeTickMarkToken = Exclude<AxisTickMarkToken, { kind: 'line' }>;
@@ -50,8 +53,6 @@ type AxisTitleTokenAnchor = NonNullable<AxisTitleToken['anchor']>;
 
 type AxisTitleShiftValue = NonNullable<AxisTitleToken['shift']>;
 
-type AxisTitleLayoutValue = NonNullable<AxisTitleToken['layout']>;
-
 type AxisTitleConfig = {
   text: IRNode['text'];
   padding?: number;
@@ -59,14 +60,13 @@ type AxisTitleConfig = {
   orientation?: AxisTitleTokenOrientation;
   anchor?: AxisTitleTokenAnchor;
   shift?: AxisTitleShiftValue;
-  layout?: AxisTitleLayoutValue;
-} & GuideTextStyle;
+} & AxisTextStyle;
 
 type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
 
 type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
 
-const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
+const textStyleProps = (style: AxisTextStyle | undefined): AxisTextStyle => ({
   ...(style?.font !== undefined ? { font: style.font } : {}),
   ...(style?.textColor !== undefined ? { textColor: style.textColor } : {}),
   ...(style?.opacity !== undefined ? { opacity: style.opacity } : {}),
@@ -78,7 +78,7 @@ const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
   ...(style?.rotate !== undefined ? { rotate: style.rotate } : {}),
 });
 
-const angleOf = (vector: Readonly<Vector2>): number => (Math.atan2(vector[1], vector[0]) * 180) / Math.PI;
+const angleOf = (vector: Readonly<Vector2>): number => Math.atan2(vector[1], vector[0]) * RAD_TO_DEG;
 
 const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | null => {
   const mark = guide.ticks?.mark;
@@ -96,20 +96,12 @@ const shapeMarkSizeOf = (mark: AxisShapeTickMarkToken): { width: number; height:
   return { width, height, offset: mark.offset ?? Math.max(width, height) / 2 };
 };
 
-const axisTitleAnchorAlignTokenOf = (
-  anchor: AxisTitleTokenAnchor | undefined,
-): 'start' | 'center' | 'end' | undefined => {
-  if (anchor === undefined || anchor === AxisTitleAnchor.Auto) return undefined;
-  if (typeof anchor === 'string') return anchor;
-  return anchor.align;
-};
-
 const axisTitleAlignOf = (
   title: AxisTitleConfig,
   tangent: Readonly<Vector2>,
-): GuideTextStyle['textAlign'] | undefined => {
-  const align = axisTitleAnchorAlignTokenOf(title.anchor);
-  if (align === undefined) return undefined;
+): IRPlotGuideTextStyle['textAlign'] | undefined => {
+  const align = title.anchor;
+  if (align === undefined || align === AxisTitleAnchor.Auto) return undefined;
   if (align === AxisTitleAnchor.Center) return 'middle';
   if (Math.abs(tangent[0]) < Math.abs(tangent[1])) return 'middle';
 
@@ -171,22 +163,19 @@ const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Ar
 };
 
 /** 提取指南线段样式字段为 Core Path 样式 */
-export const lineStyleProps = (style: GuideLineStyle | undefined): GuidePathStyle => ({
+const lineStyleProps = (style: IRPlotGuideLineStyle | undefined): IRPlotGuideLineStyle => ({
   ...(style?.stroke !== undefined ? { stroke: style.stroke } : {}),
   ...(style?.strokeWidth !== undefined ? { strokeWidth: style.strokeWidth } : {}),
-  ...(style?.opacity !== undefined
-    ? { opacity: style.opacity }
-    : style?.drawOpacity !== undefined
-      ? { opacity: { stroke: style.drawOpacity } }
-      : {}),
+  ...(style?.opacity !== undefined ? { opacity: style.opacity } : {}),
   ...(style?.dashPattern !== undefined ? { dashPattern: style.dashPattern } : {}),
   ...(style?.dashOffset !== undefined ? { dashOffset: style.dashOffset } : {}),
   ...(style?.lineCap !== undefined ? { lineCap: style.lineCap } : {}),
+  ...(style?.lineJoin !== undefined ? { lineJoin: style.lineJoin } : {}),
 });
 
 const axisTickLineMarkOf = (
   guide: IRPlotAxisGuide,
-): { length: number; line: GuidePathStyle | false } | false | null => {
+): { length: number; line: IRPlotGuideLineStyle | false } | false | null => {
   const mark = guide.ticks?.mark;
   if (mark === false) return false;
   if (mark === undefined) {
@@ -205,19 +194,19 @@ const axisTickLineMarkOf = (
 };
 
 /** 读取坐标轴主线样式，关闭时返回 false */
-export const axisLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false =>
+export const axisLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false =>
   guide.line === false ? false : lineStyleProps(guide.line);
 
 /** 读取启用状态下的坐标轴主线对象配置 */
 export const axisLineTokenOf = (guide: IRPlotAxisGuide): AxisLineToken | undefined =>
   guide.line !== undefined && guide.line !== false ? guide.line : undefined;
 
-/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的箭头与数据范围主线配置 */
+/** 校验非笛卡尔坐标轴未使用仅限笛卡尔的端点箭头主线配置 */
 export const assertNoCartesianOnlyAxisLineGeometry = (guide: IRPlotAxisGuide): void => {
   const line = axisLineTokenOf(guide);
   if (line === undefined) return;
-  if (line.arrow !== undefined || (line.extent !== undefined && line.extent !== AxisLineExtentTarget.PlotArea)) {
-    throw new RetikzPlotError('plot: axis line arrow and data extent are only supported for cartesian axes');
+  if (line.arrow !== undefined) {
+    throw new RetikzPlotError('plot: axis line arrow is only supported for cartesian axes');
   }
 };
 
@@ -235,7 +224,7 @@ export const axisTickLengthOf = (guide: IRPlotAxisGuide): number => {
 };
 
 /** 读取线段刻度样式，非线段或关闭时返回 false */
-export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false => {
+export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false => {
   const line = axisTickLineMarkOf(guide);
   return line === null || line === false || line.line === false ? false : line.line;
 };
@@ -274,9 +263,23 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
     orientation: guide.title.orientation,
     anchor: guide.title.anchor,
     shift: guide.title.shift,
-    layout: guide.title.layout,
     ...textStyleProps(guide.title),
   };
+};
+
+/** 按刻度标签显式方向策略与当前位置轴切向计算旋转角度（度） */
+export const axisTickLabelOrientationAngleOf = (
+  orientation: AxisTickLabelOrientation,
+  axisTangent: Readonly<Vector2>,
+): number => {
+  switch (orientation) {
+    case AxisTickLabelOrientation.Horizontal:
+      return 0;
+    case AxisTickLabelOrientation.Vertical:
+      return -90;
+    case AxisTickLabelOrientation.Axis:
+      return angleOf(axisTangent);
+  }
 };
 
 /** 计算轴标题最终旋转角度 */
@@ -286,10 +289,16 @@ export const axisTitleRotateOf = (
   axisTangent: Readonly<Vector2> | undefined,
 ): number | undefined => {
   if (title.rotate !== undefined) return title.rotate;
-  if (title.orientation === AxisTitleOrientation.Horizontal) return 0;
-  if (title.orientation === AxisTitleOrientation.Axis && axisTangent !== undefined) return angleOf(axisTangent);
-
-  return fallback;
+  switch (title.orientation) {
+    case AxisTitleOrientation.Horizontal:
+      return 0;
+    case AxisTitleOrientation.Vertical:
+      return -90;
+    case AxisTitleOrientation.Axis:
+      return axisTangent !== undefined ? angleOf(axisTangent) : fallback;
+    default:
+      return fallback;
+  }
 };
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
@@ -309,7 +318,7 @@ export const shiftedAxisTitlePosition = (
 };
 
 /** 结合锚点方向与切向解析轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): GuideTextStyle => {
+export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
 };
@@ -335,8 +344,11 @@ export const axisTickShapeNodesOf = (
         fill: mark.fill ?? 'currentColor',
         ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
         ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
+        ...(mark.dashPattern !== undefined ? { dashPattern: mark.dashPattern } : {}),
+        ...(mark.dashOffset !== undefined ? { dashOffset: mark.dashOffset } : {}),
+        ...(mark.lineCap !== undefined ? { lineCap: mark.lineCap } : {}),
+        ...(mark.lineJoin !== undefined ? { lineJoin: mark.lineJoin } : {}),
         ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
-        ...(mark.drawOpacity !== undefined ? { opacity: { stroke: mark.drawOpacity } } : {}),
       },
       layout: {
         padding: 0,
@@ -347,7 +359,7 @@ export const axisTickShapeNodesOf = (
 };
 
 /** 读取刻度标签文字样式，关闭标签时返回 false */
-export const axisTickLabelStyleOf = (guide: IRPlotAxisGuide): GuideTextStyle | false =>
+export const axisTickLabelStyleOf = (guide: IRPlotAxisGuide): AxisTextStyle | false =>
   guide.tickLabels === false ? false : textStyleProps(guide.tickLabels);
 
 /** 读取刻度与刻度标签之间的间距 */
@@ -363,8 +375,9 @@ export const axisMinorGridTokenOf = (grid: AxisGridConfig | undefined): AxisMino
   grid?.minor !== undefined && grid.minor !== false ? grid.minor : undefined;
 
 /** 提取网格线样式 */
-export const axisGridStyleOf = (grid: AxisGridConfig | AxisMinorGridToken | undefined): GuidePathStyle | undefined =>
-  grid === undefined ? undefined : lineStyleProps(grid);
+export const axisGridStyleOf = (
+  grid: AxisGridConfig | AxisMinorGridToken | undefined,
+): IRPlotGuideLineStyle | undefined => (grid === undefined ? undefined : lineStyleProps(grid));
 
 /** 计算带状比例尺上按 bandPosition 偏移后的网格线坐标 */
 export const gridCoordinateOf = (
@@ -407,7 +420,7 @@ export const filterOverlappingGridCoordinates = (
 };
 
 /** 把若干直线段拼成一条多子路径 Path（每段一对 move/line）；空段返回 null */
-export const segmentsToPath = (segments: Array<Segment>, style?: GuideLineStyle): IRPath | null => {
+export const segmentsToPath = (segments: Array<Segment>, style?: IRPlotGuideLineStyle): IRPath | null => {
   if (segments.length === 0) return null;
 
   const steps: Array<IRStep> = segments.flatMap(([from, to]) => [
@@ -423,11 +436,16 @@ export const guideScopeProps = (
   guide: IRPlotAxisGuide,
   layer: 'axis' | 'grid',
   context: ProvenanceContext | undefined,
-): { id?: string; meta?: ReturnType<typeof guideLayerMeta>; zIndex: number } => {
-  const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.layer?.zIndex ?? PlotLayerZIndex.Axis);
+): { id?: string; meta?: JsonObject; zIndex: number } => {
+  const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.zIndex ?? PlotLayerZIndex.Axis);
   if (!context) return { ...(layer === 'axis' && guide.id ? { id: guide.id } : {}), zIndex };
 
-  const id = guideLayerId(context.plotId, guide.id, layer, guide.dimension, guide.coordinateView);
+  const id = guideLayerId(context.plotId, {
+    guideId: guide.id,
+    layer,
+    dimension: guide.dimension,
+    coordinateView: guide.coordinateView,
+  });
 
   return { ...(id !== undefined ? { id } : {}), meta: guideLayerMeta(layer, guide.dimension), zIndex };
 };

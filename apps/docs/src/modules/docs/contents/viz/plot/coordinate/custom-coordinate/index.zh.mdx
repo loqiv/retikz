@@ -104,6 +104,7 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 - 普通点类图元只需要 `projectRoles`；Point placement 需要 `roleScales`、`mapRoles` 与 `projectMappedRoles`，要求 containment 时还需要 `placementBoundary`。
 - 区间类图元需要匹配的 `roleScales` 与 `projectCell`。
 - 自定义坐标系使用 definition 返回的 `plotArea`，不会自动继承 cartesian 的 margin 与 legend 预留逻辑。
+- `CoordinateDefinitionResolveContext.textMeasurer` 与 `GuideContext.textMeasurer` 均为 `@retikz/core` 公开类型 `TextBlockMeasurer`，绑定在当前 Plot 复合组件的入口作用域并返回未旋转文本块逻辑尺寸（`text` 必填，显式空串占用行高，无路径 TeX 仍贡献逻辑尺寸）。若自定义坐标系在生成的嵌套 `IRScope` 上额外覆写节点字体或文本宽度默认，须在对应节点显式同步字体与排版字段，或通过所属复合组件的 `withScope` 派生测量。
 - 曲线轴可以通过 `lowerCustomAxis` 生成；网格、三维空间和多 plot 组合需要 definition 显式提供对应能力。
 
 下面的 operation 会因拼错配置键而失败：

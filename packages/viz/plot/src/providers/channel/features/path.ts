@@ -1,4 +1,3 @@
-import { PathLineCap, PathLineJoin, PathFillRule, PathScaleSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -6,21 +5,15 @@ import type { AnyChannelDefinition, PathChannelDefinition } from '../../../contr
 import { ChannelDefinitionKind, markChannelEncoding, channelScale, definePathChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
+import { LinkMarkKind, PlotMark } from '../../../schemas';
 import {
   dashPatternValue,
-  shadowValue,
   OPACITY_MIN,
   STROKE_WIDTH_MAX,
   STROKE_WIDTH_MIN,
-  blendModeValues,
   createMarkValueResolver,
   resolveNumericChannel,
 } from '../_shared';
-
-const finiteNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? value : undefined);
-
-const opacityNumber = (value: unknown): number | undefined =>
-  isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined;
 
 const integerNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? Math.trunc(value) : undefined);
 
@@ -36,22 +29,22 @@ const defineSimplePathChannel = <T extends JsonValue>(
     resolve: (ctx, mark) => {
       const encoding = markChannelEncoding(mark, channel);
       if (encoding !== undefined && channelScale(encoding) !== undefined && output.outputKind === 'number') {
-        const resolution = resolveNumericChannel(ctx, encoding, channel);
+        const resolution = resolveNumericChannel(ctx, encoding, channel, {
+          validateValue: value => parse(value) !== undefined,
+        });
         if (resolution === undefined) return undefined;
         return {
           ...resolution,
           resolver: row => {
             const value = resolution.resolver(row);
-            if (value === undefined) return undefined;
-            const parsed = parse(value);
-            if (parsed === undefined) throw new RetikzPlotError(`${channel} scale produced an invalid value`);
-            return parsed;
+            return value === undefined ? undefined : parse(value);
           },
         };
       }
       return createMarkValueResolver<T>(encoding, ctx.model, {
         channelName: channel,
         parse,
+        diagnostics: ctx.diagnostics,
       });
     },
     deliver,
@@ -63,11 +56,14 @@ const pickPathOpacity = (mark: IRPlotMark): IRPlotChannel | undefined => markCha
 
 const pickPathFillOpacity = (mark: IRPlotMark): IRPlotChannel | undefined => markChannelEncoding(mark, 'fillOpacity');
 
+const pickPathStrokeOpacity = (mark: IRPlotMark): IRPlotChannel | undefined =>
+  markChannelEncoding(mark, 'strokeOpacity');
+
 const pathNumericChannels: {
   strokeWidth: PathChannelDefinition<number>;
   opacity: PathChannelDefinition<number>;
   fillOpacity: PathChannelDefinition<number>;
-  cornerRadius: PathChannelDefinition<number>;
+  strokeOpacity: PathChannelDefinition<number>;
 } = {
   strokeWidth: definePathChannel<number>({
     channel: 'strokeWidth',
@@ -102,10 +98,10 @@ const pathNumericChannels: {
   }),
   fillOpacity: definePathChannel<number>({
     channel: 'fillOpacity',
-    output: { outputKind: 'number', range: [0.2, 1], clamp: true },
+    output: { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true },
     resolve: (ctx, mark) =>
       resolveNumericChannel(ctx, pickPathFillOpacity(mark), 'fillOpacity', {
-        range: [0.2, 1],
+        range: [OPACITY_MIN, 1],
         clamp: true,
       }),
     deliver: (path, value) => {
@@ -118,37 +114,15 @@ const pathNumericChannels: {
       };
     },
   }),
-  cornerRadius: definePathChannel<number>({
-    channel: 'cornerRadius',
-    output: { outputKind: 'number', range: [0, 0] },
-    resolve: (ctx, mark) => resolveNumericChannel(ctx, markChannelEncoding(mark, 'cornerRadius'), 'cornerRadius'),
+  strokeOpacity: definePathChannel<number>({
+    channel: 'strokeOpacity',
+    output: { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true },
+    resolve: (ctx, mark) =>
+      resolveNumericChannel(ctx, pickPathStrokeOpacity(mark), 'strokeOpacity', {
+        range: [OPACITY_MIN, 1],
+        clamp: true,
+      }),
     deliver: (path, value) => {
-      path.cornerRadius = value;
-    },
-  }),
-};
-
-const lineCapValues: ReadonlySet<string> = new Set(Object.values(PathLineCap));
-
-const lineJoinValues: ReadonlySet<string> = new Set(Object.values(PathLineJoin));
-
-const fillRuleValues: ReadonlySet<string> = new Set(Object.values(PathFillRule));
-
-const directPathChannels = {
-  dashOffset: defineSimplePathChannel<number>(
-    'dashOffset',
-    { outputKind: 'number', range: [0, 0] },
-    value => (isFiniteNumber(value) ? value : undefined),
-    (path, value) => {
-      path.style = { ...path.style, dashOffset: value };
-    },
-  ),
-
-  strokeOpacity: defineSimplePathChannel<number>(
-    'strokeOpacity',
-    { outputKind: 'number', range: [0.2, 1], clamp: true },
-    opacityNumber,
-    (path, value) => {
       path.style = {
         ...path.style,
         opacity: {
@@ -157,40 +131,16 @@ const directPathChannels = {
         },
       };
     },
-  ),
+  }),
+};
+
+const directPathChannels = {
   zIndex: defineSimplePathChannel<number>(
     'zIndex',
     { outputKind: 'number', range: [0, 0] },
     integerNumber,
     (path, value) => {
       path.zIndex = value;
-    },
-  ),
-  rotate: defineSimplePathChannel<number>(
-    'rotate',
-    { outputKind: 'number', range: [0, 0] },
-    finiteNumber,
-    (path, value) => {
-      path.rotate = value;
-    },
-  ),
-  scale: defineSimplePathChannel(
-    'scale',
-    { outputKind: 'json' },
-    value => {
-      const parsed = PathScaleSchema.safeParse(value);
-      return parsed.success ? parsed.data : undefined;
-    },
-    (path, value) => {
-      path.scale = value;
-    },
-  ),
-  fillRule: defineSimplePathChannel<PathFillRule>(
-    'fillRule',
-    { outputKind: 'symbol', palette: [...fillRuleValues] },
-    value => (typeof value === 'string' && fillRuleValues.has(value) ? (value as PathFillRule) : undefined),
-    (path, value) => {
-      path.style = { ...path.style, fillRule: value };
     },
   ),
   dashPattern: defineSimplePathChannel<Array<number>>(
@@ -201,70 +151,27 @@ const directPathChannels = {
       path.style = { ...path.style, dashPattern: value };
     },
   ),
-  shadow: defineSimplePathChannel('shadow', { outputKind: 'json' }, shadowValue, (path, value) => {
-    path.style = { ...path.style, shadow: value };
-  }),
-  blendMode: defineSimplePathChannel(
-    'blendMode',
-    { outputKind: 'symbol', palette: [...blendModeValues.values()] },
-    value => (typeof value === 'string' ? blendModeValues.get(value) : undefined),
-    (path, value) => {
-      path.style = { ...path.style, blendMode: value };
-    },
-  ),
 };
 
 /** 允许直接交付到 core Path 的内置通道名集合 */
 export const BUILTIN_PATH_CHANNELS = {
   ...pathNumericChannels,
   ...directPathChannels,
-  lineCap: definePathChannel<PathLineCap>({
-    channel: 'lineCap',
-    output: { outputKind: 'symbol', palette: [...lineCapValues] },
-    resolve: (ctx, mark) =>
-      createMarkValueResolver<PathLineCap>(markChannelEncoding(mark, 'lineCap'), ctx.model, {
-        channelName: 'lineCap',
-        parse: value => (typeof value === 'string' && lineCapValues.has(value) ? (value as PathLineCap) : undefined),
-      }),
-    deliver: (path, value) => {
-      path.style = { ...path.style, lineCap: value };
-    },
-  }),
-  lineJoin: definePathChannel<PathLineJoin>({
-    channel: 'lineJoin',
-    output: { outputKind: 'symbol', palette: [...lineJoinValues] },
-    resolve: (ctx, mark) =>
-      createMarkValueResolver<PathLineJoin>(markChannelEncoding(mark, 'lineJoin'), ctx.model, {
-        channelName: 'lineJoin',
-        parse: value => (typeof value === 'string' && lineJoinValues.has(value) ? (value as PathLineJoin) : undefined),
-      }),
-    deliver: (path, value) => {
-      path.style = { ...path.style, lineJoin: value };
-    },
-  }),
 };
 
-/** 内置 Path 通道 definition 集合 */
+/** 内置 Path / Link 通道 definition 集合 */
 export const PATH_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   ...Object.values(BUILTIN_PATH_CHANNELS),
   ...(['width', 'endWidth'] as const).map((target): AnyChannelDefinition => ({
     channel: `ribbon.${target}`,
     kind: ChannelDefinitionKind.Mark,
     resolve: (context, mark) => {
-      if (mark.type !== 'path' || mark.properties?.kind !== 'ribbon') return undefined;
+      if (mark.type !== PlotMark.Link || mark.properties?.kind !== LinkMarkKind.Ribbon) return undefined;
       const binding = mark.encodings.ribbon?.[target];
       if (binding === undefined) return undefined;
       const resolution = resolveNumericChannel(context, binding, `ribbon.${target}`);
-      if (resolution === undefined) throw new RetikzPlotError(`Path ribbon.${target} cannot resolve its field`);
-      return {
-        ...resolution,
-        resolver: row => {
-          const width = resolution.resolver(row);
-          if (width === undefined || !Number.isFinite(width) || width < 0)
-            throw new RetikzPlotError(`Path ${mark.id ?? ''} ribbon.${target} must map to a non-negative finite width`);
-          return width;
-        },
-      };
+      if (resolution === undefined) throw new RetikzPlotError(`Link ribbon.${target} cannot resolve its field`);
+      return resolution;
     },
   })),
 ];

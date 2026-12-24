@@ -22,6 +22,12 @@ export const scaleRadialControls = definePreviewControls({
           ],
         },
         {
+          kind: 'switch',
+          id: 'reverse',
+          label: 'Reverse radial',
+          defaultValue: false,
+        },
+        {
           kind: 'table',
           id: 'squareSteps',
           label: 'Square steps',
@@ -53,6 +59,6 @@ export const scaleRadialControls = definePreviewControls({
 /** 径向位置比例尺 playground 的英文稳定文档契约 */
 export const previewControlContract = {
   controls: scaleRadialControls,
-  canonicalValues: { dataPreset: 'square' },
-  relatedApis: ['PlotScale.type'],
+  canonicalValues: { dataPreset: 'square', reverse: false },
+  relatedApis: ['PlotScale.type', 'PlotScale.reverse'],
 } satisfies PreviewControlContract;

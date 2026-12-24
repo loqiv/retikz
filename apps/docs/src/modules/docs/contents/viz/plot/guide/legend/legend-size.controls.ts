@@ -42,7 +42,7 @@ const createControls = (lang: Lang) => {
           },
           {
             kind: 'select',
-            id: 'orient',
+            id: 'direction',
             label: text.direction,
             defaultValue: 'auto',
             options: [
@@ -77,10 +77,10 @@ const createControls = (lang: Lang) => {
 export const createPreviewControlContract = (lang: Lang) =>
   ({
     controls: createControls(lang),
-    canonicalValues: { position: 'bottom', orient: 'auto', symbolSize: 18, symbolFit: 'fit' },
+    canonicalValues: { position: 'bottom', direction: 'auto', symbolSize: 18, symbolFit: 'fit' },
     relatedApis: [
       'PlotLegend.position',
-      'PlotLegend.orient',
+      'PlotLegend.direction',
       'PlotLegend.style.symbolSize',
       'PlotLegend.style.symbolFit',
     ],

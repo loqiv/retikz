@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { IntervalBoundsSchema, MarkSchema } from '../../src/schemas/mark';
+import { Polar2DCellProjectionSchema, Polar2DSegmentProjectionSchema } from '../../src/schemas/coordinate';
+import { IntervalBoundEncodingSchema, MarkSchema } from '../../src/schemas/mark';
 
 const gradientPaint = {
   kind: 'linearGradient',
@@ -91,10 +92,10 @@ describe('MarkSchema (contract)', () => {
   });
 
   // 错误路径
-  it('标记接受图层 zindex', () => {
+  it('标记接受图层 zIndex', () => {
     const mark = {
       type: 'point',
-      layer: { zIndex: 120 },
+      zIndex: 120,
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: { autoPadding: 'max-radius' },
     };
@@ -102,19 +103,11 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(mark)).toEqual({ ...mark, contributeToDomain: true });
   });
 
-  it('标记层拒绝分数 zindex 和未知字段', () => {
+  it('标记拒绝分数 zIndex', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'point',
-        layer: { zIndex: 1.5 },
-        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { autoPadding: 'max-radius' },
-      }),
-    ).toThrow();
-    expect(() =>
-      MarkSchema.parse({
-        type: 'point',
-        layer: { zIndex: 1, order: 2 },
+        zIndex: 1.5,
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         properties: { autoPadding: 'max-radius' },
       }),
@@ -168,7 +161,7 @@ describe('MarkSchema (contract)', () => {
         bounds: { x: { group: 'product' } },
         position: { x: { field: 'm' }, y: { field: 'r' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -180,47 +173,60 @@ describe('MarkSchema (contract)', () => {
       encodings: {
         series: 'product',
         bounds: { y: { from: { field: 'lo' }, to: { field: 'hi' } } },
-        position: { x: { field: 'm' }, y: { field: 'r' } },
+        position: { x: { field: 'm' } },
       },
-      properties: { connection: 'coordinate', bounds: { y: { kind: 'extent' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记间隔边界不良被拒绝', () => {
+  it('拒绝已移除的 properties.bounds 字段', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
         encodings: { position: { x: { field: 'm' }, y: { field: 'r' } } },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'pile' } } },
+        properties: { connection: 'coordinate', bounds: { x: { kind: 'band' } } },
       }),
     ).toThrow();
   });
 
-  it('标记间隔边界，空白角色被拒绝', () => {
+  it('IntervalBoundEncodingSchema 强校验 from/to 与 group 互斥并拒绝不完整或废弃 weight', () => {
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { field: 'lo' }, to: { field: 'hi' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ from: { edge: 'start' }, to: { edge: 'end' } }).success).toBe(true);
+    expect(IntervalBoundEncodingSchema.safeParse({ group: 'series' }).success).toBe(true);
+
+    for (const bad of [
+      {},
+      { from: { field: 'lo' } },
+      { to: { field: 'hi' } },
+      { from: { field: 'lo' }, to: { field: 'hi' }, group: 'series' },
+      { weight: 'gdp' },
+      { group: '   ' },
+      { group: 'series', extra: true },
+    ]) {
+      expect(IntervalBoundEncodingSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it('标记间隔边界，空白或非 x/y 角色被拒绝', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { color: 'group' },
-        properties: { connection: 'coordinate', bounds: { '   ': { kind: 'full' } } },
+        encodings: { bounds: { '   ': { from: { edge: 'start' }, to: { edge: 'end' } } } },
       }),
     ).toThrow();
   });
 
-  it('标记间隔边界在角色键验证后拒绝未知的嵌套字段', () => {
-    expect(IntervalBoundsSchema.safeParse({ custom: { kind: 'full', extra: true } }).success).toBe(false);
-  });
-
-  // contract：histogram 连续 x 区间柱（extent bound）
+  // contract：histogram 连续 x 区间柱（显式 [from, to]）
   it('标记区间范围直方图有效', () => {
     const m = {
       type: 'interval',
       encodings: {
         bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
-        position: { x: { field: 'binStart' }, y: { field: 'binCount' } },
+        position: { y: { field: 'binCount' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -232,9 +238,9 @@ describe('MarkSchema (contract)', () => {
         type: 'interval',
         encodings: {
           bounds: { x: { from: { field: '' }, to: { field: 'binEnd' } } },
-          position: { x: { field: 'm' }, y: { field: 'r' } },
+          position: { y: { field: 'r' } },
         },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' } } },
+        properties: { connection: 'coordinate' },
       }),
     ).toThrow();
   });
@@ -248,12 +254,14 @@ describe('MarkSchema (contract)', () => {
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  // contract：sector(pie / donut) → interval (extent×full)
+  // contract：sector(pie / donut) → interval (x 显式累积角度 × y edge 满径向)
+  const fullY = { from: { edge: 'start' as const }, to: { edge: 'end' as const } };
+
   it('标记扇区有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -262,8 +270,8 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区自定义绑定字段有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -273,8 +281,8 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'interval',
       id: 'pie',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -283,19 +291,21 @@ describe('MarkSchema (contract)', () => {
   it('标记扇区联合判别', () => {
     const parsed = MarkSchema.parse({
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } }, color: '#333' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } }, y: fullY }, color: '#333' },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.type).toBe('interval');
-    expect(parsed.encodings?.bounds).toMatchObject({ x: { from: { field: 'lo' } } });
+    if (parsed.type === 'interval') {
+      expect(parsed.encodings?.bounds).toMatchObject({ x: { from: { field: 'lo' } } });
+    }
   });
 
   it('标记扇区 json 往返', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -304,21 +314,25 @@ describe('MarkSchema (contract)', () => {
     });
   });
 
-  it('标志扇区拉常数有效', () => {
+  it('标志扇区 projection.pull 常数有效', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: 12 },
+      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+      properties: { connection: 'coordinate', projection: { pull: 12 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记扇区拉字段 json 往返', () => {
+  it('标记扇区 channels["polar.pull"] 字段 json 往返', () => {
     const m = {
       type: 'interval',
-      encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, pull: 'offset', color: 'label' },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+      encodings: {
+        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY },
+        channels: { 'polar.pull': 'offset' },
+        color: 'label',
+      },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -327,22 +341,37 @@ describe('MarkSchema (contract)', () => {
     });
   });
 
-  it('标记扇区拉负拒绝', () => {
-    expect(() =>
-      MarkSchema.parse({
-        type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } }, pull: -1 },
-      }),
-    ).toThrow();
+  it('Polar2D 投影 Schema 校验合法值并拒绝负 pull、负 padAngle 与未知键', () => {
+    expect(Polar2DCellProjectionSchema.parse({ pull: 12, padAngle: 4, interpolation: 'chord' })).toEqual({
+      pull: 12,
+      padAngle: 4,
+      interpolation: 'chord',
+    });
+    expect(Polar2DSegmentProjectionSchema.parse({ interpolation: 'polar' })).toEqual({ interpolation: 'polar' });
+    expect(Polar2DCellProjectionSchema.safeParse({ pull: -1 }).success).toBe(false);
+    expect(Polar2DCellProjectionSchema.safeParse({ padAngle: -1 }).success).toBe(false);
+    expect(Polar2DCellProjectionSchema.safeParse({ interpolation: 'spline' }).success).toBe(false);
+    expect(Polar2DSegmentProjectionSchema.safeParse({ padAngle: 2 }).success).toBe(false);
+  });
+
+  it('IntervalMark 拒绝顶层平铺极坐标属性与旧 polar 槽位', () => {
+    for (const bad of [
+      { type: 'interval', properties: { padAngle: 4 } },
+      { type: 'interval', properties: { pull: 8 } },
+      { type: 'interval', properties: { interpolation: 'chord' } },
+      { type: 'interval', properties: { polar: { pull: 8 } } },
+      { type: 'interval', encodings: { polar: { pull: 'a' } } },
+    ]) {
+      expect(() => MarkSchema.parse(bad)).toThrow();
+    }
   });
 
   it('标记扇区省略编码是左到几何解析结果', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY } },
+        properties: { connection: 'coordinate' },
       }),
     ).not.toThrow();
   });
@@ -355,8 +384,8 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: '' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: { bounds: { x: { from: { field: '' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
+        properties: { connection: 'coordinate' },
       }),
     ).toThrow();
   });
@@ -368,7 +397,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closed: true },
+      properties: { closed: true },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -386,7 +415,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', closed: 'yes' },
+        properties: { closed: 'yes' },
       }),
     ).toThrow();
   });
@@ -395,7 +424,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { order: 'dim', position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closed: true },
+      properties: { closed: true },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -408,7 +437,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-      properties: { connection: 'coordinate', connectNulls: true },
+      properties: { connectNulls: true },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -421,7 +450,13 @@ describe('MarkSchema (contract)', () => {
     expect(parsed).toMatchObject({ properties: { connectNulls: { dashPattern: [6, 4] } } });
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
 
-    for (const connectNulls of [{ fill: 'red' }, { strokeOpacity: 2 }, { strokeWidth: -1 }, { dashPattern: [] }]) {
+    for (const connectNulls of [
+      { fill: 'red' },
+      { opacity: 2 },
+      { strokeOpacity: 0.5 },
+      { strokeWidth: -1 },
+      { dashPattern: [] },
+    ]) {
       expect(() => MarkSchema.parse({ ...mark, properties: { connectNulls } })).toThrow();
     }
   });
@@ -430,7 +465,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'dim' }, y: { field: 'value' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'cycle' } },
+      properties: { closure: { kind: 'cycle' } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -440,28 +475,42 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'baseline', baseline: 5 } },
+      properties: { closure: { kind: 'baseline', baseline: 5 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记路径闭合堆叠有效', () => {
+  it('标记路径闭合堆叠有效（仅通过 encodings.closure.baseline 声明）', () => {
     const m = {
       type: 'path',
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-      properties: { connection: 'coordinate', closure: { kind: 'stack' } },
+      properties: {},
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记路径闭合堆叠空基线字段被拒绝', () => {
+  it('标记路径闭合堆叠拒绝已移除的 properties.closure.kind=stack 与双声明冲突', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'path',
         encodings: { closure: { baseline: '' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
-        properties: { connection: 'coordinate', closure: { kind: 'stack' } },
+        properties: {},
+      }),
+    ).toThrow();
+    expect(() =>
+      MarkSchema.parse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        properties: { closure: { kind: 'stack' } },
+      }),
+    ).toThrow();
+    expect(() =>
+      MarkSchema.parse({
+        type: 'path',
+        encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'month' }, y: { field: 'y1' } } },
+        properties: { closure: { kind: 'baseline' } },
       }),
     ).toThrow();
   });
@@ -471,7 +520,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        properties: { connection: 'coordinate', closure: { kind: 'baseline', baseline: Number.NaN } },
+        properties: { closure: { kind: 'baseline', baseline: Number.NaN } },
       }),
     ).toThrow();
   });
@@ -614,7 +663,7 @@ describe('MarkSchema (contract)', () => {
         color: { field: 'value', scale: 'heat' },
         position: { x: { field: 'rowKey' }, y: { field: 'colKey' } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -625,7 +674,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'interval',
       encodings: { position: { x: { field: 'day' }, y: { field: 'hour' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -636,7 +685,7 @@ describe('MarkSchema (contract)', () => {
       type: 'interval',
       id: 'heat',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -646,7 +695,7 @@ describe('MarkSchema (contract)', () => {
     expect(() =>
       MarkSchema.parse({
         type: 'interval',
-        properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+        properties: { connection: 'coordinate' },
       }),
     ).not.toThrow();
   });
@@ -661,7 +710,7 @@ describe('MarkSchema (contract)', () => {
     const parsed = MarkSchema.parse({
       type: 'interval',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.type).toBe('interval');
@@ -671,7 +720,7 @@ describe('MarkSchema (contract)', () => {
     const parsed = MarkSchema.safeParse({
       type: 'interval',
       encodings: { position: { x: { field: 'r' }, y: { field: 'c' }, size: { field: 'p' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     });
 
     expect(parsed.success).toBe(false);
@@ -682,7 +731,7 @@ describe('MarkSchema (contract)', () => {
       type: 'interval',
       id: 'heat',
       encodings: { color: { field: 'v', scale: 'heat' }, position: { x: { field: 'r' }, y: { field: 'c' } } },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
+      properties: { connection: 'coordinate' },
     };
 
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(m)))).toEqual({
@@ -766,7 +815,6 @@ describe('MarkSchema (contract)', () => {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
       properties: {
-        connection: 'coordinate',
         label: { text: 'trend', position: 'midway', side: 'top', sloped: true },
       },
     };
@@ -802,11 +850,11 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: {
-        cornerRadius: 'corner',
+        dashPattern: 'dash',
         position: { x: { field: 'x' }, y: { field: 'y' } },
         strokeWidth: 'weight',
       },
-      properties: { connection: 'coordinate', lineCap: 'round', lineJoin: 'bevel', opacity: { overall: 0.9 } },
+      properties: { lineCap: 'round', lineJoin: 'bevel', opacity: { overall: 0.9 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -816,7 +864,7 @@ describe('MarkSchema (contract)', () => {
     const m = {
       type: 'path',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-      properties: { connection: 'coordinate', fill: gradientPaint, stroke: gradientPaint },
+      properties: { fill: gradientPaint, stroke: gradientPaint },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
@@ -844,7 +892,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.safeParse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', fill: '   ' },
+        properties: { fill: '   ' },
       }).success,
     ).toBe(false);
     expect(
@@ -881,7 +929,7 @@ describe('MarkSchema (contract)', () => {
       MarkSchema.parse({
         type: 'path',
         encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-        properties: { connection: 'coordinate', label: { text: 'trend', pin: true } },
+        properties: { label: { text: 'trend', pin: true } },
       }),
     ).toThrow();
   });
@@ -918,10 +966,138 @@ describe('MarkSchema (contract)', () => {
   });
 });
 
-describe('Polar interpolation mark contract', () => {
-  it.each(['path', 'interval'] as const)('rejects unknown %s interpolation', type => {
-    const encoding = { x: { field: 'x' }, y: { field: 'y' } };
+describe('Coordinate projection mark contract', () => {
+  it.each(['path', 'interval'] as const)('rejects legacy polar or top-level %s interpolation', type => {
+    const encodings = { position: { x: { field: 'x' }, y: { field: 'y' } } };
 
-    expect(() => MarkSchema.parse({ type, interpolation: 'spline', encoding })).toThrow();
+    expect(() => MarkSchema.parse({ type, encodings, properties: { polar: { interpolation: 'polar' } } })).toThrow();
+    expect(() => MarkSchema.parse({ type, encodings, properties: { interpolation: 'polar' } })).toThrow();
+    expect(MarkSchema.parse({ type, encodings, properties: { projection: { interpolation: 'chord' } } })).toMatchObject(
+      { type, properties: { projection: { interpolation: 'chord' } } },
+    );
+  });
+
+  it('rejects legacy polar or top-level link interpolation', () => {
+    const encodings = {
+      from: { x: { field: 'x1' }, y: { field: 'y1' } },
+      to: { x: { field: 'x2' }, y: { field: 'y2' } },
+    };
+
+    expect(() =>
+      MarkSchema.parse({ type: 'link', encodings, properties: { polar: { interpolation: 'chord' } } }),
+    ).toThrow();
+    expect(() => MarkSchema.parse({ type: 'link', encodings, properties: { interpolation: 'polar' } })).toThrow();
+  });
+});
+
+describe('PathMark vs LinkMark contract boundary', () => {
+  const endpointA = { x: { field: 'x1' }, y: { field: 'y1' } };
+  const endpointB = { x: { field: 'x2' }, y: { field: 'y2' } };
+
+  it('PathMark rejects 1-to-1 link and ribbon properties/encodings', () => {
+    for (const invalid of [
+      { type: 'path', encodings: { from: endpointA, to: endpointB } },
+      { type: 'path', encodings: { steps: [{ kind: 'move', to: [0, 0] }] } },
+      { type: 'path', encodings: { position: endpointA, ribbon: { width: 'w' } } },
+      { type: 'path', encodings: { position: endpointA }, properties: { kind: 'ribbon', ribbon: { width: 8 } } },
+      { type: 'path', encodings: { position: endpointA }, properties: { connection: 'coordinate' } },
+    ]) {
+      expect(MarkSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+
+  it('LinkMark accepts stroke/ribbon + from/to or steps and rejects trajectory-only fields', () => {
+    const strokeLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
+      properties: { connection: 'coordinate', projection: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
+    };
+    expect(MarkSchema.parse(JSON.parse(JSON.stringify(strokeLink)))).toEqual({
+      ...strokeLink,
+      contributeToDomain: true,
+    });
+
+    const ribbonLink = {
+      type: 'link',
+      encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w', endWidth: 'w2' } },
+      properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 6 } } },
+    };
+    expect(MarkSchema.parse(JSON.parse(JSON.stringify(ribbonLink)))).toMatchObject({
+      ...ribbonLink,
+      contributeToDomain: true,
+    });
+
+    for (const invalid of [
+      { type: 'link', encodings: { position: endpointA } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, series: 'g' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, order: 't' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, closure: { baseline: 'y0' } } },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB, steps: [{ kind: 'move', to: [0, 0] }] },
+      },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { curve: 'linear' } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { closed: true } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { closure: { kind: 'cycle' } } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB }, properties: { connectNulls: true } },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'ribbon', arrow: { end: { length: 7 } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { kind: 'stroke', ribbon: { width: { kind: 'fixed', value: 8 } } },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { connection: 'straight' },
+      },
+      {
+        type: 'link',
+        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        properties: { projection: { interpolation: 'chord' } },
+      },
+    ]) {
+      expect(MarkSchema.safeParse(invalid).success).toBe(false);
+    }
+  });
+});
+
+describe('Mark anchorId contract', () => {
+  const basePoint = {
+    type: 'point' as const,
+    encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+  };
+
+  it('accepts exclusive field, template, and generator forms on mark root', () => {
+    for (const anchorId of [
+      { field: 'id' },
+      { field: 'id', prefix: 'pt' },
+      { template: 'pt.{field:id}' },
+      { generator: 'custom' },
+      { generator: 'custom', prefix: 'pt' },
+    ]) {
+      expect(MarkSchema.parse({ ...basePoint, anchorId })).toEqual({
+        ...basePoint,
+        anchorId,
+        contributeToDomain: true,
+      });
+    }
+  });
+
+  it('rejects incomplete, mixed, or legacy nested anchorId forms', () => {
+    for (const invalid of [
+      { ...basePoint, anchorId: {} },
+      { ...basePoint, anchorId: { prefix: 'pt' } },
+      { ...basePoint, anchorId: { field: 'id', template: 'pt.{field:id}' } },
+      { ...basePoint, anchorId: { template: 'pt.{field:id}', prefix: 'pt' } },
+      { ...basePoint, anchorId: { template: 'pt.{field:id}', generator: 'custom' } },
+      { ...basePoint, properties: { anchorId: { prefix: 'pt' } } },
+    ]) {
+      expect(() => MarkSchema.parse(invalid)).toThrow();
+    }
   });
 });

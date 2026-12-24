@@ -5,15 +5,13 @@ import { buildPlotIR } from '../../../src/adapter';
 import { IntervalMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 
-describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）', () => {
-  const bandBounds = { x: { kind: 'band' }, y: { kind: 'band' } } as const;
-
-  it('heatmap-react-build-plot-spec：显式双 band bounds → interval IR + 双 band 推断', () => {
+describe('buildPlotIR heatmap interval mark（双 band 比例尺自动推导）', () => {
+  it('heatmap-react-build-plot-spec：双 band 比例尺直接生成无冗余 properties.bounds 的 interval IR', () => {
     const spec = buildPlotIR(
-      <IntervalMark
-        encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }}
-        properties={{ bounds: bandBounds }}
-      />,
+      <>
+        <IntervalMark encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }} />
+        <PlotScale dimension="y" type="band" />
+      </>,
       '__plot',
       { deferPositionScaleInference: false },
     );
@@ -25,22 +23,20 @@ describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）
           color: { field: 'value', scale: '__color' },
           position: { x: { field: 'rowKey' }, y: { field: 'colKey' } },
         },
-        properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
       },
     ]);
 
-    // band×band bounds → x / y 双轴强制 band scale
     expect(spec.scales).toContainEqual({ type: 'band', name: '__x' });
     expect(spec.scales).toContainEqual({ type: 'band', name: '__y' });
     expect(spec.coordinate).toEqual({ type: 'cartesian2D', x: '__x', y: '__y' });
   });
 
-  it('heatmap 缺 color → 纯网格（无 color 编码），仍双 band', () => {
+  it('heatmap 缺 color → 纯网格（无 color 编码），双 band 比例尺', () => {
     const spec = buildPlotIR(
-      <IntervalMark
-        encodings={{ position: { x: { field: 'day' }, y: { field: 'hour' } } }}
-        properties={{ bounds: bandBounds }}
-      />,
+      <>
+        <IntervalMark encodings={{ position: { x: { field: 'day' }, y: { field: 'hour' } } }} />
+        <PlotScale dimension="y" type="band" />
+      </>,
       '__plot',
       { deferPositionScaleInference: false },
     );
@@ -48,19 +44,15 @@ describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）
     expect(spec.marks[0]).toEqual({
       type: 'interval',
       encodings: { position: { x: { field: 'day' }, y: { field: 'hour' } } },
-      properties: { bounds: { x: { kind: 'band' }, y: { kind: 'band' } } },
     });
     expect(spec.scales).toContainEqual({ type: 'band', name: '__x' });
     expect(spec.scales).toContainEqual({ type: 'band', name: '__y' });
   });
 
-  it('热图显式带比例在强制尺寸上向前填充', () => {
+  it('热图显式带比例在 y 轴上透传间隙选项', () => {
     const spec = buildPlotIR(
       <>
-        <IntervalMark
-          encodings={{ position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }}
-          properties={{ bounds: bandBounds }}
-        />
+        <IntervalMark encodings={{ position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }} />
         <PlotScale dimension="y" type="band" paddingInner={0.2} paddingOuter={0} />
       </>,
       '__plot',
@@ -74,27 +66,35 @@ describe('buildPlotIR heatmap interval mark（ADR-02 双 band，显式 bounds）
     });
   });
 
-  it('heatmap + 显式 <PlotScale dimension="y"> → fail-loud（y 由 band bounds 强制 band）', () => {
-    expect(() =>
-      buildPlotIR(
-        <>
-          <IntervalMark
-            encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }}
-            properties={{ bounds: bandBounds }}
-          />
-          <PlotScale dimension="y" type="linear" />
-        </>,
-        '__plot',
-      ),
-    ).toThrow(/band y scale/i);
+  it('热图声明双 categorical model 时延迟给领域层按字段类型推导双 band', () => {
+    const spec = buildPlotIR(
+      <IntervalMark encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }} />,
+      '__plot',
+      {
+        model: [
+          { name: 'rowKey', type: 'categorical' },
+          { name: 'colKey', type: 'categorical' },
+          { name: 'value', type: 'continuous' },
+        ],
+      },
+    );
+
+    expect(spec.marks[0]).toEqual({
+      type: 'interval',
+      encodings: {
+        color: { field: 'value', scale: '__color' },
+        position: { x: { field: 'rowKey' }, y: { field: 'colKey' } },
+      },
+    });
+    expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
 
   it('heatmap 装配产物过 PlotSchema', () => {
     const spec = buildPlotIR(
-      <IntervalMark
-        encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }}
-        properties={{ bounds: bandBounds }}
-      />,
+      <>
+        <IntervalMark encodings={{ color: 'value', position: { x: { field: 'rowKey' }, y: { field: 'colKey' } } }} />
+        <PlotScale dimension="y" type="band" />
+      </>,
       '__plot',
     );
 

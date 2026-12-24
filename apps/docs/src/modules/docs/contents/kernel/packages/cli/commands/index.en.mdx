@@ -27,16 +27,16 @@ Probes the current runtime and installed package versions without reading an IR 
 
 The `data` payload includes:
 
-| Field          | Type                     | Description                                                                                                   |
-| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `node`         | `string`                 | Current `process.version`                                                                                     |
-| `versions`     | `Record<string, string>` | Installed versions of `@retikz/cli`, `@retikz/core`, `@retikz/layout`, `@retikz/reconciler`, `@retikz/render` |
-| `packages`     | `Array<string>`          | Short package keys registered for `schema` lookup (currently `['core', 'layout']`)                            |
-| `formats`      | `Array<'svg' \| 'png'>`  | Deliverable output formats; `['svg']` when native Canvas is unavailable                                       |
-| `measurer`     | `'canvas' \| 'fallback'` | Active text measurer (`'canvas'` for native metrics, `'fallback'` otherwise)                                  |
-| `tex`          | `boolean`                | Whether the optional TeX math engine can initialize                                                           |
-| `nativeCanvas` | `boolean`                | Whether `@napi-rs/canvas` native bindings loaded and rendered successfully                                    |
-| `png`          | `boolean`                | Whether PNG output is available (matches `nativeCanvas`)                                                      |
+| Field          | Type                     | Description                                                                                                                                            |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node`         | `string`                 | Current `process.version`                                                                                                                              |
+| `versions`     | `Record<string, string>` | Installed versions of `@retikz/cli`, `@retikz/core`, `@retikz/extension`, `@retikz/layout`, `@retikz/standard`, `@retikz/reconciler`, `@retikz/render` |
+| `packages`     | `Array<string>`          | Short package keys registered for `schema` lookup (currently `['core', 'extension', 'layout', 'standard']`)                                            |
+| `formats`      | `Array<'svg' \| 'png'>`  | Deliverable output formats; `['svg']` when native Canvas is unavailable                                                                                |
+| `measurer`     | `'canvas' \| 'fallback'` | Active text measurer (`'canvas'` for native metrics, `'fallback'` otherwise)                                                                           |
+| `tex`          | `boolean`                | Whether the optional TeX math engine can initialize                                                                                                    |
+| `nativeCanvas` | `boolean`                | Whether `@napi-rs/canvas` native bindings loaded and rendered successfully                                                                             |
+| `png`          | `boolean`                | Whether PNG output is available (matches `nativeCanvas`)                                                                                               |
 
 ### `schema`
 
@@ -128,14 +128,14 @@ Each `Diagnostic` has `code`, `message`, and optional `path` and `hint`:
 
 ### Exit code contract
 
-| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                           |
-| --------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                         |
-| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                             |
-| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                                |
-| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, Layout input or placement errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE` |
-| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`)     |
-| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                       |
+| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                                                                                                                  |
+| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                                                                                                                |
+| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                                                                                                                    |
+| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                                                                                                                       |
+| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, Extension parameter or geometry errors, Layout input or placement errors, Standard input, geometry or resolution errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE` |
+| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`)                                                                                            |
+| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                                                                                                              |
 
 ### Input and bitmap limits
 

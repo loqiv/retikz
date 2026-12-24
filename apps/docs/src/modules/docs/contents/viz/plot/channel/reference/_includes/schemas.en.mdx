@@ -2,6 +2,10 @@
 
 <ZodSchema name="ChannelSchema" />
 
+## CustomChannelBindingsSchema
+
+<ZodSchema name="CustomChannelBindingsSchema" />
+
 ## PositionEncodingSchema
 
 A union of the following three strict object schemas rejects skipped or unknown position roles.
@@ -44,9 +48,15 @@ Requires x, y, and z.
 
 ## PathMarkEncodingSchema
 
-Vertex-sequence and complete-endpoint inputs are mutually exclusive.
+Ordered multi-row trajectory encodings (`position`, `series`, `order`, `closure.baseline`, shared path appearance, and `channels`).
 
 <ZodSchema name="PathMarkEncodingSchema" />
+
+## LinkMarkEncodingSchema
+
+Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`steps`) are mutually exclusive, with optional `ribbon` width, shared path appearance, and `channels`.
+
+<ZodSchema name="LinkMarkEncodingSchema" />
 
 ## IntervalMarkEncodingSchema
 
@@ -64,30 +74,23 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 `encodings.label: 'name'` is shorthand for `{ text: 'name' }`, a field binding; `properties.label: 'Highlight'` is fixed text. Use an object for additional settings. Non-empty arrays can mix strings and objects, with one label per entry.
 
-| Target                      | Encoding                                                     |
-| --------------------------- | ------------------------------------------------------------ |
-| `text`                      | Field name; fixed `displayFormat` controls formatting        |
-| `font.size`, `font.weight`  | Field name or numeric `{ field, scale }` mapping             |
-| `font.family`, `font.style` | Field name; reads the font family or style directly          |
-| `textColor`, `opacity`      | Field name or explicit scale; opacity is a label-only scalar |
-| Host attachment properties  | Field names with separate Node and Geometry constraints      |
+| Target                     | Encoding                                                              |
+| -------------------------- | --------------------------------------------------------------------- |
+| `text`                     | Field name; fixed `displayFormat` controls formatting                 |
+| `font.size`, `font.weight` | Field name or numeric `{ field, scale }` mapping                      |
+| `textColor`, `opacity`     | Field name or explicit scale; opacity is a label-only scalar          |
+| `position`                 | Field name validated against the Node or Geometry attachment contract |
+| Node-specific attachment   | `placement` and `rotate` field names (Node host only)                 |
 
-Unencoded font leaves retain fixed settings and inheritance. Failed bindings do not fall back to fixed values. A style-only binding still creates data-driven Mark instances. Path labels use the first row of each actual segment, not one label per vertex.
+Unencoded font leaves retain fixed settings and inheritance. Row-level missing or invalid values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
 ## LabelFontEncodingSchema
 
-<ZodSchema name="LabelFontEncodingSchema" description="Independent size, weight, family and style field bindings." />
+<ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
 ## NodeLabelEncodingSchema
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
-  description="Node labels add placement, align, rotate and keepUpright to the shared position and distance targets."
-/>
-
-## PathLabelEncodingSchema
-
-<ZodSchema
-  name="PathLabelEncodingSchema"
-  description="Geometry labels add side and sloped; position describes placement along the path."
+  description="Node labels add placement and rotate to the shared text, font, textColor, opacity and position targets."
 />

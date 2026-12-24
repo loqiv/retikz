@@ -1,3 +1,3 @@
-export * from './value-resolver';
 export * from './field';
 export * from './numeric';
+export * from './value-resolver';

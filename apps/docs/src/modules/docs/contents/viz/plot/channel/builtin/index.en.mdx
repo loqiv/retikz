@@ -34,7 +34,7 @@ Choose the preset comparing orders and sales, then change the horizontal and ver
   caption="The selected fields determine positions for the same rows."
 />
 
-Point position props accept field names.
+Position inputs live in `encodings.position`: use `{ field: 'fieldName' }` for fields, `{ value: 50 }` for data constants, and `{ edge: 'start' }` or `{ edge: 'end' }` for view edges.
 
 ## Visual encoding
 
@@ -93,17 +93,17 @@ After choosing positions and visual encodings, adjust node appearance, label lay
 
 ### Nodes
 
-Node styles control shape size, corner radius, rotation, scale, and shadow. This example omits text so you can focus on the node bodies.
+Node styles control shape size, corner radius, rotation, scale, and shadow. This example omits text so you can focus on the node bodies. Aside from `rotate` (which supports both `encodings` and `properties`), these appearance and layout settings are fixed `properties`.
 
-| Property       | Values                                  | Effect and constraints                                                                      |
-| -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `minimumSize`  | Nonnegative number or size object       | Minimum node size; a datum’s size binding takes precedence when present.                    |
-| `padding`      | Number or spacing object                | Internal node spacing.                                                                      |
-| `cornerRadius` | Nonnegative number                      | Rectangle corner radius.                                                                    |
-| `rotate`       | Number                                  | Node rotation angle.                                                                        |
-| `scale`        | Number or axis-scale object             | Scales node appearance without changing positional field bindings.                          |
-| `shadow`       | Here: none, sm, md, lg, xl              | Shadow preset; none disables shadows, while the other presets change the shadow appearance. |
-| `blendMode`    | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions; the result depends on the background and overlap. |
+| Property       | Values                                  | Effect and constraints                                                                                     |
+| -------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `minimumSize`  | Nonnegative number or size object       | Minimum node size (`properties`); a datum’s size binding takes precedence when present.                    |
+| `padding`      | Number or spacing object                | Internal node spacing (`properties`).                                                                      |
+| `cornerRadius` | Nonnegative number                      | Rectangle corner radius (`properties`).                                                                    |
+| `rotate`       | Field or number                         | Node rotation angle (`encodings` or `properties`).                                                         |
+| `scale`        | Number or axis-scale object             | Scales node appearance (`properties`) without changing positional field bindings.                          |
+| `shadow`       | Here: none, sm, md, lg, xl              | Shadow preset (`properties`); none disables shadows, while the other presets change the shadow appearance. |
+| `blendMode`    | Here: normal, multiply, screen, overlay | Color compositing in overlapping regions (`properties`); the result depends on the background and overlap. |
 
 Adjust minimum size and corner radius, then try rotation, scale, and shadow on the three rectangles.
 
@@ -118,16 +118,16 @@ Adjust minimum size and corner radius, then try rotation, scale, and shadow on t
 
 ### Text
 
-With text set, PointMark displays each data point as field text. This example covers text color, font, alignment, and wrapping. These text marks are separate from external label annotations.
+With text set, PointMark displays each data point as field text. This example covers text color, font, alignment, and wrapping. These text marks are separate from external label annotations. `text` and `textColor` support field `encodings`; typography and layout controls are fixed `properties`.
 
-| Property       | Values                           | Effect and constraints                       |
-| -------------- | -------------------------------- | -------------------------------------------- |
-| `text`         | Field name                       | Uses field text as the point mark’s content. |
-| `textColor`    | Field or explicit color constant | Color of text inside the node.               |
-| `align`        | start, middle, end               | Horizontal alignment of node text.           |
-| `font`         | Font object, e.g. `{ size: 14 }` | Font size, weight, and related settings.     |
-| `lineHeight`   | Positive number                  | Text line height.                            |
-| `maxTextWidth` | Positive number                  | Maximum text width, affecting wrapping.      |
+| Property       | Values                                                             | Effect and constraints                                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`         | Field name                                                         | Uses field text as the point mark’s content.                                                                                                                                                                                  |
+| `textColor`    | Field, `{ field, scale }`, or fixed color (`properties.textColor`) | Color of text inside the node: bare field names in `encodings.textColor` read literal colors or 0–1 primary weights directly, `{ field, scale }` maps through a color scale, and fixed colors live in `properties.textColor`. |
+| `textAlign`    | start, middle, end                                                 | Horizontal alignment of node text (`properties`).                                                                                                                                                                             |
+| `font`         | Font object, e.g. `{ size: 14 }`                                   | Font size, weight, and related settings (`properties`).                                                                                                                                                                       |
+| `lineHeight`   | Positive number                                                    | Text line height (`properties`).                                                                                                                                                                                              |
+| `maxTextWidth` | Positive number                                                    | Maximum text width, affecting wrapping (`properties`).                                                                                                                                                                        |
 
 Reduce the maximum text width to observe wrapping, then adjust font size, line height, and alignment.
 
@@ -167,17 +167,17 @@ The example labels three nodes with the tag field. Change the label position, di
 
 ### Paths
 
-Path styles control line paint, width, dashes, endpoints, and joins. Choose the feature you want to change, then adjust its property.
+Path styles control line paint, width, dashes, endpoints, and joins. Choose the feature you want to change, then adjust its property. `stroke`, `strokeWidth`, `opacity`, and `dashPattern` support both `encodings` and `properties`; `lineCap`, `lineJoin`, and `cornerRadius` are fixed `properties`.
 
 | Property       | Values                              | Effect and constraints                                                 |
 | -------------- | ----------------------------------- | ---------------------------------------------------------------------- |
 | `stroke`       | Field or explicit color constant    | Line paint.                                                            |
 | `strokeWidth`  | Numeric field or nonnegative number | Line width.                                                            |
 | `opacity`      | Field or 0–1                        | Opacity of the path.                                                   |
-| `dashPattern`  | Numeric array                       | Alternating dash and gap lengths; this example uses [7, 4] and [1, 4]. |
-| `lineCap`      | butt, round, square                 | Flat, rounded, or projecting square endpoints.                         |
-| `lineJoin`     | miter, round, bevel                 | Mitered, rounded, or beveled joins.                                    |
-| `cornerRadius` | Nonnegative number                  | Rounds the path geometry at corners.                                   |
+| `dashPattern`  | Field or numeric array              | Alternating dash and gap lengths; this example uses [7, 4] and [1, 4]. |
+| `lineCap`      | butt, round, square                 | Flat, rounded, or projecting square endpoints (`properties`).          |
+| `lineJoin`     | miter, round, bevel                 | Mitered, rounded, or beveled joins (`properties`).                     |
+| `cornerRadius` | Nonnegative number                  | Rounds the path geometry at corners (`properties`).                    |
 
 Set corner rounding to 0 and compare the three join styles, then increase the radius. Switch between dashed and dotted lines to observe how endpoint style affects them.
 
@@ -224,7 +224,7 @@ order and series live in `encodings`. They organize the data consumed by the mar
 ## Errors and limitations
 
 - **Check mark support first.** Point, path, and interval mark properties do not all have the same shape. Do not copy configurations between mark types without checking.
-- **Group by source.** `encodings` reads fields and `properties` supplies fixed values. An encoding wins at the same target; invalid bindings do not fall back.
+- **Group by source.** `encodings` reads fields and `properties` supplies fixed values. Valid rows use the encoding; static configuration or non-existent field errors fail fast, while row-level missing or invalid values emit an aggregated warning and fall back to `properties` and defaults.
 - **Distinguish mappings from direct values.** A point size field uses a square-root scale by default; a constant size is a radius. Shape fields must be categorical. Opacity ranges from 0 to 1; radii and stroke widths cannot be negative.
 - **Target the intended paint.** Use fill and stroke to control them independently. textColor affects node text; label.textColor affects external labels.
 - **Leave space for large marks and labels.** domainPadding expands position-scale domains. Large radii, rotation, or labels may need more room; check dimensions and domains if marks extend outside the drawing.
@@ -238,53 +238,56 @@ These are selected members used on this page. See the [mark reference](/viz/plot
     {
       name: 'PointMark.encodings.position.x',
       kind: 'property',
-      type: 'string',
-      description: 'Position field; sets the horizontal coordinate in 2D Cartesian coordinates.',
+      type: 'IRPlotPositionBinding',
+      description:
+        'Position input (`{ field }`, `{ value }`, or `{ edge }`); sets the horizontal coordinate in 2D Cartesian coordinates.',
     },
     {
       name: 'PointMark.encodings.position.y',
       kind: 'property',
-      type: 'string',
-      description: 'Position field; sets the vertical coordinate in 2D Cartesian coordinates.',
+      type: 'IRPlotPositionBinding',
+      description:
+        'Position input (`{ field }`, `{ value }`, or `{ edge }`); sets the vertical coordinate in 2D Cartesian coordinates.',
     },
     {
       name: 'PointMark.encodings.color',
       kind: 'property',
       type: 'string | { field: string; scale: string }',
       description:
-        'A shorthand field or explicit binding. Field bindings read the named field and may reference a scale; constants use a fixed CSS color.',
+        'Field shorthand or explicit `{ field, scale }` binding. Use `properties.fill` or `properties.stroke` for fixed colors.',
     },
     {
       name: 'PointMark.encodings.size',
       kind: 'property',
       type: 'string | { field: string; scale: string }',
       description:
-        'Fields map to radii; nonnegative numbers set a radius directly. The explicit field binding can reference a named scale.',
+        'Field shorthand or explicit `{ field, scale }` binding mapped through a square-root scale by default. Use `properties.size` for a fixed radius.',
     },
     {
       name: 'PointMark.encodings.text',
       kind: 'property',
       type: 'string',
-      description: 'Field displayed inside the node; changes the point mark into text.',
+      description:
+        'Field displayed inside the node; changes the point mark into text. Use `properties.text` for fixed text.',
     },
     {
-      name: 'PointMark.label',
+      name: 'PointMark.encodings.label',
       kind: 'property',
-      type: 'InputPlotNodeLabel | Array<InputPlotNodeLabel>',
+      type: 'IRPlotNodeLabelEncoding | Array<IRPlotNodeLabelEncoding>',
       description:
-        'Field name or an object with field/value, placement, and style; arrays add multiple labels. Omitted means no label.',
+        'Field bindings for attached labels (shorthand field, object, or array), paired by index with fixed layout and styling in `properties.label`.',
     },
     {
       name: 'PathMark.encodings.order',
       kind: 'property',
       type: 'string',
-      description: 'Sorts by a field before connecting points; lives outside encoding.',
+      description: 'Lives in `encodings`; sorts rows by a field before connecting points.',
     },
     {
       name: 'PathMark.encodings.series',
       kind: 'property',
       type: 'string',
-      description: 'Splits paths into series by a field; lives outside encoding.',
+      description: 'Lives in `encodings`; splits paths into series by a field.',
     },
   ]}
 />

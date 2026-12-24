@@ -1,4 +1,3 @@
-export { intervalPullChannel } from './geometry';
 export * from './label';
 export { BUILTIN_NODE_CHANNELS, NODE_CHANNELS, SIZE_MAX_RADIUS } from './node';
 export * from './paint';

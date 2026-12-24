@@ -1,4 +1,5 @@
 import { RetikzDataError } from '@retikz/data';
+import { isJsonStructurallyEqual, isRecord } from '@retikz/foundation';
 import type { JsonValue } from '@retikz/foundation';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
@@ -14,8 +15,7 @@ export const contextualizeChartFailure = (source: IRChartSource, cause: unknown)
 
       const find = (value: JsonValue, path: Array<string | number>): Array<string | number> | undefined => {
         if (value === null || typeof value !== 'object') return undefined;
-        if ('kind' in value && value.kind === method.kind && JSON.stringify(value) === JSON.stringify(method))
-          return path;
+        if (isRecord(value) && value.kind === method.kind && isJsonStructurallyEqual(value, method)) return path;
 
         for (const [key, child] of Object.entries(value)) {
           const result = find(child, [...path, Array.isArray(value) ? Number(key) : key]);

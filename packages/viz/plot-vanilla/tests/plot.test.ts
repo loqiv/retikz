@@ -11,7 +11,7 @@ describe('情节', () => {
         { type: 'linear', name: 'x' },
         { type: 'linear', name: 'y' },
       ],
-      composition: {
+      view: {
         defaultView: 'main',
         views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       },
@@ -40,7 +40,7 @@ describe('情节', () => {
         { type: 'linear', name: 'x' },
         { type: 'linear', name: 'y' },
       ],
-      composition: {
+      view: {
         defaultView: 'main',
         views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       },
@@ -196,7 +196,7 @@ describe('情节', () => {
     });
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x', y: '__y.default' } },
@@ -250,7 +250,7 @@ describe('情节', () => {
     });
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { type: 'cartesian2D', x: '__x.default', y: '__y' } },
@@ -300,7 +300,7 @@ describe('情节', () => {
       guides: [{ type: 'axis', id: 'rainfall', dimension: 'y' }],
     });
 
-    expect(spec.composition).toMatchObject({
+    expect(spec.view).toMatchObject({
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { y: '__y.default' } },
@@ -340,7 +340,7 @@ describe('情节', () => {
         { type: 'linear', name: '__x' },
         { type: 'linear', name: '__y' },
       ],
-      composition: {
+      view: {
         defaultView: 'default',
         views: [{ id: 'default', coordinate }],
         arrangements: [
@@ -402,7 +402,7 @@ describe('情节', () => {
       ],
     });
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'incidents',
       arrangements: [
         {
@@ -455,7 +455,7 @@ describe('情节', () => {
       guides: [{ type: 'axis', facetId: 'sales', dimension: 'y', grid: true }],
     });
 
-    expect(spec.composition).toEqual({
+    expect(spec.view).toEqual({
       defaultView: 'salesPanel',
       views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
       arrangements: [

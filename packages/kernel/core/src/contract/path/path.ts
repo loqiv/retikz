@@ -25,6 +25,7 @@ export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit
   | 'position'
   | 'side'
   | 'distance'
+  | 'keepUpright'
   | 'interrupt'
   | 'gap'
   | 'text'
@@ -48,6 +49,8 @@ export type PathDefinitionLabel<TLabel extends IRPathLabel = IRPathLabel> = Omit
   side: NonNullable<IRPathLabel['side']>;
   /** 与路径的距离 */
   distance: number;
+  /** 是否自动翻正倒置的倾斜标签 */
+  keepUpright: boolean;
   /** 是否中断描边 */
   interrupt: boolean;
   /** 断口留白 */

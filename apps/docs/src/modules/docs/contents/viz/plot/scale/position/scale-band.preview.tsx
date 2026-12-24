@@ -8,6 +8,7 @@ export type ScaleBandPreviewValues = {
   paddingInner: number;
   paddingOuter: number;
   padding: number;
+  reverse: boolean;
 };
 
 /** 绘制示例图形 */
@@ -25,9 +26,15 @@ export const ScaleBandPreview = (values: ScaleBandPreviewValues) => (
       </>
     )}
     {values.scaleType === 'band' ? (
-      <PlotScale dimension="x" type="band" paddingInner={values.paddingInner} paddingOuter={values.paddingOuter} />
+      <PlotScale
+        dimension="x"
+        type="band"
+        paddingInner={values.paddingInner}
+        paddingOuter={values.paddingOuter}
+        reverse={values.reverse}
+      />
     ) : (
-      <PlotScale dimension="x" type="point" padding={values.padding} />
+      <PlotScale dimension="x" type="point" padding={values.padding} reverse={values.reverse} />
     )}
     <PlotScale dimension="y" type="linear" domainPadding={0} />
     <PlotAxis dimension="x" />

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  BUILTIN_COORDINATE_TYPES,
   PlotCoordinateOperationSchema,
   PlotCoordinateSchema,
   CustomCoordinateSchema,
@@ -166,18 +165,27 @@ describe('PlotCoordinateSchema 一维坐标系族 cartesian1D / polar1D (contrac
   });
 
   it('cartesian1d 裸类型有效派生', () => {
-    // x 可省（派生）、orientation 可省（lowering 默认 horizontal，schema 不填默认）
+    // x 可省（派生）、direction 可省（lowering 默认 horizontal，schema 不填默认）
     expect(PlotCoordinateSchema.parse({ type: 'cartesian1D' })).toEqual({ type: 'cartesian1D' });
   });
 
-  it('笛卡尔 1d 垂直方向有效', () => {
-    const c = { type: 'cartesian1D', x: 'xs', orientation: 'vertical' };
+  it.each(['horizontal', 'vertical', 0, 45, -90, 270, 405] as const)(
+    '笛卡尔 1d 方向 %s 合法且保持往返等价',
+    direction => {
+      const c = { type: 'cartesian1D', x: 'xs', direction };
+      const parsed = PlotCoordinateSchema.parse(c);
 
-    expect(PlotCoordinateSchema.parse(c)).toEqual(c);
-  });
+      expect(parsed).toEqual(c);
+      expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
+    },
+  );
 
-  it('笛卡尔 1d 方向错误被拒绝', () => {
-    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', orientation: 'diagonal' })).toThrow();
+  it('笛卡尔 1d 拒绝旧 orientation 字段、非法关键字与非有限角度', () => {
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', orientation: 'vertical' })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: 'diagonal' })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: Number.NaN })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: Infinity })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'cartesian1D', direction: -Infinity })).toThrow();
   });
 
   // Happy path：polar1D
@@ -231,7 +239,7 @@ describe('PlotCoordinateSchema 一维坐标系族 cartesian1D / polar1D (contrac
 
   // round-trip
   it('cartesian1d json 往返', () => {
-    const ir = PlotCoordinateSchema.parse({ type: 'cartesian1D', x: 'xs', orientation: 'vertical' });
+    const ir = PlotCoordinateSchema.parse({ type: 'cartesian1D', x: 'xs', direction: 'vertical' });
 
     expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(ir)))).toEqual(ir);
   });
@@ -244,10 +252,9 @@ describe('PlotCoordinateSchema 一维坐标系族 cartesian1D / polar1D (contrac
 });
 
 describe('PlotCoordinateOperationSchema coordinate registry 占位（contract）', () => {
-  it('PlotCoordinateSchema 保持内置 4-union，不接收旧 custom 判别', () => {
+  it('PlotCoordinateSchema 保持内置 4-union，不接收非内置判别', () => {
     expect(Object.values(BuiltinPlotCoordinate)).toEqual(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
-    expect([...BUILTIN_COORDINATE_TYPES].sort()).toEqual(['cartesian1D', 'cartesian2D', 'polar1D', 'polar2D'].sort());
-    expect(() => PlotCoordinateSchema.parse({ type: 'custom', name: 'arch', roles: ['x'] })).toThrow();
+    expect(() => PlotCoordinateSchema.parse({ type: 'arch', x: 'xScale' })).toThrow();
   });
 
   it('自定义 coordinate operation 直接用自有 type 串并透传配置', () => {
@@ -263,8 +270,8 @@ describe('PlotCoordinateOperationSchema coordinate registry 占位（contract）
     ).toThrow();
   });
 
-  it('自定义 coordinate type 不能撞内置或旧 custom 保留字', () => {
-    expect(() => PlotCoordinateOperationSchema.parse({ type: 'custom', name: 'arch', roles: ['x'] })).toThrow();
+  it('自定义 coordinate type 不能撞内置类型或为空', () => {
+    expect(() => CustomCoordinateSchema.parse({ type: 'cartesian2D' })).toThrow();
     expect(() => PlotCoordinateOperationSchema.parse({ type: '' })).toThrow();
   });
 

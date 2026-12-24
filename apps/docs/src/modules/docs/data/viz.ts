@@ -718,6 +718,7 @@ export const vizSection: Array<Section> = [
         children: [
           { id: 'point', label: 'viz.compPointMark', difficulty: DocDifficulty.Advanced },
           { id: 'path', label: 'viz.compPathMark', difficulty: DocDifficulty.Advanced },
+          { id: 'link', label: 'viz.compLinkMark', difficulty: DocDifficulty.Advanced },
           { id: 'interval', label: 'viz.compIntervalMark', difficulty: DocDifficulty.Advanced },
         ],
       },

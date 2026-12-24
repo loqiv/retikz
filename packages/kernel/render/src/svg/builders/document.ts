@@ -1,5 +1,5 @@
-import { getPathArrowPlacement } from '@retikz/core';
-import type { PaintValue, Scene } from '@retikz/core';
+import { calculateBoundsOfPrimitives, getPathArrowPlacement } from '@retikz/core';
+import type { IRDropShadow, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 
@@ -66,6 +66,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
             onWarn: options.onAnimationWarn,
           });
   const definitions = new Map<string, () => SvgNode>();
+  const shadows = new Map<string, { shadow: IRDropShadow; primitives: Array<ScenePrimitive> }>();
   const clipIdFor = (id: string): string => `retikz-clip-${safeIdPrefix}-${id}`;
   const contextFor = (
     hostId?: string,
@@ -116,9 +117,13 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
         }
         return `url(#${id})`;
       },
-      shadowIdFor: shadow => {
+      shadowIdFor: (shadow, primitive) => {
         const id = `retikz-shadow-${safeIdPrefix}-${shadowHash(shadow)}`;
-        if (!definitions.has(id)) definitions.set(id, () => buildShadowDefinition(shadow, id, scene.layout));
+        // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate。
+        const local = primitive.type === 'ellipse' && primitive.rotate ? { ...primitive, rotate: 0 } : primitive;
+        const entry = shadows.get(id);
+        if (entry) entry.primitives.push(local);
+        else shadows.set(id, { shadow, primitives: [local] });
         return id;
       },
     };
@@ -135,6 +140,11 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
   if (collector) prims = collector.wrapCamera(prims, scene);
   const definitionNodes: Array<SvgNode> = [];
   for (const build of definitions.values()) definitionNodes.push(build());
+  // 图案资源也可能引用同一投影，等它们展开后再合并所有引用处的局部绘制边界。
+  for (const [id, { shadow, primitives }] of shadows) {
+    const local = calculateBoundsOfPrimitives(primitives, scene.resources);
+    definitionNodes.push(buildShadowDefinition(shadow, id, scene.layout, local));
+  }
   const defs: SvgNode | undefined = definitionNodes.length
     ? { tag: 'defs', attrs: {}, children: definitionNodes }
     : undefined;

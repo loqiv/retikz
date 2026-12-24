@@ -7,7 +7,6 @@ import type { CompileOptions } from '@retikz/reconciler';
 import type { PreparedPlotData } from '../../contract';
 import type { IRPlot } from '../../schemas';
 import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
-import { createPlotTextMeasurer } from '../../shared';
 import type { PlotDataArtifactLowerResult } from './lower';
 import { lowerPlotWithDataArtifact } from './lower';
 import type { PlotsLoweringOptions } from './types';
@@ -46,7 +45,7 @@ export const lowerStandalonePlot = (
       lowered = lowerPlotWithDataArtifact(
         node,
         datasets,
-        { ...options, textMeasurer: createPlotTextMeasurer(context) },
+        { ...options, textMeasurer: context.measureTextBlock },
         context.theme,
         { lineageOptions, preparedData },
       );

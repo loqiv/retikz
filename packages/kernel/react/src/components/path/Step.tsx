@@ -135,7 +135,7 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
 
       result = {
         text: props.children,
-        ...pickDefined(props, ['position', 'side', 'sloped', 'interrupt']),
+        ...pickDefined(props, ['position', 'side', 'sloped', 'keepUpright', 'interrupt']),
       };
     });
   };

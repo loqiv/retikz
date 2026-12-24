@@ -373,14 +373,14 @@ React 中，同一项配置不能同时通过根 `recipe` 与子组件声明，�
 
 ### 图形构建
 
-Chart 将一个范围点图元展开为一个 PathMark 和两个 PointMark：路径连接两端，两个点分别读取起点和终点字段，并覆盖在线条上方。三者属于同一 Chart 语义组，图元覆盖会整组替换。
+Chart 将一个范围点图元展开为一个 LinkMark 和两个 PointMark：链接连接两端，两个点分别读取起点和终点字段，并覆盖在线条上方。三者属于同一 Chart 语义组，图元覆盖会整组替换。
 
 | 分组 | `@retikz/chart`                   | `@retikz/plot`                              | 描述                                                                 |
 | ---- | --------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
-| 映射 | `category`、`start`、`end`        | Path 的 `from`、`to` 与 Point 的 `position` | `start` 和 `end` 分别提供两端的 x 值，`category` 提供共用的 y 行位置 |
-| 属性 | `range`                           | Path 的 `properties`                        | 设置连接线的颜色、线宽和描边样式                                     |
+| 映射 | `category`、`start`、`end`        | Link 的 `from`、`to` 与 Point 的 `position` | `start` 和 `end` 分别提供两端的 x 值，`category` 提供共用的 y 行位置 |
+| 属性 | `range`                           | Link 的 `properties`                        | 设置连接线的颜色、线宽和描边样式                                     |
 |      | `point`、`startPoint`、`endPoint` | 两个 Point 的 `properties`                  | 合并共享与独立端点外观，分别设置形状、大小、颜色和自动留白           |
-| 图元 | `IRRangedDotMark`                 | `IRPlotPathMark`、两个 `IRPlotPointMark`    | 按连接线、起点、终点的顺序生成图元                                   |
+| 图元 | `IRRangedDotMark`                 | `IRPlotLinkMark`、两个 `IRPlotPointMark`    | 按连接线、起点、终点的顺序生成图元                                   |
 
 Plot 对每行有效数据输出一条 Core `Path` 和两个端点 `Node`，分别绘制连接线与两个点。
 

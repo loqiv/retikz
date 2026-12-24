@@ -14,6 +14,8 @@ const translations: Partial<Record<string, string>> = {
   轴线的放置侧或交叉位置: 'Side or crossing position of the axis line',
   坐标轴标题的内容与外观: 'Axis title content and appearance',
   '语义图层覆盖，控制坐标轴外层作用域在 Plot 内的 `zIndex`': 'Layer override for the `zIndex` of the outer axis scope',
+  '坐标轴外层作用域在 Plot 内的 `zIndex` 覆盖；网格仍保持独立的网格层':
+    'Layer override for the `zIndex` of the outer axis scope; grid lines remain on their separate grid layer',
   '可选引导元素句柄，用于稳定标识生成的坐标轴': 'Optional stable identifier for the generated axis',
   '要展示的非位置通道，如 `color`、`size`、`opacity` 或 `shape`':
     'Non-position channel to show, such as `color`, `size`, `opacity` or `shape`',
@@ -29,6 +31,7 @@ const translations: Partial<Record<string, string>> = {
     'Labels are visible when omitted. Use `false` to hide them or an object to format continuous ramp tick labels.',
   '图例本地视觉令牌，覆盖 Plot 主题中的图例默认值': 'Local style tokens overriding the Plot legend defaults',
   '语义图层覆盖，控制图例外层作用域在 Plot 内的 `zIndex`': 'Layer override for the `zIndex` of the outer legend scope',
+  '图例外层作用域在 Plot 内的 `zIndex` 覆盖': 'Layer override for the `zIndex` of the outer legend scope',
   'PlotAxis 组件的 React 作者属性': 'React props for PlotAxis',
   'PlotLegend 组件的 React 作者属性': 'React props for PlotLegend',
   '坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格':

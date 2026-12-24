@@ -1,5 +1,5 @@
 import type { IRDataTransformDeclaration } from '@retikz/data';
-import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
+import { IntervalMark, LinkMark, Plot, PlotAxis, PlotScale, PointMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
@@ -103,7 +103,7 @@ export const ReferenceDataPathPreview: FC<ReferenceDataValues> = props => {
   return (
     <ReferenceDataPlot coordinate={coordinate} grouped={grouped}>
       {groups.map(index => (
-        <PathMark
+        <LinkMark
           contributeToDomain={false}
           key={index}
           transforms={selectReferenceGroup(
@@ -192,7 +192,6 @@ export const ReferenceDataIntervalPreview: FC<ReferenceDataValues> = props => {
             fill: grouped ? undefined : 'dodgerblue',
             opacity: { overall: 0.2 },
             stroke: 'none',
-            bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
           }}
         />
       ))}

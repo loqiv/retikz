@@ -1,0 +1,30 @@
+{
+  "id": "extension.route-marks",
+  "packages": ["@retikz/cli", "@retikz/core", "@retikz/extension"],
+  "prompt": "画一张 SVG，只画两条浅灰色细线，沿线放深蓝色标记。每条线沿全程累计长度的 1/8、2/8 到 7/8 处各放一个。上方水平线从 (50,45) 到 (770,45)，依次标圈加、圈叉、八射线星芒、沿线加粗短横、空心五角星、三条横切短杠、向右双尖括号。下方折线从 (50,175) 到 (380,175)，再到 (380,105)，最后到 (770,105)，依次标实心三角、空心三角、实心五边形、空心五边形、带完整圆框且左半填深蓝的圆、靶心、双波浪断裂记号。标记与连线要能区分。",
+  "variants": [
+    {
+      "frame": [820, 210],
+      "coverage": [
+        "mark.oplus",
+        "mark.otimes",
+        "mark.asterisk",
+        "mark.dash",
+        "mark.openStar",
+        "mark.ticks",
+        "mark.chevrons",
+        "mark.triangle",
+        "mark.openTriangle",
+        "mark.pentagon",
+        "mark.openPentagon",
+        "mark.halfCircle",
+        "mark.bullseye",
+        "mark.breakMark"
+      ]
+    }
+  ],
+  "acceptance": {
+    "semantic": ["两组各七个，沿各自整条路线等分定位，不是按每段等分；星芒八射线、横杠三条、双尖方向及断裂形态正确。"],
+    "visual": ["短横与底线区分，圆框内左半实右半空，圈内笔画、靶心及实空轮廓可辨，无重叠。"]
+  }
+}

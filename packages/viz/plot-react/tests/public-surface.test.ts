@@ -26,8 +26,10 @@ describe('@retikz/plot-react 公开接口', () => {
   it('保持 Plot 根和 Mark 声明名称不变', () => {
     const publicSurface = plotReact as Record<string, unknown>;
 
-    for (const name of ['Plot', 'PathMark', 'PointMark', 'IntervalMark']) {
+    for (const name of ['Plot', 'PathMark', 'LinkMark', 'PlotLinkStep', 'PointMark', 'IntervalMark']) {
       expect(publicSurface[name], `${name} must remain exported`).toBeTypeOf('function');
     }
+
+    expect('PlotPathStep' in publicSurface, 'PlotPathStep must be removed').toBe(false);
   });
 });

@@ -199,7 +199,7 @@ describe('createPlotCompositeDefinitions 区间→polar2D 下的扇区（契约�
         {
           type: 'interval',
           encodings: { position: { x: { field: 'month' }, y: { field: 'amount' } } },
-          properties: { cornerRadius: 8, padAngle: 6 },
+          properties: { cornerRadius: 8, projection: { padAngle: 6 } },
         },
       ],
     });
@@ -270,8 +270,13 @@ describe('createPlotCompositeDefinitions 扇区标记饼图/甜甜圈（契约�
       marks: [
         {
           type: 'interval',
-          encodings: { color: 'label', bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            color: 'label',
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+          },
         },
       ],
     });
@@ -353,9 +358,11 @@ describe('createPlotCompositeDefinitions 扇区标记饼图/甜甜圈（契约�
           type: 'interval',
           encodings: {
             color: { field: 'label', scale: 'col' },
-            bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
           },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
         },
       ],
     });
@@ -391,8 +398,13 @@ describe('createPlotCompositeDefinitions 扇区标记饼图/甜甜圈（契约�
       marks: [
         {
           type: 'interval',
-          encodings: { color: 'label', bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            color: 'label',
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+          },
         },
       ],
     });
@@ -416,8 +428,13 @@ describe('createPlotCompositeDefinitions 扇区标记饼图/甜甜圈（契约�
       marks: [
         {
           type: 'interval',
-          encodings: { color: 'label', bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-          properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+          encodings: {
+            color: 'label',
+            bounds: {
+              x: { from: { field: 'y0' }, to: { field: 'y1' } },
+              y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            },
+          },
         },
       ],
     });

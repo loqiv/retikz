@@ -257,12 +257,11 @@ describe('ZodSchema 深度扩展', () => {
     expect(markup).toContain('数量。');
   });
 
-  it('使用注册表拥有的中文描述覆盖每个可见的 Legend 输入和产物路径', () => {
+  it('使用注册表拥有的中文描述覆盖每个可见的 Legend 输入路径', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const markup = renderToStaticMarkup(
       <MemoryRouter>
         <ZodSchema name="LegendSchema" expandNested />
-        <ZodSchema name="LegendArtifactSchema" expandNested />
       </MemoryRouter>,
     );
 
@@ -271,13 +270,12 @@ describe('ZodSchema 深度扩展', () => {
     for (const translation of [
       '按稳定编写顺序保存的离散图例条目',
       '沿样本主轴的归一化编写位置',
-      '子图形接受或拒绝 slot 后的真实布局占用',
-      '由样本和归一化 offset 求得的物理 anchor',
+      '当前 Legend 容器内可选的稳定唯一刻度标识；省略时自动生成',
     ]) {
       expect(markup).toContain(translation);
     }
 
-    expect(markup).not.toContain('Stable authored tick identity.');
+    expect(markup).not.toContain('Optional container-local stable identity for this continuous legend tick.');
   });
 
   it('使用英语 Legend 参考的源 schema 描述', async () => {
@@ -285,25 +283,23 @@ describe('ZodSchema 深度扩展', () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
         <ZodSchema name="LegendSchema" expandNested />
-        <ZodSchema name="LegendArtifactSchema" expandNested />
       </MemoryRouter>,
     );
 
     expect(markup).toContain('Canonical JSON-safe Standard Legend composite.');
-    expect(markup).toContain('Stable authored tick identity.');
-    expect(markup).not.toContain('稳定的刻度编写标识');
+    expect(markup).toContain('Optional container-local stable identity for this continuous legend tick.');
+    expect(markup).not.toContain('当前 Legend 容器内可选的稳定唯一刻度标识；省略时自动生成');
   });
 
-  it('呈现默认和可为空的 Legend 字段及其底层公共类型', () => {
+  it('呈现默认的 Legend 字段及其底层公共类型', () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter>
         <ZodSchema name="LegendSchema" expandNested />
-        <ZodSchema name="LegendArtifactSchema" expandNested />
       </MemoryRouter>,
     );
 
     expect(markup).not.toMatch(/unhandled: (default|nullable)/);
     expect(markup).toContain('number');
-    expect(markup).toContain('null');
+    expect(markup).toContain('string');
   });
 });

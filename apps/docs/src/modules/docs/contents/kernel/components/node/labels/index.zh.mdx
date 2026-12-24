@@ -132,7 +132,7 @@ import { Node } from '@retikz/react';
 
 - `side` 接 `'top'` / `'right'` / `'bottom'` / `'left'`
 - `fraction` 是边界上的 0..1 比例位置，缺省 `0.5`
-- `placement: 'inside'` 不能和 `pin` 同时使用；需要引线时请保持外侧标签
+- `pin` 仅在 `placement: 'outside'` 时生效；`placement: 'inside'` 时会忽略引线
 
 <ComponentPreview
   files={['node-label-spacing', 'node-label-spacing.preview.tsx']}

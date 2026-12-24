@@ -61,7 +61,16 @@ export const createPathLabelCallbacks = (
       [...irPath, ...request.sourcePath],
     );
     return resolvePathLabelContent(
-      { ...styled, position: 0, side: 'center', sloped: false, distance: 0, interrupt: false, gap: 0 },
+      {
+        ...styled,
+        position: 0,
+        side: 'center',
+        sloped: false,
+        keepUpright: false,
+        distance: 0,
+        interrupt: false,
+        gap: 0,
+      },
       false,
       { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: tex(request.sourcePath).warn },
     );

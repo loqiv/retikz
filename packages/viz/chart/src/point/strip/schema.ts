@@ -1,4 +1,4 @@
-import { PointAutoPaddingSchema, JitterPositionAdjustmentSchema } from '@retikz/plot';
+import { JitterPositionAdjustmentSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
@@ -21,7 +21,6 @@ export const StripChartJitterSchema = JitterPositionAdjustmentSchema.omit({ kind
 /** 条带图配方的常量属性 schema */
 export const StripChartPropertiesSchema = ChartPointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
-  autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Strip Chart constant properties');
 

@@ -83,7 +83,7 @@ const styles = {
 const gridDefaultsOf = (mode: ThemeMode) => ({
   stroke: mode === 'light' ? '#FFFFFF' : '#000000',
   strokeWidth: 1,
-  drawOpacity: 1,
+  opacity: 1,
   includeDomain: false,
 });
 
@@ -96,7 +96,7 @@ const rulesOf = (style: ReferenceStyle, mode: ThemeMode): ReadonlyArray<IRPlotAx
     return [
       {
         select: { dimension: 'x' },
-        axis: { grid: { stroke: 'currentColor', strokeWidth: 1, drawOpacity: 0.15, includeDomain: false } },
+        axis: { grid: { stroke: 'currentColor', strokeWidth: 1, opacity: 0.15, includeDomain: false } },
       },
       {
         select: { dimension: 'y' },
@@ -104,7 +104,7 @@ const rulesOf = (style: ReferenceStyle, mode: ThemeMode): ReadonlyArray<IRPlotAx
           grid: {
             stroke: 'currentColor',
             strokeWidth: 1,
-            drawOpacity: 0.15,
+            opacity: 0.15,
             dashPattern: [4, 4],
             includeDomain: false,
           },
@@ -125,7 +125,7 @@ const defaultsOf = (style: ReferenceStyle, theme: CanonicalTheme): IRPlotDefault
 
   return PlotDefaultsSchema.parse({
     ...(style === PreviewTheme.Academic
-      ? { plotArea: { border: { stroke: 'currentColor', strokeWidth: 1, drawOpacity: 1 } } }
+      ? { plotArea: { border: { stroke: 'currentColor', strokeWidth: 1, opacity: 1 } } }
       : preset.area[theme.mode] === 'none'
         ? {}
         : { plotArea: { fill: preset.area[theme.mode] } }),
@@ -141,8 +141,8 @@ const defaultsOf = (style: ReferenceStyle, theme: CanonicalTheme): IRPlotDefault
       title: { font: { size: preset.legend.titleSize, weight: preset.legend.titleWeight } },
       label: { font: { size: preset.legend.labelSize } },
       swatchSize: preset.legend.swatch,
-      swatchGap: preset.legend.gap,
-      entryGap: preset.legend.entry,
+      sampleGap: preset.legend.gap,
+      gap: preset.legend.entry,
       titleGap: preset.legend.titleGap,
       rampLength: preset.legend.ramp,
       rampThickness: preset.legend.thickness,

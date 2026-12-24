@@ -1,6 +1,7 @@
+import { BuiltinDataScale } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
-import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
+import { PlotGuide } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -34,8 +35,8 @@ const regressionFieldConsumers = [
     slot: 'series',
     scale: {
       family: 'channel',
-      type: BuiltinPlotScale.Ordinal,
-      recipeFallback: { name: seriesScaleName, type: BuiltinPlotScale.Ordinal },
+      type: BuiltinDataScale.Ordinal,
+      recipeFallback: { name: seriesScaleName, type: BuiltinDataScale.Ordinal },
     },
   },
 ] as const;
@@ -93,7 +94,7 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
         },
       ],
       {
-        scales: hasSeries ? [{ type: BuiltinPlotScale.Ordinal, name: seriesScaleName }] : [],
+        scales: hasSeries ? [{ type: BuiltinDataScale.Ordinal, name: seriesScaleName }] : [],
         guides,
       },
     );

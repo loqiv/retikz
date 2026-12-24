@@ -1,9 +1,10 @@
-import * as data from '@retikz/data';
+import type { ScaleDefinition } from '@retikz/data';
+import { resolveScaleRegistry } from '@retikz/data';
 
 import { RetikzPlotError } from '../../error';
 
 /** Plot 消费的内置数据比例尺数学定义集合 */
-export const BUILTIN_PLOT_SCALES: ReadonlyArray<data.ScaleDefinition> = [...data.resolveScaleRegistry().values()];
+export const BUILTIN_PLOT_SCALES: ReadonlyArray<ScaleDefinition> = [...resolveScaleRegistry().values()];
 
 /**
  * 合并内置与自定义比例尺数学定义并构建按类型索引的注册表
@@ -11,11 +12,9 @@ export const BUILTIN_PLOT_SCALES: ReadonlyArray<data.ScaleDefinition> = [...data
  * @returns 按比例尺类型名称索引的注册表
  * @throws {RetikzPlotError} 当自定义比例尺定义存在冲突或非法配置时抛出
  */
-export const resolvePlotScaleRegistry = (
-  custom: ReadonlyArray<data.ScaleDefinition> = [],
-): Map<string, data.ScaleDefinition> => {
+export const resolvePlotScaleRegistry = (custom: ReadonlyArray<ScaleDefinition> = []): Map<string, ScaleDefinition> => {
   try {
-    return new Map(data.resolveScaleRegistry(custom));
+    return new Map(resolveScaleRegistry(custom));
   } catch (cause) {
     throw new RetikzPlotError('plot: invalid scale registry', { cause });
   }

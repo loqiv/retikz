@@ -32,6 +32,6 @@ describe('完整节点契约的离线覆盖清单', () => {
   });
 
   it('契约名称、结构、约束或描述变化后要求重新审阅用例', () => {
-    expect(report.contractSha256).toBe('fd268f1c16c92daf97105eefea4f122a813520ef9fda15a021fa6f7bf7bc32ce');
+    expect(report.contractSha256).toBe('fb4794272286e91aafb6b249f0b7d1e3d2237374eb7567142b86dc2b33617fa7');
   });
 });

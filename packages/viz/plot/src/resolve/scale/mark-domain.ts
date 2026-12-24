@@ -11,10 +11,11 @@ import type {
 import { RetikzPlotError } from '../../error';
 import { DomainPaddingClearanceSchema } from '../../schemas';
 import type { IRPlotMarkDomainPadding, IRPlotScaleOperation, IRPlotMark } from '../../schemas';
-import { resolveMarkChannels } from '../channel';
 import type { ChannelResolveContext } from '../channel';
-import type { MarkDataView } from '../coordinate';
+import { resolveMarkChannels } from '../channel';
+import type { MarkDataView } from '../mark';
 import { resolveMarkOperation, resolveMarkInstances } from '../mark';
+import { orientNumericRange } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
 
@@ -294,7 +295,7 @@ export const createMarkPaddingContext = (
       { groupKey, scopeKey },
       source,
       samples,
-      { mapping, initialRange, minimum = { lower: 0, upper: 0 }, participants },
+      { mapping, initialRange, reverse, minimum = { lower: 0, upper: 0 }, participants },
     ): PositionScale => {
       let group = groups.get(groupKey);
       if (group === undefined) {
@@ -327,9 +328,9 @@ export const createMarkPaddingContext = (
         return mapping.createScale(activeGroup.padding ?? { lower: 0, upper: 0 }, range);
       };
 
-      let activeRange = initialRange;
+      let activeRange: readonly [number, number] = orientNumericRange(initialRange, reverse);
       let activePadding = activeGroup.padding;
-      let current = observeRangeScale(initialRange);
+      let current = observeRangeScale(activeRange);
 
       const scale = (): PositionScale => {
         if (activePadding !== activeGroup.padding) {
@@ -352,10 +353,13 @@ export const createMarkPaddingContext = (
         get step() {
           return scale().step;
         },
+        get continuity() {
+          return scale().continuity;
+        },
         setRange: range => {
-          activeRange = range;
+          activeRange = orientNumericRange(range, reverse);
           activePadding = activeGroup.padding;
-          current = observeRangeScale(range);
+          current = observeRangeScale(activeRange);
         },
       };
       protectedMarks.set(result, participants ?? source.marks);
@@ -389,6 +393,7 @@ export type MarkPaddingContext = Readonly<{
     projection: {
       mapping: DomainPaddingScale;
       initialRange: readonly [number, number];
+      reverse?: boolean;
       minimum?: MarkPaddingResolution;
       participants?: ReadonlyArray<IRPlotMark>;
     },

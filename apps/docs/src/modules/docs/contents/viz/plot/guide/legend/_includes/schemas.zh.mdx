@@ -8,10 +8,10 @@
     type: '图例 guide 判别值。',
     channel: '图例要可视化的非位置通道名。',
     scale: '同一通道由多个比例尺驱动时用于消歧的比例尺名。',
-    layer: '生成图例 Scope 的语义图层覆盖。',
+    zIndex: '生成图例 Scope 的 zIndex 覆盖。',
     title: '图例条目上方的非空标题文本块。',
     position: '图例预留空间的图区侧边，默认 right。',
-    orient: '图例条目排列方向；省略时从 position 派生。',
+    direction: '图例条目排列方向；省略时从 position 派生。',
     ticks: '连续 ramp 刻度源；size 图例只读取 count。',
     tickLabels: '图例标签开关或 ramp 刻度格式。',
     style: '图例局部视觉 token，不改变通道、比例尺、位置与刻度语义。',
@@ -25,8 +25,8 @@
   description="图例色块、条目、ramp、symbol 和文本的视觉默认值。"
   descriptions={{
     swatchSize: '离散图例色块基准尺寸。',
-    swatchGap: '色块与标签的间距。',
-    entryGap: '相邻图例条目的间距。',
+    sampleGap: '示例图形与标签的间距。',
+    gap: '相邻图例条目的间距，支持单个数值或 `{ row, column }` 行列间距对象。',
     titleGap: '标题与第一条目的间距。',
     rampLength: '连续图例 ramp 长边。',
     rampThickness: '连续图例 ramp 短边厚度。',
