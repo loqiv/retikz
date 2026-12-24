@@ -1,4 +1,5 @@
 import type { IRChild, IRPath, IRStep, IRTarget } from '@retikz/core';
+import { getPathStepSlots } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 import type { Position } from '@retikz/math';
@@ -13,11 +14,10 @@ import type {
 } from '../../../contract';
 import {
   expandMarkInstances,
-  linkStepTargets,
   mapPositionInput,
-  parseCoordinateProjection,
   PlotWarningCode,
   runWithDiagnosticRowIndex,
+  parseCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { CoordinateConnection, IRPlotLinkMark, IRPlotPositionBinding, IRPlotLinkEndpoint } from '../../../schemas';
@@ -37,7 +37,7 @@ import {
   pointsToSteps,
 } from '../_shared';
 import type { MarkDefinition } from '../types';
-import { lowerLinkSteps } from './link-steps';
+import { createLinkStepsLowerer } from './link-steps';
 
 type SplitLinkInstanceProperties = {
   connection?: CoordinateConnection;
@@ -67,6 +67,23 @@ const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): 
     arrow: properties.arrow,
     style,
   };
+};
+
+/** 收集连接图元专属的目标键与流带宽度字段 */
+const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollector): void => {
+  if ('steps' in mark.encodings) {
+    for (const step of mark.encodings.steps) {
+      for (const { value } of getPathStepSlots(step)) {
+        if ('mark' in value && 'field' in value.key) fields.addField(value.key.field);
+      }
+    }
+  } else {
+    for (const endpoint of [mark.encodings.from, mark.encodings.to]) {
+      if ('mark' in endpoint && 'field' in endpoint.key) fields.addField(endpoint.key.field);
+    }
+  }
+  fields.addChannel(mark.encodings.ribbon?.width);
+  fields.addChannel(mark.encodings.ribbon?.endWidth);
 };
 
 /** 按实例生成完整步骤或端点连接，共享路径宿主外观、丝带与追溯 */
@@ -194,16 +211,21 @@ export const lowerLinkInstances = (
     }
   };
 
+  const lowerSteps = 'steps' in mark.encodings ? createLinkStepsLowerer(mark, frame, context) : undefined;
+  const endpoints = 'steps' in mark.encodings ? undefined : mark.encodings;
+
   for (const instance of expandMarkInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const occurrenceIndex = instance.kind === 'row' ? rowOffset + instance.transformedIndex : undefined;
 
     let steps: Array<IRStep>;
-    if ('steps' in mark.encodings) {
-      steps = lowerLinkSteps(mark, instance, frame, context);
-    } else if (hasMarkTargets) {
-      const from = resolveEndpointTarget(mark.encodings.from, 'from', instance, row);
-      const to = resolveEndpointTarget(mark.encodings.to, 'to', instance, row);
+    if (lowerSteps !== undefined) {
+      steps = lowerSteps(instance);
+    } else if (endpoints === undefined) {
+      continue;
+    } else if ('mark' in endpoints.from || 'mark' in endpoints.to) {
+      const from = resolveEndpointTarget(endpoints.from, 'from', instance, row);
+      const to = resolveEndpointTarget(endpoints.to, 'to', instance, row);
       if (from === undefined || to === undefined) {
         if (row !== undefined && diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
           diagnostics.report({
@@ -221,8 +243,8 @@ export const lowerLinkInstances = (
         { type: 'step', kind: 'line', to },
       ];
     } else {
-      const start = mapEndpoint(mark.encodings.from as Partial<Record<string, IRPlotPositionBinding>>, row);
-      const end = mapEndpoint(mark.encodings.to as Partial<Record<string, IRPlotPositionBinding>>, row);
+      const start = mapEndpoint(endpoints.from, row);
+      const end = mapEndpoint(endpoints.to, row);
       if (!start.every(Number.isFinite) || !end.every(Number.isFinite)) {
         if (row !== undefined && diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
           diagnostics.report({
@@ -306,23 +328,6 @@ export const lowerLinkInstances = (
     }
   }
   return children.length === 0 ? null : attachMarkLayer({ type: 'scope', children }, mark, context);
-};
-
-/** 收集连接图元专属的目标键与流带宽度字段 */
-const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollector): void => {
-  if ('steps' in mark.encodings) {
-    for (const step of mark.encodings.steps) {
-      for (const { target } of linkStepTargets(step)) {
-        if ('mark' in target && 'field' in target.key) fields.addField(target.key.field);
-      }
-    }
-  } else {
-    for (const endpoint of [mark.encodings.from, mark.encodings.to]) {
-      if ('mark' in endpoint && 'field' in endpoint.key) fields.addField(endpoint.key.field);
-    }
-  }
-  fields.addChannel(mark.encodings.ribbon?.width);
-  fields.addChannel(mark.encodings.ribbon?.endWidth);
 };
 
 /** 内置 link mark definition */

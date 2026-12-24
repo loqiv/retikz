@@ -1,3 +1,4 @@
+import { getPathStepSlots } from '@retikz/core';
 import type {
   DataValueSampleOptions,
   DataSourceIdentity,
@@ -40,7 +41,7 @@ import {
   resolveView,
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
-import { CoordinateArrangementKind } from '../schemas';
+import { CoordinateArrangementKind, PlotMark } from '../schemas';
 import { formatFacetViewId } from '../shared';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
@@ -135,16 +136,10 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
       for (const [channel, channelBinding] of Object.entries(binding)) visit(channelBinding, channel);
     } else if (target === 'from' || target === 'to') {
       visitLinkTarget(binding, target);
-    } else if (target === 'steps' && Array.isArray(binding)) {
-      for (let index = 0; index < binding.length; index += 1) {
-        const step = binding[index] as Record<string, unknown>;
-        for (const key of ['to', 'from', 'control', 'control1', 'control2', 'center'] as const) {
-          if (key in step) visitLinkTarget(step[key], `steps.${index}.${key}`);
-        }
-        if (Array.isArray(step.points)) {
-          for (let pointIndex = 0; pointIndex < step.points.length; pointIndex += 1) {
-            visitLinkTarget(step.points[pointIndex], `steps.${index}.points.${pointIndex}`);
-          }
+    } else if (target === 'steps' && mark.type === PlotMark.Link && 'steps' in mark.encodings) {
+      for (let index = 0; index < mark.encodings.steps.length; index += 1) {
+        for (const { slot, value } of getPathStepSlots(mark.encodings.steps[index])) {
+          visitLinkTarget(value, `steps.${index}.${slot}`);
         }
       }
     } else {
