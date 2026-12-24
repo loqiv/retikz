@@ -65,7 +65,7 @@ export const CoordinateArrangementKind = {
 /** 坐标排列结构类型取值 */
 export type CoordinateArrangementKind = ValueOf<typeof CoordinateArrangementKind>;
 
-/** 校验分区顺序、分面身份与目标选择器共用的有限 JSON 标量 */
+/** 分面分区标量值 */
 export const PlotPartitionScalarSchema = union([string(), number(), boolean(), zodNull()]).describe(
   'Finite JSON scalar used by Plot partition ordering, facet panel identity, and view target selectors',
 );
@@ -90,7 +90,7 @@ const TrackTargetSelectorSchema = strictObject({
     .describe('Track id or ids to match; omit to match any track'),
 }).describe('Track arrangement selector used by a view target');
 
-/** 校验多视图中面板、轨道、坐标轴、标签及外缘间距 */
+/** 多视图面板、轨道与坐标轴间距配置 */
 export const ViewSpacingSchema = strictObject({
   panelGap: NonNegativeNumberSchema.optional().describe('Gap between generated facet panels in user units'),
   trackGap: NonNegativeNumberSchema.optional().describe('Gap between tracks in a track arrangement in user units'),
@@ -101,7 +101,7 @@ export const ViewSpacingSchema = strictObject({
   padding: BoxSpacingValueSchema.optional().describe('Optional outer padding applied to multi-view frame calculation'),
 }).describe('Plot multi-view spacing configuration');
 
-/** 校验多视图层级的比例尺、坐标轴与网格策略 */
+/** 多视图比例尺、坐标轴与网格共享策略 */
 export const ViewPolicySchema = strictObject({
   scale: record(NonBlankStringSchema, zodEnum(ViewScalePolicy))
     .optional()
@@ -114,7 +114,7 @@ export const ViewPolicySchema = strictObject({
     .describe('Per-coordinate-role default grid projection policy'),
 }).describe('View-level scale, axis, and grid policy');
 
-/** 校验投影目标中的坐标视图、分面或共享轨道选择 */
+/** 多视图目标选择器（视图、分面或轨道） */
 export const ViewTargetSelectorSchema = strictObject({
   view: union([NonBlankStringSchema, array(NonBlankStringSchema).min(1)])
     .optional()

@@ -3,12 +3,7 @@ import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, literal, number, strictObject } from 'zod';
 
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import {
-  CoordinateArrangementKind,
-  CoordinateViewPlacementKind,
-  ViewPolicySchema,
-  ViewSpacingSchema,
-} from './_shared';
+import { CoordinateArrangementKind, CoordinateViewPlacementKind, ViewPolicySchema, ViewSpacingSchema } from './_shared';
 import { FacetArrangementSchema } from './facet';
 import { refineTrackArrangement, TrackArrangementSchema } from './track';
 
@@ -90,13 +85,7 @@ type CoordinateArrangementRefinementInput = Readonly<{
 
 /** 校验分面与共享轨道排列标识、模板引用与衍生视图冲突 */
 const refineCoordinateArrangements = (
-  {
-    arrangements,
-    explicitViews,
-    explicitViewIds,
-    registeredViewIds,
-    viewPolicy,
-  }: CoordinateArrangementRefinementInput,
+  { arrangements, explicitViews, explicitViewIds, registeredViewIds, viewPolicy }: CoordinateArrangementRefinementInput,
   ctx: RefinementCtx,
 ): void => {
   const arrangementIds = new Set<string>();
@@ -183,7 +172,7 @@ const CoordinateViewOverlayPlacementSchema = strictObject({
     .describe('Relative mark-layer z-order hint inside the shared overlay panel; omit to use view declaration order'),
 }).describe('Overlay coordinate view placement');
 
-/** 校验坐标视图的放置种类与对应载荷 */
+/** 坐标视图放置方式配置（根区域、槽位或叠加） */
 export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
   CoordinateViewRootPlacementSchema,
   CoordinateViewSlotPlacementSchema,
@@ -193,7 +182,7 @@ export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
 /** 坐标视图在多视图结构中的放置配置 */
 export type IRPlotCoordinateViewPlacement = ZodInfer<typeof CoordinateViewPlacementSchema>;
 
-/** 校验多视图结构内注册的坐标视图与放置方式 */
+/** 多视图注册的单个坐标视图配置 */
 export const CoordinateViewSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),
   coordinate: PlotCoordinateOperationSchema.describe('Coordinate operation owned by this view'),
@@ -202,13 +191,13 @@ export const CoordinateViewSchema = strictObject({
   ),
 }).describe('Coordinate view registered inside a plot view registry');
 
-/** 校验分面或共享轨道两类坐标排列生成配置 */
+/** 坐标排列配置（分面或共享轨道） */
 export const CoordinateArrangementSchema = discriminatedUnion('kind', [
   FacetArrangementSchema,
   TrackArrangementSchema,
 ]).describe('Coordinate arrangement generator for facets or shared tracks');
 
-/** 校验供标记与坐标轴共同使用的坐标视图注册集合与排列 */
+/** Plot 多视图与坐标排列根配置 */
 export const PlotViewSchema = strictObject({
   defaultView: NonBlankStringSchema.describe('Coordinate view id used when a mark or axis guide omits coordinateView'),
   views: array(CoordinateViewSchema)

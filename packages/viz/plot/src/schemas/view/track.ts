@@ -24,7 +24,7 @@ const ScaffoldTrackBandSchema = strictObject({
   end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
 }).describe('Fractional role band occupied by one track arrangement lane');
 
-/** 校验共享轨道排列中的单条轨道定义 */
+/** 共享轨道排列中的单条轨道配置 */
 export const TrackArrangementTrackSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
   view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
@@ -123,7 +123,7 @@ const refineTrackArrangementLocal = (
   }
 };
 
-/** 校验为共享轨道派生坐标视图的排列配置 */
+/** 共享坐标轨道排列配置 */
 export const TrackArrangementSchema = strictObject({
   kind: literal(CoordinateArrangementKind.Track).describe('Arrangement discriminator: shared coordinate track'),
   id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
