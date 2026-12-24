@@ -96,9 +96,9 @@ const pieBounds = {
   y: { from: { edge: 'start' as const }, to: { edge: 'end' as const } },
 };
 
-describe('IntervalMark.pull 扇形几何形状', () => {
+describe('IntervalMark projection.pull 与 polar.pull 扇形几何形状', () => {
   it('恒定拉力沿最终中角移动扇区节点中心', () => {
-    const spec = pieSpec({ properties: { polar: { pull: 20 } } });
+    const spec = pieSpec({ properties: { projection: { pull: 20 } } });
     const nodes = sectorNodes(firstLayer(spec, { share }));
 
     expect(nodes).toHaveLength(2);
@@ -114,7 +114,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     const nodes = sectorNodes(
       firstLayer(
         pieSpec({
-          encodings: { bounds: pieBounds, color: 'label', polar: { pull: 'offset' } },
+          encodings: { bounds: pieBounds, color: 'label', channels: { 'polar.pull': 'offset' } },
         }),
         {
           share,
@@ -131,10 +131,10 @@ describe('IntervalMark.pull 扇形几何形状', () => {
       encodings: {
         bounds: pieBounds,
         color: 'label',
-        polar: { pull: { field: 'offset', scale: 'pull' } },
+        channels: { 'polar.pull': { field: 'offset', scale: 'pull' } },
         series: 'label',
       },
-      properties: { polar: { pull: 99 } },
+      properties: { projection: { pull: 99 } },
     });
     spec.scales.push({ type: 'linear', name: 'pull', domain: [0, 18], range: [0, 36] });
     const nodes = sectorNodes(firstLayer(spec, { share }));
@@ -147,7 +147,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
 
   it('padAngle 和拉动使用填充扇区中角，无需重写半径', () => {
     const nodes = sectorNodes(
-      firstLayer(pieSpec({ properties: { polar: { pull: 12, padAngle: 10 } } }, 0.5), { share }),
+      firstLayer(pieSpec({ properties: { projection: { pull: 12, padAngle: 10 } } }, 0.5), { share }),
     );
     const params = sectorParams(nodes[0]);
 
@@ -159,7 +159,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('拉零匹配省略的拉', () => {
-    const pulled = sectorNodes(firstLayer(pieSpec({ properties: { polar: { pull: 0 } } }), { share }));
+    const pulled = sectorNodes(firstLayer(pieSpec({ properties: { projection: { pull: 0 } } }), { share }));
     const plain = sectorNodes(firstLayer(pieSpec(), { share }));
 
     expect(pulled.map(node => node.position)).toEqual(plain.map(node => node.position));
@@ -167,7 +167,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('大的有限拉力保持扇形半径和角度不变', () => {
-    const nodes = sectorNodes(firstLayer(pieSpec({ properties: { polar: { pull: 260 } } }), { share }));
+    const nodes = sectorNodes(firstLayer(pieSpec({ properties: { projection: { pull: 260 } } }), { share }));
     const params = sectorParams(nodes[0]);
 
     expect(params.innerRadius).toBeCloseTo(0, 6);
@@ -177,7 +177,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
     expect(nodes[0].position).toEqual(pointAtArcAngle([200, 200], 260, 45));
   });
 
-  it('笛卡尔区间拒绝 polar 配置（pull 与 padAngle）而不是静默忽略', () => {
+  it('笛卡尔区间拒绝 projection 配置与 polar.pull 伴生通道而不是静默忽略', () => {
     const pullSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -191,7 +191,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'label' }, y: { field: 'value' } } },
-          properties: { polar: { pull: 8 } },
+          properties: { projection: { pull: 8 } },
         },
       ],
     });
@@ -208,25 +208,50 @@ describe('IntervalMark.pull 扇形几何形状', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'label' }, y: { field: 'value' } } },
-          properties: { polar: { padAngle: 6 } },
+          properties: { projection: { padAngle: 6 } },
+        },
+      ],
+    });
+    const pullChannelSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'share' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'label' }, y: { field: 'value' } },
+            channels: { 'polar.pull': 'offset' },
+          },
         },
       ],
     });
 
-    expect(() => expandOf(pullSpec, { share })).toThrow(/polar|polar2D/i);
-    expect(() => expandOf(padAngleSpec, { share })).toThrow(/polar|polar2D/i);
+    expect(() => expandOf(pullSpec, { share })).toThrow(/projection.*not supported|cartesian2D/i);
+    expect(() => expandOf(padAngleSpec, { share })).toThrow(/projection.*not supported|cartesian2D/i);
+    expect(() => expandOf(pullChannelSpec, { share })).toThrow(/polar\.pull.*polar2D/i);
   });
 
-  it('旧顶层 encodings.pull 在 Schema 边界即被拒绝', () => {
+  it('旧顶层 encodings.pull 与 encodings.polar 在 Schema 边界即被拒绝', () => {
     expect(() =>
       pieSpec({
         encodings: { bounds: pieBounds, color: 'label', pull: 'offset' },
       }),
     ).toThrow(/pull|unrecognized/i);
+    expect(() =>
+      pieSpec({
+        encodings: { bounds: pieBounds, color: 'label', polar: { pull: 'offset' } },
+      }),
+    ).toThrow(/polar|unrecognized/i);
   });
 
-  it('PointMark 与 PathMark 拒绝顶层 encodings.polar 及未注册的 channels.polar', () => {
-    const makeNonIntervalSpec = (markType: 'point' | 'path', nested: boolean) =>
+  it('PointMark 与 PathMark 拒绝顶层 encodings.polar、未注册 channels.polar 及非 interval 的 channels["polar.pull"]', () => {
+    const makeNonIntervalSpec = (markType: 'point' | 'path', channels?: Record<string, string>) =>
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -235,27 +260,34 @@ describe('IntervalMark.pull 扇形几何形状', () => {
           { type: 'band', name: 'x' },
           { type: 'linear', name: 'y', domainPadding: 0 },
         ],
-        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        coordinate: { type: 'polar2D', angle: 'x', radius: 'y' },
         marks: [
           {
             type: markType,
             encodings: {
               position: { x: { field: 'label' }, y: { field: 'value' } },
-              ...(nested ? { channels: { polar: 'offset' } } : { polar: 'offset' }),
+              ...(channels === undefined ? { polar: 'offset' } : { channels }),
             },
           },
         ],
       });
 
-    expect(() => makeNonIntervalSpec('point', false)).toThrow(/polar|unrecognized/i);
-    expect(() => makeNonIntervalSpec('path', false)).toThrow(/polar|unrecognized/i);
-    expect(() => expandOf(makeNonIntervalSpec('point', true), { share })).toThrow(/channel "polar" is not registered/i);
-    expect(() => expandOf(makeNonIntervalSpec('path', true), { share })).toThrow(/channel "polar" is not registered/i);
+    expect(() => makeNonIntervalSpec('point')).toThrow(/polar|unrecognized/i);
+    expect(() => makeNonIntervalSpec('path')).toThrow(/polar|unrecognized/i);
+    expect(() => expandOf(makeNonIntervalSpec('point', { polar: 'offset' }), { share })).toThrow(
+      /channel "polar" is not registered/i,
+    );
+    expect(() => expandOf(makeNonIntervalSpec('path', { polar: 'offset' }), { share })).toThrow(
+      /channel "polar" is not registered/i,
+    );
+    expect(() => expandOf(makeNonIntervalSpec('point', { 'polar.pull': 'offset' }), { share })).toThrow(
+      /polar\.pull.*interval/i,
+    );
   });
 
   it('字段绑定的 pull 负值回退到 0 并发出告警，非连续字段仍静态报错', () => {
     const spec = pieSpec({
-      encodings: { bounds: pieBounds, color: 'label', polar: { pull: 'offset' } },
+      encodings: { bounds: pieBounds, color: 'label', channels: { 'polar.pull': 'offset' } },
     });
     const unpulledSpec = pieSpec({
       encodings: { bounds: pieBounds, color: 'label' },
@@ -279,7 +311,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   });
 
   it('定位器基准锚遵循拉动的扇形几何形状', () => {
-    const spec = pieSpec({ properties: { polar: { pull: 20 } } });
+    const spec = pieSpec({ properties: { projection: { pull: 20 } } });
     const locator = createPlotLocator(spec, { share }, { ...opts, environment: {} });
     const node = sectorNodes(firstLayer(spec, { share }))[0];
     const params = sectorParams(node);
@@ -294,7 +326,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
       encodings: {
         bounds: pieBounds,
         color: 'label',
-        polar: { pull: 'offset' },
+        channels: { 'polar.pull': 'offset' },
         series: 'label',
       },
     });
@@ -306,7 +338,7 @@ describe('IntervalMark.pull 扇形几何形状', () => {
   it('弦插值应用 padAngle 并在轮廓投影之前拉动', () => {
     const spec = pieSpec({
       properties: {
-        polar: {
+        projection: {
           pull: 20,
           interpolation: 'chord',
           padAngle: 10,

@@ -11,7 +11,7 @@ import {
   buildIntervalContext,
   createCartesianCoordinate,
   createPolarCoordinate,
-  intervalCell,
+  markCell,
   MARK_REGISTRY,
 } from '../../../src/providers';
 import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../../src/resolve/mark';
@@ -153,7 +153,7 @@ describe('rect cartesian 双 band cell 几何（projectCell rect 快路）', () 
     const ctx = buildIntervalContext(mark, frame, [{ rk: 'r0', ck: 'c0' }]);
     if (ctx === undefined) throw new Error('expected interval context');
 
-    const cell = intervalCell(mark, { rk: 'r0', ck: 'c0' }, frame, ctx);
+    const cell = markCell(mark, { rk: 'r0', ck: 'c0' }, frame, ctx);
 
     expect(cell).not.toBeNull();
 

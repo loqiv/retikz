@@ -52,7 +52,7 @@ describe('显式路径步骤', () => {
       { curve: 'linear' },
       { closed: false },
       { connection: 'straight' },
-      { polar: { interpolation: 'chord' } },
+      { projection: { interpolation: 'chord' } },
       { connectNulls: false },
     ]) {
       expect(LinkMarkSchema.safeParse({ ...source, properties }).success).toBe(false);

@@ -394,7 +394,7 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
         {
           type: 'interval',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
-          properties: { polar: { pull: 4 } },
+          properties: { projection: { pull: 4 } },
         },
       ],
     });
@@ -404,7 +404,7 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
         { d: [] },
         { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
       ),
-    ).toThrow(/polar2D/);
+    ).toThrow(/projection.*not supported|cartesian2D/i);
 
     const twoLabelSpec = PlotSchema.parse({
       namespace: 'plot',

@@ -653,7 +653,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
   it('极坐标 Path 标记的 chord 覆盖仅保留投影顶点', () => {
     const path = collectPaths(
       firstLayer(
-        polarLineSpec({ properties: { closed: true, polar: { interpolation: 'chord' } } }),
+        polarLineSpec({ properties: { closed: true, projection: { interpolation: 'chord' } } }),
         { d: POLAR },
         polarOpts,
       ),
@@ -665,7 +665,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 polar 覆盖优先于 chord 坐标配置', () => {
     const spec = PlotSchema.parse({
-      ...polarLineSpec({ properties: { closed: false, polar: { interpolation: 'polar' } } }),
+      ...polarLineSpec({ properties: { closed: false, projection: { interpolation: 'polar' } } }),
       coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'chord' },
     });
     const path = collectPaths(firstLayer(spec, { d: POLAR }, polarOpts))[0];
@@ -711,7 +711,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
     expect(penultimate[1]).toBeLessThan(200);
   });
 
-  it('笛卡尔路径拒绝 polar 插值覆盖', () => {
+  it('笛卡尔路径拒绝 projection 覆盖', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -725,7 +725,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } },
-          properties: { polar: { interpolation: 'polar' } },
+          properties: { projection: { interpolation: 'polar' } },
         },
       ],
     });
@@ -741,10 +741,10 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         },
         cartOpts,
       ),
-    ).toThrow(/polar|polar2D/i);
+    ).toThrow(/projection.*not supported|cartesian2D/i);
   });
 
-  it('from/to 路径在笛卡尔坐标拒绝 polar，在 polar2D 遵循 properties.polar.interpolation 覆盖', () => {
+  it('from/to 路径在笛卡尔坐标拒绝 projection，在 polar2D 遵循 properties.projection.interpolation 覆盖', () => {
     const cartEndpoints = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -761,12 +761,12 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
             from: { x: { field: 'x0' }, y: { field: 'y0' } },
             to: { x: { field: 'x1' }, y: { field: 'y1' } },
           },
-          properties: { polar: { interpolation: 'chord' } },
+          properties: { projection: { interpolation: 'chord' } },
         },
       ],
     });
     const rows = [{ x0: 0, y0: 5, x1: 9, y1: 10 }];
-    expect(() => firstLayer(cartEndpoints, { d: rows }, cartOpts)).toThrow(/polar|polar2D/i);
+    expect(() => firstLayer(cartEndpoints, { d: rows }, cartOpts)).toThrow(/projection.*not supported|cartesian2D/i);
 
     const makePolarEndpoints = (coordInterpolation: 'polar' | 'chord', markInterpolation?: 'polar' | 'chord') =>
       PlotSchema.parse({
@@ -785,7 +785,9 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
               from: { x: { field: 'x0' }, y: { field: 'y0' } },
               to: { x: { field: 'x1' }, y: { field: 'y1' } },
             },
-            ...(markInterpolation === undefined ? {} : { properties: { polar: { interpolation: markInterpolation } } }),
+            ...(markInterpolation === undefined
+              ? {}
+              : { properties: { projection: { interpolation: markInterpolation } } }),
           },
         ],
       });

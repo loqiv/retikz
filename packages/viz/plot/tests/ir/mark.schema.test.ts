@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { Polar2DCellProjectionSchema, Polar2DSegmentProjectionSchema } from '../../src/schemas/coordinate';
 import { IntervalBoundEncodingSchema, MarkSchema } from '../../src/schemas/mark';
 
 const gradientPaint = {
@@ -313,22 +314,22 @@ describe('MarkSchema (contract)', () => {
     });
   });
 
-  it('标志扇区拉常数有效', () => {
+  it('标志扇区 projection.pull 常数有效', () => {
     const m = {
       type: 'interval',
       encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
-      properties: { connection: 'coordinate', polar: { pull: 12 } },
+      properties: { connection: 'coordinate', projection: { pull: 12 } },
     };
 
     expect(MarkSchema.parse(m)).toEqual({ ...m, contributeToDomain: true });
   });
 
-  it('标记扇区拉字段 json 往返', () => {
+  it('标记扇区 channels["polar.pull"] 字段 json 往返', () => {
     const m = {
       type: 'interval',
       encodings: {
         bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY },
-        polar: { pull: 'offset' },
+        channels: { 'polar.pull': 'offset' },
         color: 'label',
       },
       properties: { connection: 'coordinate' },
@@ -340,22 +341,26 @@ describe('MarkSchema (contract)', () => {
     });
   });
 
-  it('标记扇区拉负拒绝', () => {
-    expect(() =>
-      MarkSchema.parse({
-        type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } }, y: fullY }, color: 'label' },
-        properties: { connection: 'coordinate', polar: { pull: -1 } },
-      }),
-    ).toThrow();
+  it('Polar2D 投影 Schema 校验合法值并拒绝负 pull、负 padAngle 与未知键', () => {
+    expect(Polar2DCellProjectionSchema.parse({ pull: 12, padAngle: 4, interpolation: 'chord' })).toEqual({
+      pull: 12,
+      padAngle: 4,
+      interpolation: 'chord',
+    });
+    expect(Polar2DSegmentProjectionSchema.parse({ interpolation: 'polar' })).toEqual({ interpolation: 'polar' });
+    expect(Polar2DCellProjectionSchema.safeParse({ pull: -1 }).success).toBe(false);
+    expect(Polar2DCellProjectionSchema.safeParse({ padAngle: -1 }).success).toBe(false);
+    expect(Polar2DCellProjectionSchema.safeParse({ interpolation: 'spline' }).success).toBe(false);
+    expect(Polar2DSegmentProjectionSchema.safeParse({ padAngle: 2 }).success).toBe(false);
   });
 
-  it('IntervalMark 拒绝顶层平铺极坐标属性与非法 polar 编码键', () => {
+  it('IntervalMark 拒绝顶层平铺极坐标属性与旧 polar 槽位', () => {
     for (const bad of [
       { type: 'interval', properties: { padAngle: 4 } },
       { type: 'interval', properties: { pull: 8 } },
       { type: 'interval', properties: { interpolation: 'chord' } },
-      { type: 'interval', encodings: { polar: { padAngle: 'a' } } },
+      { type: 'interval', properties: { polar: { pull: 8 } } },
+      { type: 'interval', encodings: { polar: { pull: 'a' } } },
     ]) {
       expect(() => MarkSchema.parse(bad)).toThrow();
     }
@@ -961,22 +966,25 @@ describe('MarkSchema (contract)', () => {
   });
 });
 
-describe('Polar interpolation mark contract', () => {
-  it.each(['path', 'interval'] as const)('rejects unknown or top-level %s interpolation', type => {
+describe('Coordinate projection mark contract', () => {
+  it.each(['path', 'interval'] as const)('rejects legacy polar or top-level %s interpolation', type => {
     const encodings = { position: { x: { field: 'x' }, y: { field: 'y' } } };
 
-    expect(() => MarkSchema.parse({ type, encodings, properties: { polar: { interpolation: 'spline' } } })).toThrow();
+    expect(() => MarkSchema.parse({ type, encodings, properties: { polar: { interpolation: 'polar' } } })).toThrow();
     expect(() => MarkSchema.parse({ type, encodings, properties: { interpolation: 'polar' } })).toThrow();
+    expect(MarkSchema.parse({ type, encodings, properties: { projection: { interpolation: 'chord' } } })).toMatchObject(
+      { type, properties: { projection: { interpolation: 'chord' } } },
+    );
   });
 
-  it('rejects unknown or top-level link interpolation', () => {
+  it('rejects legacy polar or top-level link interpolation', () => {
     const encodings = {
       from: { x: { field: 'x1' }, y: { field: 'y1' } },
       to: { x: { field: 'x2' }, y: { field: 'y2' } },
     };
 
     expect(() =>
-      MarkSchema.parse({ type: 'link', encodings, properties: { polar: { interpolation: 'spline' } } }),
+      MarkSchema.parse({ type: 'link', encodings, properties: { polar: { interpolation: 'chord' } } }),
     ).toThrow();
     expect(() => MarkSchema.parse({ type: 'link', encodings, properties: { interpolation: 'polar' } })).toThrow();
   });
@@ -1002,7 +1010,7 @@ describe('PathMark vs LinkMark contract boundary', () => {
     const strokeLink = {
       type: 'link',
       encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
-      properties: { connection: 'coordinate', polar: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
+      properties: { connection: 'coordinate', projection: { interpolation: 'chord' }, arrow: { end: { length: 7 } } },
     };
     expect(MarkSchema.parse(JSON.parse(JSON.stringify(strokeLink)))).toEqual({
       ...strokeLink,
@@ -1050,7 +1058,7 @@ describe('PathMark vs LinkMark contract boundary', () => {
       {
         type: 'link',
         encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
-        properties: { polar: { interpolation: 'chord' } },
+        properties: { projection: { interpolation: 'chord' } },
       },
     ]) {
       expect(MarkSchema.safeParse(invalid).success).toBe(false);
