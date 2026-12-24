@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -21,11 +30,11 @@ assert(values.isolation === undefined || (cli && values.isolation), 'Isolation r
 assert(!values.register || values.isolation, 'Only register a fresh isolated entry');
 const source = 'node_modules/@retikz/cli/skills/retikz';
 const entry = '.agents/skills/retikz';
+const openHint = 'Use other installed guides and schemas only for gaps';
+const isolatedHint = 'Use only the drawing capabilities, guides and schemas listed above';
 
-/** 只投影测评项目的入口与命令索引，不改安装包。路由格式变化时拒绝派遣。
- * @param {string} config
- */
-function projectGuides(config) {
+/** @param {string} config */
+function readAllow(config) {
   const { isolation } = JSON.parse(readFileSync(config, 'utf8'));
   /** @type {string[]} */
   const allow = isolation?.allow;
@@ -33,31 +42,75 @@ function projectGuides(config) {
     Array.isArray(allow) && allow.includes('core') && new Set(allow).size === allow.length,
     'Expected unique isolation.allow including core',
   );
+  return allow;
+}
+
+/** 扫描 node_modules（含 .pnpm 嵌套）下所有 @retikz/<pkg> 目录。 */
+function findRetikzPackages() {
+  /** @type {Array<{ name: string; dir: string }>} */
+  const found = [];
+  const top = join(cwd, 'node_modules', '@retikz');
+  if (existsSync(top)) {
+    for (const name of readdirSync(top)) {
+      const dir = join(top, name);
+      if (lstatSync(dir).isDirectory()) found.push({ name, dir });
+    }
+  }
+  const pnpmDir = join(cwd, 'node_modules', '.pnpm');
+  if (existsSync(pnpmDir)) {
+    for (const store of readdirSync(pnpmDir)) {
+      const nested = join(pnpmDir, store, 'node_modules', '@retikz');
+      if (!existsSync(nested)) continue;
+      for (const name of readdirSync(nested)) {
+        const dir = join(nested, name);
+        if (lstatSync(dir).isDirectory()) found.push({ name, dir });
+      }
+    }
+  }
+  return found;
+}
+
+/** 投影测评项目的入口与命令索引，并从环境物理移除非允许包的 Skill。
+ * @param {string} config
+ * @param {boolean} apply
+ */
+function projectGuides(config, apply) {
+  const allow = readAllow(config);
   const guide = readFileSync(join(source, 'SKILL.md'), 'utf8');
   const reference = readFileSync(join(source, 'references/packages.md'), 'utf8');
-  const routes = [...guide.matchAll(/^- `([\w-]+)`: .+$/gm)];
+  const routes = [...guide.matchAll(/^- `([\w-]+)`: .+$/gm)].map(m => m[1]);
   const sections = reference.split(/(?=^## )/m);
   const owners = sections.map(section => /^## `([\w-]+)` /.exec(section)?.[1]);
-  assert.deepEqual(
-    new Set(routes.map(m => m[1])),
-    new Set(owners.filter(Boolean)),
-    'Check CLI guide and package index',
-  );
+  assert.deepEqual(new Set(routes), new Set(owners.filter(Boolean)), 'Check CLI guide and package index');
   for (const name of allow) assert(owners.includes(name) && typeof name === 'string', 'Unknown route: ' + name);
-  assert(guide.includes('Use other installed guides and schemas only for gaps'));
-  const main = guide
-    .replace(/^- `([\w-]+)`: .+\r?\n/gm, (line, name) => (allow.includes(name) ? line : ''))
-    .replace(
-      'Use other installed guides and schemas only for gaps',
-      'Use only the drawing capabilities, guides and schemas listed above',
-    );
-  let commands = sections.filter((_, i) => !owners[i] || allow.includes(owners[i])).join('');
-  if (!allow.includes('tex')) commands = commands.replace(' (add `--tex` for formulas)', '');
-  const files = new Map([
-    ['SKILL.md', main],
-    ['references/packages.md', commands],
-  ]);
-  return { allow, files };
+
+  if (apply) {
+    assert(guide.includes(openHint), 'Expected unfiltered CLI guide when registering isolation');
+    const main = guide
+      .replace(/^- `([\w-]+)`: .+\r?\n/gm, (line, name) => (allow.includes(name) ? line : ''))
+      .replace(openHint, isolatedHint);
+    let commands = sections.filter((_, i) => !owners[i] || allow.includes(owners[i])).join('');
+    if (!allow.includes('tex')) commands = commands.replace(' (add `--tex` for formulas)', '');
+    return {
+      allow,
+      files: new Map([
+        ['SKILL.md', main],
+        ['references/packages.md', commands],
+      ]),
+    };
+  }
+
+  // 无 --register 复检：安装版与注册版入口均须已裁剪为严格 allow 集合。
+  assert(!guide.includes(openHint) && guide.includes(isolatedHint), 'CLI guide is not isolated');
+  assert.deepEqual(new Set(routes), new Set(allow), 'Unexpected routes in isolated CLI guide');
+  if (!allow.includes('tex')) assert(!reference.includes('add `--tex` for formulas'), 'Unfiltered tex command hint');
+  return {
+    allow,
+    files: new Map([
+      ['SKILL.md', guide],
+      ['references/packages.md', reference],
+    ]),
+  };
 }
 
 /** @param {string} file */
@@ -90,14 +143,37 @@ for (const input of inputs) {
   assert(lstatSync(file).isFile(), input);
   expected.push(file);
 }
-const projection = values.isolation ? projectGuides(values.isolation) : undefined;
+const projection = values.isolation ? projectGuides(values.isolation, Boolean(values.register)) : undefined;
 if (cli) {
   assert(lstatSync('node_modules').isDirectory());
   if (values.register && projection) {
     assert(!readdirSync('.').includes('.agents'), 'Expected a fresh project');
     mkdirSync(join(entry, 'references'), { recursive: true });
-    for (const [name, body] of projection.files)
+    for (const [name, body] of projection.files) {
       writeFileSync(join(entry, name), body, { encoding: 'utf8', flag: 'wx' });
+      writeFileSync(join(source, name), body, { encoding: 'utf8' });
+    }
+    // 环境级隔离：物理移除非允许包的随包 skills 与未允许可选包（如 @retikz/tex）。
+    for (const { name, dir } of findRetikzPackages()) {
+      if (name === 'cli' || projection.allow.includes(name)) continue;
+      if (name === 'tex') {
+        rmSync(dir, { recursive: true, force: true });
+        continue;
+      }
+      const skillsDir = join(dir, 'skills');
+      if (existsSync(skillsDir)) rmSync(skillsDir, { recursive: true, force: true });
+    }
+  }
+  if (projection) {
+    for (const { name, dir } of findRetikzPackages()) {
+      if (name === 'cli' || projection.allow.includes(name)) continue;
+      assert(name !== 'tex', 'Denied optional package @retikz/tex still installed: ' + dir);
+      assert(!existsSync(join(dir, 'skills')), 'Denied package skills still present: ' + join(dir, 'skills'));
+    }
+    for (const name of projection.allow) {
+      const skillFile = join(cwd, 'node_modules', '@retikz', name, 'skills', 'retikz-' + name, 'SKILL.md');
+      assert(existsSync(skillFile), 'Allowed package skill missing: ' + skillFile);
+    }
   }
   for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
     const installed = join(source, file);

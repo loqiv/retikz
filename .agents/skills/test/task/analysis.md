@@ -24,10 +24,10 @@
 
 ### 包能力隔离
 
-只测指定能力能否完成任务，不替代自主路由测试。测评侧在项目外保存配置，如 `{"isolation":{"allow":["core"]}}`；用 CLI 路由短名，必须包含 Core，可追加其他允许包。仍全量安装，保留原始题面与领域 Skill，不注入环境提示。
+Core 单包题及指定能力范围的测评必须执行环境级隔离，确保作答环境直接读不到非允许包的 Skill 与内容，不靠提示词约束；隔离测评不替代领域包的自主路由测试。测评侧在项目外保存配置，如 `{"isolation":{"allow":["core"]}}`；用 CLI 路由短名，必须包含 Core，可追加其他允许包。保留原始题面，不注入环境提示。
 
-1. 在新项目用 `node <check-playground.js> cli --isolation <配置> --register [输入...]` 代替复制入口。只裁剪注册副本的路由和命令索引。派遣前在实际沙箱去掉 `--register` 重跑[检查器](check-playground.js)，回执存为样本目录的 `search.json`，核对白名单和唯一入口。
-2. 留存完整 Codex `events.jsonl` 和逐进程 `calls/<调用号>.json`（`args`、退出码 `code`、原始输入 SHA-256 `sha`、`outputs:[{path,sha}]`）；每次 validate / render 的原始输入存为同名 `.ir`。仓库根执行 `pnpm exec tsx --import ./config/dev-runtime.js .agents/skills/test/task/check-isolation.js <样本目录> <全部交付图路径...>`。
+1. 在新项目用 `node <check-playground.js> cli --isolation <配置> --register [输入...]` 代替复制入口。脚本会同步裁剪注册副本与安装版 CLI 入口的路由和命令索引，并从 `node_modules`（含 `.pnpm`）物理删除所有非允许包的 `skills/` 目录及未允许的可选包（如未允许 `tex` 时的 `@retikz/tex`）。派遣前在实际沙箱去掉 `--register` 重跑[检查器](check-playground.js)，核验白名单、唯一入口且盘上不存在任何非允许包 Skill，回执存为样本目录的 `search.json`。
+2. 留存完整宿主事件日志（如 `events.jsonl`）和逐进程 `calls/<调用号>.json`（`args`、退出码 `code`、原始输入 SHA-256 `sha`、`outputs:[{path,sha}]`）；每次 validate / render 的原始输入存为同名 `.ir`。仓库根执行 `pnpm exec tsx --import ./config/dev-runtime.js .agents/skills/test/task/check-isolation.js <样本目录> <全部交付图路径...>`。使用支持共享语言服务器的独立 CLI 宿主时，须以独立/内嵌会话模式启动（避免 `NODE_OPTIONS` 采集钩子被共享服务屏蔽）并关闭非交互 stdin。
 3. [隔离检查](check-isolation.js)与单包门禁分别执行。核对原始命令、生成脚本和回执，禁止越界读指南、查 Schema、直接调用或在任一版 IR 采用未允许的能力。Core Only 须 100% Core，终版还须无上层 provider 独立编译。仅安装、列目录或 CLI 内部加载不算越界。脚本不是访问沙箱；动态读取等无法核实或证据不全记未知。只有退出 0 且复核无越界才通过，失败与未知均不计入隔离成功。
 
 ### 单包题设计门禁
@@ -91,7 +91,7 @@ node .agents/skills/test/task/inspect-authoring.js <作者IR> ...
 
 ## Token 与费用
 
-- 每样本只记 **总量、输入、缓存、输出** 四项。用宿主实际用量，累计回执取末值或逐轮差分，不累加快照。统一为输入含缓存，缓存指命中读取，输出已含推理；不重复相加。文件估算、工具字节数不能替代模型用量。
+- 每样本只记 **总量、输入、缓存、输出** 四项。用宿主实际用量，累计回执取末值或逐轮差分，不累加快照。统一为输入含缓存，缓存指命中读取，输出已含推理；不重复相加。不同宿主回执中 `input_tokens` 可能已含缓存或仅含非缓存输入，换算前须按首条多轮回执核实口径，避免重复相加或误减。文件估算、工具字节数不能替代模型用量。
 - 最后按实际模型对应的官方 API 单价结算；用户指定参考模型时按指定模型折算并标明实际与计价模型。核对服务档、上下文区间和缓存规则，记录价格来源、日期、币种与单位，不硬编码价格。以每百万 Token 报价且无额外计费项时：
   `费用 = ((输入 − 缓存) × 普通输入价 + 缓存 × 缓存读取价 + 输出 × 输出价) / 1,000,000`。
 - 额外缓存写入、分档或非文本计费按官方口径逐请求核算后汇总，不扩充四项 Token 表；缺少价格或用量时标明无法核算的部分，不按零计。以每次任务 API 估价为成本比较依据，不用总 Token 排名或代替实际账单。首轮缓存差异明显且有逐轮证据时，另算仅将首轮命中改按普通输入计价的冷启动参考值。
