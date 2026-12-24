@@ -116,7 +116,7 @@ Plot
 ## 错误与限制
 
 - 完整 `from` / `to` 端点中的字段值缺失或映射为非有限值时，跳过该行链接，不补零；独立 Point 图元仍可显示有效端点。两个端点都会解析，缺失数据不会掩盖非法常量、缺少字段声明或无效目标引用；坐标投影错误仍会报错。
-- `properties.polar`（`interpolation`）仅适用于 `polar2D` 下的 `from` / `to` 端点链接；在非 `polar2D` 坐标系或 `steps` 模式下显式设置会报错。
+- `properties.projection` 由当前坐标系定义校验与消费（如 `polar2D` 接受 `interpolation`，见 [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)）；在不支持的坐标系或 `steps` 模式下显式设置会报错。
 - `LinkMark` 不支持多行轨迹属性（`position`、`series`、`order`、`curve`、`closed`、`closure`、`connectNulls`），这些能力属于 [PathMark](/viz/plot/mark/path)。
 - Ribbon 形态不接受 `cornerRadius`、`arrow`、`marks`；整条流带标签仍写 `properties.label` / `encodings.label`，可用 `placement="inside"` 放入带内。
 - `resolveLabel` 是运行时回调，必须同时提供图元 `id`，不会存入 Source IR。

@@ -494,6 +494,53 @@ const translations: Partial<Record<string, string>> = {
     'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
   '内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；\n自定义 `CoordinateDefinition` 若需绑定其余角色，可通过自定义 `PositionChannelDefinition` 或 `scaleBinding` 接入。\n角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验':
     'Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Custom `CoordinateDefinition`s that need additional roles can wire them via custom `PositionChannelDefinition` or `scaleBinding`. Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.',
+  '伴生单元投影通道名到 `projectCell` 投影参数键的映射表':
+    'Map from companion cell-projection channel names to `projectCell` projection option keys',
+  '该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用）':
+    'Companion extension channels registered by this coordinate system (bound via `encodings.channels` or `label.channels` and allowed only under this coordinate)',
+  '该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约）':
+    'Validation schemas for mark `properties.projection` accepted by this coordinate system (shared by built-in and custom coordinates)',
+  "伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`）":
+    "Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)",
+  '当 `PathMark` 未显式指定 `closed` 时是否默认闭合首尾':
+    'Whether `PathMark` closes its endpoints by default when `closed` is omitted',
+  '沿坐标几何投影有序映射角色顶点序列（可选），支持闭合回连与坐标系专属投影覆盖':
+    'Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides',
+  '是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`':
+    'Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`',
+  '是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）':
+    'Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported',
+  '校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted',
+  '校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
+  '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
+    'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
+  'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
+  '沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖':
+    'Project an ordered list of mapped role vertices along coordinate geometry, supporting closure and coordinate-specific projection overrides',
+  '坐标系对图元 `properties.projection` 声明的投影覆盖 Schema 契约':
+    'Validation schema contract declared by a coordinate system for mark `properties.projection` overrides',
+  '校验 `projectCell` 类图元（如 `interval`）的 `properties.projection`':
+    'Validate `properties.projection` for `projectCell`-based marks (such as `interval`)',
+  '校验 `projectSegment` / `projectPolyline` 类图元（如 `path` / `link`）的 `properties.projection`':
+    'Validate `properties.projection` for `projectSegment` / `projectPolyline` marks (such as `path` and `link`)',
+  坐标折线与轮廓投影选项: 'Options for coordinate polyline and contour projection',
+  是否将末点回连首点闭合: 'Whether to connect the last vertex back to the first to form a closed contour',
+  当前坐标系接受并已校验的轨迹投影覆盖参数:
+    'Validated polyline projection overrides accepted by the active coordinate system',
+  坐标线段投影选项: 'Options for coordinate segment projection',
+  当前坐标系接受并已校验的线段投影覆盖参数:
+    'Validated segment projection overrides accepted by the active coordinate system',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection, placement boundaries, tangents, coordinate segment and polyline projection, closed-path and curve capabilities, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  '按需声明比例尺、分段投影、路径闭合与单元几何等能力':
+    'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, and cell projection',
+  'Polar2D 线段与轨迹投影覆盖配置': 'Polar2D segment and polyline projection override options',
+  '单元投影覆盖配置：内置坐标系单元投影选项或自定义坐标系开放 JSON 对象':
+    'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
+  '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
+    'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

@@ -8,7 +8,7 @@
 export type LinkMarkProps = ReactLinkChildren<InputPlotLinkMark>;
 ```
 
-#### <ApiSourceLink label={"IRPlotLinkMark"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={194}>IRPlotLinkMark</ApiSourceLink> / <ApiSourceLink label={"LinkMarkSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={143}>LinkMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLinkMark"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={197}>IRPlotLinkMark</ApiSourceLink> / <ApiSourceLink label={"LinkMarkSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={148}>LinkMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -35,7 +35,8 @@ export type IRPlotLinkMark = ZodInput<typeof LinkMarkSchema>;
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
     encodings: '成对端点（from / to）或显式步骤（steps），以及可选的流带宽度与外观编码。',
-    properties: '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含连接方式、极坐标插值与标签。',
+    properties:
+      '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含连接方式、坐标系投影覆盖（projection）与标签。',
   }}
 />
 
@@ -43,22 +44,18 @@ export type IRPlotLinkMark = ZodInput<typeof LinkMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StrokeLinkPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={53}>StrokeLinkPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StrokeLinkPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={48}>StrokeLinkPropertiesSchema</ApiSourceLink>
 
-<ZodSchema name="StrokeLinkPropertiesSchema" description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）。" />
+<ZodSchema
+  name="StrokeLinkPropertiesSchema"
+  description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）；properties.projection 由当前坐标系定义校验。"
+/>
 
-#### <ApiSourceLink label={"RibbonLinkPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={68}>RibbonLinkPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RibbonLinkPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={63}>RibbonLinkPropertiesSchema</ApiSourceLink>
 
 <ZodSchema name="RibbonLinkPropertiesSchema" description="中心线流带链接的静态属性（必须设置 kind: 'ribbon'）。" />
 
-#### <ApiSourceLink label={"LinkPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={46}>LinkPolarPropertiesSchema</ApiSourceLink>
-
-<ZodSchema
-  name="LinkPolarPropertiesSchema"
-  description="仅适用于 polar2D 坐标系的端点链接静态配置（interpolation）；非 polar2D 坐标系或 steps 模式下传入直接报错。"
-/>
-
-#### <ApiSourceLink label={"PlotLinkStepSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={115}>PlotLinkStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotLinkStepSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={120}>PlotLinkStepSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotLinkStepSchema"

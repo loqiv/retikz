@@ -175,7 +175,7 @@ export const previewControlContract = {
     'PlotAxis.grid',
     'PathMark.strokeWidth',
     'PointMark.size',
-    'IntervalMark.polar.padAngle',
+    'IntervalMark.projection',
     'IntervalMark.opacity.fill',
   ],
 } satisfies PreviewControlContract;

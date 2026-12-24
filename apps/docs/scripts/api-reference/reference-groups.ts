@@ -99,6 +99,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'IRPlotCartesian1DCoordinate',
         'IRPlotPolar1DCoordinate',
         'IRPlotPolar2DCoordinate',
+        'IRPlotPolar2DCellProjection',
+        'IRPlotPolar2DSegmentProjection',
+        'IRPlotCellProjection',
+        'IRPlotSegmentProjection',
         'IRPlotCustomCoordinate',
       ],
       schemas: [
@@ -108,6 +112,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'Cartesian1DSchema',
         'Polar1DSchema',
         'Polar2DSchema',
+        'Polar2DCellProjectionSchema',
+        'Polar2DSegmentProjectionSchema',
+        'PlotCellProjectionSchema',
+        'PlotSegmentProjectionSchema',
         'CustomCoordinateSchema',
       ],
     },
@@ -115,6 +123,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '定义与注册', en: 'Definitions and registration' },
       members: [
         'CoordinateDefinition',
+        'CoordinateProjectionSchemas',
         'AnyCoordinateDefinition',
         'defineCoordinate',
         'resolveCoordinateRegistry',
@@ -138,6 +147,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateFrame',
         'CoordinateFrameOptions',
+        'SegmentProjectionOptions',
+        'PolylineProjectionOptions',
         'createCoordinateFrame',
         'CoordinateDomainPaddingCapability',
         'CoordinateDomainPaddingExtents',
@@ -207,33 +218,21 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['IntervalMarkProps', 'IRPlotIntervalMark'],
-      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema', 'IntervalPolarPropertiesSchema'],
+      schemas: ['IntervalMarkSchema', 'IntervalBoundEncodingSchema'],
     },
   ],
   'viz/plot/mark/path': [
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['PathMarkProps', 'IRPlotPathMark'],
-      schemas: [
-        'PathMarkSchema',
-        'PathPropertiesSchema',
-        'PathPolarPropertiesSchema',
-        'PathClosureSchema',
-        'MarkPathLabelSchema',
-      ],
+      schemas: ['PathMarkSchema', 'PathPropertiesSchema', 'PathClosureSchema', 'MarkPathLabelSchema'],
     },
   ],
   'viz/plot/mark/link': [
     {
       title: { zh: '组件属性', en: 'Component properties' },
       members: ['LinkMarkProps', 'IRPlotLinkMark'],
-      schemas: [
-        'LinkMarkSchema',
-        'StrokeLinkPropertiesSchema',
-        'RibbonLinkPropertiesSchema',
-        'LinkPolarPropertiesSchema',
-        'PlotLinkStepSchema',
-      ],
+      schemas: ['LinkMarkSchema', 'StrokeLinkPropertiesSchema', 'RibbonLinkPropertiesSchema', 'PlotLinkStepSchema'],
     },
   ],
   'viz/plot/guide/axis': [

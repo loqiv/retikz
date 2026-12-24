@@ -10,11 +10,11 @@ Scales are named mappings from data values to positions or visual values. Coordi
 
 <ApiTable>
 
-| Member           | Type                      | Default | Description                                                                                           |
-| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | Bound position dimension; in polar coordinates `x` is angular and `y` is radial                       |
-| `domainPadding?` | `InputDomainPadding`      | —       | Position padding; categorical scales retain their category domain and compress the output range       |
-| `reverse?`       | `boolean`                 | `false` | Whether to reverse the output mapping direction; keeps the original direction when omitted or `false` |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dimension` | `InputPlotScaleDimension` | — | Bound position dimension; in polar coordinates `x` is angular and `y` is radial |
+| `domainPadding?` | `InputDomainPadding` | — | Position padding; categorical scales retain their category domain and compress the output range |
+| `reverse?` | `boolean` | `false` | Whether to reverse the output mapping direction; keeps the original direction when omitted or `false` |
 
 </ApiTable>
 
@@ -26,13 +26,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                                                                      |
-| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align?` | `IRPlotBandScale['align']` | `0.5` | Distribution ratio of outer padding between the two range ends |
+| `domain?` | `IRPlotBandScale['domain']` | — | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1` | Gap between adjacent bands as a fraction of the step |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | — | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
+| `type` | `'band'` | — | Categorical band scale type |
 
 </ApiTable>
 
@@ -42,12 +42,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                          | Default | Description                                                                                                      |
-| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align?` | `IRPlotPointScale['align']` | `0.5` | Distribution ratio of outer padding between the two range ends |
+| `domain?` | `IRPlotPointScale['domain']` | — | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5` | Outer padding as a fraction of the step |
+| `type` | `'point'` | — | Categorical point scale type |
 
 </ApiTable>
 
@@ -57,13 +57,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                   |
-| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `IRPlotLogScale['base']`                  | `10`    | Logarithm base                                                                |
-| `constant?`        | `never`                                   | —       | —                                                                             |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `IRPlotLogScale['base']` | `10` | Logarithm base |
+| `constant?` | `never` | — | — |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `'log'` | — | Logarithmic position scale |
 
 </ApiTable>
 
@@ -73,13 +73,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                   |
-| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `never`                                   | —       | —                                                                             |
-| `constant?`        | `IRPlotSymlogScale['constant']`           | `1`     | Width constant of the linear region                                           |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                          |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `never` | — | — |
+| `constant?` | `IRPlotSymlogScale['constant']` | `1` | Width constant of the linear region |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `'symlog'` | — | Symmetric logarithmic position scale |
 
 </ApiTable>
 
@@ -89,13 +89,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                                               | Default | Description                                                                   |
-| ------------------ | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `never`                                                            | —       | —                                                                             |
-| `constant?`        | `never`                                                            | —       | —                                                                             |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `never` | — | — |
+| `constant?` | `never` | — | — |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | — | Continuous position scale other than `log` and `symlog` |
 
 </ApiTable>
 
@@ -119,11 +119,11 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| Member           | Type                      | Default | Description                                                                                           |
-| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | Bound position dimension; in polar coordinates `x` is angular and `y` is radial                       |
-| `domainPadding?` | `InputDomainPadding`      | —       | Position padding; categorical scales retain their category domain and compress the output range       |
-| `reverse?`       | `boolean`                 | `false` | Whether to reverse the output mapping direction; keeps the original direction when omitted or `false` |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dimension` | `InputPlotScaleDimension` | — | Bound position dimension; in polar coordinates `x` is angular and `y` is radial |
+| `domainPadding?` | `InputDomainPadding` | — | Position padding; categorical scales retain their category domain and compress the output range |
+| `reverse?` | `boolean` | `false` | Whether to reverse the output mapping direction; keeps the original direction when omitted or `false` |
 
 </ApiTable>
 
@@ -135,13 +135,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                                                                      |
-| --------------- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                                                             |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted                                 |
-| `type`          | `'band'`                          | —       | Categorical band scale type                                                                                      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align?` | `IRPlotBandScale['align']` | `0.5` | Distribution ratio of outer padding between the two range ends |
+| `domain?` | `IRPlotBandScale['domain']` | — | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1` | Gap between adjacent bands as a fraction of the step |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | — | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
+| `type` | `'band'` | — | Categorical band scale type |
 
 </ApiTable>
 
@@ -151,12 +151,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member     | Type                          | Default | Description                                                                                                      |
-| ---------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends                                                   |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
-| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                                                          |
-| `type`     | `'point'`                     | —       | Categorical point scale type                                                                                     |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `align?` | `IRPlotPointScale['align']` | `0.5` | Distribution ratio of outer padding between the two range ends |
+| `domain?` | `IRPlotPointScale['domain']` | — | An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance. |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5` | Outer padding as a fraction of the step |
+| `type` | `'point'` | — | Categorical point scale type |
 
 </ApiTable>
 
@@ -166,13 +166,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                   |
-| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `IRPlotLogScale['base']`                  | `10`    | Logarithm base                                                                |
-| `constant?`        | `never`                                   | —       | —                                                                             |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `IRPlotLogScale['base']` | `10` | Logarithm base |
+| `constant?` | `never` | — | — |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `'log'` | — | Logarithmic position scale |
 
 </ApiTable>
 
@@ -182,13 +182,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                   |
-| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `never`                                   | —       | —                                                                             |
-| `constant?`        | `IRPlotSymlogScale['constant']`           | `1`     | Width constant of the linear region                                           |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                          |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `never` | — | — |
+| `constant?` | `IRPlotSymlogScale['constant']` | `1` | Width constant of the linear region |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `'symlog'` | — | Symmetric logarithmic position scale |
 
 </ApiTable>
 
@@ -198,13 +198,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                                               | Default | Description                                                                   |
-| ------------------ | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------- |
-| `base?`            | `never`                                                            | —       | —                                                                             |
-| `constant?`        | `never`                                                            | —       | —                                                                             |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
-| `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `base?` | `never` | — | — |
+| `constant?` | `never` | — | — |
+| `domain?` | `[`<br />`number,`<br />`number`<br />`]` | — | Explicit numeric or temporal domain; inferred from bound data when omitted |
+| `singleValueSpan?` | `number` | — | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type` | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | — | Continuous position scale other than `log` and `symlog` |
 
 </ApiTable>
 
@@ -304,19 +304,21 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                 | Type                                                                | Default | Description                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth`   | `number`                                                            | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call                  |
-| `readonly continuity?` | `PositionScaleContinuity`                                           | —       | Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs             |
-| `coordinate`           | `(value: unknown) => number`                                        | —       | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
-| `domain`               | `() => ReadonlyArray<IRDataScalarValue>`                            | —       | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                    |
-| `range`                | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Returns the effective output range `[start, end]` after applying `reverse`                                                                              |
-| `setRange`             | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled                          |
-| `readonly step`        | `number`                                                            | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                   |
-| `tickKind?`            | `FieldMeasurementType`                                              | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                     |
-| `ticks`                | `(count?: number) => TickSet`                                       | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly bandwidth` | `number` | — | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call |
+| `readonly continuity?` | `PositionScaleContinuity` | — | Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs |
+| `coordinate` | `(value: unknown) => number` | — | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
+| `domain` | `() => ReadonlyArray<IRDataScalarValue>` | — | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales |
+| `range` | `() => [`<br />`number,`<br />`number`<br />`]` | — | Returns the effective output range `[start, end]` after applying `reverse` |
+| `setRange` | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | — | Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled |
+| `readonly step` | `number` | — | Discrete tick step under the current range; `0` for continuous scales |
+| `tickKind?` | `FieldMeasurementType` | — | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels |
+| `ticks` | `(count?: number) => TickSet` | — | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales |
 
 </ApiTable>
 
@@ -326,15 +328,21 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 
 ```ts
 export type PositionScale = {
-  coordinate: (value: unknown) => number;
-  domain: () => ReadonlyArray<IRDataScalarValue>;
-  readonly bandwidth: number;
-  readonly step: number;
-  readonly continuity?: PositionScaleContinuity;
-  ticks: (count?: number) => TickSet;
-  tickKind?: FieldMeasurementType;
-  range: () => [number, number];
-  setRange: (range: readonly [number, number]) => void;
+    coordinate: (value: unknown) => number;
+    domain: () => ReadonlyArray<IRDataScalarValue>;
+    readonly bandwidth: number;
+    readonly step: number;
+    readonly continuity?: PositionScaleContinuity;
+    ticks: (count?: number) => TickSet;
+    tickKind?: FieldMeasurementType;
+    range: () => [
+        number,
+        number
+    ];
+    setRange: (range: readonly [
+        number,
+        number
+    ]) => void;
 };
 ```
 
@@ -346,8 +354,8 @@ export type PositionScale = {
 
 ```ts
 export const PositionScaleContinuity = {
-  Continuous: 'continuous',
-  Discrete: 'discrete',
+    Continuous: 'continuous',
+    Discrete: 'discrete'
 } as const;
 
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
@@ -359,12 +367,14 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member   | Type                       | Default | Description                                           |
-| -------- | -------------------------- | ------- | ----------------------------------------------------- |
-| `labels` | `Array<string>`            | —       | Formatted labels corresponding one-to-one with values |
-| `values` | `Array<IRDataScalarValue>` | —       | Raw tick values in display order                      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `labels` | `Array<string>` | — | Formatted labels corresponding one-to-one with values |
+| `values` | `Array<IRDataScalarValue>` | — | Raw tick values in display order |
 
 </ApiTable>
 
@@ -374,8 +384,8 @@ export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
 ```ts
 export type TickSet = {
-  values: Array<IRDataScalarValue>;
-  labels: Array<string>;
+    values: Array<IRDataScalarValue>;
+    labels: Array<string>;
 };
 ```
 

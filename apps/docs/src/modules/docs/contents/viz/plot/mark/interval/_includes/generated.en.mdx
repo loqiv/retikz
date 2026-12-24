@@ -127,7 +127,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={102}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={88}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={81}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={70}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -147,10 +147,8 @@ export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={42}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="IntervalBoundEncodingSchema" />
 
-#### <ApiSourceLink label={"IntervalPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={27}>IntervalPolarPropertiesSchema</ApiSourceLink>
-
-<ZodSchema name="IntervalPolarPropertiesSchema" />
+`properties.projection` is validated and consumed by the active `CoordinateDefinition`; for `polar2D` cell projection fields see [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema).

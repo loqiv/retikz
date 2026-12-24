@@ -2382,11 +2382,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathProperties',
     url: '/viz/plot/mark/path#pathpropertiesschema',
   },
-  PathPolarPropertiesSchema: {
-    schema: IRPlot.PathPolarPropertiesSchema,
-    label: 'PathPolarProperties',
-    url: '/viz/plot/mark/path#pathpolarpropertiesschema',
-  },
   LinkMarkSchema: {
     schema: IRPlot.LinkMarkSchema,
     label: 'LinkMark',
@@ -2402,11 +2397,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'RibbonLinkProperties',
     url: '/viz/plot/mark/link#ribbonlinkpropertiesschema',
   },
-  LinkPolarPropertiesSchema: {
-    schema: IRPlot.LinkPolarPropertiesSchema,
-    label: 'LinkPolarProperties',
-    url: '/viz/plot/mark/link#linkpolarpropertiesschema',
-  },
   PlotLinkStepSchema: {
     schema: IRPlot.PlotLinkStepSchema,
     label: 'PlotLinkStep',
@@ -2421,11 +2411,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.IntervalBoundEncodingSchema,
     label: 'IntervalBoundEncoding',
     url: '/viz/plot/mark/interval#intervalboundencodingschema',
-  },
-  IntervalPolarPropertiesSchema: {
-    schema: IRPlot.IntervalPolarPropertiesSchema,
-    label: 'IntervalPolarProperties',
-    url: '/viz/plot/mark/interval#intervalpolarpropertiesschema',
   },
   PathClosureSchema: {
     schema: IRPlot.PathClosureSchema,
@@ -2551,6 +2536,26 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.Polar2DSchema,
     label: 'Polar2D',
     url: '/viz/plot/coordinate/reference#irplotpolar2dcoordinate--polar2dschema',
+  },
+  Polar2DCellProjectionSchema: {
+    schema: IRPlot.Polar2DCellProjectionSchema,
+    label: 'Polar2DCellProjection',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema',
+  },
+  Polar2DSegmentProjectionSchema: {
+    schema: IRPlot.Polar2DSegmentProjectionSchema,
+    label: 'Polar2DSegmentProjection',
+    url: '/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema',
+  },
+  PlotCellProjectionSchema: {
+    schema: IRPlot.PlotCellProjectionSchema,
+    label: 'PlotCellProjection',
+    url: '/viz/plot/coordinate/reference#irplotcellprojection--plotcellprojectionschema',
+  },
+  PlotSegmentProjectionSchema: {
+    schema: IRPlot.PlotSegmentProjectionSchema,
+    label: 'PlotSegmentProjection',
+    url: '/viz/plot/coordinate/reference#irplotsegmentprojection--plotsegmentprojectionschema',
   },
   Cartesian1DSchema: {
     schema: IRPlot.Cartesian1DSchema,

@@ -127,7 +127,7 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={102}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={88}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={81}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={70}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -153,8 +153,8 @@ export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带、极坐标外拉与视觉通道。',
-    properties: '外观、连接方式、极坐标配置与标签等静态设置。',
+    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带、视觉通道及坐标系伴生通道（经 channels 传入）。',
+    properties: '外观、连接方式、坐标系投影覆盖（projection）与标签等静态设置。',
   }}
 />
 
@@ -162,16 +162,11 @@ export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={55}>IntervalBoundEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={42}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="IntervalBoundEncodingSchema"
   description="单角色区间边界特化编码：显式起止边界（from / to）或分类槽内分组子带（group），二者互斥。"
 />
 
-#### <ApiSourceLink label={"IntervalPolarPropertiesSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={27}>IntervalPolarPropertiesSchema</ApiSourceLink>
-
-<ZodSchema
-  name="IntervalPolarPropertiesSchema"
-  description="仅适用于 polar2D 坐标系的区间静态配置（interpolation、padAngle、pull）；非 polar2D 坐标系下传入直接报错。"
-/>
+`properties.projection` 由当前激活的 `CoordinateDefinition` 校验并消费；`polar2D` 支持的单元投影字段见 [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema)。

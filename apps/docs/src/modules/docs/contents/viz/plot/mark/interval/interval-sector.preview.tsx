@@ -20,11 +20,11 @@ export const IntervalSectorPreview = (values: IntervalSectorPreviewValues) => {
         angle="value"
         encodings={{
           color: 'source',
-          polar: { pull: 'pull' },
+          channels: { 'polar.pull': 'pull' },
           ...(values.showLabels ? { label: { text: 'source' } } : {}),
         }}
         properties={{
-          polar: { padAngle: values.padAngle },
+          projection: { padAngle: values.padAngle },
           stroke: '#ffffff',
           strokeWidth: 1.5,
           label: values.showLabels ? { position: 'right', distance: 8, font: { size: 10, weight: 'bold' } } : undefined,

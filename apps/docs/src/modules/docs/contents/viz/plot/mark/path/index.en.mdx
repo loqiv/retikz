@@ -281,13 +281,13 @@ Closed paths, paths with `closure`, and filled paths accept only a boolean. Here
 
 Polar coordinates map x to angle and y to radius. Even with the same endpoints, two connections can follow different routes:
 
-The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can override `properties.polar.interpolation` for its own path; the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
+The coordinate system defaults to `polar` for a continuous angular scale and `chord` for a discrete one. PathMark can pass coordinate-specific overrides through `properties.projection` (in `polar2D`, `interpolation`; see [Polar2DSegmentProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojection--polar2dsegmentprojectionschema)); the grid still uses the coordinate setting. The two plots below explicitly choose different coordinate interpolation, so their paths and grids change together.
 
-| Property                         | Purpose                  | Notes                                                                                                                                                               |
-| -------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Plot.coordinate.interpolation`  | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
-| `properties.polar.interpolation` | Path override            | Only valid in `polar2D`; inherits the coordinate setting when omitted, otherwise affects only this path                                                             |
-| `closed`                         | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
+| Property                              | Purpose                  | Notes                                                                                                                                                               |
+| ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Plot.coordinate.interpolation`       | Coordinate interpolation | `chord` joins projected points; `polar` samples angles and radii before projection. Defaults to `polar` for continuous angular scales and `chord` for discrete ones |
+| `properties.projection.interpolation` | Path override            | `polar2D` projection override; inherits the coordinate setting when omitted, otherwise affects only this path                                                       |
+| `closed`                              | Endpoint connection      | Connect the last point to the first, independently of interpolation                                                                                                 |
 
 <ComponentPreview
   mode="showcase"
@@ -300,8 +300,8 @@ The coordinate system defaults to `polar` for a continuous angular scale and `ch
 
 ## Errors and limitations
 
-- Built-in Cartesian 2D and polar 2D coordinates support paths and closed regions. Generic coordinate frames support open paths with no `closure` and `closed` other than `true`.
-- Explicit `properties.polar` (`interpolation`) is only valid in `polar2D`. Other coordinate systems reject it.
+- Coordinates that declare closed-path capability (`supportsClosedPath`, such as built-in Cartesian 2D and polar 2D) support paths and closed regions. Custom 2D coordinate frames without that capability support open paths with no `closure` and `closed` other than `true`.
+- `properties.projection` is validated and consumed by the active coordinate definition (for example `interpolation` in `polar2D`); unsupported coordinates reject it.
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.
 - A path segment needs at least two valid positions. Use [PointMark](/viz/plot/mark/point) for isolated points.
@@ -360,7 +360,7 @@ The default polar connection depends on what the angle axis represents:
 - **Discrete angles default to straight connections**: each angle represents a separate category, such as “speed, strength, endurance” in a radar chart. There is no intermediate category to interpolate between adjacent categories. Connecting the projected data positions directly emphasizes their values and comparisons, producing the familiar polygonal radar outline.
 - **Continuous angles default to sampled connections**: intermediate positions on the angle axis are meaningful. For example, angles vary continuously between 0° and 90°. Interpolating angle and radius before projection follows that angular progression; two positions with the same radius follow the circle instead of taking a straight shortcut.
 
-These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.polar.interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
+These are defaults chosen from the angle scale, not restrictions imposed by the coordinate system. Set `properties.projection.interpolation` explicitly to choose `chord` or `polar`. The `curve` option still determines how the resulting samples are connected.
 
 ## API Reference
 

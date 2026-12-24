@@ -275,14 +275,14 @@ A heatmap only needs category fields on `x` and `y` paired with `band` scales (o
 
 `angle` binds a share field and accumulates angular intervals in row order, using the full radial range. Set `innerRadius` on the polar coordinate system to create a donut; it is a coordinate option, not an IntervalMark property.
 
-`properties.polar.padAngle` leaves an angular gap between sectors, and `properties.polar.pull` (or field-bound `encodings.polar.pull`) moves a sector outward along its middle angle. The example includes pie, donut, and highlighted-sector presets, with controls for individual parameters.
+`properties.projection` forwards coordinate-specific projection overrides to the active coordinate definition: in `polar2D`, `padAngle` leaves an angular gap between sectors and `pull` (or the companion extension channel `encodings.channels['polar.pull']`) moves a sector outward along its middle angle (see [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema)). The example includes pie, donut, and highlighted-sector presets, with controls for individual parameters.
 
-| Property                                         | Meaning        | Details                                                    |
-| ------------------------------------------------ | -------------- | ---------------------------------------------------------- |
-| `angle`                                          | Share field    | Pie / donut shorthand for polar coordinates                |
-| `properties.polar.padAngle`                      | Angular gap    | In degrees; shrinks the angular interval before projection |
-| `properties.polar.pull` / `encodings.polar.pull` | Outward offset | Nonnegative drawing units; constant or field binding       |
-| `label`                                          | Sector labels  | Node label configuration with a field or explicit content  |
+| Property                                                          | Meaning        | Details                                                                                |
+| ----------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------- |
+| `angle`                                                           | Share field    | Pie / donut shorthand for polar coordinates                                            |
+| `properties.projection.padAngle`                                  | Angular gap    | `polar2D` projection option in degrees; shrinks the angular interval before projection |
+| `properties.projection.pull` / `encodings.channels['polar.pull']` | Outward offset | `polar2D` projection option / companion channel; nonnegative constant or field         |
+| `label`                                                           | Sector labels  | Node label configuration with a field or explicit content                              |
 
 <ComponentPreview
   mode="showcase"
@@ -297,8 +297,8 @@ A heatmap only needs category fields on `x` and `y` paired with `band` scales (o
 - `width` cannot be combined with explicit `encodings.bounds`, `x0` / `x1`, or series arrangement settings. For custom layouts, precompute endpoints and pass `{ from, to }` in `encodings.bounds`.
 - `angle` cannot be combined with `x` / `y`, `x0` / `x1`, `width`, `direction`, stacking, or `encodings.bounds`.
 - Explicit `encodings.bounds` cannot be combined with `direction`, `width`, or `x0` / `x1`. Stacking requires `group` or `series` to identify segments, and `normalize-stack` rejects an additional `stackOffset`.
-- `properties.polar` (`interpolation`, `padAngle`, `pull`) and `encodings.polar.pull` are only supported in `polar2D` and raise an error under other coordinates. A custom coordinate system must implement `projectCell` to draw intervals.
-- Invalid mapped positions, missing or unmappable explicit `{ from, to }` endpoint field values, and unrenderable projected geometry are skipped as absent data (emitting an aggregated `skipped-position-datum` warning when enabled); unmappable static fixed endpoints still raise an error. Row-level missing, negative, or non-finite `encodings.polar.pull` values emit an aggregated warning and fall back to `properties.polar.pull` or `0` (static negative `properties.polar.pull` still raises an error).
+- `properties.projection` and coordinate companion channels (such as `polar2D`'s `interpolation`, `padAngle`, `pull`, and `encodings.channels['polar.pull']`) are validated and consumed by the active coordinate definition, failing loudly under unsupported coordinates. A custom coordinate system must implement `projectCell` to draw intervals and can declare its own `projectionSchemas` and `channels` through the same contract.
+- Invalid mapped positions, missing or unmappable explicit `{ from, to }` endpoint field values, and unrenderable projected geometry are skipped as absent data (emitting an aggregated `skipped-position-datum` warning when enabled); unmappable static fixed endpoints still raise an error. Row-level missing, negative, or non-finite `encodings.channels['polar.pull']` values emit an aggregated warning and fall back to `properties.projection.pull` or `0` (static negative `properties.projection.pull` still raises an error).
 - `resolveLabel` is a runtime callback requiring a mark `id`; it is not serialized into IR. Projection generates the region shape, so Node geometry capabilities are not all exposed as IntervalMark properties.
 
 ## Implementation

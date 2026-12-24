@@ -275,14 +275,14 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 `angle` 绑定份额字段，按行累积为角区间，半径方向占满范围。在极坐标上设置 `innerRadius` 即可形成环图；它是坐标配置，不是 IntervalMark 属性。
 
-`properties.polar.padAngle` 在相邻扇区之间留出角度间隔，`properties.polar.pull`（或字段绑定 `encodings.polar.pull`）沿扇区中线向外平移。示例提供饼图、环图和突出扇区预设，也可以直接调整各项参数。
+`properties.projection` 用于向当前激活的坐标系传递投影覆盖参数：在 `polar2D` 下可设置 `padAngle` 在相邻扇区之间留出角度间隔、`pull`（或经伴生扩展通道 `encodings.channels['polar.pull']` 绑定字段）沿扇区中线向外平移（完整字段见 [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema)）。示例提供饼图、环图和突出扇区预设，也可以直接调整各项参数。
 
-| 属性                                             | 含义     | 说明                                     |
-| ------------------------------------------------ | -------- | ---------------------------------------- |
-| `angle`                                          | 份额字段 | 饼图 / 环图便捷入口，使用极坐标          |
-| `properties.polar.padAngle`                      | 角向间隔 | 单位为度；在区域投影之前收缩角区间       |
-| `properties.polar.pull` / `encodings.polar.pull` | 外拉距离 | 非负绘图单位，可配置常量或绑定字段       |
-| `label`                                          | 扇区标签 | 使用节点标签配置，绑定来源字段或指定内容 |
+| 属性                                                              | 含义     | 说明                                                  |
+| ----------------------------------------------------------------- | -------- | ----------------------------------------------------- |
+| `angle`                                                           | 份额字段 | 饼图 / 环图便捷入口，使用极坐标                       |
+| `properties.projection.padAngle`                                  | 角向间隔 | `polar2D` 投影参数，单位为度；投影前收缩角区间        |
+| `properties.projection.pull` / `encodings.channels['polar.pull']` | 外拉距离 | `polar2D` 投影参数/伴生通道，非负绘图单位，常量或字段 |
+| `label`                                                           | 扇区标签 | 使用节点标签配置，绑定来源字段或指定内容              |
 
 <ComponentPreview
   mode="showcase"
@@ -297,8 +297,8 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 - `width` 不能与显式 `encodings.bounds`、`x0` / `x1` 或系列排列配置混用。复杂排布可以预计算端点，再使用 `encodings.bounds` 的 `{ from, to }`。
 - `angle` 不能与 `x` / `y`、`x0` / `x1`、`width`、`direction`、堆叠或 `encodings.bounds` 混用。
 - 显式 `encodings.bounds` 不与 `direction`、`width` 或 `x0` / `x1` 混用；堆叠需要 `group` 或 `series` 标识各段，`normalize-stack` 不接受额外 `stackOffset`。
-- `properties.polar`（`interpolation`、`padAngle`、`pull`）和 `encodings.polar.pull` 仅支持 `polar2D`，在非极坐标下会直接报错。自定义坐标系必须提供 `projectCell` 才能绘制区间。
-- 位置映射无效、显式 `{ from, to }` 端点字段缺测或不可映射，或投影几何不可渲染时会按该数据不存在跳过（开启 `skipped-position-datum` 时发出聚合告警）；显式静态固定端点不可映射仍直接报错。`encodings.polar.pull` 编码在单行出现缺测、负值或非有限数时发出聚合告警并回退到 `properties.polar.pull` 或 `0`（静态负值 `properties.polar.pull` 仍直接报错）。
+- `properties.projection` 与坐标系伴生扩展通道（如 `polar2D` 的 `interpolation`、`padAngle`、`pull` 及 `encodings.channels['polar.pull']`）由当前坐标系定义校验与消费，在不支持的坐标系下会直接报错。自定义坐标系必须提供 `projectCell` 才能绘制区间，并可通过 `projectionSchemas` / `channels` 接入同类扩展能力。
+- 位置映射无效、显式 `{ from, to }` 端点字段缺测或不可映射，或投影几何不可渲染时会按该数据不存在跳过（开启 `skipped-position-datum` 时发出聚合告警）；显式静态固定端点不可映射仍直接报错。`encodings.channels['polar.pull']` 在单行出现缺测、负值或非有限数时发出聚合告警并回退到 `properties.projection.pull` 或 `0`（静态负值 `properties.projection.pull` 仍直接报错）。
 - `resolveLabel` 是运行时回调，需要图元 `id`，不会序列化到 IR。区域形状由投影生成，不能把 Node 的全部几何能力当作 IntervalMark 属性使用。
 
 ## 实现原理

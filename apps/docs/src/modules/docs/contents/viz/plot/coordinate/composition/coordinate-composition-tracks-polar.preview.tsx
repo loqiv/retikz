@@ -66,7 +66,7 @@ export const CoordinateCompositionTracksPolarPreview = (values: CoordinateCompos
           <IntervalMark
             encodings={{ color: 'area', position: { x: { field: 'area' }, y: { field: 'outer' } } }}
             properties={{
-              polar: { padAngle: values.sectorPadAngle },
+              projection: { padAngle: values.sectorPadAngle },
               stroke: '#ffffff',
               strokeWidth: 1,
               opacity: { fill: values.sectorOpacity },
