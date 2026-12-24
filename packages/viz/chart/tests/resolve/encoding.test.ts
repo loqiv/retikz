@@ -312,15 +312,29 @@ describe('分散 Chart 编码解析结果', () => {
     expect(facet.plot.view?.views).toBeUndefined();
 
     expect(() =>
-      resolveScatter({
-        coordinate: { type: 'polar2D' },
-        encodings: {
-          x: 'amount',
-          y: 'margin',
-          column: 'region',
+      resolveChartContent(
+        ScatterChartSchema.parse({
+          namespace: 'chart',
+          type: 'point',
+          data: { reference: 'rows' },
+          coordinate: { type: 'polar2D' },
+          recipe: {
+            chartType: 'scatter',
+            encodings: {
+              x: 'amount',
+              y: 'margin',
+              column: 'region',
+            },
+            properties: { domainPadding: { left: 10 } },
+          },
+        }),
+        {
+          theme: DEFAULT_CANONICAL_THEME,
+          recipe: scatterChartDefinition,
+          chartThemeDefinitions: [],
+          runtime: registry.runtime,
         },
-        properties: { domainPadding: { left: 10 } },
-      }),
+      ),
     ).toThrow(/Specific Point domain padding sides require a Cartesian coordinate/);
   });
 

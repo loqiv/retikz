@@ -467,39 +467,45 @@ describe('normalizePlot', () => {
     expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });
   });
 
-  it('显式分面 view 自动补齐顶层默认尺度绑定', () => {
-    const spec = normalizePlot({
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xScale' },
-        { type: 'linear', name: 'yScale' },
-      ],
-      view: {
-        defaultView: 'sales',
-        arrangements: [
+  it('显式分面 view 自动补齐声明式位置尺度绑定', () => {
+    const normalized = normalizePlotDeclarations(
+      {
+        declarations: [
+          { kind: 'scale', props: { dimension: 'x', type: 'time' }, path: [0] },
           {
-            kind: 'facet',
-            id: 'sales',
-            coordinate: { type: 'cartesian2D' },
-            column: { field: 'region' },
+            kind: 'point-mark',
+            props: { encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+            path: [1],
           },
         ],
+        runtimeSources: [],
       },
-      marks: [
-        {
-          type: 'point',
-          encodings: { position: { x: { field: 'x', scale: 'xScale' }, y: { field: 'y', scale: 'yScale' } } },
+      {
+        data: { reference: 'sales' },
+        mode: 'plot-root',
+        view: {
+          value: {
+            defaultView: 'sales',
+            arrangements: [
+              {
+                kind: 'facet',
+                id: 'sales',
+                coordinate: { type: 'cartesian2D' },
+                column: { field: 'region' },
+              },
+            ],
+          },
         },
-      ],
-    });
+      },
+    );
 
-    expect(spec.view).toMatchObject({
+    expect(normalized.fragment.view).toMatchObject({
       defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+          coordinate: { type: 'cartesian2D', x: '__x' },
         },
       ],
     });
