@@ -19,10 +19,7 @@ const arcRadiusSchema = union([NonNegativeNumberSchema, ShapeRadiusAxesSchema]);
 
 const arcCloseSchema = ShapeClosedSchema.default(ShapeCloseMode.Open).describe('Arc closure: open, chord, or sector.');
 
-/**
- * 圆弧与椭圆弧的持久化 IR Schema
- * @description 支持传入单一非负数值表示圆弧半径，或 `{ x, y }` 表示椭圆弧的水平与垂直半轴。必须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项以确定起止角与扫描方向（屏幕坐标系下 `0` 度指向 `+x`，正向沿顺时针递增）；通过 `close` 控制保持开放、弦闭合或扇形闭合
- */
+/** 圆弧与椭圆弧图形配置 */
 export const ArcSchema = strictObject({
   ...ShapePathSchema.shape,
   /** 所属标准图形命名空间，固定为 `'standard'` */

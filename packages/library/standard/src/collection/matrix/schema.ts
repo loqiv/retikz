@@ -12,10 +12,7 @@ import type { IRCell } from '../_cell/schema';
 import { CollectionIndexOptionsSchema } from '../_index';
 import { CollectionCellIdMode, StandardCollectionType } from '../constants';
 
-/**
- * 校验矩阵的行索引与列索引显示配置（`false` 隐藏、`true` 双轴启用，对象可分别配置行轴与列轴）
- * @default false
- */
+/** 矩阵行列索引显示配置 */
 const MatrixIndexSchema = union([
   boolean(),
   strictObject({
@@ -32,12 +29,12 @@ const MatrixIndexSchema = union([
     'Set index to false to hide both axes or true to show both. In an object, each axis owns its labels and style.',
   );
 
-/** 校验矩阵的网格间距配置，支持统一数值或分别指定行间距与列间距（`gap` 默认为 `2`） */
+/** 矩阵网格间距配置 */
 export const MatrixLayoutSchema = strictObject({
   gap: LayoutRowColumnGapSchema.default(2).describe('Uniform or separate gaps between rows and columns.'),
 });
 
-/** 校验矩阵的骨架占位输入，支持按行列数（`rows`、`columns`）生成空白网格，或按二维文本数组（`labels`）填写格内符号，两种方式互斥 */
+/** 矩阵示意骨架配置 */
 const MatrixSkeletonSchema = union([
   strictObject({
     rows: NonNegativeIntegerSchema.describe('Number of rows, including zero.'),
@@ -67,10 +64,7 @@ const MatrixBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-/**
- * 校验矩阵（Matrix）组件的完整声明输入，支持显式二维单元格（`items`）、二维 JSON 数据（`data`）和骨架占位（`skeleton`）三种互斥来源
- * @description 校验规则确保每行列数一致、自定义索引标签长度与对应轴长度一致、启用按索引命名（`cellIdMode: 'index'`）时已声明矩阵 `id`，且所有显式与派生单元格 `id` 互不重复
- */
+/** 矩阵组件配置 */
 export const MatrixSchema = union([
   MatrixBaseSchema.extend({
     items: array(array(union([string(), CellSchema]))).describe('Rectangular rows of explicit cells.'),

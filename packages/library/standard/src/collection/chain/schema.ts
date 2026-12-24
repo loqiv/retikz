@@ -13,10 +13,10 @@ import { CollectionDirection, StandardCollectionType } from '../constants';
 
 const ChainAlignmentSchema = zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End]);
 
-/** 链式自动连接可覆盖的路径表现属性 schema，排除路径类型、标识、子步骤与几何形态等结构字段 */
+/** 链式自动连接路径外观 */
 const ChainPathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
-/** 链式自动连接配置的校验 schema，支持自动通道、直线、两段折线与带折点比例的三段折线（默认路由为 `'auto'`） */
+/** 链式自动连接配置 */
 export const ChainConnectionSchema = union([
   strictObject({
     route: zodEnum(['auto', 'straight'])
@@ -37,7 +37,7 @@ export const ChainConnectionSchema = union([
   }),
 ]);
 
-/** 并行块及串并联序列的结构排布 schema，定义主轴间距（默认 `24`）、分支间距（默认 `24`）、分支基线对齐（默认 `'center'`）、步骤对齐策略（默认 `'steps'`）与短支路位置（默认 `'start'`） */
+/** 链式并行分支排布配置 */
 export const ChainParallelLayoutSchema = strictObject({
   gap: PositiveNumberSchema.default(24).describe('Main-axis clearance between items.'),
   branchGap: PositiveNumberSchema.default(24).describe('Cross-axis clearance between branches.'),
@@ -50,7 +50,7 @@ export const ChainParallelLayoutSchema = strictObject({
   justify: ChainAlignmentSchema.default(LayoutAlignment.Start).describe('Short branch position in the shared span.'),
 });
 
-/** 链式组件根级布局的校验 schema，在并行排布参数基础上补充主轴延展方向 `direction`（默认 `'right'`） */
+/** 链式组件根级布局配置 */
 export const ChainLayoutSchema = strictObject({
   ...ChainParallelLayoutSchema.shape,
   direction: zodEnum([CollectionDirection.Right, CollectionDirection.Down])
@@ -58,10 +58,10 @@ export const ChainLayoutSchema = strictObject({
     .describe('Main chain direction.'),
 });
 
-/** 链式结构单个单元格的校验 schema，在通用单元格结构上要求通过 `kind: 'cell'` 与并行块区分 */
+/** 链式单个单元格配置 */
 const ChainCellSchema = CellSchema.extend({ kind: literal('cell') });
 
-/** 链式结构递归并行分支块的校验 schema，要求至少包含两条非空分支，并允许按层级局部覆盖布局与连接配置 */
+/** 链式并行分支块配置 */
 const ChainParallelSchema = strictObject({
   kind: literal('parallel'),
   get branches(): ZodArray<
@@ -87,17 +87,17 @@ const ChainParallelSchema = strictObject({
   ]).optional(),
 });
 
-/** 链式序列中单个步骤项的校验 schema，支持纯文本简写、显式单元格对象或嵌套并行分支块 */
+/** 链式序列单个步骤项 */
 const ChainItemSchema = union([string(), ChainCellSchema, ChainParallelSchema]);
 
-/** 链式示意骨架中递归并行分支的校验 schema，要求至少包含两条由纯文本标签或嵌套分支组成的非空支路 */
+/** 链式示意骨架并行分支 */
 const ChainSkeletonBranchSchema = strictObject({
   get branches(): ZodArray<ZodArray<ZodUnion<readonly [ZodString, typeof ChainSkeletonBranchSchema]>>> {
     return array(array(union([string(), ChainSkeletonBranchSchema])).min(1)).min(2);
   },
 });
 
-/** 链式示意骨架的校验 schema，在空单元格计数 `count`、线性标签列表 `labels` 与含并行分支的递归结构 `items` 三种形态间互斥 */
+/** 链式示意骨架配置 */
 const ChainSkeletonSchema = union([
   strictObject({ count: NonNegativeIntegerSchema, labels: never().optional(), items: never().optional() }),
   strictObject({ labels: array(string()), count: never().optional(), items: never().optional() }),
@@ -122,7 +122,7 @@ const ChainBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-/** 链式组件显式步骤入口 `items` 的校验 schema，拒绝与 `data`、`skeleton` 或 `dataExpand` 同时出现 */
+/** 链式显式步骤输入分支 */
 const ChainItemsSchema = ChainBaseSchema.extend({
   items: array(ChainItemSchema).describe('Explicit sequential cells and nested parallel branches.'),
   data: never().optional().describe('Unavailable with this input form.'),
@@ -130,7 +130,7 @@ const ChainItemsSchema = ChainBaseSchema.extend({
   dataExpand: never().optional().describe('Unavailable with this input form.'),
 });
 
-/** 链式组件 JSON 数据入口 `data` 的校验 schema，支持配置 `dataExpand` 并拒绝与 `items`、`skeleton` 同时出现 */
+/** 链式 JSON 数据输入分支 */
 const ChainDataSchema = ChainBaseSchema.extend({
   data: array(JsonValueSchema).describe('JSON values expanded into sequential cells.'),
   items: never().optional().describe('Unavailable with this input form.'),
@@ -138,7 +138,7 @@ const ChainDataSchema = ChainBaseSchema.extend({
   dataExpand: DataExpandSchema.optional().describe('Nested data expansion policy for the data input.'),
 });
 
-/** 链式组件示意骨架入口 `skeleton` 的校验 schema，拒绝与 `items`、`data` 或 `dataExpand` 同时出现 */
+/** 链式示意骨架输入分支 */
 const ChainSkeletonInputSchema = ChainBaseSchema.extend({
   skeleton: ChainSkeletonSchema.describe('Schematic chain structure without data content.'),
   items: never().optional().describe('Unavailable with this input form.'),
@@ -146,10 +146,7 @@ const ChainSkeletonInputSchema = ChainBaseSchema.extend({
   dataExpand: never().optional().describe('Unavailable with this input form.'),
 });
 
-/**
- * 链式复合组件完整 IR 的校验 schema
- * @description 支持 `items`、`data` 与 `skeleton` 三种互斥内容入口，并递归校验结构不变量：每个并行块前后都必须紧邻单元格（不能位于序列首尾或两个并行块直接相连），且通过 `{ branch }` 指定的主分支下标不能超出当前并行块的分支数
- */
+/** 链式组件配置 */
 export const ChainSchema: ZodUnion<
   readonly [typeof ChainItemsSchema, typeof ChainDataSchema, typeof ChainSkeletonInputSchema]
 > = union([ChainItemsSchema, ChainDataSchema, ChainSkeletonInputSchema]).superRefine((value, ctx) => {

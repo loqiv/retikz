@@ -9,7 +9,7 @@ import {
 import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-/** 校验开放路径描边外观样式（组合颜色、透明度、路径描边与 `zIndex`），供坐标轴、刻度与网格线复用 */
+/** 开放路径描边外观样式 */
 export const StandardPathStrokeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
@@ -17,7 +17,7 @@ export const StandardPathStrokeStyleSchema = strictObject({
   zIndex: DrawableInstanceSchema.shape.zIndex,
 }).describe('Standard presentation stroke style composed from Core graphic and path fragments.');
 
-/** 校验闭合边框路径描边与填充外观样式（在 `StandardPathStrokeStyleSchema` 基础上扩展填充字段），供画框与网格外框复用 */
+/** 闭合边框路径描边与填充样式 */
 export const StandardPathBorderStyleSchema = strictObject({
   ...StandardPathStrokeStyleSchema.shape,
   ...GraphicFillSchema.shape,

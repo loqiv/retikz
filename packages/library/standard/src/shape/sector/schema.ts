@@ -24,10 +24,7 @@ const properties = {
   label: PathLabelSchema.optional(),
 };
 
-/**
- * 实心扇形与环形扇区的持久化 IR Schema
- * @description 支持圆形（数值半径）与椭圆（`{ x, y }` 双半轴）两种轮廓，以及实心与环形两类形态：省略 `innerRadius` 或取零值时为实心扇形，`center` 可为坐标点或命名锚点引用；提供正的 `innerRadius` 时为环形扇区，`center` 必须为字面笛卡尔坐标，且内半径不得大于对应外半径（椭圆内半轴须同为零或同为正）。必须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项以确定扫描区间（屏幕坐标系下 `0` 度指向 `+x`，正向沿顺时针递增）
- */
+/** 实心与环形扇区图形配置 */
 export const SectorSchema = union([
   strictObject({
     ...properties,

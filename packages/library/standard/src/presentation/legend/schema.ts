@@ -31,12 +31,12 @@ const refineLegendKeys = (
   });
 };
 
-/** 图例标题与标签内容校验 schema，支持纯文本简写或任意可序列化核心子元素 */
+/** 图例文本或子元素内容 */
 const LegendTextOrChildSchema = union([string(), ChildSchema]).describe(
   'Plain text shorthand or JSON-safe Core child.',
 );
 
-/** 离散图例项校验 schema，包含可选稳定标识、视觉样本与可选说明标签 */
+/** 离散图例单条条目配置 */
 const LegendItemSchema = strictObject({
   /** 图例项在当前图例容器内的可选非空唯一标识；省略时在解析阶段自动生成容器内唯一键 */
   key: NonBlankStringSchema.optional().describe(
@@ -50,7 +50,7 @@ const LegendItemSchema = strictObject({
   ),
 }).describe('Canonical discrete item in a Standard Legend.');
 
-/** 离散图例内容校验 schema，定义条目排列方向、折行策略、间距、对齐方式与条目列表 */
+/** 离散图例条目内容配置 */
 export const LegendItemsContentSchema = strictObject({
   /** 内容形态判别字段，固定为离散条目形态 */
   kind: literal(LegendContentKind.Items).describe('Discriminator for a list of discrete sample-label items.'),
@@ -91,7 +91,7 @@ export const LegendItemsContentSchema = strictObject({
   items: array(LegendItemSchema).describe('Discrete legend items in stable authored order.'),
 }).describe('Canonical discrete-items content for a Standard Legend.');
 
-/** 连续图例刻度校验 schema，定义可选刻度标识、沿样本主轴的归一化位置与可选标签 */
+/** 连续图例归一化刻度配置 */
 const LegendTickSchema = strictObject({
   /** 刻度在当前图例容器内的可选非空唯一标识；省略时在解析阶段自动生成容器内唯一键 */
   key: NonBlankStringSchema.optional().describe(
@@ -105,7 +105,7 @@ const LegendTickSchema = strictObject({
   ),
 }).describe('Canonical normalized tick in a continuous Standard Legend.');
 
-/** 连续图例内容校验 schema，定义单个连续色带样本、主轴方向、标签间距与归一化刻度列表 */
+/** 连续图例色带内容配置 */
 export const LegendRampContentSchema = strictObject({
   /** 内容形态判别字段，固定为连续色带形态 */
   kind: literal(LegendContentKind.Ramp).describe('Discriminator for one continuous sample with normalized ticks.'),
@@ -127,10 +127,7 @@ export const LegendRampContentSchema = strictObject({
   ticks: array(LegendTickSchema).describe('Normalized ticks in stable non-decreasing authored order.'),
 }).describe('Canonical continuous-ramp content for a Standard Legend.');
 
-/**
- * 标准图例复合节点校验 schema
- * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
- */
+/** 图例组件配置 */
 export const LegendSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),

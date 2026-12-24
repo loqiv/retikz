@@ -1,7 +1,7 @@
 import { NonNegativeIntegerSchema } from '@retikz/foundation';
 import { array, never, strictObject, string, union } from 'zod';
 
-/** 校验一维集合互斥的骨架槽位配置：`{ count }` 生成指定数量空格，`{ labels }` 按序生成文本格（空串视为空格） */
+/** 一维集合示意骨架配置 */
 export const LinearCellSkeletonSchema = union([
   strictObject({
     count: NonNegativeIntegerSchema.describe('Number of contentless cells.'),

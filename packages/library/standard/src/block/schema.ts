@@ -63,7 +63,7 @@ const BlockFieldDirectionSchema = zodEnum(BlockFieldDirection).optional();
 
 const BlockFieldTextSchema = union([string(), strictObject(BlockTextOptionsShape)]);
 
-/** 卡片外壳 Schema，按声明顺序纵向堆叠子项并为头部前后缀装饰提供主题强调色 */
+/** 卡片块外壳配置 */
 export const BlockSchema = BlockRegionSchema.extend({
   type: literal(StandardBlockType.Block),
   color: CssColorSchema.optional(),
@@ -72,7 +72,7 @@ export const BlockSchema = BlockRegionSchema.extend({
     .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
 }).describe('Stacked card. Its id identifies the entire card, not its title. The card color supplies header accents.');
 
-/** 卡片头部区域 Schema，横向排布可选前置装饰、纵向内容栈与可选后置装饰 */
+/** 卡片头部区域配置 */
 export const BlockHeaderSchema = BlockRegionSchema.extend({
   type: literal(StandardBlockType.BlockHeader),
   prefix: BlockDrawingSchema.optional(),
@@ -82,17 +82,17 @@ export const BlockHeaderSchema = BlockRegionSchema.extend({
   'Header row. Each of prefix and suffix holds one drawing. A plain text drawing is a Core node with text and position, without a Standard namespace. Title and description parts belong in children.',
 );
 
-/** 卡片主体内容区 Schema，按声明顺序纵向堆叠分区及其他子图 */
+/** 卡片主体内容区配置 */
 export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockContent) }).describe(
   'Card body (type blockContent) with gap between children. Plain text drawings use type node with text and position; omit namespace on Core nodes.',
 );
 
-/** 卡片底部区域 Schema，默认横向排列并靠末端对齐放置操作或附加子图 */
+/** 卡片底部区域配置 */
 export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockFooter) }).describe(
   'Row of actions. Set justifyContent for explicit main-axis alignment. Core text nodes retain their positions and do not inherit the Standard namespace.',
 );
 
-/** 卡片内容分区 Schema，支持可选标题、行内摘要、底部附注以及直接子字段的默认排版配置 */
+/** 卡片内容分区配置 */
 export const BlockSectionSchema = BlockRegionSchema.extend({
   type: literal(StandardBlockType.BlockSection),
   columnRatio: BlockColumnRatioSchema.describe('Default label and value weights for direct field children.'),
@@ -109,7 +109,7 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
   'Section with optional heading and inline summary. No heading means omitting title, not hiding one. A plain drawn summary is a positioned Core node without a Standard namespace.',
 );
 
-/** 键值字段行 Schema，支持双列或上下堆叠排布，具名时在首行中点处提供 `in` 与 `out` 连线锚点 */
+/** 卡片键值字段行配置 */
 export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
   .extend({
     type: literal(StandardBlockType.BlockField),
@@ -133,19 +133,19 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
     'An id gives the field in/out anchors on its left/right edges at first-line centers. Without a label, both follow the value. Text objects use style.textColor for lettering.',
   );
 
-/** 卡片主标题文本 Schema，默认采用 14px、字重 600 与单行省略样式 */
+/** 卡片主标题文本配置 */
 export const BlockTitleSchema = strictObject({
   ...BlockTextShape,
   type: literal(StandardBlockType.BlockTitle),
 }).describe('Primary title text for a card, styled with a default font weight of 600.');
 
-/** 卡片辅助说明文本 Schema，默认采用淡化小字号并支持自动换行，通常紧随主标题之后 */
+/** 卡片辅助说明文本配置 */
 export const BlockDescriptionSchema = strictObject({
   ...BlockTextShape,
   type: literal(StandardBlockType.BlockDescription),
 }).describe('Secondary text for a short description, typically placed after the card title.');
 
-/** 全部 Standard Block 结构部件按 `type` 区分的判别联合 Schema */
+/** Block 结构部件联合配置 */
 export const BlockPartSchema = discriminatedUnion('type', [
   BlockSchema,
   BlockHeaderSchema,
