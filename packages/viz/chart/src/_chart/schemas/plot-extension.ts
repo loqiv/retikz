@@ -2,7 +2,7 @@ import { PlotSchema } from '@retikz/plot';
 import type { infer as ZodInfer, ZodObject, ZodOptional } from 'zod';
 import { strictObject } from 'zod';
 
-/** Chart 中显式补充 Plot 级配置（变换、比例尺、默认样式、多视图、图元、引导元素等）的校验 schema */
+/** 图表级 Plot 扩展配置 */
 export const ChartPlotExtensionSchema: ZodObject<{
   transform: typeof PlotSchema.shape.transform;
   scales: ZodOptional<typeof PlotSchema.shape.scales>;

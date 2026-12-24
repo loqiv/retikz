@@ -11,7 +11,7 @@ import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../pro
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { plannedReducerOutputs } from './operators';
 
-/** 校验分组字段列表，按字段顺序逐层分组，每层保留首次出现顺序；省略或空列表表示所有行属于同一组 */
+/** 分组字段列表 */
 export const GroupBySchema = array(NonBlankStringSchema)
   .optional()
   .describe(

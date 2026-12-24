@@ -19,7 +19,7 @@ export const DensityBandwidthKind = {
 /** 核密度估计带宽策略取值 */
 export type DensityBandwidthKind = ValueOf<typeof DensityBandwidthKind>;
 
-/** 按组独立分桶并保留组键、桶中点、边界与统计结果的变换配置 */
+/** 分箱变换参数 */
 export const BinParamsSchema = strictObject({
   groupBy: GroupBySchema,
   field: NonBlankStringSchema.describe(
@@ -91,12 +91,12 @@ export const BinParamsSchema = strictObject({
     'Bin a continuous field independently within each group, emitting group keys, midpoint, edges and reducer metrics for every bin',
   );
 
-/** BinTransformSchema 的完整变换操作契约 */
+/** 分箱变换配置 */
 export const BinTransformSchema = createTransformSchema(BuiltinDataTransform.Bin, BinParamsSchema).describe(
   'BinTransform operation',
 );
 
-/** Gaussian KDE 的自动或显式带宽配置 */
+/** 核密度估计带宽策略 */
 export const DensityBandwidthSchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal(DensityBandwidthKind.Silverman).describe(
@@ -111,7 +111,7 @@ export const DensityBandwidthSchema = discriminatedUnion('kind', [
   }).describe('Explicit bandwidth strategy'),
 ]).describe('Density transform bandwidth strategy');
 
-/** 按组生成一维 Gaussian KDE 采样行的变换配置 */
+/** 核密度估计变换参数 */
 export const DensityParamsSchema = strictObject({
   field: NonBlankStringSchema.describe('Continuous source field used as the one-dimensional KDE sample value'),
   groupBy: GroupBySchema,
@@ -132,7 +132,7 @@ export const DensityParamsSchema = strictObject({
   .superRefine(refineSampleOutputs)
   .describe('Density transform: sample one-dimensional Gaussian KDE rows');
 
-/** DensityTransformSchema 的完整变换操作契约 */
+/** 核密度估计变换配置 */
 export const DensityTransformSchema = createTransformSchema(BuiltinDataTransform.Density, DensityParamsSchema).describe(
   'Emit KDE samples per group. A fixed sampling interval belongs in extent, not bandwidth or sampleCount.',
 );

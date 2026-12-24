@@ -47,7 +47,7 @@ export const JitterAxis = {
 /** 抖动作用轴取值 */
 export type JitterAxis = ValueOf<typeof JitterAxis>;
 
-/** 按分组累计数值并生成每行起止字段的变换配置 */
+/** 堆叠变换参数 */
 export const StackParamsSchema = strictObject({
   x: NonBlankStringSchema.optional().describe(
     'Grouping key field: rows sharing this value stack together (the categorical axis field); omit to accumulate all rows into a single cumulative chain (e.g. pie wedges)',
@@ -67,12 +67,12 @@ export const StackParamsSchema = strictObject({
     ),
 }).describe('Stack transform: within each x group, accumulate y across series and derive [start, end] bounds per row');
 
-/** StackTransformSchema 的完整变换操作契约 */
+/** 堆叠变换配置 */
 export const StackTransformSchema = createTransformSchema(BuiltinDataTransform.Stack, StackParamsSchema).describe(
   'StackTransform operation',
 );
 
-/** 将非负数值转换为组内占比的变换配置 */
+/** 归一化变换参数 */
 export const NormalizeParamsSchema = strictObject({
   field: NonBlankStringSchema.describe(
     'Non-negative numeric field whose within-group share is computed; finite negative values are rejected and non-finite values count as zero',
@@ -93,13 +93,13 @@ export const NormalizeParamsSchema = strictObject({
   'Normalize transform: divide each row value by its group sum, yielding a within-group share; row-preserving. Compose before a stack transform for percentage stacking',
 );
 
-/** NormalizeTransformSchema 的完整变换操作契约 */
+/** 归一化变换配置 */
 export const NormalizeTransformSchema = createTransformSchema(
   BuiltinDataTransform.Normalize,
   NormalizeParamsSchema,
 ).describe('NormalizeTransform operation');
 
-/** 从单值与基线或双端点字段逐行派生区间的变换配置 */
+/** 区间派生变换参数 */
 export const DeriveIntervalParamsSchema = strictObject({
   from: NonBlankStringSchema.optional().describe(
     'Value field driving a baseline-to-value interval (start = baseline, end = field value); omit only when using explicit startFrom / endFrom',
@@ -163,7 +163,7 @@ export const DeriveIntervalParamsSchema = strictObject({
     'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
   );
 
-/** DeriveIntervalTransformSchema 的完整变换操作契约 */
+/** 区间派生变换配置 */
 export const DeriveIntervalTransformSchema = createTransformSchema(
   BuiltinDataTransform.DeriveInterval,
   DeriveIntervalParamsSchema,
@@ -171,7 +171,7 @@ export const DeriveIntervalTransformSchema = createTransformSchema(
   'Create an interval on each row. Read endpoints from from/baseline or startFrom/endFrom; write them to startField/endField (otherwise y0/y1).',
 );
 
-/** 在数据单位中对数值字段施加确定性扰动的变换配置 */
+/** 抖动变换参数 */
 export const JitterParamsSchema = strictObject({
   axis: zodEnum(JitterAxis)
     .optional()
@@ -197,7 +197,7 @@ export const JitterParamsSchema = strictObject({
   'Jitter transform: add a deterministic pseudo-random offset in data units to a continuous numeric positional field; row-preserving and JSON-serializable',
 );
 
-/** JitterTransformSchema 的完整变换操作契约 */
+/** 抖动变换配置 */
 export const JitterTransformSchema = createTransformSchema(BuiltinDataTransform.Jitter, JitterParamsSchema).describe(
   'JitterTransform operation',
 );
