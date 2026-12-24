@@ -3,11 +3,11 @@ import { CURRENT_IR_VERSION, resolveCoreProviderDependencies, RetikzCoreErrorCod
 import { BuiltinRibbonWidthProfile, ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions, PlotDefinitions, PlotImplementations } from '../../src/pipeline/expand';
+import type { PlotDefinitions, PlotImplementations, PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { createPlotProviderContribution } from '../../src/pipeline/expand';
 import { compileTestResult } from '../helpers/compilation';
 
-describe('扩大管线稳定面', () => {
+describe('Plot Provider Contribution 稳定面', () => {
   it('复用同名行数组，拒绝不同引用覆盖同名数据集', () => {
     const rows = [{ value: 1 }];
     const first = createPlotProviderContribution({ sales: rows });

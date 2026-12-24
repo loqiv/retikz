@@ -13,7 +13,11 @@ const geometry = (child: IRChild): Array<IRNode | IRPath> => {
   return [];
 };
 
-const render = (mark: unknown, rows: Array<{ x: number; y: number }>, options: PlotsLoweringOptions = {}) => {
+const render = (
+  mark: unknown,
+  rows: Array<Record<string, string | number>> = [],
+  options: PlotsLoweringOptions = {},
+) => {
   const source = PlotSchema.parse({
     namespace: 'plot',
     type: 'plot',
@@ -29,7 +33,7 @@ const render = (mark: unknown, rows: Array<{ x: number; y: number }>, options: P
   return geometry(lowerPlotWithDataArtifact(source, { rows }, { textMeasurer: measureLabel, ...options }).child);
 };
 
-describe('标记实例源', () => {
+describe('标记实例源与混合编码下沉', () => {
   const rows = [
     { x: 2, y: 3 },
     { x: 8, y: 7 },
@@ -45,32 +49,43 @@ describe('标记实例源', () => {
     expect(render({ ...fixedPoint, transforms: [] }, rows)).toHaveLength(1);
   });
 
-  it('在字段绑定记录上广播常量坐标，没有空结果回退', () => {
-    const mark = { type: 'point', encodings: { position: { x: { field: 'x' }, y: { value: 5 } } } };
+  it('在字段绑定记录上广播常量坐标且按数据空间投影，空源不回退', () => {
+    const mark = {
+      type: 'point',
+      encodings: { position: { x: { field: 'x' }, y: { value: 3 } } },
+      properties: { autoPadding: false },
+    };
     const points = render(mark, rows);
+    const expected = render(
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        properties: { autoPadding: false },
+      },
+      [{ x: 2, y: 3 }],
+    );
     expect(points).toHaveLength(2);
     expect(points[0]).not.toEqual(points[1]);
+    expect(points[0]).toMatchObject({ position: expected[0].type === 'node' ? expected[0].position : undefined });
     expect(render(mark, [])).toHaveLength(0);
   });
 
-  it('为每个结果记录渲染一条完整的边到边链接', () => {
-    const mark = {
+  it('为每个结果记录渲染一条完整的边到边链接，并将字段绑定顶点保留在单条路径中', () => {
+    const linkMark = {
       type: 'link',
       encodings: {
         from: { x: { edge: 'start' }, y: { field: 'y' } },
         to: { x: { edge: 'end' }, y: { field: 'y' } },
       },
     };
-    expect(render(mark, rows)).toHaveLength(2);
-    expect(render(mark, [])).toHaveLength(0);
+    expect(render(linkMark, rows)).toHaveLength(2);
+    expect(render(linkMark, [])).toHaveLength(0);
+
+    const pathMark = { type: 'path', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } };
+    expect(render(pathMark, rows).filter(child => child.type === 'path')).toHaveLength(1);
   });
 
-  it('将字段绑定顶点保留在单个路径中', () => {
-    const mark = { type: 'path', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } };
-    expect(render(mark, rows).filter(child => child.type === 'path')).toHaveLength(1);
-  });
-
-  it('将真实的单个实例传递给锚点生成器，而无需数据元数据', () => {
+  it('将真实的单个实例传递给锚点生成器，拒绝单实例索引模板，并校验字段模板重复 ID', () => {
     const generator = vi.fn(() => 'fixed');
     const points = render({ ...fixedPoint, anchorId: { generator: 'fixed' } }, rows, {
       anchorIdGenerators: { fixed: generator },
@@ -82,16 +97,127 @@ describe('标记实例源', () => {
     ]);
     expect(points[0]).toMatchObject({ id: 'chart.fixed' });
     expect(points[0]).not.toHaveProperty('meta.transformedIndex');
-  });
 
-  it('拒绝单个实例上的索引模板，而不是发明行索引', () => {
     expect(() => render({ ...fixedPoint, anchorId: { template: 'point.{index}' } }, rows)).toThrow(/index.*row/i);
+
+    const templateMark = { ...fixedPoint, anchorId: { template: 'point.{field:x}' } };
+    expect(render(templateMark, rows).map(point => point.id)).toEqual(['point.2', 'point.8']);
+    expect(render(templateMark, [])).toHaveLength(0);
+    expect(() => render(templateMark, [rows[0], rows[0]])).toThrow(/duplicate anchor/i);
   });
 
-  it('使用模板字段作为行依赖项并拒绝重复生成的 ID', () => {
-    const mark = { ...fixedPoint, anchorId: { template: 'point.{field:x}' } };
-    expect(render(mark, rows).map(point => point.id)).toEqual(['point.2', 'point.8']);
-    expect(render(mark, [])).toHaveLength(0);
-    expect(() => render(mark, [rows[0], rows[0]])).toThrow(/duplicate anchor/i);
+  it('点、路径（含基线闭合）与链接的 edge 端点与最终范围端点一致', () => {
+    const [point] = render(
+      {
+        type: 'point',
+        encodings: { position: { x: { field: 'x' }, y: { edge: 'end' } } },
+        properties: { autoPadding: false },
+      },
+      [{ x: 2 }],
+    );
+    const [annotation] = render({
+      type: 'point',
+      encodings: { position: { x: { value: 2 }, y: { edge: 'end' } } },
+      properties: {},
+      contributeToDomain: false,
+    });
+    expect(point).toMatchObject({ position: annotation.type === 'node' ? annotation.position : undefined });
+
+    for (const closure of [undefined, { kind: 'baseline', baseline: 0 }] as const) {
+      const yRows = [{ y: 2 }, { y: 8 }];
+      const [path] = render(
+        {
+          type: 'path',
+          encodings: { position: { x: { edge: 'end' }, y: { field: 'y' } } },
+          properties: { ...(closure === undefined ? {} : { closure }) },
+        },
+        yRows,
+      );
+      const [expectedPath] = render(
+        {
+          type: 'path',
+          encodings: { position: { x: { value: 10 }, y: { field: 'y' } } },
+          properties: { ...(closure === undefined ? {} : { closure }) },
+        },
+        yRows,
+      );
+      expect(path).toBeDefined();
+      expect(path).toEqual(expectedPath);
+    }
+
+    const linkOf = (x: { value: number } | { edge: 'end' }) => ({
+      type: 'link',
+      encodings: {
+        from: { x: { value: 0 }, y: { field: 'start' } },
+        to: { x, y: { field: 'end' } },
+      },
+      properties: {},
+    });
+    const linkRows = [{ start: 2, end: 8 }];
+    const actualLink = render(linkOf({ edge: 'end' }), linkRows);
+    const expectedLink = render(linkOf({ value: 10 }), linkRows);
+    expect(expectedLink).toHaveLength(1);
+    expect(actualLink).toEqual(expectedLink);
+  });
+
+  it('通过命名比例尺映射丝带宽度，并解析多标签索引与非位置行实例编码', () => {
+    const ribbonSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'rows' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'width', domain: [0, 10], range: [2, 12] },
+      ],
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { value: 1 }, y: { value: 2 } },
+            to: { x: { value: 8 }, y: { value: 6 } },
+            ribbon: { width: { field: 'amount', scale: 'width' } },
+          },
+          properties: {
+            kind: 'ribbon',
+            ribbon: { width: { kind: 'fixed', value: 99 } },
+          },
+        },
+      ],
+    });
+    const [ribbon] = geometry(
+      lowerPlotWithDataArtifact(ribbonSpec, { rows: [{ amount: 5 }] }, { textMeasurer: measureLabel }).child,
+    );
+    expect(ribbon).toMatchObject({ kind: 'ribbon', kindOptions: { width: { kind: 'fixed', value: 7 } } });
+
+    const [multiLabelNode] = render(
+      {
+        type: 'point',
+        encodings: {
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+          label: [{ text: 'a' }, { text: 'b' }],
+        },
+        properties: { label: [{ position: 'left', text: 'ignored' }, { position: 'right' }] },
+      },
+      [{ x: 2, y: 3, a: 'first', b: 'second' }],
+    );
+    expect(multiLabelNode).toMatchObject({
+      label: [
+        { position: 'left', text: 'first' },
+        { position: 'right', text: 'second' },
+      ],
+    });
+
+    const textBoundNodes = render(
+      {
+        type: 'point',
+        encodings: { text: 'name', position: { x: { value: 2 }, y: { value: 3 } } },
+        properties: { text: 'fallback' },
+        contributeToDomain: false,
+      },
+      [{ name: 'one' }, { name: 'two' }],
+    );
+    expect(textBoundNodes.map(node => (node.type === 'node' ? node.text : undefined))).toEqual(['one', 'two']);
   });
 });

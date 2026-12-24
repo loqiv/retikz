@@ -48,19 +48,12 @@ const nodeHeight = (node: IRNode): number => {
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
 describe('contract L1-a · IRPlot 自描述尺寸', () => {
-  it('节点宽度覆盖全局', () => {
-    // node.width=200 应覆盖全局 opts.width=480：max-x 数据点落在 200，而非 480
+  it('节点宽高覆盖全局', () => {
     const layer = expandOf(pointSpec({ width: 200, height: 120 }), opts).children[0] as IRScope;
     const xs = (layer.children as Array<IRNode>).map(n => (n.position as [number, number])[0]);
-
-    expect(Math.max(...xs)).toBe(200);
-  });
-
-  it('节点高度覆盖全局', () => {
-    // node.height=120 覆盖全局 300：y 轴底（revenue 最小值 9）落在 height=120 处
-    const layer = expandOf(pointSpec({ width: 200, height: 120 }), opts).children[0] as IRScope;
     const ys = (layer.children as Array<IRNode>).map(n => (n.position as [number, number])[1]);
 
+    expect(Math.max(...xs)).toBe(200);
     expect(Math.max(...ys)).toBe(120);
   });
 

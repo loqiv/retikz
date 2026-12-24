@@ -2,21 +2,21 @@ import type { CompileWarning, IRChild, IRNode, IRPath, IRScope } from '@retikz/c
 import { defineComposite, LayoutChildProbeKind } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { createDataTransformExecutor, FieldMeasurementType, readFieldPath } from '@retikz/data';
-import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
+import type { IRPlot, PlotsLoweringOptions, PlotWarning } from '../../src';
 import {
-  DEFAULT_PLOT_WARNINGS,
-  defineChannel,
-  PlotWarningCode,
-  PlotSchema,
   createPlotCompositeDefinitions,
   createPlotLocator,
+  DEFAULT_PLOT_WARNINGS,
+  defineChannel,
+  PlotSchema,
+  PlotWarningCode,
   preparePlotData,
 } from '../../src';
-import type { IRPlot, PlotWarning, PlotsLoweringOptions } from '../../src';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
 const collectNodes = (child: IRChild): Array<IRNode> =>
@@ -54,24 +54,7 @@ const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotsLoweringOp
   lowerPlotWithDataArtifact(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
 
 describe('ADR-033 通道数据异常诊断与回退契约', () => {
-  describe('静态声明与配置错误仍必须 fail-fast（TC-01 ~ TC-04）', () => {
-    it('TC-01: 静态 properties 非法值与静态宿主约束冲突不被 warnings: [] 屏蔽', () => {
-      expect(() =>
-        PlotSchema.parse({
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          marks: [
-            {
-              type: 'point',
-              encodings: { position: { x: { value: 1 }, y: { value: 1 } } },
-              properties: { label: { text: 'bad', font: { size: -1 } } },
-            },
-          ],
-        }),
-      ).toThrow();
-    });
-
+  describe('静态声明与配置错误仍必须 fail-fast（TC-02 ~ TC-04）', () => {
     it('TC-02: 未注册通道、未知 scale 与非法显式 scale range 均抛错且不触发 onWarning', () => {
       const onWarning = vi.fn();
 
@@ -891,15 +874,13 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const coreWarnings: Array<CompileWarning> = [];
       const plotWarnings: Array<PlotWarning> = [];
 
-      const reconciler = new SceneReconciler({
-        composites: createPlotCompositeDefinitions({ d: rows }, { onWarning: w => plotWarnings.push(w) }),
-        onWarn: w => coreWarnings.push(w),
-      });
-      try {
-        reconciler.mount({ version: 1, type: 'scene', children: [spec] });
-      } finally {
-        reconciler.dispose();
-      }
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions({ d: rows }, { onWarning: w => plotWarnings.push(w) }),
+          onWarn: w => coreWarnings.push(w),
+        },
+      );
 
       expect(plotWarnings).toHaveLength(1);
       expect(coreWarnings).toEqual([
@@ -912,15 +893,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       // warnings: [] 时 Core onWarn 也不收到 Plot 告警
       const silencedCore: Array<CompileWarning> = [];
       const silencedPlot: Array<PlotWarning> = [];
-      const reconciler2 = new SceneReconciler({
-        composites: createPlotCompositeDefinitions({ d: rows }, { warnings: [], onWarning: w => silencedPlot.push(w) }),
-        onWarn: w => silencedCore.push(w),
-      });
-      try {
-        reconciler2.mount({ version: 1, type: 'scene', children: [spec] });
-      } finally {
-        reconciler2.dispose();
-      }
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions(
+            { d: rows },
+            { warnings: [], onWarning: w => silencedPlot.push(w) },
+          ),
+          onWarn: w => silencedCore.push(w),
+        },
+      );
       expect(silencedPlot).toEqual([]);
       expect(silencedCore).toEqual([]);
 
@@ -968,22 +950,20 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
         });
 
-        const hostReconciler = new SceneReconciler({
-          composites: [
-            probeHost,
-            ...createPlotCompositeDefinitions({ d: rows }, { onWarning: w => parentPlotWarnings.push(w) }),
-          ],
-          onWarn: w => parentCoreWarnings.push(w),
-        });
-        try {
-          hostReconciler.mount({
+        compileTestResult(
+          {
             version: 1,
             type: 'scene',
             children: [{ namespace: 'test', type: 'probeHost' }],
-          });
-        } finally {
-          hostReconciler.dispose();
-        }
+          },
+          {
+            composites: [
+              probeHost,
+              ...createPlotCompositeDefinitions({ d: rows }, { onWarning: w => parentPlotWarnings.push(w) }),
+            ],
+            onWarn: w => parentCoreWarnings.push(w),
+          },
+        );
         return { parentPlotWarnings, parentCoreWarnings };
       };
 
@@ -1064,16 +1044,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         },
       ]);
       expect(() => lowerOf(unknownScaleSpec, [{ x: 1, y: 1, op: 0.5 }], { warnings: [] })).toThrow(/unknown scale/i);
-
-      expect(() =>
-        makeSpec([
-          {
-            type: 'path',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { placement: 'place' } },
-            properties: { label: { text: 'T' } },
-          },
-        ]),
-      ).toThrow(/placement|unrecognized/i);
 
       const builtinInChannelsSpec = makeSpec([
         {

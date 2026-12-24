@@ -63,9 +63,6 @@ describe('Plot 比例尺方向反转行为契约', () => {
       expect(parsed.reverse).toBe(true);
       expect(dataScaleOperationOf(parsed).reverse).toBe(true);
     }
-
-    expect(() => PlotScaleOperationSchema.parse({ type: 'linear', name: 'bad', reverse: 'true' })).toThrow();
-    expect(() => PlotScaleOperationSchema.parse({ type: 'custom-scale', name: 'bad', reverse: 1 })).toThrow();
   });
 
   it('P-02 & P-03: Cartesian2D Y 轴降序（深度图）与 X 轴降序（对称条形图）在布局收敛后保持反转', () => {

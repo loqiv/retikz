@@ -67,6 +67,11 @@ pipeline/     创建 context、排阶段并调度 resolver，消费已确定结�
 
 ## 测试
 
-- schema / 数据契约改动：补 `tests/ir` 或 data/model 相关测试。
-- lowering 行为改动：补 `tests/lower`，覆盖 IR 输出形状和边界输入。
-- 坐标 / cell / mark 几何改动：补对应单测，避免只靠视觉 demo。
+测试仅保留与 `src/` 对应的一级 owner 目录，不镜像更深嵌套目录：
+
+- 包根公开面与防内部泄漏：补 `tests/index.test.ts`。
+- schema 自定义校验、互斥 union 与 JSON Schema 导出：补 `tests/schemas/*.test.ts`。
+- 通道、坐标系、图元、位置调整与内置色板 provider 行为：补 `tests/providers/*.test.ts`。
+- 主题、视图、比例尺、坐标系、刻度与目标解析：补 `tests/resolve/*.test.ts`。
+- 数据接入、lowering、导轨、多视图、溯源、诊断与定位器闭环：补 `tests/pipeline/*.test.ts`。
+- 共享编译 / 文本测量 / 跨包夹具放 `tests/helpers/`（`plot-spec-fixtures.ts` 被 `plot-react` / `plot-vanilla` 引用，保持导出稳定）。

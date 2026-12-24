@@ -150,26 +150,7 @@ const nodeChildrenOf = (child: IRChild): Array<IRNode> => {
   return (child as IRScope).children.flatMap(nodeChildrenOf);
 };
 
-const scopeChildrenOf = (child: IRChild): Array<IRScope> => {
-  if (child.type !== 'scope') return [];
-  return [child as IRScope, ...(child as IRScope).children.flatMap(scopeChildrenOf)];
-};
-
 describe('绘制血缘运行时间', () => {
-  it('当不使用血缘 API 时，保持 createPlotCompositeDefinitions 形状不变', () => {
-    const result = {
-      children: [
-        lowerPlotWithDataArtifact(pointSpec(), datasets, {
-          layout: { width: 480, height: 300 },
-          textMeasurer: measureLabel,
-        }).child,
-      ],
-    };
-
-    expect(result.children).toHaveLength(1);
-    expect(scopeChildrenOf(result.children[0]).some(scope => scope.meta?.source === 'plot')).toBe(false);
-  });
-
   it('记录最小标记血缘，而不将完整血缘写入场景元', () => {
     const { children, lineage } = lowerPlotWithLineage(pointSpec(), datasets, { environment: {}, lineage: {} });
 

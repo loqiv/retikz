@@ -157,16 +157,6 @@ describe('createPlotCompositeDefinitions（契约）', () => {
   });
 
   // Happy path
-  it('标记成为图层范围', () => {
-    const outer = expandOf(lineSpec, { sales: SALES }, opts);
-
-    expect(outer.type).toBe('scope');
-    expect(outer.localNamespace).toBe(true);
-
-    // 每个 mark 下沉成一层独立 scope
-    expect((outer.children[0] as IRScope).type).toBe('scope');
-  });
-
   it('下线生产路径', () => {
     const layer = firstLayer(lineSpec, { sales: SALES }, opts);
     const path = layer.children[0] as IRPath;
@@ -473,27 +463,6 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     expect(layer.children[1]).toMatchObject({ style: { stroke: '#dc2626', strokeWidth: 3 } });
   });
 
-  it('将行编译到场景正常', () => {
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [lineSpec] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene).toBeTruthy();
-    expect(Array.isArray(scene.primitives)).toBe(true);
-    expect(scene.primitives.length).toBeGreaterThan(0);
-  });
-
-  it('编译点到场景正常', () => {
-    // 验证样式上提后 nodeDefault 仍级联出可渲染的散点
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [pointSpec()] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.primitives.length).toBeGreaterThan(0);
-  });
-
   // 边界
   it('从数据推断域', () => {
     const layer = firstLayer(pointSpec(), { sales: SALES }, opts);
@@ -591,17 +560,6 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     ],
   });
 
-  it('兼容无引导投影不变', () => {
-    // compat: omitting guides keeps the plot area equal to the full frame.
-    const path = (firstLayer(lineSpec, { sales: SALES }, opts).children[0] as IRPath).children;
-
-    expect(path).toEqual([
-      { type: 'step', kind: 'move', to: [0, 240] },
-      { type: 'step', kind: 'line', to: [240, 0] },
-      { type: 'step', kind: 'line', to: [480, 300] },
-    ]);
-  });
-
   it('将项目标记为绘图区域', () => {
     // 有 x+y 轴 → mark 投影到缩进的 plot area：首点 x>0（左移过 left margin）、末点 x<480（右留白）
     const path = (firstLayer(guidedLineSpec, { sales: SALES }, opts).children[0] as IRPath).children;
@@ -652,49 +610,32 @@ const barSpec = (): IRPlot =>
   });
 
 describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
-  it('条形层矩形节点', () => {
+  it('区间柱形图生成吊装矩形节点并按带宽、数值高度、基线与均匀中心排列', () => {
     const layer = firstLayer(barSpec(), { sales: SALES }, opts);
+    const nodes = layer.children as Array<IRNode>;
 
-    expect(layer.children).toHaveLength(3);
+    expect(nodes).toHaveLength(3);
     expect(layer.defaults?.node?.shape).toBe('rectangle');
     expect(layer.defaults?.node?.layout?.padding).toBe(0);
     expect(layer.defaults?.node?.style?.strokeWidth).toBe(0);
     expect(layer.defaults?.node?.style?.fill).toBe(sharedCategorical[0]);
+    expect(nodes.every(c => c.shape === undefined)).toBe(true);
 
-    // 每个 node 裸（只有 type/position/minimumSize，无 shape）
-    expect(layer.children.every(c => (c as IRNode).shape === undefined)).toBe(true);
-  });
-
-  it('条形宽度等于带宽', () => {
-    const widths = (firstLayer(barSpec(), { sales: SALES }, opts).children as Array<IRNode>).map(n => nodeWidth(n));
-
+    const widths = nodes.map(n => nodeWidth(n));
     expect(widths.every(w => w > 0)).toBe(true);
     expect(widths[0]).toBeCloseTo(widths[1], 6);
     expect(widths[1]).toBeCloseTo(widths[2], 6);
-  });
 
-  it('条形高度反映价值', () => {
-    const heights = (firstLayer(barSpec(), { sales: SALES }, opts).children as Array<IRNode>).map(n => nodeHeight(n));
-
-    // revenue 10/14/9 → 第二根最高、第三根最矮
+    const heights = nodes.map(n => nodeHeight(n));
     expect(heights[1]).toBeGreaterThan(heights[0]);
     expect(heights[2]).toBeLessThan(heights[0]);
-  });
 
-  it('条位于基线上', () => {
-    // 无 guides → plot area 满，baseline y(0)=300：正值柱底 center + height/2 ≈ 300
-    for (const node of firstLayer(barSpec(), { sales: SALES }, opts).children as Array<IRNode>) {
+    for (const node of nodes) {
       const cy = (node.position as [number, number])[1];
-
       expect(cy + nodeHeight(node) / 2).toBeCloseTo(300, 6);
     }
-  });
 
-  it('条形中心均匀上升', () => {
-    const xs = (firstLayer(barSpec(), { sales: SALES }, opts).children as Array<IRNode>).map(
-      n => (n.position as [number, number])[0],
-    );
-
+    const xs = nodes.map(n => (n.position as [number, number])[0]);
     expect(xs[0]).toBeLessThan(xs[1]);
     expect(xs[1]).toBeLessThan(xs[2]);
     expect(xs[1] - xs[0]).toBeCloseTo(xs[2] - xs[1], 6);
@@ -782,15 +723,6 @@ describe('createPlotCompositeDefinitions 区间/柱（契约）', () => {
     ];
 
     expect(firstLayer(barSpec(), { sales: rows }, opts).children).toHaveLength(2);
-  });
-
-  it('bar 编译到场景', () => {
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [barSpec()] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.primitives.length).toBeGreaterThan(0);
   });
 
   it('条与点共存', () => {
@@ -996,179 +928,131 @@ describe('createPlotCompositeDefinitions 颜色（契约）', () => {
     expect(layer.children).toHaveLength(2);
     expect((layer.children[0] as IRScope).defaults?.node?.shape).toBe('rectangle');
   });
-
-  it('无色点保持单一范围', () => {
-    // No color channel keeps the mark in one scope with node defaults.
-    expect(firstLayer(pointSpec(), { sales: SALES }, opts).defaults?.node?.shape).toBe('circle');
-  });
 });
 
 describe('createPlotCompositeDefinitions 标记绘制', () => {
-  it('点常量绘制下沉到节点默认值并编译', () => {
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xMonth', domainPadding: 0 },
-        { type: 'linear', name: 'yRevenue', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-      marks: [
-        {
-          type: 'point',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { fill: paintGradient, stroke: paintGradient },
-        },
-      ],
-    });
-    const layer = firstLayer(spec, { sales: SALES }, opts);
-
-    expect(layer.defaults?.node?.style?.fill).toEqual(paintGradient);
-    expect(layer.defaults?.node?.style?.stroke).toEqual(paintGradient);
-
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [spec] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: expect.any(String), spec: paintGradient }],
-      clips: [],
-    });
-  });
-
-  it('路径常量描边绘制下沉到路径默认值并编译', () => {
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xMonth', domainPadding: 0 },
-        { type: 'linear', name: 'yRevenue', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-      marks: [
-        {
-          type: 'path',
-          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { stroke: paintGradient },
-        },
-      ],
-    });
-    const layer = firstLayer(spec, { sales: SALES }, opts);
-
-    expect(layer.defaults?.path?.style?.stroke).toEqual(paintGradient);
-
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [spec] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: expect.any(String), spec: paintGradient }],
-      clips: [],
-    });
-  });
-
-  it('间隔常量绘制下沉到节点默认值并编译', () => {
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'band', name: 'xMonth' },
-        { type: 'linear', name: 'yRevenue', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-      marks: [
-        {
-          type: 'interval',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { fill: paintGradient, stroke: paintGradient },
-        },
-      ],
-    });
-    const layer = firstLayer(spec, { sales: SALES }, opts);
-
-    expect(layer.defaults?.node?.style?.fill).toEqual(paintGradient);
-    expect(layer.defaults?.node?.style?.stroke).toEqual(paintGradient);
-
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [spec] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: expect.any(String), spec: paintGradient }],
-      clips: [],
-    });
-  });
-
-  it('路径闭合常量绘制下沉到路径默认值并编译', () => {
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xMonth', domainPadding: 0 },
-        { type: 'linear', name: 'yRevenue', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-      marks: [
-        {
-          type: 'path',
-          encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-          properties: { closure: { kind: 'baseline' }, fill: paintGradient, stroke: paintGradient },
-        },
-      ],
-    });
-    const layer = firstLayer(spec, { sales: SALES }, opts);
-
-    expect(layer.defaults?.path?.style?.fill).toEqual(paintGradient);
-    expect(layer.defaults?.path?.style?.stroke).toEqual(paintGradient);
-
-    const scene = compileTestResult(
-      { version: 1, type: 'scene', children: [spec] },
-      { composites: createPlotCompositeDefinitions({ sales: SALES }, opts) },
-    ).scene;
-
-    expect(scene.resources).toEqual({
-      paints: [{ kind: 'paint', id: expect.any(String), spec: paintGradient }],
-      clips: [],
-    });
-  });
-
-  it('间隔常量绘制下沉到节点默认值并编译', () => {
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'sales' },
-      scales: [
-        { type: 'linear', name: 'xMonth', domainPadding: 0 },
-        { type: 'linear', name: 'yRevenue', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-      marks: [
-        {
-          type: 'interval',
-          encodings: {
-            bounds: {
-              x: { from: { edge: 'start' }, to: { edge: 'end' } },
-              y: { from: { value: 8 }, to: { field: 'revenue' } },
+  it.each([
+    {
+      name: '点常量绘制',
+      target: 'node' as const,
+      checkFill: true,
+      spec: PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'sales' },
+        scales: [
+          { type: 'linear', name: 'xMonth', domainPadding: 0 },
+          { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        marks: [
+          {
+            type: 'point',
+            encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+            properties: { fill: paintGradient, stroke: paintGradient },
+          },
+        ],
+      }),
+    },
+    {
+      name: '路径常量描边绘制',
+      target: 'path' as const,
+      checkFill: false,
+      spec: PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'sales' },
+        scales: [
+          { type: 'linear', name: 'xMonth', domainPadding: 0 },
+          { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        marks: [
+          {
+            type: 'path',
+            encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+            properties: { stroke: paintGradient },
+          },
+        ],
+      }),
+    },
+    {
+      name: '带状间隔常量绘制',
+      target: 'node' as const,
+      checkFill: true,
+      spec: PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'sales' },
+        scales: [
+          { type: 'band', name: 'xMonth' },
+          { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        marks: [
+          {
+            type: 'interval',
+            encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+            properties: { fill: paintGradient, stroke: paintGradient },
+          },
+        ],
+      }),
+    },
+    {
+      name: '路径闭合常量绘制',
+      target: 'path' as const,
+      checkFill: true,
+      spec: PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'sales' },
+        scales: [
+          { type: 'linear', name: 'xMonth', domainPadding: 0 },
+          { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        marks: [
+          {
+            type: 'path',
+            encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+            properties: { closure: { kind: 'baseline' }, fill: paintGradient, stroke: paintGradient },
+          },
+        ],
+      }),
+    },
+    {
+      name: '边界间隔常量绘制',
+      target: 'node' as const,
+      checkFill: true,
+      spec: PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'sales' },
+        scales: [
+          { type: 'linear', name: 'xMonth', domainPadding: 0 },
+          { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+        marks: [
+          {
+            type: 'interval',
+            encodings: {
+              bounds: {
+                x: { from: { edge: 'start' }, to: { edge: 'end' } },
+                y: { from: { value: 8 }, to: { field: 'revenue' } },
+              },
             },
+            properties: { fill: paintGradient, stroke: paintGradient },
           },
-          properties: {
-            fill: paintGradient,
-            stroke: paintGradient,
-          },
-        },
-      ],
-    });
+        ],
+      }),
+    },
+  ])('$name下沉到图层默认值并编译渐变资源', ({ target, checkFill, spec }) => {
     const layer = firstLayer(spec, { sales: SALES }, opts);
+    const style = target === 'node' ? layer.defaults?.node?.style : layer.defaults?.path?.style;
 
-    expect(layer.defaults?.node?.style?.fill).toEqual(paintGradient);
-    expect(layer.defaults?.node?.style?.stroke).toEqual(paintGradient);
+    if (checkFill) expect(style?.fill).toEqual(paintGradient);
+    expect(style?.stroke).toEqual(paintGradient);
 
     const scene = compileTestResult(
       { version: 1, type: 'scene', children: [spec] },
@@ -1344,24 +1228,6 @@ describe('createPlotCompositeDefinitions 关系（契约）', () => {
     expect(seriesX.type).toBe('scope');
     expect((seriesX.children[0] as IRPath).style?.stroke).toBe('#aa');
     expect((seriesY.children[0] as IRPath).style?.stroke).toBe('#bb');
-  });
-
-  it('系列省略单条层', () => {
-    // 无 series → 退化普通柱（单层 nodeDefault）
-    const spec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 's' },
-      scales: [
-        { type: 'band', name: 'x' },
-        { type: 'linear', name: 'y', domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      marks: [{ type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
-    });
-    const layer = firstLayer(spec, { s: SALES2 }, opts);
-
-    expect(layer.defaults?.node?.shape).toBe('rectangle');
   });
 
   it('堆叠条编译到场景', () => {

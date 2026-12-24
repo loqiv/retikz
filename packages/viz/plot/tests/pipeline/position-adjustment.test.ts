@@ -169,13 +169,13 @@ describe('标记放置管线', () => {
     expect(defaultFrameOf(narrow).roleScales?.x?.range()).toEqual(defaultFrameOf(wide).roleScales?.x?.range());
   });
 
-  it('当空目标占据较早的随机槽时，保持后面的正常样本稳定', () => {
+  it.each(['uniform', 'normal'] as const)('当空目标占据较早随机槽时保持后续 %s 抖动样本稳定', distribution => {
     const spec = specOf([
       {
         kind: 'jitter',
         role: 'x',
         span: { kind: 'ratio', value: 0.8 },
-        distribution: { kind: 'normal' },
+        ...(distribution === 'normal' ? { distribution: { kind: 'normal' } } : {}),
         seed: 17,
       },
     ]);
@@ -302,25 +302,6 @@ describe('标记放置管线', () => {
         definitions: { positionAdjustments: [threeDimensions] },
       }),
     ).toThrow(/finite values with stable dimensions/);
-  });
-
-  it('当空目标占据较早的随机时隙时，保持后面的抖动样本稳定', () => {
-    const spec = specOf([{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 17 }]);
-    const rowsWithNullTarget = [
-      { category: 'A', value: 1 },
-      { category: null, value: 2 },
-      { category: 'B', value: 3 },
-    ];
-    const rowsWithValidPlaceholder = [
-      { category: 'A', value: 1 },
-      { category: 'A', value: 2 },
-      { category: 'B', value: 3 },
-    ];
-    const withNull = positionsOf(spec, {}, rowsWithNullTarget);
-    const withPlaceholder = positionsOf(spec, {}, rowsWithValidPlaceholder);
-
-    expect(withNull).toHaveLength(2);
-    expect(withNull[1]).toEqual(withPlaceholder[2]);
   });
 
   it('保持笛卡尔轴边界固定，同时包含数字抖动', () => {
