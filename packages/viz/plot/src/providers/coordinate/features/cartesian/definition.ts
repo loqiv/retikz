@@ -105,6 +105,7 @@ export const createCartesianCoordinate = (
     projectRoles: values => project(values[0], values[1]),
     mapRoles,
     projectMappedRoles,
+    supportsClosedPath: true,
     projectSegment: (from, to) => {
       const start = projectMappedRoles(from);
       const end = projectMappedRoles(to);

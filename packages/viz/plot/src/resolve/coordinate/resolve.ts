@@ -9,6 +9,7 @@ import type {
   PositionScale,
 } from '../../contract';
 import {
+  createProjectionValidator,
   intervalExtentBoundOf,
   isBuiltinScaleOperation,
   markPositionInputs,
@@ -769,7 +770,6 @@ export const resolveCoordinateFrame = (
     marks: source.marks,
   });
 
-  runtime.paddingFrameRef.current = resolution.frame;
   if (resolution.frame.type !== coordinateOperation.type) {
     throw new RetikzPlotError(
       `plot: coordinate definition "${coordinateOperation.type}" returned frame type "${resolution.frame.type}"; frame type must match the registered coordinate type`,
@@ -785,8 +785,35 @@ export const resolveCoordinateFrame = (
     );
   }
 
+  const cellSchema = coordinateDefinition.projectionSchemas?.cell;
+  const segmentSchema = coordinateDefinition.projectionSchemas?.segment;
+  const needsFrameAugmentation =
+    (cellSchema !== undefined && resolution.frame.validateCellProjection === undefined) ||
+    (segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined) ||
+    (coordinateDefinition.cellProjectionChannels !== undefined &&
+      resolution.frame.cellProjectionChannels === undefined);
+  const frame: CoordinateFrame = needsFrameAugmentation
+    ? {
+        ...resolution.frame,
+        ...(cellSchema !== undefined && resolution.frame.validateCellProjection === undefined
+          ? { validateCellProjection: createProjectionValidator(cellSchema, coordinateDefinition.type, 'cell') }
+          : {}),
+        ...(segmentSchema !== undefined && resolution.frame.validateSegmentProjection === undefined
+          ? {
+              validateSegmentProjection: createProjectionValidator(segmentSchema, coordinateDefinition.type, 'segment'),
+            }
+          : {}),
+        ...(coordinateDefinition.cellProjectionChannels !== undefined &&
+        resolution.frame.cellProjectionChannels === undefined
+          ? { cellProjectionChannels: coordinateDefinition.cellProjectionChannels }
+          : {}),
+      }
+    : resolution.frame;
+
+  runtime.paddingFrameRef.current = frame;
+
   return {
-    frame: resolution.frame,
+    frame,
     gridLayers: resolution.gridLayers,
     axisLayers: resolution.axisLayers,
     plotArea: resolution.plotArea,

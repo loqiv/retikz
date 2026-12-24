@@ -18,11 +18,11 @@ import {
   PlotWarningCode,
   runWithDiagnosticRowIndex,
   unencodedMarkProperties,
+  validateCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { CoordinateConnection, IRPlotLinkMark, IRPlotPositionBinding, IRPlotLinkEndpoint } from '../../../schemas';
 import { LinkMarkKind, LinkMarkSchema } from '../../../schemas';
-import { isPolarCoordinateFrame, projectPolarSegment } from '../../coordinate';
 import {
   attachMarkLayer,
   attachMarkAnchor,
@@ -56,13 +56,6 @@ type SplitLinkInstanceProperties = {
   style: IRPath['style'];
 };
 
-/** 校验连接图元的极坐标专属配置仅用于 `polar2D` 坐标系，否则抛出错误 */
-export const assertLinkPolarPropertiesSupported = (mark: IRPlotLinkMark, frame: CoordinateFrame): void => {
-  if (mark.properties?.polar !== undefined && !isPolarCoordinateFrame(frame)) {
-    throw new RetikzPlotError('plot: link polar options are only supported under polar2D');
-  }
-};
-
 const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): SplitLinkInstanceProperties => {
   if (properties === undefined) return { style: {} };
   if (properties.kind === LinkMarkKind.Ribbon) {
@@ -75,7 +68,7 @@ const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): 
       animations,
       paintOnly,
       pointerEvents,
-      polar: _polar,
+      projection: _projection,
       kind: _kind,
       ribbon: _ribbon,
       ...style
@@ -94,7 +87,7 @@ const splitLinkInstanceProperties = (properties: IRPlotLinkMark['properties']): 
     animations,
     paintOnly,
     pointerEvents,
-    polar: _polar,
+    projection: _projection,
     kind: _kind,
     ...style
   } = properties;
@@ -122,7 +115,23 @@ export const lowerLinkInstances = (
   channels: MarkChannels,
   context?: MarkLoweringContext,
 ): IRChild | null => {
-  assertLinkPolarPropertiesSupported(mark, frame);
+  const hasSteps = 'steps' in mark.encodings;
+  const hasMarkTargets = !('steps' in mark.encodings) && ('mark' in mark.encodings.from || 'mark' in mark.encodings.to);
+  if (mark.properties?.projection !== undefined) {
+    if (hasSteps) {
+      throw new RetikzPlotError('Explicit steps cannot use projection');
+    }
+    if (hasMarkTargets) {
+      throw new RetikzPlotError(`Link mark "${mark.id ?? context?.markIndex}" cannot use projection with mark targets`);
+    }
+    if (mark.properties.connection === 'straight') {
+      throw new RetikzPlotError(
+        `Link mark "${mark.id ?? context?.markIndex}" cannot use projection with straight connection`,
+      );
+    }
+  }
+  const projection = validateCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  const segmentOptions = projection === undefined ? undefined : { projection };
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;
@@ -155,11 +164,8 @@ export const lowerLinkInstances = (
   const ribbonWidthResolver = isRibbon ? channelValueOf<number>(channels, 'ribbon.width') : undefined;
   const ribbonEndWidthResolver = isRibbon ? channelValueOf<number>(channels, 'ribbon.endWidth') : undefined;
 
-  const polarInterpolation = isPolarCoordinateFrame(frame) ? mark.properties?.polar?.interpolation : undefined;
   const roleScales = frame.roleScales;
   const roles = frame.roles;
-  const hasSteps = 'steps' in mark.encodings;
-  const hasMarkTargets = !('steps' in mark.encodings) && ('mark' in mark.encodings.from || 'mark' in mark.encodings.to);
 
   if (hasMarkTargets && connection === 'coordinate') {
     throw new RetikzPlotError(
@@ -283,9 +289,7 @@ export const lowerLinkInstances = (
       const points =
         connection === 'straight'
           ? [frame.projectMappedRoles?.(start), frame.projectMappedRoles?.(end)]
-          : polarInterpolation !== undefined && isPolarCoordinateFrame(frame)
-            ? projectPolarSegment(frame, start, end, polarInterpolation)
-            : frame.projectSegment!(start, end);
+          : frame.projectSegment!(start, end, segmentOptions);
       if (!points || points.length < 2 || points.some(point => !point || !point.every(Number.isFinite))) {
         throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
       }

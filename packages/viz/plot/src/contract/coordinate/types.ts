@@ -1,3 +1,4 @@
+import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { BuiltinPlotCoordinate, CoordinateConnection, PolarInterpolation } from '../../schemas';
@@ -16,6 +17,22 @@ export type DimensionRole = string;
 export type CellProjectionOptions = {
   /** 默认沿坐标几何连接；straight 直接连接投影后的角点 */
   connection?: CoordinateConnection;
+  /** 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） */
+  projection?: JsonObject;
+};
+
+/** 坐标线段投影选项 */
+export type SegmentProjectionOptions = {
+  /** 当前坐标系接受并已校验的线段投影覆盖参数 */
+  projection?: JsonObject;
+};
+
+/** 坐标折线与轮廓投影选项 */
+export type PolylineProjectionOptions = {
+  /** 是否将末点回连首点闭合 */
+  closed?: boolean;
+  /** 当前坐标系接受并已校验的轨迹投影覆盖参数 */
+  projection?: JsonObject;
 };
 
 /**
@@ -65,12 +82,42 @@ export type CoordinateFrame = {
    */
   tangentAt?: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position | null;
   /**
+   * 是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）
+   * @default false
+   */
+  supportsClosedPath?: boolean;
+  /**
+   * 当 `PathMark` 未显式指定 `closed` 时是否默认闭合首尾
+   * @default false
+   */
+  defaultPathClosed?: boolean;
+  /**
+   * 是否支持沿屏幕坐标轴单调的 `monotoneX` / `monotoneY` 曲线插值；为 `false` 时回落为 `linear`
+   * @default true
+   */
+  supportsAxisMonotoneCurve?: boolean;
+  /**
    * 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元
    * @description 曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错
    */
   projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry;
   /** 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null` */
-  projectSegment?: (from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> | null;
+  projectSegment?: (
+    from: ReadonlyArray<number>,
+    to: ReadonlyArray<number>,
+    options?: SegmentProjectionOptions,
+  ) => Array<Position> | null;
+  /** 沿坐标几何投影有序映射角色顶点序列（可选），支持闭合回连与坐标系专属投影覆盖 */
+  projectPolyline?: (
+    vertices: ReadonlyArray<ReadonlyArray<number>>,
+    options?: PolylineProjectionOptions,
+  ) => Array<Position>;
+  /** 校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
+  validateCellProjection?: (projection: JsonObject) => JsonObject;
+  /** 校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */
+  validateSegmentProjection?: (projection: JsonObject) => JsonObject;
+  /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
+  cellProjectionChannels?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -114,20 +161,26 @@ export type PolarCoordinateFrame = {
   placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
   /** 映射后角色递增时的屏幕切向量 */
   tangentAt?: CoordinateFrame['tangentAt'];
+  /** 极坐标支持闭合与基线闭合的 `PathMark` */
+  supportsClosedPath?: true;
+  /** 极坐标默认闭合 `PathMark` 轮廓 */
+  defaultPathClosed?: true;
+  /** 极坐标不支持按屏幕轴单调的 `monotoneX` / `monotoneY` 曲线 */
+  supportsAxisMonotoneCurve?: false;
   /** 将已映射的极坐标对（角度为度，半径为用户坐标单位）换算为屏幕坐标 */
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   /** 沿极坐标几何连接两个已映射位置 */
   projectSegment?: CoordinateFrame['projectSegment'];
+  /** 沿极坐标几何投影有序顶点序列 */
+  projectPolyline?: CoordinateFrame['projectPolyline'];
+  /** 校验极坐标单元投影覆盖参数 */
+  validateCellProjection?: CoordinateFrame['validateCellProjection'];
+  /** 校验极坐标线段与轨迹投影覆盖参数 */
+  validateSegmentProjection?: CoordinateFrame['validateSegmentProjection'];
+  /** 极坐标伴生单元投影通道映射 */
+  cellProjectionChannels?: Readonly<Record<string, string>>;
   /** 将正交单元投影为环形扇区或直弦轮廓；`options` 仅影响本次投影 */
-  projectCell: (
-    cell: CoordinateCell,
-    options?: CellProjectionOptions & {
-      /** 局部覆盖本次单元投影使用的极坐标连接插值空间 */
-      interpolation?: PolarInterpolation;
-      /** 扇区沿中角向外拉出的径向偏移量 */
-      pull?: number;
-    },
-  ) => CellGeometry;
+  projectCell: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry;
 };
 
 /**
@@ -191,6 +244,8 @@ export type CartesianCoordinateFrame = {
   placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
   /** 映射后角色递增时的屏幕切向量 */
   tangentAt?: CoordinateFrame['tangentAt'];
+  /** 笛卡尔二维坐标支持闭合与基线闭合的 `PathMark` */
+  supportsClosedPath: true;
   /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
   projectCell: (cell: CoordinateCell) => CellGeometry;
 };

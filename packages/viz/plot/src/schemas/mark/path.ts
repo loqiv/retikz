@@ -9,7 +9,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { PolarInterpolation } from '../coordinate';
+import { PlotSegmentProjectionSchema } from '../coordinate';
 import { PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
 
@@ -86,14 +86,7 @@ export const PathClosureSchema = discriminatedUnion('kind', [
   'Static path closure strategy: cycle or constant baseline. Providing closure makes PathMark geometrically closed; per-row stacked baseline is declared via encodings.closure.baseline',
 );
 
-/** 极坐标路径图元专属的连接插值覆盖 */
-export const PathPolarPropertiesSchema = strictObject({
-  interpolation: zodEnum(PolarInterpolation)
-    .optional()
-    .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
-}).describe('Polar2D-only path options; rejected under non-polar2D coordinates');
-
-/** 校验集合型轨迹与面积路径的固定外观、装饰、闭合、曲线、极坐标与标签属性 */
+/** 校验集合型轨迹与面积路径的固定外观、装饰、闭合、曲线、坐标系投影覆盖与标签属性 */
 export const PathPropertiesSchema = strictObject({
   ...PathSharedHostPropertiesSchema.shape,
   ...PathDecorationSchema.omit({ label: true }).shape,
@@ -101,7 +94,7 @@ export const PathPropertiesSchema = strictObject({
   closed: boolean()
     .optional()
     .describe(
-      'Connect the last point back to the first, closing the path into a polygon; under polar this yields a radar outline. Defaults to true under polar2D, and false otherwise',
+      'Connect the last point back to the first, closing the path into a polygon; omit to inherit the active coordinate default (true for cyclic coordinates, false otherwise)',
     ),
   connectNulls: union([boolean(), PlotPathConnectNullsStyleSchema])
     .optional()
@@ -112,7 +105,7 @@ export const PathPropertiesSchema = strictObject({
     'Close the path using a cycle or a constant baseline; mutually exclusive with encodings.closure.baseline. Set fill when the closed path should render as an area',
   ),
   curve: zodEnum(PathCurve).optional().describe('Connection curve between adjacent ordered points; default linear'),
-  polar: PathPolarPropertiesSchema.optional(),
+  projection: PlotSegmentProjectionSchema.optional(),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the path'),
 }).describe('Fixed trajectory path properties and construction rules');
 
@@ -159,9 +152,6 @@ export const PathMarkSchema = strictObject({
 
 /** 路径静态闭合策略配置（循环闭合或常量基线） */
 export type IRPlotPathClosure = ZodInfer<typeof PathClosureSchema>;
-
-/** 路径图元极坐标专属属性配置 */
-export type IRPlotPathPolarProperties = ZodInfer<typeof PathPolarPropertiesSchema>;
 
 /** 开放路径跨缺值桥接段的描边覆盖配置 */
 export type IRPlotPathConnectNullsStyle = ZodInfer<typeof PlotPathConnectNullsStyleSchema>;

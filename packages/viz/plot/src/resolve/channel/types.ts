@@ -47,6 +47,8 @@ export type ChannelResolveContext = {
   resolveColorScheme: (name: string) => (t: number) => string;
   /** Plot 级 palette 默认值 */
   palette?: ChannelPaletteContext;
+  /** 当前图元所属坐标作用域的坐标系类型标识，用于校验坐标系伴生通道归属 */
+  coordinateType?: string;
   /** 当前图元的运行期数据异常诊断上报器 */
   diagnostics?: PlotWarningReporter;
 };

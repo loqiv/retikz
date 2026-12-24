@@ -1,7 +1,7 @@
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject } from 'zod';
-import type { input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { BuiltinPlotCoordinate } from './constants';
 
@@ -60,5 +60,31 @@ export const Polar2DSchema = strictObject({
   '2D polar coordinate system; owns the angle / radius scale bindings and the angular sweep / inner-radius geometry',
 );
 
+/** 校验 Polar2D 区间单元投影覆盖选项（通过 `properties.projection` 传入） */
+export const Polar2DCellProjectionSchema = strictObject({
+  interpolation: zodEnum(PolarInterpolation)
+    .optional()
+    .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
+  padAngle: NonNegativeNumberSchema.optional().describe(
+    'Angular gap in degrees applied to polar cells; each cell shrinks by half this angle on both sides before sector or chord-contour projection',
+  ),
+  pull: NonNegativeNumberSchema.optional().describe(
+    'Static radial offset in user units for polar cells; moves the local projection center along the final mid angle before sector or chord-contour projection',
+  ),
+}).describe('Polar2D cell projection overrides accepted by projectCell-capable marks under polar2D');
+
+/** 校验 Polar2D 线段与轨迹投影覆盖选项（通过 `properties.projection` 传入） */
+export const Polar2DSegmentProjectionSchema = strictObject({
+  interpolation: zodEnum(PolarInterpolation)
+    .optional()
+    .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
+}).describe('Polar2D segment and polyline projection overrides accepted under polar2D');
+
 /** 二维极坐标系配置（polar2D） */
 export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
+
+/** Polar2D 单元投影覆盖配置 */
+export type IRPlotPolar2DCellProjection = ZodInfer<typeof Polar2DCellProjectionSchema>;
+
+/** Polar2D 线段与轨迹投影覆盖配置 */
+export type IRPlotPolar2DSegmentProjection = ZodInfer<typeof Polar2DSegmentProjectionSchema>;

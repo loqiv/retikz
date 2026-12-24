@@ -65,6 +65,22 @@ export const cellLayer = (
       };
 };
 
+/** 将节点级 `cornerRadius` 下沉到需要参数化圆角的 Core 形状（如 `sector`） */
+export const normalizeCellNodeShapeParams = (node: IRNode): void => {
+  const cornerRadius = node.cornerRadius;
+  const shape = node.shape;
+  if (cornerRadius === undefined || typeof shape !== 'object' || shape.type !== 'sector') return;
+
+  node.shape = {
+    ...shape,
+    params: {
+      ...(shape.params ?? {}),
+      cornerRadius,
+    },
+  };
+  delete node.cornerRadius;
+};
+
 /** 将 CellGeometry 装配为 Core Node（rect、sector 或 contour）；不可锚定的 contour 返回 null */
 export const cellGeometryNode = (geometry: CellGeometry): IRNode | null => {
   switch (geometry.kind) {

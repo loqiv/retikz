@@ -3,8 +3,13 @@ import type { Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
 import type { DimensionRole, Polar1DCoordinateFrame, PolarCoordinateFrame, PositionScale } from '../../../../contract';
-import { requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
-import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
+import { createProjectionValidator, requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
+import {
+  BuiltinPlotCoordinate,
+  Polar2DCellProjectionSchema,
+  Polar2DSegmentProjectionSchema,
+  PolarInterpolation,
+} from '../../../../schemas';
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
 const polarPoint = (center: Position, angleDeg: number, radius: number): Position | null =>
@@ -298,14 +303,20 @@ const projectPolarSegmentWith = (
   return points;
 };
 
-/** 按指定插值策略投影极坐标下两个映射角色端点之间的段路径 */
-export const projectPolarSegment = (
-  frame: PolarCoordinateFrame,
-  from: ReadonlyArray<number>,
-  to: ReadonlyArray<number>,
-  interpolation: PolarInterpolation = frame.interpolation,
-): Array<Position> | null =>
-  projectPolarSegmentWith(frame.projectMappedRoles, frame.angularSkeleton, from, to, interpolation);
+/** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
+export const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
+
+const validatePolarCellProjection = createProjectionValidator(
+  Polar2DCellProjectionSchema,
+  BuiltinPlotCoordinate.Polar2D,
+  'cell',
+);
+
+const validatePolarSegmentProjection = createProjectionValidator(
+  Polar2DSegmentProjectionSchema,
+  BuiltinPlotCoordinate.Polar2D,
+  'segment',
+);
 
 /** 创建二维极坐标运行时坐标帧；按屏幕 y 向下、`0°` 指向 `+x`、`90°` 指向 `+y` 投影，并支持 `sector` 与直弦 `contour` 单元投影 */
 export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
@@ -349,8 +360,76 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     projectRoles: values => project(values[0], values[1]),
     mapRoles,
     projectMappedRoles,
-    projectSegment: (from, to) =>
-      projectPolarSegmentWith(projectMappedRoles, input.angularSkeleton, from, to, input.interpolation),
+    supportsClosedPath: true,
+    defaultPathClosed: true,
+    supportsAxisMonotoneCurve: false,
+    validateCellProjection: validatePolarCellProjection,
+    validateSegmentProjection: validatePolarSegmentProjection,
+    cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
+    projectSegment: (from, to, options) => {
+      const interpolation =
+        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      return projectPolarSegmentWith(projectMappedRoles, input.angularSkeleton, from, to, interpolation);
+    },
+    projectPolyline: (vertices, options) => {
+      const interpolation =
+        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      if (interpolation !== PolarInterpolation.Polar) {
+        const out: Array<Position> = [];
+        for (const vertex of vertices) {
+          const projected = projectMappedRoles(vertex);
+          if (projected !== null) out.push(projected);
+        }
+        return out;
+      }
+
+      if (vertices.length < 2) {
+        const out: Array<Position> = [];
+        for (const vertex of vertices) {
+          const projected = projectPolar(vertex[0], vertex[1]);
+          if (projected !== null) out.push(projected);
+        }
+        return out;
+      }
+
+      const points: Array<Position> = [];
+      const first = vertices[0];
+      const firstProjected = projectPolar(first[0], first[1]);
+      if (firstProjected !== null) points.push(firstProjected);
+
+      const sampleSegment = (fromTheta: number, fromRadius: number, toTheta: number, toRadius: number): void => {
+        for (let step = 1; step <= RETIKZ_POLAR_SEGMENT_SAMPLES + 1; step += 1) {
+          const t = step / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1);
+          const projected = projectPolar(
+            fromTheta + (toTheta - fromTheta) * t,
+            fromRadius + (toRadius - fromRadius) * t,
+          );
+          if (projected !== null) points.push(projected);
+        }
+      };
+
+      for (let i = 1; i < vertices.length; i += 1) {
+        const a = vertices[i - 1];
+        const b = vertices[i];
+        sampleSegment(a[0], a[1], b[0], b[1]);
+      }
+
+      if (options?.closed) {
+        const last = vertices[vertices.length - 1];
+        let closureTheta = first[0];
+        if (isClosedPolarSweep(input.startAngle, input.endAngle)) {
+          const [angleStart, angleEnd] = input.primary.range();
+          if (angleEnd > angleStart) {
+            while (closureTheta <= last[0] + DEFAULT_EPSILON) closureTheta += 360;
+          } else {
+            while (closureTheta >= last[0] - DEFAULT_EPSILON) closureTheta -= 360;
+          }
+        }
+        sampleSegment(last[0], last[1], closureTheta, first[1]);
+      }
+
+      return points;
+    },
     tangentAt: (role, values) => polarTangentAt(input, role, values),
     placementBoundary: {
       isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
@@ -398,12 +477,32 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     },
     projectPolar,
     projectCell: (cell, options) => {
-      const [startAngle, endAngle] = requireCellInterval(cell, 'x');
+      const [rawStartAngle, rawEndAngle] = requireCellInterval(cell, 'x');
       const [r0, r1] = requireCellInterval(cell, 'y');
+      if (Math.abs(rawEndAngle - rawStartAngle) < DEFAULT_EPSILON || Math.abs(r1 - r0) < DEFAULT_EPSILON) {
+        return { kind: 'contour', points: [] };
+      }
+
+      let startAngle = rawStartAngle;
+      let endAngle = rawEndAngle;
+      const padAngle = options?.projection?.padAngle;
+      if (isFiniteNumber(padAngle) && padAngle > 0) {
+        const sweep = endAngle - startAngle;
+        const maxInset = Math.max(0, Math.abs(sweep) - 1e-6);
+        const inset = Math.min(padAngle, maxInset);
+        if (inset > 0) {
+          const direction = sweep >= 0 ? 1 : -1;
+          startAngle += (direction * inset) / 2;
+          endAngle -= (direction * inset) / 2;
+        }
+      }
+
       const [innerRadius, outerRadius] = r0 <= r1 ? [r0, r1] : [r1, r0];
-      const pull = options?.pull ?? 0;
+      const rawPull = options?.projection?.pull;
+      const pull = isFiniteNumber(rawPull) && rawPull > 0 ? rawPull : 0;
       const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
-      const interpolation = options?.interpolation ?? input.interpolation;
+      const interpolation =
+        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
         const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
         return { kind: 'sector', center, innerRadius, outerRadius, startAngle: sectorStart, endAngle: sectorEnd };
@@ -580,60 +679,4 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
         role !== 'x' || input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
     },
   };
-};
-
-/** 一行数据在极坐标 scale 输出空间中的顶点：θ（度）+ r（user units） */
-export type PolarVertex = {
-  /** 尺度映射后的极角，单位为度 */
-  theta: number;
-  /** 尺度映射后的径向距离 */
-  radius: number;
-};
-
-/** 在连续角向极坐标输出空间 `[theta, radius]` 中对相邻顶点进行段内线性插值并投影为屏幕弧点序列（`closed: true` 时补全闭合段） */
-export const densifyPolarSegments = (
-  frame: PolarCoordinateFrame,
-  vertices: ReadonlyArray<PolarVertex>,
-  options?: { closed?: boolean },
-): Array<Position> => {
-  if (vertices.length < 2) {
-    return vertices.map(v => frame.projectPolar(v.theta, v.radius)).filter((p): p is Position => p !== null);
-  }
-
-  const sampledVertices = [...vertices];
-  if (options?.closed) {
-    const first = vertices[0];
-    const last = vertices[vertices.length - 1];
-    let closureTheta = first.theta;
-    if (isClosedPolarSweep(frame.startAngle, frame.endAngle)) {
-      const [angleStart, angleEnd] = frame.primary.range();
-      if (angleEnd > angleStart) {
-        while (closureTheta <= last.theta + DEFAULT_EPSILON) closureTheta += 360;
-      } else {
-        while (closureTheta >= last.theta - DEFAULT_EPSILON) closureTheta -= 360;
-      }
-    }
-
-    sampledVertices.push({ theta: closureTheta, radius: first.radius });
-  }
-
-  const points: Array<Position> = [];
-  const first = frame.projectPolar(sampledVertices[0].theta, sampledVertices[0].radius);
-  if (first) points.push(first);
-
-  for (let i = 1; i < sampledVertices.length; i += 1) {
-    const a = sampledVertices[i - 1];
-    const b = sampledVertices[i];
-
-    // 段内中间点 + 段终点：t 从 1/(N+1) 走到 1（含终点）
-    for (let step = 1; step <= RETIKZ_POLAR_SEGMENT_SAMPLES + 1; step += 1) {
-      const t = step / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1);
-      const theta = a.theta + (b.theta - a.theta) * t;
-      const radius = a.radius + (b.radius - a.radius) * t;
-      const projected = frame.projectPolar(theta, radius);
-      if (projected) points.push(projected);
-    }
-  }
-
-  return points;
 };

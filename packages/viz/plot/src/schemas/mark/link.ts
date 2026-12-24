@@ -13,7 +13,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, literal, number, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { CoordinateConnection, PolarInterpolation } from '../coordinate';
+import { CoordinateConnection, PlotSegmentProjectionSchema } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { markBase, MarkPathLabelListSchema, PathSharedHostPropertiesSchema, PlotMark } from './_shared';
 
@@ -44,14 +44,7 @@ export const PlotLinkRibbonSchema = CenterlineRibbonPathOptionsSchema.omit({ mod
   .partial()
   .describe('Centerline ribbon options for LinkMark; width may also be supplied by encodings.ribbon');
 
-/** 极坐标连接图元专属的连接插值覆盖 */
-export const LinkPolarPropertiesSchema = strictObject({
-  interpolation: zodEnum(PolarInterpolation)
-    .optional()
-    .describe('Polar2D connection-space override; omit to inherit the resolved coordinate interpolation'),
-}).describe('Polar2D-only link options; rejected under non-polar2D coordinates');
-
-/** 校验描边连接主形态的固定外观、装饰、连接、极坐标与标签属性 */
+/** 校验描边连接主形态的固定外观、装饰、连接、坐标系投影覆盖与标签属性 */
 export const StrokeLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Stroke).optional().describe('Link geometry kind discriminator; omitted means stroke'),
   ...PathSharedHostPropertiesSchema.shape,
@@ -62,11 +55,11 @@ export const StrokeLinkPropertiesSchema = strictObject({
     .describe(
       'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
     ),
-  polar: LinkPolarPropertiesSchema.optional(),
+  projection: PlotSegmentProjectionSchema.optional(),
   label: MarkPathLabelListSchema.optional().describe('Host labels attached to the stroke link'),
 }).describe('Fixed stroke link properties and construction rules');
 
-/** 校验丝带连接主形态的固定外观、宽度选项、连接、极坐标与标签属性 */
+/** 校验丝带连接主形态的固定外观、宽度选项、连接、坐标系投影覆盖与标签属性 */
 export const RibbonLinkPropertiesSchema = strictObject({
   kind: literal(LinkMarkKind.Ribbon).describe('Link geometry kind discriminator: centerline ribbon geometry'),
   ...PathSharedHostPropertiesSchema.shape,
@@ -76,7 +69,7 @@ export const RibbonLinkPropertiesSchema = strictObject({
     .describe(
       'Coordinate interpolation for coordinate endpoints; straight connection when an endpoint references a mark',
     ),
-  polar: LinkPolarPropertiesSchema.optional(),
+  projection: PlotSegmentProjectionSchema.optional(),
   label: PlotRibbonLabelsSchema.optional().describe('Host labels attached to the ribbon centerline'),
 }).describe('Fixed ribbon link properties and construction rules');
 
@@ -179,13 +172,11 @@ export const LinkMarkSchema = strictObject({
     if ('steps' in mark.encodings && properties !== undefined) {
       if (properties.connection !== undefined)
         issue(['properties', 'connection'], 'Explicit steps cannot use connection');
-      if (properties.polar !== undefined) issue(['properties', 'polar'], 'Explicit steps cannot use polar');
+      if (properties.projection !== undefined)
+        issue(['properties', 'projection'], 'Explicit steps cannot use projection');
     }
   })
   .describe('Per-row link mark (endpoint connections, explicit step paths, and centerline ribbons)');
-
-/** 连接图元极坐标专属属性配置 */
-export type IRPlotLinkPolarProperties = ZodInfer<typeof LinkPolarPropertiesSchema>;
 
 /** 同一视图内图元实例引用目标 */
 export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;

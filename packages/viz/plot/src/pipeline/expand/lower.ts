@@ -166,6 +166,8 @@ type PlotLoweringRuntime = {
   readonly registerDatumId: DatumIdRegistrar | undefined;
   readonly markChannelCache: Map<number, MarkChannels>;
   readonly markDiagnosticsCache: Map<number, PlotWarningReporter | undefined>;
+  readonly coordinateTypeByScopeId: ReadonlyMap<string, string>;
+  readonly defaultCoordinateScopeId: string;
   readonly panelRowOffsetByView: WeakMap<MarkDataView, number>;
   facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
 };
@@ -178,6 +180,8 @@ export type PlotStructuralScope = Readonly<{
   frame: CoordinateFrame;
   /** 该作用域下沉到根坐标系的平移偏移 */
   offset: Vector2;
+  /** 该作用域已解析的图元通道（供区间定位复用伴生投影通道解析结果） */
+  channels?: MarkChannels;
   /** 该作用域携带的布局上下文元数据 */
   scopeContext?: JsonObject;
   /** 对于带 series 编码的已绘制 path 图层，记录实际下沉产出的系列集合，过滤未绘出的单点系列 */
@@ -284,11 +288,14 @@ const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDat
     runtime.resolvedTheme.palette.series,
     runtime.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
   );
+  const scopeId = coordinateScopeIdOf(view.mark, runtime.defaultCoordinateScopeId);
+  const coordinateType = runtime.coordinateTypeByScopeId.get(scopeId);
   const resolved = resolveMarkChannels(view.mark, {
     ...runtime.channelCtx,
     rows: view.dataView.rows,
     model: view.dataView.model,
     defaultColor,
+    ...(coordinateType === undefined ? {} : { coordinateType }),
     diagnostics: markDiagnosticsOf(runtime, view),
   });
   runtime.markChannelCache.set(view.markIndex, resolved);
@@ -625,6 +632,7 @@ export const lowerPlotWithDataArtifact = (
   };
   const channelRegistry = resolveChannelRegistry({
     custom: options.definitions?.channels,
+    coordinates: coordinateRegistry,
     resolveLabel: options.resolveLabel,
   });
   const channelCtx: ChannelResolveContext = {
@@ -696,6 +704,8 @@ export const lowerPlotWithDataArtifact = (
     registerDatumId,
     markChannelCache: new Map(),
     markDiagnosticsCache: new Map(),
+    coordinateTypeByScopeId: new Map(coordinateScopes.scopes.map(scope => [scope.id, scope.coordinate.type] as const)),
+    defaultCoordinateScopeId: coordinateScopes.defaultScope,
     panelRowOffsetByView: new WeakMap(),
     facetChannelViews: undefined,
   };
@@ -856,6 +866,7 @@ export const lowerPlotWithDataArtifact = (
           markDataView: view,
           frame,
           offset: [0, 0],
+          channels: resolveCachedMarkChannels(runtime, view),
           ...(scopeContext === undefined ? {} : { scopeContext }),
         });
       }

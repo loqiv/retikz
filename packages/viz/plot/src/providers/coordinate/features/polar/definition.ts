@@ -4,22 +4,32 @@ import type {
   AnyCoordinateDefinition,
   CoordinateDefinition,
   GuideContext,
+  MarkChannelDefinition,
   PositionScale,
   TickSet,
 } from '../../../../contract';
-import { PositionScaleContinuity } from '../../../../contract';
+import { ChannelDefinitionKind, markChannelEncoding, PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotAxisGuide, IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
 import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
+  PlotMark,
   Polar1DSchema,
+  Polar2DCellProjectionSchema,
   Polar2DSchema,
+  Polar2DSegmentProjectionSchema,
   PolarInterpolation,
 } from '../../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
+import { resolveNumericChannel } from '../../../channel';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
+import {
+  createPolarCoordinate,
+  isPolarDirectionEqual,
+  createPolar1DCoordinate,
+  POLAR_CELL_PROJECTION_CHANNELS,
+} from './frame';
 import { layoutPolarCoordinate } from './layout';
 
 const EMPTY_TICKS = createEmptyTicks();
@@ -85,8 +95,36 @@ const polarAngularLayoutLabelsOf = (
   }));
 };
 
+/** Polar2D 伴生通道：扇区径向外拉距离，按非负数值解析后由 `projectCell` 消费 */
+const polarPullChannel: MarkChannelDefinition<number> = {
+  channel: 'polar.pull',
+  kind: ChannelDefinitionKind.Mark,
+  resolve: (context, mark) => {
+    const binding = markChannelEncoding(mark, 'polar.pull');
+    if (binding === undefined) return undefined;
+    if (mark.type !== PlotMark.Interval) {
+      throw new RetikzPlotError('plot: channel "polar.pull" is only supported on interval marks');
+    }
+    const rawFallback = mark.properties?.projection?.pull;
+    const fallback = isFiniteNumber(rawFallback) && rawFallback >= 0 ? rawFallback : undefined;
+    const resolution = resolveNumericChannel(context, binding, 'polar.pull', {
+      validateValue: value => value >= 0,
+    });
+    if (resolution === undefined) return undefined;
+    return {
+      resolver: row => resolution.resolver(row) ?? fallback,
+    };
+  },
+};
+
 const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   type: BuiltinPlotCoordinate.Polar2D,
+  projectionSchemas: {
+    cell: Polar2DCellProjectionSchema,
+    segment: Polar2DSegmentProjectionSchema,
+  },
+  channels: [polarPullChannel],
+  cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
   domainPadding: {
     roles: ['x', 'y'],
     measure: ({ frame, role, mappedRoles, extent, clearance }) => {

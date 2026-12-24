@@ -39,28 +39,45 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const operation = operationResolution.operation;
   const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
 
-  for (const channel of Object.keys(mark.encodings?.channels ?? {})) {
-    if (isBuiltinChannelName(channel)) {
-      throw new RetikzPlotError(
-        `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
-      );
-    }
-    const definition = channelRegistry.get(channel);
-    if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
-    if (definition.kind === ChannelDefinitionKind.Label) {
-      throw new RetikzPlotError(
-        `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
-      );
-    }
-    if (
-      channelKinds !== undefined &&
-      !channelRegistry.definitions.some(
-        candidate =>
-          candidate.channel === channel &&
-          (candidate.kind === ChannelDefinitionKind.Position || channelKinds.has(candidate.kind)),
+  const customChannels = mark.encodings?.channels;
+  if (customChannels !== undefined) {
+    for (const channel of Object.keys(customChannels)) {
+      if (isBuiltinChannelName(channel)) {
+        throw new RetikzPlotError(
+          `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
+        );
+      }
+      const definition = channelRegistry.get(channel);
+      if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
+      const ownerCoordinate = channelRegistry.coordinateOwners.get(channel);
+      if (
+        ownerCoordinate !== undefined &&
+        context.coordinateType !== undefined &&
+        ownerCoordinate !== context.coordinateType
+      ) {
+        throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`);
+      }
+      if (
+        channelRegistry.cellProjectionChannels.has(channel) &&
+        operationResolution.definition.buildCell === undefined
+      ) {
+        throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`);
+      }
+      if (definition.kind === ChannelDefinitionKind.Label) {
+        throw new RetikzPlotError(
+          `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
+        );
+      }
+      if (
+        channelKinds !== undefined &&
+        !channelRegistry.definitions.some(
+          candidate =>
+            candidate.channel === channel &&
+            (candidate.kind === ChannelDefinitionKind.Position || channelKinds.has(candidate.kind)),
+        )
       )
-    )
-      throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
+        throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
+    }
   }
 
   const values: Record<string, NonNullable<MarkChannels['values']>[string]> = {};
@@ -129,9 +146,20 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     }
     if ('channels' in label && label.channels !== undefined) {
       for (const target of Object.keys(label.channels)) {
-        if (isBuiltinChannelName(`label.${target}`)) {
+        const channelName = `label.${target}`;
+        if (isBuiltinChannelName(channelName)) {
           throw new RetikzPlotError(
             `Mark "${mark.id ?? mark.type}" label[${index}].channels.${target}: built-in label channel must be declared directly on label, not under label.channels`,
+          );
+        }
+        const ownerCoordinate = channelRegistry.coordinateOwners.get(channelName);
+        if (
+          ownerCoordinate !== undefined &&
+          context.coordinateType !== undefined &&
+          ownerCoordinate !== context.coordinateType
+        ) {
+          throw new RetikzPlotError(
+            `plot: channel "${channelName}" is only supported under "${ownerCoordinate}" coordinate`,
           );
         }
       }

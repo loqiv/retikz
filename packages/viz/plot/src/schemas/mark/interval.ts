@@ -1,10 +1,10 @@
 import { NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { CoordinateConnection, PolarInterpolation } from '../coordinate';
-import { ChannelSchema, NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
+import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
+import { NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const { boundary, animations, rotate, cornerRadius, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
@@ -23,33 +23,20 @@ const IntervalHostPropertiesSchema = strictObject({
   pointerEvents,
 });
 
-/** 极坐标区间图元专属的插值、扇区缝隙与径向外拉配置 */
-export const IntervalPolarPropertiesSchema = strictObject({
-  interpolation: zodEnum(PolarInterpolation)
-    .optional()
-    .describe('Polar2D cell-boundary override; omit to inherit the resolved coordinate interpolation'),
-  padAngle: NonNegativeNumberSchema.optional().describe(
-    'Angular gap in degrees applied to polar cells; each cell shrinks by half this angle on both sides before sector or chord-contour projection',
-  ),
-  pull: NonNegativeNumberSchema.optional().describe(
-    'Static radial offset in user units for polar cells; moves the local projection center along the final mid angle before sector or chord-contour projection',
-  ),
-}).describe('Polar2D-only interval geometry options; rejected under non-polar2D coordinates');
-
-/** Plot 区间图元特有的连接方式、极坐标专属配置与标签配置 */
+/** Plot 区间图元特有的连接方式、坐标系投影覆盖与标签配置 */
 const IntervalPlotPropertiesSchema = strictObject({
   connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
-  polar: IntervalPolarPropertiesSchema.optional(),
+  projection: PlotCellProjectionSchema.optional(),
   label: MarkNodeLabelListSchema.optional().describe(
     'Node-host label: lowered onto each datum Node.label (core border-relative placement)',
   ),
 });
 
-/** 校验区间标记的静态外观、连接方式、极坐标专属配置与标签配置 */
+/** 校验区间标记的静态外观、连接方式、坐标系投影覆盖与标签配置 */
 export const IntervalPropertiesSchema = strictObject({
   ...IntervalHostPropertiesSchema.shape,
   ...IntervalPlotPropertiesSchema.shape,
-}).describe('Fixed interval appearance, connection, polar options, and labels');
+}).describe('Fixed interval appearance, connection, coordinate projection overrides, and labels');
 
 /** 校验单个坐标角色的区间特化编码：显式起止边界（from/to）或分类槽内分组子带（group），二者互斥 */
 export const IntervalBoundEncodingSchema = union([
@@ -64,7 +51,7 @@ export const IntervalBoundEncodingSchema = union([
   }).describe('Grouped dodge sub-bands within the role category band'),
 ]).describe('Single-role interval bound encoding: explicit [from, to] endpoints or grouped band dodge');
 
-/** 校验数据区间的位置、分组、边界与极坐标通道编码 */
+/** 校验数据区间的位置、分组与边界通道编码 */
 export const IntervalMarkEncodingSchema = strictObject({
   ...NodeEncodingSchema.shape,
   position: Position2DEncodingSchema.omit({ z: true }).partial().optional(),
@@ -77,11 +64,6 @@ export const IntervalMarkEncodingSchema = strictObject({
     .describe(
       'Optional per-role interval bound overrides; omit to infer band on discrete scales or 0-to-value span on continuous scales from position',
     ),
-  polar: strictObject({
-    pull: ChannelSchema.optional().describe('Polar2D radial pull offset channel in user units'),
-  })
-    .optional()
-    .describe('Polar2D-only interval channel encodings; rejected under non-polar2D coordinates'),
 });
 
 /** 校验按坐标角色区间生成的数据图元 */
@@ -91,9 +73,6 @@ export const IntervalMarkSchema = strictObject({
   encodings: IntervalMarkEncodingSchema.optional(),
   properties: IntervalPropertiesSchema.optional(),
 }).describe('Data interval mark');
-
-/** 区间图元极坐标专属属性配置 */
-export type IRPlotIntervalPolarProperties = ZodInfer<typeof IntervalPolarPropertiesSchema>;
 
 /** 区间图元单个坐标角色的边界特化编码 */
 export type IRPlotIntervalBoundEncoding = ZodInfer<typeof IntervalBoundEncodingSchema>;

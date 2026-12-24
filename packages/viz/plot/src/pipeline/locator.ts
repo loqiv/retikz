@@ -5,7 +5,7 @@ import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta } from '../contract';
+import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta, validateCoordinateProjection } from '../contract';
 import type {
   IntervalContext,
   PlotAnchorResolution,
@@ -464,6 +464,14 @@ export const buildPlotLocatorFromDataArtifact = (
       const rows = markDataView.dataView.rows;
       const intervalContext: IntervalContext | undefined =
         mark.type === PlotMark.Interval ? buildIntervalContext(mark, frame, rows) : undefined;
+      const intervalGeometryOptions =
+        mark.type === PlotMark.Interval
+          ? {
+              validatedStaticProjection:
+                validateCoordinateProjection(mark.properties?.projection, frame, 'cell') ?? null,
+              ...(scope.channels === undefined ? {} : { channels: scope.channels }),
+            }
+          : undefined;
 
       for (const [transformedIndex, row] of rows.entries()) {
         // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
@@ -481,7 +489,7 @@ export const buildPlotLocatorFromDataArtifact = (
         const rawPosition =
           mark.type === PlotMark.Interval
             ? (() => {
-                const geometry = intervalCellGeometry(mark, row, frame, intervalContext);
+                const geometry = intervalCellGeometry(mark, row, frame, intervalContext, intervalGeometryOptions);
                 return geometry === null || !isRenderableCellGeometry(geometry) ? null : cellGeometryAnchor(geometry);
               })()
             : datumAnchor(
