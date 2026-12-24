@@ -65,7 +65,7 @@ A recipe assigns an ID to an anonymous mark only when it needs to reference it. 
 
 `plotExtension` is a root Chart Source field, but its role is easiest to understand beside the recipe. The recipe generates the Plot content required by its chart type; authors can then provide an explicit lower-level Plot fragment through `plotExtension`. The generated Plot result is never written back into this field.
 
-It can provide Plot `transform`, `scales`, `composition`, `marks`, `guides`, `defaultPlot`, `plotRules`, and `meta`. In particular, `plotExtension.marks` are independent Plot marks: they do not inherit `recipe.encodings` or `recipe.properties`, though they consume the same final encoding data view as Chart marks. Root `coordinate` cannot coexist with `plotExtension.composition`.
+It can provide Plot `transform`, `scales`, `view`, `marks`, `guides`, `defaultPlot`, `plotRules`, and `meta`. In particular, `plotExtension.marks` are independent Plot marks: they do not inherit `recipe.encodings` or `recipe.properties`, though they consume the same final encoding data view as Chart marks. Root `coordinate` cannot coexist with `plotExtension.view`.
 
 Use recipe encodings, properties, and marks for common chart configuration. When full control over the lower-level graphics grammar is needed, use Plot directly.
 

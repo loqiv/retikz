@@ -2,33 +2,34 @@
 
 **组件属性**
 
-#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={26}>IntervalMarkProps</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalMarkProps"} path={"packages/viz/plot-react/src/components/marks.tsx"} startLine={30}>IntervalMarkProps</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员                  | 类型                                                            | 默认值 | 说明                                                              |
-| --------------------- | --------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
-| `angle?`              | `string`                                                        | —      | 饼环份额字段，展开为累积区间                                      |
-| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                       | —      | 多系列排布方式                                                    |
-| `contributeToDomain?` | `false \| true`                                                 | —      | —                                                                 |
-| `defaultColorGroup?`  | `string`                                                        | —      | —                                                                 |
-| `defaultColorIndex?`  | `number`                                                        | —      | —                                                                 |
-| `direction?`          | `'vertical' \| 'horizontal'`                                    | —      | 柱方向                                                            |
-| `encodings?`          | `InputPlotIntervalMark['encodings']`                            | —      | —                                                                 |
-| `group?`              | `string`                                                        | —      | 排布使用的分组字段                                                |
-| `id?`                 | `string`                                                        | —      | —                                                                 |
-| `layer?`              | `{ zIndex?: number \| undefined; }`                             | —      | —                                                                 |
-| `percent?`            | `boolean`                                                       | —      | 百分比堆叠简写                                                    |
-| `properties?`         | `InputPlotIntervalMark['properties']`                           | —      | —                                                                 |
-| `resolveLabel?`       | `LabelResolver`                                                 | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
-| `stack?`              | `boolean`                                                       | —      | 堆叠简写                                                          |
-| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'` | —      | 堆叠基线算法                                                      |
-| `transforms?`         | `InputPlotIntervalMark['transforms']`                           | —      | —                                                                 |
-| `width?`              | `string`                                                        | —      | 比例区间权重字段                                                  |
-| `x0?`                 | `string`                                                        | —      | 直方区间起点字段                                                  |
-| `x1?`                 | `string`                                                        | —      | 直方区间终点字段                                                  |
+| 成员                  | 类型                                                                                                                                | 默认值 | 说明                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `anchorId?`           | `{ field: string; prefix?: string \| undefined; } \| { template: string; } \| { generator: string; prefix?: string \| undefined; }` | —      | —                                                                 |
+| `angle?`              | `string`                                                                                                                            | —      | 饼环份额字段，展开为累积区间                                      |
+| `arrangement?`        | `'dodge' \| 'stack' \| 'normalize-stack'`                                                                                           | —      | 多系列排布方式                                                    |
+| `contributeToDomain?` | `false \| true`                                                                                                                     | —      | —                                                                 |
+| `defaultColorGroup?`  | `string`                                                                                                                            | —      | —                                                                 |
+| `defaultColorIndex?`  | `number`                                                                                                                            | —      | —                                                                 |
+| `direction?`          | `'vertical' \| 'horizontal'`                                                                                                        | —      | 柱方向                                                            |
+| `encodings?`          | `InputPlotIntervalMark['encodings']`                                                                                                | —      | —                                                                 |
+| `group?`              | `string`                                                                                                                            | —      | 排布使用的分组字段                                                |
+| `id?`                 | `string`                                                                                                                            | —      | —                                                                 |
+| `percent?`            | `boolean`                                                                                                                           | —      | 百分比堆叠简写                                                    |
+| `properties?`         | `InputPlotIntervalMark['properties']`                                                                                               | —      | —                                                                 |
+| `resolveLabel?`       | `LabelResolver`                                                                                                                     | —      | 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` |
+| `stack?`              | `boolean`                                                                                                                           | —      | 堆叠简写                                                          |
+| `stackOffset?`        | `'zero' \| 'normalize' \| 'diverging' \| 'center' \| 'overlap'`                                                                     | —      | 堆叠基线算法                                                      |
+| `transforms?`         | `InputPlotIntervalMark['transforms']`                                                                                               | —      | —                                                                 |
+| `width?`              | `string`                                                                                                                            | —      | 比例区间权重字段                                                  |
+| `x0?`                 | `string`                                                                                                                            | —      | 直方区间起点字段                                                  |
+| `x1?`                 | `string`                                                                                                                            | —      | 直方区间终点字段                                                  |
+| `zIndex?`             | `number`                                                                                                                            | —      | —                                                                 |
 
 </ApiTable>
 
@@ -126,14 +127,14 @@ export type IntervalMarkProps = InputPlotIntervalMark;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={164}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={145}>IntervalMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotIntervalMark"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={81}>IRPlotIntervalMark</ApiSourceLink> / <ApiSourceLink label={"IntervalMarkSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={70}>IntervalMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
+export type IRPlotIntervalMark = ZodInput<typeof IntervalMarkSchema>;
 ```
 
 </DocTab>
@@ -147,13 +148,13 @@ export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
     type: '区间图元的类型标识。',
     id: '供图层和锚点引用的图元标识。',
     coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
-    layer: '调整整个图元图层的绘制顺序。',
+    zIndex: '调整整个图元图层的绘制顺序。',
     defaultColorGroup: '同组图元共享默认颜色。',
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '按坐标角色绑定区间位置与视觉通道。',
-    properties: '边界、填充、扇区间隔和标签等设置。',
+    encodings: '按坐标角色绑定区间位置、显式起止边界或分组子带、视觉通道及坐标系伴生通道（经 channels 传入）。',
+    properties: '外观、连接方式、坐标系投影覆盖（projection）与标签等静态设置。',
   }}
 />
 
@@ -161,14 +162,11 @@ export type IRPlotIntervalMark = ZodInfer<typeof IntervalMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IntervalBoundsSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={82}>IntervalBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IntervalBoundEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={42}>IntervalBoundEncodingSchema</ApiSourceLink>
 
 <ZodSchema
-  name="IntervalBoundsSchema"
-  description="按坐标角色指定的区间边界映射。"
-  descriptions={{ x: '第一位置角色的区间边界。', y: '第二位置角色的区间边界。' }}
+  name="IntervalBoundEncodingSchema"
+  description="单角色区间边界特化编码：显式起止边界（from / to）或分类槽内分组子带（group），二者互斥。"
 />
 
-#### <ApiSourceLink label={"IntervalBoundSchema"} path={"packages/viz/plot/src/schemas/mark/interval.ts"} startLine={73}>IntervalBoundSchema</ApiSourceLink>
-
-<ZodSchema name="IntervalBoundSchema" description="Band、Span、Extent、Proportional 或 Full 单角色区间边界联合。" />
+`properties.projection` 由当前激活的 `CoordinateDefinition` 校验并消费；`polar2D` 支持的单元投影字段见 [Polar2DCellProjectionSchema](/viz/plot/coordinate/reference#irplotpolar2dcellprojection--polar2dcellprojectionschema)。

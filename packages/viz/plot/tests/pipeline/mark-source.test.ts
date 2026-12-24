@@ -85,9 +85,9 @@ describe('标记字段和属性下沉', () => {
       expect(path).toEqual(expected);
     },
   );
-  it('projects fixed path endpoint edges through the final coordinate range', () => {
+  it('projects fixed link endpoint edges through the final coordinate range', () => {
     const path = (x: { value: number } | { edge: 'end' }) => ({
-      type: 'path',
+      type: 'link',
       encodings: {
         from: { x: { value: 0 }, y: { field: 'start' } },
         to: { x, y: { field: 'end' } },
@@ -113,7 +113,7 @@ describe('标记字段和属性下沉', () => {
       ],
       marks: [
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { value: 1 }, y: { value: 2 } },
             to: { x: { value: 8 }, y: { value: 6 } },

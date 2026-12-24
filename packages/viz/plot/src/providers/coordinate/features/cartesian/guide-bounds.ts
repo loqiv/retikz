@@ -1,10 +1,9 @@
-import type { IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
 import type { CoordinateDefinitionResolveContext, LoweredGuide } from '../../../../contract';
-import { isIRNode, isIRScope } from '../../../../shared';
-import type { PlotLabelMeasure } from '../../../../shared';
+import { nodeTextMeasurementOf } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
 const textBlockMeasureText = (text: IRNode['text']): string => {
@@ -24,16 +23,16 @@ const textBlockMeasureText = (text: IRNode['text']): string => {
 const textNodeBoundsOf = (
   node: IRNode,
   fallbackFontSize: number,
-  measure: PlotLabelMeasure,
+  measure: TextBlockMeasurer,
 ): AxisAlignedBounds | undefined => {
   if (node.text === undefined || !Array.isArray(node.position)) return undefined;
 
   const [x, y] = node.position;
   if (typeof x !== 'number' || typeof y !== 'number') return undefined;
 
-  const authoredFontSize = node.style?.font?.size;
-  const fontSize = typeof authoredFontSize === 'number' ? authoredFontSize : fallbackFontSize;
-  const { width, height } = measure(node, fontSize);
+  const measurement = nodeTextMeasurementOf(node, fallbackFontSize);
+  if (measurement === undefined) return undefined;
+  const { width, height } = measure(measurement);
   const localMinX = node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -width : -width / 2;
   const localMaxX = node.layout?.textAlign === 'start' ? width : node.layout?.textAlign === 'end' ? 0 : width / 2;
   const localMinY = -height / 2;
@@ -51,10 +50,22 @@ const textNodeBoundsOf = (
 /** 收集轴层中的文本节点；mark 与 grid 不参与坐标轴外延测量 */
 const collectAxisTextNodes = (scope: IRScope): Array<IRNode> =>
   scope.children.flatMap(child => {
-    if (isIRNode(child)) return child.text === undefined ? [] : [child];
-    if (isIRScope(child)) return collectAxisTextNodes(child);
+    if ('namespace' in child) return [];
+    if (child.type === 'node') return child.text === undefined ? [] : [child];
+    if (child.type === 'scope') return collectAxisTextNodes(child);
     return [];
   });
+
+const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number, height: number): BoundsInsets => {
+  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+
+  return {
+    top: Math.max(0, -bounds.minY),
+    right: Math.max(0, bounds.maxX - width),
+    bottom: Math.max(0, bounds.maxY - height),
+    left: Math.max(0, -bounds.minX),
+  };
+};
 
 /** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出 */
 export const guideOverflowOf = (
@@ -77,23 +88,27 @@ export const guideOverflowOf = (
       }
     }
   });
-  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
 
-  return {
-    top: Math.max(0, -bounds.minY),
-    right: Math.max(0, bounds.maxX - width),
-    bottom: Math.max(0, bounds.maxY - height),
-    left: Math.max(0, -bounds.minX),
-  };
+  return overflowFromBounds(bounds, width, height);
 };
 
-/** 合并 composition/decorations 与 guide 反馈的额外留白 */
-export const addMarginReserve = (
-  base: Partial<BoundsInsets> | undefined,
-  extra: Partial<BoundsInsets> | undefined,
-): BoundsInsets => ({
-  top: (base?.top ?? 0) + (extra?.top ?? 0),
-  right: (base?.right ?? 0) + (extra?.right ?? 0),
-  bottom: (base?.bottom ?? 0) + (extra?.bottom ?? 0),
-  left: (base?.left ?? 0) + (extra?.left ?? 0),
-});
+/** 计算坐标轴全部文本节点（刻度标签与轴标题）相对 Plot allocation 四边的视觉溢出 */
+export const axisTextOverflowOf = (
+  guides: ReadonlyArray<LoweredGuide>,
+  {
+    width,
+    height,
+    fontSize,
+    textMeasurer,
+  }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'>,
+): BoundsInsets => {
+  let bounds: AxisAlignedBounds | undefined;
+  for (const guide of guides) {
+    if (guide.axisLayer === null) continue;
+    for (const node of collectAxisTextNodes(guide.axisLayer)) {
+      bounds = mergeBounds(bounds, textNodeBoundsOf(node, fontSize, textMeasurer));
+    }
+  }
+
+  return overflowFromBounds(bounds, width, height);
+};

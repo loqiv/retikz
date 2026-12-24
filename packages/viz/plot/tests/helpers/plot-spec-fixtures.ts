@@ -49,10 +49,12 @@ export const createPolarPieSpec = (
     {
       type: 'interval',
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
         color: { field: 'label', scale: scales.color },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     },
   ],
   guides: [],
@@ -65,11 +67,13 @@ export const createPolarPulledSpec = (): IRPlot => ({
     {
       type: 'interval',
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
-        pull: 'offset',
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
+        channels: { 'polar.pull': 'offset' },
         color: { field: 'label', scale: 'color' },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     },
   ],
 });
@@ -124,7 +128,6 @@ export const createHistogramSpec = (
         bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
         position: { y: { field: 'binCount' } },
       },
-      properties: { bounds: { x: { kind: 'extent' } } },
     },
   ],
   guides: [],
@@ -369,16 +372,14 @@ export const createBoxplotComposition = (
           x: { from: { field: 'boxX0' }, to: { field: 'boxX1' } },
           y: { from: { field: 'boxLow' }, to: { field: 'boxHigh' } },
         },
-        position: { x: { field: 'boxX' }, y: { field: 'boxHigh' } },
       },
       properties: {
-        bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
         fill: '#93c5fd',
         opacity: { fill: 0.32 },
       },
     },
     {
-      type: 'path',
+      type: 'link',
       transforms: [{ operation: boxplotSummary }],
       encodings: {
         from: { x: { field: 'boxX0' }, y: { field: 'median' } },
@@ -387,7 +388,7 @@ export const createBoxplotComposition = (
       properties: {},
     },
     {
-      type: 'path',
+      type: 'link',
       transforms: [{ operation: boxplotSummary }],
       encodings: {
         from: { x: { field: 'boxX' }, y: { field: 'whiskerMin' } },

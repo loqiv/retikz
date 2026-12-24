@@ -213,7 +213,10 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
     expect(outerRadius).toBeGreaterThan(80);
 
     for (const label of axisLayer.children.filter(isNode)) {
-      const { width, height } = measureLabel(label, 11);
+      const { width, height } = measureLabel({
+        text: label.text!,
+        font: { ...label.style?.font, size: label.style?.font?.size ?? 11 },
+      });
       const [x, y] = label.position as [number, number];
 
       expect(x - width / 2).toBeGreaterThanOrEqual(-1e-6);

@@ -11,16 +11,15 @@ import {
   hasValidChartFacet,
 } from '../../_chart/schemas';
 
-const SeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema);
-
-const DirectFieldSchema = union([NonBlankStringSchema, createChartDirectMappingSchema()]);
-
 /** 连接散点图的精确编码计划 */
 export const ConnectedScatterChartEncodingsSchema = strictObject({
   x: createChartPositionEncodingSchema('x', 'Connected Scatter'),
   y: createChartPositionEncodingSchema('y', 'Connected Scatter'),
-  order: DirectFieldSchema,
-  series: union([NonBlankStringSchema, createChartDirectMappingSchema(SeriesScaleBindingSchema)]).optional(),
+  order: union([NonBlankStringSchema, createChartDirectMappingSchema()]),
+  series: union([
+    NonBlankStringSchema,
+    createChartDirectMappingSchema(createChartScaleBindingSchema(OrdinalScaleSchema)),
+  ]).optional(),
   row: ChartPartitionEncodingSchema.optional(),
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),

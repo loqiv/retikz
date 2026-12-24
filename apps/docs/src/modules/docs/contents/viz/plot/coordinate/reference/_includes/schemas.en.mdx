@@ -14,6 +14,22 @@ React / Vanilla authoring preserves omitted fields. The single coordinate schema
 
 <ZodSchema name="Polar2DSchema" />
 
+## Polar2DCellProjectionSchema
+
+<ZodSchema name="Polar2DCellProjectionSchema" />
+
+## Polar2DSegmentProjectionSchema
+
+<ZodSchema name="Polar2DSegmentProjectionSchema" />
+
+## PlotCellProjectionSchema
+
+<ZodSchema name="PlotCellProjectionSchema" />
+
+## PlotSegmentProjectionSchema
+
+<ZodSchema name="PlotSegmentProjectionSchema" />
+
 ## Cartesian1DSchema
 
 <ZodSchema name="Cartesian1DSchema" />
@@ -44,9 +60,9 @@ A frame that supports Position Adjustment splits placement into two capabilities
 
 A custom coordinate can keep only `projectRoles` when placement is unused. Point placement requires both split projection functions; automatic containment additionally requires `roleScales` and `placementBoundary`, and missing capabilities fail loudly.
 
-## CoordinateCompositionSchema
+## PlotViewSchema
 
-<ZodSchema name="CoordinateCompositionSchema" />
+<ZodSchema name="PlotViewSchema" />
 
 ## CoordinateViewSchema
 

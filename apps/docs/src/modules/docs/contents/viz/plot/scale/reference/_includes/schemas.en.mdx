@@ -78,7 +78,7 @@ The runtime `PositionScale` contract exposes both `bandwidth` and a read-only `s
 
 Continuous positional scales share `domainPadding` and `singleValueSpan`. Bare numbers and objects without `kind` use range output units; `kind: 'ratio'` explicitly uses a fraction of the original domain span. When padding is omitted, point layers reserve space for the largest radius by default. Set `domainPadding: 0` to disable padding at both ends or `properties.autoPadding: false` to exclude one point layer.
 
-`kind: 'mark'` references named marks to solve automatic ends from their extents; optional `lower` / `upper` fix one end. Built-in support covers linear/time with Cartesian2D and no placement. See [padding from mark extents](/viz/plot/scale/position#padding-from-mark-extents) for capabilities and errors.
+`kind: 'mark'` references named marks to solve automatic ends from their extents; optional `lower` / `upper` fix one end. Built-in support covers Cartesian1D, Cartesian2D, open-arc Polar1D, and Polar2D with all continuous scales, `band` / `point` categorical scales, and role-space placement. See [padding from mark extents](/viz/plot/scale/position#padding-from-mark-extents) for capabilities and errors.
 
 The mark branch accepts `clearance`, a nonnegative minimum distance from protected mark extents to automatic edges in range units, defaulting to `0`. For example: `{ kind: 'mark', marks: ['dots'], clearance: 8 }`. Fixed ends do not add clearance; empty effective samples add no padding, and infeasible clearance produces an error.
 

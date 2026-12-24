@@ -47,7 +47,6 @@ export const ReferenceIntervalPreview: FC<ReferenceIntervalValues> = values => (
           stroke: 'dodgerblue',
           strokeWidth: 1,
           label: values.showLabel ? { text: 'A', position: values.labelPosition, distance: 8 } : undefined,
-          bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } },
         }}
       />
       <PlotAxis dimension="x" />

@@ -2,6 +2,7 @@
 
 import type { Datasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
+import { Layout } from '@retikz/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -55,7 +56,7 @@ describe('<Plot> createPlotCompositeDefinitions option 转发', () => {
       >
         <PointMark
           id="nodes"
-          properties={{ anchorId: { generator: 'identity' } }}
+          anchorId={{ generator: 'identity' }}
           encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }}
         />
       </Plot>,
@@ -163,5 +164,62 @@ describe('<Plot dataTransforms> 快捷数据变换直传', () => {
 
     // count：N=2、S=1 → 仍 2 组 2 柱
     expect((svg.match(/<rect/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('<Plot> warnings 与 onWarning 透传', () => {
+  it('将 warnings 白名单与 onWarning 透传至 Plot 下沉并在关闭时静音', () => {
+    const received: Array<{ code: string; channel: string }> = [];
+    renderToStaticMarkup(
+      <Plot
+        rows={[{ x: 1, y: 2, sz: -1 }]}
+        onWarning={warning => received.push({ code: warning.code, channel: warning.channel })}
+      >
+        <PointMark
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+          properties={{ label: { text: 'T', font: { size: 12 } } }}
+        />
+      </Plot>,
+    );
+    expect(received).toEqual([{ code: 'invalid-channel-value', channel: 'label.font.size' }]);
+
+    const silenced: Array<unknown> = [];
+    renderToStaticMarkup(
+      <Plot rows={[{ x: 1, y: 2, sz: -1 }]} warnings={[]} onWarning={warning => silenced.push(warning)}>
+        <PointMark
+          encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+          properties={{ label: { text: 'T', font: { size: 12 } } }}
+        />
+      </Plot>,
+    );
+    expect(silenced).toEqual([]);
+
+    // B-10: 同一 <Layout> 中两个兄弟嵌入 <Plot> 各自隔离 warnings 与 onWarning
+    const embeddedA: Array<string> = [];
+    const embeddedB: Array<string> = [];
+    const embeddedSvg = renderToStaticMarkup(
+      <Layout>
+        <Plot
+          id="p-a"
+          rows={[{ x: 1, y: 2, sz: -1 }]}
+          warnings={[]}
+          onWarning={warning => embeddedA.push(warning.code)}
+        >
+          <PointMark
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+            properties={{ label: { text: 'A', font: { size: 12 } } }}
+          />
+        </Plot>
+        <Plot id="p-b" rows={[{ x: 1, y: 2, sz: -1 }]} onWarning={warning => embeddedB.push(warning.code)}>
+          <PointMark
+            encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'sz' } } }}
+            properties={{ label: { text: 'B', font: { size: 12 } } }}
+          />
+        </Plot>
+      </Layout>,
+    );
+    expect(embeddedSvg).toContain('<svg');
+    expect(embeddedA).toEqual([]);
+    expect(embeddedB).toEqual(['invalid-channel-value']);
   });
 });

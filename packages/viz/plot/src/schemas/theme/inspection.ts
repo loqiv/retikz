@@ -2,15 +2,20 @@ import { ThemeMode } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, enum as zodEnum, strictObject } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import { PlotColorPaletteSchema, PlotDefaultsSchema, PlotShapePaletteSchema } from './schema';
 import { PlotAxisRuleSchema } from './token-rule';
 
 /** Plot 主题默认来源在解析检查结果中的稳定分类 */
 export const PlotThemeLayerKind = {
+  /** Plot 内置中性默认基线层 */
   Neutral: 'neutral',
+  /** 通过主题定义注册的命名主题样式层 */
   Style: 'style',
+  /** 预留的图表级默认覆盖层 */
   Chart: 'chart',
+  /** 写在当前 Plot IR `defaultPlot` / `plotRules` 上的源码覆盖层 */
   Source: 'source',
 } as const;
 
@@ -74,3 +79,15 @@ export const PlotThemeResolutionSchema = strictObject({
     });
   })
   .describe('Stable JSON-safe Plot defaults resolution and inspection result');
+
+/** 解析检查结果中保留的单个 Plot 默认值来源记录 */
+export type IRPlotDefaultsSourceRecord = ZodInfer<typeof PlotDefaultsSourceRecordSchema>;
+
+/** 解析检查结果中保留的单个 Plot 坐标轴规则来源记录 */
+export type IRPlotAxisRuleSourceRecord = ZodInfer<typeof PlotAxisRuleSourceRecordSchema>;
+
+/** 经主题级联解析后的完整 Plot 调色板 */
+export type IRPlotPaletteResolution = ZodInfer<typeof PlotPaletteResolutionSchema>;
+
+/** Plot 主题默认值的解析与检查结果 */
+export type IRPlotThemeResolution = ZodInfer<typeof PlotThemeResolutionSchema>;

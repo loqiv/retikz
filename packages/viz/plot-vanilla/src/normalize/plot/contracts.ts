@@ -1,6 +1,7 @@
 import type { IRDataModel, IRDataReference, IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
+  Cartesian1DDirection,
   IRPlot,
   IRPlotCoordinateOperation,
   IRPlotGuide,
@@ -11,7 +12,7 @@ import type {
   PlotsLoweringOptions,
 } from '@retikz/plot';
 
-import type { InputPlotGuide, InputPlotFacet, InputPlotMark, InputPlotScaffold } from './input';
+import type { InputPlotGuide, InputPlotFacet, InputPlotScaffold, PlotViewBinding } from './input';
 import type { InputPlotScale } from './input-scales';
 
 /** Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置 */
@@ -44,10 +45,10 @@ export type InputPlotCoordinate =
       /** 1D 笛卡尔直线 */
       type: 'cartesian1D';
       /**
-       * 轴向，`horizontal` 沿 x，`vertical` 沿 y
+       * 直线方向，`horizontal`（`0°`）、`vertical`（`-90°`）或任意有限角度（度，屏幕顺时针）
        * @default 'horizontal'
        */
-      orientation?: 'horizontal' | 'vertical';
+      direction?: Cartesian1DDirection;
     }
   | {
       /** 1D 极坐标圆周 */
@@ -108,8 +109,8 @@ export type PlotBuildOptions = {
    * @default 'cartesian2D'
    */
   coordinate?: InputPlotCoordinate;
-  /** Plot 组合布局 */
-  composition?: IRPlot['composition'];
+  /** Plot 多视图结构 */
+  view?: IRPlot['view'];
   /** 数据字段模型；声明后写入 `data.model`，并使未显式声明的位置比例尺按字段类型派生 */
   model?: IRDataModel;
   /** 直传的根级数据变换，装配在子声明收集结果与自动图元简写之前 */
@@ -129,8 +130,8 @@ export type PlotBuildOptions = {
   deferPositionScaleInference?: boolean;
 };
 
-/** Plot 组合布局的规范 IR 形态 */
-export type PlotComposition = NonNullable<IRPlot['composition']>;
+/** Plot 多视图结构的规范 IR 形态 */
+export type PlotView = NonNullable<IRPlot['view']>;
 
 /**
  * 带来源路径的显式 Plot 声明值
@@ -153,8 +154,8 @@ export type PlotAuthoringContext = {
   scales?: PlotDeclarationSource<ReadonlyArray<IRPlotScaleOperation>>;
   /** 显式坐标系来源 */
   coordinate?: PlotDeclarationSource<InputPlotCoordinate>;
-  /** 显式组合布局来源 */
-  composition?: PlotDeclarationSource<PlotComposition>;
+  /** 显式多视图结构来源 */
+  view?: PlotDeclarationSource<PlotView>;
   /** 显式引导元素集合来源 */
   guides?: PlotDeclarationSource<ReadonlyArray<IRPlotGuide>>;
   /** 显式图元集合来源 */
@@ -175,8 +176,8 @@ export type PlotMemberFragment = {
   scales?: Array<IRPlotScaleOperation>;
   /** 单坐标系配置 */
   coordinate?: IRPlotCoordinateOperation;
-  /** 组合布局配置 */
-  composition?: PlotComposition;
+  /** 多视图结构配置 */
+  view?: PlotView;
   /** Plot 引导元素集合 */
   guides?: Array<IRPlotGuide>;
   /** Plot 图元集合 */
@@ -192,11 +193,12 @@ export type PlotAuthoringRuntime = {
   resolveLabel?: LabelResolverByField;
 };
 
-/** 绑定 composition 作用域的 mark */
-export type AxisBoundMark = Extract<InputPlotMark, IRPlotMark>;
+/** 绑定 view 作用域的 mark */
+export type AxisBoundMark = IRPlotMark &
+  PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
-/** 绘图组合的排列方式 */
-export type Arrangement = NonNullable<PlotComposition['arrangements']>[number];
+/** 绘图多视图的排列方式 */
+export type Arrangement = NonNullable<PlotView['arrangements']>[number];
 
 /** 轨道排列方式 */
 export type SharedScaffold = Extract<Arrangement, { kind: 'tracks' }>;
@@ -250,6 +252,7 @@ export type PlotDeclarationKind =
   | 'scaffold'
   | 'track'
   | 'path-mark'
+  | 'link-mark'
   | 'point-mark'
   | 'interval-mark'
   | 'axis'

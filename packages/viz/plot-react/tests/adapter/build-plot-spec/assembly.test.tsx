@@ -112,37 +112,40 @@ describe('buildPlotIR 装配', () => {
     });
   });
 
-  it('点扩展字段保留在编码中', () => {
+  it('点扩展字段保留在编码 channels 中', () => {
     const spec = buildPlotIR(
       <PointMark
-        encodings={{ intensity: 'score', threshold: 'limit', position: { x: { field: 'x' }, y: { field: 'y' } } }}
+        encodings={{
+          channels: { intensity: 'score', threshold: 'limit' },
+          position: { x: { field: 'x' }, y: { field: 'y' } },
+        }}
       />,
       '__plot',
     );
 
     expect(spec.marks[0]).toEqual({
       type: 'point',
-      encodings: { intensity: 'score', threshold: 'limit', position: { x: { field: 'x' }, y: { field: 'y' } } },
+      encodings: {
+        channels: { intensity: 'score', threshold: 'limit' },
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+      },
     });
   });
 
-  it('图层支柱转发到标记和参考线', () => {
+  it('zIndex 属性转发到标记和参考线', () => {
     const spec = buildPlotIR(
       <>
-        <PointMark
-          layer={{ zIndex: 120 }}
-          encodings={{ color: 'kind', position: { x: { field: 'x' }, y: { field: 'y' } } }}
-        />
-        <PlotAxis dimension="x" layer={{ zIndex: 240 }} />
-        <PlotLegend channel="color" layer={{ zIndex: 520 }} />
+        <PointMark zIndex={120} encodings={{ color: 'kind', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+        <PlotAxis dimension="x" zIndex={240} />
+        <PlotLegend channel="color" zIndex={520} />
       </>,
       '__plot',
     );
 
-    expect(spec.marks[0]).toMatchObject({ layer: { zIndex: 120 } });
+    expect(spec.marks[0]).toMatchObject({ zIndex: 120 });
     expect(spec.guides).toEqual([
-      { type: 'axis', dimension: 'x', layer: { zIndex: 240 } },
-      { type: 'legend', channel: 'color', layer: { zIndex: 520 } },
+      { type: 'axis', dimension: 'x', zIndex: 240 },
+      { type: 'legend', channel: 'color', zIndex: 520 },
     ]);
   });
 
@@ -254,26 +257,33 @@ describe('buildPlotIR 装配', () => {
     });
   });
 
-  it('区间 padAngle 转发到区间标记', () => {
-    const spec = buildPlotIR(<IntervalMark angle="value" properties={{ padAngle: 4 }} />, '__plot', {
+  it('区间 projection.padAngle 转发到区间标记', () => {
+    const spec = buildPlotIR(<IntervalMark angle="value" properties={{ projection: { padAngle: 4 } }} />, '__plot', {
       coordinate: 'polar2D',
     });
 
-    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { padAngle: 4 } });
+    expect(spec.marks[0]).toMatchObject({ type: 'interval', properties: { projection: { padAngle: 4 } } });
   });
 
-  it('间隔将数字和字段值前移到间隔标记', () => {
-    const numeric = buildPlotIR(<IntervalMark angle="value" properties={{ pull: 12 }} />, '__plot', {
+  it('区间 projection.pull 与通道绑定转发到区间标记', () => {
+    const numeric = buildPlotIR(<IntervalMark angle="value" properties={{ projection: { pull: 12 } }} />, '__plot', {
       coordinate: 'polar2D',
     });
 
-    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { pull: 12 } });
+    expect(numeric.marks[0]).toMatchObject({ type: 'interval', properties: { projection: { pull: 12 } } });
 
-    const field = buildPlotIR(<IntervalMark angle="value" encodings={{ pull: 'offset' }} />, '__plot', {
-      coordinate: 'polar2D',
+    const field = buildPlotIR(
+      <IntervalMark angle="value" encodings={{ channels: { 'polar.pull': 'offset' } }} />,
+      '__plot',
+      {
+        coordinate: 'polar2D',
+      },
+    );
+
+    expect(field.marks[0]).toMatchObject({
+      type: 'interval',
+      encodings: { channels: { 'polar.pull': 'offset' } },
     });
-
-    expect(field.marks[0]).toMatchObject({ type: 'interval', encodings: { pull: 'offset' } });
   });
 
   it('line + point 叠加：marks 两项、共享 scales/coordinate', () => {

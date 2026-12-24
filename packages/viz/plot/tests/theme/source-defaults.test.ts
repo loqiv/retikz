@@ -42,7 +42,7 @@ describe('Plot Source 默认值和规则', () => {
   it('接受 Source 形状的 defaultPlot 并订购 plotRules，带 JSON 安全往返', () => {
     const source = basePlot({
       defaultPlot: {
-        plotArea: { fill: '#f8fafc', border: { stroke: '#334155', strokeWidth: 1.5, drawOpacity: 0.8 } },
+        plotArea: { fill: '#f8fafc', border: { stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 } },
         typography: { font: { family: 'Source Serif 4', size: 14 }, textColor: '#334155' },
         axis: {
           line: { stroke: '#475569', strokeWidth: 0 },
@@ -73,7 +73,7 @@ describe('Plot Source 默认值和规则', () => {
   });
 
   it('拒绝无效的绘图区域边框字段', () => {
-    for (const border of [{ strokeWidth: -1 }, { drawOpacity: 2 }, { unknown: true }]) {
+    for (const border of [{ strokeWidth: -1 }, { opacity: 2 }, { drawOpacity: 0.5 }, { unknown: true }]) {
       const result = PlotSchema.safeParse(basePlot({ defaultPlot: { plotArea: { border } } }));
 
       expect(result.success).toBe(false);

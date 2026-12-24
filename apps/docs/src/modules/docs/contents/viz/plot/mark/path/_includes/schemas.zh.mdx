@@ -2,33 +2,34 @@
 
 <ZodSchema
   name="PathMarkSchema"
-  description="连接有序数据点，或按端点与步骤绘制路径。"
+  description="将多行有序顶点（N-to-1）连接为折线、平滑曲线、面积或雷达轮廓。"
   descriptions={{
     type: '路径图元的类型标识。',
     id: '供图层和锚点引用的图元标识。',
     coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
-    layer: '调整整个图元图层的绘制顺序。',
+    zIndex: '调整整个图元图层的绘制顺序。',
     defaultColorGroup: '同组图元共享默认颜色。',
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '路径位置、排序、系列或端点与步骤的绑定。',
-    properties: '连接、闭合、描边与标签等设置。',
+    encodings: '顶点位置、排序、系列、逐行闭合基线与视觉外观绑定。',
+    properties: '轨迹路径的静态配置，含曲线、闭合、缺值连接、坐标系投影覆盖（projection）、箭头、路径标记与标签。',
   }}
 />
 
-## PlotPathStepSchema
+## PathPropertiesSchema
 
 <ZodSchema
-  name="PlotPathStepSchema"
-  description="数据位置先投影，再沿用 Core 步骤构造路径。每项用 kind 区分，不需要 type 字段。"
+  name="PathPropertiesSchema"
+  description="有序轨迹与闭合区域路径的静态属性，不含端点连接或丝带字段；properties.projection 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionSchema）。"
 />
-
-目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/path#路径构造)。
 
 ## PathClosureSchema
 
-<ZodSchema name="PathClosureSchema" description="直接回到起点、回到常量基线，或回到每行堆叠基线的闭合联合。" />
+<ZodSchema
+  name="PathClosureSchema"
+  description="静态闭合联合：直接回到起点（cycle）或回到常量基线（baseline）；逐行堆叠基线由 encodings.closure.baseline 声明并与静态 closure 互斥。"
+/>
 
 ## MarkPathLabelSchema
 
@@ -42,6 +43,7 @@
     position: '沿 host 的关键词或 0..1 归一化位置。',
     side: '相对标签锚点的标准侧。',
     sloped: '是否沿采样切线旋转。',
+    keepUpright: '是否在 sloped 为 true 且切向朝左时先翻转 180° 保持文字正立再按 side 偏移；默认 true。',
     interrupt: '是否请求在兼容宿主的描边中形成断口；省略时由宿主策略决定。',
     gap: '断口两侧的额外留白，单位为用户单位，默认 4。',
     placement: '外侧偏移或区域 host 内部放置。',

@@ -24,28 +24,26 @@ import { normalizePlotRoot } from './plot-root';
  * @throws {RetikzPlotVanillaError} 绑定简写冲突或未提供任何坐标系/组合布局来源时抛出
  */
 export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMark>): IRPlot => {
-  const { marks, guides = [], facets = [], scaffolds = [], coordinate, composition, ...base } = input;
+  const { marks, guides = [], facets = [], scaffolds = [], coordinate, view, ...base } = input;
   const normalized = normalizePlotBindings({
     marks,
     guides,
     scales: base.scales,
     coordinate,
-    composition,
+    view,
     facets,
     scaffolds,
   });
 
-  if (normalized.coordinate === undefined && normalized.composition === undefined) {
-    throw new RetikzPlotVanillaError(
-      'Plot requires a coordinate, a composition, or an authoring shorthand that defines one',
-    );
+  if (normalized.coordinate === undefined && normalized.view === undefined) {
+    throw new RetikzPlotVanillaError('Plot requires a coordinate, a view, or an authoring shorthand that defines one');
   }
   return {
     namespace: PLOT_NAMESPACE,
     type: PlotType.Plot,
     ...base,
     scales: normalized.scales,
-    ...(normalized.composition === undefined ? {} : { composition: normalized.composition }),
+    ...(normalized.view === undefined ? {} : { view: normalized.view }),
     ...(normalized.coordinate === undefined ? {} : { coordinate: normalized.coordinate }),
     marks: normalized.marks,
     guides: normalized.guides,

@@ -380,6 +380,7 @@
     "grammarGuide": "guide · 辅助",
     "compMark": "图元",
     "compPathMark": "path · 路径图元",
+    "compLinkMark": "link · 链接图元",
     "compPointMark": "point · 点图元",
     "compIntervalMark": "interval · 区间图元",
     "compAxis": "axis · 坐标轴",

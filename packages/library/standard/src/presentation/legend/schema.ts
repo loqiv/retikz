@@ -1,31 +1,24 @@
 import { ChildSchema, CompositeBaseSchema, ScopePropertiesSchema } from '@retikz/core';
 import type { IRScopeProperties } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeIntegerSchema, NormalizedFractionSchema } from '@retikz/foundation';
-import {
-  LayoutAlignment,
-  LayoutArtifactContainerSchema,
-  LayoutArtifactItemBaseSchema,
-  LayoutArtifactRectSchema,
-  LayoutContainerBoxSchema,
-  LayoutGapSchema,
-  LayoutRowColumnGapSchema,
-} from '@retikz/layout';
-import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import { LayoutAlignment, LayoutContainerBoxSchema, LayoutGapSchema, LayoutRowColumnGapSchema } from '@retikz/layout';
+import { array, discriminatedUnion, enum as zodEnum, literal, strictObject, string, union } from 'zod';
+import type { RefinementCtx, input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { StandardPresentationType } from '../_shared/constants';
 import { LegendContentKind, LegendDirection, LegendSampleAlignment, LegendWrap } from './constants';
 
-/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
+/** 校验离散条目或连续刻度中显式提供的 `key` 在当前图例内不存在重复 */
 const refineLegendKeys = (
-  entries: ReadonlyArray<{ key: string }>,
+  entries: ReadonlyArray<{ key?: string }>,
   pathPrefix: 'items' | 'ticks',
   context: RefinementCtx,
 ): void => {
   const seenKeys = new Set<string>();
 
   entries.forEach((entry, index) => {
+    if (entry.key === undefined) return;
     if (seenKeys.has(entry.key)) {
       context.addIssue({
         code: 'custom',
@@ -38,42 +31,23 @@ const refineLegendKeys = (
   });
 };
 
-/** 校验图例产物条目列表的 `sourceIndex` 与数组下标严格一致且 `key` 无重复 */
-const refineLegendAuthoredArtifactEntries = (
-  entries: Array<LegendAuthoredArtifactEntry>,
-  path: 'items' | 'ticks',
-  context: RefinementCtx,
-) => {
-  const keys = new Set<string>();
-  entries.forEach((entry, index) => {
-    if (entry.sourceIndex !== index) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'sourceIndex'],
-        message: 'sourceIndex must match the authored array order.',
-      });
-    }
+/** 图例标题与标签内容校验 schema，支持纯文本简写或任意可序列化核心子元素 */
+const LegendTextOrChildSchema = union([string(), ChildSchema]).describe(
+  'Plain text shorthand or JSON-safe Core child.',
+);
 
-    if (keys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'key'],
-        message: `Duplicate ${path === 'items' ? 'item' : 'tick'} key '${entry.key}'.`,
-      });
-    }
-
-    keys.add(entry.key);
-  });
-};
-
-/** 离散图例项校验 schema，包含稳定标识、视觉样本与可选说明标签 */
+/** 离散图例项校验 schema，包含可选稳定标识、视觉样本与可选说明标签 */
 const LegendItemSchema = strictObject({
-  /** 图例项在当前图例容器内的非空唯一标识 */
-  key: NonBlankStringSchema.describe('Container-local stable identity for this discrete legend item.'),
+  /** 图例项在当前图例容器内的可选非空唯一标识；省略时在解析阶段自动生成容器内唯一键 */
+  key: NonBlankStringSchema.optional().describe(
+    'Optional container-local stable identity for this discrete legend item.',
+  ),
   /** 用于直观展示该条目样式的可序列化核心子元素 */
   sample: ChildSchema.describe('JSON-safe Core child that visually demonstrates the item.'),
-  /** 紧随样本显示的可选说明标签子元素 */
-  label: ChildSchema.optional().describe('Optional JSON-safe Core child explaining the sample.'),
+  /** 紧随样本显示的可选纯文本或说明标签子元素 */
+  label: LegendTextOrChildSchema.optional().describe(
+    'Optional plain text or JSON-safe Core child explaining the sample.',
+  ),
 }).describe('Canonical discrete item in a Standard Legend.');
 
 /** 离散图例内容校验 schema，定义条目排列方向、折行策略、间距、对齐方式与条目列表 */
@@ -113,18 +87,22 @@ export const LegendItemsContentSchema = strictObject({
   sampleAlign: zodEnum(LegendSampleAlignment)
     .default(LegendSampleAlignment.Center)
     .describe('Physical y-axis alignment between each item sample and label.'),
-  /** 按声明顺序排列的离散图例项列表，各项的 `key` 在当前图例内必须唯一 */
+  /** 按声明顺序排列的离散图例项列表，显式提供的 `key` 在当前图例内必须唯一 */
   items: array(LegendItemSchema).describe('Discrete legend items in stable authored order.'),
 }).describe('Canonical discrete-items content for a Standard Legend.');
 
-/** 连续图例刻度校验 schema，定义刻度标识、沿样本主轴的归一化位置与可选标签 */
+/** 连续图例刻度校验 schema，定义可选刻度标识、沿样本主轴的归一化位置与可选标签 */
 const LegendTickSchema = strictObject({
-  /** 刻度在当前图例容器内的非空唯一标识 */
-  key: NonBlankStringSchema.describe('Container-local stable identity for this continuous legend tick.'),
+  /** 刻度在当前图例容器内的可选非空唯一标识；省略时在解析阶段自动生成容器内唯一键 */
+  key: NonBlankStringSchema.optional().describe(
+    'Optional container-local stable identity for this continuous legend tick.',
+  ),
   /** 刻度沿连续样本主轴的归一化位置，范围在 `0` 到 `1` 之间 */
   offset: NormalizedFractionSchema.describe('Normalized authored position along the sample main axis.'),
-  /** 标注该刻度含义的可选说明子元素 */
-  label: ChildSchema.optional().describe('Optional JSON-safe Core child explaining the tick position.'),
+  /** 标注该刻度含义的可选纯文本或说明子元素 */
+  label: LegendTextOrChildSchema.optional().describe(
+    'Optional plain text or JSON-safe Core child explaining the tick position.',
+  ),
 }).describe('Canonical normalized tick in a continuous Standard Legend.');
 
 /** 连续图例内容校验 schema，定义单个连续色带样本、主轴方向、标签间距与归一化刻度列表 */
@@ -145,14 +123,9 @@ export const LegendRampContentSchema = strictObject({
    * @default 8
    */
   sampleGap: LayoutGapSchema.default(8).describe('Physical gap from the sample to the optional tick-label region.'),
-  /** 按归一化位置非递减顺序排列的刻度列表，各刻度的 `key` 在当前图例内必须唯一 */
+  /** 按归一化位置非递减顺序排列的刻度列表，显式提供的 `key` 在当前图例内必须唯一 */
   ticks: array(LegendTickSchema).describe('Normalized ticks in stable non-decreasing authored order.'),
 }).describe('Canonical continuous-ramp content for a Standard Legend.');
-
-/** 离散与连续图例内容的判别联合校验 schema */
-const LegendContentSchema = discriminatedUnion('kind', [LegendItemsContentSchema, LegendRampContentSchema]).describe(
-  'Structured discrete or continuous content of a Standard Legend.',
-);
 
 /**
  * 标准图例复合节点校验 schema
@@ -164,8 +137,10 @@ export const LegendSchema = CompositeBaseSchema.extend({
   /** 复合节点类型标识，固定为 `'legend'` */
   type: literal(StandardPresentationType.Legend).describe('Composite type for an already-resolved visual legend.'),
   ...ScopePropertiesSchema.shape,
-  /** 显示在图例正文上方的可选标题子元素 */
-  title: ChildSchema.optional().describe('Optional JSON-safe Core child displayed above the legend body.'),
+  /** 显示在图例正文上方的可选纯文本或标题子元素 */
+  title: LegendTextOrChildSchema.optional().describe(
+    'Optional plain text or JSON-safe Core child displayed above the legend body.',
+  ),
   /**
    * 标题与正文之间的垂直间距，仅在标题存在且正文非空时生效
    * @default 8
@@ -182,7 +157,9 @@ export const LegendSchema = CompositeBaseSchema.extend({
     .describe('Physical x-axis alignment of title and body structural blocks within the Legend content box.'),
   ...LayoutContainerBoxSchema.shape,
   /** 离散条目列表或连续色带刻度形式的图例正文内容 */
-  content: LegendContentSchema.describe('Already-resolved discrete or continuous legend presentation.'),
+  content: discriminatedUnion('kind', [LegendItemsContentSchema, LegendRampContentSchema]).describe(
+    'Already-resolved discrete or continuous legend presentation.',
+  ),
 })
   .superRefine((legend, context) => {
     if (legend.content.kind === LegendContentKind.Items) {
@@ -206,86 +183,6 @@ export const LegendSchema = CompositeBaseSchema.extend({
     'Use content.direction for item or ramp orientation. Set contentAlign only for explicit overall alignment. Keep requested wrapping and drawing positions; sample text is not an id.',
   );
 
-/** 单个图例子元素放置产物校验 schema，记录布局槽位、分配边界、视觉边界与平移量 */
-export const LegendPlacedChildArtifactSchema = LayoutArtifactItemBaseSchema.omit({
-  key: true,
-  sourceIndex: true,
-  marginBounds: true,
-}).describe('Observable slot, placement, and bounds for one Legend child.');
-
-/** 单个离散图例项编译产物校验 schema，只记录标识与来源索引 */
-const LegendItemArtifactSchema = strictObject({
-  /** 对应图例项的稳定标识 */
-  key: NonBlankStringSchema.describe('Stable authored item identity.'),
-  /** 对应图例项在原始声明列表中的零基索引 */
-  sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored item order.'),
-}).describe('Authored identity and source index for one discrete Legend item.');
-
-/** 离散图例编译产物校验 schema，包含容器几何、标题位置、正文边界以及各项标识 */
-export const LegendItemsArtifactSchema = strictObject({
-  /** 产物形态判别字段，固定为离散条目形态 */
-  kind: literal(LegendContentKind.Items).describe('Discriminator for a discrete-items Legend artifact.'),
-  /** 图例容器整体的分配边界与内容区域边界 */
-  container: LayoutArtifactContainerSchema.describe('Resolved Legend container geometry.'),
-  /** 标题子元素的最终放置结果，未声明标题时为 `null` */
-  title: LegendPlacedChildArtifactSchema.nullable().describe('Resolved title placement, or null when omitted.'),
-  /** 正文布局块的分配边界，条目列表为空时为 `null` */
-  bodyBounds: LayoutArtifactRectSchema.nullable().describe(
-    'Allocation of the discrete TrackLayout body, or null when there are no items.',
-  ),
-  /** 按原始声明顺序排列的离散图例项产物列表 */
-  items: array(LegendItemArtifactSchema).describe('Discrete item artifacts in stable authored order.'),
-})
-  .superRefine((artifact, context) => refineLegendAuthoredArtifactEntries(artifact.items, 'items', context))
-  .describe('Typed artifact for a resolved discrete-items Standard Legend.');
-
-/** 连续图例单个刻度编译产物校验 schema，包含标识、来源索引、样本边缘锚点与可选标签位置 */
-const LegendTickArtifactSchema = strictObject({
-  /** 对应刻度的稳定标识 */
-  key: NonBlankStringSchema.describe('Stable authored tick identity.'),
-  /** 对应刻度在原始声明列表中的零基索引 */
-  sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored tick order.'),
-  /** 根据归一化位置计算出的刻度物理锚点，位于图例分配坐标系内 */
-  anchor: strictObject({
-    /** 刻度锚点的横坐标 */
-    x: number().describe('Finite horizontal anchor in Legend allocation coordinates.'),
-    /** 刻度锚点的纵坐标 */
-    y: number().describe('Finite vertical anchor in Legend allocation coordinates.'),
-  }).describe('Sample-derived physical anchor for this normalized tick.'),
-  /** 刻度标签的最终放置几何结果，未声明标签时为 `null` */
-  label: LegendPlacedChildArtifactSchema.nullable().describe('Resolved tick label placement, or null when omitted.'),
-}).describe('Resolved identity, anchor, and optional label placement for one continuous Legend tick.');
-
-/** 连续图例编译产物校验 schema，包含容器几何、标题位置、正文边界、样本与各刻度放置结果 */
-export const LegendRampArtifactSchema = strictObject({
-  /** 产物形态判别字段，固定为连续色带形态 */
-  kind: literal(LegendContentKind.Ramp).describe('Discriminator for a continuous-ramp Legend artifact.'),
-  /** 图例容器整体的分配边界与内容区域边界 */
-  container: LayoutArtifactContainerSchema.describe('Resolved Legend container geometry.'),
-  /** 标题子元素的最终放置结果，未声明标题时为 `null` */
-  title: LegendPlacedChildArtifactSchema.nullable().describe('Resolved title placement, or null when omitted.'),
-  /** 连续样本与所有非空刻度标签的联合分配边界 */
-  bodyBounds: LayoutArtifactRectSchema.describe('Union of the final sample and non-empty tick-label allocations.'),
-  /** 连续视觉样本的最终放置结果 */
-  sample: LegendPlacedChildArtifactSchema.describe('Resolved continuous sample placement.'),
-  /** 按原始声明顺序排列的刻度锚点与标签产物列表 */
-  ticks: array(LegendTickArtifactSchema).describe('Tick anchors and labels in stable authored order.'),
-})
-  .superRefine((artifact, context) => refineLegendAuthoredArtifactEntries(artifact.ticks, 'ticks', context))
-  .describe('Typed artifact for a resolved continuous-ramp Standard Legend.');
-
-/** 标准图例编译产物联合校验 schema，按 `kind` 区分离散图例产物与连续图例产物 */
-export const LegendArtifactSchema = discriminatedUnion('kind', [
-  LegendItemsArtifactSchema,
-  LegendRampArtifactSchema,
-]).describe('Typed artifact for a resolved Standard Legend.');
-
-/** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
-type LegendAuthoredArtifactEntry = {
-  key: string;
-  sourceIndex: number;
-};
-
 /** 离散图例项的可序列化 IR 类型 */
 export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
@@ -300,15 +197,3 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 /** 标准图例复合节点的可序列化 IR 类型 */
 export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
-
-/** 图例单个子元素的最终放置几何产物类型 */
-export type LegendPlacedChildArtifact = ZodInfer<typeof LegendPlacedChildArtifactSchema>;
-
-/** 离散图例编译后输出的结构化布局产物类型 */
-export type LegendItemsArtifact = ZodInfer<typeof LegendItemsArtifactSchema>;
-
-/** 连续图例编译后输出的结构化布局产物类型 */
-export type LegendRampArtifact = ZodInfer<typeof LegendRampArtifactSchema>;
-
-/** 标准图例编译后输出的结构化布局产物联合类型 */
-export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;

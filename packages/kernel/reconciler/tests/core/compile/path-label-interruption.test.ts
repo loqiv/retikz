@@ -426,4 +426,54 @@ describe('行程 Path 标签中断', () => {
     expect(coversX(fragments.slice(0, 2), 25)).toBe(false);
     expect(coversX(fragments.slice(2), 75)).toBe(false);
   });
+
+  it('反向路径 sloped 默认翻正后，interrupt 断口对齐翻正后的视觉包围盒（非对称 side 两侧可区分）', () => {
+    const compileReversed = (keepUpright?: boolean) =>
+      compile({
+        version: 1,
+        type: 'scene',
+        children: [
+          {
+            type: 'path',
+            label: {
+              text: 'back',
+              side: 'left',
+              sloped: true,
+              interrupt: true,
+              ...(keepUpright === undefined ? {} : { keepUpright }),
+            },
+            children: [
+              { type: 'step', kind: 'move', to: [100, 0] },
+              { type: 'step', kind: 'line', to: [0, 0] },
+            ],
+            style: { stroke: STROKE },
+          },
+        ],
+      });
+
+    const upright = compileReversed();
+    const upsideDown = compileReversed(false);
+    const uprightGroup = flattenPrims(upright.primitives).find(
+      (primitive): primitive is GroupPrimitive =>
+        primitive.type === 'group' && primitive.transforms?.some(t => t.kind === 'rotate') === true,
+    );
+    const upsideDownGroup = flattenPrims(upsideDown.primitives).find(
+      (primitive): primitive is GroupPrimitive =>
+        primitive.type === 'group' && primitive.transforms?.some(t => t.kind === 'rotate') === true,
+    );
+    const uprightFragments = strokeFragments(upright.primitives);
+    const upsideDownFragments = strokeFragments(upsideDown.primitives);
+
+    // keepUpright=true（0°）：side='left' 视觉框位于 x ∈ [26, 46]，加 clearance(4.5) 后断口在 [21.5, 50.5]
+    expect(uprightGroup?.transforms).toEqual([{ kind: 'rotate', degrees: 0, cx: 50, cy: 0 }]);
+    expect(uprightFragments).toHaveLength(2);
+    expect(lastLine(uprightFragments[0])[0]).toBeCloseTo(50.5, 2);
+    expect(firstMove(uprightFragments[1])[0]).toBeCloseTo(21.5, 2);
+
+    // keepUpright=false（180°）：side='left' 绕 (50, 0) 旋转 180° 后落到视觉右侧 x ∈ [54, 74]，断口在 [49.5, 78.5]
+    expect(upsideDownGroup?.transforms).toEqual([{ kind: 'rotate', degrees: 180, cx: 50, cy: 0 }]);
+    expect(upsideDownFragments).toHaveLength(2);
+    expect(lastLine(upsideDownFragments[0])[0]).toBeCloseTo(78.5, 2);
+    expect(firstMove(upsideDownFragments[1])[0]).toBeCloseTo(49.5, 2);
+  });
 });

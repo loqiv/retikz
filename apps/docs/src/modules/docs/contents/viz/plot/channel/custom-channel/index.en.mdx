@@ -7,7 +7,7 @@ After learning [field and constant bindings](/viz/plot/channel/binding), you can
 
 ## Applicability
 
-- Define a custom channel when you need a new `encodings.<name>` that participates in field / constant binding, per-row evaluation, and legend descriptors.
+- Define a custom channel when you need a new `encodings.channels.<name>` (or `encodings.label.channels.<name>`) that participates in field binding, per-row evaluation, and legend descriptors.
 - Define a [Data scale](/viz/data/scale/custom-scale) to add a mathematical mapping. Existing compatible attribute channels can consume it directly; a position channel must also declare its position policy.
 - Field preparation, aggregation, and filtering belong to [Data Extensions](/viz/data/model/extensions), not a channel resolver.
 
@@ -38,7 +38,7 @@ Use `defineScopeChannel`, `defineNodeChannel`, `definePathChannel`, or the gener
 
 | Field     | Purpose                                                                                                    |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `channel` | Unique registry name used by `encodings.<name>`                                                            |
+| `channel` | Unique registry name used by `encodings.channels.<name>`                                                   |
 | `output`  | Declares output type and optional range / palette / clamp metadata; it does not map or clamp values itself |
 | `legend?` | Declares the legend form                                                                                   |
 | `resolve` | Reads a field or constant binding, performs mapping and clamp, and returns a resolver plus descriptor      |
@@ -108,25 +108,25 @@ React and Vanilla share the definition above; choose the host used by your proje
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-Inject the definition on `Plot`, then reference its registered name in the child mark’s `encodings`:
+Inject the definition on `Plot`, then reference its registered name in the child mark’s `encodings.channels`:
 
 ```tsx
 <Plot rows={customChannelPoints} definitions={{ channels: [intensityChannel] }}>
-  <PointMark encodings={{ intensity: 'score', position: { x: { field: 'x' }, y: { field: 'y' } } }} />
+  <PointMark encodings={{ channels: { intensity: 'score' }, position: { x: { field: 'x' }, y: { field: 'y' } } }} />
 </Plot>
 ```
 
-Write fields under `encodings`; set fixed opacity with `properties.opacity.overall`:
+Write custom channel fields under `encodings.channels`; set fixed opacity with `properties.opacity.overall`:
 
 ```tsx
-<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, intensity: 'score' }} />
+<PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { intensity: 'score' } }} />
 <PointMark encodings={{ position: { x: { field: 'x' }, y: { field: 'y' } } }} properties={{ opacity: { overall: 0.65 } }} />
 ```
 
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-Inject through the third argument of `renderPlot`. Here, `spec` is the Plot configuration in the preview’s Vanilla source, where `encodings.intensity` already binds score:
+Inject through the third argument of `renderPlot`. Here, `spec` is the Plot configuration in the preview’s Vanilla source, where `encodings.channels.intensity` already binds score:
 
 ```ts
 const svg = renderPlot(spec, { points: customChannelPoints }, { definitions: { channels: [intensityChannel] } });
@@ -180,10 +180,11 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
         'Inject through Plot props in React or renderPlot options in Vanilla. Each element contains channel, kind, and the matching resolution and delivery functions. These objects stay in the runtime and do not enter IR.',
     },
     {
-      name: 'PointMark.encodings',
+      name: 'PointMark.encodings.channels',
       kind: 'property',
       type: 'Record<string, IRPlotChannel>',
-      description: 'Maps registered channel names to IRPlotChannel bindings. A string value names a field in Source.',
+      description:
+        'Maps registered custom channel names to IRPlotChannel bindings. A string value names a field in Source.',
     },
   ]}
 />

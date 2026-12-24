@@ -47,8 +47,12 @@ export {
   coerceTimestamp,
   coerceValue,
   createDataView,
+  hasFieldPath,
   inferCategoryDomain,
   inferFieldType,
+  isInvalidNormalizedField,
+  physicalFieldPathOf,
+  prepareFieldPresenceChecker,
   resolveDataRows,
   readFieldPath,
   resolveFieldTypes,
@@ -69,6 +73,7 @@ export type {
   IRDataScalarValue,
   CanonicalFieldValue,
   FieldResolver,
+  ResolveDataRowsOptions,
 } from './model';
 export {
   BuiltinReducerOperationKind,

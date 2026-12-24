@@ -12,7 +12,8 @@ import type { InputChartRuntime } from './types';
 export const buildChartProviderContribution = <TSource extends IRChartSource>(
   input: InputChartRuntime<TSource>,
 ): CoreProviderContribution => {
-  const plot = createPlotProviderContribution(input.datasets, input.lowerOptions);
+  const { warnings: _warnings, onWarning: _onWarning, ...sharedLowerOptions } = input.lowerOptions ?? {};
+  const plot = createPlotProviderContribution(input.datasets, sharedLowerOptions);
   return {
     roots: [...input.chartProviderContribution.roots, ...plot.roots],
     providers: [pathClipProvider, ...plot.providers, ...input.chartProviderContribution.providers],
@@ -27,14 +28,24 @@ export const wrapChartPanel = (chart: IRChild, panel: InputPlotPanel | undefined
   return Object.keys(fields).length === 0 ? chart : { type: 'scope', ...fields, children: [chart] };
 };
 
-/** 将 Chart 运行时输入组装为 `InputEmbedContribution`，并按节点路径绑定已准备好的 Plot 数据 */
+/** 将 Chart 运行时输入组装为 `InputEmbedContribution`，并按节点路径绑定已准备好的 Plot 数据与实例级诊断选项 */
 export const lowerChartInput = (runtime: InputChartRuntime): InputEmbedContribution => {
   const node = wrapChartPanel(runtime.source, runtime.panel);
+  const lowerOptions = runtime.lowerOptions;
+  const hasWarnings = lowerOptions !== undefined && Object.hasOwn(lowerOptions, 'warnings');
+  const hasEnvelope = hasWarnings || lowerOptions?.onWarning !== undefined;
+  const input = hasEnvelope
+    ? {
+        ...(runtime.preparedData === undefined ? {} : { preparedData: runtime.preparedData }),
+        ...(hasWarnings ? { hasWarnings: true, warnings: lowerOptions.warnings } : {}),
+        ...(lowerOptions.onWarning === undefined ? {} : { onWarning: lowerOptions.onWarning }),
+      }
+    : runtime.preparedData;
   return {
     node,
     providerDependencies: buildChartProviderContribution(runtime),
-    ...(runtime.preparedData === undefined
+    ...(input === undefined
       ? {}
-      : { runtimeInputs: [{ path: node === runtime.source ? [] : ['children', 0], input: runtime.preparedData }] }),
+      : { runtimeInputs: [{ path: node === runtime.source ? [] : ['children', 0], input }] }),
   };
 };

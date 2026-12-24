@@ -220,7 +220,7 @@ Binding `size` to a continuous field maps radius through a square-root scale. Th
   mode="showcase"
   files={['legend-size', 'legend-size.preview.tsx', 'legend-size.i18n.ts', 'legend.data.ts']}
   size="lg"
-  caption="Change position, orientation, target size, and fit mode to compare representative-symbol layout and rendered size."
+  caption="Change position, direction, target size, and fit mode to compare representative-symbol layout and rendered size."
   defaultSourceFile="legend-size.preview.tsx"
 />
 
@@ -254,7 +254,7 @@ PlotLegend resolves a channel descriptor and an optional named scale from `chann
 
 <ComponentPreview files="legend-lowering-flow" size="lg" hideCode type="flow" />
 
-The selected form lowers into an independent PlotLegend scope inside the band reserved by `position`. Legends use zIndex `500` by default, above axes, facet labels, and marks; `layer={{ zIndex }}` moves the whole scope without changing entry order inside it.
+The selected form lowers into an independent PlotLegend scope inside the band reserved by `position`. Legends use zIndex `500` by default, above axes, facet labels, and marks; `zIndex` moves the whole scope without changing entry order inside it.
 
 ## API reference
 

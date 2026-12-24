@@ -1,7 +1,6 @@
 import type { IRPaintValue, IRNodeDefault } from '@retikz/core';
 
 import type { IRPlotPointMark } from '../../../schemas';
-import { constantMarkOpacity } from '../_shared';
 
 /** Point glyph 默认最终半径（user units） */
 export const POINT_DEFAULT_RADIUS = 5;
@@ -18,7 +17,7 @@ export const pointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource)
   const minimumSize = mark.size === undefined ? mark.minimumSize : mark.size * Math.SQRT2;
   const stroke = mark.stroke;
   const strokeWidth = mark.strokeWidth;
-  const opacity = constantMarkOpacity(mark.opacity);
+  const opacity = mark.opacity;
   const rotate = mark.rotate;
 
   return {

@@ -20,7 +20,6 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
         label: { text: 'store' },
         position: { x: { field: 'segment' } },
       }}
-      properties={{ bounds: { y: { kind: 'extent' } } }}
     />
     <PlotScale dimension="x" type="band" paddingInner={values[BAR_TRANSFORM_GAP_ID]} paddingOuter={0.15} />
     <PlotScale dimension="y" type="linear" domainPadding={0} />

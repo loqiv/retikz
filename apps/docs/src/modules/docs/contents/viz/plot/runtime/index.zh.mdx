@@ -7,7 +7,7 @@ description: 校验 Plot 根配置，给同一张图绑定行数据、异步执�
 
 ## 校验配置并绑定数据
 
-从外部读取的 JSON 用 `PlotSchema.parse` 校验一次。`data.reference` 指定数据集名称，行数据留在应用中。`coordinate` 与 `composition` 必须二选一，前者定义单个坐标系，后者让图元通过 `coordinateView` 选择视图。
+从外部读取的 JSON 用 `PlotSchema.parse` 校验一次。`data.reference` 指定数据集名称，行数据留在应用中。`coordinate` 与 `view` 必须二选一，前者定义单个坐标系，后者让图元通过 `coordinateView` 选择视图。
 
 ```ts
 import { PlotSchema, createPlotLocator, preparePlotData } from '@retikz/plot';
@@ -81,7 +81,7 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
 
 ## 根配置参考
 
-#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={506}>PlotSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={154}>PlotSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotSchema"
@@ -102,22 +102,21 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
     plotRules: '按声明顺序匹配已有坐标轴的样式规则。',
     width: '图表固有宽度，单位为绘图单位。',
     height: '图表固有高度，单位为绘图单位。',
-    coordinate: '单坐标系，与 composition 互斥。',
-    composition: '组合视图，省略 coordinate 时必填。',
+    coordinate: '单坐标系，与 view 互斥。',
+    view: '多视图注册表，省略 coordinate 时必填。',
     guides: '坐标轴与图例。',
-    meta: '传递给场景的 JSON 元数据。',
     marks: '按声明顺序绘制的图元，至少一个。',
   }}
 />
 
-#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={229}>PlotDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={23}>PlotDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotDataExecutionSchema"
   description="可共用一种执行策略，也可分别设置根级与图元策略。各条变换的显式声明优先。"
 />
 
-#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={223}>PlotScopedDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={17}>PlotScopedDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotScopedDataExecutionSchema"

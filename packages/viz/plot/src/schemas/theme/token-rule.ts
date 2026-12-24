@@ -1,5 +1,6 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, strictObject, union } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import { PlotAxisDefaultsSchema } from './schema';
 
@@ -58,3 +59,12 @@ export const PlotAxisRuleSchema = strictObject({
 
 /** 校验有序 Plot 坐标轴规则列表 */
 export const PlotAxisRulesSchema = array(PlotAxisRuleSchema).describe('Ordered Plot Source Axis rules');
+
+/** Plot 坐标轴规则的维度选择器 */
+export type IRPlotAxisRuleSelector = ZodInfer<typeof PlotAxisRuleSelectorSchema>;
+
+/** 按坐标轴维度应用的有序 Plot 视觉规则 */
+export type IRPlotAxisRule = ZodInfer<typeof PlotAxisRuleSchema>;
+
+/** 有序 Plot 坐标轴规则列表 */
+export type IRPlotAxisRules = ZodInfer<typeof PlotAxisRulesSchema>;

@@ -11,7 +11,7 @@ export type {
   PlotAuthoringDeclarations,
   PlotAuthoringRuntime,
   PlotAuthoringRuntimeSource,
-  PlotComposition,
+  PlotView,
   PlotDeclarationCollection,
   PlotDeclarationKind,
   PlotDeclarationSource,
@@ -19,8 +19,14 @@ export type {
   LabelResolverByField,
   ScaffoldTrack,
 } from './contracts';
-export type { InputPlot, InputPlotFacet, InputPlotGuide, InputPlotMark, InputPlotScaffold } from './input';
-export type { InputPlotFacetDimension } from './input';
+export type {
+  InputPlot,
+  InputPlotFacet,
+  InputPlotFacetDimension,
+  InputPlotGuide,
+  InputPlotMark,
+  InputPlotScaffold,
+} from './input';
 export type { InputPlotAxis, InputPlotLegend } from './input-guides';
 export type {
   InputPlotCoreNodeChannels,
@@ -28,13 +34,14 @@ export type {
   InputPlotDatumLabel,
   InputPlotFieldName,
   InputPlotIntervalMark,
+  InputPlotLinkMark,
+  InputPlotLinkWay,
   InputPlotNodeLabel,
   InputPlotOpacity,
   InputPlotPathLabel,
   InputPlotPathMark,
-  InputPlotPathWay,
   InputPlotPointMark,
 } from './input-marks';
 export type { InputPlotPositionScaleType, InputPlotScale, InputPlotScaleDimension } from './input-scales';
+export * from './link';
 export { normalizePlot, normalizePlotDeclarations } from './normalize';
-export * from './path';

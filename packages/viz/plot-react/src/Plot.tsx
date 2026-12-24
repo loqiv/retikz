@@ -119,8 +119,8 @@ export type PlotDslProps = PlotCommonProps &
     fieldMap?: FieldSourcePathMap;
     /** 坐标系输入 */
     coordinate?: InputPlotCoordinate;
-    /** Plot 组合布局输入 */
-    composition?: IRPlot['composition'];
+    /** Plot 多视图结构输入 */
+    view?: IRPlot['view'];
     /** 装配在子声明之前执行的根级数据变换 */
     dataTransforms?: Array<IRDataTransformDeclaration>;
     /** 将特定图元形态转换为根级数据变换的简写扩展 */
@@ -202,6 +202,8 @@ const PlotComponent: FC<PlotProps> = props => {
     invalid,
     colorSchemes,
     anchorIdGenerators,
+    warnings,
+    onWarning,
     // IR / DSL 入口属性
     spec,
     datasets,
@@ -213,7 +215,7 @@ const PlotComponent: FC<PlotProps> = props => {
     model,
     fieldMap,
     coordinate,
-    composition,
+    view,
     dataTransforms,
     markTransformShortcuts,
     ...rest
@@ -251,6 +253,8 @@ const PlotComponent: FC<PlotProps> = props => {
       ...(invalid === undefined ? {} : { invalid }),
       ...(colorSchemes === undefined ? {} : { colorSchemes }),
       ...(anchorIdGenerators === undefined ? {} : { anchorIdGenerators }),
+      ...(warnings === undefined ? {} : { warnings }),
+      ...(onWarning === undefined ? {} : { onWarning }),
       ...(spec === undefined ? {} : { spec }),
       ...(datasets === undefined ? {} : { datasets }),
       ...(preparedData === undefined ? {} : { preparedData }),
@@ -261,7 +265,7 @@ const PlotComponent: FC<PlotProps> = props => {
       ...(model === undefined ? {} : { model }),
       ...(fieldMap === undefined ? {} : { fieldMap }),
       ...(coordinate === undefined ? {} : { coordinate }),
-      ...(composition === undefined ? {} : { composition }),
+      ...(view === undefined ? {} : { view }),
       ...(dataTransforms === undefined ? {} : { dataTransforms }),
       ...(markTransformShortcuts === undefined ? {} : { markTransformShortcuts }),
     } as PlotProps;
@@ -270,7 +274,6 @@ const PlotComponent: FC<PlotProps> = props => {
     anchorIdGenerators,
     children,
     colorSchemes,
-    composition,
     coordinate,
     dataExecution,
     dataReference,
@@ -290,6 +293,7 @@ const PlotComponent: FC<PlotProps> = props => {
     layout,
     markTransformShortcuts,
     model,
+    onWarning,
     plotRules,
     preparedData,
     provenance,
@@ -298,6 +302,8 @@ const PlotComponent: FC<PlotProps> = props => {
     rows,
     spec,
     validateData,
+    view,
+    warnings,
     width,
   ]);
 

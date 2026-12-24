@@ -95,11 +95,11 @@ describe('契约标记宿主标签下沉', () => {
     );
     expect(collectNodes(root)[0].label).toMatchObject([{ text: '2026-11' }, { text: '2026' }]);
   });
-  it('端点路径优先使用行标签回调', () => {
+  it('端点链接优先使用行标签回调', () => {
     const spec = baseSpec([
       {
         id: 'link',
-        type: 'path',
+        type: 'link',
         encodings: {
           label: { text: 'label' },
           from: { x: { field: 'x' }, y: { field: 'y' } },
@@ -186,11 +186,11 @@ describe('契约标记宿主标签下沉', () => {
     });
   });
 
-  it('endpoint-path-host-label：PathMark 顶层 label lowering 到 core Path.label', () => {
+  it('endpoint-link-host-label：LinkMark 顶层 label lowering 到 core Path.label', () => {
     const root = expandOf(
       baseSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             label: { text: 'label' },
             from: { x: { field: 'sourceX' }, y: { field: 'sourceY' } },
@@ -210,11 +210,11 @@ describe('契约标记宿主标签下沉', () => {
     expect(path.children.some(step => 'label' in step && step.label !== undefined)).toBe(false);
   });
 
-  it('PathMark 标签下沉到 Ribbon kindOptions.label', () => {
+  it('LinkMark 标签下沉到 Ribbon kindOptions.label', () => {
     const root = expandOf(
       baseSpec([
         {
-          type: 'path',
+          type: 'link',
           encodings: {
             from: { x: { field: 'sourceX' }, y: { field: 'sourceY' } },
             to: { x: { field: 'targetX' }, y: { field: 'targetY' } },
@@ -253,15 +253,15 @@ describe('标签字段样式和简写', () => {
           type: 'path',
           encodings: {
             position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: ['name', { text: 'value', font: { size: 'size', weight: 'weight' }, distance: 'gap' }],
+            label: ['name', { text: 'value', font: { size: 'size', weight: 'weight' }, position: 'pos' }],
           },
-          properties: { label: ['fallback', { font: { family: 'serif' }, side: 'bottom' }] },
+          properties: { label: ['fallback', { font: { family: 'serif' }, side: 'bottom', distance: 9 }] },
         },
       ]),
       {
         d: [
-          { x: 0, y: 0, name: 'A', value: 42, size: 18, weight: 700, gap: 9 },
-          { x: 1, y: 1, name: 'B', value: 99, size: 30, weight: 400, gap: 2 },
+          { x: 0, y: 0, name: 'A', value: 42, size: 18, weight: 700, pos: 0.25 },
+          { x: 1, y: 1, name: 'B', value: 99, size: 30, weight: 400, pos: 0.75 },
         ],
       },
     );
@@ -270,30 +270,33 @@ describe('标签字段样式和简写', () => {
       {
         text: '42',
         font: { family: 'serif', size: 18, weight: 700 },
+        position: 0.25,
         side: 'bottom',
         distance: 9,
       },
     ]);
   });
 
-  it('拒绝缺失的样式数据，而不是回退到固定属性', () => {
-    expect(() =>
-      expandOf(
-        baseSpec([
-          {
-            type: 'path',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'size' } } },
-            properties: { label: { text: 'constant', font: { size: 12 } } },
-          },
-        ]),
+  it('缺失的样式数据回退到固定属性并发出告警', () => {
+    const warnings: Array<{ code: string; channel: string }> = [];
+    const root = expandOf(
+      baseSpec([
         {
-          d: [
-            { x: 0, y: 0, size: null },
-            { x: 1, y: 1, size: 18 },
-          ],
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { font: { size: 'size' } } },
+          properties: { label: { text: 'constant', font: { size: 12 } } },
         },
-      ),
-    ).toThrow(/label.*size/i);
+      ]),
+      {
+        d: [
+          { x: 0, y: 0, size: null },
+          { x: 1, y: 1, size: 18 },
+        ],
+      },
+      { ...opts, onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }) },
+    );
+    expect(collectPaths(markLayer(root, 0))[0].label).toEqual({ text: 'constant', font: { size: 12 } });
+    expect(warnings).toEqual([{ code: 'missing-channel-value', channel: 'label.font.size' }]);
   });
 });
 
@@ -334,22 +337,23 @@ describe('标签依赖关系和目标契约', () => {
     expect(collectNodes(expandOf(spec, { d: [] }))[0].label).toEqual({ text: 'fixed' });
   });
 
-  it('解析数字字体比例并保留系列和样式字段', () => {
+  it('解析数字字体比例并保留固定字体族与字形配置', () => {
     const spec = fixedDomains([
-      constantPoint({
-        font: {
-          size: { field: 'value', scale: 'fontSize' },
-          weight: { field: 'value', scale: 'weight' },
-          family: 'family',
-          style: 'style',
+      constantPoint(
+        {
+          font: {
+            size: { field: 'value', scale: 'fontSize' },
+            weight: { field: 'value', scale: 'weight' },
+          },
         },
-      }),
+        { text: 'fixed', font: { family: 'serif', style: 'italic' } },
+      ),
     ]);
     spec.scales.push(
       { type: 'linear', name: 'fontSize', domain: [0, 10], range: [10, 30] },
       { type: 'linear', name: 'weight', domain: [0, 10], range: [400, 800] },
     );
-    const nodes = collectNodes(expandOf(spec, { d: [{ value: 5, family: 'serif', style: 'italic' }] }));
+    const nodes = collectNodes(expandOf(spec, { d: [{ value: 5 }] }));
     expect(nodes[0].label).toEqual({
       text: 'fixed',
       font: { size: 20, weight: 600, family: 'serif', style: 'italic' },
@@ -373,16 +377,22 @@ describe('标签依赖关系和目标契约', () => {
     ]);
   });
 
-  it('在组合字段和固定属性后检查最终宿主约束', () => {
-    expect(() =>
-      expandOf(fixedDomains([constantPoint({ placement: 'placement' }, { text: 'x', pin: true })]), {
-        d: [{ placement: 'inside' }],
-      }),
-    ).toThrow(/label.*host constraints/i);
+  it('组合字段 placement=inside 与固定 pin=true 时直接透传给 Core 处理，不触发 Plot 告警', () => {
+    const warnings: Array<{ code: string; channel: string }> = [];
+    const root = expandOf(
+      fixedDomains([constantPoint({ placement: 'placement' }, { text: 'x', pin: true })]),
+      { d: [{ placement: 'inside' }] },
+      {
+        ...opts,
+        onWarning: warning => warnings.push({ code: warning.code, channel: warning.channel }),
+      },
+    );
+    expect(collectNodes(root)[0].label).toEqual({ text: 'x', pin: true, placement: 'inside' });
+    expect(warnings).toEqual([]);
   });
 
-  it('当较早的标签缺少内容时，不会改变样式索引', () => {
-    const root = expandOf(fixedDomains([constantPoint(['missing', { text: 'name', font: { size: 'size' } }])]), {
+  it('当较早的标签缺少内容且无固定回退时，不会改变样式索引', () => {
+    const root = expandOf(fixedDomains([constantPoint(['missing', { text: 'name', font: { size: 'size' } }], {})]), {
       d: [{ missing: null, name: 'second', size: 15 }],
     });
     expect(collectNodes(root)[0].label).toEqual({ text: 'second', font: { size: 15 } });
@@ -400,7 +410,7 @@ describe('标签依赖关系和目标契约', () => {
       },
     });
     const root = expandOf(
-      fixedDomains([constantPoint({ emphasis: 'active' })]),
+      fixedDomains([constantPoint({ channels: { emphasis: 'active' } })]),
       { d: [{ active: 'high' }, { active: 'low' }] },
       { ...opts, definitions: { channels: [definition] } },
     );
@@ -411,9 +421,9 @@ describe('标签依赖关系和目标契约', () => {
   });
 
   it('拒绝原始标签位置未注册的目标和未知比例', () => {
-    expect(() => expandOf(fixedDomains([constantPoint({ unknown: 'value' })]), { d: [{ value: 1 }] })).toThrow(
-      /label\[0\].unknown/,
-    );
+    expect(() =>
+      expandOf(fixedDomains([constantPoint({ channels: { unknown: 'value' } })]), { d: [{ value: 1 }] }),
+    ).toThrow(/label\[0\].unknown/);
     expect(() =>
       expandOf(fixedDomains([constantPoint({ font: { size: { field: 'value', scale: 'missing' } } })]), {
         d: [{ value: 1 }],
@@ -422,9 +432,9 @@ describe('标签依赖关系和目标契约', () => {
   });
 });
 
-it('使用布尔分类值进行标签方向', () => {
-  const root = expandOf(fixedDomains([constantPoint({ keepUpright: 'upright', rotate: 'angle' })]), {
-    d: [{ upright: true, angle: 180 }],
+it('使用角度字段控制节点标签旋转并保留固定 keepUpright 策略', () => {
+  const root = expandOf(fixedDomains([constantPoint({ rotate: 'angle' }, { text: 'fixed', keepUpright: true })]), {
+    d: [{ angle: 180 }],
   });
   expect(collectNodes(root)[0].label).toEqual({ text: 'fixed', keepUpright: true, rotate: 180 });
 });

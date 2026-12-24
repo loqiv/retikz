@@ -60,9 +60,7 @@ export const normalizePlotAuthoring = (
     ...(options.coordinate === undefined
       ? {}
       : { coordinate: { value: options.coordinate, path: ['options', 'coordinate'] } }),
-    ...(options.composition === undefined
-      ? {}
-      : { composition: { value: options.composition, path: ['options', 'composition'] } }),
+    ...(options.view === undefined ? {} : { view: { value: options.view, path: ['options', 'view'] } }),
     ...(options.transforms === undefined ? {} : { dataTransforms: options.transforms }),
     ...(options.markTransformShortcuts === undefined ? {} : { markTransformShortcuts: options.markTransformShortcuts }),
     ...(options.deferPositionScaleInference === undefined
@@ -71,7 +69,7 @@ export const normalizePlotAuthoring = (
     mode: 'plot-root' as const,
   };
   const { fragment, runtime } = normalizePlotDeclarations(collection, plotRootContext);
-  const { composition, coordinate, guides, marks, scales, transform } = fragment;
+  const { view, coordinate, guides, marks, scales, transform } = fragment;
   if (scales === undefined || marks === undefined || guides === undefined) {
     throw new RetikzPlotVanillaError(
       'normalizePlotAuthoring: plot-root normalization must provide scales, marks, and guides',
@@ -79,13 +77,13 @@ export const normalizePlotAuthoring = (
   }
 
   const coordinateRoot =
-    composition !== undefined
-      ? { composition }
+    view !== undefined
+      ? { view }
       : coordinate !== undefined
         ? { coordinate }
         : (() => {
             throw new RetikzPlotVanillaError(
-              'normalizePlotAuthoring: plot-root normalization must provide coordinate or composition',
+              'normalizePlotAuthoring: plot-root normalization must provide coordinate or view',
             );
           })();
   const spec = {

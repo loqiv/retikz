@@ -30,8 +30,28 @@ describe('映射角色局部切线', () => {
       registry,
     });
     expect(createCartesianCoordinate(reversed, scale).tangentAt?.('x', [90, 50])).toEqual([1, 0]);
-    expect(createCartesian1DCoordinate(scale, 'vertical', 0).tangentAt?.('x', [20])).toEqual([0, 1]);
-    expect(createCartesian1DCoordinate(scale, 'horizontal', 0).tangentAt?.('x', [20])).toEqual([1, 0]);
+    const horizontal = createCartesian1DCoordinate(scale, 0, [0, 0]);
+    expect(horizontal.angle).toBe(0);
+    expect(horizontal.origin).toEqual([0, 0]);
+    expect(horizontal.tangentAt?.('x', [20])?.[0]).toBeCloseTo(1);
+    expect(horizontal.tangentAt?.('x', [20])?.[1]).toBeCloseTo(0);
+
+    const verticalUp = createCartesian1DCoordinate(scale, -90, [10, 100]);
+    expect(verticalUp.angle).toBe(-90);
+    expect(verticalUp.origin).toEqual([10, 100]);
+    expect(verticalUp.projectMappedRoles([0])).toEqual([10, 100]);
+    expect(verticalUp.tangentAt?.('x', [20])?.[0]).toBeCloseTo(0);
+    expect(verticalUp.tangentAt?.('x', [20])?.[1]).toBeCloseTo(-1);
+
+    const slanted = createCartesian1DCoordinate(scale, 30, [5, 5]);
+    expect(slanted.tangentAt?.('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(slanted.tangentAt?.('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
+    expect(slanted.placementBoundary.unitNormal('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(slanted.placementBoundary.unitNormal('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
+
+    const reversed1D = createCartesian1DCoordinate(scale, 180, [100, 0]);
+    expect(reversed1D.tangentAt?.('x', [20])?.[0]).toBeCloseTo(-1);
+    expect(reversed1D.tangentAt?.('x', [20])?.[1]).toBeCloseTo(0);
   });
 
   it('一维极坐标与二维圆弧方向一致，圆心角向无定义', () => {

@@ -164,16 +164,27 @@ describe('resolvePath', () => {
 
   it('将宿主标签标准化为数组，同时保留显式的虚假值', () => {
     const canonical = resolvePathWithBuiltinProviders(
-      path({ label: { text: 'host', position: 'at-end', side: 'bottom', distance: 0, sloped: false } }),
+      path({
+        label: [
+          { text: 'default-upright', sloped: true },
+          { text: 'host', position: 'at-end', side: 'bottom', distance: 0, sloped: false, keepUpright: false },
+        ],
+      }),
     );
 
     expect(canonical.canonicalPath.label).toMatchObject([
+      {
+        text: { lines: [{ plainText: 'default-upright' }] },
+        sloped: true,
+        keepUpright: true,
+      },
       {
         text: { lines: [{ plainText: 'host' }] },
         position: 1,
         side: 'bottom',
         distance: 0,
         sloped: false,
+        keepUpright: false,
         interrupt: false,
         gap: 4,
       },

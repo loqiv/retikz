@@ -2,7 +2,7 @@
 
 **Component declarations**
 
-#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={98}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={42}>LegendProps</ApiSourceLink>
+#### <ApiSourceLink label={"Legend"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={97}>Legend</ApiSourceLink> / <ApiSourceLink label={"LegendProps"} path={"packages/library/standard-react/src/presentation/legend/Legend.tsx"} startLine={41}>LegendProps</ApiSourceLink>
 
 Choose one form with `kind`:
 
@@ -13,29 +13,31 @@ Choose one form with `kind`:
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`       | `LegendItemsFormProps['animations']`                                                                                                                                                                               | —                                                 | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `boundingShape?`    | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                                                 | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
-| `clip?`             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                                                 | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
-| `contentAlign?`     | `"center" \| "start" \| "end"`                                                                                                                                                                                     | `"start"`                                         | Physical x-axis alignment of title and body structural blocks within the Legend content box.                                                   |
-| `defaults?`         | `LegendItemsFormProps['defaults']`                                                                                                                                                                                 | —                                                 | Named descendant defaults and their inheritance barrier.                                                                                       |
-| `direction?`        | `"horizontal" \| "vertical"`                                                                                                                                                                                       | `"vertical"`                                      | Physical main-axis direction used to place items in authored order.                                                                            |
-| `id?`               | `string`                                                                                                                                                                                                           | —                                                 | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —                                                 | Stable identity among siblings, mapped to the IR field `key`. React’s reserved `key` prop is not read.                                         |
-| `localNamespace?`   | `false \| true`                                                                                                                                                                                                    | —                                                 | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
-| `meta?`             | `Record<string, JsonValue>`                                                                                                                                                                                        | —                                                 | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
-| `overflow?`         | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                                                              |
-| `padding?`          | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                                                     |
-| `paintOnly?`        | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                                                                         |
-| `pointerEvents?`    | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                                                             |
-| `position?`         | `LegendItemsFormProps['position']`                                                                                                                                                                                 | `[0,0]`                                           | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
-| `sampleGap?`        | `number`                                                                                                                                                                                                           | `8`                                               | Horizontal gap between an item sample and its label.                                                                                           |
-| `size?`             | `LegendItemsFormProps['size']`                                                                                                                                                                                     | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                                                   |
-| `theme?`            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                                                 | Sparse Theme override inherited by this Scope descendants.                                                                                     |
-| `titleGap?`         | `number`                                                                                                                                                                                                           | `8`                                               | Vertical gap used only when both the title and a non-empty body are present.                                                                   |
-| `transforms?`       | `LegendItemsFormProps['transforms']`                                                                                                                                                                               | —                                                 | Local transforms on all children; the last item acts first.                                                                                    |
-| `zIndex?`           | `number`                                                                                                                                                                                                           | —                                                 | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| Member                 | Type                                                                                                                                                                                                               | Default                                           | Description                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`          | `LegendItemsFormProps['animations']`                                                                                                                                                                               | —                                                 | Animate the group without affecting layout or propagating tracks to children.                                                                  |
+| `boundingShape?`       | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                                                 | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `clip?`                | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —                                                 | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `contentAlign?`        | `"center" \| "end" \| "start"`                                                                                                                                                                                     | `"start"`                                         | Physical x-axis alignment of title and body structural blocks within the Legend content box.                                                   |
+| `defaults?`            | `LegendItemsFormProps['defaults']`                                                                                                                                                                                 | —                                                 | Named descendant defaults and their inheritance barrier.                                                                                       |
+| `direction?`           | `"horizontal" \| "vertical"`                                                                                                                                                                                       | `"vertical"`                                      | Physical main-axis direction used to place items in authored order.                                                                            |
+| `id?`                  | `string`                                                                                                                                                                                                           | —                                                 | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —                                                 | Stable identity among siblings, mapped to the IR field `key`. React’s reserved `key` prop is not read.                                         |
+| `localNamespace?`      | `false \| true`                                                                                                                                                                                                    | —                                                 | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                        | —                                                 | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
+| `overflow?`            | `"clip" \| "visible"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.                                                                                                              |
+| `padding?`             | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.                                                                                                     |
+| `paintOnly?`           | `true`                                                                                                                                                                                                             | —                                                 | Draw without publishing names or layout contributions.                                                                                         |
+| `pointerEvents?`       | `"none"`                                                                                                                                                                                                           | —                                                 | Disable pointer targeting without changing layout.                                                                                             |
+| `position?`            | `LegendItemsFormProps['position']`                                                                                                                                                                                 | `[0,0]`                                           | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
+| `sampleGap?`           | `number`                                                                                                                                                                                                           | `8`                                               | Horizontal gap between an item sample and its label.                                                                                           |
+| `size?`                | `LegendItemsFormProps['size']`                                                                                                                                                                                     | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding.                                                                                                   |
+| `theme?`               | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —                                                 | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `titleGap?`            | `number`                                                                                                                                                                                                           | `8`                                               | Vertical gap used only when both the title and a non-empty body are present.                                                                   |
+| `transforms?`          | `LegendItemsFormProps['transforms']`                                                                                                                                                                               | —                                                 | Local transforms on all children; the last item acts first.                                                                                    |
+| `zIndex?`              | `number`                                                                                                                                                                                                           | —                                                 | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —                                                 | —                                                                                                                                              |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —                                                 | —                                                                                                                                              |
 
 </ApiTable>
 
@@ -52,8 +54,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 | `readonly children?` | `ReactNode`                                  | —          | An optional `LegendTitle` and ordered `LegendItem` markers, optionally grouped in a `Fragment` |
 | `gap?`               | `number \| { row: number; column: number; }` | `8`        | Physical gaps between adjacent rows and columns; a number applies uniformly to both axes.      |
 | `readonly kind`      | `typeof LegendContentKind.Items`             | —          | Selects discrete items                                                                         |
-| `sampleAlign?`       | `"center" \| "start" \| "end"`               | `"center"` | Physical y-axis alignment between each item sample and label.                                  |
-| `wrap?`              | `"wrap" \| "nowrap"`                         | `"nowrap"` | Whether constrained items form additional rows or columns.                                     |
+| `sampleAlign?`       | `"center" \| "end" \| "start"`               | `"center"` | Physical y-axis alignment between each item sample and label.                                  |
+| `wrap?`              | `"nowrap" \| "wrap"`                         | `"nowrap"` | Whether constrained items form additional rows or columns.                                     |
 
 </ApiTable>
 
@@ -96,9 +98,11 @@ Each `Legend` accepts at most one `LegendTitle`. Rendering it alone throws `Reti
 
 <ApiTable>
 
-| Member              | Type        | Default | Description                                         |
-| ------------------- | ----------- | ------- | --------------------------------------------------- |
-| `readonly children` | `ReactNode` | —       | One convertible React drawing element for the title |
+| Member                 | Type        | Default | Description                                                       |
+| ---------------------- | ----------- | ------- | ----------------------------------------------------------------- |
+| `readonly children`    | `ReactNode` | —       | Plain text or one convertible React drawing element for the title |
+| `props` (Parameter)    | `P`         | —       | —                                                                 |
+| `context?` (Parameter) | `any`       | —       | —                                                                 |
 
 </ApiTable>
 
@@ -128,11 +132,13 @@ Rendering this marker alone or outside a discrete `Legend` throws `RetikzStandar
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                                       |
-| -------------------- | ----------- | ------- | --------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | An optional drawing element for the label following the sample                    |
-| `readonly itemKey`   | `string`    | —       | Stable, nonblank identifier unique within this legend, mapped to the item’s `key` |
-| `readonly sample`    | `ReactNode` | —       | One convertible React drawing element showing the item’s style                    |
+| Member                 | Type        | Default | Description                                                                                                                      |
+| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?`   | `ReactNode` | —       | Optional plain text or drawing element for the label following the sample                                                        |
+| `readonly itemKey?`    | `string`    | —       | Optional stable, nonblank identifier unique within this legend, mapped to the item’s `key`; generated automatically when omitted |
+| `readonly sample`      | `ReactNode` | —       | One convertible React drawing element showing the item’s style                                                                   |
+| `props` (Parameter)    | `P`         | —       | —                                                                                                                                |
+| `context?` (Parameter) | `any`       | —       | —                                                                                                                                |
 
 </ApiTable>
 
@@ -144,7 +150,7 @@ Rendering this marker alone or outside a discrete `Legend` throws `RetikzStandar
 export declare const LegendItem: FC<LegendItemProps>;
 
 export type LegendItemProps = Readonly<{
-  itemKey: string;
+  itemKey?: string;
   sample: ReactNode;
   children?: ReactNode;
 }>;
@@ -164,9 +170,11 @@ Each continuous `Legend` requires exactly one `LegendRamp`. Rendering it alone t
 
 <ApiTable>
 
-| Member              | Type        | Default | Description                                                     |
-| ------------------- | ----------- | ------- | --------------------------------------------------------------- |
-| `readonly children` | `ReactNode` | —       | One convertible React drawing element for the gradient or scale |
+| Member                 | Type        | Default | Description                                                     |
+| ---------------------- | ----------- | ------- | --------------------------------------------------------------- |
+| `readonly children`    | `ReactNode` | —       | One convertible React drawing element for the gradient or scale |
+| `props` (Parameter)    | `P`         | —       | —                                                               |
+| `context?` (Parameter) | `any`       | —       | —                                                               |
 
 </ApiTable>
 
@@ -196,11 +204,13 @@ Rendering this marker alone or outside a continuous `Legend` throws `RetikzStand
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                                                                     |
-| -------------------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | An optional drawing element labeling this tick                                                                  |
-| `readonly itemKey`   | `string`    | —       | Stable, nonblank identifier unique within this legend, mapped to the tick’s `key`                               |
-| `readonly offset`    | `number`    | —       | Normalized position along the sample’s main axis, from `0` to `1`. Offsets must not decrease in authored order. |
+| Member                 | Type        | Default | Description                                                                                                                      |
+| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?`   | `ReactNode` | —       | Optional plain text or drawing element labeling this tick                                                                        |
+| `readonly itemKey?`    | `string`    | —       | Optional stable, nonblank identifier unique within this legend, mapped to the tick’s `key`; generated automatically when omitted |
+| `readonly offset`      | `number`    | —       | Normalized position along the sample’s main axis, from `0` to `1`. Offsets must not decrease in authored order.                  |
+| `props` (Parameter)    | `P`         | —       | —                                                                                                                                |
+| `context?` (Parameter) | `any`       | —       | —                                                                                                                                |
 
 </ApiTable>
 
@@ -212,7 +222,7 @@ Rendering this marker alone or outside a continuous `Legend` throws `RetikzStand
 export declare const LegendTick: FC<LegendTickProps>;
 
 export type LegendTickProps = Readonly<{
-  itemKey: string;
+  itemKey?: string;
   offset: number;
   children?: ReactNode;
 }>;
@@ -226,7 +236,7 @@ export type LegendTickProps = Readonly<{
 
 #### <ApiSourceLink label={"InputLegend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={38}>InputLegend</ApiSourceLink>
 
-The title, samples, item labels, and tick labels accept Vanilla children. Scene normalization converts each slot to one serializable child.
+The title, samples, item labels, and tick labels accept Vanilla children (the title and labels also accept plain text strings). Scene normalization converts each non-string slot to one serializable child.
 
 <DocTabs defaultValue="members">
 
@@ -239,7 +249,7 @@ The remaining members are inherited from `InputLegendConfig`, with `'title'`, `'
 | Member    | Type                                                | Default | Description                                                                           |
 | --------- | --------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
 | `content` | `InputLegendItemsContent \| InputLegendRampContent` | —       | Either discrete items (`'items'`) or a continuous ramp (`'ramp'`), selected by `kind` |
-| `title?`  | `InputLegendChild`                                  | —       | Optional title consisting of text or drawing content that normalizes to one child     |
+| `title?`  | `string \| InputChild`                              | —       | Optional title accepting plain text or drawing content that normalizes to one child   |
 
 </ApiTable>
 
@@ -249,7 +259,7 @@ The remaining members are inherited from `InputLegendConfig`, with `'title'`, `'
 
 ```ts
 export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
-  title?: InputLegendChild;
+  title?: string | InputChild;
   content: InputLegendItemsContent | InputLegendRampContent;
 };
 ```
@@ -263,12 +273,18 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
 During `normalizeScene`, the adapter normalizes the title and body slots in a batch, creates the legend composite, and collects providers, remapped runtime bindings, and authoring locations. It throws `RetikzStandardError` if `normalizeChildren` is unavailable or any slot fails to produce exactly one child.
 
 ```ts
-export declare const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend>;
+export declare const legendInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputLegend,
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **Execution and supporting contracts**
 
-#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={239}>legend</ApiSourceLink>
+#### <ApiSourceLink label={"legend"} path={"packages/library/standard-vanilla/src/presentation/legend.ts"} startLine={256}>legend</ApiSourceLink>
 
 The `legendInputEmbedAdapter` lowers the embed to a legend composite during scene normalization. If supplied, `input.id` also identifies the embed.
 
@@ -297,98 +313,13 @@ export declare const legend: (input: InputLegend) => InputEmbed<InputLegend>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendArtifact"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={311}>LegendArtifact</ApiSourceLink>
-
-**Common members**
-
-<ApiTable>
-
-| Member      | Type                                                                                                                                                                                                                                                                            | Default | Description                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------- |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }`                                                                                                                      | —       | Resolved Legend container geometry.             |
-| `title`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; } \| null` | —       | Resolved title placement, or null when omitted. |
-
-</ApiTable>
-
-Common members apply to every branch; a value must also satisfy at least one branch.
-
-<DocTabs defaultValue="items">
-
-<DocTab value="items" label="Members · Discrete items">
-
-<ApiTable>
-
-| Member       | Type                                                               | Default | Description                                                                   |
-| ------------ | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------- |
-| `bodyBounds` | `{ x: number; y: number; width: number; height: number; } \| null` | —       | Allocation of the discrete TrackLayout body, or null when there are no items. |
-| `items`      | `Array<{ key: string; sourceIndex: number; }>`                     | —       | Discrete item artifacts in stable authored order.                             |
-| `kind`       | `"items"`                                                          | —       | Discriminator for a discrete-items Legend artifact.                           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="ramp" label="Members · Continuous sample">
-
-<ApiTable>
-
-| Member       | Type                                                                                                                                                                                                                                                                    | Default | Description                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `bodyBounds` | `{ x: number; y: number; width: number; height: number; }`                                                                                                                                                                                                              | —       | Union of the final sample and non-empty tick-label allocations. |
-| `kind`       | `"ramp"`                                                                                                                                                                                                                                                                | —       | Discriminator for a continuous-ramp Legend artifact.            |
-| `sample`     | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; slotBounds: { x: number; y: number; width: number; height: number; }; visualBounds: { x: number; y: number; width: number; height: number; }; translation: { x: number; y: number; }; }` | —       | Resolved continuous sample placement.                           |
-| `ticks`      | `ZodInfer<typeof LegendArtifactSchema.shape["ticks"]>`                                                                                                                                                                                                                  | —       | Tick anchors and labels in stable authored order.               |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type LegendArtifact = ZodInfer<typeof LegendArtifactSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"LegendCompileArtifact"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={38}>LegendCompileArtifact</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member                | Type                                                                                             | Default | Description                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------- |
-| `readonly namespace`  | `"standard"`                                                                                     | —       | Registered namespace of the composite component that owns the artifact |
-| `readonly occurrence` | `Readonly<{ sourcePath: PropertyPath; expansionPath: ReadonlyArray<CompileExpansionSegment>; }>` | —       | Final compilation occurrence locator that produced this artifact       |
-| `readonly type`       | `"legend"`                                                                                       | —       | Registered type of the composite component that owns the artifact      |
-| `readonly value`      | `LegendCompileArtifact["value"]`                                                                 | —       | Domain payload emitted by the composite                                |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type LegendCompileArtifact = CompositeArtifactOf<typeof legendDefinition>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={17}>InputLegendConfig</ApiSourceLink>
+#### <ApiSourceLink label={"InputLegendConfig"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={13}>InputLegendConfig</ApiSourceLink>
 
 ```ts
 export type InputLegendConfig = Omit<IRLegend, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={45}>createLegend</ApiSourceLink>
+#### <ApiSourceLink label={"createLegend"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={36}>createLegend</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -417,13 +348,13 @@ export declare const createLegend: (input: InputLegendConfig) => IRLegend;
 
 **Persistent configuration**
 
-#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={299}>IRLegend</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegend"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={197}>IRLegend</ApiSourceLink>
 
 ```ts
 export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
 ```
 
-#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={287}>IRLegendItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItem"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={185}>IRLegendItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -431,11 +362,11 @@ export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperti
 
 <ApiTable>
 
-| Member   | Type                                               | Default | Description                                                    |
-| -------- | -------------------------------------------------- | ------- | -------------------------------------------------------------- |
-| `key`    | `string`                                           | —       | Container-local stable identity for this discrete legend item. |
-| `label?` | `ZodInput<typeof LegendItemSchema.shape["label"]>` | —       | Optional JSON-safe Core child explaining the sample.           |
-| `sample` | `IRChild`                                          | —       | JSON-safe Core child that visually demonstrates the item.      |
+| Member   | Type                                               | Default | Description                                                             |
+| -------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------- |
+| `key?`   | `string`                                           | —       | Optional container-local stable identity for this discrete legend item. |
+| `label?` | `ZodInput<typeof LegendItemSchema.shape["label"]>` | —       | Optional plain text or JSON-safe Core child explaining the sample.      |
+| `sample` | `IRChild`                                          | —       | JSON-safe Core child that visually demonstrates the item.               |
 
 </ApiTable>
 
@@ -451,7 +382,7 @@ export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={290}>IRLegendItemsContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendItemsContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={188}>IRLegendItemsContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -459,15 +390,15 @@ export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
 <ApiTable>
 
-| Member         | Type                                                                     | Default      | Description                                                                               |
-| -------------- | ------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------- |
-| `direction?`   | `"horizontal" \| "vertical"`                                             | `"vertical"` | Physical main-axis direction used to place items in authored order.                       |
-| `gap?`         | `number \| { row: number; column: number; }`                             | `8`          | Physical gaps between adjacent rows and columns; a number applies uniformly to both axes. |
-| `items`        | `Array<{ key: string; label?: IRChild \| undefined; sample: IRChild; }>` | —            | Discrete legend items in stable authored order.                                           |
-| `kind`         | `"items"`                                                                | —            | Discriminator for a list of discrete sample-label items.                                  |
-| `sampleAlign?` | `"center" \| "start" \| "end"`                                           | `"center"`   | Physical y-axis alignment between each item sample and label.                             |
-| `sampleGap?`   | `number`                                                                 | `8`          | Horizontal gap between an item sample and its label.                                      |
-| `wrap?`        | `"wrap" \| "nowrap"`                                                     | `"nowrap"`   | Whether constrained items form additional rows or columns.                                |
+| Member         | Type                                                                                             | Default      | Description                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------- |
+| `direction?`   | `"horizontal" \| "vertical"`                                                                     | `"vertical"` | Physical main-axis direction used to place items in authored order.                       |
+| `gap?`         | `number \| { row: number; column: number; }`                                                     | `8`          | Physical gaps between adjacent rows and columns; a number applies uniformly to both axes. |
+| `items`        | `Array<{ key?: string \| undefined; sample: IRChild; label?: string \| IRChild \| undefined; }>` | —            | Discrete legend items in stable authored order.                                           |
+| `kind`         | `"items"`                                                                                        | —            | Discriminator for a list of discrete sample-label items.                                  |
+| `sampleAlign?` | `"center" \| "end" \| "start"`                                                                   | `"center"`   | Physical y-axis alignment between each item sample and label.                             |
+| `sampleGap?`   | `number`                                                                                         | `8`          | Horizontal gap between an item sample and its label.                                      |
+| `wrap?`        | `"nowrap" \| "wrap"`                                                                             | `"nowrap"`   | Whether constrained items form additional rows or columns.                                |
 
 </ApiTable>
 
@@ -483,7 +414,7 @@ export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={296}>IRLegendRampContent</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendRampContent"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={194}>IRLegendRampContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -491,13 +422,13 @@ export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
 
 <ApiTable>
 
-| Member       | Type                                                                    | Default      | Description                                                      |
-| ------------ | ----------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| `direction?` | `"horizontal" \| "vertical"`                                            | `"vertical"` | Physical axis along which normalized tick offsets are resolved.  |
-| `kind`       | `"ramp"`                                                                | —            | Discriminator for one continuous sample with normalized ticks.   |
-| `sample`     | `IRChild`                                                               | —            | JSON-safe Core child that displays the continuous visual sample. |
-| `sampleGap?` | `number`                                                                | `8`          | Physical gap from the sample to the optional tick-label region.  |
-| `ticks`      | `Array<{ key: string; offset: number; label?: IRChild \| undefined; }>` | —            | Normalized ticks in stable non-decreasing authored order.        |
+| Member       | Type                                                                                            | Default      | Description                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `direction?` | `"horizontal" \| "vertical"`                                                                    | `"vertical"` | Physical axis along which normalized tick offsets are resolved.  |
+| `kind`       | `"ramp"`                                                                                        | —            | Discriminator for one continuous sample with normalized ticks.   |
+| `sample`     | `IRChild`                                                                                       | —            | JSON-safe Core child that displays the continuous visual sample. |
+| `sampleGap?` | `number`                                                                                        | `8`          | Physical gap from the sample to the optional tick-label region.  |
+| `ticks`      | `Array<{ key?: string \| undefined; offset: number; label?: string \| IRChild \| undefined; }>` | —            | Normalized ticks in stable non-decreasing authored order.        |
 
 </ApiTable>
 
@@ -513,7 +444,7 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={293}>IRLegendTick</ApiSourceLink>
+#### <ApiSourceLink label={"IRLegendTick"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={191}>IRLegendTick</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -521,11 +452,11 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 <ApiTable>
 
-| Member   | Type                                               | Default | Description                                                      |
-| -------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------- |
-| `key`    | `string`                                           | —       | Container-local stable identity for this continuous legend tick. |
-| `label?` | `ZodInput<typeof LegendTickSchema.shape["label"]>` | —       | Optional JSON-safe Core child explaining the tick position.      |
-| `offset` | `number`                                           | —       | Normalized authored position along the sample main axis.         |
+| Member   | Type                                               | Default | Description                                                               |
+| -------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
+| `key?`   | `string`                                           | —       | Optional container-local stable identity for this continuous legend tick. |
+| `label?` | `ZodInput<typeof LegendTickSchema.shape["label"]>` | —       | Optional plain text or JSON-safe Core child explaining the tick position. |
+| `offset` | `number`                                           | —       | Normalized authored position along the sample main axis.                  |
 
 </ApiTable>
 
@@ -541,15 +472,15 @@ export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendSchema"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={160}>LegendSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LegendSchema"} path={"packages/library/standard/src/presentation/legend/schema.ts"} startLine={134}>LegendSchema</ApiSourceLink>
 
 <ZodSchema name="LegendSchema" expandNested />
 
-content.kind selects discrete items or continuous ramp input. This section covers persisted input; see the implementation section for the compiled LegendArtifactSchema.
+`content.kind` selects discrete items or continuous ramp input.
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={20}>legendDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"legendDefinition"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={16}>legendDefinition</ApiSourceLink>
 
 ```ts
 export const legendDefinition: CompositeDefinition<
@@ -557,8 +488,7 @@ export const legendDefinition: CompositeDefinition<
   LegendStructure,
   LegendLayoutOutput,
   typeof STANDARD_NAMESPACE,
-  typeof StandardPresentationType.Legend,
-  LegendArtifact
+  typeof StandardPresentationType.Legend
 > = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardPresentationType.Legend,
@@ -566,11 +496,10 @@ export const legendDefinition: CompositeDefinition<
   prepare: prepareLegend,
   layout: layoutLegend,
   compose: composeLegend,
-  artifactSchema: LegendArtifactSchema,
 });
 ```
 
-#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={52}>legendProvider</ApiSourceLink>
+#### <ApiSourceLink label={"legendProvider"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={43}>legendProvider</ApiSourceLink>
 
 ```ts
 export const legendProvider: CoreDependencyProvider = Object.freeze({
@@ -580,10 +509,11 @@ export const legendProvider: CoreDependencyProvider = Object.freeze({
 });
 ```
 
-#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={59}>legendProviderContribution</ApiSourceLink>
-
-Complete provider contribution for Legend, including its track layout dependency.
+#### <ApiSourceLink label={"legendProviderContribution"} path={"packages/library/standard/src/presentation/legend/composite.ts"} startLine={50}>legendProviderContribution</ApiSourceLink>
 
 ```ts
-export declare const legendProviderContribution: CoreProviderContribution;
+export const legendProviderContribution: CoreProviderContribution = Object.freeze({
+  roots: Object.freeze([legendProvider.key]),
+  providers: Object.freeze([legendProvider, trackLayoutProvider]),
+});
 ```

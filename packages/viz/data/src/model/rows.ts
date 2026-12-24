@@ -5,6 +5,41 @@ import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
 import { physicalFieldPathOf, prepareFieldReader, readFieldPath } from './field';
 
+/** 记录规范行上由非空非法原始值归一化为 `undefined` 的逻辑字段集合；可枚举以便 Data 内部浅拷贝透传，不进入 JSON 序列化 */
+const INVALID_NORMALIZED_FIELDS_SYMBOL = Symbol('retikz.data.invalidNormalizedFields');
+
+type TaggedDataRecord = DataRecord & {
+  [INVALID_NORMALIZED_FIELDS_SYMBOL]?: Set<string>;
+};
+
+/** `resolveDataRows` 的可选行为配置 */
+export type ResolveDataRowsOptions = Readonly<{
+  /** 是否在归一化热循环中同步记录由非空非法原始值转为 `undefined` 的逻辑字段，供下游诊断区分缺测与非法值 */
+  trackInvalidFields?: boolean;
+}>;
+
+const markInvalidNormalizedField = (row: DataRecord, field: string): void => {
+  const tagged = row as TaggedDataRecord;
+  let fields = tagged[INVALID_NORMALIZED_FIELDS_SYMBOL];
+  if (fields === undefined) {
+    fields = new Set();
+    tagged[INVALID_NORMALIZED_FIELDS_SYMBOL] = fields;
+  } else if (!Object.hasOwn(tagged, INVALID_NORMALIZED_FIELDS_SYMBOL)) {
+    fields = new Set(fields);
+    tagged[INVALID_NORMALIZED_FIELDS_SYMBOL] = fields;
+  }
+  fields.add(field);
+};
+
+/**
+ * 判断规范行上的 `undefined` 字段值是否源于归一化前的非空非法原始值
+ * @param row 经 `resolveDataRows(..., { trackInvalidFields: true })` 产出的规范行或其浅拷贝派生行
+ * @param field 逻辑字段名
+ * @returns 该字段在归一化阶段因原始值非法转为 `undefined` 时返回 `true`
+ */
+export const isInvalidNormalizedField = (row: DataRecord, field: string): boolean =>
+  (row as TaggedDataRecord)[INVALID_NORMALIZED_FIELDS_SYMBOL]?.has(field) ?? false;
+
 /** ⚡直接内联有限数值判断，避免热循环中跨模块导出 getter 调用开销 */
 const isFiniteNumeric = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
@@ -36,7 +71,9 @@ export const resolveDataRows = (
   fieldTypeMap: FieldMeasurementTypeMap,
   fieldMap?: FieldSourcePathMap,
   parsers?: Map<string, (raw: unknown) => CanonicalFieldValue>,
+  options?: ResolveDataRowsOptions,
 ): Array<DataRecord> => {
+  const trackInvalidFields = options?.trackInvalidFields === true;
   type FlatFieldPlan = { logical: string; physical: string; convert: (value: unknown) => CanonicalFieldValue };
   type TwoSegmentFieldPlan = {
     logical: string;
@@ -104,12 +141,21 @@ export const resolveDataRows = (
             raw === undefined || typeof raw === 'string' || typeof raw === 'number' || Object.hasOwn(row, plan.physical)
               ? raw
               : undefined;
-          canonical[plan.logical] = plan.convert(ownedRaw);
+          const converted = plan.convert(ownedRaw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && ownedRaw !== undefined && ownedRaw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       } else {
         for (let f = 0; f < flatLen; f++) {
           const plan = flatFields[f];
-          canonical[plan.logical] = plan.convert(Object.hasOwn(row, plan.physical) ? row[plan.physical] : undefined);
+          const ownedRaw = Object.hasOwn(row, plan.physical) ? row[plan.physical] : undefined;
+          const converted = plan.convert(ownedRaw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && ownedRaw !== undefined && ownedRaw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       }
       output[i] = canonical;
@@ -132,12 +178,21 @@ export const resolveDataRows = (
             raw === undefined || typeof raw === 'string' || typeof raw === 'number' || Object.hasOwn(row, plan.physical)
               ? raw
               : undefined;
-          canonical[plan.logical] = plan.convert(ownedRaw);
+          const converted = plan.convert(ownedRaw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && ownedRaw !== undefined && ownedRaw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       } else {
         for (let f = 0; f < flatLen; f++) {
           const plan = flatFields[f];
-          canonical[plan.logical] = plan.convert(Object.hasOwn(row, plan.physical) ? row[plan.physical] : undefined);
+          const ownedRaw = Object.hasOwn(row, plan.physical) ? row[plan.physical] : undefined;
+          const converted = plan.convert(ownedRaw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && ownedRaw !== undefined && ownedRaw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       }
     }
@@ -168,7 +223,11 @@ export const resolveDataRows = (
               }
             }
           }
-          canonical[plan.logical] = plan.convert(raw);
+          const converted = plan.convert(raw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && raw !== undefined && raw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       } else {
         for (let f = 0; f < twoSegLen; f++) {
@@ -182,14 +241,23 @@ export const resolveDataRows = (
               raw = (nested as Record<string, unknown>)[plan.seg1];
             }
           }
-          canonical[plan.logical] = plan.convert(raw);
+          const converted = plan.convert(raw);
+          canonical[plan.logical] = converted;
+          if (trackInvalidFields && converted === undefined && raw !== undefined && raw !== null) {
+            markInvalidNormalizedField(canonical, plan.logical);
+          }
         }
       }
     }
 
     for (let f = 0; f < deepLen; f++) {
       const plan = deepFields[f];
-      canonical[plan.logical] = plan.convert(plan.read(row));
+      const raw = plan.read(row);
+      const converted = plan.convert(raw);
+      canonical[plan.logical] = converted;
+      if (trackInvalidFields && converted === undefined && raw !== undefined && raw !== null) {
+        markInvalidNormalizedField(canonical, plan.logical);
+      }
     }
     output[i] = canonical;
   }

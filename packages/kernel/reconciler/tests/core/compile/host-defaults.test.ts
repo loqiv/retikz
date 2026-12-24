@@ -133,15 +133,10 @@ describe('宿主拥有的默认值', () => {
     );
   });
 
-  it('拒绝继承引入的 pin 冲突并接受明确的 false', () => {
-    expect(() =>
-      render({ node: { label: { pin: true } } }, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]),
-    ).toThrow(/pin/i);
+  it('继承引入的 pin 在 placement 为 inside 时自动忽略', () => {
     expect(
-      render({ node: { label: { pin: true } } }, [
-        { type: 'node', label: { text: 'x', placement: 'inside', pin: false } },
-      ]),
-    ).toEqual(render({}, [{ type: 'node', label: { text: 'x', placement: 'inside', pin: false } }]));
+      render({ node: { label: { pin: true } } }, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]),
+    ).toEqual(render({}, [{ type: 'node', label: { text: 'x', placement: 'inside' } }]));
   });
 });
 
@@ -220,6 +215,36 @@ it('合并 pin 字段和路径标签字体，同时保留显式的 false 和零'
             children: steps,
             label: { text: 'x', distance: 0, sloped: false, font: { family: 'serif', weight: 'normal', size: 20 } },
           },
+        ],
+      },
+    ]),
+  );
+});
+
+it('路径标签 keepUpright 支持作用域继承、实例覆盖与 defaults.reset 回落默认 true', () => {
+  const reversedSteps = [
+    { type: 'step', kind: 'move', to: [100, 0] },
+    { type: 'step', kind: 'line', to: [0, 0] },
+  ];
+
+  expect(
+    render({ path: { label: { sloped: true, keepUpright: false } } }, [
+      { type: 'path', children: reversedSteps, label: { text: 'inherited' } },
+      { type: 'path', children: reversedSteps, label: { text: 'override', keepUpright: true } },
+      {
+        type: 'scope',
+        defaults: { reset: ['path'] },
+        children: [{ type: 'path', children: reversedSteps, label: { text: 'reset', sloped: true } }],
+      },
+    ]),
+  ).toEqual(
+    render({}, [
+      { type: 'path', children: reversedSteps, label: { text: 'inherited', sloped: true, keepUpright: false } },
+      { type: 'path', children: reversedSteps, label: { text: 'override', sloped: true, keepUpright: true } },
+      {
+        type: 'scope',
+        children: [
+          { type: 'path', children: reversedSteps, label: { text: 'reset', sloped: true, keepUpright: true } },
         ],
       },
     ]),

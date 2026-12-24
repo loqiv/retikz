@@ -37,7 +37,7 @@ const point = {
   contributeToDomain: false,
 };
 const path = {
-  type: 'path',
+  type: 'link',
   encodings: { from: { x: { edge: 'start' }, y: { field: 'mean' } }, to: { x: { edge: 'end' }, y: { field: 'mean' } } },
   properties: {},
   contributeToDomain: false,
@@ -137,7 +137,7 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { field: 'x' } }, y: { from: { value: 0 }, to: { field: 'y' } } },
         },
-        properties: { fill: 'blue', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       },
     ]);
@@ -153,7 +153,7 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: row.x } }, y: { from: { value: 0 }, to: { value: row.y } } },
         },
-        properties: { fill: 'blue', bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
+        properties: { fill: 'blue' },
         contributeToDomain: false,
       })),
     ]);
@@ -295,7 +295,7 @@ describe('数据绑定注释', () => {
   it('聚合实际的分面分区并保留作用域定位器标识', async () => {
     const source = plot([{ ...path, transforms: summarize, properties: { ...path.properties } }]);
     delete source.coordinate;
-    source.composition = {
+    source.view = {
       defaultView: 'main',
       views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
       arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
@@ -366,7 +366,6 @@ describe('数据绑定注释', () => {
         encodings: {
           bounds: { x: { from: { value: 0 }, to: { value: 5 } }, y: { from: { value: 1 }, to: { field: 'y' } } },
         },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'extent' } } },
         contributeToDomain: false,
       },
     ]);

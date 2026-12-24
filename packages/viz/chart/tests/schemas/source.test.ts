@@ -69,5 +69,12 @@ describe('Chart Source schema 基元', () => {
     expect(ChartLayoutSchema.safeParse({ width: 0 }).success).toBe(false);
     expect(ChartPlotExtensionSchema.safeParse({ data: { reference: 'rows' } }).success).toBe(false);
     expect(FixtureSourceSchema.safeParse({ ...minimalSource, coordinate: 'polar2D' }).success).toBe(false);
+    expect(
+      FixtureSourceSchema.parse({ ...minimalSource, coordinate: { type: 'cartesian1D', direction: 30 } }).coordinate,
+    ).toEqual({ type: 'cartesian1D', direction: 30 });
+    expect(
+      FixtureSourceSchema.safeParse({ ...minimalSource, coordinate: { type: 'cartesian1D', orientation: 'vertical' } })
+        .success,
+    ).toBe(false);
   });
 });

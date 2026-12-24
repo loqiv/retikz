@@ -225,7 +225,10 @@ describe('数据字典 own-key 语义（contract 集成）', () => {
   });
 
   it.each(['constructor', 'toString', '__proto__'])('继承的 datasetFieldMaps 键 %s 被忽略', reference => {
-    const datasets = ownRecord(reference, [{ month: '2024-01-01', revenue: 1 }]);
+    const datasets = ownRecord(reference, [
+      { month: '2024-01-01', revenue: 1 },
+      { month: '2024-02-01', revenue: 2 },
+    ]);
     const datasetFieldMaps = inheritedRecord(reference, { month: 'missingMonth', revenue: 'missingRevenue' });
 
     expect(() => compile(specWithModel(reference), datasets, { datasetFieldMaps })).not.toThrow();
@@ -243,7 +246,10 @@ describe('数据字典 own-key 语义（contract 集成）', () => {
   });
 
   it.each(['constructor', 'toString', '__proto__'])('自己的 datasetFieldMaps 键 %s 仍然可用', reference => {
-    const datasets = ownRecord(reference, [{ period: '2024-01-01', amount: 1 }]);
+    const datasets = ownRecord(reference, [
+      { period: '2024-01-01', amount: 1 },
+      { period: '2024-02-01', amount: 2 },
+    ]);
     const datasetFieldMaps = ownRecord(reference, { month: 'period', revenue: 'amount' });
 
     expect(() => compile(specWithModel(reference), datasets, { datasetFieldMaps })).not.toThrow();

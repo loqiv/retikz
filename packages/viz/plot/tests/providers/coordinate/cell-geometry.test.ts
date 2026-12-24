@@ -2,22 +2,34 @@ import type { IRNode, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { contourShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
-import { literal, object } from 'zod';
+import { literal, number, object, strictObject } from 'zod';
 
-import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
+import type {
+  CartesianCoordinateFrame,
+  CoordinateCell,
+  CoordinateFrame,
+  IntervalContext,
+  PositionScale,
+} from '../../../src/contract';
 import {
   cellGeometryAnchor,
+  channelField,
+  ChannelDefinitionKind,
   createCoordinateFrame,
   defineCoordinate,
   densifyCellContour,
+  markChannelEncoding,
   RETIKZ_POLAR_SEGMENT_SAMPLES,
 } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
+import { lowerMark as lowerMarkDefinition } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import type { CartesianCoordinateFrame } from '../../../src/providers';
-import { buildIntervalContext } from '../../../src/providers';
-import { lowerMark as lowerMarkDefinition, MARK_REGISTRY } from '../../../src/providers';
-import { createCartesianCoordinate, createPolarCoordinate } from '../../../src/providers';
+import {
+  buildIntervalContext,
+  createCartesianCoordinate,
+  createPolarCoordinate,
+  MARK_REGISTRY,
+} from '../../../src/providers';
 import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../../src/schemas';
@@ -331,18 +343,16 @@ const cartesianBarSpec = (arrangement?: 'stack', series?: string): IRPlot =>
       {
         type: 'interval',
         encodings: {
-          position: { x: { field: 'm' }, y: { field: 'v' } },
+          position: { x: { field: 'm' }, ...(arrangement === 'stack' ? {} : { y: { field: 'v' } }) },
           ...(series ? { series } : {}),
-          bounds: {
-            ...(series ? { x: { group: series } } : {}),
-            ...(arrangement === 'stack' ? { y: { from: 'y0', to: 'y1' } } : {}),
-          },
-        },
-        properties: {
-          bounds: {
-            ...(series ? { x: { kind: 'band' } } : {}),
-            ...(arrangement === 'stack' ? { y: { kind: 'extent' } } : {}),
-          },
+          ...(series || arrangement === 'stack'
+            ? {
+                bounds: {
+                  ...(series ? { x: { group: series } } : {}),
+                  ...(arrangement === 'stack' ? { y: { from: { field: 'y0' }, to: { field: 'y1' } } } : {}),
+                },
+              }
+            : {}),
         },
       },
     ],
@@ -415,7 +425,7 @@ const polarBarSpec = (interpolation?: 'polar' | 'chord', markInterpolation?: 'po
     marks: [
       {
         type: 'interval',
-        ...(markInterpolation ? { properties: { interpolation: markInterpolation } } : {}),
+        ...(markInterpolation ? { properties: { projection: { interpolation: markInterpolation } } } : {}),
         encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
       },
     ],
@@ -435,8 +445,13 @@ const pieSpec = (): IRPlot =>
     marks: [
       {
         type: 'interval',
-        encodings: { bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } }, color: 'label' },
-        properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
+        encodings: {
+          bounds: {
+            x: { from: { field: 'y0' }, to: { field: 'y1' } },
+            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+          },
+          color: 'label',
+        },
       },
     ],
   });
@@ -485,19 +500,51 @@ describe('polar interval / sector → sector 产物（byte-equal 回归基线）
     expect(chordNodes.every(node => (node.shape as { type?: string } | undefined)?.type === 'contour')).toBe(true);
   });
 
-  it('笛卡尔 interval 拒绝 polar 插值覆盖', () => {
+  it('笛卡尔 interval 拒绝 projection 覆盖', () => {
     const spec = PlotSchema.parse({
       ...cartesianBarSpec(),
       marks: [
         {
           type: 'interval',
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { interpolation: 'chord' },
+          properties: { projection: { interpolation: 'chord' } },
         },
       ],
     });
 
-    expect(() => firstLayer(spec, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(/interpolation|polar2D/i);
+    expect(() => firstLayer(spec, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(
+      /projection.*not supported|cartesian2D/i,
+    );
+  });
+
+  it('极坐标 interval 拒绝非法的 projection 字段与值', () => {
+    const badInterpolation = PlotSchema.parse({
+      ...polarBarSpec(),
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
+          properties: { projection: { interpolation: 'spline' } },
+        },
+      ],
+    });
+    const unknownKey = PlotSchema.parse({
+      ...polarBarSpec(),
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
+          properties: { projection: { unknownOption: 1 } },
+        },
+      ],
+    });
+
+    expect(() => firstLayer(badInterpolation, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(
+      /invalid cell projection.*polar2D/i,
+    );
+    expect(() => firstLayer(unknownKey, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(
+      /invalid cell projection.*polar2D/i,
+    );
   });
 
   it('饼图扇形标记节点', () => {
@@ -770,7 +817,6 @@ describe('interval x0Field / x1Field → 连续 x 区间柱（histogram）', () 
       bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
       position: { y: { field: 'binCount' } },
     },
-    properties: { bounds: { x: { kind: 'extent' } } },
   });
 
   it('x0x1 主要是连续间隔而不是带状', () => {
@@ -830,7 +876,6 @@ describe('interval x0Field / x1Field → 连续 x 区间柱（histogram）', () 
             bounds: { x: { from: { field: 'binStart' }, to: { field: 'binEnd' } } },
             position: { y: { field: 'binCount' } },
           },
-          properties: { bounds: { x: { kind: 'extent' } } },
         },
       ],
     });
@@ -993,7 +1038,6 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
             bounds: { x: { group: 'series' } },
             position: { x: { field: 'x' }, y: { field: 'y' } },
           },
-          properties: { bounds: { x: { kind: 'band' } } },
         },
       ],
     });
@@ -1052,5 +1096,141 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
     const right = nodes[1].position as [number, number];
 
     expect(left[0]).toBeLessThan(right[0]);
+  });
+
+  it('自定义坐标系通过 projectionSchemas、伴生 channels 与 cellProjectionChannels 与内置坐标系走同一契约', () => {
+    const liftCoordinate = defineCoordinate({
+      type: 'lift-cell',
+      schema: object({ type: literal('lift-cell') }),
+      roles: ['x', 'y'],
+      projectionSchemas: {
+        cell: strictObject({
+          lift: number().min(0).optional(),
+        }),
+      },
+      channels: [
+        {
+          channel: 'lift.amount',
+          kind: ChannelDefinitionKind.Mark,
+          resolve: (_ctx, mark) => {
+            const binding = markChannelEncoding(mark, 'lift.amount');
+            if (binding === undefined) return undefined;
+            const field = channelField(binding);
+            return {
+              resolver: row => {
+                const value = Number(row[field]);
+                return Number.isFinite(value) && value >= 0 ? value : undefined;
+              },
+            };
+          },
+        },
+      ],
+      cellProjectionChannels: { 'lift.amount': 'lift' },
+      resolve: (_operation, ctx) => {
+        const xValues = ctx.collectRoleValues('x');
+        const yValues = ctx.collectRoleValues('y');
+        const xScale = ctx.buildPositionScale(ctx.resolveScaleForRole('x', undefined, xValues), xValues, [
+          0,
+          ctx.width,
+        ]);
+        const yScale = ctx.buildPositionScale(ctx.resolveScaleForRole('y', undefined, yValues), yValues, [
+          ctx.height,
+          0,
+        ]);
+        const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
+          const x = xScale.coordinate(values[0]);
+          const y = yScale.coordinate(values[1]);
+          return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+        };
+
+        return {
+          frame: createCoordinateFrame('lift-cell', ['x', 'y'], projectRoles, {
+            roleScales: { x: xScale, y: yScale },
+            projectCell: (cell, options) => {
+              const lift = typeof options?.projection?.lift === 'number' ? options.projection.lift : 0;
+              return {
+                kind: 'contour',
+                points: densifyCellContour(cell, (x, y) => [x, y - lift]),
+              };
+            },
+          }),
+          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
+          gridLayers: [],
+          axisLayers: [],
+        };
+      },
+    });
+
+    const options: PlotsLoweringOptions = {
+      layout: { width: WIDTH, height: HEIGHT },
+      definitions: { coordinates: [liftCoordinate] },
+    };
+    const rows = [
+      { x: 'A', y: 4, extra: 0 },
+      { x: 'B', y: 4, extra: 25 },
+    ];
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'lift-cell' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { 'lift.amount': 'extra' },
+          },
+          properties: { projection: { lift: 10 } },
+        },
+      ],
+    });
+
+    const nodes = nodesOf(firstLayer(spec, { d: rows }, options));
+    expect(nodes).toHaveLength(2);
+    const posA = nodes[0].position as [number, number];
+    const posB = nodes[1].position as [number, number];
+    expect(posA[1] - posB[1]).toBeCloseTo(25, 6);
+
+    const invalidProjection = PlotSchema.parse({
+      ...spec,
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { projection: { lift: -5 } },
+        },
+      ],
+    });
+    expect(() => firstLayer(invalidProjection, { d: rows }, options)).toThrow(/invalid cell projection.*lift-cell/i);
+
+    const wrongCoordinateChannel = PlotSchema.parse({
+      ...cartesianBarSpec(),
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { 'lift.amount': 'extra' },
+          },
+        },
+      ],
+    });
+    expect(() => firstLayer(wrongCoordinateChannel, { d: rows }, options)).toThrow(/lift\.amount.*lift-cell/i);
+
+    const wrongMarkChannel = PlotSchema.parse({
+      ...spec,
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { 'lift.amount': 'extra' },
+          },
+        },
+      ],
+    });
+    expect(() => firstLayer(wrongMarkChannel, { d: rows }, options)).toThrow(/lift\.amount.*interval/i);
   });
 });

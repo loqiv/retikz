@@ -34,15 +34,51 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
   }}
 />
 
+## Polar2DCellProjectionSchema
+
+<ZodSchema
+  name="Polar2DCellProjectionSchema"
+  description="polar2D 坐标系在 IntervalMark 的 properties.projection 中接受的单元投影覆盖选项（interpolation、padAngle、pull）；动态外拉经伴生通道 encodings.channels['polar.pull'] 绑定。"
+  descriptions={{
+    interpolation: '覆盖当前区间单元的边界插值空间；省略时继承坐标系配置。',
+    padAngle: '扇区角向缝隙（度）；在投影前从两侧各内缩一半角度。',
+    pull: '扇区沿最终中角向外平移的静态径向距离（用户单位）。',
+  }}
+/>
+
+## Polar2DSegmentProjectionSchema
+
+<ZodSchema
+  name="Polar2DSegmentProjectionSchema"
+  description="polar2D 坐标系在 PathMark 与 LinkMark 的 properties.projection 中接受的线段/轨迹投影覆盖选项。"
+  descriptions={{
+    interpolation: '覆盖当前路径或连接的插值空间；省略时继承坐标系配置。',
+  }}
+/>
+
+## PlotCellProjectionSchema
+
+<ZodSchema
+  name="PlotCellProjectionSchema"
+  description="单元投影覆盖的开放联合：内置坐标系单元投影选项（如 Polar2DCellProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+/>
+
+## PlotSegmentProjectionSchema
+
+<ZodSchema
+  name="PlotSegmentProjectionSchema"
+  description="线段与轨迹投影覆盖的开放联合：内置坐标系线段投影选项（如 Polar2DSegmentProjectionSchema）或自定义坐标系的开放 JSON 对象，由当前激活的 CoordinateDefinition 校验。"
+/>
+
 ## Cartesian1DSchema
 
 <ZodSchema
   name="Cartesian1DSchema"
-  description="固定在一条直线上的一维直角坐标系。"
+  description="沿任意方向在可用矩形中居中内接的一维直角坐标系。"
   descriptions={{
     type: '一维直角坐标判别值。',
     x: '唯一位置维度的比例尺名；省略时自动派生。',
-    orientation: '水平或垂直方向；省略时为水平。',
+    direction: '直线方向：horizontal（0°）、vertical（-90°）或任意有限角度（度，顺时针）；省略时为 horizontal。',
   }}
 />
 
@@ -86,10 +122,10 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 自定义 coordinate 不使用 placement 时可以只提供 `projectRoles`。Point 声明 placement 时必须同时提供两段投影；要求自动 containment 时还必须提供 `roleScales` 与 `placementBoundary`，缺失能力会 fail-loud。
 
-## CoordinateCompositionSchema
+## PlotViewSchema
 
 <ZodSchema
-  name="CoordinateCompositionSchema"
+  name="PlotViewSchema"
   description="Plot 内部的坐标视图注册表及组合策略。"
   descriptions={{
     defaultView: '图元或坐标轴未指定 coordinateView 时使用的视图 id。',
@@ -117,7 +153,6 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
     id: '被图元和坐标轴引用的稳定视图 id。',
     coordinate: '该视图拥有的坐标操作。',
     placement: '在 Plot 组合中的根、slot 或 overlay 放置；省略时归一为根放置。',
-    meta: '该坐标视图的自由 JSON-safe 元数据。',
   }}
 />
 
@@ -193,8 +228,6 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
     sharedRoles: '在各 track 之间共享 domain 与 range 的坐标角色。',
     frame: '各 track 的 frame 共享方式。',
     tracks: '挂载在该组合下的 track 列表。',
-    header: 'track 标签的可见性。',
-    'header.track': '生成的 track 标签是否可见。',
     resolve: 'track 局部的比例尺、坐标轴与网格解析策略。',
     'resolve.scale': '按坐标角色声明比例尺解析模式。',
     'resolve.axis': '按坐标角色声明坐标轴渲染模式。',

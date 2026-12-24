@@ -114,7 +114,8 @@ const assertPathEndpointOverlapHost = (path: PathColorSource, irPath: PropertyPa
 const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
   label: TLabel,
   canAutomaticallyInterrupt: boolean,
-): Omit<TLabel, 'position' | 'side' | 'distance' | 'interrupt' | 'gap'> & CanonicalPathLabelPlacement => {
+): Omit<TLabel, 'position' | 'side' | 'distance' | 'keepUpright' | 'interrupt' | 'gap'> &
+  CanonicalPathLabelPlacement => {
   const side = label.side ?? (label.sloped === true ? 'center' : 'top');
   const positionMode = label.positionMode ?? DEFAULT_LABEL_POSITION_MODE;
   return {
@@ -129,14 +130,15 @@ const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
           : LABEL_POSITION[label.position],
     side,
     distance: label.distance ?? 4,
+    keepUpright: label.keepUpright ?? true,
     interrupt: label.interrupt ?? (canAutomaticallyInterrupt && side === 'center'),
     gap: label.gap ?? 4,
   };
 };
 
 /**
- * 将路径标签位置简写换算为归一化比例，并补齐方向、距离和断线配置
- * @description 默认位置为 `0.5`，距离和断口每侧留白均为 `4`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方
+ * 将路径标签位置简写换算为归一化比例，并补齐方向、距离、正立翻转和断线配置
+ * @description 默认位置为 `0.5`，距离和断口每侧留白均为 `4`，`keepUpright` 默认 `true`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方
  * @param label 标签的几何放置配置
  * @param canAutomaticallyInterrupt 宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先
  * @returns 补齐全部几何默认值后的标签放置配置

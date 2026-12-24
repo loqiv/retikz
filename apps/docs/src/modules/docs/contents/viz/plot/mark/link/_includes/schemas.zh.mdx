@@ -1,0 +1,39 @@
+## LinkMarkSchema
+
+<ZodSchema
+  name="LinkMarkSchema"
+  description="逐行（1-to-1）绘制端点连线、显式步骤构造路径或中心线流带。"
+  descriptions={{
+    type: '链接图元的类型标识。',
+    id: '供图层引用的图元标识。',
+    coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
+    zIndex: '调整整个图元图层的绘制顺序。',
+    defaultColorGroup: '同组图元共享默认颜色。',
+    defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',
+    contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
+    transforms: '在根级 transform 之后执行，仅影响该图元。',
+    encodings: '成对端点（from / to）或显式步骤（steps），以及可选的流带宽度与外观编码。',
+    properties:
+      '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含连接方式、坐标系投影覆盖（projection）与标签。',
+  }}
+/>
+
+## StrokeLinkPropertiesSchema
+
+<ZodSchema
+  name="StrokeLinkPropertiesSchema"
+  description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）；properties.projection 由当前坐标系定义校验。"
+/>
+
+## RibbonLinkPropertiesSchema
+
+<ZodSchema name="RibbonLinkPropertiesSchema" description="中心线流带链接的静态属性（必须设置 kind: 'ribbon'）。" />
+
+## PlotLinkStepSchema
+
+<ZodSchema
+  name="PlotLinkStepSchema"
+  description="数据位置先投影，再沿用 Core 步骤构造逐行链接。每项用 kind 区分，不需要 type 字段。"
+/>
+
+目标位置接受 Core 绘图坐标、Plot 数据位置或图元引用；贝塞尔控制点只接受绝对坐标或数据位置。详细写法见[路径构造](/viz/plot/mark/link#路径构造)；路径标签配置见 [MarkPathLabelSchema](/viz/plot/mark/path#markpathlabelschema)。

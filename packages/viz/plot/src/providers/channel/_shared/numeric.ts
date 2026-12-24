@@ -5,6 +5,7 @@ import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../.
 import { channelField, channelScale, isBuiltinScaleOperation } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotScaleOperation } from '../../../schemas';
+import { reportChannelRowFailure } from './value-resolver';
 
 /** 数值属性通道的默认映射和输出约束 */
 export type NumericChannelOptions = {
@@ -18,9 +19,21 @@ export type NumericChannelOptions = {
   integer?: boolean;
   /** 自动映射采用的算法 */
   type?: 'linear' | 'sqrt';
+  /** 目标通道附加的有限数值输出约束，同时用于校验静态 `range` 与逐行映射输出 */
+  validateValue?: (value: number) => boolean;
+  /** 目标通道附加的原始输入数值约束（在比例尺映射前拦截非法原始值，如负 `size`） */
+  validateInput?: (raw: number) => boolean;
 };
 
-/** 通过共享比例尺映射注册表解析数值属性通道；非连续字段、未知比例尺或映射产出非有限或越界数值时抛出错误 */
+const NON_NEGATIVE_NUMERIC_CHANNELS = new Set([
+  'size',
+  'strokeWidth',
+  'cornerRadius',
+  'ribbon.width',
+  'ribbon.endWidth',
+]);
+
+/** 通过共享比例尺映射注册表解析数值属性通道；非连续字段、未知比例尺或静态范围越界时抛出错误，逐行异常按诊断配置告警并返回 `undefined` */
 export const resolveNumericChannel = (
   context: ChannelDefinitionResolveContext,
   channel: IRPlotChannel | undefined,
@@ -28,12 +41,14 @@ export const resolveNumericChannel = (
   options: NumericChannelOptions = {},
 ): ChannelResolution<number> | undefined => {
   if (channel === undefined) return undefined;
+
   const field = channelField(channel);
   const fieldType = context.model.find(item => item.name === field)?.type;
   const scaleName = channelScale(channel);
-  const values = context.rows.map(row => readFieldPath(row, field));
-  if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous)
+  if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError(`${channelName} requires a continuous field`);
+  }
+
   let operation: IRPlotScaleOperation | undefined;
   if (scaleName !== undefined) {
     operation = context.node.scales.find(item => item.name === scaleName);
@@ -47,6 +62,7 @@ export const resolveNumericChannel = (
       clamp: options.clamp,
     };
   }
+
   if (
     operation !== undefined &&
     options.clamp !== undefined &&
@@ -61,33 +77,68 @@ export const resolveNumericChannel = (
   ) {
     operation = { ...operation, clamp: ('clamp' in operation ? operation.clamp : undefined) ?? options.clamp };
   }
+
   const mapping =
     operation === undefined
       ? undefined
       : context.resolveScaleMapping(operation, {
-          values: values.map(value =>
-            typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null,
-          ),
+          values: context.rows.map(row => {
+            const value = readFieldPath(row, field);
+            return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
+          }),
           fieldType,
           defaultRange: options.range === undefined ? [0, 1] : [...options.range],
         });
-  const parseNumericScaleValue = (value: unknown): number | undefined => {
-    if (value === undefined) return undefined;
-    if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channelName} scale must produce finite numbers`);
-    if (
-      (channelName.toLowerCase().includes('opacity') && (value < 0 || value > 1)) ||
-      ((channelName === 'size' || channelName === 'strokeWidth' || channelName === 'cornerRadius') && value < 0)
-    )
-      throw new RetikzPlotError(`${channelName} scale produced an out-of-range value ${value}`);
-    return options.integer ? Math.trunc(value) : value;
+
+  const isOpacity = channelName.toLowerCase().includes('opacity');
+  const isNonNegative = NON_NEGATIVE_NUMERIC_CHANNELS.has(channelName);
+  const isValidNumericTargetValue = (value: unknown): value is number => {
+    if (!isFiniteNumber(value)) return false;
+    if (isOpacity && (value < 0 || value > 1)) return false;
+    if (isNonNegative && value < 0) return false;
+    if (options.validateValue !== undefined && !options.validateValue(value)) return false;
+    return true;
   };
-  if (mapping !== undefined) for (const value of mapping.range) parseNumericScaleValue(value);
+  const assertConfiguredRangeValue = (value: unknown): void => {
+    if (value === undefined) return;
+    if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channelName} scale must produce finite numbers`);
+    if (!isValidNumericTargetValue(value)) {
+      throw new RetikzPlotError(`${channelName} scale produced an out-of-range value ${value}`);
+    }
+  };
+  if (mapping !== undefined) for (const value of mapping.range) assertConfiguredRangeValue(value);
+
+  const diagnostics = context.diagnostics;
   return {
     resolver: row => {
       const raw = readFieldPath(row, field);
-      if (mapping === undefined) return isFiniteNumber(raw) ? (options.integer ? Math.trunc(raw) : raw) : undefined;
-      const scalar = typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw : null;
-      return parseNumericScaleValue(mapping.map(scalar));
+      if (raw === undefined || raw === null) {
+        if (diagnostics !== undefined) reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+        return undefined;
+      }
+      if (options.validateInput !== undefined && isFiniteNumber(raw) && !options.validateInput(raw)) {
+        if (diagnostics !== undefined) reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+        return undefined;
+      }
+      if (mapping === undefined) {
+        if (!isValidNumericTargetValue(raw)) {
+          if (diagnostics !== undefined) {
+            reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+          }
+          return undefined;
+        }
+        return options.integer ? Math.trunc(raw) : raw;
+      }
+      if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') {
+        if (diagnostics !== undefined) reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+        return undefined;
+      }
+      const mapped = mapping.map(raw);
+      if (!isValidNumericTargetValue(mapped)) {
+        if (diagnostics !== undefined) reportChannelRowFailure(diagnostics, { channel: channelName, field, row, raw });
+        return undefined;
+      }
+      return options.integer ? Math.trunc(mapped) : mapped;
     },
     descriptor:
       mapping === undefined || operation === undefined

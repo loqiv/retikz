@@ -8,7 +8,7 @@ React 中，同一项配置不能同时通过根属性与子组件声明；不�
 
 **图形配置**
 
-#### <ApiSourceLink label={"RegressionEncodings"} path={"packages/viz/chart-react/src/point/regression/RegressionEncodings.tsx"} startLine={8}>RegressionEncodings</ApiSourceLink> / <ApiSourceLink label={"IRRegressionChartEncodings"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={128}>IRRegressionChartEncodings</ApiSourceLink> / <ApiSourceLink label={"RegressionChartEncodingsSchema"} path={"packages/viz/chart/src/point/regression/encoding-schema.ts"} startLine={26}>RegressionChartEncodingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionEncodings"} path={"packages/viz/chart-react/src/point/regression/RegressionEncodings.tsx"} startLine={8}>RegressionEncodings</ApiSourceLink> / <ApiSourceLink label={"IRRegressionChartEncodings"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={115}>IRRegressionChartEncodings</ApiSourceLink> / <ApiSourceLink label={"RegressionChartEncodingsSchema"} path={"packages/viz/chart/src/point/regression/encoding-schema.ts"} startLine={26}>RegressionChartEncodingsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -55,7 +55,7 @@ export type IRRegressionChartEncodings = ZodInfer<typeof RegressionChartEncoding
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionProperties"} path={"packages/viz/chart-react/src/point/regression/RegressionProperties.tsx"} startLine={8}>RegressionProperties</ApiSourceLink> / <ApiSourceLink label={"IRRegressionChartProperties"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={131}>IRRegressionChartProperties</ApiSourceLink> / <ApiSourceLink label={"RegressionChartPropertiesSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={80}>RegressionChartPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionProperties"} path={"packages/viz/chart-react/src/point/regression/RegressionProperties.tsx"} startLine={8}>RegressionProperties</ApiSourceLink> / <ApiSourceLink label={"IRRegressionChartProperties"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={118}>IRRegressionChartProperties</ApiSourceLink> / <ApiSourceLink label={"RegressionChartPropertiesSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={66}>RegressionChartPropertiesSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -109,7 +109,7 @@ export type IRRegressionChartProperties = ZodInfer<typeof RegressionChartPropert
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionMark"} path={"packages/viz/chart-react/src/point/regression/RegressionMark.tsx"} startLine={13}>RegressionMark</ApiSourceLink> / <ApiSourceLink label={"IRRegressionMark"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={140}>IRRegressionMark</ApiSourceLink> / <ApiSourceLink label={"RegressionChartMarkSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={92}>RegressionChartMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionMark"} path={"packages/viz/chart-react/src/point/regression/RegressionMark.tsx"} startLine={13}>RegressionMark</ApiSourceLink> / <ApiSourceLink label={"IRRegressionMark"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={127}>IRRegressionMark</ApiSourceLink> / <ApiSourceLink label={"RegressionChartMarkSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={77}>RegressionChartMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -155,7 +155,7 @@ export type IRRegressionMark = ZodInfer<typeof RegressionChartMarkSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRRegressionChart"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={122}>IRRegressionChart</ApiSourceLink> / <ApiSourceLink label={"RegressionChartSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={117}>RegressionChartSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRRegressionChart"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={109}>IRRegressionChart</ApiSourceLink> / <ApiSourceLink label={"RegressionChartSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={104}>RegressionChartSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -183,7 +183,7 @@ export type IRRegressionChart = ZodInfer<typeof RegressionChartSchema>;
     dataExecution: '本 Chart 的稀疏执行配置。',
     data: '外部数据集引用，不内嵌运行时数据',
     layout: '图表布局尺寸与间距',
-    coordinate: '坐标系操作；不能与 plotExtension.composition 同时提供',
+    coordinate: '坐标系操作；不能与 plotExtension.view 同时提供',
     recipe: '回归图配方',
     plotExtension: '追加的 Plot 能力配置',
   }}
@@ -193,7 +193,7 @@ export type IRRegressionChart = ZodInfer<typeof RegressionChartSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRRegressionChartRecipe"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={125}>IRRegressionChartRecipe</ApiSourceLink> / <ApiSourceLink label={"RegressionChartRecipeSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={108}>RegressionChartRecipeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRRegressionChartRecipe"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={112}>IRRegressionChartRecipe</ApiSourceLink> / <ApiSourceLink label={"RegressionChartRecipeSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={95}>RegressionChartRecipeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -224,7 +224,7 @@ export type IRRegressionChartRecipe = ZodInfer<typeof RegressionChartRecipeSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRRegressionExtraMethod"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={143}>IRRegressionExtraMethod</ApiSourceLink> / <ApiSourceLink label={"RegressionExtraMethodSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={55}>RegressionExtraMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRRegressionExtraMethod"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={130}>IRRegressionExtraMethod</ApiSourceLink> / <ApiSourceLink label={"RegressionExtraMethodSchema"} path={"packages/viz/chart/src/point/regression/schema.ts"} startLine={46}>RegressionExtraMethodSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 

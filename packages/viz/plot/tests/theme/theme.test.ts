@@ -152,7 +152,7 @@ describe('Plot Source 默认并引导下降', () => {
           { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } },
           { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
         ],
-        defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, drawOpacity: 0.8 } } },
+        defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 } } },
       }),
     );
     const content = root.children[0] as IRScope;
@@ -166,7 +166,7 @@ describe('Plot Source 默认并引导下降', () => {
     expect(borderIndex).toBeLessThan(content.children.length - 1);
     expect(border).toMatchObject({
       shape: 'rectangle',
-      style: { fill: 'none', stroke: '#334155', strokeWidth: 1.5, opacity: { stroke: 0.8 } },
+      style: { fill: 'none', stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 },
     });
     expect(border.position).toEqual(carrier.position);
     expect(border.layout?.minimumSize).toEqual(carrier.layout?.minimumSize);
@@ -253,7 +253,7 @@ describe('Plot Source 默认并引导下降', () => {
           { type: 'linear', name: 'x' },
           { type: 'linear', name: 'y' },
         ],
-        composition: {
+        view: {
           defaultView: 'root',
           views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
           arrangements: [
@@ -343,15 +343,13 @@ describe('Plot Source 默认并引导下降', () => {
           axis: {
             line: { lineCap: 'round' },
             ticks: { mark: { kind: 'circle', size: 4, fill: '#111827' } },
-            grid: { stroke: '#94a3b8', drawOpacity: 0.4, dashPattern: [4, 2], dashOffset: 5 },
+            grid: { stroke: '#94a3b8', opacity: 0.4, dashPattern: [4, 2], dashOffset: 5 },
             tickLabels: { textColor: '#475569', font: { size: 10 } },
           },
         },
       }),
     );
-    const gridPath = pathsOf(root).find(
-      path => (typeof path.style?.opacity === 'object' ? path.style.opacity.stroke : undefined) === 0.4,
-    );
+    const gridPath = pathsOf(root).find(path => path.style?.opacity === 0.4);
 
     expect(gridPath?.style?.stroke).toBe('#ef4444');
     expect(gridPath?.style?.dashPattern).toEqual([4, 2]);
@@ -400,9 +398,8 @@ describe('Plot Source 默认并引导下降', () => {
       { axis: { crossing: { tick: 'hide' } } },
       { axis: { ticks: { endpoint: { hideWhenArrow: true } } } },
       { axis: { title: { placement: 'at-end' } } },
-      { axis: { title: { orientation: 'horizontal' } } },
       { axis: { title: { gap: 4 } } },
-      { axis: { title: { anchor: { align: 'end' } } } },
+      { axis: { title: { anchor: 'end' } } },
       { axis: { title: { shift: { normal: 2 } } } },
       { axis: { title: { layout: false } } },
     ];
@@ -410,6 +407,125 @@ describe('Plot Source 默认并引导下降', () => {
     for (const defaultPlot of invalidDefaults) {
       expect(PlotSchema.safeParse({ ...baseSpec(), defaultPlot }).success).toBe(false);
     }
+  });
+
+  it('主题多层级联与局部配置间 orientation 与 rotate 按最高优先级互斥覆盖', () => {
+    const xAxis = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { rotate: -45 },
+            title: { rotate: 30 },
+          },
+        },
+        plotRules: [
+          {
+            select: { dimension: 'x' },
+            axis: {
+              tickLabels: { orientation: 'horizontal' },
+              title: { orientation: 'vertical' },
+            },
+          },
+        ],
+      },
+      { type: 'axis', dimension: 'x', title: 'X' },
+    );
+    expect(xAxis.tickLabels).toMatchObject({ orientation: 'horizontal' });
+    expect(typeof xAxis.tickLabels === 'object' ? xAxis.tickLabels.rotate : undefined).toBeUndefined();
+    expect(xAxis.title).toMatchObject({ text: 'X', orientation: 'vertical' });
+    expect(typeof xAxis.title === 'object' ? xAxis.title.rotate : undefined).toBeUndefined();
+
+    const localOrientationClearsThemeRotate = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { rotate: -30 },
+            title: { rotate: 45 },
+          },
+        },
+      },
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { orientation: 'vertical' },
+        title: { text: 'X', orientation: 'horizontal' },
+      },
+    );
+    expect(localOrientationClearsThemeRotate.tickLabels).toMatchObject({ orientation: 'vertical' });
+    expect(
+      typeof localOrientationClearsThemeRotate.tickLabels === 'object'
+        ? localOrientationClearsThemeRotate.tickLabels.rotate
+        : undefined,
+    ).toBeUndefined();
+    expect(localOrientationClearsThemeRotate.title).toMatchObject({ text: 'X', orientation: 'horizontal' });
+    expect(
+      typeof localOrientationClearsThemeRotate.title === 'object'
+        ? localOrientationClearsThemeRotate.title.rotate
+        : undefined,
+    ).toBeUndefined();
+
+    const localRotateOverridesThemeOrientation = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical' },
+            title: { orientation: 'vertical' },
+          },
+        },
+      },
+      {
+        type: 'axis',
+        dimension: 'x',
+        tickLabels: { rotate: 20 },
+        title: { text: 'X', rotate: 15 },
+      },
+    );
+    expect(localRotateOverridesThemeOrientation.tickLabels).toMatchObject({ rotate: 20 });
+    expect(
+      typeof localRotateOverridesThemeOrientation.tickLabels === 'object'
+        ? localRotateOverridesThemeOrientation.tickLabels.orientation
+        : undefined,
+    ).toBeUndefined();
+    expect(localRotateOverridesThemeOrientation.title).toMatchObject({ text: 'X', rotate: 15 });
+    expect(
+      typeof localRotateOverridesThemeOrientation.title === 'object'
+        ? localRotateOverridesThemeOrientation.title.orientation
+        : undefined,
+    ).toBeUndefined();
+
+    // 反向多层级联：defaultPlot 设 orientation，plotRules 设 rotate 清除继承的 orientation
+    const ruleRotateClearsDefaultOrientation = resolveAxis(
+      {
+        defaultPlot: {
+          axis: {
+            tickLabels: { orientation: 'vertical' },
+            title: { orientation: 'vertical' },
+          },
+        },
+        plotRules: [
+          {
+            select: { dimension: 'x' },
+            axis: {
+              tickLabels: { rotate: -15 },
+              title: { rotate: 10 },
+            },
+          },
+        ],
+      },
+      { type: 'axis', dimension: 'x', title: 'X' },
+    );
+    expect(ruleRotateClearsDefaultOrientation.tickLabels).toMatchObject({ rotate: -15 });
+    expect(
+      typeof ruleRotateClearsDefaultOrientation.tickLabels === 'object'
+        ? ruleRotateClearsDefaultOrientation.tickLabels.orientation
+        : undefined,
+    ).toBeUndefined();
+    expect(ruleRotateClearsDefaultOrientation.title).toMatchObject({ text: 'X', rotate: 10 });
+    expect(
+      typeof ruleRotateClearsDefaultOrientation.title === 'object'
+        ? ruleRotateClearsDefaultOrientation.title.orientation
+        : undefined,
+    ).toBeUndefined();
   });
 
   it('版式默认提供辅助线文本，而专用和显式字体则替换为整体值', () => {

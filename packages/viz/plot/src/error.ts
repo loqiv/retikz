@@ -16,8 +16,10 @@ type RetikzPlotErrorOptions = Readonly<{
   cause?: unknown;
 }>;
 
+const EMPTY_DETAILS: Readonly<Record<string, unknown>> = Object.freeze({});
+
 /** Plot 包未细分领域错误的统一结构化错误 */
-export class RetikzPlotError extends RetikzError<RetikzPlotErrorCode, Readonly<{ message: string }>> {
+export class RetikzPlotError extends RetikzError<RetikzPlotErrorCode> {
   /**
    * 创建保留原始消息与原因的 Plot 错误
    * @param message 错误消息
@@ -27,7 +29,7 @@ export class RetikzPlotError extends RetikzError<RetikzPlotErrorCode, Readonly<{
     super({
       code: RetikzPlotErrorCode.Default,
       message,
-      details: { message },
+      details: EMPTY_DETAILS,
       cause: options?.cause,
     });
   }

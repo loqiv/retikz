@@ -447,7 +447,7 @@ export declare const stagger: (
 
 ## Animation declarations
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={191}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={163}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={203}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={175}>AnimationTrackSchema</ApiSourceLink>
 
 **Common members**
 
@@ -456,58 +456,19 @@ export declare const stagger: (
 | Member        | Type                                                                                                                                     | Default | Description |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
 | `delay?`      | `number`                                                                                                                                 | —       | —           |
-| `direction?`  | `"reverse" \| "normal" \| "alternate" \| "alternate-reverse"`                                                                            | —       | —           |
+| `direction?`  | `"alternate" \| "alternate-reverse" \| "normal" \| "reverse"`                                                                            | —       | —           |
 | `duration`    | `number`                                                                                                                                 | —       | —           |
-| `easing?`     | `"linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number]`                                     | —       | —           |
-| `fill?`       | `"none" \| "forwards" \| "backwards" \| "both"`                                                                                          | —       | —           |
+| `easing?`     | `"ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number]`                                     | —       | —           |
+| `fill?`       | `"backwards" \| "both" \| "forwards" \| "none"`                                                                                          | —       | —           |
 | `iterations?` | `number \| "infinite"`                                                                                                                   | —       | —           |
-| `origin?`     | `"center" \| "top" \| "right" \| "bottom" \| "left" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| [number, number]` | —       | —           |
-| `trigger?`    | `"load" \| "visible" \| "manual" \| { onEvent: string; }`                                                                                | —       | —           |
+| `origin?`     | `"bottom" \| "bottom-left" \| "bottom-right" \| "center" \| "left" \| "right" \| "top" \| "top-left" \| "top-right" \| [number, number]` | —       | —           |
+| `trigger?`    | `"load" \| "manual" \| "visible" \| { onEvent: string; }`                                                                                | —       | —           |
 
 </ApiTable>
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="opacity">
-
-<DocTab value="opacity" label="Members · Opacity and progress">
-
-<ApiTable>
-
-| Member      | Type                                                                                                                                                              | Default | Description |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: number; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
-| `property`  | `"opacity" \| "fillOpacity" \| "strokeOpacity" \| "pathDraw"`                                                                                                     | —       | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="stroke-width" label="Members · Stroke width">
-
-<ApiTable>
-
-| Member      | Type                                                                                                                                                              | Default | Description |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: number; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
-| `property`  | `"strokeWidth"`                                                                                                                                                   | —       | —           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="dash-offset" label="Members · Dash offset">
-
-<ApiTable>
-
-| Member      | Type                                                                                                                                                              | Default | Description |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: number; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
-| `property`  | `"dashOffset"`                                                                                                                                                    | —       | —           |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="color">
 
 <DocTab value="color" label="Members · Color">
 
@@ -515,8 +476,21 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member      | Type                                                                                                                                                              | Default | Description |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: string; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: string; }>` | —       | —           |
 | `property`  | `"fill" \| "stroke"`                                                                                                                                              | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="opacity" label="Members · Opacity and progress">
+
+<ApiTable>
+
+| Member      | Type                                                                                                                                                              | Default | Description |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: number; }>` | —       | —           |
+| `property`  | `"fillOpacity" \| "opacity" \| "pathDraw" \| "strokeOpacity"`                                                                                                     | —       | —           |
 
 </ApiTable>
 
@@ -528,8 +502,34 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member      | Type                                                                                                                                                              | Default | Description |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: number; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
-| `property`  | `"translateX" \| "translateY" \| "rotate" \| "scale" \| "scaleX" \| "scaleY"`                                                                                     | —       | —           |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: number; }>` | —       | —           |
+| `property`  | `"rotate" \| "scale" \| "scaleX" \| "scaleY" \| "translateX" \| "translateY"`                                                                                     | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="dash-offset" label="Members · Dash offset">
+
+<ApiTable>
+
+| Member      | Type                                                                                                                                                              | Default | Description |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: number; }>` | —       | —           |
+| `property`  | `"dashOffset"`                                                                                                                                                    | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="stroke-width" label="Members · Stroke width">
+
+<ApiTable>
+
+| Member      | Type                                                                                                                                                              | Default | Description |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: number; }>` | —       | —           |
+| `property`  | `"strokeWidth"`                                                                                                                                                   | —       | —           |
 
 </ApiTable>
 
@@ -541,7 +541,7 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member      | Type                                                                                                                                                                                        | Default | Description |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `keyframes` | `Array<{ at: number; value: [number, number, number, number]; easing?: "linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number] \| undefined; }>` | —       | —           |
+| `keyframes` | `Array<{ at: number; easing?: "ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number] \| undefined; value: [number, number, number, number]; }>` | —       | —           |
 | `property`  | `"viewBox"`                                                                                                                                                                                 | —       | —           |
 
 </ApiTable>
@@ -573,7 +573,7 @@ Property names use `AnimationProperty`; easing presets use `AnimationEasing`. Un
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={194}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={206}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -584,7 +584,7 @@ Property names use `AnimationProperty`; easing presets use `AnimationEasing`. Un
 | Member    | Type                                                                                                 | Default | Description |
 | --------- | ---------------------------------------------------------------------------------------------------- | ------- | ----------- |
 | `at`      | `number`                                                                                             | —       | —           |
-| `easing?` | `"linear" \| "ease" \| "ease-in" \| "ease-out" \| "ease-in-out" \| [number, number, number, number]` | —       | —           |
+| `easing?` | `"ease" \| "ease-in" \| "ease-in-out" \| "ease-out" \| "linear" \| [number, number, number, number]` | —       | —           |
 | `value`   | `string \| number \| [number, number, number, number]`                                               | —       | —           |
 
 </ApiTable>
@@ -601,7 +601,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={65}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -614,7 +614,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={64}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={76}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -627,7 +627,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={75}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={87}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -635,7 +635,7 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 ```
 
-#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={41}>AnimationEasing</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationEasing</ApiSourceLink>
 
 ```ts
 export const AnimationEasing = {
@@ -649,9 +649,7 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={19}>AnimationProperty</ApiSourceLink>
-
-`viewBox` is valid only on scene-root animations (camera control); `pathDraw` is stroke reveal progress in `[0, 1]`; `scale` is uniform scaling while `scaleX`/`scaleY` scale a single axis; transform channels (`scale`, `scaleX`, `scaleY`, `rotate`) use track-level `origin`, defaulting to the element geometric center
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationProperty</ApiSourceLink>
 
 ```ts
 export const AnimationProperty = {

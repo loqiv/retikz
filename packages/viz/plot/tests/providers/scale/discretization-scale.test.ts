@@ -267,25 +267,8 @@ describe('离散色 · quantile 分位切档求值（contract）', () => {
   });
 
   // 错误路径：显式 domain → fail-loud（分位由数据决定）
-  //   注：QuantileColorScaleSchema 非 strict，schema parse 会静默 strip domain（见 scale.schema.test.ts），
-  //   故此处显式 domain 已被剥离、lowering 收不到——本测试改测「带 domain 的 spec 经 schema parse 后仍正常 lower 不受 domain 影响」
-  //   真正的「给 domain → fail-loud」契约在 schema 层即以 strip 形式落地（用户给的 domain 无效化），lowering 不读 domain
-  it('quantile 显式 domain 被 schema strip、lowering 不受其影响', () => {
-    const data = [
-      { x: 0, y: 0, v: 1 },
-      { x: 1, y: 1, v: 2 },
-      { x: 2, y: 2, v: 3 },
-      { x: 3, y: 3, v: 4 },
-    ];
-
-    // domain 在 PlotSchema.parse 时已被 strip；lower 仍按数据分位求值
-    expect(() => expandOf(pointSpec({ type: 'quantile', count: 2, domain: [0, 1000] }), { d: data })).not.toThrow();
-
-    const withDomain = nodeFills(firstLayer(pointSpec({ type: 'quantile', count: 2, domain: [0, 1000] }), { d: data }));
-    const without = nodeFills(firstLayer(pointSpec({ type: 'quantile', count: 2 }), { d: data }));
-
-    // 给 domain 与不给 domain 结果一致（domain 被 strip、分位纯由数据定）
-    expect(withDomain).toEqual(without);
+  it('quantile 显式 domain 在 strictObject Schema 阶段明确报错', () => {
+    expect(() => pointSpec({ type: 'quantile', count: 2, domain: [0, 1000] })).toThrow(/unrecognized|domain/i);
   });
 
   // 交互：scheme 采样产稳定 hex 且档间互异

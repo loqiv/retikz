@@ -104,16 +104,14 @@ describe('Slope 两阶段配对', () => {
     });
   });
 
-  it('标签 Source 仅允许单个实体样式，并保留内部标签不可带引线的约束', () => {
-    for (const label of [
-      { name: true },
-      { value: true },
-      { text: 'override' },
-      [{ position: 'top' }],
-      { placement: 'inside', pin: true },
-    ]) {
+  it('标签 Source 仅允许单个实体样式，并允许在 inside 模式下透传 pin（由 Core 忽略）', () => {
+    for (const label of [{ name: true }, { value: true }, { text: 'override' }, [{ position: 'top' }]]) {
       expect(() => plotOf({ label })).toThrow();
     }
+    expect(plotOf({ label: { placement: 'inside', pin: true } }).marks[1]).toMatchObject({
+      encodings: { label: 'name' },
+      properties: { label: { placement: 'inside', pin: true } },
+    });
     expect(plotOf({ label: { placement: 'outside', pin: true, position: 0, distance: 0 } }).marks[1]).toMatchObject({
       encodings: { label: 'name' },
       properties: { label: { placement: 'outside', pin: true, position: 0, distance: 0 } },
@@ -179,7 +177,7 @@ describe('Slope 两阶段配对', () => {
 
   it('分面不混合不同面板中的实体', () => {
     const plot = plotOf({ label: false }, { row: 'panel' });
-    expect(plot.composition).toBeDefined();
+    expect(plot.view).toBeDefined();
     expect(
       render(plot, [
         { name: 'A', before: 10, after: 20, panel: 'a' },

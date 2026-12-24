@@ -48,7 +48,6 @@ export const normalizeIntervalDeclaration = (
     position: { ...source.encodings?.position },
     bounds: { ...source.encodings?.bounds },
   };
-  const properties = { ...source.properties, bounds: { ...source.properties?.bounds } };
   const x = positionField(source.encodings?.position?.x);
   const y = positionField(source.encodings?.position?.y);
   const series = encodings.series;
@@ -65,10 +64,18 @@ export const normalizeIntervalDeclaration = (
     throw new RetikzPlotVanillaError('Interval stackOffset cannot be mixed with normalize-stack');
   }
 
+  const hasExplicitPosition =
+    source.encodings?.position?.x !== undefined || source.encodings?.position?.y !== undefined;
+  const hasExplicitBounds = source.encodings?.bounds?.x !== undefined || source.encodings?.bounds?.y !== undefined;
+
   if (angle !== undefined) {
-    if ([x, y, x0, x1, width, rawDirection, stack, source.properties?.bounds].some(value => value !== undefined)) {
+    if (
+      hasExplicitPosition ||
+      hasExplicitBounds ||
+      [x0, x1, width, rawDirection, stack, percent, explicitArrangement, stackOffset].some(value => value !== undefined)
+    ) {
       throw new RetikzPlotVanillaError(
-        'Interval angle cannot be mixed with position, extent, width, direction, stack or bounds',
+        'Interval angle cannot be mixed with position, extent, width, direction, arrangement, stack or bounds',
       );
     }
 
@@ -76,17 +83,27 @@ export const normalizeIntervalDeclaration = (
       kind: BuiltinDataTransform.Stack,
       params: { y: angle, ...(series === undefined ? {} : { groupBy: series }) },
     });
-    properties.bounds = { x: { kind: 'extent' }, y: { kind: 'full' } };
-    encodings.bounds = { x: { from: { field: 'y0' }, to: { field: 'y1' } } };
-    if (encodings.color === undefined && properties.color === undefined) encodings.color = series ?? group ?? angle;
+    encodings.bounds = {
+      x: { from: { field: 'y0' }, to: { field: 'y1' } },
+      y: { from: { edge: 'start' }, to: { edge: 'end' } },
+    };
+    if (encodings.color === undefined && source.properties?.color === undefined) {
+      encodings.color = series ?? group ?? angle;
+    }
     into.hasSector = true;
-  } else if (source.properties?.bounds !== undefined) {
-    if (rawDirection !== undefined || width !== undefined) {
-      throw new RetikzPlotVanillaError('Interval direction or width cannot be mixed with explicit bounds');
+  } else if (hasExplicitBounds) {
+    if (
+      [rawDirection, width, x0, x1, stack, percent, explicitArrangement, stackOffset, group].some(
+        value => value !== undefined,
+      )
+    ) {
+      throw new RetikzPlotVanillaError(
+        'Interval direction, width, x0/x1, group or stack arrangement cannot be mixed with explicit bounds',
+      );
     }
 
-    into.hasBar ||= properties.bounds.x?.kind === 'band';
-    into.hasRect ||= properties.bounds.y?.kind === 'band';
+    if (source.encodings?.bounds?.x !== undefined && 'group' in source.encodings.bounds.x) into.hasBar = true;
+    if (source.encodings?.bounds?.y !== undefined && 'group' in source.encodings.bounds.y) into.hasRect = true;
   } else {
     const bounds = (encodings.bounds ??= {});
     const histogram = x0 !== undefined && x1 !== undefined;
@@ -143,20 +160,21 @@ export const normalizeIntervalDeclaration = (
           ...(arrangement === 'stack' && stackOffset !== undefined ? { offset: stackOffset } : {}),
         },
       });
-      properties.bounds[valueRole] = { kind: 'extent' };
       bounds[valueRole] = { from: { field: 'y0' }, to: { field: 'y1' } };
-    } else {
-      properties.bounds[valueRole] = { kind: 'span' };
+      delete encodings.position?.[valueRole];
     }
 
     if (proportional) {
-      properties.bounds[bandRole] = { kind: 'proportional' };
-      bounds[bandRole] = { weight: width };
+      const startField = `${bandRole}0`;
+      const endField = `${bandRole}1`;
+      into.shortcutTransforms.push({
+        kind: BuiltinDataTransform.Stack,
+        params: { y: width, startField, endField },
+      });
+      bounds[bandRole] = { from: { field: startField }, to: { field: endField } };
     } else if (histogram) {
-      properties.bounds.x = { kind: 'extent' };
       bounds.x = { from: { field: x0 }, to: { field: x1 } };
     } else {
-      properties.bounds[bandRole] = { kind: 'band' };
       if (arrangement === 'dodge' && arrangementGroup !== undefined) bounds[bandRole] = { group: arrangementGroup };
       if (bandRole === 'x') into.hasBar = true;
       else into.hasRect = true;
@@ -165,12 +183,19 @@ export const normalizeIntervalDeclaration = (
     if (direction === 'horizontal') into.hasHorizontalBar = true;
   }
 
-  if (encodings.color === undefined && properties.color === undefined && arrangementGroup !== undefined)
+  if (encodings.color === undefined && source.properties?.color === undefined && arrangementGroup !== undefined) {
     encodings.color = arrangementGroup;
+  }
   if (Object.keys(encodings.position ?? {}).length === 0) delete encodings.position;
   if (Object.keys(encodings.bounds ?? {}).length === 0) delete encodings.bounds;
 
-  const mark: IRPlotIntervalMark = { ...context, ...source, type: 'interval', encodings, properties };
+  const mark: IRPlotIntervalMark = {
+    ...context,
+    ...source,
+    type: 'interval',
+    encodings,
+    ...(source.properties === undefined ? {} : { properties: source.properties }),
+  };
   into.marks.push(mark);
   recordResolveLabel(into, mark.id, resolveLabel);
 };

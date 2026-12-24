@@ -379,11 +379,11 @@ I、II 两组数据上下排列，窄屏也保持完整的阶段宽度。关闭�
 
 | 分组 | `@retikz/chart`      | `@retikz/plot`                  | 描述                             |
 | ---- | -------------------- | ------------------------------- | -------------------------------- |
-| 映射 | start、end           | Path encodings.from/to          | 每行生成一条完整端点路径         |
+| 映射 | start、end           | Link encodings.from/to          | 每行生成一条完整端点连接         |
 |      | entity、color        | color、label                    | 实体名与分类颜色不决定配对       |
 | 属性 | stages               | point scale domain              | 固定左右两个阶段                 |
 |      | point、label         | Point properties、label         | 点隐藏时仍可用零尺寸宿主承载标签 |
-| 图元 | SlopeChartMarkSchema | PathMarkSchema、PointMarkSchema | 一组包含连线与两个独立端点       |
+| 图元 | SlopeChartMarkSchema | LinkMarkSchema、PointMarkSchema | 一组包含连线与两个独立端点       |
 
 两端位置都使用同一个 y 尺度。Plot 在字段值无法映射时跳过该行路径；独立端点仍消费原始数据，因此有效一端不会随连线消失。
 

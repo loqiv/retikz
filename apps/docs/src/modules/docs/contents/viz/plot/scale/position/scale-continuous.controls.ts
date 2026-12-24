@@ -76,6 +76,12 @@ export const scaleContinuousControls = definePreviewControls({
           max: 0.2,
           step: 0.01,
         },
+        {
+          kind: 'switch',
+          id: 'reverse',
+          label: '反转方向',
+          defaultValue: false,
+        },
       ],
     },
   ],
@@ -91,6 +97,7 @@ export const previewControlContract = {
     base: 10,
     constant: 1,
     domainPadding: 0,
+    reverse: false,
   },
   presets: [
     {
@@ -102,6 +109,7 @@ export const previewControlContract = {
         base: 10,
         constant: 1,
         domainPadding: 0,
+        reverse: false,
       },
     },
     {
@@ -113,6 +121,7 @@ export const previewControlContract = {
         base: 10,
         constant: 1,
         domainPadding: 0,
+        reverse: false,
       },
     },
     {
@@ -124,6 +133,7 @@ export const previewControlContract = {
         base: 10,
         constant: 1,
         domainPadding: 0,
+        reverse: false,
       },
     },
     {
@@ -135,8 +145,15 @@ export const previewControlContract = {
         base: 10,
         constant: 1,
         domainPadding: 0,
+        reverse: false,
       },
     },
   ],
-  relatedApis: ['PlotScale.type', 'PlotScale.base', 'PlotScale.constant', 'PlotScale.domainPadding'],
+  relatedApis: [
+    'PlotScale.type',
+    'PlotScale.base',
+    'PlotScale.constant',
+    'PlotScale.domainPadding',
+    'PlotScale.reverse',
+  ],
 } satisfies PreviewControlContract;

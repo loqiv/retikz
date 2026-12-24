@@ -73,6 +73,8 @@ const lowerPlotOptionsOf = (
     invalid,
     colorSchemes,
     anchorIdGenerators,
+    warnings,
+    onWarning,
   } = props;
 
   // 显式 resolver 覆盖从 mark children 收集的同名 resolver
@@ -97,6 +99,8 @@ const lowerPlotOptionsOf = (
     invalid,
     colorSchemes,
     anchorIdGenerators,
+    warnings,
+    onWarning,
   };
 };
 
@@ -167,7 +171,7 @@ export const resolvePlotAuthoring = (
       width: props.width,
       height: props.height,
       coordinate: props.coordinate,
-      composition: props.composition,
+      view: props.view,
       model: props.model,
       defaultPlot: props.defaultPlot,
       plotRules: props.plotRules,

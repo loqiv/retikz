@@ -93,9 +93,8 @@ const specStack = (): IRPlot =>
         type: 'interval',
         encodings: {
           bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } },
-          position: { x: { field: 'm' }, y: { field: 'v' } },
+          position: { x: { field: 'm' } },
         },
-        properties: { bounds: { y: { kind: 'extent' } } },
       },
     ],
   });

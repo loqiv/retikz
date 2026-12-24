@@ -68,6 +68,12 @@ export const scaleContinuousControls = definePreviewControls({
           step: 1,
           visibleWhen: { controlId: 'scaleType', oneOf: ['diverging'] },
         },
+        {
+          kind: 'switch',
+          id: 'reverse',
+          label: 'Reverse gradient',
+          defaultValue: false,
+        },
       ],
     },
   ],
@@ -81,6 +87,7 @@ export const previewControlContract = {
     sequentialScheme: 'viridis',
     divergingScheme: 'rdbu',
     midpoint: 0,
+    reverse: false,
   },
   presets: [
     {
@@ -91,6 +98,7 @@ export const previewControlContract = {
         sequentialScheme: 'viridis',
         divergingScheme: 'rdbu',
         midpoint: 0,
+        reverse: false,
       },
     },
     {
@@ -101,12 +109,15 @@ export const previewControlContract = {
         sequentialScheme: 'viridis',
         divergingScheme: 'rdbu',
         midpoint: 0,
+        reverse: false,
       },
     },
   ],
   relatedApis: [
     'IRPlotSequentialColorScale.scheme',
+    'IRPlotSequentialColorScale.reverse',
     'IRPlotDivergingColorScale.domain',
     'IRPlotDivergingColorScale.scheme',
+    'IRPlotDivergingColorScale.reverse',
   ],
 } satisfies PreviewControlContract;

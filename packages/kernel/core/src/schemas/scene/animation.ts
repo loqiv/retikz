@@ -12,25 +12,37 @@ import { CenterAnchor, Anchor } from '../../shared';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
 import { CssColorSchema, OpacitySchema } from '../style/primitives';
 
-/**
- * 内置可动画属性通道
- * @description `viewBox` 仅可用于场景根级动画（控制镜头）；`pathDraw` 表示 `[0, 1]` 路径绘制进度；`scale` 为均匀缩放，`scaleX` / `scaleY` 为单轴缩放；变换类通道（`scale`、`scaleX`、`scaleY`、`rotate`）的支点由轨道级 `origin` 指定，默认取元素几何中心
- */
+/** 内置可动画属性通道 */
 export const AnimationProperty = {
+  /** 整体不透明度 */
   Opacity: 'opacity',
+  /** 填充不透明度 */
   FillOpacity: 'fillOpacity',
+  /** 描边不透明度 */
   StrokeOpacity: 'strokeOpacity',
+  /** 虚线描边偏移量 */
   DashOffset: 'dashOffset',
+  /** 填充颜色 */
   Fill: 'fill',
+  /** 描边颜色 */
   Stroke: 'stroke',
+  /** 描边线宽 */
   StrokeWidth: 'strokeWidth',
+  /** 水平平移量 */
   TranslateX: 'translateX',
+  /** 垂直平移量 */
   TranslateY: 'translateY',
+  /** 旋转角度（支点由轨道级 `origin` 指定，默认取元素几何中心） */
   Rotate: 'rotate',
+  /** 均匀缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
   Scale: 'scale',
+  /** 水平单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
   ScaleX: 'scaleX',
+  /** 垂直单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
   ScaleY: 'scaleY',
+  /** 路径绘制进度，范围 `[0, 1]` */
   PathDraw: 'pathDraw',
+  /** 镜头视口，仅可用于场景根级动画 */
   ViewBox: 'viewBox',
 } as const;
 

@@ -13,7 +13,7 @@ import {
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { definePlotTheme } from '@retikz/plot';
 import type { AnyInputEmbed } from '@retikz/vanilla';
-import { normalizeScene, scene } from '@retikz/vanilla';
+import { compileToScene, normalizeScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
@@ -61,7 +61,7 @@ describe('Chart Vanilla 编写', () => {
       plotExtension: {
         marks: [
           {
-            type: 'path',
+            type: 'link',
             id: 'flow',
             contributeToDomain: true,
             encodings: { from: { x: { value: 1 }, y: { value: 2 } }, to: { x: { value: 2 }, y: { value: 4 } } },
@@ -392,5 +392,89 @@ describe('自定义回归 SSR', () => {
     expect(rendered.svg).toContain('<svg');
     expect((rendered.svg.match(/<ellipse\b/g) ?? []).length).toBe(regressionRows.length);
     expect(JSON.stringify(sourceOf(chart))).not.toMatch(/dataRegressions|predict|schema/);
+  });
+
+  it('通过 lowerOptions 透传 Plot warnings 与 onWarning、验证同目标回退并支持多 Chart 隔离配置', () => {
+    const plotWarnings: Array<{ code: string; channel: string }> = [];
+    const coreWarnings: Array<string> = [];
+    const chart = bubbleChart({
+      rows: [
+        { x: 1, y: 2, size: -3 },
+        { x: 2, y: 4, size: 5 },
+      ],
+      encodings: { x: 'x', y: 'y', size: 'size' },
+      lowerOptions: {
+        onWarning: warning => plotWarnings.push({ code: warning.code, channel: warning.channel }),
+      },
+    });
+    const rendered = renderChart(chart, {
+      compile: { onWarn: warning => coreWarnings.push(warning.code) },
+    });
+    expect(rendered.svg).toContain('<svg');
+    // 异常行回退保留默认气泡半径（两个数据点均渲染为椭圆，未因负 size 丢失点）
+    const collectEllipses = (
+      primitives: ReadonlyArray<{ type: string; fillOpacity?: number; children?: ReadonlyArray<unknown> }>,
+    ): Array<{ type: string; fillOpacity?: number }> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' && Array.isArray(primitive.children)
+          ? collectEllipses(
+              primitive.children as ReadonlyArray<{
+                type: string;
+                fillOpacity?: number;
+                children?: ReadonlyArray<unknown>;
+              }>,
+            )
+          : primitive.type === 'ellipse'
+            ? [primitive]
+            : [],
+      );
+    const dataEllipses = collectEllipses(rendered.compileResult.scene.primitives).filter(
+      primitive => primitive.fillOpacity === 0.7,
+    );
+    expect(dataEllipses).toHaveLength(2);
+    expect(plotWarnings).toEqual([{ code: 'invalid-channel-value', channel: 'size' }]);
+    expect(coreWarnings).toContain('invalid-channel-value');
+
+    const silenced: Array<unknown> = [];
+    renderChart(
+      bubbleChart({
+        rows: [
+          { x: 1, y: 2, size: -3 },
+          { x: 2, y: 4, size: 5 },
+        ],
+        encodings: { x: 'x', y: 'y', size: 'size' },
+        lowerOptions: { warnings: [], onWarning: warning => silenced.push(warning) },
+      }),
+    );
+    expect(silenced).toEqual([]);
+
+    // 同一 Scene 内两个兄弟 Chart 拥有不同 warnings / onWarning 互不干扰
+    const firstChartWarnings: Array<string> = [];
+    const secondChartWarnings: Array<string> = [];
+    const multiScene = scene({
+      children: [
+        bubbleChart({
+          dataReference: 'c1',
+          rows: [
+            { x: 1, y: 2, size: -3 },
+            { x: 2, y: 4, size: 5 },
+          ],
+          encodings: { x: 'x', y: 'y', size: 'size' },
+          lowerOptions: { warnings: [], onWarning: w => firstChartWarnings.push(w.code) },
+        }),
+        bubbleChart({
+          dataReference: 'c2',
+          rows: [
+            { x: 1, y: 2, size: -3 },
+            { x: 2, y: 4, size: 5 },
+          ],
+          encodings: { x: 'x', y: 'y', size: 'size' },
+          lowerOptions: { onWarning: w => secondChartWarnings.push(w.code) },
+        }),
+      ],
+    });
+    compileToScene(multiScene);
+    expect(firstChartWarnings).toEqual([]);
+    expect(secondChartWarnings).toEqual(['invalid-channel-value']);
   });
 });

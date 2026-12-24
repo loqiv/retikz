@@ -43,7 +43,6 @@ describe('buildPlotIR alpha.12 ADR-02（normalize / derive-interval / jitter 经
     expect(spec.marks[0]).toMatchObject({
       type: 'interval',
       encodings: { bounds: { y: { from: { field: 'y0' }, to: { field: 'y1' } } } },
-      properties: { bounds: { y: { kind: 'extent' } } },
     });
   });
 
@@ -72,8 +71,12 @@ describe('buildPlotIR alpha.12 ADR-02（normalize / derive-interval / jitter 经
     expect(stacks).toContainEqual({ kind: 'stack', params: { x: 'quarter', y: 'share', groupBy: 'product' } });
     expect(stacks).toContainEqual({ kind: 'stack', params: { x: 'month', y: 'revenue', groupBy: 'region' } });
 
-    // 两根柱都为 stacked interval（bounds.y extent 读 y0/y1）
-    expect(spec.marks.every(m => m.type === 'interval' && m.properties?.bounds?.y?.kind === 'extent')).toBe(true);
+    // 两根柱都为 stacked interval（bounds.y 显式读 y0/y1）
+    expect(
+      spec.marks.every(
+        m => m.type === 'interval' && m.encodings?.bounds?.y !== undefined && 'from' in m.encodings.bounds.y,
+      ),
+    ).toBe(true);
   });
 
   it('导出声明​​给 ir 的间隔', () => {

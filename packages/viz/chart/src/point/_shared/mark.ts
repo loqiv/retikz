@@ -1,11 +1,12 @@
 import type { IRGraphicStyle } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
+import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotPointMark } from '@retikz/plot';
 import { PlotMark } from '@retikz/plot';
 
 import type { ChartMarkResolveContext } from '../../_chart/contract';
-import { isJsonObject, requirePointFieldMapping, requireChartField } from './encoding';
+import { requirePointFieldMapping, requireChartField } from './encoding';
 import type { IRChartPointProperties } from './schema';
 
 /** 将 Chart 字段映射下沉为 Plot 字段简写或具名尺度绑定 */
@@ -13,12 +14,6 @@ const markEncodingOf = (encodings: JsonObject, name: string): string | { field: 
   if (!Object.hasOwn(encodings, name)) return undefined;
   const mapping = requirePointFieldMapping(encodings[name], ['recipe', 'encodings', name]);
   return mapping.scale === undefined ? mapping.field : { field: mapping.field, scale: mapping.scale };
-};
-
-/** 将常量透明度配置规范化为 Plot 接受的独立通道对象格式，未配置时返回 `undefined` */
-export const markOpacityOf = (properties: JsonObject): JsonObject | undefined => {
-  const opacity = properties.opacity as IRGraphicStyle['opacity'];
-  return typeof opacity === 'number' ? { overall: opacity } : opacity;
 };
 
 /** 按后写覆盖原则合并多组图元属性，同时逐通道合并 `opacity` */
@@ -39,7 +34,7 @@ const pointConstantPropertySlots: ReadonlyArray<keyof IRChartPointProperties> = 
   'rotate',
   'minimumSize',
   'zIndex',
-  'align',
+  'textAlign',
   'lineHeight',
   'maxTextWidth',
   'cornerRadius',
@@ -49,6 +44,9 @@ const pointConstantPropertySlots: ReadonlyArray<keyof IRChartPointProperties> = 
   'dashed',
   'dotted',
   'dashPattern',
+  'dashOffset',
+  'lineCap',
+  'lineJoin',
   'font',
   'boundary',
   'shadow',
@@ -86,8 +84,7 @@ export const resolvePointMark = (
     if (binding !== undefined) bindings[name] = binding;
     if (Object.hasOwn(properties, name)) fixed[name] = properties[name];
   }
-  const opacity = markOpacityOf(properties);
-  if (opacity !== undefined) fixed.opacity = opacity;
+  if (Object.hasOwn(properties, 'opacity')) fixed.opacity = properties.opacity;
   const overall = markEncodingOf(encodings, 'opacity');
   if (overall !== undefined) bindings.opacity = { overall };
   for (const name of pointConstantPropertySlots) {
@@ -100,7 +97,7 @@ export const resolvePointMark = (
 const objectOf = (source: JsonObject, key: string): JsonObject => {
   if (!Object.hasOwn(source, key)) return {};
   const value = source[key];
-  return isJsonObject(value) ? value : {};
+  return isRecord(value) ? value : {};
 };
 
 /** 合并作者侧图元继承的槽位与显式声明的槽位，显式属性与映射优先 */

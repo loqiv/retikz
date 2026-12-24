@@ -20,6 +20,7 @@ import { writePlotChannelApiReferenceMdx } from './api-reference/plot-channel';
 import { writePlotContractApiReferenceMdx } from './api-reference/plot-contract';
 import { writePlotGuideApiReferenceMdx } from './api-reference/plot-guide';
 import { writePlotIntervalApiReferenceMdx } from './api-reference/plot-interval';
+import { writePlotLinkApiReferenceMdx } from './api-reference/plot-link';
 import { writePlotPathApiReferenceMdx } from './api-reference/plot-path';
 import { writePlotPointApiReferenceMdx } from './api-reference/plot-point';
 import { writePlotSpatialApiReferenceMdx } from './api-reference/plot-spatial';
@@ -106,6 +107,7 @@ await writePlotChannelApiReferenceMdx();
 
 await writePlotPointApiReferenceMdx();
 await writePlotPathApiReferenceMdx();
+await writePlotLinkApiReferenceMdx();
 
 await writePlotIntervalApiReferenceMdx();
 

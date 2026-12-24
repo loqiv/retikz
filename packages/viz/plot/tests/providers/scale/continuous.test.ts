@@ -363,7 +363,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
     expect(paths.map(path => path.style?.dashPattern)).toEqual([undefined, [6, 4], undefined]);
   });
 
-  it.each([0, 0.4])('connectNulls 覆盖桥描边不透明度 %s，而不更改正常运行或外推端点', strokeOpacity => {
+  it.each([0, 0.4])('connectNulls 覆盖桥不透明度 %s，而不更改正常运行或外推端点', opacity => {
     const rows = [
       { month: -1, revenue: null },
       { month: 0, revenue: 10 },
@@ -379,7 +379,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
         lineSpec({
           properties: {
             strokeWidth: 2,
-            connectNulls: { stroke: '#ff0000', strokeWidth: 4, strokeOpacity, dashPattern: [2, 3] },
+            connectNulls: { stroke: '#ff0000', strokeWidth: 4, opacity, dashPattern: [2, 3] },
           },
         }),
         { sales: rows },
@@ -391,7 +391,7 @@ describe('createPlotCompositeDefinitions 笛卡尔折线回归', () => {
     expect(paths[1].style).toMatchObject({
       stroke: '#ff0000',
       strokeWidth: 4,
-      opacity: { stroke: strokeOpacity },
+      opacity: { overall: opacity },
       dashPattern: [2, 3],
     });
     expect(paths[0].style?.strokeWidth).toBe(2);
@@ -520,7 +520,6 @@ describe('createPlotCompositeDefinitions 路径闭合笛卡尔', () => {
   it('路径闭合堆叠使用每行基线字段', () => {
     const spec = pathSpec({
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
-      properties: { closure: { kind: 'stack' } },
     });
     const path = collectPaths(firstLayer(spec, { series: SERIES }, cartOpts))[0];
 
@@ -539,7 +538,7 @@ describe('createPlotCompositeDefinitions 路径闭合笛卡尔', () => {
   it('路径闭合堆叠将曲线应用于返回边缘', () => {
     const spec = pathSpec({
       encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'x' }, y: { field: 'y1' } } },
-      properties: { curve: 'cardinal', closure: { kind: 'stack' } },
+      properties: { curve: 'cardinal' },
     });
     const path = collectPaths(firstLayer(spec, { series: SERIES }, cartOpts))[0];
 
@@ -653,7 +652,11 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 chord 覆盖仅保留投影顶点', () => {
     const path = collectPaths(
-      firstLayer(polarLineSpec({ properties: { closed: true, interpolation: 'chord' } }), { d: POLAR }, polarOpts),
+      firstLayer(
+        polarLineSpec({ properties: { closed: true, projection: { interpolation: 'chord' } } }),
+        { d: POLAR },
+        polarOpts,
+      ),
     )[0];
 
     expect(isClosedSteps(path.children)).toBe(true);
@@ -662,7 +665,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
 
   it('极坐标 Path 标记的 polar 覆盖优先于 chord 坐标配置', () => {
     const spec = PlotSchema.parse({
-      ...polarLineSpec({ properties: { closed: false, interpolation: 'polar' } }),
+      ...polarLineSpec({ properties: { closed: false, projection: { interpolation: 'polar' } } }),
       coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'chord' },
     });
     const path = collectPaths(firstLayer(spec, { d: POLAR }, polarOpts))[0];
@@ -708,7 +711,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
     expect(penultimate[1]).toBeLessThan(200);
   });
 
-  it('笛卡尔路径拒绝 polar 插值覆盖', () => {
+  it('笛卡尔路径拒绝 projection 覆盖', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -722,7 +725,7 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         {
           type: 'path',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } },
-          properties: { interpolation: 'polar' },
+          properties: { projection: { interpolation: 'polar' } },
         },
       ],
     });
@@ -738,7 +741,65 @@ describe('createPlotCompositeDefinitions 极坐标折线采样', () => {
         },
         cartOpts,
       ),
-    ).toThrow(/interpolation|polar2D/i);
+    ).toThrow(/projection.*not supported|cartesian2D/i);
+  });
+
+  it('from/to 路径在笛卡尔坐标拒绝 projection，在 polar2D 遵循 properties.projection.interpolation 覆盖', () => {
+    const cartEndpoints = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x0' }, y: { field: 'y0' } },
+            to: { x: { field: 'x1' }, y: { field: 'y1' } },
+          },
+          properties: { projection: { interpolation: 'chord' } },
+        },
+      ],
+    });
+    const rows = [{ x0: 0, y0: 5, x1: 9, y1: 10 }];
+    expect(() => firstLayer(cartEndpoints, { d: rows }, cartOpts)).toThrow(/projection.*not supported|cartesian2D/i);
+
+    const makePolarEndpoints = (coordInterpolation: 'polar' | 'chord', markInterpolation?: 'polar' | 'chord') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: coordInterpolation },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { field: 'x0' }, y: { field: 'y0' } },
+              to: { x: { field: 'x1' }, y: { field: 'y1' } },
+            },
+            ...(markInterpolation === undefined
+              ? {}
+              : { properties: { projection: { interpolation: markInterpolation } } }),
+          },
+        ],
+      });
+
+    const polarOverride = collectPaths(firstLayer(makePolarEndpoints('chord', 'polar'), { d: rows }, polarOpts))[0];
+    const polarBaseline = collectPaths(firstLayer(makePolarEndpoints('polar'), { d: rows }, polarOpts))[0];
+    const chordOverride = collectPaths(firstLayer(makePolarEndpoints('polar', 'chord'), { d: rows }, polarOpts))[0];
+    const chordBaseline = collectPaths(firstLayer(makePolarEndpoints('chord'), { d: rows }, polarOpts))[0];
+
+    expect(polarOverride.children).toEqual(polarBaseline.children);
+    expect(chordOverride.children).toEqual(chordBaseline.children);
+    expect(polarOverride.children.length).toBeGreaterThan(chordOverride.children.length);
   });
 });
 
@@ -846,7 +907,7 @@ describe('createPlotCompositeDefinitions 极坐标面积路径', () => {
           type: 'path',
           ...extra,
           encodings: { closure: { baseline: 'y0' }, position: { x: { field: 'dim' }, y: { field: 'y1' } } },
-          properties: { closure: { kind: 'stack' }, ...extra.properties },
+          ...(extra.properties === undefined ? {} : { properties: extra.properties }),
         },
       ],
     });

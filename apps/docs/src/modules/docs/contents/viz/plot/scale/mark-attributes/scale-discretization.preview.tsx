@@ -1,7 +1,6 @@
 import type { IRPlot, IRPlotScale } from '@retikz/plot';
 import { Plot } from '@retikz/plot-react';
 
-import type { previewControlContract } from './scale-discretization.controls';
 import { discretizationValues } from './scale-discretization.data';
 
 const thresholdBreakpoints = {
@@ -9,7 +8,17 @@ const thresholdBreakpoints = {
   service: [20, 50, 80],
 } as const;
 
-const buildDiscretizationScale = (values: typeof previewControlContract.canonicalValues): IRPlotScale => {
+/** 图形参数 */
+export type ScaleDiscretizationPreviewValues = {
+  target: 'color' | 'size' | 'opacity';
+  scaleType: 'quantize' | 'threshold' | 'quantile';
+  count: number;
+  thresholdPreset: 'risk' | 'service';
+  scheme: 'blues' | 'greens' | 'magma';
+  reverse: boolean;
+};
+
+const buildDiscretizationScale = (values: ScaleDiscretizationPreviewValues): IRPlotScale => {
   const count = values.scaleType === 'threshold' ? 4 : values.count;
   const output =
     values.target === 'color'
@@ -26,6 +35,7 @@ const buildDiscretizationScale = (values: typeof previewControlContract.canonica
       type: 'threshold',
       name: 'color',
       breakpoints: [...thresholdBreakpoints[preset]],
+      reverse: values.reverse,
       ...output,
     };
   }
@@ -35,6 +45,7 @@ const buildDiscretizationScale = (values: typeof previewControlContract.canonica
       type: 'quantile',
       name: 'color',
       count: values.count,
+      reverse: values.reverse,
       ...output,
     };
   }
@@ -44,17 +55,9 @@ const buildDiscretizationScale = (values: typeof previewControlContract.canonica
     name: 'color',
     domain: [0, 100],
     count: values.count,
+    reverse: values.reverse,
     ...output,
   };
-};
-
-/** 图形参数 */
-export type ScaleDiscretizationPreviewValues = {
-  target: 'color' | 'size' | 'opacity';
-  scaleType: 'quantize' | 'threshold' | 'quantile';
-  count: number;
-  thresholdPreset: 'risk' | 'service';
-  scheme: 'blues' | 'greens' | 'magma';
 };
 
 /** 绘制示例图形 */

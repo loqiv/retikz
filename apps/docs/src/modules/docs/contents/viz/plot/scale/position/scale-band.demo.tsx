@@ -12,6 +12,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
     paddingInner: values.paddingInner,
     paddingOuter: values.paddingOuter,
     padding: values.padding,
+    reverse: values.reverse,
   }),
 );
 

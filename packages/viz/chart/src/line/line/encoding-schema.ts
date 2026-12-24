@@ -11,16 +11,15 @@ import {
   hasValidChartFacet,
 } from '../../_chart/schemas';
 
-const SeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema);
-
-const DirectFieldSchema = union([NonBlankStringSchema, createChartDirectMappingSchema()]);
-
 /** 折线图的精确字段映射 schema */
 export const LineChartEncodingsSchema = strictObject({
   x: createChartPositionEncodingSchema('x', 'Line'),
   y: createChartPositionEncodingSchema('y', 'Line'),
-  order: DirectFieldSchema.optional(),
-  series: union([NonBlankStringSchema, createChartDirectMappingSchema(SeriesScaleBindingSchema)]).optional(),
+  order: union([NonBlankStringSchema, createChartDirectMappingSchema()]).optional(),
+  series: union([
+    NonBlankStringSchema,
+    createChartDirectMappingSchema(createChartScaleBindingSchema(OrdinalScaleSchema)),
+  ]).optional(),
   row: ChartPartitionEncodingSchema.optional(),
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),

@@ -9,7 +9,6 @@ import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
-import { isIRNode, isIRScope } from '../../src/shared';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -58,8 +57,9 @@ const positionsOf = (
 
   const visit = (scope: IRScope): void => {
     for (const child of scope.children) {
-      if (isIRNode(child) && Array.isArray(child.position)) nodes.push(child);
-      if (isIRScope(child)) visit(child);
+      if ('namespace' in child) continue;
+      if (child.type === 'node' && Array.isArray(child.position)) nodes.push(child);
+      if (child.type === 'scope') visit(child);
     }
   };
 
@@ -334,7 +334,7 @@ describe('标记放置管线', () => {
       });
     const axisLinesOf = (scope: IRScope): Array<unknown> =>
       scope.children.flatMap(child => {
-        if (!isIRScope(child)) return [];
+        if ('namespace' in child || child.type !== 'scope') return [];
         if (child.meta?.layer === 'axis') {
           const path = child.children.find(item => item.type === 'path');
           return path === undefined ? [] : [path];
@@ -354,8 +354,10 @@ describe('标记放置管线', () => {
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
-        if (!isIRScope(child)) return [];
-        return child.meta?.layer === 'mark' ? child.children.filter(isIRNode) : markNodesOf(child);
+        if ('namespace' in child || child.type !== 'scope') return [];
+        return child.meta?.layer === 'mark'
+          ? child.children.filter((item): item is IRNode => !('namespace' in item) && item.type === 'node')
+          : markNodesOf(child);
       });
     const nodes = markNodesOf(jittered.child as IRScope);
     expect(nodes).toHaveLength(jitterRows.length);
@@ -814,7 +816,7 @@ describe('标记放置管线', () => {
         { type: 'point', name: 'x' },
         { type: 'linear', name: 'y', domainPadding: 0 },
       ],
-      composition: {
+      view: {
         defaultView: 'root',
         views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],

@@ -36,7 +36,7 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
         } as const);
 
   return {
-    interval: { kind: 'number' as const, step: Number(values.intervalStep), anchor: 0 },
+    interval: { kind: 'continuous' as const, step: Number(values.intervalStep), anchor: 0 },
     density: { kind: 'sample' as const, maxCount: values.maxCount, minGap: values.minGap },
     mark,
   };
@@ -46,18 +46,18 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
 const buildGrid = (values: AxisCartesianPlaygroundValues) => {
   const minor = values.showMinor
     ? {
-        ticks: { interval: { kind: 'number' as const, step: Number(values.minorStep) } },
+        ticks: { interval: { kind: 'continuous' as const, step: Number(values.minorStep) } },
         stroke: '#94a3b8',
-        drawOpacity: 0.35,
+        opacity: 0.35,
         dashPattern: [2, 3],
       }
     : undefined;
 
   return {
-    ticks: { interval: { kind: 'number' as const, step: Number(values.gridStep), anchor: 0 } },
+    ticks: { interval: { kind: 'continuous' as const, step: Number(values.gridStep), anchor: 0 } },
     includeDomain: values.includeDomain,
     stroke: '#94a3b8',
-    drawOpacity: values.gridOpacity,
+    opacity: values.gridOpacity,
     lineCap: 'round' as const,
     minor,
   };
@@ -123,7 +123,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
         <PlotAxis
           dimension="x"
           placement={{ kind: 'origin', origin: 0, tickSide: 'bottom' }}
-          line={{ arrow, extent: { from: -35, to: 35 } }}
+          line={arrow ? { arrow } : undefined}
           ticks={{ ...ticks, endpoint }}
           crossing={crossing}
           grid={grid}
@@ -132,7 +132,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
         <PlotAxis
           dimension="y"
           placement={{ kind: 'origin', origin: 0, tickSide: 'left' }}
-          line={{ arrow, extent: { from: -5, to: 35 } }}
+          line={arrow ? { arrow } : undefined}
           ticks={{ values: [0, 10, 20, 30], endpoint }}
           crossing={{ value: 0, tick: 'hide', label: 'hide' }}
           title={{ text: 'y', placement: 'at-end', orientation: 'horizontal' }}

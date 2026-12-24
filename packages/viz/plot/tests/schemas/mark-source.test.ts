@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { treeifyError } from 'zod';
 
 import { ChannelSchema, MarkSchema, PointMarkSchema, PositionEncodingSchema } from '../../src';
+import { LABEL_CHANNELS } from '../../src/providers';
 
 describe('标记 Source 字段编码和固定属性', () => {
   it('保留字段字符串并通过 JSON 显式缩放绑定', () => {
@@ -99,19 +100,19 @@ describe('标记 Source 字段编码和固定属性', () => {
         order: 'time',
         strokeWidth: 'width',
       },
-      properties: { connection: 'coordinate', curve: 'linear', strokeWidth: 2 },
+      properties: { curve: 'linear', strokeWidth: 2 },
     };
     expect(MarkSchema.parse(input)).toEqual({ ...input, contributeToDomain: true });
   });
 
-  it('将区间构造模式放置在属性中，并将端点放置在编码中', () => {
+  it('将区间端点与外观分别放置在编码与属性中', () => {
     const input = {
       type: 'interval',
       encodings: {
         position: { x: { field: 'category' } },
         bounds: { y: { from: { field: 'low' }, to: { field: 'high' } } },
       },
-      properties: { connection: 'coordinate', bounds: { x: { kind: 'band' }, y: { kind: 'extent' } }, fill: 'blue' },
+      properties: { connection: 'coordinate', fill: 'blue' },
     };
     expect(MarkSchema.parse(input)).toEqual({ ...input, contributeToDomain: true });
   });
@@ -131,19 +132,26 @@ describe('标记 Source 字段编码和固定属性', () => {
     expect(MarkSchema.safeParse(input).success).toBe(false);
   });
 
-  it('验证扩展绑定形状，而不会默默地丢弃格式错误的输入', () => {
-    const result = PointMarkSchema.safeParse({
-      type: 'point',
-      encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, custom: { value: 2 } },
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues.some(issue => issue.path[0] === 'encodings')).toBe(true);
-  });
-
-  it('保留扩展字段绑定以进行注册表验证', () => {
-    const input = {
+  it('验证扩展绑定形状，拒绝顶层未知编码键及格式错误的 channels 输入', () => {
+    const topLevelUnknown = PointMarkSchema.safeParse({
       type: 'point',
       encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, custom: 'value' },
+    });
+    expect(topLevelUnknown.success).toBe(false);
+    const malformedChannel = PointMarkSchema.safeParse({
+      type: 'point',
+      encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { custom: { value: 2 } } },
+    });
+    expect(malformedChannel.success).toBe(false);
+    if (!malformedChannel.success) {
+      expect(malformedChannel.error.issues.some(issue => issue.path[0] === 'encodings')).toBe(true);
+    }
+  });
+
+  it('在 encodings.channels 下保留扩展字段绑定以进行注册表验证', () => {
+    const input = {
+      type: 'point',
+      encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { custom: 'value' } },
     };
     expect(PointMarkSchema.parse(input)).toEqual({ ...input, contributeToDomain: true });
   });
@@ -160,13 +168,36 @@ describe('标记 Source 字段编码和固定属性', () => {
     expect(PointMarkSchema.parse(input)).toMatchObject(input);
   });
 
+  it('路径标记固定属性保留 sloped/keepUpright，标签通道收口为 7 个核心目标', () => {
+    const input = {
+      type: 'path',
+      encodings: {
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+        label: { text: 'name', position: 'pos' },
+      },
+      properties: { label: { text: 'fixed', sloped: true, keepUpright: false } },
+    };
+    expect(MarkSchema.parse(input)).toMatchObject(input);
+    expect(LABEL_CHANNELS.map(item => item.channel)).toEqual([
+      'label.font.size',
+      'label.font.weight',
+      'label.textColor',
+      'label.opacity',
+      'label.position',
+      'label.placement',
+      'label.rotate',
+    ]);
+    expect(LABEL_CHANNELS.find(item => item.channel === 'label.position')?.hosts).toEqual(['node', 'geometry']);
+    expect(LABEL_CHANNELS.find(item => item.channel === 'label.placement')?.hosts).toEqual(['node']);
+  });
+
   it.each([
     { properties: { color: { kind: 'constant', value: 'red' } } },
     { properties: { position: { x: { field: 'x' } } } },
     { encodings: { opacity: { unsupported: 'alpha' } } },
     { encodings: { color: { field: 'group' } } },
-    { encodings: { channels: { custom: 'value' } } },
-  ])('拒绝过时的包装器或未声明的嵌套目标 %j', fragment => {
+    { encodings: { custom: 'value' } },
+  ])('拒绝过时的包装器或未声明的顶层/嵌套目标 %j', fragment => {
     expect(PointMarkSchema.safeParse({ type: 'point', ...fragment }).success).toBe(false);
   });
 });

@@ -56,12 +56,9 @@ describe('默认通道的稀疏派生', () => {
     expect(NodeSchema.parse({ type: 'node', label: { text: 'label' } }).label).toEqual({ text: 'label' });
   });
 
-  it('派生的标签默认仍执行 inside 与 pin 的互斥约束', () => {
-    const invalid = { placement: 'inside', pin: true };
-    expect(NodeLabelDefaultSchema.safeParse(invalid).success).toBe(false);
-    expect(NodeDefaultSchema.safeParse({ label: invalid }).success).toBe(false);
-    expect(NodeDefaultSchema.parse({ label: { ...invalid, pin: false } })).toEqual({
-      label: { placement: 'inside', pin: false },
-    });
+  it('派生的标签默认允许同时出现 inside 与 pin（编译期在 inside 时忽略 pin）', () => {
+    const label = { placement: 'inside', pin: true };
+    expect(NodeLabelDefaultSchema.parse(label)).toEqual(label);
+    expect(NodeDefaultSchema.parse({ label })).toEqual({ label });
   });
 });

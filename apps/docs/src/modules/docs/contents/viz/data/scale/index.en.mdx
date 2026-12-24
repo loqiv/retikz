@@ -17,7 +17,7 @@ Scales in `@retikz/data` are pure math mappings that work independently without 
 
 ## From declaration to evaluation
 
-A scale declaration specifies `kind` plus optional `domain`, `range`, and `params`. Pass it to `resolveScale()` to get an independent mapping object:
+A scale declaration specifies `kind` plus optional `domain`, `range`, `reverse`, and `params`. Pass it to `resolveScale()` to get an independent mapping object:
 
 ```ts
 import { resolveScale } from '@retikz/data';
@@ -27,7 +27,8 @@ const scale = resolveScale({ kind: 'linear', domain: [0, 100], range: [0, 1] }, 
 scale.map(75); // 0.75
 ```
 
-- **Explicit wins**: `operation.domain` and `operation.range` take precedence over runtime context; when `domain` is omitted, built-in algorithms derive it from `context.values`.
+- **Explicit wins**: `operation.domain`, `operation.range`, and `operation.reverse` take precedence over runtime context; when `domain` is omitted, built-in algorithms derive it from `context.values`.
+- **Direction reversal**: setting `reverse: true` reverses the output mapping direction (flipping the effective `range` or gradient fraction `1 - t`) while keeping `domain`, `thresholds`, and non-negative `band`/`point` `bandwidth`/`step` unchanged. `rebuild({ range })` always applies the literal range without an implicit second flip.
 - **Optional context**: omit the second argument (`resolveScale(operation)`) when samples are not needed; omitting `values` is equivalent to `[]`.
 - **Validation boundary**: declarations are plain JSON. Validate untrusted external JSON once with `parseScaleOperation()`, and call `resolveScale()` directly for already-typed objects.
 

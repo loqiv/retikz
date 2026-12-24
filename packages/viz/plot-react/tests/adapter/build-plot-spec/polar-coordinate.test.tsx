@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createPolarPieSpec } from '../../../../plot/tests/helpers/plot-spec-fixtures';
 import { buildPlotIR } from '../../../src/adapter';
 import { PlotAxis } from '../../../src/components/guides';
-import { IntervalMark, PathMark } from '../../../src/components/marks';
+import { IntervalMark, LinkMark, PathMark } from '../../../src/components/marks';
 import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
@@ -14,18 +14,18 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       <>
         <PathMark
           encodings={{ position: { x: { field: 'angle' }, y: { field: 'radius' } } }}
-          properties={{ interpolation: 'polar' }}
+          properties={{ projection: { interpolation: 'polar' } }}
         />
         <IntervalMark
           encodings={{ position: { x: { field: 'angle' }, y: { field: 'radius' } } }}
-          properties={{ interpolation: 'chord' }}
+          properties={{ projection: { interpolation: 'chord' } }}
         />
-        <PathMark
+        <LinkMark
           encodings={{
             from: { x: { field: 'sourceAngle' }, y: { field: 'sourceRadius' } },
             to: { x: { field: 'targetAngle' }, y: { field: 'targetRadius' } },
           }}
-          properties={{ interpolation: 'chord' }}
+          properties={{ projection: { interpolation: 'chord' } }}
         />
       </>,
       '__plot',
@@ -34,9 +34,9 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.coordinate).toMatchObject({ interpolation: 'chord' });
     expect(spec.marks).toMatchObject([
-      { type: 'path', properties: { interpolation: 'polar' } },
-      { type: 'interval', properties: { interpolation: 'chord' } },
-      { type: 'path', properties: { interpolation: 'chord' } },
+      { type: 'path', properties: { projection: { interpolation: 'polar' } } },
+      { type: 'interval', properties: { projection: { interpolation: 'chord' } } },
+      { type: 'link', properties: { projection: { interpolation: 'chord' } } },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -71,7 +71,6 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
             color: { field: 'month', scale: '__color' },
             position: { x: { field: 'month' }, y: { field: 'amount' } },
           },
-          properties: { bounds: { x: { kind: 'band' }, y: { kind: 'span' } } },
         },
       ],
       guides: [],
@@ -115,10 +114,12 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
     expect(spec.marks[0]).toEqual({
       type: 'interval',
       encodings: {
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
         color: { field: 'value', scale: '__color' },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     });
     expect(spec.transform).toEqual([{ operation: { kind: 'stack', params: { y: 'value' } } }]);
   });
@@ -133,10 +134,12 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       type: 'interval',
       encodings: {
         series: 'label',
-        bounds: { x: { from: { field: 'y0' }, to: { field: 'y1' } } },
+        bounds: {
+          x: { from: { field: 'y0' }, to: { field: 'y1' } },
+          y: { from: { edge: 'start' }, to: { edge: 'end' } },
+        },
         color: { field: 'label', scale: '__color' },
       },
-      properties: { bounds: { x: { kind: 'extent' }, y: { kind: 'full' } } },
     });
   });
 

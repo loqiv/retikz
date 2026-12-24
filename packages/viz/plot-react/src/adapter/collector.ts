@@ -12,8 +12,9 @@ import { Fragment, isValidElement } from 'react';
 import type { PlotTrackProps } from '../components';
 import {
   IntervalMark,
+  LinkMark,
   PathMark,
-  PlotPathStep,
+  PlotLinkStep,
   PlotAxis,
   PlotFacet,
   PlotLegend,
@@ -29,6 +30,7 @@ const declarationKindOf = (element: ReactElement): PlotDeclarationKind | undefin
   if (element.type === PlotFacet) return 'facet';
   if (element.type === PlotScaffold) return 'scaffold';
   if (element.type === PlotTrack) return 'track';
+  if (element.type === LinkMark) return 'link-mark';
   if (element.type === PathMark) return 'path-mark';
   if (element.type === PointMark) return 'point-mark';
   if (element.type === IntervalMark) return 'interval-mark';
@@ -137,7 +139,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     }
 
     const kind = declarationKindOf(slot);
-    if (slot.type === PlotPathStep) throw new RetikzPlotReactError('PlotPathStep must be declared inside PathMark');
+    if (slot.type === PlotLinkStep) throw new RetikzPlotReactError('PlotLinkStep must be declared inside LinkMark');
     if (kind === undefined) {
       appendDeclaration('unsupported', { valueKind: 'element' }, path, context);
       return;
@@ -217,7 +219,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
       return;
     }
 
-    if (kind === 'path-mark' && rawProps.children !== undefined) {
+    if (kind === 'link-mark' && rawProps.children !== undefined) {
       const steps: Array<JsonObject> = [];
       const visitStep = (child: unknown): void => {
         if (child === null || child === undefined || typeof child === 'boolean') return;
@@ -225,13 +227,13 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
           for (const member of child) visitStep(member);
           return;
         }
-        if (!isValidElement(child)) throw new RetikzPlotReactError('PathMark children must be PlotPathStep elements');
+        if (!isValidElement(child)) throw new RetikzPlotReactError('LinkMark children must be PlotLinkStep elements');
         if (child.type === Fragment) {
           visitStep((child.props as { children?: ReactNode }).children);
           return;
         }
-        if (child.type !== PlotPathStep)
-          throw new RetikzPlotReactError('PathMark children must be PlotPathStep elements');
+        if (child.type !== PlotLinkStep)
+          throw new RetikzPlotReactError('LinkMark children must be PlotLinkStep elements');
         steps.push(plainPropsOf(child.props as Record<string, unknown>));
       };
       visitStep(rawProps.children);
