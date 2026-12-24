@@ -517,3 +517,95 @@ describe('连续色 · 回归：categorical 仍走 ordinal（contract）', () =>
     expect(collectPaths(firstLayer(spec, { d: data }))).toHaveLength(0);
   });
 });
+
+describe('连续色 · nice 与 clamp 端到端行为（contract）', () => {
+  it('sequential nice: true 将输入域两端取整并体现在着色比例中', () => {
+    const data = [
+      { x: 0, y: 0, v: 0 },
+      { x: 1, y: 1, v: 50 },
+      { x: 2, y: 2, v: 100 },
+    ];
+    const niced = nodeFills(
+      firstLayer(pointSpec({ type: 'sequential', domain: [1.3, 98.7], range: ['#000000', '#ffffff'], nice: true }), {
+        d: data,
+      }),
+    );
+    const exact = nodeFills(
+      firstLayer(pointSpec({ type: 'sequential', domain: [0, 100], range: ['#000000', '#ffffff'] }), { d: data }),
+    );
+
+    expect(niced).toEqual(exact);
+  });
+
+  it('diverging nice: true 保持中点不动并仅对外侧两端取整', () => {
+    const data = [
+      { x: 0, y: 0, v: -8 },
+      { x: 1, y: 1, v: 1.3 },
+      { x: 2, y: 2, v: 14 },
+    ];
+    const niced = nodeFills(
+      firstLayer(
+        pointSpec({
+          type: 'diverging',
+          domain: [-7.3, 1.3, 12.4],
+          range: ['#ff0000', '#ffffff', '#0000ff'],
+          nice: true,
+        }),
+        { d: data },
+      ),
+    );
+    const exact = nodeFills(
+      firstLayer(pointSpec({ type: 'diverging', domain: [-8, 1.3, 14], range: ['#ff0000', '#ffffff', '#0000ff'] }), {
+        d: data,
+      }),
+    );
+
+    expect(niced).toEqual(exact);
+  });
+
+  it('sequential / diverging 显式 range 遵循 clamp 开关', () => {
+    const data = [
+      { x: 0, y: 0, v: -50 },
+      { x: 1, y: 1, v: 0 },
+      { x: 2, y: 2, v: 150 },
+    ];
+    const unclamped = nodeFills(
+      firstLayer(pointSpec({ type: 'sequential', domain: [0, 100], range: ['#444444', '#888888'] }), { d: data }),
+    );
+    const clamped = nodeFills(
+      firstLayer(pointSpec({ type: 'sequential', domain: [0, 100], range: ['#444444', '#888888'], clamp: true }), {
+        d: data,
+      }),
+    );
+
+    expect(unclamped[0]).not.toEqual(unclamped[1]);
+    expect(clamped[0]).toEqual(clamped[1]);
+    expect(clamped[2]).not.toEqual(unclamped[2]);
+  });
+
+  it('自定义 colorSchemes 插值器在 clamp: false 时可区分越界值，clamp: true 时钳制到端点', () => {
+    const sentinel = (t: number): string => (t < 0 ? '#111111' : t > 1 ? '#eeeeee' : '#777777');
+    const data = [
+      { x: 0, y: 0, v: -20 },
+      { x: 1, y: 1, v: 0 },
+      { x: 2, y: 2, v: 40 },
+    ];
+    const unclamped = nodeFills(
+      firstLayer(
+        pointSpec({ type: 'diverging', domain: [-10, 0, 20], scheme: 'sentinel' }),
+        { d: data },
+        { colorSchemes: { sentinel } },
+      ),
+    );
+    const clamped = nodeFills(
+      firstLayer(
+        pointSpec({ type: 'diverging', domain: [-10, 0, 20], scheme: 'sentinel', clamp: true }),
+        { d: data },
+        { colorSchemes: { sentinel } },
+      ),
+    );
+
+    expect(unclamped).toEqual(['#111111', '#777777', '#eeeeee']);
+    expect(clamped).toEqual(['#777777', '#777777', '#777777']);
+  });
+});
