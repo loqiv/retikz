@@ -153,7 +153,7 @@ const FlowStraightRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Straight).describe('Straight two-endpoint route intent.'),
 });
 
-/** 校验正交路由的转折位置比例与圆角半径 */
+/** Flow 正交路由配置 */
 export const FlowOrthogonalRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Orthogonal).describe('Axis-aligned route intent.'),
   turnPosition: literal([0.25, 0.5, 0.75])
@@ -178,7 +178,7 @@ const FlowVerticalThenHorizontalRoutingSchema = FlowOrthogonalRoutingSchema.omit
   ),
 });
 
-/** 校验可在 Flow 作用域继承的常规路由意图 */
+/** Flow 作用域常规路由配置（弯曲、直线、正交） */
 export const FlowScopeRoutingSchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal(FlowRoutingKind.Bend).describe(
@@ -200,7 +200,7 @@ export const FlowScopeRoutingSchema = discriminatedUnion('kind', [
   FlowVerticalThenHorizontalRoutingSchema,
 ]).describe('Provider-neutral Flow edge routing intent.');
 
-/** 校验边专属的贝塞尔曲线路由，控制点需全部省略（自动求解）或完整提供 */
+/** Flow 边贝塞尔曲线路由配置 */
 export const FlowBezierRoutingSchema = union([
   strictObject({ kind: literal(FlowRoutingKind.Curve) }),
   strictObject({
@@ -223,7 +223,7 @@ export const FlowBezierRoutingSchema = union([
   'Prefer bend for simple routing. Omit all controls for bounded automatic Bezier avoidance; provide all controls for exact authoring.',
 );
 
-/** 校验边专属的显式穿点样条路由 */
+/** Flow 边穿点平滑曲线路由配置 */
 export const FlowSmoothRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Smooth),
   points: SmoothStepSchema.shape.points.describe(
@@ -232,7 +232,7 @@ export const FlowSmoothRoutingSchema = strictObject({
   tension: SmoothStepSchema.shape.tension,
 }).describe('Explicit through-point curve.');
 
-/** 校验边路由，包含常规路由、贝塞尔控制及显式穿点曲线 */
+/** Flow 边路由联合配置（常规、贝塞尔、平滑曲线） */
 export const FlowRoutingSchema = union([
   ...FlowScopeRoutingSchema.options,
   ...FlowBezierRoutingSchema.options,
@@ -245,7 +245,7 @@ const FlowLayoutIntentBaseSchema = strictObject({
   rankGap: NonNegativeNumberSchema.optional().describe('Minimum gap between adjacent ranks.'),
 });
 
-/** 校验至少包含一项覆盖值的 Flow 方向与布局间距 */
+/** Flow 布局方向与间距配置 */
 export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
   hasOverrides,
   createOverridesRequiredMessage('Flow layout intent'),
@@ -277,39 +277,39 @@ const FlowNodeLayoutFieldsSchema = NodeLayoutSchema.pick({
   margin: true,
 });
 
-/** 校验至少包含一项视觉覆盖值的节点样式 */
+/** Flow 节点外观样式配置 */
 export const FlowNodeStyleSchema = FlowNodeStyleFieldsSchema.refine(
   hasOverrides,
   createOverridesRequiredMessage('Flow Node style'),
 ).describe('Non-empty Core-compatible visual overrides for one Flow Node.');
 
-/** 校验至少包含一项尺寸、内边距、避碰外边距或文本布局覆盖值的节点布局 */
+/** Flow 节点尺寸与文本排版配置 */
 export const FlowNodeLayoutSchema = FlowNodeLayoutFieldsSchema.refine(
   hasOverrides,
   createOverridesRequiredMessage('Flow Node layout'),
 ).describe('Non-empty size, padding, collision-margin, and text-layout overrides for one Flow Node.');
 
-/** 校验至少包含一项 Core Path 样式覆盖值的边样式 */
+/** Flow 边路径样式配置 */
 export const FlowEdgeStyleSchema = strictObject({
   ...PathStyleSchema.shape,
 })
   .refine(hasOverrides, createOverridesRequiredMessage('Flow Edge style'))
   .describe('Non-empty Core Path style overrides for one Flow Edge.');
 
-/** 校验边端标样式（Core ArrowStyle 或 `false` 显式隐藏） */
+/** Flow 边箭头端标或隐藏配置 */
 export const FlowEdgeMarkerSchema = union([ArrowStyleSchema, literal(false)]).describe(
   'Explicit Core arrow marker style, or false to suppress the default marker.',
 );
 
-/** 校验 Flow 边方向语义 */
+/** Flow 边方向语义 */
 export const FlowEdgeDirectionSchema = zodEnum(FlowEdgeDirection).describe('Flow edge direction semantics.');
 
-/** 校验 Flow 布局间距的稀疏默认值（`nodeGap` 与 `rankGap`） */
+/** Flow 布局间距默认配置 */
 export const FlowDefaultsLayoutSchema = FlowLayoutIntentBaseSchema.pick({ nodeGap: true, rankGap: true }).describe(
   'Sparse Flow layout spacing defaults without direction or routing.',
 );
 
-/** 校验 Flow 节点形状、样式与布局的稀疏默认值 */
+/** Flow 节点默认配置 */
 export const FlowDefaultsNodeSchema = strictObject({
   shape: NodeSchema.shape.shape,
   cornerRadius: NodeSchema.shape.cornerRadius,
@@ -317,12 +317,12 @@ export const FlowDefaultsNodeSchema = strictObject({
   layout: FlowNodeLayoutFieldsSchema.optional().describe('Sparse Flow Node layout defaults.'),
 }).describe('Sparse Flow Node defaults using the formal Flow Node shape, style, and layout paths.');
 
-/** 校验分组标题或描述的块级文本样式与排版默认值 */
+/** Flow 分组标题文本默认配置 */
 export const FlowDefaultsGroupCaptionTextSchema = GroupCaptionTextSchema.omit({ text: true }).describe(
   'Sparse Group caption text formatting defaults without content.',
 );
 
-/** 校验分组标题区排布与文本格式的稀疏默认值 */
+/** Flow 分组标题区默认配置 */
 export const FlowDefaultsGroupCaptionSchema = strictObject({
   side: GroupCaptionSchema.shape.side,
   direction: GroupCaptionSchema.shape.direction,
@@ -332,7 +332,7 @@ export const FlowDefaultsGroupCaptionSchema = strictObject({
   description: FlowDefaultsGroupCaptionTextSchema.optional().describe('Optional Group caption description defaults.'),
 }).describe('Sparse Flow Group caption defaults without content.');
 
-/** 校验分组外框外观与标题区的稀疏默认值 */
+/** Flow 分组默认配置 */
 export const FlowDefaultsGroupSchema = strictObject({
   padding: SurfaceSchema.shape.padding.unwrap().optional().describe('Default Group Surface padding.'),
   background: SurfaceSchema.shape.background.describe('Default Group Surface background.'),
@@ -341,23 +341,23 @@ export const FlowDefaultsGroupSchema = strictObject({
   caption: FlowDefaultsGroupCaptionSchema.optional().describe('Optional Group caption arrangement and text defaults.'),
 }).describe('Sparse Flow Group defaults without overflow or layout strategy.');
 
-/** 校验同侧边端点的落点策略，默认值为 `'allow'` */
+/** Flow 同侧边端点重叠策略 */
 export const FlowEndpointOverlapSchema = zodEnum(FlowEndpointOverlap)
   .describe(
     'allow permits coincident connection points; separate gives this endpoint its own equally spaced side slot.',
   )
   .default('allow');
 
-/** 校验边端点的稀疏默认配置 */
+/** Flow 边端点默认配置 */
 export const FlowEndpointDefaultsSchema = strictObject({ overlap: FlowEndpointOverlapSchema.unwrap().optional() });
 
-/** 校验布局求解后已定位的边端点目标（元素 `id` 及可选解析锚点） */
+/** Flow 边端点定位目标 */
 export const FlowEndpointTargetSchema = strictObject({
   id: NonBlankStringSchema.describe('Referenced Node or Group id.'),
   anchor: AnchorRefSchema.optional().describe('Resolved Core anchor; omission retains natural boundary clipping.'),
 });
 
-/** 校验边端点声明，支持 `id` 字符串简写或带互斥 `side`/`anchor` 约束的对象形式 */
+/** Flow 边端点目标与连接约束 */
 export const FlowEndpointSchema = union([
   NonBlankStringSchema,
   strictObject({
@@ -380,7 +380,7 @@ export const FlowEndpointSchema = union([
   }),
 ]);
 
-/** 校验边样式、端标、标签与两端连接属性的稀疏默认值 */
+/** Flow 边默认配置 */
 export const FlowDefaultsEdgeSchema = strictObject({
   direction: FlowEdgeDirectionSchema.optional(),
   style: PathStyleSchema.optional(),
@@ -393,7 +393,7 @@ export const FlowDefaultsEdgeSchema = strictObject({
   target: FlowEndpointDefaultsSchema.optional(),
 }).describe('Sparse Flow Edge defaults using Core-compatible path, marker, label, and endpoint fields.');
 
-/** 校验沿正式输入路径组织的布局、节点、分组与边默认值 */
+/** Flow 全局默认配置（布局、节点、分组、边） */
 export const FlowDefaultsSchema = strictObject({
   layout: FlowDefaultsLayoutSchema.optional().describe('Optional Flow layout spacing defaults.'),
   node: FlowDefaultsNodeSchema.optional().describe('Optional Flow Node defaults.'),
@@ -411,7 +411,7 @@ const FlowEdgeLabelTextSchema = TextBlockSchema.refine(hasFlowNodeText, {
 
 const FlowEdgeLabelSchema = union([FlowEdgeLabelTextSchema, PathLabelSchema.extend({ text: FlowEdgeLabelTextSchema })]);
 
-/** 校验直接下沉为 Core Node 的 Flow 节点输入 */
+/** Flow 节点配置 */
 export const FlowNodeSchema = strictObject({
   id: NonBlankStringSchema.describe('Flow-wide authored Node identity.'),
   text: FlowNodeTextSchema.describe('Required Core TextBlock with at least one non-whitespace text or TeX segment.'),
@@ -425,7 +425,7 @@ export const FlowNodeSchema = strictObject({
   meta: NodeSchema.shape.meta,
 }).describe('LLM-friendly Flow Node lowered directly to one Core Node.');
 
-/** 校验通过子元素 `id` 列表组织成员并参与自动布局的可见 Flow 分组（排除变换、显式位置与局部命名空间） */
+/** Flow 可见分组容器配置 */
 export const FlowGroupSchema = strictObject({
   ...ScopePropertiesSchema.omit({
     transforms: true,
@@ -541,7 +541,7 @@ const FlowGridLayoutSchema = strictObject({
   ),
 });
 
-/** 校验采用显式线性或网格排布的不可见 Flow 容器 */
+/** Flow 不可见布局容器配置（线性或网格） */
 export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema])
   .superRefine((layout, context) => {
     const excluded = new Set<string>();
@@ -572,7 +572,7 @@ export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSche
   })
   .describe('Invisible Flow Layout with explicit linear or grid placement.');
 
-/** 校验根级有向端点边及其标签、样式、端标与路由覆盖 */
+/** Flow 边连接配置 */
 export const FlowEdgeSchema = strictObject({
   source: FlowEndpointSchema.describe('Source Node or Group with optional connection constraints.'),
   target: FlowEndpointSchema.describe('Target Node or Group with optional connection constraints.'),
@@ -589,7 +589,7 @@ export const FlowEdgeSchema = strictObject({
   routing: FlowRoutingSchema.optional().describe('Edge-local routing override.'),
 }).describe('Ordered root Flow Edge between authored element identities.');
 
-/** 校验完整的 Flow 流程图输入（包含节点目录、分组目录、布局容器目录、根级边与层级引用） */
+/** Flow 流程图根配置 */
 export const FlowDiagramSchema = strictObject({
   type: literal(LinkType.Flow).describe('Flow Diagram Source discriminator.'),
   namespace: literal(LINK_NAMESPACE).describe('Link semantic element namespace.'),

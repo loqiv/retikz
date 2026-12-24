@@ -26,7 +26,7 @@ export const GroupCaptionDirection = {
 
 export type GroupCaptionDirection = ValueOf<typeof GroupCaptionDirection>;
 
-/** 校验分组标题区单条文本项，复用 Core Node 文本样式与排版字段 */
+/** 分组标题区文本项配置 */
 export const GroupCaptionTextSchema = strictObject({
   text: NodeSchema.shape.text.unwrap().describe('Required Core Node text content for this caption item.'),
   align: NodeSchema.shape.layout.unwrap().shape.textAlign.describe('Text alignment within the caption item.'),
@@ -37,17 +37,17 @@ export const GroupCaptionTextSchema = strictObject({
   opacity: GraphicElementOpacitySchema.shape.opacity.describe('Text opacity.'),
 }).describe('A Group caption text item composed only from the Core Node text surface.');
 
-/** 校验分组标题区相对主体内容的上下位置 */
+/** 分组标题区上下停靠位置 */
 export const GroupCaptionSideSchema = zodEnum([Side.Top, Side.Bottom]).describe(
   'Whether the caption is arranged above or below the Group body.',
 );
 
-/** 校验分组标题区内标题与描述的排列方向 */
+/** 分组标题区排列方向 */
 export const GroupCaptionDirectionSchema = zodEnum(GroupCaptionDirection).describe(
   'Physical direction used to arrange caption title and description.',
 );
 
-/** 校验位于分组外框内部的结构化标题区，至少包含 `title` 或 `description` 之一 */
+/** 分组外框内部标题区配置 */
 export const GroupCaptionSchema = strictObject({
   side: GroupCaptionSideSchema.optional().describe('Caption side relative to the body; defaults to top.'),
   direction: GroupCaptionDirectionSchema.optional().describe(
@@ -63,7 +63,7 @@ export const GroupCaptionSchema = strictObject({
   })
   .describe('Optional structured caption placed inside the Group Surface.');
 
-/** 校验内部使用的可见分组外框复合组件 */
+/** Link 分组外框组件配置 */
 export const LinkGroupShellSchema = strictObject({
   namespace: literal(LINK_NAMESPACE),
   type: literal(LINK_GROUP_SHELL_TYPE),
