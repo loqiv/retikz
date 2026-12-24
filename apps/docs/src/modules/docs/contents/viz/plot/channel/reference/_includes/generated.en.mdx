@@ -101,7 +101,7 @@ Unencoded font leaves retain fixed settings and inheritance. Row-level missing o
 
 ## Channel definitions
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={87}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={88}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -131,7 +131,7 @@ export declare const defineChannel: <T extends JsonValue = JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelTarget</ApiSourceLink>
 
 ```ts
 export const ChannelTarget = {
@@ -145,7 +145,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={39}>ChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={40}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -176,7 +176,20 @@ export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={11}>LegendForm</ApiSourceLink>
+
+```ts
+export const LegendForm = {
+  Swatch: 'swatch',
+  Ramp: 'ramp',
+  Size: 'size',
+  Symbol: 'symbol',
+} as const;
+
+export type LegendForm = ValueOf<typeof LegendForm>;
+```
+
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={58}>ChannelDefinition</ApiSourceLink>
 
 Built-in and custom visual channels share the same registration, resolution, and delivery contract. Omitting `deliver` defines a semantic channel consumed from `MarkChannels.values` by marks or coordinates; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.
 
@@ -191,7 +204,7 @@ Built-in and custom visual channels share the same registration, resolution, and
 | `T` (Type parameter) | `extends JsonValue = JsonValue`                                                                                                                    | —       | Visual value type produced by channel resolution                                                                                                             |
 | `channel`            | `string`                                                                                                                                           | —       | Globally unique channel registration key                                                                                                                     |
 | `deliver?`           | `ChannelDelivery<T>`                                                                                                                               | —       | Direct writers keyed by Core IR host; omit for semantic channels consumed from `values` by marks or coordinates                                              |
-| `legend?`            | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                                                         | —       | Legend presentation form; omitted for channels without a legend                                                                                              |
+| `legend?`            | `LegendForm`                                                                                                                                       | —       | Legend presentation form; omitted for channels without a legend                                                                                              |
 | `output?`            | `ChannelOutputSpace`                                                                                                                               | —       | Output space and default numeric range or symbol palette                                                                                                     |
 | `resolve`            | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —       | Resolves per-row values and an optional legend descriptor from the data context, binding, and target host; returns `undefined` when no valid mapping applies |
 
@@ -205,7 +218,7 @@ Built-in and custom visual channels share the same registration, resolution, and
 export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
   output?: ChannelOutputSpace;
-  legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
+  legend?: LegendForm;
   resolve: (
     context: ChannelDefinitionResolveContext,
     binding: IRPlotChannel,
@@ -220,7 +233,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={76}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={77}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -232,7 +245,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `channel`  | `string`                                                                                                                                                   | —       | Globally unique channel registration key                                                                                                                     |
 | `deliver?` | `ChannelDelivery<never>`                                                                                                                                   | —       | Direct writers keyed by Core IR host; uses `never` for safe heterogeneous storage in registries                                                              |
-| `legend?`  | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                                                                 | —       | Legend presentation form; omitted for channels without a legend                                                                                              |
+| `legend?`  | `LegendForm`                                                                                                                                               | —       | Legend presentation form; omitted for channels without a legend                                                                                              |
 | `output?`  | `ChannelOutputSpace`                                                                                                                                       | —       | Output space and default numeric range or symbol palette                                                                                                     |
 | `resolve`  | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —       | Resolves per-row values and an optional legend descriptor from the data context, binding, and target host; returns `undefined` when no valid mapping applies |
 

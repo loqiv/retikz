@@ -3,7 +3,7 @@ import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath }
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition, ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { channelField, channelScale, defineChannel } from '../../../contract';
+import { channelField, channelScale, defineChannel, LegendForm } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
@@ -184,7 +184,7 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'size',
     output: SIZE_OUTPUT,
-    legend: 'size',
+    legend: LegendForm.Size,
     resolve: (ctx, binding) => resolveSizeChannel(ctx, binding),
     deliver: {
       node: (node, value, context) => {
@@ -195,7 +195,7 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<IRShapeValue>({
     channel: 'shape',
     output: { outputKind: 'symbol', palette: [...PLOT_SHAPE_PALETTE] },
-    legend: 'symbol',
+    legend: LegendForm.Symbol,
     resolve: (ctx, binding) => resolveShapeChannel(ctx, binding),
     deliver: {
       node: (node, value, context) => {

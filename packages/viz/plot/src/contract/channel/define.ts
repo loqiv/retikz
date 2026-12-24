@@ -2,6 +2,7 @@ import type { IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type { JsonValue, ValueOf } from '@retikz/foundation';
 
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
+import type { LegendForm } from '../guide';
 import type {
   ChannelDefinitionResolveContext,
   ChannelOutputSpace,
@@ -60,7 +61,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   /** 输出空间与默认数值范围或符号调色板 */
   output?: ChannelOutputSpace;
   /** 图例呈现形式；无图例的通道省略 */
-  legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
+  legend?: LegendForm;
   /** 结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined` */
   resolve: (
     context: ChannelDefinitionResolveContext,

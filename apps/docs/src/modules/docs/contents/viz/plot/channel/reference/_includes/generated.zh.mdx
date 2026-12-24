@@ -135,7 +135,7 @@ x、y、z 全部必填。
 
 ## 通道定义
 
-#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={87}>defineChannel</ApiSourceLink>
+#### <ApiSourceLink label={"defineChannel"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={88}>defineChannel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -165,7 +165,7 @@ export declare const defineChannel: <T extends JsonValue = JsonValue>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={15}>ChannelTarget</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelTarget"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={16}>ChannelTarget</ApiSourceLink>
 
 ```ts
 export const ChannelTarget = {
@@ -179,7 +179,7 @@ export const ChannelTarget = {
 export type ChannelTarget = ValueOf<typeof ChannelTarget>;
 ```
 
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={39}>ChannelDelivery</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={40}>ChannelDelivery</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -210,7 +210,20 @@ export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={57}>ChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={11}>LegendForm</ApiSourceLink>
+
+```ts
+export const LegendForm = {
+  Swatch: 'swatch',
+  Ramp: 'ramp',
+  Size: 'size',
+  Symbol: 'symbol',
+} as const;
+
+export type LegendForm = ValueOf<typeof LegendForm>;
+```
+
+#### <ApiSourceLink label={"ChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={58}>ChannelDefinition</ApiSourceLink>
 
 内置与自定义视觉通道共用同一注册、解析和投递契约。
 省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；
@@ -227,7 +240,7 @@ export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne
 | `T` (泛型) | `extends JsonValue = JsonValue`                                                                                                                    | —      | 通道解析产出的视觉值类型                                                                       |
 | `channel`  | `string`                                                                                                                                           | —      | 通道全局唯一注册键                                                                             |
 | `deliver?` | `ChannelDelivery<T>`                                                                                                                               | —      | 按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费                  |
-| `legend?`  | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                                                         | —      | 图例呈现形式；无图例的通道省略                                                                 |
+| `legend?`  | `LegendForm`                                                                                                                                       | —      | 图例呈现形式；无图例的通道省略                                                                 |
 | `output?`  | `ChannelOutputSpace`                                                                                                                               | —      | 输出空间与默认数值范围或符号调色板                                                             |
 | `resolve`  | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<T> \| undefined` | —      | 结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined` |
 
@@ -241,7 +254,7 @@ export type ChannelDelivery<T extends JsonValue = JsonValue> = RequireAtLeastOne
 export type ChannelDefinition<T extends JsonValue = JsonValue> = {
   channel: string;
   output?: ChannelOutputSpace;
-  legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
+  legend?: LegendForm;
   resolve: (
     context: ChannelDefinitionResolveContext,
     binding: IRPlotChannel,
@@ -256,7 +269,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={76}>AnyChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyChannelDefinition"} path={"packages/viz/plot/src/contract/channel/define.ts"} startLine={77}>AnyChannelDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -268,7 +281,7 @@ export type ChannelDefinition<T extends JsonValue = JsonValue> = {
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
 | `channel`  | `string`                                                                                                                                                   | —      | 通道全局唯一注册键                                                                             |
 | `deliver?` | `ChannelDelivery<never>`                                                                                                                                   | —      | 按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入                   |
-| `legend?`  | `'swatch' \| 'ramp' \| 'size' \| 'symbol'`                                                                                                                 | —      | 图例呈现形式；无图例的通道省略                                                                 |
+| `legend?`  | `LegendForm`                                                                                                                                               | —      | 图例呈现形式；无图例的通道省略                                                                 |
 | `output?`  | `ChannelOutputSpace`                                                                                                                                       | —      | 输出空间与默认数值范围或符号调色板                                                             |
 | `resolve`  | `(context: ChannelDefinitionResolveContext, binding: IRPlotChannel, target: ChannelTarget, mark: IRPlotMark) => ChannelResolution<JsonValue> \| undefined` | —      | 结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined` |
 

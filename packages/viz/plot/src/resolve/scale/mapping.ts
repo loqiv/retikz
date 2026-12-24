@@ -12,7 +12,7 @@ import type {
   PositionScale,
   PositionScalePolicy,
 } from '../../contract';
-import { isBuiltinScaleOperation } from '../../contract';
+import { isBuiltinScaleOperation, LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
@@ -360,7 +360,7 @@ export const resolveColorMapping = (
   };
   return {
     of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : scaleScalarOf(value)),
-    legendForm: legend === 'continuous' ? 'ramp' : 'swatch',
+    legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
     range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),
     edges: edges === undefined ? undefined : [...edges],

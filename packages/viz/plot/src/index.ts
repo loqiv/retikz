@@ -104,6 +104,7 @@ export type {
 export {
   ChannelTarget,
   DEFAULT_PLOT_WARNINGS,
+  LegendForm,
   PlotWarningCode,
   PositionScaleContinuity,
   bindCoordinateScaleNames,

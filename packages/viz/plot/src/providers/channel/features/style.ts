@@ -5,7 +5,7 @@ import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { channelField, channelScale, ChannelTarget, defineChannel } from '../../../contract';
+import { channelField, channelScale, ChannelTarget, defineChannel, LegendForm } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
   createMarkValueResolver,
@@ -44,7 +44,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'opacity',
     output: OPACITY_OUTPUT,
-    legend: 'ramp',
+    legend: LegendForm.Ramp,
     resolve: (ctx, binding, target) => {
       if (isLabelTarget(target)) {
         const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };

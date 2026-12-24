@@ -2,6 +2,7 @@ import type { ScaleDefinition } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type { AnyChannelDefinition, ChannelOutputSpace, ChannelScaleResolution, ScaleDescriptor } from '../contract';
+import { LegendForm } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
 import { requireScaleDefinition } from './scale';
@@ -22,7 +23,7 @@ export type LegendBindingResolution =
   | Readonly<{
       kind: 'channel';
       descriptor: ScaleDescriptor;
-      legendForm: 'swatch' | 'ramp' | 'size' | 'symbol';
+      legendForm: LegendForm;
       channelOutput: ChannelOutputSpace | undefined;
       opacityColor: string;
     }>;
@@ -131,7 +132,7 @@ export const resolveLegendBinding = (
   if (descriptor?.colorScale !== undefined) {
     if (guide.symbols === undefined) return { kind: 'color', descriptor } as const;
     const primary = descriptor.colorScale;
-    if (primary.legendForm !== 'swatch' || primary.edges !== undefined) {
+    if (primary.legendForm !== LegendForm.Swatch || primary.edges !== undefined) {
       throw new RetikzPlotError('Composite legend symbols require a categorical color scale');
     }
 
@@ -152,7 +153,7 @@ export const resolveLegendBinding = (
 
       if (
         colors === undefined ||
-        colors.legendForm !== 'swatch' ||
+        colors.legendForm !== LegendForm.Swatch ||
         colors.edges !== undefined ||
         !isDescriptorValueEqual(primary.domain, colors.domain)
       ) {

@@ -7,6 +7,7 @@ import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/p
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
+import { LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
@@ -198,7 +199,7 @@ const buildColorLegendContent = (
     );
   }
 
-  if (resolution.legendForm === 'ramp') {
+  if (resolution.legendForm === LegendForm.Ramp) {
     const lo = Number(resolution.domain[0]);
     const hi = Number(resolution.domain[resolution.domain.length - 1]);
     const STOP_COUNT = 8;
@@ -257,7 +258,7 @@ const buildChannelLegendContent = (
   const { style, guide, fallbackColor } = ctx;
   const defaultColor = descriptor.defaultColor ?? fallbackColor;
 
-  if (legendForm === 'symbol') {
+  if (legendForm === LegendForm.Symbol) {
     if (channelOutput?.outputKind !== 'symbol') {
       throw new RetikzPlotError(
         `plot: channel "${guide.channel}" legend form "symbol" requires outputKind "symbol"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
@@ -295,7 +296,7 @@ const buildChannelLegendContent = (
     if (
       typeof mapped !== 'number' ||
       !Number.isFinite(mapped) ||
-      ((isOpacityChannel || legendForm === 'size') && mapped < 0) ||
+      ((isOpacityChannel || legendForm === LegendForm.Size) && mapped < 0) ||
       (isOpacityChannel && mapped > 1)
     ) {
       throw new RetikzPlotError(`invalid numeric legend output for channel "${guide.channel}"`);
@@ -328,7 +329,7 @@ const buildChannelLegendContent = (
           ? String(value)
           : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
       const sample =
-        legendForm === 'size'
+        legendForm === LegendForm.Size
           ? createLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
           : createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, sampleOpacityOf(mapped));
       return { sample, ...optionalLabel(labelText, ctx) };
@@ -336,7 +337,7 @@ const buildChannelLegendContent = (
     return createItemsContent(items, ctx);
   }
 
-  if (legendForm === 'size') {
+  if (legendForm === LegendForm.Size) {
     if (channelOutput?.outputKind !== 'number') {
       throw new RetikzPlotError(
         `plot: channel "${guide.channel}" legend form "size" requires outputKind "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,
@@ -355,7 +356,7 @@ const buildChannelLegendContent = (
     return createItemsContent(items, ctx);
   }
 
-  if (legendForm === 'ramp') {
+  if (legendForm === LegendForm.Ramp) {
     if (channelOutput?.outputKind !== 'color' && channelOutput?.outputKind !== 'number') {
       throw new RetikzPlotError(
         `plot: channel "${guide.channel}" legend form "ramp" requires outputKind "color" or "number"; received "${channelOutput?.outputKind ?? 'unknown'}"`,

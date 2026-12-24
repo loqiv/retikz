@@ -301,6 +301,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'defineChannel',
         'ChannelTarget',
         'ChannelDelivery',
+        'LegendForm',
         'ChannelDefinition',
         'AnyChannelDefinition',
         'ChannelOutputSpace',

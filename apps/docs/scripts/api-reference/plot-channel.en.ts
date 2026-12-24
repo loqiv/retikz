@@ -535,6 +535,12 @@ const translations: Partial<Record<string, string>> = {
   '直接投递到 Core 节点标签宿主': 'Delivered directly to a Core node label host',
   '直接投递到 Core 路径标签宿主': 'Delivered directly to a Core path label host',
   视觉通道解析时的消费目标取值: 'Value of the consumption target during visual channel resolution',
+  图例呈现形态: 'Legend presentation form',
+  离散色块: 'Discrete color swatches',
+  连续色带: 'Continuous gradient ramp',
+  梯度尺寸符号: 'Graduated size symbols',
+  离散形状符号: 'Discrete shape symbols',
+  图例呈现形态取值: 'Legend presentation form value',
 };
 
 const missing = new Set<string>();
