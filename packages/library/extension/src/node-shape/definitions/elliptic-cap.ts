@@ -5,7 +5,7 @@ import type { BoundsHalfAxes, CenteredBox, Position } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 import { enum as zodEnum, strictObject } from 'zod';
 
-/** 轴向半椭圆端形状共享的参数校验 schema */
+/** 轴向半椭圆端形状共享参数 */
 export const EllipticCapShapeParamsSchema = strictObject({
   /**
    * 两个半椭圆端盖所在的主轴方向

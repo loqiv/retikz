@@ -51,7 +51,7 @@ export const FlexLayoutWrap = {
 /** Flex 容器换行策略取值 */
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
-/** 校验 Flex 主轴剩余空间分配方式的 Zod Schema，支持起止对齐、居中与三类均匀分布 */
+/** Flex 主轴空间分配方式 */
 export const FlexMainDistributionSchema = zodEnum([
   LayoutDistribution.Start,
   LayoutDistribution.Center,
@@ -61,7 +61,7 @@ export const FlexMainDistributionSchema = zodEnum([
   LayoutDistribution.SpaceEvenly,
 ]).describe('Distribution of remaining main-axis space between flex items.');
 
-/** 校验 Flex 子项配置的 Zod Schema，涵盖主轴基准尺寸、伸缩权重、尺寸上下限与交叉轴独立对齐，并要求 `max` 不小于 `min` */
+/** Flex 布局子项配置 */
 export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout item.'),
   basis: union([literal('content'), NonNegativeNumberSchema])
@@ -81,7 +81,7 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   })
   .describe('Sparse JSON-safe item owned by FlexLayout.');
 
-/** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
+/** Flex 布局容器配置 */
 export const FlexLayoutSchema = CompositeBaseSchema.extend({
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal(LayoutType.Flex).describe('Composite type for deterministic one-dimensional box layout.'),
@@ -134,7 +134,7 @@ const FlexLayoutLineArtifactSchema = strictObject({
   itemKeys: array(NonBlankStringSchema).describe('Item keys in this line layout traversal order.'),
 }).describe('Resolved FlexLayout line artifact.');
 
-/** 校验 Flex 布局编译产物的 Zod Schema，涵盖容器边界、子项定位、物理行信息及间距分布 */
+/** Flex 布局观测产物 */
 export const FlexLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
