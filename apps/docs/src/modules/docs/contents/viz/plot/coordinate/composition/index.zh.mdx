@@ -108,7 +108,7 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
   defaultSourceFile="coordinate-composition-facet-multilevel.preview.tsx"
 />
 
-在 JSON 中，分面的 `view` 指向模板视图。面板继承该视图的坐标系，分面自己的 `coordinate` 可以覆盖它。未指定 `coordinateView` 的图元和轴适用于所有分面，指定后只用于对应模板。
+在 JSON 中，分面直接通过自身的 `coordinate` 声明面板坐标系，不需要在 `view.views` 中预先注册模板视图。分面默认以自身 `id`（或显式 `view`）暴露逻辑坐标视图供 `defaultView`、图元和坐标轴绑定；未指定 `coordinateView` 的图元和轴默认作用于该分面。
 
 ## 共享轨道
 

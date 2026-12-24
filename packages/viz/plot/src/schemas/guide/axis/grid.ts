@@ -25,13 +25,6 @@ const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, 
   }
 };
 
-const axisGridProjectionShape = {
-  applyTo: zodEnum(AxisGridApplyTo)
-    .optional()
-    .describe('Where this axis grid is projected; omit to use view.policy.grid or arrangement defaults'),
-  select: ViewTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
-} as const;
-
 const AxisMinorGridSchema = strictObject({
   ticks: GuideTickSourceSchema.describe('Minor grid tick source'),
   density: AxisTickDensitySchema.optional().describe(
@@ -43,14 +36,19 @@ const AxisMinorGridSchema = strictObject({
   ...GuideLineStyleSchema.shape,
 }).describe('Minor axis grid line source and style configuration');
 
-/** 校验坐标轴网格的投影配置 */
-export const AxisGridSchema = strictObject(axisGridProjectionShape)
+/** 坐标轴网格投影配置 */
+export const AxisGridSchema = strictObject({
+  applyTo: zodEnum(AxisGridApplyTo)
+    .optional()
+    .describe('Where this axis grid is projected; omit to use view.policy.grid or arrangement defaults'),
+  select: ViewTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
+})
   .superRefine(refineAxisGridProjection)
   .describe('Axis grid projection configuration');
 
-/** 校验坐标轴网格的投影、刻度来源与线条样式 */
+/** 坐标轴网格完整配置 */
 export const AxisGridComponentSchema = strictObject({
-  ...axisGridProjectionShape,
+  ...AxisGridSchema.shape,
   ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),
   density: AxisTickDensitySchema.optional().describe(
     'Visible grid tick density strategy; omit = all candidate grid ticks',

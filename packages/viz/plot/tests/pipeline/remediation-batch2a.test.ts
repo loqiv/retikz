@@ -130,11 +130,11 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
       ],
       view: {
         defaultView: 'v',
-        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
         arrangements: [
           {
             kind: 'facet',
             id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
             view: 'v',
             row: { field: 'region' },
             column: { field: 'derivedFacet' },
@@ -168,8 +168,15 @@ describe('Batch 2a 统一数据路由与执行资格', () => {
       ],
       view: {
         defaultView: 'v1',
-        views: [{ id: 'v1', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'v1', column: { field: 'g' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v1',
+            column: { field: 'g' },
+          },
+        ],
       },
       marks: [
         {

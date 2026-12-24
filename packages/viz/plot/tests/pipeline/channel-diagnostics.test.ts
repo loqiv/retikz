@@ -745,8 +745,15 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-          arrangements: [{ kind: 'facet', id: 'panelFacet', view: 'root', row: { field: 'panel' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'panelFacet',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'root',
+              row: { field: 'panel' },
+            },
+          ],
         },
         marks: [
           {

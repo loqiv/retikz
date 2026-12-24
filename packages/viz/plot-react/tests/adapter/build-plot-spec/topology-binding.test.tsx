@@ -162,13 +162,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
 
     expect(spec.coordinate).toBeUndefined();
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
           header: { row: true, column: true },
@@ -178,12 +177,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'salesPanel' },
-      { type: 'point', coordinateView: 'salesPanel' },
+      { type: 'path', coordinateView: 'sales' },
+      { type: 'point', coordinateView: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'salesPanel' },
-      { type: 'axis', dimension: 'y', coordinateView: 'salesPanel', grid: true },
+      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
+      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -201,17 +200,23 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view).toMatchObject({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
-      arrangements: [{ kind: 'facet', id: 'sales', view: 'salesPanel', column: { field: 'region' } }],
+      defaultView: 'sales',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'sales',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
+          column: { field: 'region' },
+        },
+      ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'salesPanel' },
-      { type: 'point', coordinateView: 'salesPanel' },
+      { type: 'path', coordinateView: 'sales' },
+      { type: 'point', coordinateView: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'salesPanel' },
-      { type: 'axis', dimension: 'y', coordinateView: 'salesPanel', grid: true },
+      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
+      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -235,13 +240,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view).toMatchObject({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: [
             { field: 'region', order: ['north', 'south'] },
             { field: 'channel', order: ['online', 'store'] },
@@ -250,7 +254,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         },
       ],
     });
-    expect(spec.marks).toMatchObject([{ type: 'path', coordinateView: 'salesPanel' }]);
+    expect(spec.marks).toMatchObject([{ type: 'path', coordinateView: 'sales' }]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
 

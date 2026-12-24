@@ -456,13 +456,12 @@ describe('情节', () => {
     });
 
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
           header: { row: true, column: true },
@@ -472,8 +471,8 @@ describe('情节', () => {
       ],
     });
     expect(spec.scales).toEqual([]);
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'salesPanel' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'salesPanel', grid: true });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales', grid: true });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });

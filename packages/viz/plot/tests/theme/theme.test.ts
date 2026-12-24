@@ -255,11 +255,11 @@ describe('Plot Source 默认并引导下降', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
           arrangements: [
             {
               kind: 'facet',
               id: 'city',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               view: 'root',
               column: { field: 'city', order: ['A', 'B', 'C'] },
             },

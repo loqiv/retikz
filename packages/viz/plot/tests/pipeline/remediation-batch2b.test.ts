@@ -245,8 +245,15 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
       ],
       view: {
         defaultView: 'panel',
-        views: [{ id: 'panel', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'panel', column: { field: 'g' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'panel',
+            column: { field: 'g' },
+          },
+        ],
       },
       marks: [{ type: 'path', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
@@ -327,8 +334,15 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
       ],
       view: {
         defaultView: 'v',
-        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'v', row: { field: 'k' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v',
+            row: { field: 'k' },
+          },
+        ],
       },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
@@ -432,8 +446,15 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
       ],
       view: {
         defaultView: 'v',
-        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'v', column: { field: 'g' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v',
+            column: { field: 'g' },
+          },
+        ],
       },
       marks: [
         {
@@ -494,8 +515,15 @@ describe('Batch 2b Prepared Locator、上下文 Path 定位与类型敏感分面
       ],
       view: {
         defaultView: 'v',
-        views: [{ id: 'v', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'v', column: { field: 'g' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v',
+            column: { field: 'g' },
+          },
+        ],
       },
       marks: [
         { type: 'path', encodings: { series: 's', position: { x: { field: 'x' }, y: { field: 'y' } } } },

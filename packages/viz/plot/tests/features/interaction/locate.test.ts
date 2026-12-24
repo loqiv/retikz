@@ -300,8 +300,15 @@ describe('基准定位器 - 快乐路径', () => {
       ],
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
-        arrangements: [{ kind: 'facet', id: 'panel', view: 'root', column: { field: 'panel' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'panel',
+            coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+            view: 'root',
+            column: { field: 'panel' },
+          },
+        ],
       },
       marks: [
         {

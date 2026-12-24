@@ -827,8 +827,15 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-          arrangements: [{ kind: 'facet', id: 'f', view: 'root', column: { field: 'g' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'root',
+              column: { field: 'g' },
+            },
+          ],
         },
         marks: [
           {

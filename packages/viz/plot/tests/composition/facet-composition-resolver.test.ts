@@ -25,13 +25,12 @@ describe('resolvePlotFacetView', () => {
         { coordinate },
       ),
     ).toEqual({
-      defaultView: 'speciesPanel',
-      views: [{ id: 'speciesPanel', coordinate }],
+      defaultView: 'species',
       arrangements: [
         {
           kind: 'facet',
           id: 'species',
-          view: 'speciesPanel',
+          coordinate,
           column: { field: 'species' },
           spacing: { panelGap: 12 },
         },
@@ -39,23 +38,20 @@ describe('resolvePlotFacetView', () => {
     });
   });
 
-  it('在解析器上下文中保留仅 Plot 的模板和面板控件', () => {
-    const coordinate = { type: 'cartesian2D', x: 'xScale', y: 'yScale' };
+  it('在解析器上下文中保留显式视图名和面板 id 模板', () => {
     const panelCoordinate = { type: 'polar2D', angle: 'xScale', radius: 'yScale' };
 
     expect(
       plotFacetViewResolver()(
         { id: 'region', row: { field: 'region' }, empty: 'show' },
         {
-          coordinate,
-          templateViewId: 'regionTemplate',
-          facetCoordinate: panelCoordinate,
-          panelViewIdTemplate: '{arrangement}.panel.{row}.{column}',
+          coordinate: panelCoordinate,
+          view: 'regionTemplate',
+          viewIdTemplate: '{arrangement}.panel.{row}.{column}',
         },
       ),
     ).toEqual({
       defaultView: 'regionTemplate',
-      views: [{ id: 'regionTemplate', coordinate }],
       arrangements: [
         {
           kind: 'facet',
@@ -74,6 +70,7 @@ describe('resolvePlotFacetView', () => {
     const facet = {
       kind: 'facet' as const,
       id: 'f',
+      coordinate: { type: 'cartesian2D' as const },
       view: 'v',
       row: { field: 'group' },
     };

@@ -2,10 +2,11 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, literal, number, strictObject } from 'zod';
 
+import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import { CoordinateArrangementKind, CoordinateViewPlacementKind, ViewPolicySchema, ViewSpacingSchema } from './_shared';
 import { FacetArrangementSchema } from './facet';
-import { refineTrackArrangement, TrackArrangementSchema } from './track';
+import { TrackArrangementSchema } from './track';
 
 /** 校验显式坐标视图标识唯一性、叠放目标引用及叠放环路 */
 const refineCoordinateViews = (
@@ -75,6 +76,43 @@ const refineCoordinateViews = (
   return ids;
 };
 
+/** 校验共享轨道排列与视图注册表间的视图标识冲突及继承的 scale 策略一致性 */
+const refineTrackArrangement = (
+  arrangement: ZodInfer<typeof TrackArrangementSchema>,
+  arrangementIndex: number,
+  registeredViewIds: Set<string>,
+  ctx: RefinementCtx,
+  viewPolicy?: ZodInfer<typeof ViewPolicySchema>,
+): void => {
+  const effectiveScalePolicy = { ...(viewPolicy?.scale ?? {}), ...(arrangement.policy?.scale ?? {}) };
+  for (const role of arrangement.sharedRoles) {
+    if (effectiveScalePolicy[role] === 'independent' && arrangement.policy?.scale?.[role] !== 'independent') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arrangements', arrangementIndex, 'policy', 'scale', role],
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in policy.scale`,
+      });
+    }
+  }
+
+  const arrangementLocalViewIds = new Set<string>();
+  arrangement.tracks.forEach((track, trackIndex) => {
+    const trackView = formatTrackViewId(arrangement, track);
+    if (arrangementLocalViewIds.has(trackView)) return;
+    arrangementLocalViewIds.add(trackView);
+
+    if (registeredViewIds.has(trackView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['arrangements', arrangementIndex, 'tracks', trackIndex, 'view'],
+        message: `track view id "${trackView}" conflicts with another coordinate view id`,
+      });
+    }
+
+    registeredViewIds.add(trackView);
+  });
+};
+
 type CoordinateArrangementRefinementInput = Readonly<{
   arrangements: ReadonlyArray<ZodInfer<typeof CoordinateArrangementSchema>>;
   explicitViews: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>;
@@ -106,15 +144,12 @@ const refineCoordinateArrangements = (
       message: 'view supports at most one facet arrangement in the same plot',
     });
   } else if (facetArrangements.length === 1) {
-    const facetViewId = facetArrangements[0].view;
     explicitViews.forEach((view, index) => {
-      if (view.id !== facetViewId) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['views', index, 'id'],
-          message: `facet plot cannot register unused non-facet coordinate view "${view.id}"`,
-        });
-      }
+      ctx.addIssue({
+        code: 'custom',
+        path: ['views', index, 'id'],
+        message: `facet plot cannot register unused non-facet coordinate view "${view.id}"`,
+      });
     });
   }
 
@@ -136,12 +171,16 @@ const refineCoordinateArrangements = (
       });
     }
 
-    if (arrangement.kind === CoordinateArrangementKind.Facet && !explicitViewIds.has(arrangement.view)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['arrangements', arrangementIndex, 'view'],
-        message: `facet view "${arrangement.view}" does not reference a registered coordinate view`,
-      });
+    if (arrangement.kind === CoordinateArrangementKind.Facet) {
+      const facetViewId = formatFacetViewId(arrangement);
+      if (registeredViewIds.has(facetViewId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['arrangements', arrangementIndex, 'view'],
+          message: `facet view id "${facetViewId}" conflicts with another coordinate view id`,
+        });
+      }
+      registeredViewIds.add(facetViewId);
     }
 
     if (arrangement.kind === CoordinateArrangementKind.Track) {
@@ -178,9 +217,6 @@ export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
   CoordinateViewSlotPlacementSchema,
   CoordinateViewOverlayPlacementSchema,
 ]).describe('Coordinate view placement kind and payload');
-
-/** 坐标视图在多视图结构中的放置配置 */
-export type IRPlotCoordinateViewPlacement = ZodInfer<typeof CoordinateViewPlacementSchema>;
 
 /** 多视图注册的单个坐标视图配置 */
 export const CoordinateViewSchema = strictObject({
@@ -255,3 +291,6 @@ export const PlotViewSchema = strictObject({
     }
   })
   .describe('Plot-level coordinate view registry used by marks and axis guides');
+
+/** 坐标视图在多视图结构中的放置配置 */
+export type IRPlotCoordinateViewPlacement = ZodInfer<typeof CoordinateViewPlacementSchema>;

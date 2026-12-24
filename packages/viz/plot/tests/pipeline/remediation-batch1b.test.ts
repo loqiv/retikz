@@ -271,8 +271,15 @@ describe('Batch 1b 坐标、布局、图元与边界修复', () => {
       ],
       view: {
         defaultView: 'base',
-        views: [{ id: 'base', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'base', column: { field: 'g' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'base',
+            column: { field: 'g' },
+          },
+        ],
       },
       marks: [
         {

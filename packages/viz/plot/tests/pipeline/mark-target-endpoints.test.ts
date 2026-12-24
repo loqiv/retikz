@@ -298,8 +298,15 @@ describe('标记目标连接', () => {
       coordinate: undefined,
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'panels',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'root',
+            column: { field: 'panel' },
+          },
+        ],
       },
     });
     const data = ['left', 'right'].flatMap(panel => rows.map(row => ({ ...row, panel })));

@@ -60,9 +60,14 @@ const facetSpec = {
   ],
   view: {
     defaultView: 'root',
-    views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' } }],
     arrangements: [
-      { kind: 'facet', id: 'region', view: 'root', column: { field: 'region', order: ['north', 'south'] } },
+      {
+        kind: 'facet',
+        id: 'region',
+        coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yTemp' },
+        view: 'root',
+        column: { field: 'region', order: ['north', 'south'] },
+      },
     ],
   },
   marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } }],

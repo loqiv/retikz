@@ -6,7 +6,7 @@ import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlot, IRPlotAxisGuide, IRPlotFacetConfiguration, IRPlotGuide } from '../../schemas';
 import { AxisGridApplyTo, CoordinateArrangementKind, CoordinateViewPlacementKind, PlotGuide } from '../../schemas';
-import { formatTrackViewId } from '../../shared';
+import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import type {
   CoordinateArrangement,
   CoordinateScopeRegistry,
@@ -35,17 +35,16 @@ export const resolvePlotFacetView = (
   configuration: IRPlotFacetConfiguration,
   context: PlotFacetViewResolveContext,
 ): NonNullable<IRPlot['view']> => {
-  const templateViewId = context.templateViewId ?? `${configuration.id}Panel`;
+  const facetViewId = context.view ?? configuration.id;
   return {
-    defaultView: templateViewId,
-    views: [{ id: templateViewId, coordinate: context.coordinate }],
+    defaultView: facetViewId,
     arrangements: [
       {
         kind: CoordinateArrangementKind.Facet,
         ...configuration,
-        view: templateViewId,
-        ...(context.facetCoordinate !== undefined ? { coordinate: context.facetCoordinate } : {}),
-        ...(context.panelViewIdTemplate !== undefined ? { viewIdTemplate: context.panelViewIdTemplate } : {}),
+        coordinate: context.coordinate,
+        ...(context.view !== undefined ? { view: context.view } : {}),
+        ...(context.viewIdTemplate !== undefined ? { viewIdTemplate: context.viewIdTemplate } : {}),
       },
     ],
   };
@@ -54,6 +53,9 @@ export const resolvePlotFacetView = (
 /** 解析 plot 的坐标简写或 view 为统一坐标视图 registry */
 const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry => {
   if (node.view !== undefined) {
+    const facets = (node.view.arrangements ?? []).filter(
+      (arrangement): arrangement is FacetGrid => arrangement.kind === CoordinateArrangementKind.Facet,
+    );
     const scaffolds = (node.view.arrangements ?? []).filter(
       (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Track,
     );
@@ -78,6 +80,10 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
         ...(placement !== undefined ? { placement } : {}),
       };
     });
+    const generatedFacetScopes: Array<CoordinateScopeRegistryEntry> = facets.map(facet => ({
+      id: formatFacetViewId(facet),
+      coordinate: facet.coordinate,
+    }));
     const generatedTrackScopes: Array<CoordinateScopeRegistryEntry> = scaffolds.flatMap(scaffold =>
       scaffold.tracks.map(track => ({
         id: formatTrackViewId(scaffold, track),
@@ -89,14 +95,14 @@ const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry =
     );
     const seen = new Set<string>();
 
-    for (const scope of [...explicitScopes, ...generatedTrackScopes]) {
+    for (const scope of [...explicitScopes, ...generatedFacetScopes, ...generatedTrackScopes]) {
       if (seen.has(scope.id)) throw new RetikzPlotError(`plot: coordinate view "${scope.id}" is duplicated`);
       seen.add(scope.id);
     }
 
     return {
       defaultScope: node.view.defaultView,
-      scopes: [...explicitScopes, ...generatedTrackScopes],
+      scopes: [...explicitScopes, ...generatedFacetScopes, ...generatedTrackScopes],
     };
   }
 
@@ -131,7 +137,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
   }
   const coordinateScopes = resolveCoordinateScopeRegistry(node);
   if (facets.length === 1) {
-    const facetViewId = facets[0].view;
+    const facetViewId = formatFacetViewId(facets[0]);
     if (coordinateScopes.scopes.some(scope => scope.id !== facetViewId)) {
       throw new RetikzPlotError('plot: facet plot cannot register unused non-facet coordinate views');
     }
@@ -260,7 +266,7 @@ export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector |
 
 /** 判断图元或引导层是否路由到指定分面排列 */
 export const doesItemMatchFacet = (item: { coordinateView?: string }, facet: FacetGrid): boolean =>
-  item.coordinateView === undefined || item.coordinateView === facet.view;
+  item.coordinateView === undefined || item.coordinateView === formatFacetViewId(facet);
 
 /** 判断 facet panel value 是否命中 selector value（数组按有序元组整项匹配，标量按成员匹配） */
 export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): boolean => {

@@ -90,11 +90,11 @@ describe('共享标记填充', () => {
       ],
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate }],
         arrangements: [
           {
             kind: 'facet',
             id: 'groups',
+            coordinate,
             view: 'root',
             column: { field: 'group' },
             policy: { scale: { y: 'independent' } },

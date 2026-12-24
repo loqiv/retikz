@@ -347,20 +347,19 @@ describe('normalizePlot', () => {
     const spec = normalizePlot(input);
 
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D' },
           row: { field: 'channel' },
           column: { field: 'region', order: ['north', 'south'] },
         },
       ],
     });
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'salesPanel' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'salesPanel' });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales' });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(input).toEqual(snapshot);
   });
@@ -406,7 +405,6 @@ describe('normalizePlot', () => {
     expect(spec.scales).toEqual(scales);
     expect(spec.view).toEqual({
       defaultView: 'regionTemplate',
-      views: [{ id: 'regionTemplate', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
       arrangements: [
         {
           kind: 'facet',
@@ -451,10 +449,19 @@ describe('normalizePlot', () => {
 
     expect(spec.view).toMatchObject({
       defaultView: 'regionTemplate',
-      views: [{ id: 'regionTemplate' }, { id: 'channelTemplate' }],
       arrangements: [
-        { kind: 'facet', id: 'region', view: 'regionTemplate' },
-        { kind: 'facet', id: 'channel', view: 'channelTemplate' },
+        {
+          kind: 'facet',
+          id: 'region',
+          view: 'regionTemplate',
+          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+        },
+        {
+          kind: 'facet',
+          id: 'channel',
+          view: 'channelTemplate',
+          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+        },
       ],
     });
     expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });

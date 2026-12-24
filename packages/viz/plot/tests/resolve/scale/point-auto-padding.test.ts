@@ -88,11 +88,11 @@ describe('Point 自动留白', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
           arrangements: [
             {
               kind: 'facet',
               id: 'groups',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
               view: 'root',
               column: { field: 'group' },
               policy: { scale: { y: 'independent' } },

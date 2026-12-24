@@ -38,13 +38,21 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
         ],
         view: {
           defaultView: 'v1',
-          views: [
-            { id: 'v1', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } },
-            { id: 'v2', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } },
-          ],
           arrangements: [
-            { kind: 'facet', id: 'f1', view: 'v1', column: { field: 'g1' } },
-            { kind: 'facet', id: 'f2', view: 'v2', column: { field: 'g2' } },
+            {
+              kind: 'facet',
+              id: 'f1',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'v1',
+              column: { field: 'g1' },
+            },
+            {
+              kind: 'facet',
+              id: 'f2',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'v2',
+              column: { field: 'g2' },
+            },
           ],
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
@@ -63,11 +71,16 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
         ],
         view: {
           defaultView: 'v1',
-          views: [
-            { id: 'v1', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } },
-            { id: 'orphan', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } },
+          views: [{ id: 'orphan', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f1',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'v1',
+              column: { field: 'g' },
+            },
           ],
-          arrangements: [{ kind: 'facet', id: 'f1', view: 'v1', column: { field: 'g' } }],
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
       }),
@@ -198,8 +211,9 @@ describe('Batch 3a 视图/分面/轨道契约、Polar1D 网格、Shape 顺序、
       scales: [{ type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 }],
       view: {
         defaultView: 'v',
-        views: [{ id: 'v', coordinate: { type: 'polar1D', angle: 'a' } }],
-        arrangements: [{ kind: 'facet', id: 'f', view: 'v', column: { field: 'g' } }],
+        arrangements: [
+          { kind: 'facet', id: 'f', coordinate: { type: 'polar1D', angle: 'a' }, view: 'v', column: { field: 'g' } },
+        ],
       },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
       guides: [{ type: 'axis', dimension: 'x', grid: { applyTo: 'all' } }],

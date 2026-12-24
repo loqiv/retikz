@@ -38,15 +38,16 @@ describe('组合结构 schema', () => {
     expect(parsed).toEqual(baseSpec);
   });
 
-  it('具有多级头部解析的方面排列', () => {
+  it('具有多级头部与策略的分面排列无需样板 views', () => {
     const spec = {
       ...baseSpec,
       view: {
-        ...baseSpec.view,
+        defaultView: 'main',
         arrangements: [
           {
             kind: 'facet',
             id: 'salesByRegion',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'main',
             row: [{ field: 'market' }, { field: 'segment' }],
             column: { field: 'quarter' },
@@ -63,6 +64,32 @@ describe('组合结构 schema', () => {
     };
 
     expect(PlotSchema.parse(spec)).toEqual(spec);
+
+    const omittedViewSpec = {
+      ...baseSpec,
+      view: {
+        defaultView: 'salesByRegion',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'salesByRegion',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+            column: { field: 'quarter' },
+          },
+        ],
+      },
+      marks: [
+        {
+          contributeToDomain: true,
+          type: 'point',
+          coordinateView: 'salesByRegion',
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'y', coordinateView: 'salesByRegion' }],
+    };
+
+    expect(PlotSchema.parse(omittedViewSpec)).toEqual(omittedViewSpec);
   });
 
   it('使用生成的视图模板解析来跟踪排列', () => {
@@ -95,11 +122,12 @@ describe('组合结构 schema', () => {
     const spec = {
       ...baseSpec,
       view: {
-        ...baseSpec.view,
+        defaultView: 'main',
         arrangements: [
           {
             kind: 'facet',
             id: 'salesByRegion',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'main',
             column: { field: 'region' },
           },

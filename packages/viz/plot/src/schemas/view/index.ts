@@ -7,4 +7,4 @@ export {
   CoordinateViewSchema,
   PlotViewSchema,
 } from './schema';
-export { ScaffoldFrameMode, TrackArrangementSchema, TrackArrangementTrackSchema } from './track';
+export { TrackArrangementSchema, TrackFrameMode, TrackSchema } from './track';

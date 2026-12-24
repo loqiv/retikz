@@ -342,7 +342,6 @@ const buildTopologyView = (
   trackViewById: Map<string, string>;
   scaffoldDefaultViewById: Map<string, string>;
 } => {
-  const views: Array<CoordinateView> = [];
   const facetSpecs: Array<FacetGrid> = [];
   const scaffoldSpecs: Array<SharedScaffold> = [];
   const facetViewById = new Map<string, string>();
@@ -369,13 +368,12 @@ const buildTopologyView = (
   }
 
   for (const facetInput of facets) {
+    const effectiveCoordinate =
+      facetInput.coordinate !== undefined ? fillCoordinateScaleBindings(facetInput.coordinate, coordinate) : coordinate;
     const facetView = resolvePlotFacetView(normalizeFacetConfiguration(facetInput), {
-      coordinate,
-      ...(facetInput.view !== undefined ? { templateViewId: facetInput.view } : {}),
-      ...(facetInput.coordinate !== undefined
-        ? { facetCoordinate: fillCoordinateScaleBindings(facetInput.coordinate, coordinate) }
-        : {}),
-      ...(facetInput.viewIdTemplate !== undefined ? { panelViewIdTemplate: facetInput.viewIdTemplate } : {}),
+      coordinate: effectiveCoordinate,
+      ...(facetInput.view !== undefined ? { view: facetInput.view } : {}),
+      ...(facetInput.viewIdTemplate !== undefined ? { viewIdTemplate: facetInput.viewIdTemplate } : {}),
     });
     const facet = facetView.arrangements?.[0] as FacetGrid;
     if (facetViewById.has(facet.id))
@@ -383,10 +381,11 @@ const buildTopologyView = (
 
     facetViewById.set(facet.id, facetView.defaultView);
     facetSpecs.push(facet);
-    views.push(...(facetView.views ?? []));
   }
 
-  const defaultView = views.at(0)?.id ?? scaffoldSpecs[0]?.tracks[0]?.view;
+  const firstFacet = facetSpecs.at(0);
+  const defaultView =
+    (firstFacet !== undefined ? facetViewById.get(firstFacet.id) : undefined) ?? scaffoldSpecs.at(0)?.tracks[0]?.view;
   if (defaultView === undefined) {
     throw new RetikzPlotVanillaError(
       `${ERROR_PREFIX} topology binding requires at least one facet or scaffold declaration`,
@@ -396,7 +395,6 @@ const buildTopologyView = (
   return {
     view: {
       defaultView,
-      ...(views.length > 0 ? { views } : {}),
       arrangements: [...scaffoldSpecs, ...facetSpecs],
     },
     facetViewById,

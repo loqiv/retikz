@@ -48,7 +48,7 @@ import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
   CoordinateViewPlacementKind,
-  ScaffoldFrameMode,
+  TrackFrameMode,
 } from '../../schemas';
 import { lowerFrameGridLayers } from './grid';
 import type { PlotLayoutOptions } from './types';
@@ -709,7 +709,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
       margin: mergeViewMargin(scopedLayout?.padding, options.layout?.margin),
       labelGap: scopedLayout?.labelGap,
       ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
-      ...(scaffoldFrame !== undefined && (scaffold?.frame ?? ScaffoldFrameMode.Shared) === ScaffoldFrameMode.Shared
+      ...(scaffoldFrame !== undefined && (scaffold?.frame ?? TrackFrameMode.Shared) === TrackFrameMode.Shared
         ? { plotAreaOverride: scaffoldFrame.plotArea }
         : {}),
       ...(hasRoleRangeOverrides ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),

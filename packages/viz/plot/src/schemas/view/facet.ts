@@ -20,7 +20,7 @@ export const FacetEmptyPolicy = {
 /** 分面空面板生成策略取值 */
 export type FacetEmptyPolicy = ValueOf<typeof FacetEmptyPolicy>;
 
-const hasFacetDimension = (facet: ZodInfer<typeof PlotFacetConfigurationBaseSchema>): boolean =>
+const hasFacetDimension = (facet: { row?: unknown; column?: unknown }): boolean =>
   facet.row !== undefined || facet.column !== undefined;
 
 const PlotPartitionLabelOverrideSchema = strictObject({
@@ -42,7 +42,7 @@ const FacetHeaderSchema = strictObject({
   column: FacetHeaderLabelValueSchema.optional().describe('Whether generated column labels are visible or styled'),
 }).describe('Facet header visibility and text style');
 
-/** 校验按字段划分数据的分区维度及其顺序、标签 */
+/** 按字段划分数据的分区维度及其顺序、标签 */
 export const PlotPartitionDimensionSchema = strictObject({
   field: NonBlankStringSchema.describe('Data field path used to partition rows'),
   order: array(PlotPartitionScalarSchema)
@@ -53,13 +53,13 @@ export const PlotPartitionDimensionSchema = strictObject({
     .describe('Optional display labels for partition values; unmatched values fall back to String(value)'),
 }).describe('Plot data partition dimension');
 
-/** 校验一个或多个数据分区维度 */
+/** 一个或多个数据分区维度 */
 export const PlotPartitionDimensionsSchema = union([
   PlotPartitionDimensionSchema,
   array(PlotPartitionDimensionSchema).min(1),
 ]).describe('One or more Plot partition dimensions');
 
-/** 校验分面空值、标题、策略与间距选项，不包含排列身份或分区维度 */
+/** 分面空值、标题、策略与间距选项，不包含排列身份或分区维度 */
 export const PlotFacetOptionsSchema = strictObject({
   empty: zodEnum(FacetEmptyPolicy)
     .optional()
@@ -69,7 +69,8 @@ export const PlotFacetOptionsSchema = strictObject({
   spacing: ViewSpacingSchema.optional().describe('Facet-local spacing override'),
 }).describe('Facet options without arrangement identity or partition dimensions');
 
-const PlotFacetConfigurationBaseSchema = strictObject({
+/** Plot 与上层分面编写入口共用的可序列化事实 */
+export const PlotFacetConfigurationSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable facet id used to derive panel view ids and provenance'),
   row: PlotPartitionDimensionsSchema.optional().describe(
     'Facet row dimension or ordered row-dimension hierarchy; omit for a one-dimensional column facet',
@@ -78,21 +79,17 @@ const PlotFacetConfigurationBaseSchema = strictObject({
     'Facet column dimension or ordered column-dimension hierarchy; omit for a one-dimensional row facet',
   ),
   ...PlotFacetOptionsSchema.shape,
-});
+})
+  .refine(hasFacetDimension, facetDimensionError)
+  .describe('JSON-safe authored facts shared by Plot and higher-level facet authoring');
 
-/** 校验 Plot 与上层分面编写入口共用的可序列化事实 */
-export const PlotFacetConfigurationSchema = PlotFacetConfigurationBaseSchema.refine(
-  hasFacetDimension,
-  facetDimensionError,
-).describe('JSON-safe authored facts shared by Plot and higher-level facet authoring');
-
-/** 校验从数据行派生面板坐标视图的分面排列 */
+/** 从数据行派生面板坐标视图的分面排列 */
 export const FacetArrangementSchema = strictObject({
   kind: literal(CoordinateArrangementKind.Facet).describe('Arrangement discriminator: data-driven facet panels'),
-  ...PlotFacetConfigurationBaseSchema.shape,
-  view: NonBlankStringSchema.describe('Template coordinate view used by generated facet panels'),
-  coordinate: PlotCoordinateOperationSchema.optional().describe(
-    'Coordinate operation used by every generated panel; omit to inherit the template view coordinate',
+  ...PlotFacetConfigurationSchema.shape,
+  coordinate: PlotCoordinateOperationSchema.describe('Coordinate operation owned by this facet arrangement'),
+  view: NonBlankStringSchema.optional().describe(
+    'Explicit coordinate view id exposed for mark and axis bindings; omit to use id',
   ),
   viewIdTemplate: NonBlankStringSchema.optional().describe(
     'Panel view id template supporting {arrangement}, {row}, {column}, and {panel} placeholders',

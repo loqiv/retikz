@@ -18,6 +18,7 @@ const parsePlotIR = (spec: unknown): IRPlot => PlotSchema.parse(spec);
 
 const facetArrangement = (arrangement: Record<string, unknown>): Record<string, unknown> => ({
   kind: 'facet',
+  coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
   view: 'root',
   ...arrangement,
 });
@@ -32,7 +33,6 @@ const baseFacetSpec = {
   ],
   view: {
     defaultView: 'root',
-    views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
     arrangements: [
       facetArrangement({
         id: 'region',
@@ -183,6 +183,7 @@ describe('分面网格数据路由 schema', () => {
       ...baseFacetSpec,
       view: {
         ...baseFacetSpec.view,
+        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
         arrangements: [facetArrangement({ id: 'root', column: { field: 'region' } })],
       },
     };
@@ -206,23 +207,23 @@ describe('分面网格数据路由 schema', () => {
 });
 
 describe('小面网格数据路由下沉', () => {
-  it('按指定视图继承分面坐标，并拒绝未被引用的非分面视图与孤立图元', () => {
+  it('分面排列自带坐标并支持省略 view 回退 id，同时拒绝未被引用的非分面视图', () => {
     const coordinate = { type: 'cartesian2D', x: 'xMonth', y: 'alt' };
-    const render = (explicit: boolean) =>
+    const render = (explicitView: boolean) =>
       expandOf(
         parsePlotIR({
           ...baseFacetSpec,
           scales: [...baseFacetSpec.scales, { name: 'alt', type: 'linear', domain: [0, 500] }],
           view: {
-            defaultView: 'other',
-            views: [{ id: 'other', coordinate }],
+            defaultView: explicitView ? 'other' : 'facets',
             arrangements: [
-              facetArrangement({
+              {
+                kind: 'facet',
                 id: 'facets',
-                view: 'other',
+                coordinate,
+                ...(explicitView ? { view: 'other' } : {}),
                 column: { field: 'region' },
-                ...(explicit ? { coordinate } : {}),
-              }),
+              },
             ],
           },
         }),
@@ -237,11 +238,12 @@ describe('小面网格数据路由下沉', () => {
         marks: [...baseFacetSpec.marks, { ...baseFacetSpec.marks[0], coordinateView: 'root' }],
         view: {
           ...baseFacetSpec.view,
-          views: [...baseFacetSpec.view.views, { id: 'other', coordinate }],
+          views: [{ id: 'other', coordinate }],
           arrangements: [
             facetArrangement({
               id: 'facets',
-              view: 'other',
+              coordinate,
+              view: 'root',
               column: { field: 'region' },
             }),
           ],

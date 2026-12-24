@@ -818,8 +818,15 @@ describe('标记放置管线', () => {
       ],
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-        arrangements: [{ kind: 'facet', id: 'panels', view: 'root', column: { field: 'panel' } }],
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'panels',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'root',
+            column: { field: 'panel' },
+          },
+        ],
       },
       marks: [
         {

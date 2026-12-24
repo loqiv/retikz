@@ -41,6 +41,7 @@ import {
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
+import { formatFacetViewId } from '../shared';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
 import { buildPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
@@ -193,7 +194,7 @@ const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
   const facets = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
-    .map(arrangement => ({ id: arrangement.id, view: arrangement.view }));
+    .map(arrangement => ({ id: arrangement.id, view: formatFacetViewId(arrangement) }));
   const tracks = viewRegistry?.arrangements
     ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Track)
     .map(arrangement => ({ id: arrangement.id, count: arrangement.tracks.length }));
@@ -217,9 +218,9 @@ const scaleLineageOf = (spec: IRPlot, definitions: PlotLineageLowerOptions['defi
       facets.length === 0
         ? [coordinateScopes.scopes.find(item => item.id === scope)?.coordinate]
         : facets.flatMap(facet => {
-            const view = facet.view;
+            const view = formatFacetViewId(facet);
             if (mark.coordinateView !== undefined && mark.coordinateView !== view) return [];
-            return [facet.coordinate ?? coordinateScopes.scopes.find(item => item.id === view)?.coordinate];
+            return [facet.coordinate];
           });
     const names = coordinates.flatMap(operation => {
       const definition = operation && registry.get(operation.type);

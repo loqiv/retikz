@@ -176,7 +176,10 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([]);
-    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }]);
+    expect(spec.view?.views).toBeUndefined();
+    expect(spec.view?.arrangements).toMatchObject([
+      { kind: 'facet', id: 'sales', coordinate: { type: 'cartesian2D' } },
+    ]);
     expect(() => compilePlot(spec, { sales: [{ region: 'north', month: 'Jan', revenue: 10 }] })).not.toThrow();
   });
 
@@ -198,7 +201,10 @@ describe('React 与 framework-neutral authoring parity', () => {
     );
 
     expect(spec.scales).toEqual([{ type: 'time', name: '__x' }]);
-    expect(spec.view?.views).toEqual([{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x' } }]);
+    expect(spec.view?.views).toBeUndefined();
+    expect(spec.view?.arrangements).toMatchObject([
+      { kind: 'facet', id: 'sales', coordinate: { type: 'cartesian2D', x: '__x' } },
+    ]);
     expect(() =>
       compilePlot(spec, {
         sales: [

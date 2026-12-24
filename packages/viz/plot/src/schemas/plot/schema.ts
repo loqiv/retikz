@@ -4,7 +4,7 @@ import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
-import { formatTrackViewId } from '../../shared';
+import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, PlotGuide } from '../guide';
 import { MarkSchema } from '../mark';
@@ -123,7 +123,7 @@ const refinePlotCoordinateViews = (
           ...(spec.view.arrangements ?? []).flatMap(arrangement =>
             arrangement.kind === CoordinateArrangementKind.Track
               ? arrangement.tracks.map(track => formatTrackViewId(arrangement, track))
-              : [],
+              : [formatFacetViewId(arrangement)],
           ),
         ])
       : new Set(['default']);

@@ -45,8 +45,15 @@ describe('Plot 全范围数据准备', () => {
     spec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } };
     spec.view = {
       defaultView: 'main',
-      views: [{ id: 'main', coordinate: { type: 'cartesian2D' } }],
-      arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'groups',
+          coordinate: { type: 'cartesian2D' },
+          view: 'main',
+          column: { field: 'group' },
+        },
+      ],
     };
     delete spec.coordinate;
     const provider: DataTransformImplementationProvider<never> = {
@@ -206,8 +213,15 @@ describe('Plot 全范围数据准备', () => {
     const spec = specOf();
     spec.view = {
       defaultView: 'main',
-      views: [{ id: 'main', coordinate: { type: 'cartesian2D' } }],
-      arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'groups',
+          coordinate: { type: 'cartesian2D' },
+          view: 'main',
+          column: { field: 'group' },
+        },
+      ],
     };
     delete spec.coordinate;
     const plan = await preparePlotData(spec, {

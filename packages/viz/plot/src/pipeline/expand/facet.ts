@@ -805,12 +805,6 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
   }
 
-  const templateOf = (facet: FacetGrid) => {
-    const scope = coordinateScopes.scopes.find(item => item.id === facet.view);
-    if (!scope) throw new RetikzPlotError(`plot: unknown facet view "${facet.view}"`);
-    return scope;
-  };
-
   const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
   const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
   if (preparedData !== undefined) {
@@ -919,7 +913,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
 
       const panelNode: IRPlot = {
         ...node,
-        coordinate: panel.facet.coordinate ?? templateOf(panel.facet).coordinate,
+        coordinate: panel.facet.coordinate,
         view: undefined,
         marks: panelMarkDataViews.map(view => view.mark),
         guides: panelFrameGuides,

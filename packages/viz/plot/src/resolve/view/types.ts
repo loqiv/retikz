@@ -15,14 +15,12 @@ export type PlotView = NonNullable<IRPlot['view']>;
 
 /** 将分面配置解析为完整 Plot `view` 所需的上下文 */
 export type PlotFacetViewResolveContext = {
-  /** 模板视图使用的主坐标系配置 */
+  /** 分面排列拥有的主坐标系配置 */
   coordinate: IRPlotCoordinateOperation;
-  /** 显式模板视图标识；省略时按 `${facetId}Panel` 派生 */
-  templateViewId?: string;
-  /** 为生成的分面面板覆盖使用的坐标系配置 */
-  facetCoordinate?: IRPlotCoordinateOperation;
-  /** 生成分面面板视图标识的模板字符串 */
-  panelViewIdTemplate?: string;
+  /** 显式指定的分面逻辑坐标视图标识；省略时默认取 `configuration.id` */
+  view?: string;
+  /** 生成分面面板运行时视图标识的模板字符串 */
+  viewIdTemplate?: string;
 };
 
 /** 视图 arrangement 联合 */

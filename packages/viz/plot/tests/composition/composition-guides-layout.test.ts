@@ -45,11 +45,11 @@ const facetSpec = {
   ],
   view: {
     defaultView: 'root',
-    views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
     arrangements: [
       {
         kind: 'facet',
         id: 'region',
+        coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
         view: 'root',
         column: { field: 'region', order: ['north', 'south'] },
         policy: { scale: { y: 'shared' } },
@@ -303,6 +303,7 @@ describe('构图引导布局下沉', () => {
           {
             kind: 'facet',
             id: 'rowFacet',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'root',
             row: { field: 'row', order: ['a', 'b', 'c'] },
             policy: { scale: { x: 'shared', y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { y: 'local' } },
@@ -336,6 +337,7 @@ describe('构图引导布局下沉', () => {
           {
             kind: 'facet',
             id: 'region',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'root',
             column: { field: 'region' },
             policy: { scale: { y: 'independent' } },
@@ -483,12 +485,12 @@ describe('构图引导布局下沉', () => {
       ],
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
         policy: { grid: { y: 'none' } },
         arrangements: [
           {
             kind: 'facet',
             id: 'region',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'root',
             column: { field: 'region', order: ['north', 'south'] },
             policy: { grid: { y: 'all' } },
@@ -522,11 +524,11 @@ describe('构图引导布局下沉', () => {
       ],
       view: {
         defaultView: 'root',
-        views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }],
         arrangements: [
           {
             kind: 'facet',
             id: 'region',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'root',
             column: { field: 'region', order: ['north', 'south'] },
             policy: { axis: { y: 'none' } },
@@ -560,6 +562,7 @@ describe('构图引导布局下沉', () => {
           {
             kind: 'facet',
             id: 'regionChannel',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
             view: 'root',
             row: { field: 'channel', order: ['a', 'b'] },
             column: { field: 'region', order: ['north', 'south'] },

@@ -242,11 +242,11 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       scales: [{ type: 'band', name: 'angle' }],
       view: {
         defaultView: 'panel',
-        views: [{ id: 'panel', coordinate: { type: 'polar1D', angle: 'angle', radius: 0.9 } }],
         arrangements: [
           {
             kind: 'facet',
             id: 'f',
+            coordinate: { type: 'polar1D', angle: 'angle', radius: 0.9 },
             view: 'panel',
             column: { field: 'panel' },
           },

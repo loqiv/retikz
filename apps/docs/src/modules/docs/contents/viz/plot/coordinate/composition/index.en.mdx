@@ -108,7 +108,7 @@ By default, combinations without rows are hidden and the same direction shares o
   defaultSourceFile="coordinate-composition-facet-multilevel.preview.tsx"
 />
 
-In JSON, a facet’s `view` selects its template view. Panels inherit that view’s coordinate system unless the facet supplies its own `coordinate`. Marks and axes without a `coordinateView` apply to all facets. Setting it limits them to the matching template.
+In JSON, a facet arrangement owns its `coordinate` directly without requiring a separate template entry in `view.views`. It exposes a logical coordinate view named by its explicit `view` (or `id` when omitted) for `defaultView`, marks, and axes; marks and axes without `coordinateView` target that facet by default.
 
 ## Shared Tracks
 

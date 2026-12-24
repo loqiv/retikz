@@ -297,8 +297,15 @@ describe('数据绑定注释', () => {
     delete source.coordinate;
     source.view = {
       defaultView: 'main',
-      views: [{ id: 'main', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-      arrangements: [{ kind: 'facet', id: 'groups', view: 'main', column: { field: 'group' } }],
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'groups',
+          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+          view: 'main',
+          column: { field: 'group' },
+        },
+      ],
     };
     const data = {
       rows: [

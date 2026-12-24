@@ -36,9 +36,9 @@ export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & 
   row?: InputPlotFacetDimension;
   /** 列方向分面字段名或完整维度配置 */
   column?: InputPlotFacetDimension;
-  /** 分面模板对应的坐标视图 ID */
+  /** 显式指定的分面逻辑坐标视图 ID；缺省使用分面 `id` */
   view?: string;
-  /** 每个分面面板使用的坐标系配置 */
+  /** 分面排列拥有的坐标系配置；缺省继承 Plot 坐标系 */
   coordinate?: IRPlotCoordinateOperation;
   /** 生成分面面板时的视图 ID 模板 */
   viewIdTemplate?: string;
