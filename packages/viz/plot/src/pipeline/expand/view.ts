@@ -3,7 +3,7 @@ import type { ScaleDefinition } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, Position } from '@retikz/math';
 
-import type { AnyChannelDefinition, AnyCoordinateDefinition, CoordinateFrame, DimensionRole } from '../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, PositionScalePolicy } from '../../contract';
 import { PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { isPolarCoordinateFrame } from '../../providers';
@@ -93,11 +93,11 @@ export const assertPlacementRangeCompatible = (
   {
     coordinateRegistry,
     scaleRegistry,
-    channels,
+    positionScalePolicies,
   }: {
     coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
     scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-    channels: ReadonlyArray<AnyChannelDefinition> | undefined;
+    positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
   },
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
@@ -115,7 +115,7 @@ export const assertPlacementRangeCompatible = (
     !Array.isArray(authoredRange) ||
     authoredRange.length !== 2 ||
     !authoredRange.every(value => typeof value === 'number') ||
-    resolvePositionScaleContinuity(scaleOperation, { registry: scaleRegistry, channels, role }) !==
+    resolvePositionScaleContinuity(scaleOperation, { registry: scaleRegistry, positionScalePolicies }) !==
       PositionScaleContinuity.Continuous
   ) {
     return;

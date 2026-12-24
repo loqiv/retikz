@@ -3,8 +3,7 @@ import { defineScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import { ChannelDefinitionKind, defineCoordinate, defineNodeChannel } from '../../src/contract';
-import type { PositionChannelDefinition } from '../../src/contract';
+import { defineChannel, defineCoordinate } from '../../src/contract';
 import { createCoordinateFrame } from '../../src/contract/coordinate/define';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { PathMarkSchema, PlotLayerZIndex, PlotSchema, TrackArrangementSchema } from '../../src/schemas';
@@ -457,15 +456,9 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
   });
 
   it('B3-06 & B3-07: 自定义留白拒绝非数值 range 与域外反演失败；自定义色尺按中点探测连续性且显式 range 优先于 params.scheme', () => {
-    const customPosX: PositionChannelDefinition = {
-      kind: ChannelDefinitionKind.Position,
-      channel: 'custom-b3-x',
-      role: 'x',
-      scales: {
-        'clamped-invert': { continuity: 'continuous', allowsBaseline: true },
-        'bad-range': { continuity: 'continuous', allowsBaseline: true },
-      },
-      pick: () => undefined,
+    const positionScalePolicies = {
+      'clamped-invert': { continuity: 'continuous' as const, allowsBaseline: true },
+      'bad-range': { continuity: 'continuous' as const, allowsBaseline: true },
     };
     const clampedInvertScale = defineScale({
       kind: 'clamped-invert',
@@ -534,7 +527,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
       },
       {
         layout: { width: 200, height: 150 },
-        definitions: { scales: [clampedInvertScale], channels: [customPosX] },
+        definitions: { scales: [clampedInvertScale], positionScalePolicies },
         textMeasurer: measureLabel,
       },
     );
@@ -555,7 +548,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
         },
         {
           layout: { width: 200, height: 150 },
-          definitions: { scales: [badRangeScale], channels: [customPosX] },
+          definitions: { scales: [badRangeScale], positionScalePolicies },
           textMeasurer: measureLabel,
         },
       ),
@@ -737,12 +730,11 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
         ticks: () => [0, 50, 100],
       }),
     });
-    const customColorChannel = defineNodeChannel({
+    const customColorChannel = defineChannel<string>({
       channel: 'heat',
       output: { outputKind: 'color' },
       legend: 'ramp',
-      resolve: (context, mark) => {
-        const binding = mark.encodings?.channels?.heat;
+      resolve: (context, binding) => {
         if (typeof binding !== 'object') {
           return undefined;
         }
@@ -763,7 +755,7 @@ describe('Batch 3 复审回归（B3-01 至 B3-14）', () => {
           },
         };
       },
-      deliver: () => {},
+      deliver: { node: () => {} },
     });
     const gappedSpec = PlotSchema.parse({
       namespace: 'plot',

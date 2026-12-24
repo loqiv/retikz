@@ -4,12 +4,12 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  AnyChannelDefinition,
   CoordinateFrame,
   DimensionRole,
   GuideLowerer,
   LoweredGuide,
   PositionScale,
+  PositionScalePolicy,
   ProvenanceContext,
   TickSet,
 } from '../../contract';
@@ -40,8 +40,8 @@ export type CoordinateResolveRegistries = Readonly<{
 
 /** 坐标帧解析所需的窄运行时上下文，携带数据、registry、布局输入与 pipeline 注入的下沉回调 */
 export type CoordinateResolveContext = {
-  /** 位置通道对自定义数学映射的消费策略 */
-  channels?: ReadonlyArray<AnyChannelDefinition>;
+  /** 自定义数学映射在位置坐标轴上的消费策略 */
+  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
   /** 当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
   /** 当前 lowering 共享的逐点留白求解状态 */

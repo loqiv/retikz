@@ -1,4 +1,4 @@
-import type { IRChild, IRNodeLabel, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
+import type { IRChild, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 import type { Position } from '@retikz/math';
@@ -12,12 +12,12 @@ import type {
   PlotFieldCollector,
 } from '../../../contract';
 import {
+  authoredMarkProperty,
   linkStepTargets,
   mapPositionInput,
   markInstances,
   PlotWarningCode,
   runWithDiagnosticRowIndex,
-  unencodedMarkProperties,
   validateCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
@@ -27,12 +27,9 @@ import {
   attachMarkLayer,
   attachMarkAnchor,
   collectCommonEncodingFields,
-  collectPathChannelFields,
   decorateDatum,
-  pathChannelKinds,
   pointsToSteps,
   channelValueOf,
-  channelDefaultOf,
   applyPathChannelDeliveries,
   buildGeometryMarkLabels,
   DEFAULT_FILL,
@@ -148,21 +145,21 @@ export const lowerLinkInstances = (
     paintOnly,
     pointerEvents,
     style,
-  } = splitLinkInstanceProperties(unencodedMarkProperties(mark));
+  } = splitLinkInstanceProperties(mark.properties);
 
-  const labelResolver = channelValueOf<IRNodeLabel['text']>(channels, 'label');
-  const fillResolver = channelValueOf<IRPaintValue>(channels, 'fill');
-  const fillDefault = channelDefaultOf<IRPaintValue>(channels, 'fill');
-  const strokeResolver = channelValueOf<IRPaintValue>(channels, 'stroke');
-  const strokeDefault = channelDefaultOf<IRPaintValue>(channels, 'stroke');
-  const colorResolver = channelValueOf<string>(channels, 'color');
-  const colorDefault = channelDefaultOf<string>(channels, 'color');
+  const labelResolver = channels.labelTexts?.[0];
+  const fillResolver = channelValueOf(channels, 'fill');
+  const fillDefault = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const strokeResolver = channelValueOf(channels, 'stroke');
+  const strokeDefault = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const colorResolver = channelValueOf(channels, 'color');
+  const colorDefault = authoredMarkProperty<string>(mark, 'color') ?? channels.defaultColor;
 
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
   const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
   const ribbonSourceWidth = ribbonOptions?.width;
-  const ribbonWidthResolver = isRibbon ? channelValueOf<number>(channels, 'ribbon.width') : undefined;
-  const ribbonEndWidthResolver = isRibbon ? channelValueOf<number>(channels, 'ribbon.endWidth') : undefined;
+  const ribbonWidthResolver = isRibbon ? channelValueOf(channels, 'ribbon.width') : undefined;
+  const ribbonEndWidthResolver = isRibbon ? channelValueOf(channels, 'ribbon.endWidth') : undefined;
 
   const roleScales = frame.roleScales;
   const roles = frame.roles;
@@ -329,7 +326,7 @@ export const lowerLinkInstances = (
           ...(animations === undefined ? {} : { animations }),
           ...(paintOnly === undefined ? {} : { paintOnly }),
           ...(pointerEvents === undefined ? {} : { pointerEvents }),
-          style: { stroke, ...(fill === undefined ? {} : { fill }), strokeWidth: LINE_STROKE_WIDTH, ...style },
+          style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
           children: steps,
         };
       } else {
@@ -345,11 +342,11 @@ export const lowerLinkInstances = (
           ...(paintOnly === undefined ? {} : { paintOnly }),
           ...(pointerEvents === undefined ? {} : { pointerEvents }),
           ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
-          style: { stroke, ...(fill === undefined ? {} : { fill }), strokeWidth: LINE_STROKE_WIDTH, ...style },
+          style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
           children: steps,
         };
       }
-      applyPathChannelDeliveries(child, mark, row, channels, false);
+      applyPathChannelDeliveries(child, mark, row, channels);
       if (instance.kind === 'row') {
         child = decorateDatum(
           child,
@@ -389,12 +386,10 @@ const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollec
 /** 内置 link mark definition */
 export const linkMarkDefinition: MarkDefinition<IRPlotLinkMark> = {
   schema: LinkMarkSchema,
-  labelHost: 'geometry',
-  channelKinds: pathChannelKinds,
+  host: 'path',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectLinkSpecificFields(mark, fields);
     collectCommonEncodingFields(mark, fields);
-    collectPathChannelFields(mark, fields);
   },
   lower: lowerLinkInstances,
 };

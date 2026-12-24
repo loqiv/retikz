@@ -6,14 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { literal, object, union } from 'zod';
 
 import type { IRPlot } from '../../src';
-import {
-  createPlotLineageLocator,
-  defineLabelChannel,
-  defineNodeChannel,
-  lowerPlotWithLineage,
-  PlotSchema,
-} from '../../src';
-import { markChannelEncoding, channelField } from '../../src/contract';
+import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
+import { channelField } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -26,13 +20,10 @@ const SALES = [
 
 const datasets: Datasets = { sales: SALES };
 
-const intensityChannel = defineNodeChannel<number>({
+const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   output: { outputKind: 'number', range: [0.2, 1] },
-  resolve: (_ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'intensity');
-    if (binding === undefined) return undefined;
-
+  resolve: (_ctx, binding) => {
     const field = channelField(binding);
 
     return {
@@ -49,8 +40,10 @@ const intensityChannel = defineNodeChannel<number>({
       },
     };
   },
-  deliver: (node, value) => {
-    node.style = { ...node.style, opacity: value };
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, opacity: value };
+    },
   },
 });
 
@@ -532,9 +525,8 @@ describe('绘制血缘运行时间', () => {
   });
 
   it('解包 label.channels 且不把 LinkMark steps/MarkTarget 元数据字段记作数据字段', () => {
-    const customWeightLabelChannel = defineLabelChannel({
-      channel: 'label.customWeight',
-      hosts: ['node'],
+    const customWeightLabelChannel = defineChannel<number>({
+      channel: 'customWeight',
       resolve: (_ctx, binding) => {
         const field = channelField(binding);
         return {
@@ -544,7 +536,9 @@ describe('绘制血缘运行时间', () => {
           },
         };
       },
-      deliver: () => {},
+      deliver: {
+        nodeLabel: () => {},
+      },
     });
 
     const spec: IRPlot = PlotSchema.parse({

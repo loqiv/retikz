@@ -8,7 +8,6 @@ import type { CoordinateCell, CellGeometry } from './cell';
 /**
  * 坐标系位置角色：mark 按 frame.roles 序从 encoding 取对应通道值喂 projectRoles
  * @description 内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；
- *   自定义 `CoordinateDefinition` 若需绑定其余角色，可通过自定义 `PositionChannelDefinition` 或 `scaleBinding` 接入。
  *   角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验
  */
 export type DimensionRole = string;

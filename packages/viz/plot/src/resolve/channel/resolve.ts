@@ -1,105 +1,418 @@
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPaintValue, IRPathLabel } from '@retikz/core';
+import { mergeGraphicStyle } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
-  LabelChannelDelivery,
   AnyChannelDefinition,
   ChannelDefinitionResolveContext,
+  ChannelValueResolver,
+  LabelChannelDelivery,
   MarkChannels,
   NodeChannelDelivery,
   PathChannelDelivery,
   ScaleDescriptor,
-  ScopeChannelDelivery,
 } from '../../contract';
 import {
   authoredMarkProperty,
   channelField,
-  ChannelDefinitionKind,
+  ChannelTarget,
+  labelEncodingBindings,
+  labelEntries,
   markChannelEncoding,
   markProperty,
-  labelEntries,
-  labelEncodingBindings,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { formatFieldLabelValue, isBuiltinChannelName, reportChannelRowFailure } from '../../providers';
-import type { IRPlotMark, IRPlotLabelEncoding } from '../../schemas';
+import type { ChannelRegistry, MarkCoreHost } from '../../providers';
+import { isBuiltinChannelName, labelOf, reportChannelRowFailure } from '../../providers';
+import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
 
-/** 查找 legend / guide 消费的 channel definition；具体输出能力由 resolve owner 统一提供 */
-export const findChannelDefinition = (
-  channel: string,
-  context: { registry: ReadonlyMap<string, AnyChannelDefinition> },
-): AnyChannelDefinition | undefined => context.registry.get(channel);
+const resolveMarkChannelBinding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {
+  if (mark.type === PlotMark.Link) {
+    if (channel === 'ribbon.width') return mark.encodings.ribbon?.width;
+    if (channel === 'ribbon.endWidth') return mark.encodings.ribbon?.endWidth;
+  }
+  return markChannelEncoding(mark, channel);
+};
 
-/** 解析当前 mark 可消费的 channel definition，并组装 values/default/delivery/descriptor */
-export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels => {
-  const { channels: channelRegistry, marks: markRegistry } = context.registries;
-  const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-  const operation = operationResolution.operation;
-  const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
+const isLabelOnlyDefinition = (definition: AnyChannelDefinition): boolean =>
+  definition.deliver !== undefined &&
+  definition.deliver.node === undefined &&
+  definition.deliver.path === undefined &&
+  (definition.deliver.nodeLabel !== undefined || definition.deliver.pathLabel !== undefined);
 
+const supportsLabelHost = (definition: AnyChannelDefinition): boolean =>
+  definition.deliver?.nodeLabel !== undefined || definition.deliver?.pathLabel !== undefined;
+
+const validateCustomMarkChannels = (
+  mark: IRPlotMark,
+  markHost: MarkCoreHost,
+  supportsCellProjection: boolean,
+  channelRegistry: ChannelRegistry,
+  coordinateType: string | undefined,
+): void => {
   const customChannels = mark.encodings?.channels;
-  if (customChannels !== undefined) {
-    for (const channel of Object.keys(customChannels)) {
-      if (isBuiltinChannelName(channel)) {
-        throw new RetikzPlotError(
-          `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
-        );
+  if (customChannels === undefined) return;
+
+  for (const channel of Object.keys(customChannels)) {
+    if (isBuiltinChannelName(channel)) {
+      throw new RetikzPlotError(
+        `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
+      );
+    }
+    const definition = channelRegistry.get(channel);
+    if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
+    const ownerCoordinate = channelRegistry.coordinateOwners.get(channel);
+    if (ownerCoordinate !== undefined && coordinateType !== undefined && ownerCoordinate !== coordinateType) {
+      throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`);
+    }
+    if (channelRegistry.cellProjectionChannels.has(channel) && !supportsCellProjection) {
+      throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`);
+    }
+    if (isLabelOnlyDefinition(definition)) {
+      throw new RetikzPlotError(
+        `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
+      );
+    }
+    if (definition.deliver !== undefined && definition.deliver[markHost] === undefined) {
+      throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
+    }
+  }
+};
+
+const createTextFieldResolver = <TText extends IRNode['text']>(
+  context: ChannelResolveContext,
+  options: {
+    channel: string;
+    labelIndex?: number;
+    field?: string;
+    fixedText?: TText;
+    displayFormat?: string;
+    runtime?: NonNullable<ChannelResolveContext['resolveLabel']>[string];
+  },
+): ChannelValueResolver<NonNullable<TText>> | undefined => {
+  const { field, fixedText, displayFormat, runtime, channel, labelIndex } = options;
+  if (field === undefined && fixedText === undefined && runtime === undefined) return undefined;
+
+  const fieldType = field === undefined ? undefined : context.model.find(item => item.name === field)?.type;
+  const diagnostics = context.diagnostics;
+  return row => {
+    if (runtime !== undefined) {
+      return labelOf(fixedText, row, { fieldType, resolveLabel: runtime, field, displayFormat }) as
+        | NonNullable<TText>
+        | undefined;
+    }
+    if (field !== undefined) {
+      const resolved = labelOf(fixedText, row, { fieldType, field, displayFormat });
+      if (resolved !== undefined) return resolved as NonNullable<TText>;
+      if (diagnostics !== undefined) {
+        reportChannelRowFailure(diagnostics, {
+          channel,
+          ...(labelIndex === undefined ? {} : { labelIndex }),
+          field,
+          row,
+          raw: readFieldPath(row, field),
+        });
       }
-      const definition = channelRegistry.get(channel);
-      if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
-      const ownerCoordinate = channelRegistry.coordinateOwners.get(channel);
-      if (
-        ownerCoordinate !== undefined &&
-        context.coordinateType !== undefined &&
-        ownerCoordinate !== context.coordinateType
-      ) {
-        throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`);
+      return fixedText;
+    }
+    return fixedText;
+  };
+};
+
+/** 解析图元内置文本（point.text、label[i].text 与运行时 resolveLabel 回调），与自定义通道 values 隔离 */
+const resolveBuiltinTextChannels = (
+  mark: IRPlotMark,
+  context: ChannelResolveContext,
+): {
+  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
+  labelTexts?: Record<number, ChannelValueResolver<IRNodeLabel['text']>>;
+} => {
+  const fixedLabels = labelEntries(mark.properties?.label);
+  const encodedLabels = labelEntries<IRPlotLabelEncoding>(mark.encodings?.label);
+  const runtime = mark.id !== undefined ? context.resolveLabel?.[mark.id] : undefined;
+  const isPointText =
+    mark.type === PlotMark.Point && (mark.encodings.text !== undefined || mark.properties?.text !== undefined);
+
+  const text = isPointText
+    ? createTextFieldResolver(context, {
+        channel: 'text',
+        field: mark.encodings.text,
+        fixedText: mark.properties?.text,
+        displayFormat: mark.properties?.displayFormat,
+        runtime,
+      })
+    : undefined;
+
+  const labelTexts: Record<number, ChannelValueResolver<IRNodeLabel['text']>> = {};
+  const labelCount = Math.max(fixedLabels.length, encodedLabels.length, !isPointText && runtime !== undefined ? 1 : 0);
+  for (let index = 0; index < labelCount; index += 1) {
+    const encoded = encodedLabels.at(index);
+    const source = fixedLabels.at(index);
+    const labelRuntime = !isPointText && index === 0 ? runtime : undefined;
+    if (encoded?.text === undefined && labelRuntime === undefined) continue;
+    const displayFormat =
+      source !== undefined && 'displayFormat' in source && typeof source.displayFormat === 'string'
+        ? source.displayFormat
+        : undefined;
+    const resolver = createTextFieldResolver(context, {
+      channel: 'label.text',
+      labelIndex: index,
+      field: encoded?.text,
+      fixedText: source?.text,
+      displayFormat,
+      runtime: labelRuntime,
+    });
+    if (resolver !== undefined) labelTexts[index] = resolver;
+  }
+
+  return {
+    ...(text === undefined ? {} : { text }),
+    ...(Object.keys(labelTexts).length === 0 ? {} : { labelTexts }),
+  };
+};
+
+/** 同步完整 draft 到目标标签对象（含属性增改与删除），保证异常隔离与直接写入语义完全一致 */
+const commitIsolatedLabelDraft = <TLabel extends IRNodeLabel | IRPathLabel>(output: TLabel, draft: TLabel): void => {
+  const target = output as Record<string, unknown>;
+  const next = draft as Record<string, unknown>;
+  for (const key of Object.keys(target)) {
+    if (!Object.hasOwn(next, key)) delete target[key];
+  }
+  Object.assign(target, next);
+};
+
+const resolveLabelDeliveries = (
+  mark: IRPlotMark,
+  markHost: MarkCoreHost,
+  context: ChannelResolveContext,
+  definitionContext: ChannelDefinitionResolveContext,
+): Array<LabelChannelDelivery> => {
+  const { channels: channelRegistry } = context.registries;
+  const labelTarget = markHost === 'node' ? ChannelTarget.NodeLabel : ChannelTarget.PathLabel;
+  const diagnostics = context.diagnostics;
+  const labelDeliveries: Array<LabelChannelDelivery> = [];
+
+  for (const [index, label] of labelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
+    if ('channels' in label && label.channels !== undefined) {
+      for (const target of Object.keys(label.channels)) {
+        if (isBuiltinChannelName(target)) {
+          throw new RetikzPlotError(
+            `Mark "${mark.id ?? mark.type}" label[${index}].channels.${target}: built-in label channel must be declared directly on label, not under label.channels`,
+          );
+        }
+        const ownerCoordinate = channelRegistry.coordinateOwners.get(target);
+        if (
+          ownerCoordinate !== undefined &&
+          context.coordinateType !== undefined &&
+          ownerCoordinate !== context.coordinateType
+        ) {
+          throw new RetikzPlotError(
+            `plot: channel "${target}" is only supported under "${ownerCoordinate}" coordinate`,
+          );
+        }
       }
-      if (
-        channelRegistry.cellProjectionChannels.has(channel) &&
-        operationResolution.definition.buildCell === undefined
-      ) {
-        throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`);
+    }
+
+    for (const [target, binding] of labelEncodingBindings(label)) {
+      const definition = channelRegistry.get(target);
+      const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
+      const diagnosticChannel = `label.${target}`;
+      if (definition === undefined || !supportsLabelHost(definition)) {
+        throw new RetikzPlotError(`${location}: label channel is not registered`);
       }
-      if (definition.kind === ChannelDefinitionKind.Label) {
-        throw new RetikzPlotError(
-          `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
-        );
+      const isBuiltin = isBuiltinChannelName(target);
+      const field = channelField(binding);
+
+      if (markHost === 'node') {
+        const writer = definition.deliver?.nodeLabel;
+        if (writer === undefined) throw new RetikzPlotError(`${location}: unsupported label host`);
+        let resolution;
+        try {
+          resolution = definition.resolve(definitionContext, binding, labelTarget, mark);
+        } catch (cause) {
+          throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
+        }
+        if (resolution === undefined) continue;
+        labelDeliveries.push({
+          host: 'node',
+          index,
+          apply: (output, row) => {
+            let value: JsonValue | undefined;
+            try {
+              value = resolution.resolver(row);
+            } catch (cause) {
+              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+            }
+            if (value === undefined) {
+              if (diagnostics !== undefined) {
+                reportChannelRowFailure(diagnostics, {
+                  channel: diagnosticChannel,
+                  labelIndex: index,
+                  field,
+                  row,
+                  raw: readFieldPath(row, field),
+                });
+              }
+              return;
+            }
+            const deliveryContext = { mark, row, labelIndex: index };
+            if (isBuiltin) {
+              try {
+                writer(output, value as never, deliveryContext);
+              } catch (cause) {
+                throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+              }
+              return;
+            }
+            const draft = structuredClone(output);
+            try {
+              writer(draft, value as never, deliveryContext);
+            } catch (cause) {
+              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+            }
+            commitIsolatedLabelDraft(output, draft);
+          },
+        });
+      } else {
+        const writer = definition.deliver?.pathLabel;
+        if (writer === undefined) throw new RetikzPlotError(`${location}: unsupported label host`);
+        let resolution;
+        try {
+          resolution = definition.resolve(definitionContext, binding, labelTarget, mark);
+        } catch (cause) {
+          throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
+        }
+        if (resolution === undefined) continue;
+        labelDeliveries.push({
+          host: 'path',
+          index,
+          apply: (output, row) => {
+            let value: JsonValue | undefined;
+            try {
+              value = resolution.resolver(row);
+            } catch (cause) {
+              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+            }
+            if (value === undefined) {
+              if (diagnostics !== undefined) {
+                reportChannelRowFailure(diagnostics, {
+                  channel: diagnosticChannel,
+                  labelIndex: index,
+                  field,
+                  row,
+                  raw: readFieldPath(row, field),
+                });
+              }
+              return;
+            }
+            const deliveryContext = { mark, row, labelIndex: index };
+            if (isBuiltin) {
+              try {
+                writer(output, value as never, deliveryContext);
+              } catch (cause) {
+                throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+              }
+              return;
+            }
+            const draft = structuredClone(output);
+            try {
+              writer(draft, value as never, deliveryContext);
+            } catch (cause) {
+              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+            }
+            commitIsolatedLabelDraft(output, draft);
+          },
+        });
       }
-      if (
-        channelKinds !== undefined &&
-        !channelRegistry.definitions.some(
-          candidate =>
-            candidate.channel === channel &&
-            (candidate.kind === ChannelDefinitionKind.Position || channelKinds.has(candidate.kind)),
-        )
-      )
-        throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
     }
   }
 
-  const values: Record<string, NonNullable<MarkChannels['values']>[string]> = {};
-  const defaults: Record<string, NonNullable<MarkChannels['defaults']>[string]> = { color: context.defaultColor };
-  const scopeDeliveries: Array<ScopeChannelDelivery> = [];
+  return labelDeliveries;
+};
+
+/** 确定可提升到外层 `IRScope.defaults.style` 的未编码共享静态样式（优先级裁决归 resolve 层） */
+const resolveStaticScopeStyle = (mark: IRPlotMark): IRGraphicStyle | undefined => {
+  const strokeWidth = markProperty<number>(mark, 'strokeWidth');
+  const overall = markProperty<number>(mark, 'opacity');
+  const fill = markProperty<number>(mark, 'fillOpacity');
+  const stroke = markProperty<number>(mark, 'strokeOpacity');
+
+  if (strokeWidth === undefined && overall === undefined && fill === undefined && stroke === undefined) {
+    return undefined;
+  }
+
+  return mergeGraphicStyle(
+    strokeWidth === undefined ? undefined : { strokeWidth },
+    overall === undefined && fill === undefined && stroke === undefined
+      ? undefined
+      : {
+          opacity: {
+            ...(overall === undefined ? {} : { overall }),
+            ...(fill === undefined ? {} : { fill }),
+            ...(stroke === undefined ? {} : { stroke }),
+          },
+        },
+  );
+};
+
+/** 在全部 paint 通道解析完成后补充 opacity 图例的继承颜色，避免受注册表顺序影响 */
+const applyOpacityLegendColor = (descriptors: Array<ScaleDescriptor>, mark: IRPlotMark, defaultColor: string): void => {
+  if (!descriptors.some(descriptor => descriptor.channel === 'opacity')) return;
+
+  const colors = new Set<string>();
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
+    if (paintDescriptor !== undefined) {
+      for (const paint of paintDescriptor.range) {
+        if (paint === 'none') continue;
+        colors.add(typeof paint === 'string' ? paint : 'currentColor');
+      }
+    } else {
+      const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
+      if (staticPaint !== undefined && staticPaint !== 'none') {
+        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
+      }
+    }
+  }
+  const color = colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
+  for (const [index, descriptor] of descriptors.entries()) {
+    if (descriptor.channel === 'opacity') descriptors[index] = { ...descriptor, defaultColor: color };
+  }
+};
+
+/** 解析当前 mark 可消费的视觉通道定义，并组装 values / text / labelTexts / scopeStyle / deliveries / descriptors */
+export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels => {
+  const { channels: channelRegistry, marks: markRegistry } = context.registries;
+  const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
+  const markHost = operationResolution.definition.host;
+
+  validateCustomMarkChannels(
+    mark,
+    markHost,
+    operationResolution.definition.buildCell !== undefined,
+    channelRegistry,
+    context.coordinateType,
+  );
+
+  const values: Record<string, ChannelValueResolver> = {};
   const nodeDeliveries: Array<NodeChannelDelivery> = [];
   const pathDeliveries: Array<PathChannelDelivery> = [];
   const descriptors: Array<ScaleDescriptor> = [];
 
+  const staticFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const staticColor = authoredMarkProperty<IRPaintValue>(mark, 'color');
+  const descriptorDefaultColor =
+    typeof staticFill === 'string' ? staticFill : typeof staticColor === 'string' ? staticColor : context.defaultColor;
+
   const registerDescriptor = (descriptor: ScaleDescriptor | undefined): void => {
     if (descriptor === undefined) return;
-
     descriptors.push(
       descriptor.channel === 'shape' || descriptor.channel === 'size'
-        ? {
-            ...descriptor,
-            ...(typeof defaults.fill === 'string'
-              ? { defaultColor: defaults.fill }
-              : typeof defaults.color === 'string'
-                ? { defaultColor: defaults.color }
-                : {}),
-          }
+        ? { ...descriptor, defaultColor: descriptorDefaultColor }
         : descriptor,
     );
   };
@@ -116,165 +429,28 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     ...(context.palette !== undefined ? { palette: context.palette } : {}),
     ...(diagnostics !== undefined ? { diagnostics } : {}),
   };
-  const labelDeliveries: Array<LabelChannelDelivery> = [];
-  const labelSource = mark.encodings?.label;
-  const host = operationResolution.definition.labelHost;
-  const fixedLabels = labelEntries(mark.properties?.label);
-  for (const [index, label] of labelEntries<IRPlotLabelEncoding>(labelSource).entries()) {
-    if (label.text !== undefined) {
-      const field = label.text;
-      const type = context.model.find(item => item.name === field)?.type;
-      const source = fixedLabels.at(index);
-      const fixedText = source?.text;
-      const format = source !== undefined && 'displayFormat' in source ? source.displayFormat : undefined;
-      values[`label.${index}.text`] = row => {
-        const raw = readFieldPath(row, field);
-        if (raw === null || raw === undefined) {
-          if (diagnostics !== undefined) {
-            reportChannelRowFailure(diagnostics, {
-              channel: 'label.text',
-              labelIndex: index,
-              field,
-              row,
-              raw,
-            });
-          }
-          return fixedText;
-        }
-        return formatFieldLabelValue(raw, format, type);
-      };
-    }
-    if ('channels' in label && label.channels !== undefined) {
-      for (const target of Object.keys(label.channels)) {
-        const channelName = `label.${target}`;
-        if (isBuiltinChannelName(channelName)) {
-          throw new RetikzPlotError(
-            `Mark "${mark.id ?? mark.type}" label[${index}].channels.${target}: built-in label channel must be declared directly on label, not under label.channels`,
-          );
-        }
-        const ownerCoordinate = channelRegistry.coordinateOwners.get(channelName);
-        if (
-          ownerCoordinate !== undefined &&
-          context.coordinateType !== undefined &&
-          ownerCoordinate !== context.coordinateType
-        ) {
-          throw new RetikzPlotError(
-            `plot: channel "${channelName}" is only supported under "${ownerCoordinate}" coordinate`,
-          );
-        }
-      }
-    }
-    for (const [target, binding] of labelEncodingBindings(label)) {
-      const channelName = `label.${target}`;
-      const definition = channelRegistry.get(channelName);
-      const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
-      if (definition?.kind !== ChannelDefinitionKind.Label)
-        throw new RetikzPlotError(`${location}: label channel is not registered`);
-      if (
-        (channelKinds !== undefined && !channelKinds.has(ChannelDefinitionKind.Label)) ||
-        host === undefined ||
-        !definition.hosts.includes(host)
-      )
-        throw new RetikzPlotError(`${location}: unsupported label host`);
-      const isBuiltin = isBuiltinChannelName(channelName);
-      try {
-        const field = channelField(binding);
-        const resolution = definition.resolve(definitionContext, binding, host, mark);
-        labelDeliveries.push({
-          index,
-          apply: (output, row) => {
-            let value: JsonValue | undefined;
-            try {
-              value = resolution.resolver(row);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
+
+  const { text, labelTexts } = resolveBuiltinTextChannels(mark, context);
+  const labelDeliveries = resolveLabelDeliveries(mark, markHost, context, definitionContext);
+  const scopeStyle = resolveStaticScopeStyle(mark);
+
+  for (const definition of channelRegistry.values()) {
+    if (definition.deliver !== undefined && definition.deliver[markHost] === undefined) continue;
+
+    const binding = resolveMarkChannelBinding(mark, definition.channel);
+    if (binding === undefined) continue;
+
+    const target: ChannelTarget = definition.deliver === undefined ? ChannelTarget.Mark : markHost;
+    const resolution = definition.resolve(definitionContext, binding, target, mark);
+    if (resolution === undefined) continue;
+
+    const isBuiltin = isBuiltinChannelName(definition.channel);
+    const boundField = isBuiltin ? undefined : channelField(binding);
+    const resolver: ChannelValueResolver =
+      !isBuiltin && diagnostics !== undefined && boundField !== undefined
+        ? row => {
+            const value = resolution.resolver(row);
             if (value === undefined) {
-              if (diagnostics !== undefined) {
-                reportChannelRowFailure(diagnostics, {
-                  channel: channelName,
-                  labelIndex: index,
-                  field,
-                  row,
-                  raw: readFieldPath(row, field),
-                });
-              }
-              return;
-            }
-            if (isBuiltin) {
-              try {
-                definition.deliver(output, value, host);
-              } catch (cause) {
-                throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-              }
-              return;
-            }
-            // 自定义标签通道对可序列化标签对象深拷贝隔离，确保回调抛错时不污染原固定属性
-            const draft = structuredClone(output);
-            try {
-              definition.deliver(draft, value, host);
-            } catch (cause) {
-              throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
-            }
-            Object.assign(output, draft);
-          },
-        });
-      } catch (cause) {
-        throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
-      }
-    }
-  }
-
-  for (const definition of channelRegistry.definitions) {
-    if (channelKinds !== undefined && !channelKinds.has(definition.kind)) continue;
-
-    switch (definition.kind) {
-      case ChannelDefinitionKind.Mark: {
-        const resolution = definition.resolve(definitionContext, mark);
-        if (!resolution) break;
-
-        values[definition.channel] = resolution.resolver;
-        if (resolution.defaultValue !== undefined) defaults[definition.channel] = resolution.defaultValue;
-        registerDescriptor(resolution.descriptor);
-        break;
-      }
-
-      case ChannelDefinitionKind.Scope: {
-        const resolution = definition.resolve(definitionContext, mark);
-        if (!resolution) break;
-
-        scopeDeliveries.push({
-          channel: definition.channel,
-          value: resolution.value,
-          deliver: (scope, value, deliveryContext) => definition.deliver(scope, value as never, deliveryContext),
-        });
-        registerDescriptor(resolution.descriptor);
-        break;
-      }
-
-      case ChannelDefinitionKind.Path: {
-        const property = markProperty<JsonValue>(mark, definition.channel);
-        if (property !== undefined) {
-          pathDeliveries.push({
-            channel: definition.channel,
-            resolver: () => property,
-            deliver: (target, value, deliveryContext) => definition.deliver(target, value as never, deliveryContext),
-          });
-          break;
-        }
-        const resolution = definition.resolve(definitionContext, mark);
-        if (!resolution) break;
-
-        const fallback = authoredMarkProperty<JsonValue>(mark, definition.channel);
-        const isBuiltin = isBuiltinChannelName(definition.channel);
-        const encoding = isBuiltin ? undefined : markChannelEncoding(mark, definition.channel);
-        const boundField = encoding === undefined ? undefined : channelField(encoding);
-        pathDeliveries.push({
-          channel: definition.channel,
-          resolver: row => {
-            const value = resolution.resolver(row);
-            if (value !== undefined) return value;
-            if (!isBuiltin && diagnostics !== undefined && boundField !== undefined) {
               reportChannelRowFailure(diagnostics, {
                 channel: definition.channel,
                 field: boundField,
@@ -282,75 +458,42 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
                 raw: readFieldPath(row, boundField),
               });
             }
-            return fallback;
-          },
-          deliver: (path, value, deliveryContext) => definition.deliver(path, value as never, deliveryContext),
-        });
-        registerDescriptor(resolution.descriptor);
-        break;
-      }
+            return value;
+          }
+        : resolution.resolver;
 
-      case ChannelDefinitionKind.Node: {
-        const property = markProperty<JsonValue>(mark, definition.channel);
-        if (property !== undefined) {
-          nodeDeliveries.push({
-            channel: definition.channel,
-            resolver: () => property,
-            deliver: (target, value, deliveryContext) => definition.deliver(target, value as never, deliveryContext),
-          });
-          break;
-        }
+    values[definition.channel] = resolver;
 
-        const resolution = definition.resolve(definitionContext, mark);
-        if (!resolution) break;
-
-        const fallback = authoredMarkProperty<JsonValue>(mark, definition.channel);
-        const isBuiltin = isBuiltinChannelName(definition.channel);
-        const encoding = isBuiltin ? undefined : markChannelEncoding(mark, definition.channel);
-        const boundField = encoding === undefined ? undefined : channelField(encoding);
-        nodeDeliveries.push({
-          channel: definition.channel,
-          resolver: row => {
-            if (row === undefined) return fallback;
-            const value = resolution.resolver(row);
-            if (value !== undefined) return value;
-            if (!isBuiltin && diagnostics !== undefined && boundField !== undefined) {
-              reportChannelRowFailure(diagnostics, {
-                channel: definition.channel,
-                field: boundField,
-                row,
-                raw: readFieldPath(row, boundField),
-              });
-            }
-            return fallback;
-          },
-          deliver: (node, value, deliveryContext) => definition.deliver(node, value as never, deliveryContext),
-        });
-        registerDescriptor(resolution.descriptor);
-        break;
-      }
-
-      default:
-        break;
+    if (markHost === 'node' && definition.deliver?.node !== undefined) {
+      const deliverNode = definition.deliver.node;
+      nodeDeliveries.push({
+        channel: definition.channel,
+        resolver,
+        deliver: (node, value, deliveryContext) => deliverNode(node, value as never, deliveryContext),
+      });
+    } else if (markHost === 'path' && definition.deliver?.path !== undefined) {
+      const deliverPath = definition.deliver.path;
+      pathDeliveries.push({
+        channel: definition.channel,
+        resolver,
+        deliver: (path, value, deliveryContext) => deliverPath(path, value as never, deliveryContext),
+      });
     }
+
+    registerDescriptor(resolution.descriptor);
   }
 
-  if (descriptors.some(descriptor => descriptor.channel === 'opacity')) {
-    // 等待所有 paint 通道解析完成，避免 registry 顺序影响图例取色
-    const colors = new Set<string>();
-    for (const channel of ['color', 'fill', 'stroke']) {
-      if (!Object.hasOwn(values, channel)) continue;
-      const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
-      for (const paint of paintDescriptor?.range ?? [defaults[channel]]) {
-        if (paint === 'none') continue;
-        colors.add(typeof paint === 'string' ? paint : 'currentColor');
-      }
-    }
-    const color = colors.size === 0 ? context.defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
-    for (const [index, descriptor] of descriptors.entries()) {
-      if (descriptor.channel === 'opacity') descriptors[index] = { ...descriptor, defaultColor: color };
-    }
-  }
+  applyOpacityLegendColor(descriptors, mark, context.defaultColor);
 
-  return { values, defaults, scopeDeliveries, nodeDeliveries, pathDeliveries, descriptors, labelDeliveries };
+  return {
+    defaultColor: context.defaultColor,
+    ...(scopeStyle === undefined ? {} : { scopeStyle }),
+    ...(text === undefined ? {} : { text }),
+    ...(labelTexts === undefined ? {} : { labelTexts }),
+    values,
+    nodeDeliveries,
+    pathDeliveries,
+    descriptors,
+    labelDeliveries,
+  };
 };

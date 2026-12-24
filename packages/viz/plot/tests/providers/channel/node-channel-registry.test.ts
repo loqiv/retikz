@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { ChannelDefinitionKind } from '../../../src/contract';
-import { resolvePlotScaleRegistry } from '../../../src/providers';
 import {
+  BUILTIN_CHANNELS,
   OPACITY_MIN,
   PLOT_SHAPE_PALETTE,
   resolveChannelRegistry,
@@ -10,102 +9,62 @@ import {
   STROKE_WIDTH_MAX,
   STROKE_WIDTH_MIN,
 } from '../../../src/providers';
-import { resolveAttributeMapping } from '../../../src/resolve/scale';
 
 /**
- * 内置 Node 通道（size / opacity / strokeWidth / shape）收敛为 NodeChannelDefinition 内部 registry。
- * 本文件锁「声明式契约」（output 判别 union + legend 形态 + 注册成员）；逐行解析行为由 size/opacity/shape-channel
- * 三套 e2e（经 createPlotCompositeDefinitions，已用本 registry 分派）覆盖，不在此重复
+ * 统一视觉通道注册表声明式契约（1:1 唯一注册、多宿主 deliver 键、output 与 legend 形态）。
  */
-describe('节点通道注册表', () => {
+describe('视觉通道统一注册表', () => {
   const registry = resolveChannelRegistry();
 
-  it('暴露 size / opacity / strokeWidth / shape 四个内置 node 通道', () => {
+  it('所有内置通道名称全局 1:1 唯一且无重复注册', () => {
+    expect(registry.size).toBe(BUILTIN_CHANNELS.length);
+    expect(new Set(BUILTIN_CHANNELS.map(def => def.channel)).size).toBe(BUILTIN_CHANNELS.length);
+  });
+
+  it('暴露 size / opacity / strokeWidth / shape 四个内置通道并按 deliver 声明宿主', () => {
     expect([...registry.keys()]).toEqual(expect.arrayContaining(['opacity', 'shape', 'size', 'strokeWidth']));
 
     for (const key of ['size', 'opacity', 'strokeWidth', 'shape'] as const) {
-      expect(registry.get(key)?.channel).toBe(key);
-
       const def = registry.get(key);
-
-      expect(def?.kind).toBe(ChannelDefinitionKind.Node);
-
-      if (def?.kind !== ChannelDefinitionKind.Node) throw new Error(`${key} should be a node channel`);
-
-      expect(typeof def.resolve).toBe('function');
-      expect(typeof def.deliver).toBe('function');
+      expect(def?.channel).toBe(key);
+      expect(typeof def?.resolve).toBe('function');
+      expect(typeof def?.deliver?.node).toBe('function');
     }
+
+    expect(typeof registry.get('opacity')?.deliver?.path).toBe('function');
+    expect(typeof registry.get('opacity')?.deliver?.nodeLabel).toBe('function');
+    expect(typeof registry.get('opacity')?.deliver?.pathLabel).toBe('function');
+    expect(typeof registry.get('strokeWidth')?.deliver?.path).toBe('function');
+    expect(registry.get('size')?.deliver?.path).toBeUndefined();
+    expect(registry.get('shape')?.deliver?.path).toBeUndefined();
+    expect(registry.get('color')?.deliver).toBeUndefined();
   });
 
   it('size：number 输出 + [MIN, MAX] 半径范围 + size legend', () => {
     const size = registry.get('size');
-    if (size?.kind !== ChannelDefinitionKind.Node) throw new Error('size should be a node channel');
-
-    expect(size.output).toEqual({ outputKind: 'number', range: [2, SIZE_MAX_RADIUS] });
-    expect(size.legend).toBe('size');
+    expect(size?.output).toEqual({ outputKind: 'number', range: [2, SIZE_MAX_RADIUS] });
+    expect(size?.legend).toBe('size');
   });
 
   it('opacity：number 输出 + [OPACITY_MIN, 1] clamp + ramp legend', () => {
     const opacity = registry.get('opacity');
-    if (opacity?.kind !== ChannelDefinitionKind.Node) throw new Error('opacity should be a node channel');
-
-    expect(opacity.output).toEqual({ outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true });
-    expect(opacity.legend).toBe('ramp');
+    expect(opacity?.output).toEqual({ outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true });
+    expect(opacity?.legend).toBe('ramp');
   });
 
   it('strokeWidth：number 输出 + [MIN, MAX] clamp + 无 legend（无 descriptor 不进图例）', () => {
     const strokeWidth = registry.get('strokeWidth');
-    if (strokeWidth?.kind !== ChannelDefinitionKind.Node) throw new Error('strokeWidth should be a node channel');
-
-    expect(strokeWidth.output).toEqual({
+    expect(strokeWidth?.output).toEqual({
       outputKind: 'number',
       range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX],
       clamp: true,
     });
-    expect(strokeWidth.legend).toBeUndefined();
+    expect(strokeWidth?.legend).toBeUndefined();
   });
 
   it('shape：symbol 输出 + glyph palette + symbol legend（复用 ordinal 数学）', () => {
     const shape = registry.get('shape');
-    if (shape?.kind !== ChannelDefinitionKind.Node) throw new Error('shape should be a node channel');
-
-    expect(shape.output).toEqual({ outputKind: 'symbol', palette: [...PLOT_SHAPE_PALETTE] });
-    expect(shape.legend).toBe('symbol');
-  });
-
-  it('固定 size 属性不创建字段 resolver 或 legend descriptor', () => {
-    const size = registry.get('size');
-    if (size?.kind !== ChannelDefinitionKind.Node) throw new Error('size should be a node channel');
-
-    const resolution = size.resolve(
-      {
-        node: {
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          scales: [],
-          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-          marks: [],
-        },
-        rows: [],
-        model: [],
-        resolveScaleMapping: (operation, context = {}) =>
-          resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
-        resolveChannelScale: () => ({
-          of: () => undefined,
-          legendForm: 'swatch',
-          domain: [],
-          range: [],
-          scaleType: 'test',
-        }),
-        resolveCategoryDomain: values =>
-          values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
-        resolveColorScheme: () => () => '#000000',
-      },
-      { type: 'point', encodings: { position: { x: { value: 0 } } }, properties: { size: 7 } },
-    );
-
-    expect(resolution).toBeUndefined();
-    expect(resolution?.descriptor).toBeUndefined();
+    expect(shape?.output).toEqual({ outputKind: 'symbol', palette: [...PLOT_SHAPE_PALETTE] });
+    expect(shape?.legend).toBe('symbol');
   });
 });

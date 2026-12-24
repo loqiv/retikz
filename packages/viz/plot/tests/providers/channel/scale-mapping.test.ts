@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import type { ChannelDefinitionResolveContext } from '../../../src/contract';
-import { BUILTIN_NODE_CHANNELS, resolveNumericChannel, resolvePlotScaleRegistry } from '../../../src/providers';
+import { resolveChannelRegistry, resolveNumericChannel, resolvePlotScaleRegistry } from '../../../src/providers';
 import { resolveAttributeMapping } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
+
+const registry = resolveChannelRegistry();
 
 const contextOf = (
   scales: Array<IRPlotScaleOperation>,
@@ -29,7 +31,7 @@ describe('通道消费数学比例尺', () => {
     const context = contextOf([
       { type: 'threshold', name: 'shapes', breakpoints: [30, 70], range: ['circle', 'ellipse', 'custom-shape'] },
     ]);
-    const result = BUILTIN_NODE_CHANNELS.shape.resolve(context, {
+    const result = registry.get('shape')!.resolve(context, { field: 'value', scale: 'shapes' }, 'node', {
       type: 'point',
       encodings: { shape: { field: 'value', scale: 'shapes' } },
     });
@@ -39,15 +41,16 @@ describe('通道消费数学比例尺', () => {
   it('直通属性不静默忽略显式比例尺', () => {
     const context = contextOf([{ type: 'ordinal', name: 'text', range: ['a', 'b'] }]);
     expect(() =>
-      BUILTIN_NODE_CHANNELS.dashed.resolve(context, {
+      registry.get('dashed')!.resolve(context, { field: 'value', scale: 'text' }, 'node', {
         type: 'point',
         encodings: { dashed: { field: 'value', scale: 'text' } },
       }),
     ).toThrow(/does not support scale mapping/);
   });
+
   it('尺寸分档与描述信息来自同一次映射，等于阈值进入下一档', () => {
     const context = contextOf([{ type: 'threshold', name: 'risk', breakpoints: [30, 70], range: [4, 8, 12] }]);
-    const result = BUILTIN_NODE_CHANNELS.size.resolve(context, {
+    const result = registry.get('size')!.resolve(context, { field: 'value', scale: 'risk' }, 'node', {
       type: 'point',
       encodings: { size: { field: 'value', scale: 'risk' } },
     });

@@ -8,8 +8,7 @@ import { literal, strictObject } from 'zod';
 
 import {
   DEFAULT_PLOT_WARNINGS,
-  defineLabelChannel,
-  defineNodeChannel,
+  defineChannel,
   PlotWarningCode,
   PlotSchema,
   createPlotCompositeDefinitions,
@@ -814,11 +813,10 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
   describe('自定义通道与 Core Composite 桥接（TC-13、TC-14）', () => {
     it('TC-13: 自定义通道返回 undefined 回退 properties，非预期异常抛错且不污染标签宿主', () => {
-      const customNode = defineNodeChannel<number>({
+      const customNode = defineChannel<number>({
         channel: 'customRadius',
         output: { outputKind: 'number', range: [2, 10] },
-        resolve: (_ctx, mark) => {
-          const binding = mark.encodings?.channels?.customRadius;
+        resolve: (_ctx, binding) => {
           if (typeof binding !== 'string') return undefined;
           return {
             resolver: row => {
@@ -827,8 +825,10 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             },
           };
         },
-        deliver: (node, value) => {
-          node.cornerRadius = value;
+        deliver: {
+          node: (node, value) => {
+            node.cornerRadius = value;
+          },
         },
       });
       const nodeSpec = makeSpec([
@@ -851,13 +851,14 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ]);
 
       // 自定义标签通道 deliver 抛非预期异常 -> 向上抛出，不吞为 warning
-      const throwingLabel = defineLabelChannel({
-        channel: 'label.badCustom',
-        hosts: ['node'],
+      const throwingLabel = defineChannel<string>({
+        channel: 'badCustom',
         resolve: () => ({ resolver: () => 'x' }),
-        deliver: label => {
-          label.textColor = 'red';
-          throw new Error('unexpected custom bug');
+        deliver: {
+          nodeLabel: label => {
+            label.textColor = 'red';
+            throw new Error('unexpected custom bug');
+          },
         },
       });
       const labelSpec = makeSpec([
@@ -1096,11 +1097,10 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ),
       ).toThrow(/built-in label channel/i);
 
-      const nodeOnlyLabelChannel = defineLabelChannel({
-        channel: 'label.nodeOnlyCustom',
-        hosts: ['node'],
+      const nodeOnlyLabelChannel = defineChannel<string>({
+        channel: 'nodeOnlyCustom',
         resolve: () => ({ resolver: () => 'x' }),
-        deliver: () => undefined,
+        deliver: { nodeLabel: () => undefined },
       });
       const unsupportedHostSpec = makeSpec([
         {
@@ -1290,15 +1290,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       // B-09: 自定义标签通道修改嵌套 pin.strokeWidth 后抛错，不得污染原固定 pin 配置
       const authoredPin = { strokeWidth: 2 };
-      const mutatingPinLabel = defineLabelChannel({
-        channel: 'label.mutatePin',
-        hosts: ['node'],
+      const mutatingPinLabel = defineChannel<string>({
+        channel: 'mutatePin',
         resolve: () => ({ resolver: () => 'x' }),
-        deliver: label => {
-          if ('pin' in label && typeof label.pin === 'object') {
-            label.pin.strokeWidth = 99;
-          }
-          throw new Error('boom after mutating nested pin');
+        deliver: {
+          nodeLabel: label => {
+            if (typeof label.pin === 'object') {
+              label.pin.strokeWidth = 99;
+            }
+            throw new Error('boom after mutating nested pin');
+          },
         },
       });
       const pinSpec = makeSpec([

@@ -1,4 +1,4 @@
-import type { IRPaintValue, IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope, IRStep } from '@retikz/core';
+import type { IRPaintValue, IRChild, IRCoordinate, IRPath, IRScope, IRStep } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, inferCategoryDomain, readFieldPath } from '@retikz/data';
@@ -39,14 +39,12 @@ import {
   assertFixedRolesMapped,
   applyPathChannelDeliveries,
   attachMarkLayer,
-  channelDefaultOf,
   channelValueOf,
   collectCommonEncodingFields,
-  collectPathChannelFields,
+  createStaticPathApplier,
   DEFAULT_FILL,
   failLoudMessage,
   LINE_STROKE_WIDTH,
-  pathChannelKinds,
   buildGeometryMarkLabels,
   roleAnchor,
   roleValue,
@@ -442,6 +440,7 @@ export const buildSeriesPathScopes = (
   const plotId = markProvenance?.context.plotId;
   const seenIds = markProvenance && plotId !== undefined ? new Map<string, unknown>() : undefined;
   const scopes: Array<IRScope> = [];
+  const staticPathApplier = createStaticPathApplier(mark);
 
   for (const series of seriesValues) {
     const seriesRows = rowsBySeries.get(series) ?? [];
@@ -467,7 +466,7 @@ export const buildSeriesPathScopes = (
       const buildSegmentPath = (): IRPath => {
         const label = buildGeometryMarkLabels(mark.properties?.label, {
           row,
-          labelResolver: channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+          labelResolver: channels.labelTexts?.[0],
           encodings: mark.encodings.label,
           channels,
         });
@@ -478,6 +477,7 @@ export const buildSeriesPathScopes = (
           ...(label !== undefined ? { label } : {}),
           children: segment.steps,
         };
+        staticPathApplier?.(path);
         applyPathChannelDeliveries(path, mark, row, channels);
         return path;
       };
@@ -505,17 +505,18 @@ export const buildSeriesPathScopes = (
   return scopes;
 };
 
-/** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无默认值时按需计算回退值 */
-export const markPaintOf = (
+/** 以分段首行作为代表行解析路径图元的填充或描边 paint，未绑定且无静态属性时按需计算回退值 */
+const markPaintOf = (
+  mark: IRPlotMark,
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
   rows: Array<DataRecord>,
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
-  const resolver = channelValueOf<IRPaintValue>(channels, channel);
-  if (resolver !== undefined) return resolver(rows[0] ?? {});
-  const defaultValue = channelDefaultOf<IRPaintValue>(channels, channel);
-  if (defaultValue !== undefined) return defaultValue;
+  const resolver = channelValueOf(channels, channel);
+  if (resolver !== undefined) return resolver(rows[0] ?? {}) ?? authoredMarkProperty<IRPaintValue>(mark, channel);
+  const staticPaint = authoredMarkProperty<IRPaintValue>(mark, channel);
+  if (staticPaint !== undefined) return staticPaint;
   return typeof fallback === 'function' ? fallback() : fallback;
 };
 
@@ -611,18 +612,14 @@ const lowerPath = (
       });
     }
   };
-  const colorOf = channelValueOf<string>(channels, 'color');
-  const defaultColor = channelDefaultOf<string>(channels, 'color');
+  const colorOf = channelValueOf(channels, 'color');
+  const authoredColor = authoredMarkProperty<string>(mark, 'color');
+  const defaultColor = authoredColor ?? channels.defaultColor;
   const closure = resolvePathClosure(mark);
   const closed = mark.properties?.closed ?? frame.defaultPathClosed ?? false;
   const seriesField = pathSeriesField(mark, rows);
-  const staticStroke =
-    channelDefaultOf<IRPaintValue>(channels, 'stroke') ??
-    authoredMarkProperty<IRPaintValue>(mark, 'stroke') ??
-    defaultColor ??
-    DEFAULT_FILL;
-  const staticFill =
-    channelDefaultOf<IRPaintValue>(channels, 'fill') ?? authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const staticStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke') ?? defaultColor ?? DEFAULT_FILL;
+  const staticFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
   const hasStaticFill = staticFill !== undefined && staticFill !== 'none';
   const hasConnectNullsStyle = typeof mark.properties?.connectNulls === 'object';
   if (hasConnectNullsStyle && (closed || closure !== undefined || hasStaticFill)) {
@@ -641,7 +638,7 @@ const lowerPath = (
     // 仅探测首条有效分段代表行，且在静默诊断下读取，避免对被跳过行或非代表行误报 paint 告警
     const firstValid = pathRowSegments(mark, segmentRows, frame, undefined).at(0);
     if (firstValid === undefined || firstValid.length === 0) return false;
-    const probeFill = runWithDiagnosticsMuted(diagnostics, () => markPaintOf(channels, 'fill', firstValid));
+    const probeFill = runWithDiagnosticsMuted(diagnostics, () => markPaintOf(mark, channels, 'fill', firstValid));
     return probeFill !== undefined && probeFill !== 'none';
   };
 
@@ -667,12 +664,17 @@ const lowerPath = (
             ? buildClosureStepSegments(mark, seriesRows, frame, { closure, closed, projection, onSkippedRow })
             : lineSegments(seriesRows),
         paintOf: seriesRows => {
-          const fill = markPaintOf(channels, 'fill', seriesRows, undefined);
+          const fill = markPaintOf(mark, channels, 'fill', seriesRows, undefined);
           assertConnectNullsUnfilled(fill);
           return {
             stroke:
-              markPaintOf(channels, 'stroke', seriesRows, () => colorOf?.(seriesRows[0]) ?? DEFAULT_FILL) ??
-              DEFAULT_FILL,
+              markPaintOf(
+                mark,
+                channels,
+                'stroke',
+                seriesRows,
+                () => colorOf?.(seriesRows[0]) ?? authoredColor ?? DEFAULT_FILL,
+              ) ?? DEFAULT_FILL,
             ...(fill !== undefined ? { fill } : {}),
           };
         },
@@ -697,15 +699,16 @@ const lowerPath = (
     : lineSegments(rows);
   if (segments.length === 0) return null;
 
+  const staticPathApplier = createStaticPathApplier(mark);
   const deliveredPaths = segments.flatMap(segment => {
     const row = segment.rows[0] ?? {};
     const rowIndex = peekRowIndex(row);
     const buildDelivered = (): IRPath => {
-      const fill = markPaintOf(channels, 'fill', segment.rows);
+      const fill = markPaintOf(mark, channels, 'fill', segment.rows);
       assertConnectNullsUnfilled(fill);
       const label = buildGeometryMarkLabels(mark.properties?.label, {
         row,
-        labelResolver: channelValueOf<IRNodeLabel['text']>(channels, 'label'),
+        labelResolver: channels.labelTexts?.[0],
         encodings: mark.encodings.label,
         channels,
       });
@@ -715,11 +718,18 @@ const lowerPath = (
         ...pathMarkOptions(mark),
         style: {
           ...(fill === undefined ? {} : { fill }),
-          stroke: markPaintOf(channels, 'stroke', segment.rows, () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL),
+          stroke: markPaintOf(
+            mark,
+            channels,
+            'stroke',
+            segment.rows,
+            () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL,
+          ),
         },
         ...(label !== undefined ? { label } : {}),
         children: segment.steps,
       };
+      staticPathApplier?.(path);
       applyPathChannelDeliveries(path, mark, row, channels);
       return path;
     };
@@ -808,11 +818,9 @@ const collectPathMarkChannelFields = (mark: IRPlotPathMark, fields: PlotFieldCol
 /** 内置 path mark definition */
 export const pathMarkDefinition: MarkDefinition<IRPlotPathMark> = {
   schema: PathMarkSchema,
-  labelHost: 'geometry',
-  channelKinds: pathChannelKinds,
+  host: 'path',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
-    collectPathChannelFields(mark, fields);
     collectPathMarkChannelFields(mark, fields);
   },
   lower: (mark, input, frame, channels, context) => {

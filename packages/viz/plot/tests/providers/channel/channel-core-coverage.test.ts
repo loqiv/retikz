@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { channelField, defineNodeChannel, markChannelEncoding } from '../../../src/contract';
+import { channelField, defineChannel } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
@@ -116,17 +116,17 @@ describe('通道核心覆盖（契约）', () => {
     });
     expect(() => expandOf(encodedSpec, { d: rows })).toThrow(/channel "cornerRadius" is not registered/);
 
-    const customCornerRadius = defineNodeChannel<number>({
+    const customCornerRadius = defineChannel<number>({
       channel: 'cornerRadius',
       output: { outputKind: 'number', range: [0, 0] },
-      resolve: (_ctx, mark) => {
-        const binding = markChannelEncoding(mark, 'cornerRadius');
-        if (binding === undefined) return undefined;
+      resolve: (_ctx, binding) => {
         const field = channelField(binding);
         return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
       },
-      deliver: (node, value) => {
-        node.cornerRadius = value;
+      deliver: {
+        node: (node, value) => {
+          node.cornerRadius = value;
+        },
       },
     });
     const customOutput = lowerPlotWithDataArtifact(
@@ -646,11 +646,11 @@ describe('共享图形样式传递', () => {
     }
 
     if (type === 'path') {
-      const nodeOnlyCustom = defineNodeChannel<number>({
+      const nodeOnlyCustom = defineChannel<number>({
         channel: 'nodeOnlyMetric',
         output: { outputKind: 'number', range: [0, 1] },
         resolve: () => ({ resolver: () => 1 }),
-        deliver: () => undefined,
+        deliver: { node: () => undefined },
       });
       const unconsumed = PlotSchema.parse({
         namespace: 'plot',

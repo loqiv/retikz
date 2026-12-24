@@ -541,6 +541,24 @@ const translations: Partial<Record<string, string>> = {
     'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
   '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
     'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
+  '内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；\n角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验':
+    'Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.',
+  数学映射在位置坐标轴上被消费时的几何与刻度策略:
+    'Geometry and tick consumption policy when a mathematical scale mapping drives a positional axis',
+  映射在位置空间中的连续性: 'Continuity of the mapping in positional space',
+  '是否允许 interval 或闭合面积使用零基线': 'Whether interval marks or closed areas may use a zero baseline',
+  轴刻度的测量类型: 'Measurement type used for axis ticks',
+  在半径平方空间处理留白: 'Applies domain padding in squared-radius space',
+  '发散色阶比例尺 IR，以中点为基准向高低两侧连续渐变':
+    'Diverging color scale IR interpolating continuously from a midpoint toward low and high ends',
+  '分位数分箱比例尺 IR，按样本分位数等量切分档位并映射离散输出':
+    'Quantile binned scale IR partitioning samples into equal-count quantile bins mapped to discrete outputs',
+  '等宽分箱比例尺 IR，按值域等宽切分档位并映射离散输出':
+    'Quantize binned scale IR partitioning the domain into equal-width bins mapped to discrete outputs',
+  '顺序色阶比例尺 IR，将连续数值单向渐变映射到色带':
+    'Sequential color scale IR interpolating continuous numeric values monotonically along a color ramp',
+  '阈值分箱比例尺 IR，按固定升序断点切分档位并映射离散输出':
+    'Threshold binned scale IR partitioning inputs by ascending breakpoints mapped to discrete outputs',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

@@ -123,22 +123,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },
   ],
-  '@retikz/plot#ChannelDefinition': [
-    { value: 'label', field: 'kind', type: '"label"', label: { zh: '标签', en: 'Label' } },
-    { value: 'position', field: 'kind', type: '"position"', label: { zh: '位置', en: 'Position' } },
-    { value: 'mark', field: 'kind', type: '"mark"', label: { zh: '图元', en: 'Mark' } },
-    { value: 'node', field: 'kind', type: '"node"', label: { zh: '节点', en: 'Node' } },
-    { value: 'path', field: 'kind', type: '"path"', label: { zh: '路径', en: 'Path' } },
-    { value: 'scope', field: 'kind', type: '"scope"', label: { zh: '作用域', en: 'Scope' } },
-  ],
-  '@retikz/plot#AnyChannelDefinition': [
-    { value: 'label', field: 'kind', type: '"label"', label: { zh: '标签', en: 'Label' } },
-    { value: 'position', field: 'kind', type: '"position"', label: { zh: '位置', en: 'Position' } },
-    { value: 'mark', field: 'kind', type: 'typeof ChannelDefinitionKind.Mark', label: { zh: '图元', en: 'Mark' } },
-    { value: 'node', field: 'kind', type: 'typeof ChannelDefinitionKind.Node', label: { zh: '节点', en: 'Node' } },
-    { value: 'path', field: 'kind', type: 'typeof ChannelDefinitionKind.Path', label: { zh: '路径', en: 'Path' } },
-    { value: 'scope', field: 'kind', type: 'typeof ChannelDefinitionKind.Scope', label: { zh: '作用域', en: 'Scope' } },
-  ],
   '@retikz/plot#ChannelOutputSpace': [
     { value: 'color', field: 'outputKind', type: "'color'", label: { zh: '颜色', en: 'color' } },
     { value: 'number', field: 'outputKind', type: "'number'", label: { zh: '数值', en: 'number' } },
@@ -147,6 +131,10 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'array', field: 'outputKind', type: "'array'", label: { zh: '数组', en: 'array' } },
     { value: 'object', field: 'outputKind', type: "'object'", label: { zh: '对象', en: 'object' } },
     { value: 'json', field: 'outputKind', type: "'json'", label: { zh: 'JSON', en: 'json' } },
+  ],
+  '@retikz/plot#LabelChannelDelivery': [
+    { value: 'node', field: 'host', type: "'node'", label: { zh: '节点标签', en: 'Node label' } },
+    { value: 'path', field: 'host', type: "'path'", label: { zh: '路径标签', en: 'Path label' } },
   ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },

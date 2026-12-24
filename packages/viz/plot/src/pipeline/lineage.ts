@@ -32,7 +32,6 @@ import { RetikzPlotError } from '../error';
 import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
 import type { ViewResolution } from '../resolve';
 import {
-  bindPositionFields,
   coordinateScopeIdOf,
   doesItemMatchFacet,
   isSingleMark,
@@ -299,10 +298,7 @@ const buildPlotLineage = (
     throw new RetikzPlotError('plot lineage: lowering data artifact is missing lineage events');
   }
 
-  const spec =
-    'viewResolution' in dataArtifact
-      ? { ...source, marks: dataArtifact.markDataViews.map(view => view.mark) }
-      : bindPositionFields(source, options.definitions?.channels);
+  const spec = source;
   const rootKinds = operationKindsOf(spec.transform);
   const markData: Array<PlotMarkDataLineage> = [];
   const marks: Array<PlotMarkLineage> = [];

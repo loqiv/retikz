@@ -100,7 +100,7 @@ describe('Plot 默认调色板消费者', () => {
     const root = lower(source);
     const [constantLayer, ordinalLayer] = root.children as Array<IRScope>;
 
-    expect((constantLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#mark-color');
+    expect(constantLayer.defaults?.node?.style?.fill).toBe('#mark-color');
     expect((ordinalLayer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#range-a');
   });
 

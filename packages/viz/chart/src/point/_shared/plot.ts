@@ -54,7 +54,7 @@ export const resolvePointScaleDefaults = (
     if (role === undefined || extensions.has(scale.name) || Object.hasOwn(scale, 'domainPadding')) return scale;
     if (!pointAware) {
       // 普通留白只适用于 Plot 内置连续位置映射，不替自定义通道声明留白语义。
-      const policy = resolvePositionScalePolicy(scale.type, { registry: context.runtime.scales, role });
+      const policy = resolvePositionScalePolicy(scale.type);
       if (policy?.continuity !== PositionScaleContinuity.Continuous) return scale;
     }
     if (typeof padding === 'number') return { ...scale, domainPadding: padding };

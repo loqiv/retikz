@@ -3,8 +3,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import { ChannelDefinitionKind, defineCoordinate } from '../../src/contract';
-import type { PositionChannelDefinition } from '../../src/contract';
+import { defineCoordinate } from '../../src/contract';
 import { createCoordinateFrame } from '../../src/contract/coordinate/define';
 import { preparePlotLineageData } from '../../src/pipeline/expand/data-scopes';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -22,96 +21,7 @@ const tagTransformDef = defineDataTransform({
 });
 
 describe('Batch 2a 统一数据路由与执行资格', () => {
-  it('P-012 & P-056: 自定义 PositionChannelDefinition 在缺失 position.x 时生效且保留显式 edge；collectSourceFieldSets 收集分面字段并排除派生字段', async () => {
-    const customXChannel: PositionChannelDefinition = {
-      kind: ChannelDefinitionKind.Position,
-      channel: 'customX',
-      role: 'x',
-      pick: mark => mark.encodings?.channels?.customX,
-    };
-    const customYChannel: PositionChannelDefinition = {
-      kind: ChannelDefinitionKind.Position,
-      channel: 'customY',
-      role: 'y',
-      pick: mark => mark.encodings?.channels?.customY,
-    };
-    // 1. 合法 PlotSchema.parse：显式 position.x = { edge: 'start' }（1D 合法位置）不被 customX 覆写，同时缺失的 y 由 customY 补齐
-    const specEdge = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'd' },
-      scales: [
-        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
-        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      marks: [
-        {
-          type: 'point',
-          encodings: {
-            position: { x: { edge: 'start' } },
-            channels: { customX: 'xVal', customY: 'yVal' },
-          },
-        },
-      ],
-    });
-    const preparedEdge = await preparePlotData(
-      specEdge,
-      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, yVal: 5 }] } } },
-      { definitions: { channels: [customXChannel, customYChannel] } },
-    );
-    const executedEdge = await preparedEdge.execute();
-    const loweredEdge = lowerPlotWithDataArtifact(
-      specEdge,
-      { d: [{ xVal: 5, yVal: 5 }] },
-      {
-        layout: { width: 200, height: 100 },
-        definitions: { channels: [customXChannel, customYChannel] },
-        textMeasurer: measureLabel,
-      },
-      undefined,
-      { preparedData: executedEdge },
-    );
-    expect(loweredEdge.child.type).toBe('scope');
-
-    // 2. 合法 PlotSchema.parse：完全省略 position，由 customX + customY 完整提供坐标绑定
-    const specOmittedPos = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'd' },
-      scales: [
-        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
-        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
-      ],
-      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      marks: [
-        {
-          type: 'point',
-          encodings: {
-            channels: { customX: 'xVal', customY: 'yVal' },
-          },
-        },
-      ],
-    });
-    const preparedOmitted = await preparePlotData(
-      specOmittedPos,
-      { dataBindings: { d: { kind: 'rows', rows: [{ xVal: 5, yVal: 5 }] } } },
-      { definitions: { channels: [customXChannel, customYChannel] } },
-    );
-    const executedOmitted = await preparedOmitted.execute();
-    const loweredOmitted = lowerPlotWithDataArtifact(
-      specOmittedPos,
-      { d: [{ xVal: 5, yVal: 5 }] },
-      {
-        layout: { width: 200, height: 100 },
-        definitions: { channels: [customXChannel, customYChannel] },
-        textMeasurer: measureLabel,
-      },
-      undefined,
-      { preparedData: executedOmitted },
-    );
-    expect(loweredOmitted.child.type).toBe('scope');
-
+  it('P-056: collectSourceFieldSets 收集分面字段并排除派生字段', () => {
     // collectSourceFieldSets 收集分面字段并排除根变换派生字段
     const deriveFacetDef = defineDataTransform({
       kind: 'derive-facet',

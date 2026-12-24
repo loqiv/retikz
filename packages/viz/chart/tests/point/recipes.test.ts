@@ -279,15 +279,9 @@ describe('点 Chart 配方定义', () => {
     const contribution = createStripChartProviderContribution([], {
       definitions: {
         scales: [customDiscreteScale],
-        channels: [
-          {
-            kind: 'position',
-            channel: 'custom-x',
-            role: 'x',
-            pick: () => 'category',
-            scales: { 'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true } },
-          },
-        ],
+        positionScalePolicies: {
+          'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true },
+        },
       },
     });
     const source = StripChartSchema.parse({
@@ -734,15 +728,9 @@ describe('点 Chart 配方定义', () => {
       ...context,
       runtime: {
         ...runtime,
-        channels: [
-          {
-            kind: 'position',
-            channel: 'custom-x',
-            role: 'x',
-            pick: () => 'x',
-            scales: { 'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true } },
-          },
-        ],
+        positionScalePolicies: {
+          'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true },
+        },
       },
     });
 

@@ -14,11 +14,10 @@ import type {
 import {
   cellGeometryAnchor,
   channelField,
-  ChannelDefinitionKind,
   createCoordinateFrame,
+  defineChannel,
   defineCoordinate,
   densifyCellContour,
-  markChannelEncoding,
   RETIKZ_POLAR_SEGMENT_SAMPLES,
 } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
@@ -1109,12 +1108,9 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
         }),
       },
       channels: [
-        {
+        defineChannel<number>({
           channel: 'lift.amount',
-          kind: ChannelDefinitionKind.Mark,
-          resolve: (_ctx, mark) => {
-            const binding = markChannelEncoding(mark, 'lift.amount');
-            if (binding === undefined) return undefined;
+          resolve: (_ctx, binding) => {
             const field = channelField(binding);
             return {
               resolver: row => {
@@ -1123,7 +1119,7 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
               },
             };
           },
-        },
+        }),
       ],
       cellProjectionChannels: { 'lift.amount': 'lift' },
       resolve: (_operation, ctx) => {

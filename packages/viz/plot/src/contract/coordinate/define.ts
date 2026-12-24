@@ -5,7 +5,7 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
-import type { AnyChannelDefinition, PositionChannelDefinition } from '../channel';
+import type { AnyChannelDefinition } from '../channel';
 import type { GuideContext, LoweredGuide } from '../guide';
 import type { ProvenanceContext } from '../runtime';
 import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
@@ -108,7 +108,7 @@ export type CoordinateDefinitionResolveContext = {
     range: readonly [number, number],
   ) => PositionScale;
   /** 校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义） */
-  assertBaselineScaleCompatible: (scaleType: string, marks: ReadonlyArray<IRPlotMark>, role?: DimensionRole) => void;
+  assertBaselineScaleCompatible: (scaleType: string, marks: ReadonlyArray<IRPlotMark>) => void;
   /** 当前 plot 内所有 axis guide；definition 决定如何将其下沉到 grid / axis 层 */
   axisGuides: ReadonlyArray<IRPlotAxisGuide>;
   /** 下沉直线 / 内置 guide 的通用入口 */
@@ -157,7 +157,7 @@ export type CoordinateDefinition<
   /** 该坐标系接受的图元 `properties.projection` 校验 Schema（内置与自定义共用同一契约） */
   projectionSchemas?: CoordinateProjectionSchemas;
   /** 该坐标系伴生注册的扩展通道（经 `encodings.channels` 或 `label.channels` 绑定，仅在本坐标系下允许使用） */
-  channels?: ReadonlyArray<Exclude<AnyChannelDefinition, PositionChannelDefinition>>;
+  channels?: ReadonlyArray<AnyChannelDefinition>;
   /** 伴生单元投影通道名到 `projectCell` 投影参数键的映射表 */
   cellProjectionChannels?: Readonly<Record<string, string>>;
   /** 将 coordinate operation 解析成运行时 frame 与 guide 层 */

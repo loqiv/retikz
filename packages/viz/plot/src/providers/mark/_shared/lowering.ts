@@ -1,48 +1,49 @@
 import type {
   IRChild,
-  IRPathLabel,
+  IRContextualColor,
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
   IRPaintValue,
   IRPath,
+  IRPathLabel,
   IRScope,
+  IRShapeValue,
 } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
-import type { JsonValue } from '@retikz/foundation';
 
 import type {
   AnchorOwner,
-  MarkInstance,
   ChannelValueResolver,
-  PlotFieldCollector,
   MarkChannels,
+  MarkInstance,
   MarkLoweringContext,
   MarkProvenance,
+  PlotFieldCollector,
 } from '../../../contract';
 import {
-  isChannelBinding,
-  labelEntries,
-  labelEncodingBindings,
-  ChannelDefinitionKind,
+  authoredMarkProperty,
   datumMeta,
+  isChannelBinding,
+  labelEncodingBindings,
+  labelEntries,
+  markChannelEncoding,
   markLayerId,
   markLayerMeta,
+  markPositionInputs,
   markProperty,
   positionField,
-  markPositionInputs,
-  markChannelEncoding,
 } from '../../../contract';
 import type {
-  IRPlotLabelEncoding,
   IRPlotAnchorId,
+  IRPlotLabelEncoding,
   IRPlotMark,
-  IRPlotMarkPathLabel,
   IRPlotMarkNodeLabel,
+  IRPlotMarkPathLabel,
 } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
-import { BUILTIN_NODE_CHANNELS, BUILTIN_PATH_CHANNELS, labelOf } from '../../channel';
+import { labelOf } from '../../channel';
 
 /** 折线默认描边宽度（user units） */
 export const LINE_STROKE_WIDTH = 2;
@@ -50,15 +51,25 @@ export const LINE_STROKE_WIDTH = 2;
 /** 无 color 编码时的回退填充 */
 export const DEFAULT_FILL = 'currentColor';
 
-/** 按通道名读取逐行视觉值解析器；未解析该通道时返回 `undefined` */
-export const channelValueOf = <T extends JsonValue>(
-  channels: MarkChannels,
-  channel: string,
-): ChannelValueResolver<T> | undefined => channels.values?.[channel] as ChannelValueResolver<T> | undefined;
+type KnownChannelValueMap = {
+  color: string;
+  fill: IRPaintValue;
+  stroke: IRPaintValue;
+  size: number;
+  strokeWidth: number;
+  'ribbon.width': number;
+  'ribbon.endWidth': number;
+};
 
-/** 按通道名读取已解析的通道默认值；未设置时返回 `undefined` */
-export const channelDefaultOf = <T extends JsonValue>(channels: MarkChannels, channel: string): T | undefined =>
-  channels.defaults?.[channel] as T | undefined;
+/** 按内置已知通道名或扩展通道名读取逐行视觉值解析器；未解析该通道时返回 `undefined` */
+export function channelValueOf<TKey extends keyof KnownChannelValueMap>(
+  channels: MarkChannels,
+  channel: TKey,
+): ChannelValueResolver<KnownChannelValueMap[TKey]> | undefined;
+export function channelValueOf(channels: MarkChannels, channel: string): ChannelValueResolver | undefined;
+export function channelValueOf(channels: MarkChannels, channel: string): ChannelValueResolver | undefined {
+  return channels.values?.[channel];
+}
 
 /** 将已就位节点按填充颜色分组，并为每组生成共享 `defaults.node` 样式的子 Scope */
 export const colorGroupedScope = (
@@ -182,6 +193,20 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
   return labels.length === 1 ? labels[0] : labels;
 };
 
+const groupLabelDeliveries = <TDelivery extends { index: number }>(
+  deliveries: ReadonlyArray<TDelivery>,
+  labelCount: number,
+): ReadonlyMap<number, Array<TDelivery>> | undefined => {
+  if (labelCount <= 1 || deliveries.length === 0) return undefined;
+  const grouped = new Map<number, Array<TDelivery>>();
+  for (const delivery of deliveries) {
+    const bucket = grouped.get(delivery.index);
+    if (bucket !== undefined) bucket.push(delivery);
+    else grouped.set(delivery.index, [delivery]);
+  }
+  return grouped;
+};
+
 /** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
 export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
@@ -194,21 +219,31 @@ export const buildNodeMarkLabels = (
   const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
-  const resolved = Array.from(
-    { length: Math.max(hosts.length, bindings.length) },
-    (_, index) => hosts[index] ?? {},
-  ).flatMap((label, index): Array<IRNodeLabel> => {
-    const resolver =
-      index === 0 && labelResolver !== undefined
-        ? labelResolver
-        : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
-    const text = textForLabel(label, row, resolver, bindings[index]?.text);
-    if (text === undefined) return [];
-    const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
-    if (row !== undefined)
-      for (const delivery of channels?.labelDeliveries ?? []) if (delivery.index === index) delivery.apply(output, row);
-    return [output];
-  });
+  const labelCount = Math.max(hosts.length, bindings.length);
+  const nodeDeliveries =
+    row === undefined
+      ? []
+      : (channels?.labelDeliveries ?? []).filter(
+          (delivery): delivery is Extract<NonNullable<MarkChannels['labelDeliveries']>[number], { host: 'node' }> =>
+            delivery.host === 'node',
+        );
+  const grouped = groupLabelDeliveries(nodeDeliveries, labelCount);
+
+  const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
+    (label, index): Array<IRNodeLabel> => {
+      const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
+      const text = textForLabel(label, row, resolver, bindings[index]?.text);
+      if (text === undefined) return [];
+      const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
+      if (row !== undefined) {
+        const list = grouped !== undefined ? (grouped.get(index) ?? []) : nodeDeliveries;
+        for (const delivery of list) {
+          if (grouped !== undefined || delivery.index === index) delivery.apply(output, row);
+        }
+      }
+      return [output];
+    },
+  );
   return collapseResolvedLabels(resolved);
 };
 
@@ -224,22 +259,32 @@ export const buildGeometryMarkLabels = (
   const channels = options?.channels;
   const bindings = labelEntries(encodings);
   const hosts = labelEntries(labels);
-  const resolved = Array.from(
-    { length: Math.max(hosts.length, bindings.length) },
-    (_, index) => hosts[index] ?? {},
-  ).flatMap((label, index): Array<IRPathLabel> => {
-    const resolver =
-      index === 0 && labelResolver !== undefined
-        ? labelResolver
-        : channels && channelValueOf<LabelText>(channels, `label.${index}.text`);
-    const text = textForLabel(label, row, resolver, bindings[index]?.text);
-    if (text === undefined) return [];
-    const output: IRPathLabel = { ...omitDisplayFormat(label), text };
-    if (row !== undefined)
-      for (const delivery of channels?.labelDeliveries ?? []) if (delivery.index === index) delivery.apply(output, row);
+  const labelCount = Math.max(hosts.length, bindings.length);
+  const pathDeliveries =
+    row === undefined
+      ? []
+      : (channels?.labelDeliveries ?? []).filter(
+          (delivery): delivery is Extract<NonNullable<MarkChannels['labelDeliveries']>[number], { host: 'path' }> =>
+            delivery.host === 'path',
+        );
+  const grouped = groupLabelDeliveries(pathDeliveries, labelCount);
 
-    return [output];
-  });
+  const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
+    (label, index): Array<IRPathLabel> => {
+      const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
+      const text = textForLabel(label, row, resolver, bindings[index]?.text);
+      if (text === undefined) return [];
+      const output: IRPathLabel = { ...omitDisplayFormat(label), text };
+      if (row !== undefined) {
+        const list = grouped !== undefined ? (grouped.get(index) ?? []) : pathDeliveries;
+        for (const delivery of list) {
+          if (grouped !== undefined || delivery.index === index) delivery.apply(output, row);
+        }
+      }
+
+      return [output];
+    },
+  );
   return collapseResolvedLabels(resolved);
 };
 
@@ -261,40 +306,64 @@ export const attachDatumLabel = (
   return label === undefined ? node : { ...node, label };
 };
 
-/** 将未由通道编码覆盖的固定 Node 外观、排版与几何属性原地写入单个 Core 节点 */
-export const applyStaticNodeProperties = (
-  node: IRNode,
+const authoredOpacityFactors = (mark: IRPlotMark): { overall?: number; fill?: number; stroke?: number } | undefined => {
+  const overall = authoredMarkProperty<number>(mark, 'opacity');
+  const fill = authoredMarkProperty<number>(mark, 'fillOpacity');
+  const stroke = authoredMarkProperty<number>(mark, 'strokeOpacity');
+  if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
+  return {
+    ...(overall === undefined ? {} : { overall }),
+    ...(fill === undefined ? {} : { fill }),
+    ...(stroke === undefined ? {} : { stroke }),
+  };
+};
+
+/** 预解析图元静态 Node 属性；返回前后置应用器以避免逐行重复查询与对象形状双重克隆 */
+export type StaticNodeApplier = Readonly<{
+  /** 在逐行通道投递前写入静态标量与样式基线 */
+  applyBase: (node: IRNode) => void;
+  /** 若对象型静态 shape 需作为编码缺值回退，则在投递后仅于 `node.shape === undefined` 时克隆写入 */
+  applyDeferredShape?: (node: IRNode) => void;
+}>;
+
+/** 按图元与节点形态一次性预解析静态 Node 属性，无静态属性时返回 `undefined` */
+export const createStaticNodeApplier = (
   mark: IRPlotMark,
   nodeKind: 'pointGlyph' | 'pointText' | 'cell',
-): void => {
-  const cornerRadius = markProperty<number>(mark, 'cornerRadius');
-  if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
-  const scale = markProperty<IRNode['scale']>(mark, 'scale');
-  if (scale !== undefined) node.scale = scale;
-  const boundary = markProperty<IRNode['boundary']>(mark, 'boundary');
-  if (boundary !== undefined) node.boundary = boundary;
-  const zIndex = markProperty<number>(mark, 'zIndex');
-  if (zIndex !== undefined) node.zIndex = zIndex;
-  if (nodeKind === 'cell') {
-    const rotate = markProperty<number>(mark, 'rotate');
-    if (rotate !== undefined) node.rotate = rotate;
-  }
-  const animations = markProperty<IRNode['animations']>(mark, 'animations');
-  if (animations !== undefined) node.animations = animations;
-  const paintOnly = markProperty<IRNode['paintOnly']>(mark, 'paintOnly');
-  if (paintOnly !== undefined) node.paintOnly = paintOnly;
-  const pointerEvents = markProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
-  if (pointerEvents !== undefined) node.pointerEvents = pointerEvents;
+): StaticNodeApplier | undefined => {
+  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
+  const scale = authoredMarkProperty<IRNode['scale']>(mark, 'scale');
+  const boundary = authoredMarkProperty<IRNode['boundary']>(mark, 'boundary');
+  const zIndex = authoredMarkProperty<number>(mark, 'zIndex');
+  const rotate = authoredMarkProperty<number>(mark, 'rotate');
+  const shape = nodeKind === 'pointGlyph' ? authoredMarkProperty<IRShapeValue>(mark, 'shape') : undefined;
+  const deferObjectShape =
+    shape !== undefined && typeof shape !== 'string' && markChannelEncoding(mark, 'shape') !== undefined;
+  const animations = authoredMarkProperty<IRNode['animations']>(mark, 'animations');
+  const paintOnly = authoredMarkProperty<IRNode['paintOnly']>(mark, 'paintOnly');
+  const pointerEvents = authoredMarkProperty<IRNode['pointerEvents']>(mark, 'pointerEvents');
 
-  const fillRule = markProperty<NonNullable<IRNode['style']>['fillRule']>(mark, 'fillRule');
-  const dotted = markProperty<boolean>(mark, 'dotted');
-  const dashOffset = markProperty<number>(mark, 'dashOffset');
-  const lineCap = markProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
-  const lineJoin = markProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
-  const font = nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
-  const shadow = markProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
-  const blendMode = markProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
-  if (
+  const opacity = authoredOpacityFactors(mark);
+  const strokeWidth =
+    nodeKind === 'pointGlyph' || nodeKind === 'cell' ? authoredMarkProperty<number>(mark, 'strokeWidth') : undefined;
+  const dashed = authoredMarkProperty<boolean>(mark, 'dashed');
+  const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
+  const textColor = nodeKind === 'pointText' ? authoredMarkProperty<IRContextualColor>(mark, 'textColor') : undefined;
+  const fillRule = authoredMarkProperty<NonNullable<IRNode['style']>['fillRule']>(mark, 'fillRule');
+  const dotted = authoredMarkProperty<boolean>(mark, 'dotted');
+  const dashOffset = authoredMarkProperty<number>(mark, 'dashOffset');
+  const lineCap = authoredMarkProperty<NonNullable<IRNode['style']>['lineCap']>(mark, 'lineCap');
+  const lineJoin = authoredMarkProperty<NonNullable<IRNode['style']>['lineJoin']>(mark, 'lineJoin');
+  const font =
+    nodeKind === 'cell' ? undefined : authoredMarkProperty<NonNullable<IRNode['style']>['font']>(mark, 'font');
+  const shadow = authoredMarkProperty<NonNullable<IRNode['style']>['shadow']>(mark, 'shadow');
+  const blendMode = authoredMarkProperty<NonNullable<IRNode['style']>['blendMode']>(mark, 'blendMode');
+  const staticStyle =
+    opacity !== undefined ||
+    strokeWidth !== undefined ||
+    dashed !== undefined ||
+    dashPattern !== undefined ||
+    textColor !== undefined ||
     fillRule !== undefined ||
     dotted !== undefined ||
     dashOffset !== undefined ||
@@ -303,34 +372,46 @@ export const applyStaticNodeProperties = (
     font !== undefined ||
     shadow !== undefined ||
     blendMode !== undefined
-  ) {
-    node.style = {
-      ...node.style,
-      ...(fillRule === undefined ? {} : { fillRule }),
-      ...(dotted === undefined ? {} : { dotted }),
-      ...(dashOffset === undefined ? {} : { dashOffset }),
-      ...(lineCap === undefined ? {} : { lineCap }),
-      ...(lineJoin === undefined ? {} : { lineJoin }),
-      ...(font === undefined ? {} : { font }),
-      ...(shadow === undefined ? {} : { shadow }),
-      ...(blendMode === undefined ? {} : { blendMode }),
-    };
-  }
+      ? {
+          ...(opacity === undefined ? {} : { opacity }),
+          ...(strokeWidth === undefined ? {} : { strokeWidth }),
+          ...(dashed === undefined ? {} : { dashed }),
+          ...(dashPattern === undefined ? {} : { dashPattern }),
+          ...(textColor === undefined ? {} : { textColor }),
+          ...(fillRule === undefined ? {} : { fillRule }),
+          ...(dotted === undefined ? {} : { dotted }),
+          ...(dashOffset === undefined ? {} : { dashOffset }),
+          ...(lineCap === undefined ? {} : { lineCap }),
+          ...(lineJoin === undefined ? {} : { lineJoin }),
+          ...(font === undefined ? {} : { font }),
+          ...(shadow === undefined ? {} : { shadow }),
+          ...(blendMode === undefined ? {} : { blendMode }),
+        }
+      : undefined;
 
   const textAlign =
-    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
-  const lineHeight = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'lineHeight');
-  const maxTextWidth = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'maxTextWidth');
+    nodeKind === 'cell'
+      ? undefined
+      : authoredMarkProperty<NonNullable<IRNode['layout']>['textAlign']>(mark, 'textAlign');
+  const lineHeight = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'lineHeight');
+  const maxTextWidth = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'maxTextWidth');
   const textWrap =
-    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
+    nodeKind === 'cell' ? undefined : authoredMarkProperty<NonNullable<IRNode['layout']>['textWrap']>(mark, 'textWrap');
   const textOverflow =
-    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
-  const width = nodeKind === 'cell' ? undefined : markProperty<number>(mark, 'width');
+    nodeKind === 'cell'
+      ? undefined
+      : authoredMarkProperty<NonNullable<IRNode['layout']>['textOverflow']>(mark, 'textOverflow');
+  const width = nodeKind === 'cell' ? undefined : authoredMarkProperty<number>(mark, 'width');
+  const authoredSize = nodeKind === 'pointGlyph' ? authoredMarkProperty<number>(mark, 'size') : undefined;
   const minimumSize =
-    nodeKind === 'cell' ? undefined : markProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
-  const padding = markProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
-  const margin = markProperty<NonNullable<IRNode['layout']>['margin']>(mark, 'margin');
-  if (
+    authoredSize !== undefined
+      ? authoredSize * Math.SQRT2
+      : nodeKind === 'cell'
+        ? undefined
+        : authoredMarkProperty<NonNullable<IRNode['layout']>['minimumSize']>(mark, 'minimumSize');
+  const padding = authoredMarkProperty<NonNullable<IRNode['layout']>['padding']>(mark, 'padding');
+  const margin = authoredMarkProperty<NonNullable<IRNode['layout']>['margin']>(mark, 'margin');
+  const staticLayout =
     textAlign !== undefined ||
     lineHeight !== undefined ||
     maxTextWidth !== undefined ||
@@ -340,63 +421,137 @@ export const applyStaticNodeProperties = (
     minimumSize !== undefined ||
     padding !== undefined ||
     margin !== undefined
-  ) {
-    node.layout = {
-      ...node.layout,
-      ...(textAlign === undefined ? {} : { textAlign }),
-      ...(lineHeight === undefined ? {} : { lineHeight }),
-      ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
-      ...(textWrap === undefined ? {} : { textWrap }),
-      ...(textOverflow === undefined ? {} : { textOverflow }),
-      ...(width === undefined ? {} : { width }),
-      ...(minimumSize === undefined ? {} : { minimumSize }),
-      ...(padding === undefined ? {} : { padding }),
-      ...(margin === undefined ? {} : { margin }),
-    };
-  }
+      ? {
+          ...(textAlign === undefined ? {} : { textAlign }),
+          ...(lineHeight === undefined ? {} : { lineHeight }),
+          ...(maxTextWidth === undefined ? {} : { maxTextWidth }),
+          ...(textWrap === undefined ? {} : { textWrap }),
+          ...(textOverflow === undefined ? {} : { textOverflow }),
+          ...(width === undefined ? {} : { width }),
+          ...(minimumSize === undefined ? {} : { minimumSize }),
+          ...(padding === undefined ? {} : { padding }),
+          ...(margin === undefined ? {} : { margin }),
+        }
+      : undefined;
+
+  const hasBase =
+    cornerRadius !== undefined ||
+    scale !== undefined ||
+    boundary !== undefined ||
+    zIndex !== undefined ||
+    rotate !== undefined ||
+    (shape !== undefined && !deferObjectShape) ||
+    animations !== undefined ||
+    paintOnly !== undefined ||
+    pointerEvents !== undefined ||
+    staticStyle !== undefined ||
+    staticLayout !== undefined;
+
+  if (!hasBase && !deferObjectShape) return undefined;
+
+  return {
+    applyBase: node => {
+      if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
+      if (scale !== undefined) node.scale = scale;
+      if (boundary !== undefined) node.boundary = boundary;
+      if (zIndex !== undefined) node.zIndex = zIndex;
+      if (rotate !== undefined) node.rotate = rotate;
+      if (shape !== undefined && !deferObjectShape) {
+        node.shape = typeof shape === 'string' ? shape : structuredClone(shape);
+      }
+      if (animations !== undefined) node.animations = animations;
+      if (paintOnly !== undefined) node.paintOnly = paintOnly;
+      if (pointerEvents !== undefined) node.pointerEvents = pointerEvents;
+      if (staticStyle !== undefined) node.style = { ...node.style, ...staticStyle };
+      if (staticLayout !== undefined) node.layout = { ...node.layout, ...staticLayout };
+    },
+    ...(deferObjectShape
+      ? {
+          applyDeferredShape: (node: IRNode) => {
+            if (node.shape === undefined) node.shape = structuredClone(shape);
+          },
+        }
+      : {}),
+  };
 };
 
-/** 将未由通道编码覆盖的固定 Path 外观、变换、圆角与实例属性原地写入单个 Core 路径 */
-const applyStaticPathProperties = (path: IRPath, mark: IRPlotMark): void => {
-  const cornerRadius = markProperty<number>(mark, 'cornerRadius');
-  if (cornerRadius !== undefined) path.cornerRadius = cornerRadius;
-  const rotate = markProperty<number>(mark, 'rotate');
-  if (rotate !== undefined) path.rotate = rotate;
-  const scale = markProperty<IRPath['scale']>(mark, 'scale');
-  if (scale !== undefined) path.scale = scale;
-  const zIndex = markProperty<number>(mark, 'zIndex');
-  if (zIndex !== undefined) path.zIndex = zIndex;
-  const animations = markProperty<IRPath['animations']>(mark, 'animations');
-  if (animations !== undefined) path.animations = animations;
-  const paintOnly = markProperty<IRPath['paintOnly']>(mark, 'paintOnly');
-  if (paintOnly !== undefined) path.paintOnly = paintOnly;
-  const pointerEvents = markProperty<IRPath['pointerEvents']>(mark, 'pointerEvents');
-  if (pointerEvents !== undefined) path.pointerEvents = pointerEvents;
+/** 将作者声明的静态 Node 外观、排版与几何属性作为基线原地写入单个 Core 节点 */
+export const applyStaticNodeProperties = (
+  node: IRNode,
+  mark: IRPlotMark,
+  nodeKind: 'pointGlyph' | 'pointText' | 'cell',
+): void => {
+  const applier = createStaticNodeApplier(mark, nodeKind);
+  if (applier === undefined) return;
+  applier.applyBase(node);
+  applier.applyDeferredShape?.(node);
+};
 
-  const fillRule = markProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');
-  const dashOffset = markProperty<number>(mark, 'dashOffset');
-  const lineCap = markProperty<NonNullable<IRPath['style']>['lineCap']>(mark, 'lineCap');
-  const lineJoin = markProperty<NonNullable<IRPath['style']>['lineJoin']>(mark, 'lineJoin');
-  const shadow = markProperty<NonNullable<IRPath['style']>['shadow']>(mark, 'shadow');
-  const blendMode = markProperty<NonNullable<IRPath['style']>['blendMode']>(mark, 'blendMode');
-  if (
+/** 按图元一次性预解析静态 Path 属性，无静态属性时返回 `undefined` */
+export const createStaticPathApplier = (mark: IRPlotMark): ((path: IRPath) => void) | undefined => {
+  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
+  const rotate = authoredMarkProperty<number>(mark, 'rotate');
+  const scale = authoredMarkProperty<IRPath['scale']>(mark, 'scale');
+  const zIndex = authoredMarkProperty<number>(mark, 'zIndex');
+  const animations = authoredMarkProperty<IRPath['animations']>(mark, 'animations');
+  const paintOnly = authoredMarkProperty<IRPath['paintOnly']>(mark, 'paintOnly');
+  const pointerEvents = authoredMarkProperty<IRPath['pointerEvents']>(mark, 'pointerEvents');
+
+  const opacity = authoredOpacityFactors(mark);
+  const strokeWidth = authoredMarkProperty<number>(mark, 'strokeWidth');
+  const dashPattern = authoredMarkProperty<Array<number>>(mark, 'dashPattern');
+  const fillRule = authoredMarkProperty<NonNullable<IRPath['style']>['fillRule']>(mark, 'fillRule');
+  const dashOffset = authoredMarkProperty<number>(mark, 'dashOffset');
+  const lineCap = authoredMarkProperty<NonNullable<IRPath['style']>['lineCap']>(mark, 'lineCap');
+  const lineJoin = authoredMarkProperty<NonNullable<IRPath['style']>['lineJoin']>(mark, 'lineJoin');
+  const shadow = authoredMarkProperty<NonNullable<IRPath['style']>['shadow']>(mark, 'shadow');
+  const blendMode = authoredMarkProperty<NonNullable<IRPath['style']>['blendMode']>(mark, 'blendMode');
+  const staticStyle =
+    opacity !== undefined ||
+    strokeWidth !== undefined ||
+    dashPattern !== undefined ||
     fillRule !== undefined ||
     dashOffset !== undefined ||
     lineCap !== undefined ||
     lineJoin !== undefined ||
     shadow !== undefined ||
     blendMode !== undefined
+      ? {
+          ...(opacity === undefined ? {} : { opacity }),
+          ...(strokeWidth === undefined ? {} : { strokeWidth }),
+          ...(dashPattern === undefined ? {} : { dashPattern }),
+          ...(fillRule === undefined ? {} : { fillRule }),
+          ...(dashOffset === undefined ? {} : { dashOffset }),
+          ...(lineCap === undefined ? {} : { lineCap }),
+          ...(lineJoin === undefined ? {} : { lineJoin }),
+          ...(shadow === undefined ? {} : { shadow }),
+          ...(blendMode === undefined ? {} : { blendMode }),
+        }
+      : undefined;
+
+  if (
+    cornerRadius === undefined &&
+    rotate === undefined &&
+    scale === undefined &&
+    zIndex === undefined &&
+    animations === undefined &&
+    paintOnly === undefined &&
+    pointerEvents === undefined &&
+    staticStyle === undefined
   ) {
-    path.style = {
-      ...path.style,
-      ...(fillRule === undefined ? {} : { fillRule }),
-      ...(dashOffset === undefined ? {} : { dashOffset }),
-      ...(lineCap === undefined ? {} : { lineCap }),
-      ...(lineJoin === undefined ? {} : { lineJoin }),
-      ...(shadow === undefined ? {} : { shadow }),
-      ...(blendMode === undefined ? {} : { blendMode }),
-    };
+    return undefined;
   }
+
+  return path => {
+    if (cornerRadius !== undefined) path.cornerRadius = cornerRadius;
+    if (rotate !== undefined) path.rotate = rotate;
+    if (scale !== undefined) path.scale = scale;
+    if (zIndex !== undefined) path.zIndex = zIndex;
+    if (animations !== undefined) path.animations = animations;
+    if (paintOnly !== undefined) path.paintOnly = paintOnly;
+    if (pointerEvents !== undefined) path.pointerEvents = pointerEvents;
+    if (staticStyle !== undefined) path.style = { ...path.style, ...staticStyle };
+  };
 };
 
 /** 将已解析的逐行 Node 通道值原地写入单个 Core 节点 */
@@ -406,23 +561,24 @@ export const applyNodeChannelDeliveries = (
   row: DataRecord,
   channels: MarkChannels,
   nodeKind: 'pointGlyph' | 'pointText' | 'cell',
+  staticApplier?: StaticNodeApplier,
 ): void => {
-  applyStaticNodeProperties(node, mark, nodeKind);
+  const applier = staticApplier ?? createStaticNodeApplier(mark, nodeKind);
+  applier?.applyBase(node);
   for (const entry of channels.nodeDeliveries ?? []) {
     const value = entry.resolver(row);
     if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
   }
+  applier?.applyDeferredShape?.(node);
 };
 
-/** 将已解析的逐行 Path 通道值原地写入单个 Core 路径 */
+/** 将已解析的逐行 Path 通道值原地写入单个 Core 路径（不含静态基线写入） */
 export const applyPathChannelDeliveries = (
   path: IRPath,
   mark: IRPlotMark,
   row: DataRecord | undefined,
   channels: MarkChannels,
-  applyStatic = true,
 ): void => {
-  if (applyStatic) applyStaticPathProperties(path, mark);
   if (row === undefined) return;
   for (const entry of channels.pathDeliveries ?? []) {
     const value = entry.resolver(row);
@@ -496,6 +652,9 @@ export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotField
   for (const target of ['color', 'fill', 'stroke', 'strokeWidth', 'dashPattern', 'zIndex'] as const) {
     fields.addChannel(encodings[target]);
   }
+  for (const target of ['opacity', 'fillOpacity', 'strokeOpacity'] as const) {
+    fields.addChannel(markChannelEncoding(mark, target));
+  }
   if ('dashed' in encodings) fields.addChannel(encodings.dashed);
   if (mark.type === PlotMark.Point) {
     fields.addChannel(mark.encodings.textColor);
@@ -540,42 +699,3 @@ export const collectCommonEncodingFields = (mark: IRPlotMark, fields: PlotFieldC
   collectDatumLabelFields(mark, fields);
   collectAnchorIdFields(mark.anchorId, fields);
 };
-
-type ChannelDefinitionMap = Readonly<Record<string, { channel: string }>>;
-
-/** 根据通道定义表收集图元中对应通道的字段引用 */
-const collectChannelDefinitionFields = (
-  mark: IRPlotMark,
-  fields: PlotFieldCollector,
-  definitions: ChannelDefinitionMap,
-): void => {
-  for (const def of Object.values(definitions)) fields.addChannel(markChannelEncoding(mark, def.channel));
-};
-
-/** 收集图元消费的内置 Node 通道字段 */
-export const collectNodeChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void =>
-  collectChannelDefinitionFields(mark, fields, BUILTIN_NODE_CHANNELS);
-
-/** 收集图元消费的内置 Path 通道字段 */
-export const collectPathChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void =>
-  collectChannelDefinitionFields(mark, fields, BUILTIN_PATH_CHANNELS);
-
-const NODE_CHANNEL_KINDS: ReadonlySet<ChannelDefinitionKind> = new Set([
-  ChannelDefinitionKind.Mark,
-  ChannelDefinitionKind.Scope,
-  ChannelDefinitionKind.Node,
-  ChannelDefinitionKind.Label,
-]);
-
-const PATH_CHANNEL_KINDS: ReadonlySet<ChannelDefinitionKind> = new Set([
-  ChannelDefinitionKind.Mark,
-  ChannelDefinitionKind.Scope,
-  ChannelDefinitionKind.Path,
-  ChannelDefinitionKind.Label,
-]);
-
-/** 返回 Node 类图元默认可消费的通道种类集合（Mark、Scope、Node、Label） */
-export const nodeChannelKinds = (): ReadonlySet<ChannelDefinitionKind> => NODE_CHANNEL_KINDS;
-
-/** 返回 Path 类图元默认可消费的通道种类集合（Mark、Scope、Path、Label） */
-export const pathChannelKinds = (): ReadonlySet<ChannelDefinitionKind> => PATH_CHANNEL_KINDS;

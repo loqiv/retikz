@@ -25,32 +25,23 @@ import {
 import type { ScaleResolveContext } from './types';
 
 /**
- * 读取指定比例尺类型在位置通道上的消费策略（合并内置策略与自定义位置通道声明）
+ * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
  * @param type 比例尺类型名称
- * @param context 包含比例尺注册表、自定义通道与当前角色的解析上下文
+ * @param context 包含自定义位置策略表的解析上下文
  * @returns 命中的位置比例尺消费策略；非位置比例尺返回 `undefined`
- * @throws {RetikzPlotError} 当多个位置通道为同一比例尺类型声明了冲突策略时抛出
+ * @throws {RetikzPlotError} 当自定义策略与内置位置比例尺类型重名时抛出
  */
 export const resolvePositionScalePolicy = (
   type: string,
-  context: ScaleResolveContext,
+  context: Pick<ScaleResolveContext, 'positionScalePolicies'> = {},
 ): PositionScalePolicy | undefined => {
-  let policy = POSITION_SCALE_POLICIES[type];
-  for (const channel of context.channels ?? []) {
-    if (channel.kind !== 'position' || (context.role !== undefined && channel.role !== context.role)) continue;
-    const candidate = channel.scales?.[type];
-    if (candidate === undefined) continue;
-    if (
-      policy !== undefined &&
-      (policy.continuity !== candidate.continuity ||
-        policy.allowsBaseline !== candidate.allowsBaseline ||
-        policy.tickKind !== candidate.tickKind ||
-        policy.padding !== candidate.padding)
-    )
-      throw new RetikzPlotError(`conflicting position channel policies for scale type "${type}"`);
-    policy = candidate;
+  const builtin = Object.hasOwn(POSITION_SCALE_POLICIES, type) ? POSITION_SCALE_POLICIES[type] : undefined;
+  const policies = context.positionScalePolicies;
+  const custom = policies !== undefined && Object.hasOwn(policies, type) ? policies[type] : undefined;
+  if (custom !== undefined && builtin !== undefined) {
+    throw new RetikzPlotError(`plot: custom position scale policy "${type}" collides with a built-in scale type`);
   }
-  return policy;
+  return custom ?? builtin;
 };
 
 /** 在注册表中查找 scale definition，未注册时抛出错误；custom operation 的 schema 校验由后续调用完成 */
@@ -430,7 +421,7 @@ export const resolveChannelScale = (
   options: { checkFieldCompatible?: boolean } = {},
 ): ChannelScaleResolution => {
   const def = requireScaleDefinition(operation, scaleContext);
-  if (POSITION_SCALE_POLICIES[operation.type] !== undefined) {
+  if (Object.hasOwn(POSITION_SCALE_POLICIES, operation.type)) {
     throw new RetikzPlotError(
       `plot: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
     );

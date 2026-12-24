@@ -64,9 +64,7 @@ export const resolveChartEncodingScales = <
     if (
       expected.family === 'position' &&
       resolvePositionScalePolicy(source.type, {
-        registry: context.runtime.scales,
-        channels: context.runtime.channels,
-        role: expected.positionRole,
+        positionScalePolicies: context.runtime.positionScalePolicies,
       }) === undefined
     ) {
       throw invalidEncoding(`Chart scale is incompatible with encoding "${consumer.slot}"`, path);

@@ -143,15 +143,9 @@ describe('createPlotCompositeDefinitions polar 投影几何 (contract)', () => {
         {
           definitions: {
             scales: [customScale],
-            channels: [
-              {
-                kind: 'position',
-                channel: 'custom-x',
-                role: 'x',
-                pick: () => 'angle',
-                scales: { [customScale.kind]: { continuity, allowsBaseline: true } },
-              },
-            ],
+            positionScalePolicies: {
+              [customScale.kind]: { continuity, allowsBaseline: true },
+            },
           },
         },
       ),

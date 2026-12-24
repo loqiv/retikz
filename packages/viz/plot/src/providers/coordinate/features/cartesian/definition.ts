@@ -196,7 +196,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const yContinuity = ctx.resolvePositionScaleContinuity(yScaleDef);
     const xHasExplicitRange = hasExplicitContinuousRange(xScaleDef, xContinuity);
     const yHasExplicitRange = hasExplicitContinuousRange(yScaleDef, yContinuity);
-    ctx.assertBaselineScaleCompatible(yScaleDef.type, ctx.marks, 'y');
+    ctx.assertBaselineScaleCompatible(yScaleDef.type, ctx.marks);
 
     const xScale = ctx.buildPositionScale(xScaleDef, xValues, [0, ctx.width]);
     const yScale = ctx.buildPositionScale(yScaleDef, yValues, [ctx.height, 0]);

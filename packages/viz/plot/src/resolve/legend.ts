@@ -4,7 +4,6 @@ import type { JsonValue } from '@retikz/foundation';
 import type { AnyChannelDefinition, ChannelOutputSpace, ChannelScaleResolution, ScaleDescriptor } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
-import { findChannelDefinition } from './channel';
 import { requireScaleDefinition } from './scale';
 
 /** 叠加分类颜色图例中的单层符号绑定 */
@@ -179,7 +178,7 @@ export const resolveLegendBinding = (
     );
   }
 
-  const channelDefinition = findChannelDefinition(guide.channel, { registry: channelRegistry });
+  const channelDefinition = channelRegistry.get(guide.channel);
   const legendForm =
     channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
   const channelOutput =

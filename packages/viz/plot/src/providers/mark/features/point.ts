@@ -1,13 +1,4 @@
-import type {
-  IRPaintValue,
-  IRAxisScale,
-  IRBoxSize,
-  IRChild,
-  IRNode,
-  IRNodeDefault,
-  IRNodeLabel,
-  IRScope,
-} from '@retikz/core';
+import type { IRPaintValue, IRAxisScale, IRBoxSize, IRChild, IRNode, IRNodeDefault, IRScope } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type {
@@ -30,19 +21,16 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { PlotMark, PointMarkSchema } from '../../../schemas';
 import {
-  applyStaticNodeProperties,
   assertFixedRolesMapped,
   attachMarkAnchor,
   attachDatumLabel,
   attachMarkLayer,
-  channelDefaultOf,
   channelValueOf,
   collectCommonEncodingFields,
-  collectNodeChannelFields,
   colorGroupedScope,
+  createStaticNodeApplier,
   decorateDatum,
   DEFAULT_FILL,
-  nodeChannelKinds,
   roleAnchor,
   roleValues,
   mapMarkRoles,
@@ -104,18 +92,22 @@ const lowerPoint = (
       );
     }
   }
-  const colorOf = channelValueOf<string>(channels, 'color');
-  const fillOf =
-    mark.encodings.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
-  const defaultColor = channelDefaultOf<string>(channels, 'color') ?? DEFAULT_FILL;
+  const colorOf = channelValueOf(channels, 'color');
+  const fillOf = mark.encodings.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
+  const authoredColor = authoredMarkProperty<string>(mark, 'color');
+  const authoredFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const authoredStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const defaultColor = authoredColor ?? channels.defaultColor ?? DEFAULT_FILL;
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
-  const textOf = isText ? channelValueOf<NonNullable<IRNode['text']>>(channels, 'label') : undefined;
-  const labelOf = !isText ? channelValueOf<IRNodeLabel['text']>(channels, 'label') : undefined;
+  const textOf = isText ? channels.text : undefined;
+  const labelOf = !isText ? channels.labelTexts?.[0] : undefined;
   const textColorConstant = markProperty<string>(mark, 'textColor');
   const dx = mark.properties?.dx ?? 0;
   const dy = mark.properties?.dy ?? 0;
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
+  const staticNodeApplier = createStaticNodeApplier(mark, isText ? 'pointText' : 'pointGlyph');
+  const nodeDeliveries = channels.nodeDeliveries ?? [];
 
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
@@ -125,19 +117,24 @@ const lowerPoint = (
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
     const key = markInstanceKey(instance);
-    const evaluateChannelDeliveries = () =>
-      (channels.nodeDeliveries ?? []).map(entry => ({ entry, value: entry.resolver(row) }));
+    const evaluateChannelDeliveries = () => {
+      if (row === undefined || nodeDeliveries.length === 0) return undefined;
+      return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
+    };
 
     const applyChannelDeliveries = (
       node: IRNode,
       nodeKind: 'pointGlyph' | 'pointText',
       deliveries: ReturnType<typeof evaluateChannelDeliveries>,
     ): void => {
-      applyStaticNodeProperties(node, mark, nodeKind);
+      staticNodeApplier?.applyBase(node);
 
-      for (const { entry, value } of deliveries) {
-        if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
+      if (deliveries !== undefined) {
+        for (const { entry, value } of deliveries) {
+          if (value !== undefined) entry.deliver(node, value, { mark, row, nodeKind });
+        }
       }
+      staticNodeApplier?.applyDeferredShape?.(node);
       if (orientation?.kind === 'coordinate') {
         const mapped = ctx?.positions
           ? ctx.positions.targetFor(key)?.mappedRoles
@@ -198,7 +195,7 @@ const lowerPoint = (
         };
         applyChannelDeliveries(base, 'pointText', deliveries);
         placed.push({
-          color: row === undefined ? undefined : colorOf?.(row),
+          color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
           node:
             row === undefined || transformedIndex === undefined
               ? attachMarkAnchor(base, mark, instance, ctx)
@@ -240,9 +237,10 @@ const lowerPoint = (
 
       const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
       const base: IRNode = { type: 'node', position };
-      const fill = row === undefined ? undefined : fillOf?.(row);
+      const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
       if (fill !== undefined) base.style = { ...base.style, fill };
-      const stroke = row === undefined ? undefined : strokeOf?.(row);
+      const stroke =
+        row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
       if (stroke !== undefined) base.style = { ...base.style, stroke };
       applyChannelDeliveries(base, 'pointGlyph', deliveries);
       const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
@@ -266,7 +264,10 @@ const lowerPoint = (
               labelOf,
               channels,
             );
-      placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+      placed.push({
+        color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
+        node,
+      });
     };
     if (occurrenceIndex !== undefined && diagnostics !== undefined) {
       runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerGlyphRow);
@@ -277,7 +278,7 @@ const lowerPoint = (
 
   if (placed.length === 0) return null;
 
-  const fillConstant = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? markProperty<IRPaintValue>(mark, 'fill');
+  const fillConstant = markProperty<IRPaintValue>(mark, 'fill');
   const layer: IRScope = !colorOf
     ? {
         type: 'scope',
@@ -329,7 +330,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
-    const size = channels.nodeDeliveries?.find(delivery => delivery.channel === 'size');
+    const sizeOf = channelValueOf(channels, 'size');
     const dx = mark.properties?.dx ?? 0;
     const dy = mark.properties?.dy ?? 0;
     const screenOffset: Readonly<Vector2> | undefined = dx === 0 && dy === 0 ? undefined : [dx, dy];
@@ -339,7 +340,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       if (roles.some(role => typeof fixedRoleValue(mark, role) === 'object'))
         throw new RetikzPlotError('Edge positions do not provide data-domain padding');
       const radius =
-        (size === undefined || row === undefined ? undefined : (size.resolver(row) as number | undefined)) ??
+        (sizeOf === undefined || row === undefined ? undefined : sizeOf(row)) ??
         mark.properties?.size ??
         POINT_DEFAULT_RADIUS;
 
@@ -353,11 +354,9 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       ];
     });
   },
-  labelHost: 'node',
-  channelKinds: nodeChannelKinds,
+  host: 'node',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
-    collectNodeChannelFields(mark, fields);
     collectPointChannelFields(mark, fields);
   },
   placement: {
@@ -371,17 +370,15 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
-      const sizeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'size');
-      const strokeDelivery = channels.nodeDeliveries?.find(delivery => delivery.channel === 'strokeWidth');
-      const size =
-        ((row === undefined ? undefined : sizeDelivery?.resolver(row)) as number | undefined) ??
-        authoredMarkProperty<number>(mark, 'size');
+      const sizeOf = channelValueOf(channels, 'size');
+      const strokeWidthOf = channelValueOf(channels, 'strokeWidth');
+      const size = (row === undefined ? undefined : sizeOf?.(row)) ?? authoredMarkProperty<number>(mark, 'size');
       const minimumSize = authoredMarkProperty<number | IRBoxSize>(mark, 'minimumSize');
       const radius = size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : minimumSizeRadiusOf(minimumSize));
       const scale = authoredMarkProperty<number | IRAxisScale>(mark, 'scale');
       const strokeWidth =
-        ((row === undefined ? undefined : strokeDelivery?.resolver(row)) as number | undefined) ??
-        markProperty<number>(mark, 'strokeWidth') ??
+        (row === undefined ? undefined : strokeWidthOf?.(row)) ??
+        authoredMarkProperty<number>(mark, 'strokeWidth') ??
         0;
       const offsetExtent = Math.abs(
         (mark.properties?.dx ?? 0) * unitNormal[0] + (mark.properties?.dy ?? 0) * unitNormal[1],

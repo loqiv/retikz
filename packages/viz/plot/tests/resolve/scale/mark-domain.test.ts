@@ -407,18 +407,9 @@ describe('标记填充功能', () => {
       {
         definitions: {
           scales: [customScale],
-          channels: [
-            {
-              kind: 'position',
-              channel: 'custom-x',
-              role: 'x',
-              pick: mark =>
-                mark.type !== 'link' && typeof mark.encodings?.position?.x === 'string'
-                  ? mark.encodings.position.x
-                  : undefined,
-              scales: { 'custom-affine': { continuity: 'continuous', allowsBaseline: true } },
-            },
-          ],
+          positionScalePolicies: {
+            'custom-affine': { continuity: 'continuous', allowsBaseline: true },
+          },
         },
         textMeasurer: measureLabel,
       },

@@ -1,20 +1,13 @@
-import { resolveScale } from '@retikz/data';
-import { defineScale } from '@retikz/data';
+import { defineScale, resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
 import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { assertBaselineScaleCompatible, resolvePositionScale } from '../../../src/resolve/scale';
 
-const channels = [
-  {
-    kind: 'position' as const,
-    channel: 'scaled-position',
-    role: 'x',
-    pick: () => undefined,
-    scales: { 'scaled-unit': { continuity: 'continuous' as const, allowsBaseline: false } },
-  },
-];
+const positionScalePolicies = {
+  'scaled-unit': { continuity: 'continuous' as const, allowsBaseline: false },
+};
 
 describe('Plot 直接扩展数学映射定义', () => {
   const mathematical = defineScale({
@@ -32,7 +25,7 @@ describe('Plot 直接扩展数学映射定义', () => {
     const registry = resolvePlotScaleRegistry([definition]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      channels,
+      positionScalePolicies,
     });
     expect(position.coordinate(5)).toBe(50);
     expect(position.ticks(2).values).toEqual([0, 5, 10]);
@@ -47,11 +40,14 @@ describe('Plot 直接扩展数学映射定义', () => {
         ...mathematical,
       }),
     ]);
-    expect(() => assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, channels })).toThrow(
-      /baseline/,
-    );
     expect(() =>
-      assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], { registry, channels }),
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, positionScalePolicies }),
+    ).toThrow(/baseline/);
+    expect(() =>
+      assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], {
+        registry,
+        positionScalePolicies,
+      }),
     ).not.toThrow();
   });
 
@@ -62,15 +58,19 @@ describe('Plot 直接扩展数学映射定义', () => {
     ).toThrow(/cannot drive a positional/);
   });
 
-  it('位置策略只授权对应角色', () => {
+  it('自定义位置策略跨角色通用，但不得覆盖内置位置比例尺类型', () => {
     const registry = resolvePlotScaleRegistry([mathematical]);
+    const positionY = resolvePositionScale({ type: 'scaled-unit', name: 'y', params: { maximum: 10 } }, [], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
+    expect(positionY.coordinate(5)).toBe(50);
     expect(() =>
-      resolvePositionScale({ type: 'scaled-unit', name: 'y', params: { maximum: 10 } }, [], [0, 100], {
+      resolvePositionScale({ type: 'linear', name: 'x' }, [0, 10], [0, 100], {
         registry,
-        channels,
-        role: 'y',
+        positionScalePolicies: { linear: { continuity: 'continuous', allowsBaseline: false } },
       }),
-    ).toThrow(/cannot drive a positional/);
+    ).toThrow(/collides with a built-in scale type/);
   });
 
   it('只绘制位置不要求刻度，实际请求轴刻度时才诊断缺失能力', () => {
@@ -85,7 +85,7 @@ describe('Plot 直接扩展数学映射定义', () => {
     ]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      channels,
+      positionScalePolicies,
     });
     expect(position.coordinate(5)).toBe(50);
     expect(() => position.ticks(5)).toThrow(/does not provide ticks/);
@@ -103,7 +103,7 @@ describe('Plot 直接扩展数学映射定义', () => {
     ]);
     const position = resolvePositionScale({ type: 'scaled-unit', name: 'x', params: { maximum: 10 } }, [], [0, 100], {
       registry,
-      channels,
+      positionScalePolicies,
     });
     expect(position.coordinate(null)).toBeNaN();
     expect(() => position.coordinate(5)).toThrow(/must produce finite numbers/);

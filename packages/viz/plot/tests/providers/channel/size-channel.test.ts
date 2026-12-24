@@ -7,8 +7,7 @@ import { number, strictObject, string, union } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { resolvePlotScaleRegistry } from '../../../src/providers';
-import { BUILTIN_NODE_CHANNELS, SIZE_MAX_RADIUS } from '../../../src/providers';
+import { resolveChannelRegistry, resolvePlotScaleRegistry, SIZE_MAX_RADIUS } from '../../../src/providers';
 import { resolveAttributeMapping } from '../../../src/resolve/scale';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
@@ -118,6 +117,8 @@ const derivedSizePointSpec = (value: string | number): IRPlot =>
     ],
   });
 
+const sizeChannel = resolveChannelRegistry().get('size')!;
+
 const sizeResolutionOf = (
   size: IRPlotChannel,
   rows: Array<Record<string, unknown>>,
@@ -128,7 +129,7 @@ const sizeResolutionOf = (
   } = {},
 ) => {
   const node = pointSpec(size, extraScales, options.model);
-  const resolution = BUILTIN_NODE_CHANNELS.size.resolve(
+  const resolution = sizeChannel.resolve(
     {
       node,
       rows,
@@ -151,6 +152,8 @@ const sizeResolutionOf = (
         values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
       resolveColorScheme: () => () => '#000000',
     },
+    size,
+    'node',
     node.marks[0],
   );
 
@@ -439,7 +442,7 @@ describe('size channel 错误输入', () => {
 
   it('观察到的派生连续大小描述符报告其类型', () => {
     const node = pointSpec('derivedSize');
-    const resolution = BUILTIN_NODE_CHANNELS.size.resolve(
+    const resolution = sizeChannel.resolve(
       {
         node,
         rows: [{ derivedSize: 4 }],
@@ -457,6 +460,8 @@ describe('size channel 错误输入', () => {
           values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
         resolveColorScheme: () => () => '#000000',
       },
+      'derivedSize',
+      'node',
       node.marks[0],
     );
 

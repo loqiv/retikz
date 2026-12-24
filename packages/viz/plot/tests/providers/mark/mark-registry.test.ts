@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { defineNodeChannel, markChannelEncoding, channelField } from '../../../src/contract';
+import { channelField, defineChannel } from '../../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { MarkSchema, PlotSchema } from '../../../src/schemas';
 import { measureLabel } from '../../helpers/text-measurement';
 
 const makeBareIntensityChannel = (delivered: { value?: number }) =>
-  defineNodeChannel<number>({
+  defineChannel<number>({
     channel: 'bareIntensity',
     output: { outputKind: 'number', range: [0, 1] },
-    resolve: (_ctx, mark) => {
-      const binding = markChannelEncoding(mark, 'bareIntensity');
-      if (binding === undefined) return undefined;
+    resolve: (_ctx, binding) => {
       const field = channelField(binding);
       return { resolver: row => (typeof row[field] === 'number' ? row[field] : undefined) };
     },
-    deliver: (_node, value) => {
-      delivered.value = value;
+    deliver: {
+      node: (_node, value) => {
+        delivered.value = value;
+      },
     },
   });
 

@@ -56,7 +56,6 @@ import type {
   ViewResolution,
 } from '../../resolve';
 import {
-  bindPositionFields,
   coordinateScopeIdOf,
   createMarkPaddingContext,
   isAxisGuide,
@@ -310,7 +309,7 @@ const coordinateResolveContextOf = (
   overrides: Partial<CoordinateResolveContext> = {},
 ): CoordinateResolveContext => ({
   coordinate: source.coordinate,
-  channels: runtime.options.definitions?.channels,
+  positionScalePolicies: runtime.options.definitions?.positionScalePolicies,
   markPadding: runtime.markPadding,
   rows: frameDataView.rows,
   model: frameDataView.model,
@@ -391,7 +390,7 @@ const calculateScopedPlacementRanges = (
           {
             coordinateRegistry: runtime.coordinateRegistry,
             scaleRegistry: runtime.scaleRegistry,
-            channels: options.definitions?.channels,
+            positionScalePolicies: options.definitions?.positionScalePolicies,
           },
         );
       }
@@ -566,7 +565,7 @@ export const lowerPlotWithDataArtifact = (
   };
 
   // 自描述尺寸：节点自带 width/height 优先（组合时各面板本性尺寸），缺省回退全局选项、再回退默认
-  const node = bindPositionFields(plotSource, options.definitions?.channels);
+  const node = plotSource;
   const width = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
   const height = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
 
@@ -633,7 +632,6 @@ export const lowerPlotWithDataArtifact = (
   const channelRegistry = resolveChannelRegistry({
     custom: options.definitions?.channels,
     coordinates: coordinateRegistry,
-    resolveLabel: options.resolveLabel,
   });
   const channelCtx: ChannelResolveContext = {
     resolveScaleMapping: (operation, context = {}) =>
@@ -648,6 +646,7 @@ export const lowerPlotWithDataArtifact = (
     resolveCategoryDomain: (values, order) => resolveCategoryDomain(values, order, fieldOrderRegistry),
     resolveColorScheme,
     palette: resolvedTheme.palette,
+    ...(options.resolveLabel === undefined ? {} : { resolveLabel: options.resolveLabel }),
   };
 
   const hasPlacementMark = node.marks.some(mark => {

@@ -567,7 +567,7 @@ const resolveFacetFrameWithPlacement = (
             panelNode.coordinate,
             role,
             { candidateRange, boundaryRange: boundaryRanges[role] },
-            { coordinateRegistry, scaleRegistry, channels: options.definitions?.channels },
+            { coordinateRegistry, scaleRegistry, positionScalePolicies: options.definitions?.positionScalePolicies },
           );
         }
 

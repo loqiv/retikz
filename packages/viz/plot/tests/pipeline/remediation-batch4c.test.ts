@@ -2,7 +2,7 @@ import type { IRNode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { IRPlot } from '../../src';
-import { defineNodeChannel, jitterPositionAdjustmentDefinition } from '../../src';
+import { defineChannel, jitterPositionAdjustmentDefinition } from '../../src';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -241,20 +241,21 @@ describe('Batch 4c remediation (P-068, P-047)', () => {
   });
 
   it('B4-03: object shape palette entries are isolated across categories and datums', () => {
-    const customSidesChannel = defineNodeChannel<number>({
+    const customSidesChannel = defineChannel<number>({
       channel: 'customSides',
       output: { outputKind: 'number', range: [3, 12] },
-      resolve: (_ctx, mark) => {
-        const binding = mark.encodings?.channels?.customSides;
+      resolve: (_ctx, binding) => {
         if (typeof binding !== 'string') return undefined;
         return {
           resolver: row => (typeof row[binding] === 'number' ? row[binding] : undefined),
         };
       },
-      deliver: (node, value) => {
-        if (typeof node.shape === 'object' && 'params' in node.shape && node.shape.params) {
-          (node.shape.params as Record<string, unknown>).sides = value;
-        }
+      deliver: {
+        node: (node, value) => {
+          if (typeof node.shape === 'object' && 'params' in node.shape && node.shape.params) {
+            (node.shape.params as Record<string, unknown>).sides = value;
+          }
+        },
       },
     });
     const customShape = { type: 'polygon' as const, params: { sides: 5, rotate: 0 } };

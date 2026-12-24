@@ -28,15 +28,9 @@ const unitScale = defineScale({
   resolve: context => resolveScale({ kind: 'linear', domain: [0, 1] }, context),
 });
 
-const channels = [
-  {
-    kind: 'position' as const,
-    channel: 'unit-position',
-    role: 'x',
-    pick: () => undefined,
-    scales: { unit: { continuity: 'continuous' as const, allowsBaseline: true } },
-  },
-];
+const positionScalePolicies = {
+  unit: { continuity: 'continuous' as const, allowsBaseline: true },
+};
 
 const monoScale = defineScale({
   kind: 'mono',
@@ -93,10 +87,8 @@ describe('比例尺登记（契约规格）', () => {
   });
 
   it('位置比例尺定义声明封闭的连续性元数据', () => {
-    expect(resolvePositionScalePolicy('linear', { registry: resolvePlotScaleRegistry() })?.continuity).toBe(
-      'continuous',
-    );
-    expect(resolvePositionScalePolicy('band', { registry: resolvePlotScaleRegistry() })?.continuity).toBe('discrete');
+    expect(resolvePositionScalePolicy('linear')?.continuity).toBe('continuous');
+    expect(resolvePositionScalePolicy('band')?.continuity).toBe('discrete');
   });
 
   it('resolvePlotScaleRegistry 注册内置 + 自定义', () => {
@@ -123,14 +115,17 @@ describe('比例尺登记（契约规格）', () => {
   it('未知的比例尺类型抛出', () => {
     const registry = resolvePlotScaleRegistry();
 
-    expect(() => resolvePositionScale({ type: 'nope', name: 'x' }, [], [0, 1], { registry, channels })).toThrow(
-      /scale type "nope" is not registered/,
-    );
+    expect(() =>
+      resolvePositionScale({ type: 'nope', name: 'x' }, [], [0, 1], { registry, positionScalePolicies }),
+    ).toThrow(/scale type "nope" is not registered/);
   });
 
   it('自定义位置比例尺项目', () => {
     const registry = resolvePlotScaleRegistry([unitScale]);
-    const scale = resolvePositionScale({ type: 'unit', name: 'x' }, [0, 0.5, 1], [0, 100], { registry, channels });
+    const scale = resolvePositionScale({ type: 'unit', name: 'x' }, [0, 0.5, 1], [0, 100], {
+      registry,
+      positionScalePolicies,
+    });
 
     expect(scale.coordinate(0)).toBe(0);
     expect(scale.coordinate(1)).toBe(100);
@@ -139,11 +134,17 @@ describe('比例尺登记（契约规格）', () => {
 
   it('报告反转带和点范围的正离散步长，同时连续保持为零', () => {
     const registry = resolvePlotScaleRegistry();
-    const band = resolvePositionScale({ type: 'band', name: 'band' }, ['A', 'B'], [100, 0], { registry, channels });
-    const point = resolvePositionScale({ type: 'point', name: 'point' }, ['A', 'B'], [100, 0], { registry, channels });
+    const band = resolvePositionScale({ type: 'band', name: 'band' }, ['A', 'B'], [100, 0], {
+      registry,
+      positionScalePolicies,
+    });
+    const point = resolvePositionScale({ type: 'point', name: 'point' }, ['A', 'B'], [100, 0], {
+      registry,
+      positionScalePolicies,
+    });
     const continuous = resolvePositionScale({ type: 'linear', name: 'linear' }, [0, 1], [100, 0], {
       registry,
-      channels,
+      positionScalePolicies,
     });
 
     expect(band.step).toBeGreaterThan(0);
@@ -154,17 +155,17 @@ describe('比例尺登记（契约规格）', () => {
   it('将通道比例尺用作位置比例尺时明确报错', () => {
     const registry = resolvePlotScaleRegistry();
 
-    expect(() => resolvePositionScale({ type: 'ordinal', name: 'c' }, [], [0, 1], { registry, channels })).toThrow(
-      /cannot drive a positional/,
-    );
+    expect(() =>
+      resolvePositionScale({ type: 'ordinal', name: 'c' }, [], [0, 1], { registry, positionScalePolicies }),
+    ).toThrow(/cannot drive a positional/);
   });
 
   it('颜色失败时的位置比例', () => {
     const registry = resolvePlotScaleRegistry();
 
-    expect(() => resolveChannelScale({ type: 'linear', name: 'x' }, [], channelCtx(), { registry, channels })).toThrow(
-      /is not a color scale/,
-    );
+    expect(() =>
+      resolveChannelScale({ type: 'linear', name: 'x' }, [], channelCtx(), { registry, positionScalePolicies }),
+    ).toThrow(/is not a color scale/);
   });
 
   it('自定义通道比例以图例形式解析', () => {
@@ -173,7 +174,7 @@ describe('比例尺登记（契约规格）', () => {
       { type: 'mono', name: 'c' },
       ['a', 'b', 'a'],
       channelCtx({ fieldType: FieldMeasurementType.Categorical }),
-      { registry, channels },
+      { registry, positionScalePolicies },
     );
 
     expect(resolution.legendForm).toBe('swatch');
@@ -214,20 +215,28 @@ describe('比例尺登记（契约规格）', () => {
     const registry = resolvePlotScaleRegistry();
 
     expect(() =>
-      assertScaleFieldCompatible('x', 'linear', FieldMeasurementType.Categorical, 'xs', { registry, channels }),
+      assertScaleFieldCompatible('x', 'linear', FieldMeasurementType.Categorical, 'xs', {
+        registry,
+        positionScalePolicies,
+      }),
     ).toThrow(/incompatible/i);
     expect(() =>
-      assertScaleFieldCompatible('x', 'band', FieldMeasurementType.Continuous, 'xs', { registry, channels }),
+      assertScaleFieldCompatible('x', 'band', FieldMeasurementType.Continuous, 'xs', {
+        registry,
+        positionScalePolicies,
+      }),
     ).not.toThrow();
   });
 
   it('allowsBaseline 谓词驱动 baseline guard', () => {
     const registry = resolvePlotScaleRegistry();
 
-    expect(() => assertBaselineScaleCompatible('log', [{ type: 'interval' }], { registry, channels })).toThrow(
-      /cannot be used with interval\/area/,
-    );
-    expect(() => assertBaselineScaleCompatible('linear', [{ type: 'interval' }], { registry, channels })).not.toThrow();
+    expect(() =>
+      assertBaselineScaleCompatible('log', [{ type: 'interval' }], { registry, positionScalePolicies }),
+    ).toThrow(/cannot be used with interval\/area/);
+    expect(() =>
+      assertBaselineScaleCompatible('linear', [{ type: 'interval' }], { registry, positionScalePolicies }),
+    ).not.toThrow();
   });
 
   it('绘图中的自定义位置比例下沉', () => {
@@ -256,7 +265,7 @@ describe('比例尺登记（契约规格）', () => {
           { x: 1, y: 1 },
         ],
       },
-      { layout: { width: 200, height: 200 }, definitions: { channels, scales: [unitScale] } },
+      { layout: { width: 200, height: 200 }, definitions: { positionScalePolicies, scales: [unitScale] } },
     ).children[0] as IRScope;
     const nodes = collectNodes(layer);
 

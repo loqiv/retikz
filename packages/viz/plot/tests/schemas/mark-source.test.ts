@@ -178,17 +178,14 @@ describe('标记 Source 字段编码和固定属性', () => {
       properties: { label: { text: 'fixed', sloped: true, keepUpright: false } },
     };
     expect(MarkSchema.parse(input)).toMatchObject(input);
-    expect(LABEL_CHANNELS.map(item => item.channel)).toEqual([
-      'label.font.size',
-      'label.font.weight',
-      'label.textColor',
-      'label.opacity',
-      'label.position',
-      'label.placement',
-      'label.rotate',
+    expect(LABEL_CHANNELS.map(item => item.channel)).toEqual(['font.size', 'font.weight', 'position', 'placement']);
+    expect(Object.keys(LABEL_CHANNELS.find(item => item.channel === 'position')?.deliver ?? {})).toEqual([
+      'nodeLabel',
+      'pathLabel',
     ]);
-    expect(LABEL_CHANNELS.find(item => item.channel === 'label.position')?.hosts).toEqual(['node', 'geometry']);
-    expect(LABEL_CHANNELS.find(item => item.channel === 'label.placement')?.hosts).toEqual(['node']);
+    expect(Object.keys(LABEL_CHANNELS.find(item => item.channel === 'placement')?.deliver ?? {})).toEqual([
+      'nodeLabel',
+    ]);
   });
 
   it.each([

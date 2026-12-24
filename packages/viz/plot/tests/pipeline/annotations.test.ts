@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { MarkChannels } from '../../src/contract';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
-import { defineNodeChannel } from '../../src/contract';
+import { defineChannel } from '../../src/contract';
 import { lowerMark } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { preparePlotData } from '../../src/pipeline/expand/preparation';
@@ -52,15 +52,21 @@ describe('独立注释', () => {
     const source = plot([
       { ...point, properties: { shape: 'rectangle', strokeWidth: 2 } },
       { ...point, properties: { text: 'target', font: { size: 24 } } },
-      { ...point, encodings: { ...point.encodings, shape: 'shape' }, properties: {} },
+      {
+        ...point,
+        encodings: { ...point.encodings, shape: 'shape', channels: { testWidth: 'shape' } },
+        properties: {},
+      },
     ]);
     const resolver = vi.fn((row: DataRecord) => (row.shape === 'square' ? 4 : undefined));
-    const custom = defineNodeChannel<number>({
+    const custom = defineChannel<number>({
       channel: 'testWidth',
       output: { outputKind: 'number', range: [0, 4] },
       resolve: () => ({ resolver }),
-      deliver: (node, value) => {
-        node.style = { ...node.style, strokeWidth: value };
+      deliver: {
+        node: (node, value) => {
+          node.style = { ...node.style, strokeWidth: value };
+        },
       },
     });
     const options = { textMeasurer: measureLabel, definitions: { channels: [custom] } };

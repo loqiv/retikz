@@ -22,6 +22,7 @@ import type {
   PlotThemeDefinition,
   PlotWarning,
   PlotWarningCode,
+  PositionScalePolicy,
   LabelResolver,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
@@ -69,7 +70,9 @@ export type PlotDefinitions = {
   dataSelectors?: Array<AnyDataSelectorDefinition>;
   /** 自定义比例尺定义列表，位置比例尺与通道比例尺共用注册表 */
   scales?: Array<ScaleDefinition>;
-  /** 自定义通道定义列表，位置、标签、图元、作用域、节点与路径通道共用注册表 */
+  /** 自定义数学映射在位置坐标轴上的消费策略（按比例尺类型名称索引） */
+  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
+  /** 自定义视觉通道定义列表，图元与标签视觉通道共用注册表 */
   channels?: Array<AnyChannelDefinition>;
   /** 自定义位置调整定义列表，与内置调整按 `kind` 共用注册表 */
   positionAdjustments?: ReadonlyArray<AnyPositionAdjustmentDefinition>;

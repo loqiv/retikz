@@ -1,13 +1,11 @@
-import { channelField, defineNodeChannel, markChannelEncoding } from '@retikz/plot';
+import { channelField, defineChannel } from '@retikz/plot';
 
 /** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
-export const intensityChannel = defineNodeChannel<number>({
+export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   output: { outputKind: 'number', range: [0.3, 1], clamp: true },
   legend: 'ramp',
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'intensity');
-    if (binding === undefined) return undefined;
+  resolve: (ctx, binding) => {
     const field = channelField(binding);
     const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
     if (values.length === 0) return undefined;
@@ -34,7 +32,9 @@ export const intensityChannel = defineNodeChannel<number>({
       },
     };
   },
-  deliver: (node, value) => {
-    node.style = { ...node.style, opacity: value };
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, opacity: value };
+    },
   },
 });

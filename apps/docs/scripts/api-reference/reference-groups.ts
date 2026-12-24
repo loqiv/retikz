@@ -26,7 +26,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '位置映射', en: 'Position mapping' },
-      members: ['PositionScale', 'PositionScaleContinuity', 'TickSet'],
+      members: ['PositionScale', 'PositionScaleContinuity', 'PositionScalePolicy', 'TickSet'],
     },
     {
       title: { zh: '连续位置比例尺', en: 'Continuous position scales' },
@@ -298,17 +298,9 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '通道定义', en: 'Channel definitions' },
       members: [
-        'ChannelDefinitionKind',
         'defineChannel',
-        'defineNodeChannel',
-        'defineLabelChannel',
-        'definePathChannel',
-        'defineScopeChannel',
-        'PositionChannelDefinition',
-        'MarkChannelDefinition',
-        'NodeChannelDefinition',
-        'PathChannelDefinition',
-        'ScopeChannelDefinition',
+        'ChannelTarget',
+        'ChannelDelivery',
         'ChannelDefinition',
         'AnyChannelDefinition',
         'ChannelOutputSpace',
@@ -320,17 +312,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'ChannelDefinitionResolveContext',
         'ChannelPaletteContext',
         'ChannelValueResolver',
-        'ChannelBindingResolver',
         'LabelResolver',
         'ChannelResolution',
-        'MarkChannelResolution',
-        'ScopeChannelResolution',
         'ScaleDescriptor',
         'MarkChannels',
-        'LabelChannelDefinition',
         'LabelChannelDelivery',
         'LabelChannelTarget',
-        'LabelHost',
       ],
     },
     {
@@ -338,10 +325,9 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'NodeChannelDeliveryContext',
         'PathChannelDeliveryContext',
-        'ScopeChannelDeliveryContext',
+        'LabelChannelDeliveryContext',
         'NodeChannelDelivery',
         'PathChannelDelivery',
-        'ScopeChannelDelivery',
       ],
     },
     {

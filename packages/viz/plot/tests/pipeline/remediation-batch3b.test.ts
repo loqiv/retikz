@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { input as ZodInput } from 'zod';
 import { literal, strictObject } from 'zod';
 
-import { ChannelDefinitionKind, defineCoordinate, defineNodeChannel } from '../../src/contract';
-import type { PositionChannelDefinition } from '../../src/contract';
+import { defineChannel, defineCoordinate } from '../../src/contract';
 import { createCoordinateFrame } from '../../src/contract/coordinate/define';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import {
@@ -67,12 +66,8 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
         return build(rawDomain, rawRange);
       },
     });
-    const customXPos: PositionChannelDefinition = {
-      kind: ChannelDefinitionKind.Position,
-      channel: 'custom-linear-x',
-      role: 'x',
-      scales: { 'custom-linear': { continuity: 'continuous', allowsBaseline: true } },
-      pick: () => undefined,
+    const positionScalePolicies = {
+      'custom-linear': { continuity: 'continuous' as const, allowsBaseline: true },
     };
 
     // 1. cartesian2D 保留自定义连续位置比例尺的显式 range
@@ -103,7 +98,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
       },
       {
         layout: { width: 400, height: 200 },
-        definitions: { scales: [customLinearScale], channels: [customXPos] },
+        definitions: { scales: [customLinearScale], positionScalePolicies },
         textMeasurer: measureLabel,
       },
     );
@@ -147,7 +142,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
         },
         {
           layout: { width: 400, height: 200 },
-          definitions: { scales: [customLinearScale], channels: [customXPos] },
+          definitions: { scales: [customLinearScale], positionScalePolicies },
           textMeasurer: measureLabel,
         },
       ).child,
@@ -163,7 +158,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
         },
         {
           layout: { width: 400, height: 200 },
-          definitions: { scales: [customLinearScale], channels: [customXPos] },
+          definitions: { scales: [customLinearScale], positionScalePolicies },
           textMeasurer: measureLabel,
         },
       ).child,
@@ -197,7 +192,7 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
       { d: [{ x: 0 }, { x: 5 }] },
       {
         layout: { width: 300, height: 300 },
-        definitions: { scales: [customLinearScale], channels: [customXPos] },
+        definitions: { scales: [customLinearScale], positionScalePolicies },
         textMeasurer: measureLabel,
       },
     );
@@ -290,31 +285,32 @@ describe('Batch 3b 扩展契约与 Schema 严密性回归', () => {
     expect(tickTexts).toEqual(['Alpha', 'Beta']);
 
     // 2. P-054: 自定义数值通道值域 [1, 10] 生成图例时不触发 mapped > 1 误报，且非 opacity 样本透明度保持在 [0, 1]
-    const weightChannel = defineNodeChannel<number>({
+    const weightChannel = defineChannel<number>({
       channel: 'weight',
       output: { outputKind: 'number', range: [1, 10] },
       legend: 'ramp',
-      resolve: (ctx, mark) => {
-        const field = mark.encodings?.channels?.weight;
-        if (typeof field !== 'string') return undefined;
+      resolve: (ctx, binding) => {
+        if (typeof binding !== 'string') return undefined;
         const mapping = ctx.resolveScaleMapping(
           { type: 'linear', name: 'wScale', domain: [0, 100], range: [1, 10] },
           { values: [0, 100] },
         );
         return {
-          resolver: row => Number(mapping.map(row[field] as number)),
+          resolver: row => Number(mapping.map(row[binding] as number)),
           descriptor: {
             channel: 'weight',
             scaleType: 'linear',
             domain: [0, 100],
             range: [1, 10],
-            field,
+            field: binding,
             mapping,
           },
         };
       },
-      deliver: (node, value) => {
-        node.style = { ...node.style, strokeWidth: value };
+      deliver: {
+        node: (node, value) => {
+          node.style = { ...node.style, strokeWidth: value };
+        },
       },
     });
     const customLegendSpec = PlotSchema.parse({

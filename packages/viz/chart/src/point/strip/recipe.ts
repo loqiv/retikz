@@ -36,7 +36,6 @@ const invalidStripTopology = (message: string, path: ReadonlyArray<string | numb
 
 const resolveScaleContinuity = (
   scale: IRPlotScaleOperation,
-  role: string,
   context: ChartGuideDefaultsResolveContext,
 ): 'continuous' | 'discrete' => {
   const definition = context.runtime.scales.get(scale.type);
@@ -45,9 +44,7 @@ const resolveScaleContinuity = (
   }
 
   const policy = resolvePositionScalePolicy(scale.type, {
-    registry: context.runtime.scales,
-    channels: context.runtime.channels,
-    role,
+    positionScalePolicies: context.runtime.positionScalePolicies,
   });
   if (policy === undefined) {
     throw invalidStripTopology(`Strip scale "${scale.name}" must use a position Scale Definition`, [
@@ -88,7 +85,7 @@ const resolveStripContinuityByRole = (
       ]);
     }
 
-    continuityByRole[role] = resolveScaleContinuity(scale, role, context);
+    continuityByRole[role] = resolveScaleContinuity(scale, context);
   }
 
   return continuityByRole as Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>>;

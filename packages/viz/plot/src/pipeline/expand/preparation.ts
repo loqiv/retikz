@@ -24,7 +24,6 @@ import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData 
 import { RetikzPlotError } from '../../error';
 import {
   assertMarkEncodingFieldsAvailable,
-  bindPositionFields,
   doesItemMatchFacet,
   isSingleMark,
   resolveFacetPanels,
@@ -48,11 +47,10 @@ export const plotMarkTransformsOf = (mark: IRPlotMark): Array<IRDataTransformDec
  * @returns 准备完成后兑现为单次执行句柄的 Promise；准备或数据校验失败时以 `RetikzPlotError` 或 `RetikzDataError` 拒绝，尚未开始执行图元计算
  */
 export const preparePlotData = async <TSource = never>(
-  rawSpec: IRPlot,
+  spec: IRPlot,
   request: PlotDataPreparationOptions<TSource>,
   options: PlotsLoweringOptions = {},
 ): Promise<PlotDataPreparation> => {
-  const spec = bindPositionFields(rawSpec, options.definitions?.channels);
   const reference = spec.data.reference;
   if (!Object.hasOwn(request.dataBindings, reference))
     throw new RetikzPlotError(`Plot data binding "${reference}" not found`);

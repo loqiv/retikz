@@ -23,6 +23,18 @@ export const PositionScaleContinuity = {
 /** position scale 拓扑连续性值 */
 export type PositionScaleContinuity = ValueOf<typeof PositionScaleContinuity>;
 
+/** 数学映射在位置坐标轴上被消费时的几何与刻度策略 */
+export type PositionScalePolicy = {
+  /** 映射在位置空间中的连续性 */
+  continuity: PositionScaleContinuity;
+  /** 是否允许 interval 或闭合面积使用零基线 */
+  allowsBaseline: boolean;
+  /** 轴刻度的测量类型 */
+  tickKind?: FieldMeasurementType;
+  /** 在半径平方空间处理留白 */
+  padding?: 'radial';
+};
+
 /**
  * 归一化位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一形态
  * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`

@@ -3,20 +3,21 @@ import type { Vector2 } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type {
-  MarkLoweringContext,
-  LabelHost,
-  ChannelDefinitionKind,
-  PlotFieldCollector,
-  MarkChannels,
   CoordinateCell,
   CoordinateFrame,
-  MarkDomainPaddingCapability,
-  MarkPlacementTarget,
-  MarkInstance,
   InputMarkInstance,
   IntervalContext,
+  MarkChannels,
+  MarkDomainPaddingCapability,
+  MarkInstance,
+  MarkLoweringContext,
+  MarkPlacementTarget,
+  PlotFieldCollector,
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
+
+/** 内置图元对应的 Core IR 宿主类型 */
+export type MarkCoreHost = 'node' | 'path';
 
 /** 内置图元的编译行为定义，承载字段收集、几何能力与下沉行为；仅 provider 内部使用，行为函数不进 IR */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
@@ -24,10 +25,8 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   schema: ZodType<T>;
   /** 收集该 mark 额外引用的用户源字段；通用 encoding / label 字段由 data 层统一处理 */
   collectFields?: (mark: T, fields: PlotFieldCollector) => void;
-  /** 附属标签的 Core 宿主；有标签样式编码时必须声明 */
-  labelHost?: LabelHost;
-  /** 声明该 mark 可消费的通道交付面，供 channel registry 仅解析实际下沉的通道定义 */
-  channelKinds?: (mark: T) => ReadonlySet<ChannelDefinitionKind>;
+  /** 该 mark 下沉到的 Core IR 宿主类型（决定图元与附属标签可消费的通道投递面） */
+  host: MarkCoreHost;
   /** 区间类 mark：某行 → 正交 Cell（interval 用；非区间类省略） */
   buildCell?: (mark: T, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => CoordinateCell | null;
   /** 可选 Mark Placement 能力；只有显式声明的 Mark 才能消费 `placement` */
@@ -62,10 +61,8 @@ export type AnyMarkDefinition = {
   schema: ZodType;
   /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
   collectFields?: (mark: never, fields: PlotFieldCollector) => void;
-  /** 附属标签的 Core 宿主；有标签样式编码时必须声明 */
-  labelHost?: LabelHost;
-  /** 内部宽类型占位；语义同 MarkDefinition.channelKinds，供 registry 按 type 分发后调用 */
-  channelKinds?: (mark: never) => ReadonlySet<ChannelDefinitionKind>;
+  /** 该 mark 下沉到的 Core IR 宿主类型 */
+  host: MarkCoreHost;
   /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
   buildCell?: (
     mark: never,

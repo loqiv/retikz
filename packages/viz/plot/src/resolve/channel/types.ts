@@ -5,6 +5,7 @@ import type {
   ChannelPaletteContext,
   ChannelScaleResolution,
   ChannelScaleResolveContext,
+  LabelResolver,
   PlotWarningReporter,
 } from '../../contract';
 import type { AnyMarkDefinition, ChannelRegistry } from '../../providers';
@@ -14,7 +15,7 @@ import type { IRPlot, IRPlotScaleOperation, PlotMark } from '../../schemas';
 export type ChannelResolveRegistries = Readonly<{
   /** 已合并的 channel definitions */
   channels: ChannelRegistry;
-  /** 内置图元行为定义，供 channel-kind selection 与 operation validation 使用 */
+  /** 内置图元行为定义，供 Core 宿主匹配与 operation validation 使用 */
   marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
 }>;
 
@@ -51,4 +52,6 @@ export type ChannelResolveContext = {
   coordinateType?: string;
   /** 当前图元的运行期数据异常诊断上报器 */
   diagnostics?: PlotWarningReporter;
+  /** 按 mark id 注入内置标签文本的运行时回调 */
+  resolveLabel?: Record<string, LabelResolver>;
 };

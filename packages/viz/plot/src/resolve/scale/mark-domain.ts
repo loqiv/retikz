@@ -178,13 +178,13 @@ export const createMarkPaddingContext = (
     maximumRadiusOf: (view: MarkDataView): number => {
       const resolved = resolveViewChannels(view);
       const descriptor = resolved.descriptors?.find(item => item.channel === 'size');
-      const delivery = resolved.nodeDeliveries?.find(item => item.channel === 'size');
+      const sizeOf = resolved.values?.size;
       let maximum = 0;
       for (const value of descriptor?.range ?? []) {
         if (typeof value === 'number' && Number.isFinite(value)) maximum = Math.max(maximum, value);
       }
       for (const row of view.dataView.rows) {
-        const value = delivery?.resolver(row);
+        const value = sizeOf?.(row);
         if (typeof value === 'number' && Number.isFinite(value)) maximum = Math.max(maximum, value);
       }
       return maximum;

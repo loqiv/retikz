@@ -23,7 +23,6 @@ import type { AnyMarkDefinition } from '../../providers';
 import type { FacetPanel, MarkDataView } from '../../resolve';
 import {
   assertMarkEncodingFieldsAvailable,
-  bindPositionFields,
   doesItemMatchFacet,
   isSingleMark,
   resolveFacetPanels,
@@ -295,12 +294,11 @@ export const preparePlotDataScopes = (
  * @throws {RetikzPlotError} 缺少目标数据集、遇到非内置执行模式变换或引用不存在字段时抛出
  */
 export const preparePlotLineageData = (
-  rawNode: IRPlot,
+  node: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
-  const node = bindPositionFields(rawNode, options.definitions?.channels);
   const viewResolution = resolveView(node);
   const hasFacets = viewResolution.facets.length > 0;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =

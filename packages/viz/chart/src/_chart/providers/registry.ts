@@ -185,7 +185,7 @@ const runtimeDefinitionKeys = [
   'dataRegressions',
   'dataSelectors',
   'scales',
-  'channels',
+  'positionScalePolicies',
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
 /** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
@@ -198,7 +198,7 @@ const requireSharedRuntimeDefinitions = (
     const values = contributions.map(contribution => contribution.runtimeDefinitions?.[key]);
     const first = values[0];
     if (values.some(value => value !== first)) {
-      throw invalidRegistry(`Chart provider contributions must share the same ${key} array`, [
+      throw invalidRegistry(`Chart provider contributions must share the same ${key} configuration`, [
         'runtimeDefinitions',
         key,
       ]);
@@ -220,7 +220,7 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
     definitions.dataReducers === undefined &&
     definitions.dataSelectors === undefined &&
     definitions.scales === undefined &&
-    definitions.channels === undefined &&
+    definitions.positionScalePolicies === undefined &&
     definitions.coordinates === undefined;
   if (isDefault && defaultEncodingRuntime !== undefined) return defaultEncodingRuntime;
 
@@ -231,7 +231,7 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
       reducers: createReadonlyMap(resolveDataReducerRegistry(definitions.dataReducers)),
       selectors: createReadonlyMap(resolveDataSelectorRegistry(definitions.dataSelectors)),
       scales: createReadonlyMap(resolvePlotScaleRegistry(definitions.scales)),
-      channels: definitions.channels,
+      positionScalePolicies: definitions.positionScalePolicies,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
     });
     if (isDefault) defaultEncodingRuntime = runtime;

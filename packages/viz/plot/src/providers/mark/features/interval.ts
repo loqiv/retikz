@@ -1,4 +1,4 @@
-import type { IRPaintValue, IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
+import type { IRPaintValue, IRChild, IRNode, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
@@ -16,13 +16,15 @@ import type {
   PositionScale,
 } from '../../../contract';
 import {
+  authoredMarkProperty,
+  channelField,
   hasProjectCell,
   intervalExtentBoundOf,
   intervalGroupFieldOf,
   isRenderableCellGeometry,
-  channelField,
-  markInstances,
   mapPositionInput,
+  markInstances,
+  markProperty,
   PlotWarningCode,
   positionField,
   PositionScaleContinuity,
@@ -36,17 +38,14 @@ import {
   assertFixedRolesMapped,
   mappedRoleValue,
   applyNodeChannelDeliveries,
-  applyStaticNodeProperties,
   attachMarkAnchor,
   attachDatumLabel,
   attachMarkLayer,
-  channelDefaultOf,
   channelValueOf,
   collectCommonEncodingFields,
-  collectNodeChannelFields,
+  createStaticNodeApplier,
   decorateDatum,
   failLoudMessage,
-  nodeChannelKinds,
   buildNodeMarkLabels,
 } from '../_shared';
 import { cellGeometryNode, cellLayer, normalizeCellNodeShapeParams } from '../private';
@@ -200,7 +199,7 @@ const collectCellProjectionResolvers = (
 
   for (const channelName in channelMap) {
     if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = channelValueOf<JsonValue>(channels, channelName);
+    const resolver = channelValueOf(channels, channelName);
     if (resolver !== undefined) projectionResolvers.push([channelMap[channelName], resolver]);
   }
   return projectionResolvers;
@@ -312,13 +311,16 @@ const lowerCells = (
   const staticProjection = validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
-  const colorOf = channelValueOf<string>(channels, 'color');
-  const defaultColor = channelDefaultOf<string>(channels, 'color');
-  const labelOf = channelValueOf<IRNodeLabel['text']>(channels, 'label');
+  const colorOf = channelValueOf(channels, 'color');
+  const authoredColor = authoredMarkProperty<string>(mark, 'color');
+  const authoredFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
+  const authoredStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const defaultColor = authoredColor ?? channels.defaultColor;
+  const labelOf = channels.labelTexts?.[0];
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
-  const fillOf =
-    mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
+  const fillOf = mark.encodings?.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
+  const staticCellApplier = createStaticNodeApplier(mark, 'cell');
   const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
 
   const connection = mark.properties?.connection;
@@ -370,12 +372,16 @@ const lowerCells = (
       const cellNode = cellGeometryNode(geometry);
       if (cellNode === null) return;
 
-      const fill = row === undefined ? undefined : fillOf?.(row);
+      const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
       if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
-      const stroke = row === undefined ? undefined : strokeOf?.(row);
+      const stroke =
+        row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
       if (stroke !== undefined) cellNode.style = { ...cellNode.style, stroke };
-      if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell');
-      else applyStaticNodeProperties(cellNode, mark, 'cell');
+      if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell', staticCellApplier);
+      else {
+        staticCellApplier?.applyBase(cellNode);
+        staticCellApplier?.applyDeferredShape?.(cellNode);
+      }
       normalizeCellNodeShapeParams(cellNode);
       const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
@@ -402,7 +408,10 @@ const lowerCells = (
               labelOf,
               channels,
             );
-      placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
+      placed.push({
+        color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
+        node,
+      });
     };
 
     if (occurrenceIndex !== undefined && diagnostics !== undefined) {
@@ -412,8 +421,8 @@ const lowerCells = (
     }
   }
 
-  const defaultFill = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? defaultColor ?? undefined;
-  const defaultStroke = channelDefaultOf<IRPaintValue>(channels, 'stroke');
+  const defaultFill = markProperty<IRPaintValue>(mark, 'fill') ?? defaultColor ?? undefined;
+  const defaultStroke = markProperty<IRPaintValue>(mark, 'stroke');
 
   return placed.length === 0 || kind === undefined
     ? null
@@ -458,11 +467,9 @@ const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFiel
 /** 内置 interval mark definition */
 export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
   schema: IntervalMarkSchema,
-  labelHost: 'node',
-  channelKinds: nodeChannelKinds,
+  host: 'node',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
-    collectNodeChannelFields(mark, fields);
     collectIntervalChannelFields(mark, fields);
   },
   buildCell: (mark, instance, frame, ctx) =>

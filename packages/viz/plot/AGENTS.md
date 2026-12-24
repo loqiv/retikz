@@ -57,7 +57,7 @@ pipeline/     创建 context、排阶段并调度 resolver，消费已确定结�
 - 内置与自定义 definition 经同一 `resolveXxxRegistry` 合并，不写内置白名单分支；具体 provider lookup、fallback、默认与上下文诊断由 `resolveXxx` 负责。
 - `contract/<层>` 放 `XxxDefinition`、`defineXxx`、`AnyXxxDefinition`、key extractor 和共享接口。
 - `providers/<层>` 放内置 definition / implementation、注册清单和 `BUILTIN_*` 集合；不放领域 resolve、pipeline dispatch 或阶段级 apply。
-- channel 按 `ChannelDefinitionKind` 组织内置实现；scale 只负责 scale family，不把通道消费逻辑塞进 scale。
+- channel 按统一 `ChannelDefinition`（1:1 唯一注册 + 可选多宿主 `deliver`）组织内置实现；scale 只负责 scale family 与 `PositionScalePolicy`，不把通道消费逻辑塞进 scale。
 
 ## 公开 API
 

@@ -1,5 +1,5 @@
 import type { IRChild, IRScope } from '@retikz/core';
-import type { DataRecord } from '@retikz/data';
+import { mergeGraphicStyle } from '@retikz/core';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, MarkLoweringContext } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
@@ -8,22 +8,18 @@ import type { IRPlotMark } from '../../schemas';
 const isScopeLayer = (layer: IRChild | null): layer is IRScope =>
   layer !== null && layer.type === 'scope' && 'children' in layer;
 
-const applyScopeChannelDeliveries = (
-  layer: IRChild | null,
-  mark: IRPlotMark,
-  rows: Array<DataRecord>,
-  channels: MarkChannels,
-): IRChild | null => {
-  if (!isScopeLayer(layer)) return layer;
+/** 将解析期确定的共享静态样式默认值写入外层 `IRScope.defaults.style` */
+const applyResolvedScopeStyle = (layer: IRChild | null, channels: MarkChannels): IRChild | null => {
+  if (!isScopeLayer(layer) || channels.scopeStyle === undefined) return layer;
 
-  for (const entry of channels.scopeDeliveries ?? []) {
-    entry.deliver(layer, entry.value, { mark, rows });
-  }
-
+  layer.defaults = {
+    ...layer.defaults,
+    style: mergeGraphicStyle(layer.defaults?.style, channels.scopeStyle),
+  };
   return layer;
 };
 
-/** 执行已解析的 mark definition 将数据行下沉为图层 Scope 并应用 scope 通道交付；无可绘制图元时返回 null */
+/** 执行已解析的 mark definition 将数据行下沉为图层 Scope 并应用共享静态样式默认值；无可绘制图元时返回 null */
 export const lowerMark = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   instances: InputMarkInstance,
@@ -31,9 +27,7 @@ export const lowerMark = (
   channels: MarkChannels = {},
   markContext?: MarkLoweringContext,
 ): IRChild | null =>
-  applyScopeChannelDeliveries(
+  applyResolvedScopeStyle(
     resolution.definition.lower(resolution.operation as never, instances, frame, channels, markContext),
-    resolution.operation,
-    instances.kind === 'rows' ? instances.rows : [],
     channels,
   );

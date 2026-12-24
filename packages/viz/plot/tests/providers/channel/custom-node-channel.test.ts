@@ -1,9 +1,8 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { markChannelEncoding, channelField } from '../../../src/contract';
+import { channelField, defineChannel } from '../../../src/contract';
 import type { AnyChannelDefinition } from '../../../src/contract';
-import { defineNodeChannel, definePathChannel, defineScopeChannel } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
@@ -17,14 +16,11 @@ import { measureLabel } from '../../helpers/text-measurement';
  */
 
 /** 自定义 intensity 通道：score 字段线性映射到 [0.3, 1]，落到 node.opacity */
-const intensityChannel = defineNodeChannel<number>({
+const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   output: { outputKind: 'number', range: [0.3, 1] },
   legend: 'ramp',
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'intensity');
-    if (binding === undefined) return undefined;
-
+  resolve: (ctx, binding) => {
     const field = channelField(binding);
     const valueOf = (row: Record<string, unknown>): number => Number(row[field]);
     const nums = ctx.rows.map(row => valueOf(row)).filter(Number.isFinite);
@@ -52,20 +48,19 @@ const intensityChannel = defineNodeChannel<number>({
       },
     };
   },
-  deliver: (node, value) => {
-    node.style = { ...node.style, opacity: value };
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, opacity: value };
+    },
   },
 });
 
 /** 自定义 categoryColor 通道：分类值映射为颜色色块并落到 node.fill */
-const categoryColorChannel = defineNodeChannel<string>({
+const categoryColorChannel = defineChannel<string>({
   channel: 'categoryColor',
   output: { outputKind: 'color' },
   legend: 'swatch',
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'categoryColor');
-    if (binding === undefined) return undefined;
-
+  resolve: (ctx, binding) => {
     const field = channelField(binding);
     const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
     const range = ['#dc2626', '#2563eb'];
@@ -83,20 +78,19 @@ const categoryColorChannel = defineNodeChannel<string>({
       },
     };
   },
-  deliver: (node, value) => {
-    node.style = { ...node.style, fill: value };
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, fill: value };
+    },
   },
 });
 
 /** 自定义 symbol 通道：只提供形状 descriptor，验证图例缺省颜色的主题色板回退 */
-const symbolLegendChannel = defineNodeChannel<IRShapeValue>({
+const symbolLegendChannel = defineChannel<IRShapeValue>({
   channel: 'symbolCode',
   output: { outputKind: 'symbol', palette: ['circle', 'diamond'] },
   legend: 'symbol',
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'symbolCode');
-    if (binding === undefined) return undefined;
-
+  resolve: (ctx, binding) => {
     const field = channelField(binding);
     const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
     const shapes: Array<IRShapeValue> = ['circle', 'diamond'];
@@ -116,36 +110,18 @@ const symbolLegendChannel = defineNodeChannel<IRShapeValue>({
       },
     };
   },
-  deliver: (node, value) => {
-    node.shape = value;
+  deliver: {
+    node: (node, value) => {
+      node.shape = value;
+    },
   },
 });
 
-const scopeTintChannel = defineScopeChannel<string>({
-  channel: 'scopeTint',
-  output: { outputKind: 'color' },
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'scopeTint');
-    if (binding === undefined) return undefined;
-    return { value: String(ctx.rows[0]?.[channelField(binding)]) };
-  },
-  deliver: (scope, value) => {
-    scope.defaults = {
-      ...scope.defaults,
-      node: { ...scope.defaults?.node, style: { ...scope.defaults?.node?.style, fill: value } },
-    };
-  },
-});
-
-const lineWeightChannel = definePathChannel<number>({
+const multiHostStrokeChannel = defineChannel<number>({
   channel: 'lineWeight',
   output: { outputKind: 'number', range: [1, 6] },
-  resolve: (_ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'lineWeight');
-    if (binding === undefined) return undefined;
-
+  resolve: (_ctx, binding) => {
     const field = channelField(binding);
-
     return {
       resolver: row => {
         const value = Number(row[field]);
@@ -153,8 +129,13 @@ const lineWeightChannel = definePathChannel<number>({
       },
     };
   },
-  deliver: (path, value) => {
-    path.style = { ...path.style, strokeWidth: value };
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, strokeWidth: value };
+    },
+    path: (path, value) => {
+      path.style = { ...path.style, strokeWidth: value };
+    },
   },
 });
 
@@ -281,11 +262,11 @@ describe('自定义节点通道注册表', () => {
 
   // 错误路径：自定义通道撞内置名 → fail-loud
   it('与内置通道冲突时明确报错', () => {
-    const bad = defineNodeChannel<number>({
+    const bad = defineChannel<number>({
       channel: 'size',
       output: { outputKind: 'number', range: [1, 2] },
       resolve: () => undefined,
-      deliver: () => {},
+      deliver: { node: () => {} },
     });
 
     expect(
@@ -333,15 +314,20 @@ describe('自定义节点通道注册表', () => {
     expect(nodes.some(n => n.layout?.minimumSize !== undefined)).toBe(true);
   });
 
-  it('自定义范围通道默认传递到层节点', () => {
-    const spec = scatterSpec({ scopeTint: 'tint' });
-    const layer = firstLayer(spec, { d: rows.map(row => ({ ...row, tint: '#f66' })) }, opts([scopeTintChannel]));
+  it('同一自定义通道通过 deliver 多宿主同时支持 Node 与 Path', () => {
+    const nodeLayer = firstLayer(
+      scatterSpec({ lineWeight: 'weight' }),
+      {
+        d: [
+          { x: 0, y: 0, weight: 4 },
+          { x: 1, y: 1, weight: 5 },
+        ],
+      },
+      opts([multiHostStrokeChannel]),
+    );
+    expect(nodesOf(nodeLayer).map(node => node.style?.strokeWidth)).toEqual([4, 5]);
 
-    expect(layer.defaults?.node?.style?.fill).toBe('#f66');
-  });
-
-  it('自定义路径通道传递至 Path 描边宽度', () => {
-    const spec = PlotSchema.parse({
+    const pathSpec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -357,18 +343,18 @@ describe('自定义节点通道注册表', () => {
         },
       ],
     });
-    const layer = firstLayer(
-      spec,
+    const pathLayer = firstLayer(
+      pathSpec,
       {
         d: [
           { x: 0, y: 0, weight: 3 },
           { x: 1, y: 1, weight: 3 },
         ],
       },
-      opts([lineWeightChannel]),
+      opts([multiHostStrokeChannel]),
     );
 
-    expect(pathsOf(layer)[0]?.style?.strokeWidth).toBe(3);
+    expect(pathsOf(pathLayer)[0]?.style?.strokeWidth).toBe(3);
   });
 
   // 交互：自定义 node 通道也可被 legend guide 引用；schema 不再把 channel 限死在内置 color/size/opacity/shape
@@ -466,14 +452,11 @@ describe('自定义节点通道注册表', () => {
   });
 
   it('自定义通道图例拒绝不兼容输出类型', () => {
-    const invalidChannel = defineNodeChannel<number>({
+    const invalidChannel = defineChannel<number>({
       channel: 'invalidSymbol',
       output: { outputKind: 'number', range: [1, 2] },
       legend: 'symbol',
-      resolve: (ctx, mark) => {
-        const binding = markChannelEncoding(mark, 'invalidSymbol');
-        if (binding === undefined) return undefined;
-
+      resolve: (ctx, binding) => {
         const field = channelField(binding);
 
         return {
@@ -488,8 +471,10 @@ describe('自定义节点通道注册表', () => {
           },
         };
       },
-      deliver: (node, value) => {
-        node.layout = { ...node.layout, minimumSize: value };
+      deliver: {
+        node: (node, value) => {
+          node.layout = { ...node.layout, minimumSize: value };
+        },
       },
     });
     const spec = PlotSchema.parse({

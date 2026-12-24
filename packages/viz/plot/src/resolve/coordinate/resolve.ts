@@ -5,7 +5,6 @@ import type {
   CoordinateFrame,
   DimensionRole,
   DomainPaddingScale,
-  PositionChannelDefinition,
   PositionScale,
 } from '../../contract';
 import {
@@ -17,7 +16,6 @@ import {
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { createPositionChannelDefinitions } from '../../providers';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -56,7 +54,6 @@ type CoordinateResolveRuntime = {
   readonly coordinateDefinition: AnyCoordinateDefinition;
   readonly roles: ReadonlyArray<DimensionRole>;
   readonly scaleByName: ReadonlyMap<string, IRPlotScaleOperation>;
-  readonly positionChannels: ReadonlyMap<DimensionRole, PositionChannelDefinition>;
   readonly coordinateScaleNames: Partial<Record<DimensionRole, string>>;
   readonly markDataViews: Array<MarkDataView>;
   readonly roleAccess: RoleDataAccess;
@@ -184,8 +181,7 @@ const resolveScaleForRole = (
       for (const type of types) {
         assertScaleFieldCompatible(role, found.type, type, scaleName, {
           registry: scaleRegistry,
-          channels: context.channels,
-          role,
+          positionScalePolicies: context.positionScalePolicies,
         });
       }
     }
@@ -229,7 +225,7 @@ const resolveScaleWithPadding = (
     if (cached !== undefined) return cached;
   }
 
-  if (!runtime.positionChannels.has(role)) {
+  if (!runtime.roles.includes(role)) {
     throw new RetikzPlotError(
       `plot: ${runtime.coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${runtime.roles.join(', ')})`,
     );
@@ -272,8 +268,7 @@ const resolveScaleWithPadding = (
       continuous:
         resolvePositionScaleContinuity(operation, {
           registry: scaleRegistry,
-          channels: runtime.context.channels,
-          role,
+          positionScalePolicies: runtime.context.positionScalePolicies,
         }) === 'continuous',
     },
     runtime.context.markPadding?.maximumRadiusOf,
@@ -281,9 +276,7 @@ const resolveScaleWithPadding = (
   runtime.automaticPadding.set(role, automatic);
 
   const scalePolicy = resolvePositionScalePolicy(operation.type, {
-    registry: scaleRegistry,
-    channels: runtime.context.channels,
-    role,
+    positionScalePolicies: runtime.context.positionScalePolicies,
   });
   if (
     automatic.points.length > 0 ||
@@ -359,9 +352,7 @@ const initializeDomainPaddingMappings = (
       values,
     );
     const positionPolicy = resolvePositionScalePolicy(operation.type, {
-      registry: scaleRegistry,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
     if (positionPolicy === undefined) {
       throw new RetikzPlotError(`scale "${operation.name}" does not support mark domainPadding`);
@@ -376,8 +367,7 @@ const initializeDomainPaddingMappings = (
           return createDomainPaddingScale(
             resolvePositionMapping(effective, values, [0, 1], {
               registry: scaleRegistry,
-              channels: context.channels,
-              role,
+              positionScalePolicies: context.positionScalePolicies,
             }),
             operation.name,
             positionPolicy,
@@ -392,8 +382,7 @@ const initializeDomainPaddingMappings = (
     const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
     const resolvedMapping = resolvePositionMapping(effective, values, [0, 1], {
       registry: scaleRegistry,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
     const normalizedMapping = resolvedMapping.rebuild?.({ range: [0, 1], clamp: false }) ?? resolvedMapping;
     const [r0, r1] = normalizedMapping.range;
@@ -572,8 +561,7 @@ const buildPaddedPositionScale = (
   if (padding === undefined) {
     return resolvePositionScale(operation, values, range, {
       registry: context.registries.scales,
-      channels: context.channels,
-      role,
+      positionScalePolicies: context.positionScalePolicies,
     });
   }
 
@@ -671,7 +659,6 @@ export const resolveCoordinateFrame = (
   const roles = coordinateDefinition.roles;
   const axisGuides = (source.guides ?? []).filter((guide): guide is IRPlotAxisGuide => guide.type === PlotGuide.Axis);
   const scaleByName = new Map(source.scales.map(scale => [scale.name, scale] as const));
-  const positionChannels = createPositionChannelDefinitions(roles, context.channels);
 
   // 建 frame 前校验：guide 维度按坐标系合法集校验，并检查 mark 必填位置角色
   assertValidGuideDimensions(coordinateOperation.type, roles, axisGuides);
@@ -688,8 +675,7 @@ export const resolveCoordinateFrame = (
     return (
       resolvePositionScaleContinuity(found, {
         registry: scaleRegistry,
-        channels: context.channels,
-        role,
+        positionScalePolicies: context.positionScalePolicies,
       }) === 'discrete'
     );
   };
@@ -710,7 +696,6 @@ export const resolveCoordinateFrame = (
     coordinateDefinition,
     roles,
     scaleByName,
-    positionChannels,
     coordinateScaleNames,
     markDataViews,
     roleAccess,
@@ -757,12 +742,14 @@ export const resolveCoordinateFrame = (
     resolvePositionScaleContinuity: operation =>
       resolvePositionScaleContinuity(operation, {
         registry: scaleRegistry,
-        channels: context.channels,
-        role: runtime.roleByScale.get(operation),
+        positionScalePolicies: context.positionScalePolicies,
       }),
     buildPositionScale: (operation, values, range) => buildPaddedPositionScale(runtime, operation, values, range),
-    assertBaselineScaleCompatible: (scaleType, marks, role) =>
-      assertBaselineScaleCompatible(scaleType, marks, { registry: scaleRegistry, channels: context.channels, role }),
+    assertBaselineScaleCompatible: (scaleType, marks) =>
+      assertBaselineScaleCompatible(scaleType, marks, {
+        registry: scaleRegistry,
+        positionScalePolicies: context.positionScalePolicies,
+      }),
     axisGuides,
     lowerGuide,
     lowerCustomAxis,

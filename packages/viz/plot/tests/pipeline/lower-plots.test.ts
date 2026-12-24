@@ -925,9 +925,8 @@ describe('createPlotCompositeDefinitions 颜色（契约）', () => {
     });
     const layer = firstLayer(spec, { c: COUNTRIES }, opts);
 
-    expect(layer.children).toHaveLength(1);
-    expect((layer.children[0] as IRScope).defaults?.node?.style?.fill).toBe('#333');
-    expect((layer.children[0] as IRScope).children).toHaveLength(3);
+    expect(layer.defaults?.node?.style?.fill).toBe('#333');
+    expect(layer.children).toHaveLength(3);
   });
 
   it('颜色引用未知比例尺时抛出错误', () => {

@@ -451,6 +451,90 @@ const translations: Partial<Record<string, string>> = {
     'Reads the field encoding for a built-in visual target or custom extension channel on a mark, mapping opacity factors to `opacity` shorthand or its sub-fields',
   '视觉目标或扩展通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity` 或 `channels` 中的自定义键）':
     'Built-in visual target or extension channel name (such as `fill`, `opacity`, `fillOpacity`, `strokeOpacity`, or a custom key under `channels`)',
+  注册表与运行时选项注入用的通用宽类型通道定义:
+    'Wide channel definition type used for registry storage and runtime option injection',
+  通道全局唯一注册键: 'Globally unique channel registration key',
+  '按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入':
+    'Direct writers keyed by Core IR host; uses `never` for safe heterogeneous storage in registries',
+  '图例呈现形式；无图例的通道省略': 'Legend presentation form; omitted for channels without a legend',
+  输出空间与默认数值范围或符号调色板: 'Output space and default numeric range or symbol palette',
+  结合数据上下文与字段绑定及目标宿主解析逐行值及可选图例描述符:
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host',
+  '结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符':
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host',
+  '视觉通道定义（运行时对象，不进 IR）': 'Visual channel definition (runtime object; never serialized into IR)',
+  '内置与自定义视觉通道共用同一注册、解析和投递契约。\n省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；\n声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主。':
+    'Built-in and custom visual channels share the same registration, resolution, and delivery contract. Omitting `deliver` defines a semantic channel consumed from `MarkChannels.values` by marks or coordinates; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.',
+  通道解析产出的视觉值类型: 'Visual value type produced by channel resolution',
+  '按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费':
+    'Direct writers keyed by Core IR host; omit for semantic channels consumed from `values` by marks or coordinates',
+  '结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined`':
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host; returns `undefined` when no valid mapping applies',
+  '视觉通道按 Core IR 宿主声明的直接投递器': 'Direct Core IR host writers declared by a visual channel',
+  '将逐行解析值直接写入 Core 节点属性': 'Writes each resolved row value directly to a Core node',
+  '将逐行解析值直接写入 Core 节点标签属性': 'Writes each resolved row value directly to a Core node label',
+  '将逐行解析值直接写入 Core 路径属性': 'Writes each resolved row value directly to a Core path',
+  '将逐行解析值直接写入 Core 路径标签属性': 'Writes each resolved row value directly to a Core path label',
+  'scale descriptor；常量或无图例通道省略': 'Scale descriptor; omitted for constant or legend-less channels',
+  '视觉通道解析时的消费目标：图元级语义、Core 图元宿主或 Core 标签宿主':
+    'Consumption target during visual channel resolution: mark semantics, Core mark host, or Core label host',
+  'Label 通道交付上下文：提供所属图元、当前行与标签索引':
+    'Label channel delivery context providing the owning mark, current row, and label index',
+  当前标签在声明列表中的索引: 'Index of the label in the authored label list',
+  当前真实数据行: 'Current real data row',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, and `labelDeliveries` hold per-row writers targeting Core IR hosts',
+  当前图层未绑定颜色时的默认系列色: 'Default series color for the layer when no color encoding is bound',
+  '单个 Node 通道的逐行交付项：从数据行取值并落到 core IRNode':
+    'Per-row delivery entry for a Node channel writing values to core IRNode',
+  '逐行通道值解析器；返回 undefined 时不覆盖静态基线属性':
+    'Per-row channel value resolver; returning undefined preserves the static baseline property',
+  '单个 Path 通道的逐行交付项：从数据行取值并落到 core IRPath':
+    'Per-row delivery entry for a Path channel writing values to core IRPath',
+  'Path 通道交付上下文：definition 可据 mark / row 决定是否落值':
+    'Path channel delivery context allowing definitions to decide how to apply values from mark and row',
+  '定义视觉通道，保留 `resolve` 与 `deliver` 的输出强类型关联':
+    'Defines a visual channel while preserving strong typing between `resolve` and `deliver`',
+  '包含注册键、解析函数与可选 Core 宿主投递器的视觉通道定义':
+    'Visual channel definition containing a registration key, resolver, and optional Core host writers',
+  原样返回传入的视觉通道定义对象: 'Returns the visual channel definition object as-is',
+  颜色类通道定义的配置选项: 'Configuration options for a color-like visual channel definition',
+  '可选 Core IR 宿主投递器；省略表示纯语义颜色通道':
+    'Optional Core IR host writers; omit for a pure semantic color channel',
+  '图例呈现形式；无图例时省略': 'Legend presentation form; omitted when no legend is shown',
+  "可选输出空间声明；省略时默认为 `{ outputKind: 'color' }`":
+    "Optional output space declaration; defaults to `{ outputKind: 'color' }` when omitted",
+  '创建颜色类视觉通道定义（如 `color`、`fill`、`stroke`）':
+    'Creates a color-like visual channel definition (such as `color`, `fill`, or `stroke`)',
+  '仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`':
+    'Resolves field bindings through a channel color scale (continuous and temporal fields require an explicit color scale reference) without handling static `properties`',
+  '通道名称及可选的输出空间、图例形态与宿主投递配置':
+    'Channel name and optional output space, legend form, and host delivery options',
+  使用颜色比例尺解析字段的视觉通道定义: 'Visual channel definition that resolves fields through a color scale',
+  '注册表与运行时选项注入用的通用宽类型通道定义（以 `never` 保持异构视觉值类型的安全协变存入）':
+    'Wide channel definition type for registries and runtime options (using `never` for safe covariant storage of heterogeneous value types)',
+  '视觉通道按 Core IR 宿主声明的直接投递器（声明 `deliver` 时至少指定一个宿主）':
+    'Direct writers declared per Core IR host (at least one host is required when `deliver` is provided)',
+  保留声明索引与宿主判别的标签样式投递: 'Label style delivery preserving the authored index and host discriminant',
+  已绑定节点标签宿主与诊断上下文的逐行投递: 'Per-row delivery bound to the node label host and diagnostic context',
+  节点标签宿主: 'Node label host',
+  已绑定路径标签宿主与诊断上下文的逐行投递: 'Per-row delivery bound to the path label host and diagnostic context',
+  路径标签宿主: 'Path label host',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, and `labelDeliveries` hold per-row writers targeting Core IR hosts',
+  按原始标签索引保存的附属标签文本求值器: 'Attached label text evaluators indexed by original label position',
+  '解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`':
+    'Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering',
+  '点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`）':
+    'Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)',
+  视觉通道解析时的消费目标: 'Consumption target during visual channel resolution',
+  '图元或坐标系级语义消费，不直接写入固定 Core IR 宿主':
+    'Mark- or coordinate-level semantic consumption without writing directly to a fixed Core IR host',
+  '直接投递到 Core 节点宿主': 'Delivered directly to a Core node host',
+  '直接投递到 Core 路径宿主': 'Delivered directly to a Core path host',
+  '直接投递到 Core 节点标签宿主': 'Delivered directly to a Core node label host',
+  '直接投递到 Core 路径标签宿主': 'Delivered directly to a Core path label host',
+  视觉通道解析时的消费目标取值: 'Value of the consumption target during visual channel resolution',
 };
 
 const missing = new Set<string>();

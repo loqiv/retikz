@@ -1,4 +1,4 @@
-import type { IRNode, IRNodeLabel, IRPath, IRPathLabel, IRScope, IRShapeValue } from '@retikz/core';
+import type { IRGraphicStyle, IRNode, IRNodeLabel, IRPath, IRPathLabel, IRShapeValue } from '@retikz/core';
 import type {
   DataRecord,
   FieldMeasurementType,
@@ -30,7 +30,7 @@ export type ChannelPaletteContext = {
 
 /**
  * 逐行通道值解析器；返回 undefined 表示该行不应用该通道
- * @template T 通道解析、传递或整层共享的视觉值类型
+ * @template T 通道解析产出的视觉值类型
  * @param row 当前图元使用的数据行
  * @returns 该行的视觉值；undefined 表示该行不应用此通道
  */
@@ -53,17 +53,17 @@ export type NodeChannelDeliveryContext = {
   nodeKind: 'pointGlyph' | 'pointText' | 'cell';
 };
 
-/** 单个 Node 通道的交付项：读取固定值或真实数据行，再把值落到 core IRNode */
+/** 单个 Node 通道的逐行交付项：从数据行取值并落到 core IRNode */
 export type NodeChannelDelivery = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
-  /** 省略 row 时仅固定属性可产生值；返回 undefined 时不应用该通道 */
-  resolver: (row?: DataRecord) => JsonValue | undefined;
+  /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
+  resolver: ChannelValueResolver;
   /** 把解析值落到 core IRNode 的既有属性 */
   deliver: (node: IRNode, value: JsonValue, context: NodeChannelDeliveryContext) => void;
 };
 
-/** Path 通道交付上下文：definition 可据 mark / row / path 形态决定是否落值 */
+/** Path 通道交付上下文：definition 可据 mark / row 决定是否落值 */
 export type PathChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
@@ -71,32 +71,24 @@ export type PathChannelDeliveryContext = {
   row: DataRecord;
 };
 
-/** 单个 Path 通道的逐行交付项：从 row 取值，再把值落到 core IRPath */
+/** 单个 Path 通道的逐行交付项：从数据行取值并落到 core IRPath */
 export type PathChannelDelivery = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
-  /** 逐行通道值解析器；undefined = 该行不应用、path 用默认 */
+  /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
   resolver: ChannelValueResolver;
   /** 把解析值落到 core IRPath 的既有属性 */
   deliver: (path: IRPath, value: JsonValue, context: PathChannelDeliveryContext) => void;
 };
 
-/** Scope 通道交付上下文：definition 可据 mark / layer rows 决定如何设置整层默认值 */
-export type ScopeChannelDeliveryContext = {
+/** Label 通道交付上下文：提供所属图元、当前行与标签索引 */
+export type LabelChannelDeliveryContext = {
   /** 正在下沉的 mark */
   mark: IRPlotMark;
-  /** 当前 mark 使用的数据行 */
-  rows: ReadonlyArray<DataRecord>;
-};
-
-/** 单个 Scope 通道的交付项：把解析值落到 core IRScope */
-export type ScopeChannelDelivery = {
-  /** 通道名（诊断 / 调试用；不参与 IR） */
-  channel: string;
-  /** 已解析的整层通道值 */
-  value: JsonValue;
-  /** 把解析值落到 core IRScope 的级联属性或 defaults 默认配置 */
-  deliver: (scope: IRScope, value: JsonValue, context: ScopeChannelDeliveryContext) => void;
+  /** 当前真实数据行 */
+  row: DataRecord;
+  /** 当前标签在声明列表中的索引 */
+  labelIndex: number;
 };
 
 /**
@@ -129,29 +121,46 @@ export type ScaleDescriptor = {
 /** 标签通道共用的 Core 投递目标 */
 export type LabelChannelTarget = IRNodeLabel | IRPathLabel;
 
-/** 保留声明索引的标签样式投递 */
-export type LabelChannelDelivery = {
-  /** 原始标签索引 */
-  index: number;
-  /** 已绑定宿主与诊断上下文的逐行投递 */
-  apply: (label: LabelChannelTarget, row: DataRecord) => void;
-};
+/** 保留声明索引与宿主判别的标签样式投递 */
+export type LabelChannelDelivery =
+  | {
+      /** 节点标签宿主 */
+      host: 'node';
+      /** 原始标签索引 */
+      index: number;
+      /** 已绑定节点标签宿主与诊断上下文的逐行投递 */
+      apply: (label: IRNodeLabel, row: DataRecord) => void;
+    }
+  | {
+      /** 路径标签宿主 */
+      host: 'path';
+      /** 原始标签索引 */
+      index: number;
+      /** 已绑定路径标签宿主与诊断上下文的逐行投递 */
+      apply: (label: IRPathLabel, row: DataRecord) => void;
+    };
 
 /**
  * 一个 mark 下沉时消费的通道集合
- * @description `values` 存放按名字索引的求值器（如 color / label 这种 mark 需要特殊消费的通道）；
- *   `defaults` 存放同名默认值；`scopeDeliveries` / `nodeDeliveries` / `pathDeliveries`
- *   存放直接落到 core IRScope / IRNode / IRPath 的通道交付项
+ * @description `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
+ *   `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
+ *   `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
+ *   `defaultColor` 存放当前图层未绑定颜色时的默认系列色；
+ *   `nodeDeliveries` / `pathDeliveries` / `labelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
  */
 export type MarkChannels = {
+  /** 当前图层未绑定颜色时的默认系列色 */
+  defaultColor?: string;
+  /** 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style` */
+  scopeStyle?: IRGraphicStyle;
+  /** 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） */
+  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
+  /** 按原始标签索引保存的附属标签文本求值器 */
+  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
   /** 按原始标签索引投递的字段样式 */
   labelDeliveries?: ReadonlyArray<LabelChannelDelivery>;
   /** 按通道名称索引的逐行视觉值解析函数 */
   values?: Readonly<Record<string, ChannelValueResolver>>;
-  /** 未应用逐行编码时由 mark 消费的通道默认值 */
-  defaults?: Readonly<Record<string, JsonValue>>;
-  /** 应用于整层 Scope 的共享通道交付项 */
-  scopeDeliveries?: ReadonlyArray<ScopeChannelDelivery>;
   /** 应用于各 Node 图元的逐行通道交付项 */
   nodeDeliveries?: ReadonlyArray<NodeChannelDelivery>;
   /** 应用于各 Path 图元的逐行通道交付项 */
@@ -172,12 +181,12 @@ export type PlotFieldCollector = {
 
 /**
  * 单通道解析结果：逐行通道值函数 + 供 legend 的可复用 descriptor
- * @template T 通道解析、传递或整层共享的视觉值类型
+ * @template T 通道解析产出的视觉值类型
  */
 export type ChannelResolution<T> = {
   /** 逐行通道值解析器 */
   resolver: (row: DataRecord) => T | undefined;
-  /** scale descriptor；常量 value 编码通常不入 legend */
+  /** scale descriptor；常量或无图例通道省略 */
   descriptor?: ScaleDescriptor;
 };
 
@@ -255,49 +264,3 @@ export type ChannelDefinitionResolveContext = {
   /** 当前图元的运行期数据异常诊断上报器（未启用对应告警类型时短路无分配） */
   diagnostics?: PlotWarningReporter;
 };
-
-/**
- * Mark 通道解析结果：塞入 MarkChannels.values，由 mark definition 自行消费
- * @template T 通道解析、传递或整层共享的视觉值类型
- */
-export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
-  /** 逐行通道值解析器 */
-  resolver: ChannelValueResolver<T>;
-  /** 默认值，供 mark 在无字段编码时上提到 `defaults.node` / `defaults.path` */
-  defaultValue?: JsonValue;
-  /** 可选 legend descriptor */
-  descriptor?: ScaleDescriptor;
-};
-
-/**
- * Scope 通道解析结果：整层共享值 + 可选 legend descriptor
- * @template T 通道解析、传递或整层共享的视觉值类型
- */
-export type ScopeChannelResolution<T extends JsonValue = JsonValue> = {
-  /** 整层共享的通道值 */
-  value: T;
-  /** 可选 legend descriptor */
-  descriptor?: ScaleDescriptor;
-};
-
-/**
- * 从当前图元读取通道绑定
- * @param mark 当前待解析的图元
- * @returns 通道绑定；未绑定时返回 undefined
- */
-export type ChannelBindingResolver = (mark: IRPlotMark) => IRPlotChannel | undefined;
-
-/** 位置通道消费数学映射时必须确定的语义 */
-export type PositionScalePolicy = {
-  /** 映射在位置空间中的连续性 */
-  continuity: 'continuous' | 'discrete';
-  /** 是否允许 interval 或闭合面积使用零基线 */
-  allowsBaseline: boolean;
-  /** 轴刻度的测量类型 */
-  tickKind?: FieldMeasurementType;
-  /** 在半径平方空间处理留白 */
-  padding?: 'radial';
-};
-
-/** 标签几何宿主，沿用 Core 的两个标签消费面 */
-export type LabelHost = 'node' | 'geometry';
