@@ -33,7 +33,7 @@ import {
   parseCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
+import type { IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../../schemas';
 import { IntervalMarkSchema, PlotMark } from '../../../schemas';
 import {
   applyNodeChannelDeliveries,
@@ -480,8 +480,8 @@ export const lowerIntervalLayer = (
 /** 收集 interval mark 独有字段：series、分组/显式 bounds，以及被显式 bounds 覆盖但用于居中刻度标签的 position 字段 */
 const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
-  for (const input of Object.values(mark.encodings?.position ?? {})) {
-    if ('field' in input) fields.addField(input.field);
+  for (const input of Object.values<IRPlotPositionBinding | undefined>(mark.encodings?.position ?? {})) {
+    if (input !== undefined && 'field' in input) fields.addField(input.field);
   }
   const bounds = mark.encodings?.bounds;
   if (bounds !== undefined) {

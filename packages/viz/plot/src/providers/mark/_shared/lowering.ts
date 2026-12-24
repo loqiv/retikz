@@ -46,6 +46,7 @@ import type {
   IRPlotMark,
   IRPlotMarkNodeLabel,
   IRPlotMarkPathLabel,
+  IRPlotPositionBinding,
 } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import { resolveLabelText } from '../../channel';
@@ -513,8 +514,8 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
 /** 收集图元全部位置角色输入引用的数据字段 */
 export const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
   for (const position of collectMarkPositionInputs(mark)) {
-    for (const input of Object.values(position)) {
-      if ('field' in input) fields.addField(input.field);
+    for (const input of Object.values<IRPlotPositionBinding | undefined>(position)) {
+      if (input !== undefined && 'field' in input) fields.addField(input.field);
     }
   }
 };

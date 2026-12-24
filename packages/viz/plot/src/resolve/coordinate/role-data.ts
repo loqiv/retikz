@@ -96,7 +96,9 @@ export const createRoleDataAccess = (
           const type = dataView.model.find(definition => definition.name === input.field)?.type;
           if (type !== undefined) types.push(type);
         } else if ('value' in input) {
-          types.push(typeof input.value === 'string' ? 'categorical' : 'continuous');
+          types.push(
+            typeof input.value === 'string' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous,
+          );
         }
       }
     }

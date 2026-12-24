@@ -4,13 +4,14 @@ import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../con
 import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark } from '../../../schemas';
+import { PlotMark, PositionEdge } from '../../../schemas';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
   for (const role of frame.roles) {
     const scale = frame.roleScales?.[role];
     if (scale === undefined) continue;
-    const extent = mark.type === 'interval' ? getIntervalExtentBound(mark, role) : undefined;
+    const extent = mark.type === PlotMark.Interval ? getIntervalExtentBound(mark, role) : undefined;
     if (extent === undefined) {
       const input = getPositionForRole(mark, role);
       if (input !== undefined && !('field' in input)) {
@@ -63,7 +64,7 @@ export const mapMarkRoles = (
     const scale = frame.roleScales?.[role];
     const fixed = getFixedRoleValue(mark, role);
     return typeof fixed === 'object'
-      ? (scale?.range()[fixed.edge === 'start' ? 0 : 1] ?? NaN)
+      ? (scale?.range()[fixed.edge === PositionEdge.Start ? 0 : 1] ?? NaN)
       : (scale?.coordinate(values[index]) ?? NaN);
   });
   return mapped.every(Number.isFinite) ? mapped : null;
