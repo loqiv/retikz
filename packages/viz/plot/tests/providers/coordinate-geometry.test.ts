@@ -73,17 +73,20 @@ describe('坐标连接几何体', () => {
     const cell = { x: [60, 240] as [number, number], y: [20, 80] as [number, number] };
     const coordinate = frame.projectCell(cell, { connection: 'coordinate' });
     const straight = frame.projectCell(cell, { connection: 'straight' });
-    expect(coordinate.kind).toBe('contour');
-    expect(straight.kind).toBe('contour');
-    if (coordinate.kind === 'contour' && straight.kind === 'contour') {
-      expect(coordinate.points).toHaveLength(8);
-      expect(area(coordinate.points)).toBeGreaterThan(1000);
-      expect(straight.points).toHaveLength(4);
-      expect(area(straight.points)).toBeCloseTo(0);
+    const coordShape = coordinate?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
+    const straightShape = straight?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
+    expect(coordShape?.type).toBe('contour');
+    expect(straightShape?.type).toBe('contour');
+    if (coordShape?.params?.points && straightShape?.params?.points) {
+      expect(coordShape.params.points).toHaveLength(8);
+      expect(area(coordShape.params.points)).toBeGreaterThan(1000);
+      expect(straightShape.params.points).toHaveLength(4);
+      expect(area(straightShape.params.points)).toBeCloseTo(0);
     }
     const full = frame.projectCell({ x: [0, 360], y: [20, 80] });
-    expect(full.kind).toBe('contour');
-    if (full.kind === 'contour') expect(area(full.points)).toBeGreaterThan(10000);
+    const fullShape = full?.shape as { type?: string; params?: { points?: Array<Position> } } | undefined;
+    expect(fullShape?.type).toBe('contour');
+    if (fullShape?.params?.points) expect(area(fullShape.params.points)).toBeGreaterThan(10000);
   });
 
   it('保留连续的极弧和扇形，同时允许直线单元边界', () => {
@@ -92,8 +95,10 @@ describe('坐标连接几何体', () => {
     expect(points.length).toBeGreaterThan(3);
     for (const point of points) expect(Math.hypot(...point)).toBeCloseTo(50);
     const cell = { x: [0, 120] as [number, number], y: [20, 80] as [number, number] };
-    expect(frame.projectCell(cell).kind).toBe('sector');
-    expect(frame.projectCell(cell, { connection: 'straight' }).kind).toBe('contour');
+    expect((frame.projectCell(cell)?.shape as { type?: string } | undefined)?.type).toBe('sector');
+    expect(
+      (frame.projectCell(cell, { connection: 'straight' })?.shape as { type?: string } | undefined)?.type,
+    ).toBe('contour');
   });
 
   it('使用自定义坐标功能并且失败而不是默默地绘制直线路径', () => {
@@ -106,22 +111,27 @@ describe('坐标连接几何体', () => {
         [to[0], to[1]],
       ],
       projectCell: (_cell, options) => ({
-        kind: 'contour',
-        points:
-          options?.connection === 'straight'
-            ? [
-                [0, 0],
-                [100, 0],
-                [100, 100],
-                [0, 100],
-              ]
-            : [
-                [0, 0],
-                [50, -30],
-                [100, 0],
-                [100, 100],
-                [0, 100],
-              ],
+        position: [50, 50],
+        shape: {
+          type: 'contour',
+          params: {
+            points:
+              options?.connection === 'straight'
+                ? [
+                    [0, 0],
+                    [100, 0],
+                    [100, 100],
+                    [0, 100],
+                  ]
+                : [
+                    [0, 0],
+                    [50, -30],
+                    [100, 0],
+                    [100, 100],
+                    [0, 100],
+                  ],
+          },
+        },
       }),
     });
     const link = LinkMarkSchema.parse({

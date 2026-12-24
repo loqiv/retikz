@@ -1,11 +1,11 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
-import type { Datasets } from '@retikz/data';
+import type { DataRecord, Datasets } from '@retikz/data';
 import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta, validateCoordinateProjection } from '../contract';
+import { datumMeta, validateCoordinateProjection } from '../contract';
 import type {
   IntervalContext,
   PlotAnchorResolution,
@@ -15,7 +15,13 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../contract';
-import { buildIntervalContext, intervalCellGeometry, MARK_REGISTRY } from '../providers';
+import type { CellProjectionResolverEntry } from '../providers';
+import {
+  buildIntervalContext,
+  collectCellProjectionResolvers,
+  intervalCellGeometry,
+  MARK_REGISTRY,
+} from '../providers';
 import { datumAnchor, doesFacetValueMatch } from '../resolve';
 import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
@@ -190,21 +196,9 @@ const translateOffsetOf = (scope: IRScope): Vector2 => {
   return [x, y];
 };
 
-/** 从已下沉datum Node读取与mark语义一致的锚点；sector使用环楔中心而非Node圆心 */
-const renderDatumPositionOf = (node: IRNode, offset: Vector2): Position | null => {
-  if (!Array.isArray(node.position)) return null;
-
-  const center: Position = [node.position[0] + offset[0], node.position[1] + offset[1]];
-  const shape = node.shape as
-    | {
-        type?: string;
-        params?: { innerRadius: number; outerRadius: number; startAngle: number; endAngle: number };
-      }
-    | undefined;
-  if (shape?.type !== 'sector' || shape.params === undefined) return center;
-
-  return cellGeometryAnchor({ kind: 'sector', center, ...shape.params });
-};
+/** 从已下沉 datum Node 读取节点屏幕位置 */
+const renderDatumPositionOf = (node: IRNode, offset: Vector2): Position | null =>
+  Array.isArray(node.position) ? [node.position[0] + offset[0], node.position[1] + offset[1]] : null;
 
 const collectRenderDatumEntries = (
   child: IRChild,
@@ -304,6 +298,9 @@ const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefi
   return doesFacetMatch(meta, options?.facet);
 };
 
+const scopeLookupKeyOf = (markIndex: number, context: JsonObject | undefined): string =>
+  JSON.stringify([markIndex, context?.coordinateView ?? null, context?.track ?? null, context?.facet ?? null]);
+
 /** 从一次Plot lowering的数据artifact构建locator */
 export const buildPlotLocatorFromDataArtifact = (
   spec: IRPlot,
@@ -315,6 +312,67 @@ export const buildPlotLocatorFromDataArtifact = (
   const { structuralScopes } = lowered.dataArtifact;
   const markRegistry = MARK_REGISTRY;
 
+  // 仅索引带自定义 projectCell 的 interval 作用域（无 projectCell 的默认采样兜底从不设置独立 anchor，entry.position 即精确值）
+  const customIntervalScopeByKey = new Map<string, PlotStructuralScope>();
+  for (const scope of structuralScopes) {
+    if (scope.markDataView.mark.type === PlotMark.Interval && scope.frame.projectCell !== undefined) {
+      customIntervalScopeByKey.set(scopeLookupKeyOf(scope.markDataView.markIndex, scope.scopeContext), scope);
+    }
+  }
+
+  const intervalScopeCache = new WeakMap<
+    PlotStructuralScope,
+    {
+      intervalContext: IntervalContext | undefined;
+      geometryOptions: {
+        validatedStaticProjection: JsonObject | null;
+        channels: PlotStructuralScope['channels'];
+        projectionResolvers: ReadonlyArray<CellProjectionResolverEntry> | undefined;
+      };
+    }
+  >();
+
+  const intervalCacheFor = (scope: PlotStructuralScope) => {
+    const cached = intervalScopeCache.get(scope);
+    if (cached !== undefined) return cached;
+    const mark = scope.markDataView.mark;
+    const rows = scope.markDataView.dataView.rows;
+    const entry = {
+      intervalContext: mark.type === PlotMark.Interval ? buildIntervalContext(mark, scope.frame, rows) : undefined,
+      geometryOptions: {
+        validatedStaticProjection:
+          mark.type === PlotMark.Interval
+            ? (validateCoordinateProjection(mark.properties?.projection, scope.frame, 'cell') ?? null)
+            : null,
+        channels: scope.channels,
+        projectionResolvers:
+          mark.type === PlotMark.Interval && scope.channels !== undefined
+            ? collectCellProjectionResolvers(mark, scope.frame, scope.channels)
+            : undefined,
+      },
+    };
+    intervalScopeCache.set(scope, entry);
+    return entry;
+  };
+
+  const intervalAnchorInScope = (scope: PlotStructuralScope, row: DataRecord): Position | null => {
+    const mark = scope.markDataView.mark;
+    if (mark.type !== PlotMark.Interval) return null;
+    const { intervalContext, geometryOptions } = intervalCacheFor(scope);
+    const geometry = intervalCellGeometry(mark, row, scope.frame, intervalContext, geometryOptions);
+    return geometry === null ? null : (geometry.anchor ?? geometry.position);
+  };
+
+  const resolveRenderEntryPosition = (entry: RenderDatumEntry): Position => {
+    if (customIntervalScopeByKey.size === 0 || entry.meta.mark !== PlotMark.Interval) return entry.position;
+    const scope = customIntervalScopeByKey.get(scopeLookupKeyOf(entry.markIndex, entry.meta));
+    if (scope === undefined) return entry.position;
+    const rows = scope.markDataView.dataView.rows;
+    if (entry.transformedIndex < 0 || entry.transformedIndex >= rows.length) return entry.position;
+    const anchor = intervalAnchorInScope(scope, rows[entry.transformedIndex]);
+    return anchor === null ? entry.position : [anchor[0] + scope.offset[0], anchor[1] + scope.offset[1]];
+  };
+
   // path结构锚点合成同构meta；point / interval直接返回实际Scene entry的meta与id
   const metaContext: ProvenanceContext = {
     plotId: spec.id,
@@ -323,10 +381,10 @@ export const buildPlotLocatorFromDataArtifact = (
     datumIdField: options.datumIdField,
   };
   const defaultMarkIndex = 0;
-  const anchorResolutionOf = (entry: RenderDatumEntry): PlotAnchorResolution =>
-    entry.id === undefined
-      ? { position: entry.position, meta: entry.meta }
-      : { position: entry.position, meta: entry.meta, id: entry.id };
+  const anchorResolutionOf = (entry: RenderDatumEntry): PlotAnchorResolution => {
+    const position = resolveRenderEntryPosition(entry);
+    return entry.id === undefined ? { position, meta: entry.meta } : { position, meta: entry.meta, id: entry.id };
+  };
   const matchingDatumEntries = (
     markIndex: number | undefined,
     transformedIndex: number,
@@ -438,9 +496,14 @@ export const buildPlotLocatorFromDataArtifact = (
       );
       if (contexts.size > 1) return null;
 
+      const isRenderDatumEntry = (entry: RenderDatumEntry | RenderSeriesEntry): entry is RenderDatumEntry =>
+        'transformedIndex' in entry;
+      const positions = entries.map(entry =>
+        isRenderDatumEntry(entry) ? resolveRenderEntryPosition(entry) : entry.position,
+      );
       const position: Position = [
-        entries.reduce((sum, entry) => sum + entry.position[0], 0) / entries.length,
-        entries.reduce((sum, entry) => sum + entry.position[1], 0) / entries.length,
+        positions.reduce((sum, item) => sum + item[0], 0) / positions.length,
+        positions.reduce((sum, item) => sum + item[1], 0) / positions.length,
       ];
 
       return { position, meta: entries[entries.length - 1].meta };
@@ -462,16 +525,6 @@ export const buildPlotLocatorFromDataArtifact = (
       if (seriesField === undefined) continue;
 
       const rows = markDataView.dataView.rows;
-      const intervalContext: IntervalContext | undefined =
-        mark.type === PlotMark.Interval ? buildIntervalContext(mark, frame, rows) : undefined;
-      const intervalGeometryOptions =
-        mark.type === PlotMark.Interval
-          ? {
-              validatedStaticProjection:
-                validateCoordinateProjection(mark.properties?.projection, frame, 'cell') ?? null,
-              ...(scope.channels === undefined ? {} : { channels: scope.channels }),
-            }
-          : undefined;
 
       for (const [transformedIndex, row] of rows.entries()) {
         // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
@@ -488,17 +541,8 @@ export const buildPlotLocatorFromDataArtifact = (
 
         const rawPosition =
           mark.type === PlotMark.Interval
-            ? (() => {
-                const geometry = intervalCellGeometry(mark, row, frame, intervalContext, intervalGeometryOptions);
-                return geometry === null || !isRenderableCellGeometry(geometry) ? null : cellGeometryAnchor(geometry);
-              })()
-            : datumAnchor(
-                mark,
-                { kind: 'row', row, transformedIndex },
-                frame,
-                { registry: markRegistry },
-                intervalContext,
-              );
+            ? intervalAnchorInScope(scope, row)
+            : datumAnchor(mark, { kind: 'row', row, transformedIndex }, frame, { registry: markRegistry }, undefined);
         if (!rawPosition) continue;
 
         contextKeys.add(

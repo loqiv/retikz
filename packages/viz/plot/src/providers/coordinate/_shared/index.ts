@@ -1,2 +1,3 @@
 export * from './axis';
-export * from './guards';
+export * from './axis-shared';
+export * from './tick-label';

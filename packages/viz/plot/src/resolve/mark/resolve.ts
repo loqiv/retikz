@@ -3,12 +3,11 @@ import type { Position } from '@retikz/math';
 
 import type {
   CoordinateFrame,
-  PlotFieldCollector,
+  InputMarkInstance,
   IntervalContext,
   MarkInstance,
-  InputMarkInstance,
+  PlotFieldCollector,
 } from '../../contract';
-import { cellGeometryAnchor } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { cellAnchor, createFieldCollector, intervalCellGeometry, roleAnchor } from '../../providers';
@@ -44,7 +43,7 @@ export const datumAnchor = (
   const { definition, operation } = resolveMarkOperation(mark, context);
   if (operation.type === PlotMark.Interval) {
     const geometry = intervalCellGeometry(operation, row, frame, intervalContext);
-    return geometry === null ? null : cellGeometryAnchor(geometry);
+    return geometry === null ? null : (geometry.anchor ?? geometry.position);
   }
 
   if (definition.buildCell !== undefined) {

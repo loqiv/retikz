@@ -84,6 +84,7 @@ type FacetStructuralScope = Readonly<{
   markDataView: MarkDataView;
   frame: CoordinateFrame;
   offset: Vector2;
+  channels?: MarkChannels;
   scopeContext?: JsonObject;
   renderedSeries?: ReadonlySet<string | number>;
 }>;
@@ -623,6 +624,7 @@ const lowerFacetPanelScope = (
     provenance,
     hasPlacementMark,
     buildCoordinateContext,
+    resolveCachedMarkChannels,
     lowerMarkLayer,
   } = input;
   const {
@@ -743,6 +745,7 @@ const lowerFacetPanelScope = (
         markDataView: view,
         frame: frameResolution.frame,
         offset: [translateX, translateY],
+        ...(view.mark.type === PlotMark.Interval ? { channels: resolveCachedMarkChannels(view) } : {}),
         scopeContext: panelContext,
       });
     }

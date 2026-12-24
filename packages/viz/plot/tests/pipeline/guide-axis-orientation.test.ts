@@ -280,7 +280,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
           },
         );
         const axisLayers = ctx.axisGuides.flatMap(guide => {
-          const lowered = ctx.lowerCustomAxis(frame, guide, ctx.fontSize, ctx.provenance);
+          const lowered = ctx.lowerAxis(frame, guide, ctx.fontSize, ctx.provenance);
           return lowered.axisLayer ? [lowered.axisLayer] : [];
         });
         return {

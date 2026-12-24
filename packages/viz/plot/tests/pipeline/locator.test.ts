@@ -8,8 +8,9 @@ import {
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
-import { object } from 'zod';
+import { literal, object } from 'zod';
 
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -1434,5 +1435,96 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     const surrogateHit = surrogateLocator.datum(0, { facet: { id: 'f', row: surrogateKey } })!;
     expect(surrogateHit.lineage.locatorAnchor?.address).toBe('typed.facet.f.row.~s:%2E%uD800.datum.0');
     expect(surrogateLocator.resolve(surrogateHit.lineage.locatorAnchor!.address)?.anchor).toEqual(surrogateHit.anchor);
+  });
+
+  it('TC-11: locator 对自定义 CellGeometry.anchor 与分面 translate 偏移解耦求值', () => {
+    const customAnchorCoord = defineCoordinate({
+      type: 'custom-anchor',
+      schema: object({ type: literal('custom-anchor') }),
+      roles: ['x', 'y'],
+      resolve: (_op, ctx) => {
+        const xScale = ctx.buildPositionScale(
+          ctx.resolveScaleForRole('x', undefined, ctx.collectRoleValues('x')),
+          ctx.collectRoleValues('x'),
+          [0, ctx.width],
+        );
+        const yScale = ctx.buildPositionScale(
+          ctx.resolveScaleForRole('y', undefined, ctx.collectRoleValues('y')),
+          ctx.collectRoleValues('y'),
+          [ctx.height, 0],
+        );
+        const frame = createCoordinateFrame(
+          'custom-anchor',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          {
+            roleScales: { x: xScale, y: yScale },
+            projectCell: cell => {
+              const x = cell.x ?? [0, 0];
+              const y = cell.y ?? [0, 0];
+              const midX = (x[0] + x[1]) / 2;
+              const midY = (y[0] + y[1]) / 2;
+              return {
+                position: [0, 0],
+                anchor: [midX + 7, midY - 5],
+                shape: { type: 'polygon', params: { sides: 5 } },
+                minimumSize: { width: 12, height: 12 },
+              };
+            },
+          },
+        );
+        return {
+          frame,
+          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
+          gridLayers: [],
+          axisLayers: [],
+        };
+      },
+    });
+
+    const facetCustomSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'ca',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'main',
+            coordinate: { type: 'custom-anchor' },
+            column: { field: 'g', order: ['L', 'R'] },
+          },
+        ],
+      },
+      marks: [{ type: 'interval', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
+    });
+    const rows = [
+      { g: 'L', c: 'A', v: 6 },
+      { g: 'R', c: 'A', v: 6 },
+    ];
+    const locator = createPlotLocator(
+      facetCustomSpec,
+      { d: rows },
+      {
+        layout: { width: 400, height: 200 },
+        definitions: { coordinates: [customAnchorCoord] },
+        environment: {},
+      },
+    );
+    const left = locator.datum(0, { facet: { id: 'f', column: 'L' } });
+    const right = locator.datum(0, { facet: { id: 'f', column: 'R' } });
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    // anchor != position ([0, 0])，且右侧分面应用了 translate 偏移
+    expect(left!.position[0]).toBeGreaterThan(7);
+    expect(right!.position[0]).toBeGreaterThan(left!.position[0] + 100);
+    expect(right!.position[1]).toBeCloseTo(left!.position[1], 6);
   });
 });

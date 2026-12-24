@@ -1,7 +1,7 @@
 import type { IRScope } from '@retikz/core';
 import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsRect, NumericRange } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import { bindCoordinateScaleNames, isDimensionRole, readCoordinateScaleNames } from '../../contract';
@@ -43,13 +43,7 @@ import type {
   IRPlotGuide,
   IRPlotScaleOperation,
 } from '../../schemas';
-import {
-  AxisGridApplyTo,
-  AxisPlacementKind,
-  BuiltinPlotCoordinate,
-  CoordinateViewPlacementKind,
-  TrackFrameMode,
-} from '../../schemas';
+import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackFrameMode } from '../../schemas';
 import { lowerFrameGridLayers } from './grid';
 import type { PlotLayoutOptions } from './types';
 import {
@@ -108,7 +102,7 @@ export type ScopedFramesResolveContext = {
   /** 当前 Plot 启用溯源时的上下文，供网格层直出复用 */
   provenance?: ProvenanceContext;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
-  placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
+  placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
 };
 
 /** scoped/scaffold frame 解析结果及后续 facet/mark lowering 需要的 scope 查询 */
@@ -150,8 +144,8 @@ type ScopedFramesRuntime = {
 type TrackScopeOverrides = Readonly<{
   effectiveScopeCoordinate: IRPlotCoordinateOperation;
   roleMarkDataViews: Record<string, Array<MarkDataView>>;
-  roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>>;
-  guideRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>>;
+  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>>;
+  guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 
 const buildScopeContext = (node: IRPlot, scope: CoordinateScopeRegistryEntry): JsonObject => {
@@ -207,7 +201,7 @@ const roleRangeOf = (
   frameResolution: CoordinateFrameResolution,
   role: DimensionRole,
   scopeDescription: string,
-): readonly [number, number] => {
+): NumericRange => {
   const range = frameResolution.frame.roleScales?.[role]?.range();
   if (range === undefined) {
     throw new RetikzPlotError(`plot: ${scopeDescription} does not expose a scale range for role "${role}"`);
@@ -224,11 +218,11 @@ const trackIndexOf = (scaffold: SharedScaffold, track: ScaffoldTrack): { index: 
 };
 
 const bandRangeOf = (
-  range: readonly [number, number],
+  range: NumericRange,
   track: ScaffoldTrack,
   scaffold: SharedScaffold,
   viewLayout: ViewLayout | undefined,
-): readonly [number, number] => {
+): NumericRange => {
   const delta = range[1] - range[0];
   const start = range[0] + delta * track.band.start;
   const end = range[0] + delta * track.band.end;
@@ -389,18 +383,25 @@ const isOuterTrackForGuide = (
   if (current === undefined) return false;
 
   const placement = guide.placement;
-  if (scaffoldFrame.frame.type === BuiltinPlotCoordinate.Polar2D && track.band.role === 'x') {
-    const targetAngle =
+  const isCyclicBand =
+    isDimensionRole(track.band.role) && scaffoldFrame.frame.placementBoundary?.isCyclic(track.band.role) === true;
+  const isRadialEdgePlacement =
+    placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'inner' || placement.edge === 'outer');
+  if (
+    isCyclicBand ||
+    (placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'start' || placement.edge === 'end'))
+  ) {
+    const targetBound =
       placement?.kind === AxisPlacementKind.Edge && placement.edge === 'end' ? baseBandRange[1] : baseBandRange[0];
     const distanceOf = (entry: (typeof bandExtents)[number]): number =>
-      Math.min(Math.abs(entry.start - targetAngle), Math.abs(entry.end - targetAngle));
+      Math.min(Math.abs(entry.start - targetBound), Math.abs(entry.end - targetBound));
     const minDistance = Math.min(...bandExtents.map(distanceOf));
     return Math.abs(distanceOf(current) - minDistance) <= 1e-6;
   }
 
   const preferMin = (() => {
-    if (scaffoldFrame.frame.type === BuiltinPlotCoordinate.Polar2D) {
-      return placement?.kind === AxisPlacementKind.Edge && placement.edge === 'inner';
+    if (isRadialEdgePlacement) {
+      return placement.edge === 'inner';
     }
     if (track.band.role === 'y') {
       return (
@@ -437,8 +438,8 @@ const resolveTrackScopeOverrides = (
   const { coordinateRegistry, markDataViews, coordinateScopes } = context;
 
   const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
-  const roleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
-  const guideRoleRangeOverrides: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+  const roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
+  const guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
   let effectiveScopeCoordinate = scope.coordinate;
 
   const scopeRoles = rolesOf(scope.coordinate, coordinateRegistry);
@@ -638,8 +639,8 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
       : {
           effectiveScopeCoordinate: scope.coordinate,
           roleMarkDataViews: {} as Record<string, Array<MarkDataView>>,
-          roleRangeOverrides: {} as Partial<Record<DimensionRole, readonly [number, number]>>,
-          guideRoleRangeOverrides: {} as Partial<Record<DimensionRole, readonly [number, number]>>,
+          roleRangeOverrides: {} as Partial<Record<DimensionRole, NumericRange>>,
+          guideRoleRangeOverrides: {} as Partial<Record<DimensionRole, NumericRange>>,
         };
   const { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRangeOverrides } = trackOverrides;
 

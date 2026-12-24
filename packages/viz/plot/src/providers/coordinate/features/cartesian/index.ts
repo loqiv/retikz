@@ -1,3 +1,3 @@
 export * from './definition';
 export * from './layout';
-export * from './types';
+export type { PlotAreaLayout, PlotAreaLayoutContext } from './types';

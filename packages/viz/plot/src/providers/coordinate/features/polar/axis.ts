@@ -2,42 +2,46 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { Position, Vector2 } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
-import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
-import { RetikzPlotError } from '../../error';
-import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
-import type { IRPlotAxisGuide } from '../../schemas';
-import { AxisPlacementKind } from '../../schemas';
+import type { LoweredGuide, ProvenanceContext, TickSet } from '../../../../contract';
+import { RetikzPlotError } from '../../../../error';
+import type { IRPlotAxisGuide } from '../../../../schemas';
+import { AxisPlacementKind } from '../../../../schemas';
 import {
   DEFAULT_AXIS_LABEL_GAP,
   guideTextMeasurementOf,
   guideTextSourceProps,
   rotatedBoxSizeOf,
   snapTrigZero,
-} from '../../shared';
-import type { Segment } from './axis-shared';
+} from '../../../../shared';
+import type { AxisGridTickResolvers, Segment } from '../../_shared';
 import {
+  assertNoCartesianOnlyAxisLineGeometry,
+  axisGridStyleOf,
+  axisGridTokenOf,
   axisLineStyleOf,
+  axisMinorGridTokenOf,
+  axisTickLabelGapOf,
+  axisTickLabelStyleOf,
   axisTickLengthOf,
   axisTickLineStyleOf,
+  axisTickShapeNodesOf,
+  axisTitleOf,
   axisTitlePlacementRatioOf,
   axisTitleRotateOf,
-  shiftedAxisTitlePosition,
   axisTitleTextStyleOf,
-  axisTickShapeNodesOf,
-  hasAxisTickShape,
-  axisTickLabelStyleOf,
-  axisTickLabelGapOf,
-  axisTitleOf,
-  axisGridTokenOf,
-  axisMinorGridTokenOf,
-  axisGridStyleOf,
-  gridCoordinateOf,
   calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
-  segmentsToPath,
+  gridCoordinateOf,
   guideScopeProps,
-} from './axis-shared';
-import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
+  hasAxisTickShape,
+  layoutTickLabelNodes,
+  rotatedLabelSizeOf,
+  segmentsToPath,
+  shiftedAxisTitlePosition,
+} from '../../_shared';
+import { polarFixedRadiusSteps } from './frame';
+import { layoutPolarAngularLabel } from './layout';
+import type { PolarCoordinateFrame, PolarGuideContext } from './types';
 
 /** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>
@@ -49,13 +53,23 @@ const fixedRadiusPath = (frame: PolarCoordinateFrame, radius: number): IRPath | 
   return children === null ? null : { type: 'path', children };
 };
 
+/** 极坐标网格下沉输入（与笛卡尔 `InputCartesianGridLowering` 对称） */
+export type InputPolarGridLowering = Readonly<{
+  guide: IRPlotAxisGuide;
+  frame: PolarCoordinateFrame;
+  ticks: TickSet;
+  tickResolvers: AxisGridTickResolvers;
+  context: ProvenanceContext | undefined;
+}>;
+
 /** 由极坐标角向投影直接生成辐条网格，不触碰轴线与标签布局 */
-export const lowerPolarAngularGrid = (
-  guide: IRPlotAxisGuide,
-  frame: PolarCoordinateFrame,
-  ticks: TickSet,
-  context: ProvenanceContext | undefined,
-): IRScope | null => {
+export const lowerPolarAngularGrid = ({
+  guide,
+  frame,
+  ticks,
+  tickResolvers,
+  context,
+}: InputPolarGridLowering): IRScope | null => {
   if (!guide.grid) return null;
 
   const scale = frame.primary;
@@ -65,9 +79,11 @@ export const lowerPolarAngularGrid = (
     frame.projectMappedRoles([angle, radius]) ?? [NaN, NaN];
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
-    gridCoordinateOf(scale, value, majorBandPosition),
-  );
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, {
+    options: grid,
+    coordinate: value => gridCoordinateOf(scale, value, majorBandPosition),
+    resolvers: tickResolvers,
+  });
   const spokes: Array<Segment> = majorCoordinates.map(theta => [
     projectGridPoint(theta, frame.innerRadius),
     projectGridPoint(theta, outer),
@@ -80,9 +96,11 @@ export const lowerPolarAngularGrid = (
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
-            gridCoordinateOf(scale, value, minorBandPosition),
-          ),
+          calculateAxisGridCoordinates(scale, ticks, {
+            options: minorGrid,
+            coordinate: value => gridCoordinateOf(scale, value, minorBandPosition),
+            resolvers: tickResolvers,
+          }),
           majorCoordinates,
         );
   const minorSpokes: Array<Segment> =
@@ -107,20 +125,23 @@ export const lowerPolarAngularGrid = (
 };
 
 /** 由极坐标径向投影直接生成同心环或多边形网格，不触碰轴线与标签布局 */
-export const lowerPolarRadialGrid = (
-  guide: IRPlotAxisGuide,
-  frame: PolarCoordinateFrame,
-  ticks: TickSet,
-  context: ProvenanceContext | undefined,
-): IRScope | null => {
+export const lowerPolarRadialGrid = ({
+  guide,
+  frame,
+  ticks,
+  tickResolvers,
+  context,
+}: InputPolarGridLowering): IRScope | null => {
   if (!guide.grid) return null;
 
   const scale = frame.secondary;
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
-    gridCoordinateOf(scale, value, majorBandPosition),
-  );
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, {
+    options: grid,
+    coordinate: value => gridCoordinateOf(scale, value, majorBandPosition),
+    resolvers: tickResolvers,
+  });
   const rings: Array<IRPath> = majorCoordinates
     .filter(radius => Number.isFinite(radius) && radius > 0)
     .flatMap(radius => {
@@ -134,9 +155,11 @@ export const lowerPolarRadialGrid = (
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
-            gridCoordinateOf(scale, value, minorBandPosition),
-          ),
+          calculateAxisGridCoordinates(scale, ticks, {
+            options: minorGrid,
+            coordinate: value => gridCoordinateOf(scale, value, minorBandPosition),
+            resolvers: tickResolvers,
+          }),
           majorCoordinates,
         );
   const minorRings: Array<IRPath> =
@@ -172,9 +195,9 @@ export const lowerPolarRadialGrid = (
 };
 
 /** 下沉极坐标角向轴，沿 outerRadius 生成轴线、径向刻度、象限外展标签及可选辐条网格 */
-export const lowerAngularAxis = (
+const lowerAngularAxis = (
   guide: IRPlotAxisGuide,
-  guideContext: GuideContext,
+  guideContext: PolarGuideContext,
   frame: PolarCoordinateFrame,
   provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
@@ -182,7 +205,7 @@ export const lowerAngularAxis = (
 
   const { fontSize, labelGap: configuredLabelGap, angularTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
-  const ticks = angularTicks ?? { values: [], labels: [] };
+  const ticks = angularTicks;
   const scale = frame.primary;
   let outer = frame.outerRadius;
   let radialSign: 1 | -1 = 1;
@@ -347,15 +370,21 @@ export const lowerAngularAxis = (
   };
 
   // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
-  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, provenance);
+  const gridLayer = lowerPolarAngularGrid({
+    guide,
+    frame,
+    ticks,
+    tickResolvers: guideContext.tickResolvers,
+    context: provenance,
+  });
 
   return { gridLayer, axisLayer };
 };
 
 /** 下沉极坐标径向轴，沿 startAngle 复用映射投影生成轴线、垂直刻度、标签及可选同心网格 */
-export const lowerRadialAxis = (
+const lowerRadialAxis = (
   guide: IRPlotAxisGuide,
-  guideContext: GuideContext,
+  guideContext: PolarGuideContext,
   frame: PolarCoordinateFrame,
   provenance: ProvenanceContext | undefined,
 ): LoweredGuide => {
@@ -363,7 +392,7 @@ export const lowerRadialAxis = (
 
   const { fontSize, labelGap: configuredLabelGap, radialTicks } = guideContext;
   const labelGap = configuredLabelGap ?? DEFAULT_AXIS_LABEL_GAP;
-  const ticks = radialTicks ?? { values: [], labels: [] };
+  const ticks = radialTicks;
   const scale = frame.secondary;
   let baseAngle = frame.startAngle;
   let radialOffset = 0;
@@ -524,7 +553,39 @@ export const lowerRadialAxis = (
       : null;
 
   // ---- 网格层（grid:true → 每径向刻度一个同心圆环）----
-  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, provenance);
+  const gridLayer = lowerPolarRadialGrid({
+    guide,
+    frame,
+    ticks,
+    tickResolvers: guideContext.tickResolvers,
+    context: provenance,
+  });
 
   return { gridLayer, axisLayer };
+};
+
+/** 校验并下沉极坐标角向或径向坐标轴（拦截仅笛卡尔支持的 placement / crossing / endpoint） */
+export const lowerPolarGuide = (
+  guide: IRPlotAxisGuide,
+  guideContext: PolarGuideContext,
+  frame: PolarCoordinateFrame,
+  provenance: ProvenanceContext | undefined,
+): LoweredGuide => {
+  assertNoCartesianOnlyAxisLineGeometry(guide);
+  if (guide.placement?.kind === AxisPlacementKind.Origin) {
+    throw new RetikzPlotError('plot: origin axis placement is only supported for cartesian axes');
+  }
+  if (guide.placement?.kind === AxisPlacementKind.Side) {
+    throw new RetikzPlotError('plot: side axis placement is not supported for polar axes');
+  }
+  if (guide.crossing !== undefined && guide.crossing !== false) {
+    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
+  }
+  if (guide.ticks?.endpoint !== undefined) {
+    throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes');
+  }
+
+  return guide.dimension === 'x'
+    ? lowerAngularAxis(guide, guideContext, frame, provenance)
+    : lowerRadialAxis(guide, guideContext, frame, provenance);
 };

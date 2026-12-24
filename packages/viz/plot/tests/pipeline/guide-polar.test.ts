@@ -2,11 +2,13 @@ import type { IRChild, IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
 import { pointAtArcAngle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import type { CoordinateFrame, GuideContext, PositionScale } from '../../src/contract';
+import type { CoordinateFrame, PositionScale } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { lowerGuide } from '../../src/pipeline/guide';
-import type { IRPlot } from '../../src/schemas';
+import { lowerPolarGuide } from '../../src/providers/coordinate/features/polar/axis';
+import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers/coordinate/features/polar/types';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
+import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -107,15 +109,15 @@ const fakePolarPlacementBoundary = {
   glyphExtentInRoleUnits: (_role: string, _mappedRoles: ReadonlyArray<number>, screenExtent: number) => screenExtent,
 } satisfies NonNullable<CoordinateFrame['placementBoundary']>;
 
-const baseGuideCtx: GuideContext = {
-  textMeasurer: measureLabel,
-  plotArea: { x: 40, y: 10, width: 400, height: 250 },
-  projectX: fakeScale(value => 40 + value * 40),
-  projectY: fakeScale(value => 260 - value * 25),
-  xTicks: { values: [0, 1, 2], labels: ['0', '1', '2'] },
-  yTicks: { values: [9, 10, 11], labels: ['9', '10', '11'] },
-  fontSize: 11,
+const tickResolvers = { resolveGuideTicks, sampleVisibleGuideTicks };
+
+type PolarGuideInput = {
+  guideContext: PolarGuideContext;
+  frame: PolarCoordinateFrame;
 };
+
+const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) =>
+  lowerPolarGuide(guide, input.guideContext, input.frame, undefined);
 
 const createPolarGuideContext = ({
   center = [100, 100],
@@ -126,8 +128,8 @@ const createPolarGuideContext = ({
   fontSize = 11,
   angularScale = fakeScale(value => value),
   radialScale = fakeScale(value => value),
-  angularTicks,
-  radialTicks,
+  angularTicks = { values: [], labels: [] },
+  radialTicks = { values: [], labels: [] },
   projectMappedRoles,
 }: {
   center?: [number, number];
@@ -141,9 +143,14 @@ const createPolarGuideContext = ({
   angularTicks?: { values: Array<number>; labels: Array<string> };
   radialTicks?: { values: Array<number>; labels: Array<string> };
   projectMappedRoles?: (mapped: ReadonlyArray<number>) => [number, number] | null;
-} = {}): GuideContext => ({
-  ...baseGuideCtx,
-  fontSize,
+} = {}): PolarGuideInput => ({
+  guideContext: {
+    textMeasurer: measureLabel,
+    fontSize,
+    angularTicks,
+    radialTicks,
+    tickResolvers,
+  },
   frame: {
     type: 'polar2D',
     roles: ['x', 'y'],
@@ -164,19 +171,21 @@ const createPolarGuideContext = ({
     placementBoundary: fakePolarPlacementBoundary,
     projectPolar: () => null,
     projectCell: () => ({
-      kind: 'sector',
-      center,
-      innerRadius: 0,
-      outerRadius: 1,
-      startAngle: 0,
-      endAngle: 1,
+      position: center,
+      shape: {
+        type: 'sector',
+        params: {
+          innerRadius: 0,
+          outerRadius: 1,
+          startAngle: 0,
+          endAngle: 1,
+        },
+      },
     }),
   },
-  ...(angularTicks ? { angularTicks } : {}),
-  ...(radialTicks ? { radialTicks } : {}),
 });
 
-const polarAngularGuideContext = (values: Array<number>, labels: Array<string>): GuideContext =>
+const polarAngularGuideContext = (values: Array<number>, labels: Array<string>): PolarGuideInput =>
   createPolarGuideContext({
     center: [200, 200],
     innerRadius: 0,

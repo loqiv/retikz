@@ -1,7 +1,7 @@
 import type { IRPath, IRScope, IRStep } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../src/contract';
+import { DEFAULT_CURVE_SAMPLES } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -575,7 +575,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     )[0];
     expect(isClosedSteps(closedPath.children)).toBe(true);
     expect(closedPath.children.filter(s => s.kind === 'move' || s.kind === 'line').length).toBeGreaterThan(
-      2 + RETIKZ_POLAR_SEGMENT_SAMPLES,
+      2 + DEFAULT_CURVE_SAMPLES,
     );
 
     const chordOverride = collectPaths(

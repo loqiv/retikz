@@ -5,11 +5,9 @@ import type { JsonObject } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { guideLayerId, guideLayerMeta } from '../../contract';
-import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
-import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
-import type { AxisGridConfig } from '../../resolve';
+import { guideLayerId, guideLayerMeta } from '../../../contract';
+import type { CoordinateDefinitionResolveContext, PositionScale, ProvenanceContext, TickSet } from '../../../contract';
+import { RetikzPlotError } from '../../../error';
 import {
   AxisTickLabelOrientation,
   AxisTickMarkKind,
@@ -17,9 +15,9 @@ import {
   AxisTitleAnchor,
   AxisTitleOrientation,
   PlotLayerZIndex,
-} from '../../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
+} from '../../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = [Readonly<Position>, Readonly<Position>];
@@ -61,6 +59,15 @@ type AxisTitleConfig = {
   anchor?: AxisTitleTokenAnchor;
   shift?: AxisTitleShiftValue;
 } & AxisTextStyle;
+
+/** 对象形态的坐标轴网格配置 */
+export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
+
+/** 网格刻度解析与抽样能力（由 resolve 层经上下文注入，避免 providers 逆向依赖 resolve） */
+export type AxisGridTickResolvers = Pick<
+  CoordinateDefinitionResolveContext,
+  'resolveGuideTicks' | 'sampleVisibleGuideTicks'
+>;
 
 type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
 
@@ -390,18 +397,28 @@ export const gridCoordinateOf = (
   return coordinate + ((bandPosition ?? 0.5) - 0.5) * scale.bandwidth;
 };
 
+/** 坐标轴网格刻度投影计算输入 */
+export type AxisGridCoordinateOptions = Readonly<{
+  /** 主网格或次网格配置 */
+  options?: AxisGridTickOptions;
+  /** 将刻度原始值映射到网格坐标的投影函数 */
+  coordinate: (value: IRDataScalarValue) => number;
+  /** 由 resolve 层注入的候选刻度解析与密度抽样能力 */
+  resolvers: AxisGridTickResolvers;
+}>;
+
 /** 解析网格线在坐标轴上的全部可见投影位置 */
 export const calculateAxisGridCoordinates = (
   scale: PositionScale,
   fallbackTicks: TickSet,
-  options: AxisGridTickOptions | undefined,
-  coordinate: (value: IRDataScalarValue) => number,
+  { options, coordinate, resolvers }: AxisGridCoordinateOptions,
 ): Array<number> => {
-  const candidateTicks = options?.ticks === undefined ? fallbackTicks : resolveGuideTicks(scale, options.ticks);
+  const candidateTicks =
+    options?.ticks === undefined ? fallbackTicks : resolvers.resolveGuideTicks(scale, options.ticks);
   const visibleTicks =
     options?.density === undefined
       ? candidateTicks
-      : sampleVisibleGuideTicks(candidateTicks, { density: options.density }, coordinate);
+      : resolvers.sampleVisibleGuideTicks(candidateTicks, { density: options.density }, coordinate);
   const coordinates = visibleTicks.values.map(coordinate);
 
   return options?.includeDomain === true ? appendMissingScaleRangeBoundaries(scale, coordinates) : coordinates;

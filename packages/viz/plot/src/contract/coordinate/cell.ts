@@ -1,62 +1,33 @@
-import type { Position } from '@retikz/math';
-import { boundsOf, centerOfBounds, pointAtArcAngle } from '@retikz/math';
+import type { IRBoxSize, IRNode, IRShapeValue } from '@retikz/core';
+import type { NumericRange, Position } from '@retikz/math';
+import { boundsOf, centerOfBounds, isFinitePoint } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
 import type { DimensionRole } from './types';
 
-/** polar 段内采样：相邻顶点间在 [θ, r] 空间插入的固定中间点数（每段定额，连续角轴弯弧） */
-export const RETIKZ_POLAR_SEGMENT_SAMPLES = 16;
+/** 曲线边默认细分插值点数（不含起止端点） */
+export const DEFAULT_CURVE_SAMPLES = 16;
 
-/**
- * 正交 cell（scale 输出空间的一段 primary 带 × 一段 secondary 区间）
- * @description 区间类 mark（interval / sector / rect）的坐标系无关描述：cartesian primary=x 像素带 [lo,hi]、
- *   secondary=y 像素 [base,value]；polar primary=角度带 [start°,end°]、secondary=半径 [inner,outer]。
- *   frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（投影方各自处理方向 / swap）
- */
-export type CoordinateCell = {
-  /** 按位置角色记录的输出区间；各坐标系只读取自己声明的 roles */
-  intervals: Partial<Record<DimensionRole, [number, number]>>;
+/** 坐标系无关的正交单元，按位置角色记录比例尺输出空间中的区间（端点不要求有序），供 `projectCell` 投影为 `CellGeometry` */
+export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
+
+/** 坐标单元投影得到的 Core 节点几何描述 */
+export type CellGeometry = {
+  /** 写入 Core IRNode.position 的基准位置 */
+  position: Position;
+  /** 语义锚点（供 datumAnchor 与 locator 使用）；省略时等于 `position` */
+  anchor?: Position;
+  /** 目标 Core 节点形状；省略时使用 Core 默认矩形 */
+  shape?: IRShapeValue;
+  /** 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量） */
+  minimumSize?: number | IRBoxSize;
+  /** 透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略） */
+  cornerRadius?: number;
 };
 
-/**
- * 坐标帧投影正交单元（`CoordinateCell`）得到的几何形态
- * @description 笛卡尔坐标系产出轴对齐矩形 `rect`，极坐标系产出环形扇区 `sector`，曲线或自定义坐标系通过密采样产出闭合轮廓 `contour`
- */
-export type CellGeometry =
-  | {
-      /** 轴对齐矩形投影 */
-      kind: 'rect';
-      /** 投影后矩形中心的屏幕坐标 */
-      position: Position;
-      /** 投影后矩形的完整宽度 */
-      width: number;
-      /** 投影后矩形的完整高度 */
-      height: number;
-    }
-  | {
-      /** 环形扇区投影 */
-      kind: 'sector';
-      /** 环形扇区圆心的屏幕坐标 */
-      center: Position;
-      /** 环形扇区的内侧半径 */
-      innerRadius: number;
-      /** 环形扇区的外侧半径 */
-      outerRadius: number;
-      /** 扇区起始角，单位为度 */
-      startAngle: number;
-      /** 扇区终止角，单位为度 */
-      endAngle: number;
-    }
-  | {
-      /** 密采样闭合轮廓投影 */
-      kind: 'contour';
-      /** 按边界顺序排列的屏幕坐标顶点 */
-      points: Array<Position>;
-    };
-
 /** 读取正交单元在指定位置角色上的输出空间区间；缺少该角色区间时抛出 `RetikzPlotError` */
-export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): [number, number] => {
-  const interval = cell.intervals[role];
+export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): NumericRange => {
+  const interval = cell[role];
   if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
   return interval;
 };
@@ -69,29 +40,58 @@ export const contourAabbCenter = (points: ReadonlyArray<Position>): Position | n
   return bounds === undefined ? null : centerOfBounds(bounds);
 };
 
-/** 计算单元几何形态的锚点屏幕位置；矩形返回中心、扇区返回中角中径坐标、退化轮廓返回 `null` */
-export const cellGeometryAnchor = (geometry: CellGeometry): Position | null => {
-  switch (geometry.kind) {
-    case 'rect':
-      return geometry.position;
+/** 将闭合轮廓顶点序列与可选圆角装配为 Core 轮廓 `CellGeometry`；顶点不足 3 个或无法计算包围盒时返回 `null` */
+export const contourCellGeometry = (points: ReadonlyArray<Position>, cornerRadius?: number): CellGeometry | null => {
+  const position = contourAabbCenter(points);
+  if (position === null) return null;
 
-    case 'sector': {
-      const midAngle = (geometry.startAngle + geometry.endAngle) / 2;
-      const midRadius =
-        (Math.min(geometry.innerRadius, geometry.outerRadius) + Math.max(geometry.innerRadius, geometry.outerRadius)) /
-        2;
-
-      return pointAtArcAngle(geometry.center, midRadius, midAngle);
-    }
-
-    case 'contour':
-      return contourAabbCenter(geometry.points);
-  }
+  const params: { points: Array<Position>; cornerRadius?: number } = { points: [...points] };
+  if (cornerRadius !== undefined) params.cornerRadius = cornerRadius;
+  return {
+    position,
+    shape: {
+      type: 'contour',
+      params,
+    },
+  };
 };
 
-/** 判断投影后的单元几何形态是否可渲染为有效图元（轮廓需至少 3 个顶点） */
-export const isRenderableCellGeometry = (geometry: CellGeometry): boolean =>
-  geometry.kind !== 'contour' || geometry.points.length >= 3;
+/** 将 Core 原生 `CellGeometry` 装配为 Core `IRNode` 几何骨架；支持省略字符串形状以便图层级提升到 `defaults.node.shape` */
+export const cellGeometryNode = (geometry: CellGeometry, options?: Readonly<{ omitStringShape?: boolean }>): IRNode => {
+  const node: IRNode = {
+    type: 'node',
+    position: geometry.position,
+  };
+  if (geometry.shape !== undefined && !(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
+    node.shape = geometry.shape;
+  }
+  if (geometry.minimumSize !== undefined) {
+    node.layout = { minimumSize: geometry.minimumSize };
+  }
+  if (geometry.cornerRadius !== undefined) {
+    node.cornerRadius = geometry.cornerRadius;
+  }
+  return node;
+};
+
+/** 沿某条边在 (primary, secondary) 输出空间线性采样并逐点投影；只推「不含起点」的中间点与终点 */
+const sampleCellEdge = (
+  fromPrimary: number,
+  fromSecondary: number,
+  toPrimary: number,
+  toSecondary: number,
+  segments: number,
+  projectFn: (primary: number, secondary: number) => Position | null,
+  points: Array<Position>,
+): void => {
+  for (let step = 1; step <= segments; step += 1) {
+    const t = step / segments;
+    const primary = fromPrimary + (toPrimary - fromPrimary) * t;
+    const secondary = fromSecondary + (toSecondary - fromSecondary) * t;
+    const point = projectFn(primary, secondary);
+    if (isFinitePoint(point)) points.push(point);
+  }
+};
 
 /** `densifyCellContour` 的采样选项，指定曲线轴与角色键映射 */
 export type DensifyCellContourOptions = {
@@ -105,9 +105,9 @@ export type DensifyCellContourOptions = {
    * @default 'y'
    */
   secondaryRole?: DimensionRole;
-  /** 主轴边是否为曲线；为 `true` 时按 `RETIKZ_POLAR_SEGMENT_SAMPLES` 细分，否则每边 1 段 */
+  /** 主轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
   curvedPrimary?: boolean;
-  /** 次轴边是否为曲线；为 `true` 时按 `RETIKZ_POLAR_SEGMENT_SAMPLES` 细分，否则每边 1 段 */
+  /** 次轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
   curvedSecondary?: boolean;
 };
 
@@ -118,7 +118,7 @@ export type DensifyCellContourOptions = {
  * @param projectFn 将输出空间 `(primary, secondary)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
  * @param options 指定主次角色名及各轴是否按曲线细分
  * @returns 按边界顺序排列的闭合轮廓顶点列表
- * @throws {RetikzPlotError} 当 `cell.intervals` 缺少 `primaryRole` 或 `secondaryRole` 区间时抛出
+ * @throws {RetikzPlotError} 当 `cell` 缺少 `primaryRole` 或 `secondaryRole` 区间时抛出
  */
 export const densifyCellContour = (
   cell: CoordinateCell,
@@ -127,26 +127,15 @@ export const densifyCellContour = (
 ): Array<Position> => {
   const [p0, p1] = requireCellInterval(cell, options?.primaryRole ?? 'x');
   const [s0, s1] = requireCellInterval(cell, options?.secondaryRole ?? 'y');
-  const primarySegments = options?.curvedPrimary ? RETIKZ_POLAR_SEGMENT_SAMPLES + 1 : 1;
-  const secondarySegments = options?.curvedSecondary ? RETIKZ_POLAR_SEGMENT_SAMPLES + 1 : 1;
+  const primarySegments = options?.curvedPrimary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
+  const secondarySegments = options?.curvedSecondary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
   const points: Array<Position> = [];
 
-  // 沿某条边在 (primary, secondary) 输出空间线性走，逐点投影；只推「不含起点」的中间点 + 终点
-  const sampleCellEdge = (from: [number, number], to: [number, number], segments: number): void => {
-    for (let step = 1; step <= segments; step += 1) {
-      const t = step / segments;
-      const primary = from[0] + (to[0] - from[0]) * t;
-      const secondary = from[1] + (to[1] - from[1]) * t;
-      const point = projectFn(primary, secondary);
-      if (point && Number.isFinite(point[0]) && Number.isFinite(point[1])) points.push(point);
-    }
-  };
-
   // 底边（s0，primary p0→p1）→ 右边（p1，secondary s0→s1）→ 顶边（s1，primary p1→p0）→ 左边（p0，secondary s1→s0）
-  sampleCellEdge([p0, s0], [p1, s0], primarySegments);
-  sampleCellEdge([p1, s0], [p1, s1], secondarySegments);
-  sampleCellEdge([p1, s1], [p0, s1], primarySegments);
-  sampleCellEdge([p0, s1], [p0, s0], secondarySegments);
+  sampleCellEdge(p0, s0, p1, s0, primarySegments, projectFn, points);
+  sampleCellEdge(p1, s0, p1, s1, secondarySegments, projectFn, points);
+  sampleCellEdge(p1, s1, p0, s1, primarySegments, projectFn, points);
+  sampleCellEdge(p0, s1, p0, s0, secondarySegments, projectFn, points);
 
   return points;
 };

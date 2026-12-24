@@ -4,21 +4,17 @@ import { contourShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
-import type {
-  CartesianCoordinateFrame,
-  CoordinateCell,
-  CoordinateFrame,
-  IntervalContext,
-  PositionScale,
-} from '../../src/contract';
+import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
 import {
-  cellGeometryAnchor,
-  getChannelField,
+  canProjectCell,
+  contourAabbCenter,
   createCoordinateFrame,
+  DEFAULT_CURVE_SAMPLES,
   defineChannel,
   defineCoordinate,
   densifyCellContour,
-  RETIKZ_POLAR_SEGMENT_SAMPLES,
+  getChannelField,
+  projectCoordinateCell,
 } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/expand';
@@ -29,6 +25,7 @@ import {
   createPolarCoordinate,
   MARK_REGISTRY,
 } from '../../src/providers';
+import type { CartesianCoordinateFrame } from '../../src/providers/coordinate/features/cartesian/types';
 import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
@@ -144,10 +141,11 @@ const curvedFrame = (): CartesianCoordinateFrame => {
 
   return {
     ...base,
-    projectCell: cell => ({
-      kind: 'contour',
-      points: densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false }),
-    }),
+    projectCell: cell => {
+      const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
+      const position = contourAabbCenter(points);
+      return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+    },
   };
 };
 
@@ -201,14 +199,24 @@ describe('极坐标映射角色投影', () => {
 });
 
 describe('projectCell 闭式快路与 chord 轮廓投影', () => {
-  it('笛卡尔投影单元返回矩形', () => {
+  it('笛卡尔投影单元返回矩形 Core 几何并透传圆角', () => {
     const frame = createCartesianCoordinate(linearStub([0, 10], [0, 100], 20), linearStub([0, 10], [200, 0]));
     const cell: CoordinateCell = { x: [40, 60], y: [200, 120] };
 
-    expect(frame.projectCell(cell)).toEqual({ kind: 'rect', position: [50, 160], width: 20, height: 80 });
+    expect(frame.projectCell(cell)).toEqual({
+      position: [50, 160],
+      shape: 'rectangle',
+      minimumSize: { width: 20, height: 80 },
+    });
+    expect(frame.projectCell(cell, { cornerRadius: 4 })).toEqual({
+      position: [50, 160],
+      shape: 'rectangle',
+      minimumSize: { width: 20, height: 80 },
+      cornerRadius: 4,
+    });
   });
 
-  it('极坐标 projectCell 返回扇区', () => {
+  it('极坐标 projectCell 返回扇区 Core 几何、扇片锚点并透传圆角', () => {
     const frame = createPolarCoordinate({
       center: [200, 200],
       innerRadius: 0,
@@ -221,14 +229,21 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
       secondary: linearStub([0, 1], [0, 150]),
     });
 
-    expect(frame.projectCell({ x: [30, 90], y: [40, 120] })).toEqual({
-      kind: 'sector',
-      center: [200, 200],
-      innerRadius: 40,
-      outerRadius: 120,
-      startAngle: 30,
-      endAngle: 90,
+    const geometry = frame.projectCell({ x: [30, 90], y: [40, 120] }, { cornerRadius: 5 });
+    expect(geometry).not.toBeNull();
+    expect(geometry?.position).toEqual([200, 200]);
+    expect(geometry?.shape).toEqual({
+      type: 'sector',
+      params: {
+        innerRadius: 40,
+        outerRadius: 120,
+        startAngle: 30,
+        endAngle: 90,
+        cornerRadius: 5,
+      },
     });
+    expect(geometry?.anchor?.[0]).toBeCloseTo(200 + 80 * Math.cos(Math.PI / 3), 6);
+    expect(geometry?.anchor?.[1]).toBeCloseTo(200 + 80 * Math.sin(Math.PI / 3), 6);
   });
 
   it('极坐标 projectCell 的 chord 插值为部分单元格返回直线轮廓', () => {
@@ -245,12 +260,14 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
     });
 
     const geometry = frame.projectCell({ x: [0, 90], y: [40, 100] });
+    const shape = geometry?.shape as { type?: string; params?: { points?: Array<[number, number]> } } | undefined;
 
-    expect(geometry.kind).toBe('contour');
+    expect(shape?.type).toBe('contour');
 
-    if (geometry.kind !== 'contour') return;
+    const points = shape?.params?.points;
+    if (!points) return;
 
-    expect(geometry.points).toHaveLength(4);
+    expect(points).toHaveLength(4);
 
     const expected = [
       [40, 0],
@@ -260,8 +277,8 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
     ];
 
     for (let index = 0; index < expected.length; index += 1) {
-      expect(geometry.points[index][0]).toBeCloseTo(expected[index][0], 9);
-      expect(geometry.points[index][1]).toBeCloseTo(expected[index][1], 9);
+      expect(points[index][0]).toBeCloseTo(expected[index][0], 9);
+      expect(points[index][1]).toBeCloseTo(expected[index][1], 9);
     }
   });
 
@@ -278,16 +295,18 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
       secondary: linearStub([0, 1], [0, 100]),
     });
     const geometry = frame.projectCell({ x: [0, 90], y: [0, 100] });
+    const shape = geometry?.shape as { type?: string; params?: { points?: Array<[number, number]> } } | undefined;
 
-    expect(geometry.kind).toBe('contour');
+    expect(shape?.type).toBe('contour');
 
-    if (geometry.kind !== 'contour') return;
+    const points = shape?.params?.points;
+    if (!points) return;
 
-    expect(geometry.points).toHaveLength(3);
-    expect(geometry.points.filter(point => point[0] === 0 && point[1] === 0)).toHaveLength(1);
+    expect(points).toHaveLength(3);
+    expect(points.filter(point => point[0] === 0 && point[1] === 0)).toHaveLength(1);
   });
 
-  it('整圈扫掠时极坐标 projectCell 的 chord 插值使用结构骨架，零内半径仅返回外多边形，不足三方向跳过', () => {
+  it('整圈扫掠时极坐标 projectCell 的 chord 插值使用结构骨架，零内半径仅返回外多边形，不足三方向返回 null', () => {
     const frame = createPolarCoordinate({
       center: [0, 0],
       innerRadius: 0,
@@ -301,17 +320,21 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
     });
 
     const ring = frame.projectCell({ x: [0, 360], y: [40, 100] });
-    expect(ring.kind).toBe('contour');
-    if (ring.kind === 'contour') {
-      expect(ring.points).toHaveLength(8);
-      expect(new Set(ring.points.map(point => point.map(value => value.toFixed(6)).join(','))).size).toBe(8);
+    const ringShape = ring?.shape as { type?: string; params?: { points?: Array<[number, number]> } } | undefined;
+    expect(ringShape?.type).toBe('contour');
+    if (ringShape?.params?.points) {
+      expect(ringShape.params.points).toHaveLength(8);
+      expect(new Set(ringShape.params.points.map(point => point.map(value => value.toFixed(6)).join(','))).size).toBe(
+        8,
+      );
     }
 
     const disk = frame.projectCell({ x: [0, 360], y: [0, 100] });
-    expect(disk.kind).toBe('contour');
-    if (disk.kind === 'contour') {
-      expect(disk.points).toHaveLength(4);
-      expect(disk.points.every(point => Math.hypot(point[0], point[1]) === 100)).toBe(true);
+    const diskShape = disk?.shape as { type?: string; params?: { points?: Array<[number, number]> } } | undefined;
+    expect(diskShape?.type).toBe('contour');
+    if (diskShape?.params?.points) {
+      expect(diskShape.params.points).toHaveLength(4);
+      expect(diskShape.params.points.every(point => Math.hypot(point[0], point[1]) === 100)).toBe(true);
     }
 
     const degenerate = createPolarCoordinate({
@@ -325,10 +348,7 @@ describe('projectCell 闭式快路与 chord 轮廓投影', () => {
       primary: linearStub([0, 1], [0, 360]),
       secondary: linearStub([0, 1], [0, 100]),
     });
-    expect(degenerate.projectCell({ x: [0, 360], y: [40, 100] })).toEqual({
-      kind: 'contour',
-      points: [],
-    });
+    expect(degenerate.projectCell({ x: [0, 360], y: [40, 100] })).toBeNull();
   });
 });
 
@@ -407,19 +427,20 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     const projectFn = (px: number, py: number): [number, number] => [px, py + 20 * Math.sin((px / 200) * Math.PI)];
     const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
 
-    expect(points.length).toBe(2 * (RETIKZ_POLAR_SEGMENT_SAMPLES + 1) + 2);
+    expect(points.length).toBe(2 * (DEFAULT_CURVE_SAMPLES + 1) + 2);
     expect(points[points.length - 1]).toEqual([0, 200]);
 
-    const mid = points[Math.floor((RETIKZ_POLAR_SEGMENT_SAMPLES + 1) / 2)];
+    const mid = points[Math.floor((DEFAULT_CURVE_SAMPLES + 1) / 2)];
     expect(Math.abs(mid[1] - 200)).toBeGreaterThan(1e-6);
   });
 
   it('自定义 interval 缺少 roleScales 时明确报错', () => {
     const custom = createCoordinateFrame('curved-cell', ['x', 'y'], values => [Number(values[0]), Number(values[1])], {
-      projectCell: (cell: CoordinateCell) => ({
-        kind: 'contour',
-        points: densifyCellContour(cell, (p, s) => [p, s], { curvedPrimary: false, curvedSecondary: false }),
-      }),
+      projectCell: (cell: CoordinateCell) => {
+        const points = densifyCellContour(cell, (p, s) => [p, s], { curvedPrimary: false, curvedSecondary: false });
+        const position = contourAabbCenter(points);
+        return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+      },
     });
     const mark = firstIntervalMark(cartesianBarSpec());
 
@@ -493,42 +514,116 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
   });
 });
 
-describe('datumAnchor 三态与 CellGeometry 同源', () => {
-  it('cellGeometryAnchor 覆盖 rect、sector、contour 及退化轮廓', () => {
-    expect(cellGeometryAnchor({ kind: 'rect', position: [50, 160], width: 20, height: 80 })).toEqual([50, 160]);
+describe('默认二维采样兜底与 datumAnchor 同源', () => {
+  it('TC-01/02/03: 二维帧未实现 projectCell 时通过 projectMappedRoles 自动采样生成闭合 contour、支持 straight 圆角并跳过退化单元', () => {
+    const xScale = linearStub([0, 10], [0, 200], 40);
+    const yScale = linearStub([0, 10], [200, 0]);
+    const warp = ([px, py]: ReadonlyArray<number>): [number, number] | null =>
+      Number.isFinite(px) && Number.isFinite(py) ? [px, py + 15 * Math.sin((px / 200) * Math.PI)] : null;
+    const frame = createCoordinateFrame(
+      'warp-2d',
+      ['x', 'y'],
+      values => warp([xScale.coordinate(values[0]), yScale.coordinate(values[1])]),
+      {
+        roleScales: { x: xScale, y: yScale },
+        mapRoles: values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+        projectMappedRoles: warp,
+      },
+    );
 
-    const sectorAnchor = cellGeometryAnchor({
-      kind: 'sector',
-      center: [200, 200],
-      innerRadius: 60,
-      outerRadius: 100,
-      startAngle: 60,
-      endAngle: 120,
+    expect(canProjectCell(frame)).toBe(true);
+
+    // TC-01: 默认 coordinate 连接按 DEFAULT_CURVE_SAMPLES 沿四边采样生成闭合 contour，且不对密采样施加圆角
+    const curved = projectCoordinateCell(frame, { x: [20, 80], y: [200, 100] }, { cornerRadius: 6 });
+    const curvedShape = curved?.shape as
+      | { type?: string; params?: { points?: Array<[number, number]>; cornerRadius?: number } }
+      | undefined;
+    expect(curvedShape?.type).toBe('contour');
+    expect(curvedShape?.params?.points?.length).toBe(4 * (DEFAULT_CURVE_SAMPLES + 1));
+    expect(curvedShape?.params?.cornerRadius).toBeUndefined();
+    expect(curved?.position).toEqual(contourAabbCenter(curvedShape!.params!.points!)!);
+
+    // TC-02: connection: 'straight' 生成 4 顶点闭合 contour 并透传 cornerRadius
+    const straight = projectCoordinateCell(
+      frame,
+      { x: [20, 80], y: [200, 100] },
+      { connection: 'straight', cornerRadius: 6 },
+    );
+    const straightShape = straight?.shape as
+      | { type?: string; params?: { points?: Array<[number, number]>; cornerRadius?: number } }
+      | undefined;
+    expect(straightShape?.type).toBe('contour');
+    expect(straightShape?.params?.points).toHaveLength(4);
+    expect(straightShape?.params?.cornerRadius).toBe(6);
+
+    // 端到端通过 IntervalMark 消费默认兜底
+    const mark = PlotSchema.parse({
+      ...cartesianBarSpec(),
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
+          properties: { connection: 'straight', cornerRadius: 6 },
+        },
+      ],
+    }).marks[0] as IRPlotIntervalMark;
+    const layer = lowerMark(mark, [{ m: 2, v: 5 }], frame) as IRScope;
+    const nodes = nodesOf(layer);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].shape).toMatchObject({ type: 'contour', params: { cornerRadius: 6 } });
+    expect(nodes[0].cornerRadius).toBeUndefined();
+
+    // TC-03: 部分/全部点投影非有限导致有效顶点 < 3 时返回 null，IntervalMark 跳过不产非法节点
+    const partialFrame = createCoordinateFrame(
+      'partial-2d',
+      ['x', 'y'],
+      values => [Number(values[0]), Number(values[1])],
+      {
+        roleScales: { x: xScale, y: yScale },
+        projectMappedRoles: ([px, py]) => (px > 50 ? null : [px, py]),
+      },
+    );
+    expect(projectCoordinateCell(partialFrame, { x: [60, 80], y: [200, 100] })).toBeNull();
+    expect(lowerMark(firstIntervalMark(cartesianBarSpec()), [{ m: 5, v: 4 }], partialFrame)).toBeNull();
+  });
+
+  it('TC-04: supportsCellProjection: false 或缺少 projectMappedRoles 且无 projectCell 时 fail-loud', () => {
+    const xScale = linearStub([0, 10], [0, 200], 40);
+    const yScale = linearStub([0, 10], [200, 0]);
+    const disabledFrame = createCoordinateFrame('disabled-cell', ['x', 'y'], () => [0, 0], {
+      roleScales: { x: xScale, y: yScale },
+      projectMappedRoles: ([px, py]) => [px, py],
+      supportsCellProjection: false,
     });
-    expect(sectorAnchor?.[0]).toBeCloseTo(200, 6);
-    expect(sectorAnchor?.[1]).toBeCloseTo(280, 6);
+    expect(canProjectCell(disabledFrame)).toBe(false);
+    expect(() => lowerMark(firstIntervalMark(cartesianBarSpec()), [{ m: 2, v: 3 }], disabledFrame)).toThrow(
+      /disabled-cell|not supported/i,
+    );
+  });
 
-    expect(
-      cellGeometryAnchor({
-        kind: 'contour',
-        points: [
-          [0, 0],
-          [10, 0],
-          [10, 20],
-          [0, 20],
-        ],
+  it('TC-07: 自定义 projectCell 返回开放 Core IRShapeValue 与显式 anchor 时原样透传且与 datumAnchor 一致', () => {
+    const xScale = linearStub([0, 10], [0, 200], 40);
+    const yScale = linearStub([0, 10], [200, 0]);
+    const customAnchor: [number, number] = [77, 88];
+    const customFrame = createCoordinateFrame('hex-cell', ['x', 'y'], () => [0, 0], {
+      roleScales: { x: xScale, y: yScale },
+      projectCell: () => ({
+        position: [50, 60],
+        anchor: customAnchor,
+        shape: { type: 'polygon', params: { sides: 6 } },
+        minimumSize: { width: 24, height: 24 },
       }),
-    ).toEqual([5, 10]);
-
-    expect(
-      cellGeometryAnchor({
-        kind: 'contour',
-        points: [
-          [0, 0],
-          [10, 0],
-        ],
-      }),
-    ).toBeNull();
+    });
+    const mark = firstIntervalMark(cartesianBarSpec());
+    const rows = [{ m: 2, v: 3 }];
+    const nodes = nodesOf(lowerMark(mark, rows, customFrame) as IRScope);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].position).toEqual([50, 60]);
+    expect(nodes[0].shape).toEqual({ type: 'polygon', params: { sides: 6 } });
+    expect(nodes[0].layout?.minimumSize).toEqual({ width: 24, height: 24 });
+    expect(datumAnchor(mark, rows[0], customFrame, buildIntervalContext(mark, customFrame, rows))).toEqual(
+      customAnchor,
+    );
   });
 
   it('datumAnchor 在笛卡尔与曲线坐标下与 lowerMark 节点位置同源', () => {
@@ -555,7 +650,7 @@ describe('datumAnchor 三态与 CellGeometry 同源', () => {
 });
 
 describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
-  it('没有 projectCell 的自定义坐标系上 interval 明确报错', () => {
+  it('缺少 projectMappedRoles 且无 projectCell 的自定义坐标系上 interval 明确报错', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -633,12 +728,13 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         return {
           frame: createCoordinateFrame('curved-cell', ['x', 'y'], projectRoles, {
             roleScales: { x: xScale, y: yScale },
-            projectCell: cell => ({
-              kind: 'contour',
-              points: densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / ctx.width) * Math.PI)], {
+            projectCell: cell => {
+              const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / ctx.width) * Math.PI)], {
                 curvedPrimary: true,
-              }),
-            }),
+              });
+              const position = contourAabbCenter(points);
+              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+            },
           }),
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
           gridLayers: [],
@@ -746,10 +842,9 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
             roleScales: { x: xScale, y: yScale },
             projectCell: (cell, options) => {
               const lift = typeof options?.projection?.lift === 'number' ? options.projection.lift : 0;
-              return {
-                kind: 'contour',
-                points: densifyCellContour(cell, (x, y) => [x, y - lift]),
-              };
+              const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
+              const position = contourAabbCenter(points);
+              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
             },
           }),
           plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },

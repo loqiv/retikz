@@ -2,9 +2,9 @@ import type { IRNode, TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { IRPlotAxisGuide } from '../../schemas';
-import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../schemas';
-import { nodeTextMeasurementOf, rotatedBoxSizeOf, snapTrigZero } from '../../shared';
+import type { IRPlotAxisGuide } from '../../../schemas';
+import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
+import { nodeTextMeasurementOf, rotatedBoxSizeOf, snapTrigZero } from '../../../shared';
 import { axisTickLabelOrientationAngleOf } from './axis-shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;

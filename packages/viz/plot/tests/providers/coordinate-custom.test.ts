@@ -120,7 +120,7 @@ const bridgeCoordinate = defineCoordinate({
     const axisLayers: Array<IRScope> = [];
 
     for (const guide of context.axisGuides) {
-      const lowered = context.lowerCustomAxis(frame, guide, context.fontSize, context.provenance);
+      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
       if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
       if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
     }
@@ -189,7 +189,7 @@ const uvCoordinate = defineCoordinate({
     const axisLayers: Array<IRScope> = [];
 
     for (const guide of context.axisGuides) {
-      const lowered = context.lowerCustomAxis(frame, guide, context.fontSize, context.provenance);
+      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
       if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
       if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
     }
@@ -255,7 +255,7 @@ const defineSineCoordinate = (
       const axisLayers: Array<IRScope> = [];
 
       for (const guide of context.axisGuides) {
-        const lowered = context.lowerCustomAxis(frame, guide, context.fontSize, context.provenance);
+        const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
         if (lowered.gridLayer) gridLayers.push(lowered.gridLayer);
         if (lowered.axisLayer) axisLayers.push(lowered.axisLayer);
       }
@@ -611,5 +611,119 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       expect(Number.isFinite(position[0])).toBe(true);
       expect(Number.isFinite(position[1])).toBe(true);
     }
+  });
+
+  it('TC-08 & TC-09: 自定义坐标系通过 plotAreaGeometry 与 lowerGridLayers 接入绘图区背景与网格快路', () => {
+    const customGridAndArea = defineCoordinate({
+      type: 'diamond',
+      schema: object({ type: literal('diamond') }),
+      roles: ['x', 'y'],
+      resolve: (_operation, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [0, context.width],
+        );
+        const yScale = context.buildPositionScale(
+          context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+          context.collectRoleValues('y'),
+          [context.height, 0],
+        );
+        const frame = createCoordinateFrame(
+          'diamond',
+          ['x', 'y'],
+          values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
+          {
+            roleScales: { x: xScale, y: yScale },
+            plotAreaGeometry: {
+              position: [context.width / 2, context.height / 2],
+              shape: 'diamond',
+              minimumSize: { width: context.width, height: context.height },
+            },
+            lowerGridLayers: gridCtx =>
+              gridCtx.gridGuides
+                .filter(guide => Boolean(guide.grid))
+                .map(guide => ({
+                  type: 'scope' as const,
+                  meta: { source: 'plot', layer: 'grid', custom: guide.dimension },
+                  children: [
+                    {
+                      type: 'path' as const,
+                      children: [
+                        { type: 'step' as const, kind: 'move' as const, to: [0, 0] as [number, number] },
+                        {
+                          type: 'step' as const,
+                          kind: 'line' as const,
+                          to: [context.width, context.height] as [number, number],
+                        },
+                      ],
+                    },
+                  ],
+                })),
+          },
+        );
+        return {
+          frame,
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+          gridLayers: [],
+          axisLayers: [],
+        };
+      },
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'dplot',
+      data: { reference: 'd' },
+      scales: [],
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'main',
+            coordinate: { type: 'diamond' },
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', grid: true }],
+      defaultPlot: { plotArea: { fill: '#f8fafc', border: { stroke: '#cbd5e1' } } },
+    });
+    const root = expandOf(
+      spec,
+      {
+        d: [
+          { g: 'A', x: 0, y: 0 },
+          { g: 'B', x: 10, y: 10 },
+        ],
+      },
+      opts([customGridAndArea]),
+    );
+
+    const collectAllNodes = (scope: IRScope): Array<IRNode> =>
+      scope.children.flatMap(child =>
+        'namespace' in child
+          ? []
+          : child.type === 'node'
+            ? [child]
+            : child.type === 'scope'
+              ? collectAllNodes(child)
+              : [],
+      );
+    const collectAllScopes = (scope: IRScope): Array<IRScope> =>
+      scope.children.flatMap(child =>
+        'namespace' in child ? [] : child.type === 'scope' ? [child, ...collectAllScopes(child)] : [],
+      );
+
+    const plotAreaNodes = collectAllNodes(root).filter(node => node.shape === 'diamond');
+    expect(plotAreaNodes.length).toBeGreaterThanOrEqual(2);
+    const customGridScopes = collectAllScopes(root).filter(
+      scope => scope.meta?.layer === 'grid' && scope.meta.custom === 'x',
+    );
+    expect(customGridScopes.length).toBeGreaterThanOrEqual(2);
   });
 });

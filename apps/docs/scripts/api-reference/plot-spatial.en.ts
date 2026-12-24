@@ -563,6 +563,81 @@ const translations: Partial<Record<string, string>> = {
   第三维度位置角色: 'Third positional dimension role',
   坐标系位置维度角色取值: 'Coordinate positional dimension role value',
   判断字符串是否为有效的位置维度角色: 'Checks whether a string is a valid positional dimension role',
+  '坐标单元投影得到的 Core 节点几何描述': 'Core node geometry produced by projecting a coordinate cell',
+  '语义锚点（供 datumAnchor 与 locator 使用）；省略时等于 `position`':
+    'Semantic anchor used by datumAnchor and locator; defaults to `position` when omitted',
+  '透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略）':
+    'Corner radius forwarded to the top-level Core node (omitted when already encoded in `shape.params`)',
+  '可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）':
+    'Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size)',
+  '写入 Core IRNode.position 的基准位置': 'Base position written to Core `IRNode.position`',
+  '目标 Core 节点形状；省略时使用 Core 默认矩形':
+    'Target Core node shape; defaults to Core’s default rectangle when omitted',
+  '作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费':
+    'Authored corner radius in user units; consumed by the projector according to the emitted geometry',
+  '基于通用 `CoordinateFrame` 下沉角色坐标轴的统一入口，依赖 `frame.roleScales` 与 `frame.projectRoles`':
+    'Unified entry for lowering role axes from a generic `CoordinateFrame`, using `frame.roleScales` and `frame.projectRoles`',
+  '内置坐标系与自定义注册坐标系均实现此统一接口；编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`':
+    'Unified contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs',
+  '在已有坐标帧上直接下沉网格图层（可选）；未提供或返回 `undefined` 时由管线回退到完整坐标解析':
+    'Optional fast path to lower grid layers directly from an existing coordinate frame; falls back to full coordinate resolution when omitted or returning `undefined`',
+  '原始角色值经各角色位置比例尺映射；支持角色空间位置调整与默认单元采样时必须提供':
+    'Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling',
+  '当前坐标系绘图区背景与边框的 Core 节点几何描述；省略且 `supportsPlotArea !== false` 时回退为 `plotArea` 轴对齐矩形':
+    'Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`',
+  '将正交单元闭式或自定义投影为 Core 节点几何（可选），用于覆写默认多点采样多边形兜底':
+    'Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback',
+  '退化或不可渲染单元返回 `null`': 'Returns `null` for degenerate or unrenderable cells',
+  '已映射角色值投影为屏幕坐标；支持角色空间位置调整与默认单元采样时必须提供':
+    'Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling',
+  '各角色的位置比例尺（可选），供引导组件与区间图元构造使用':
+    'Optional position scales by role used by guides and interval mark construction',
+  '是否支持区间单元投影；显式设为 `false` 时关闭二维默认多点采样兜底':
+    'Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback',
+  '省略时，具备 `projectCell` 或二维 `projectMappedRoles` 的坐标帧自动支持单元投影':
+    'When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection',
+  '在已有坐标帧上直接下沉网格图层的快速入口；未提供或返回 `undefined` 时回退完整坐标解析':
+    'Optional fast path to lower grid layers directly from an existing frame; falls back to full coordinate resolution when omitted or returning `undefined`',
+  '原始角色值经位置比例尺映射；支持角色空间位置调整与默认单元采样时须与 `projectMappedRoles` 一同提供':
+    'Maps raw role values through position scales; provide together with `projectMappedRoles` for role-space placement adjustments and default cell sampling',
+  '当前坐标系绘图区背景与边框的 Core 节点几何描述；省略时默认绘制 `plotArea` 轴对齐矩形':
+    'Core node geometry for the plot-area background and border; defaults to the axis-aligned `plotArea` rectangle when omitted',
+  '正交单元到 Core 节点几何的闭式或自定义投影覆写；省略时对二维 `projectMappedRoles` 坐标帧启用默认多点采样兜底':
+    'Optional closed-form or custom cell projection override; when omitted, 2D frames with `projectMappedRoles` use the default sampled-polygon fallback',
+  '已映射角色值投影到屏幕；支持角色空间位置调整与默认单元采样时须与 `mapRoles` 一同提供':
+    'Projects mapped role values to the screen; provide together with `mapRoles` for role-space placement adjustments and default cell sampling',
+  '各角色位置比例尺，供引导组件与区间图元构造使用；省略表示该坐标系不绘制坐标轴':
+    'Position scales by role for guides and interval marks; omission disables axis drawing',
+  '是否支持正交单元投影；显式设为 `false` 时关闭二维默认多点采样兜底':
+    'Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback',
+  在已有坐标帧上直接下沉网格图层时提供的上下文:
+    'Context passed when lowering grid layers directly from an existing coordinate frame',
+  需要下沉网格的坐标轴引导配置列表: 'Axis guides whose grids should be lowered',
+  可选的角色引导范围覆盖: 'Optional role guide range overrides',
+  当前作用域内的图元列表: 'Marks in the current coordinate scope',
+  可选数据来源追踪上下文: 'Optional provenance tracking context',
+  '曲线边默认细分插值点数（不含起止端点）':
+    'Default number of interior subdivision sample points along a curved edge (excluding endpoints)',
+  判断坐标帧是否支持正交单元投影: 'Checks whether a coordinate frame supports orthogonal cell projection',
+  '坐标帧显式提供 `projectCell` 时返回 `true`；否则在未显式禁用 `supportsCellProjection: false` 且为具备 `projectMappedRoles` 的二维坐标帧时，启用默认多点采样多边形兜底':
+    'Returns `true` when `projectCell` is provided, or when `supportsCellProjection` is not `false` and the frame is 2D with `projectMappedRoles` (enabling the default sampled-polygon fallback)',
+  '是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`':
+    'Whether `CoordinateCell` can be projected into `CellGeometry` via `projectCoordinateCell`',
+  '将正交单元投影为 Core 节点几何描述': 'Projects an orthogonal cell into Core node geometry',
+  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并支持 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样）":
+    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES`)",
+  当前运行时坐标帧: 'Active runtime coordinate frame',
+  角色输出空间中的正交单元: 'Orthogonal cell in role output space',
+  '可选的连接模式、坐标系投影覆盖与圆角参数':
+    'Optional connection mode, coordinate projection overrides, and corner radius',
+  '投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`':
+    'Projected Core node geometry, or `null` when the cell is degenerate or unrenderable',
+  '当坐标帧不支持单元投影或 `cell` 缺少所需角色区间时抛出':
+    'Throws when the frame does not support cell projection or `cell` is missing required role intervals',
+  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，\nsupportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerGridLayers 开启帧级网格快路。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
+    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerGridLayers`. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  '按需声明比例尺、分段投影、路径闭合、单元投影与网格下沉等能力':
+    'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, cell projection, and grid lowering',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

@@ -1,8 +1,8 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PolarCoordinateFrame } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PolarCoordinateFrame } from '../../src/providers/coordinate/features/polar/types';
 import { dataScaleOperationOf } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
 import { PlotLayerZIndex, PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';

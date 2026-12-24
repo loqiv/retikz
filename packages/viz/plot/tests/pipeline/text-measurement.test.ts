@@ -3,7 +3,6 @@ import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import type { GuideLowerer } from '../../src';
 import {
   createCoordinateFrame,
   createPlotLineageLocator,
@@ -342,24 +341,8 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
     expect(texTitleY(36)).toBeGreaterThan(texTitleY(12));
   });
 
-  it('第三方 defineCoordinate 经入口作用域绑定的 textMeasurer 测量并调用 lowerGuide、lowerCustomAxis 与自定义 GuideLowerer', () => {
+  it('第三方 defineCoordinate 经入口作用域绑定的 textMeasurer 测量并调用 lowerAxis 与自定义轴层', () => {
     const observed: { entryWidth?: number; syncedWidth?: number; customLoweredWidth?: number } = {};
-    const customGuideLowerer: GuideLowerer = (_guide, ctx) => {
-      const entryMeasured = ctx.textMeasurer({ text: 'custom' });
-      const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
-      observed.customLoweredWidth = entryMeasured.width;
-      return {
-        gridLayer: null,
-        axisLayer: {
-          type: 'scope',
-          // 嵌套 Scope 覆写不会改变已绑定的入口 textMeasurer；显式同步字号后测量与输出保持一致
-          defaults: { node: { style: { font: { size: 30 } } } },
-          children: [
-            { type: 'node', position: [syncedMeasured.width, 0], text: 'custom', style: { font: { size: 30 } } },
-          ],
-        },
-      };
-    };
 
     const customCoord = defineCoordinate({
       type: 'customProbeCoord',
@@ -385,23 +368,29 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
           { roleScales: { x: xScale, y: yScale } },
         );
         const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
-        const guideCtx = {
-          textMeasurer: ctx.textMeasurer,
-          plotArea,
-          projectX: xScale,
-          projectY: yScale,
-          xTicks: xScale.ticks(),
-          yTicks: yScale.ticks(),
-          fontSize: ctx.fontSize,
+        const xAxis = ctx.lowerAxis(frame, ctx.axisGuides[0], ctx.fontSize, ctx.provenance);
+        const yAxis = ctx.lowerAxis(frame, ctx.axisGuides[1], ctx.fontSize, ctx.provenance);
+        const entryMeasured = ctx.textMeasurer({ text: 'custom' });
+        const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
+        observed.customLoweredWidth = entryMeasured.width;
+        const manualAxisLayer = {
+          type: 'scope' as const,
+          // 嵌套 Scope 覆写不会改变已绑定的入口 textMeasurer；显式同步字号后测量与输出保持一致
+          defaults: { node: { style: { font: { size: 30 } } } },
+          children: [
+            {
+              type: 'node' as const,
+              position: [syncedMeasured.width, 0] as [number, number],
+              text: 'custom',
+              style: { font: { size: 30 } },
+            },
+          ],
         };
-        const builtinGuide = ctx.lowerGuide(ctx.axisGuides[0], guideCtx, ctx.provenance);
-        const customAxis = ctx.lowerCustomAxis(frame, ctx.axisGuides[1], ctx.fontSize, ctx.provenance);
-        const manualGuide = customGuideLowerer(ctx.axisGuides[0], guideCtx, ctx.provenance);
         return {
           frame,
           plotArea,
           gridLayers: [],
-          axisLayers: [builtinGuide.axisLayer, customAxis.axisLayer, manualGuide.axisLayer].filter(
+          axisLayers: [xAxis.axisLayer, yAxis.axisLayer, manualAxisLayer].filter(
             (layer): layer is NonNullable<typeof layer> => layer !== null,
           ),
         };

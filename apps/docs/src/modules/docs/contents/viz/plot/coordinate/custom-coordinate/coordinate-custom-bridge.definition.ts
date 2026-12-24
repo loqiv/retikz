@@ -48,7 +48,7 @@ export const bridgeCoordinate = defineCoordinate({
       roleScales: { x: xScale, y: yScale },
     });
     const axisLayers = context.axisGuides.flatMap(guide => {
-      const lowered = context.lowerCustomAxis(frame, guide, context.fontSize, context.provenance);
+      const lowered = context.lowerAxis(frame, guide, context.fontSize, context.provenance);
       return lowered.axisLayer ? [lowered.axisLayer] : [];
     });
 

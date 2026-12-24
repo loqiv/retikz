@@ -1,12 +1,11 @@
 import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, FieldModel, FieldOrderDefinition, IRDataScalarValue, ScaleDefinition } from '@retikz/data';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
   CoordinateFrame,
   DimensionRole,
-  GuideLowerer,
   LoweredGuide,
   PositionScale,
   PositionScalePolicy,
@@ -18,7 +17,7 @@ import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../..
 import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
 
-/** 曲线坐标轴下沉器，由 pipeline 提供，resolve 只消费其窄 contract */
+/** 通用坐标轴下沉器，由 pipeline 提供，resolve 只消费其窄契约 */
 type CoordinateAxisLowerer = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,
@@ -73,9 +72,9 @@ export type CoordinateResolveContext = {
   /** overlay scope 共享的目标 plotArea */
   plotAreaOverride?: BoundsRect;
   /** 指定 role 的最终 range */
-  roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
+  roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** provenance 上下文 */
   provenance?: ProvenanceContext;
   /** 坐标帧解析使用的定义注册表集合 */
@@ -84,10 +83,8 @@ export type CoordinateResolveContext = {
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
-  /** 直线 / 内置 guide 下沉器 */
-  lowerGuide: GuideLowerer;
-  /** 曲线坐标轴下沉器 */
-  lowerCustomAxis: CoordinateAxisLowerer;
+  /** 基于通用坐标帧的坐标轴下沉器 */
+  lowerAxis: CoordinateAxisLowerer;
   /** 解析轴 / 网格候选刻度；由 resolve 层实现，provider 通过 contract callback 消费 */
   resolveGuideTicks: (
     scale: PositionScale,

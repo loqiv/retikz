@@ -3,12 +3,15 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import type { GuideContext, PositionScale } from '../../src/contract';
+import type { PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { lowerCustomAxis, lowerGuide } from '../../src/pipeline/guide';
-import type { IRPlot } from '../../src/schemas';
+import { lowerAxis } from '../../src/pipeline/guide';
+import { lowerCartesianGuide } from '../../src/providers/coordinate/features/cartesian/axis';
+import type { CartesianGuideContext } from '../../src/providers/coordinate/features/cartesian/types';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
+import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
@@ -55,7 +58,12 @@ const fakeBandScale = (
   setRange: () => {},
 });
 
-const ctx: GuideContext = {
+const tickResolvers = { resolveGuideTicks, sampleVisibleGuideTicks };
+
+const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) =>
+  lowerCartesianGuide(guide, guideContext, undefined);
+
+const ctx: CartesianGuideContext = {
   textMeasurer: measureLabel,
   plotArea: { x: 40, y: 10, width: 400, height: 250 },
   projectX: fakeScale(value => 40 + value * 40),
@@ -63,6 +71,7 @@ const ctx: GuideContext = {
   xTicks: { values: [0, 1, 2], labels: ['0', '1', '2'] },
   yTicks: { values: [9, 10, 11], labels: ['9', '10', '11'] },
   fontSize: 11,
+  tickResolvers,
 };
 
 const nodeChildren = (layer: IRScope): Array<IRNode> =>
@@ -234,7 +243,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
       },
       { roleScales: { x: scale } },
     );
-    const { axisLayer } = lowerCustomAxis(
+    const { axisLayer } = lowerAxis(
       frame,
       { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } },
       { fontSize: 11, measure: measureLabel },
@@ -285,7 +294,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
   });
 
   it('轴网格 includeDomain 控制范围边界追加、密度后追加与有限投影去重', () => {
-    const endpointCtx: GuideContext = {
+    const endpointCtx: CartesianGuideContext = {
       ...ctx,
       projectX: fakeScale(value => 40 + value * 40, [-1, 3]),
       xTicks: { values: [0, 2], labels: ['0', '2'] },
@@ -441,7 +450,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     expect((noLabels.children[0] as IRPath).type).toBe('path');
     expect(nodeChildren(noLabels)).toEqual([]);
 
-    const emptyCtx: GuideContext = { ...ctx, xTicks: { values: [], labels: [] } };
+    const emptyCtx: CartesianGuideContext = { ...ctx, xTicks: { values: [], labels: [] } };
     const empty = lowerGuide({ type: 'axis', dimension: 'x', grid: true }, emptyCtx);
     expect(empty.gridLayer).toBeNull();
     expect(empty.axisLayer).not.toBeNull();
@@ -676,7 +685,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
   });
 
   it('原点交叉、原点放置、轴 ID、非法 tickSide 与箭头端点刻度隐藏', () => {
-    const originCtx: GuideContext = {
+    const originCtx: CartesianGuideContext = {
       ...ctx,
       xTicks: { values: [-1, 0, 1], labels: ['-1', '0', '1'] },
       yTicks: { values: [0, 4, 8], labels: ['0', '4', '8'] },
@@ -711,7 +720,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     expect((xOriginLabel.position as [number, number])[0]).toBeLessThan(40);
     expect((xOriginLabel.position as [number, number])[1]).toBeGreaterThan(260);
 
-    const endpointCtx: GuideContext = { ...ctx, xTicks: { values: [0, 5, 10], labels: ['0', '5', '10'] } };
+    const endpointCtx: CartesianGuideContext = { ...ctx, xTicks: { values: [0, 5, 10], labels: ['0', '5', '10'] } };
     for (const ticks of [{ endpoint: { distance: 12 } }, undefined] as const) {
       const { axisLayer, gridLayer } = lowerGuide(
         {
@@ -909,7 +918,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
           { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
         );
         const axisLayers = coordCtx.axisGuides.flatMap(guide => {
-          const lowered = coordCtx.lowerCustomAxis(frame, guide, coordCtx.fontSize, coordCtx.provenance);
+          const lowered = coordCtx.lowerAxis(frame, guide, coordCtx.fontSize, coordCtx.provenance);
           return lowered.axisLayer ? [lowered.axisLayer] : [];
         });
         return {

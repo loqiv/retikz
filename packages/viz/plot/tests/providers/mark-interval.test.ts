@@ -139,7 +139,11 @@ describe('IntervalMark 笛卡尔双 band cell 与自动跨度推导', () => {
     expect(cell).not.toBeNull();
 
     const geometry = frame.projectCell(cell as CoordinateCell);
-    expect(geometry).toEqual({ kind: 'rect', position: [50, 150], width: 100, height: 100 });
+    expect(geometry).toEqual({
+      position: [50, 150],
+      shape: 'rectangle',
+      minimumSize: { width: 100, height: 100 },
+    });
   });
 
   it('矩形单元节点通过 lowerMark 下沉并支持单单元与缺类别跳过', () => {

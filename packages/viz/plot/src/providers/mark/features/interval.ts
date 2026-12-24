@@ -1,33 +1,36 @@
-import type { IRPaintValue, IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRChild, IRPaintValue, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
+import type { NumericRange } from '@retikz/math';
 
 import type {
-  CoordinateCell,
   CellGeometry,
+  CellProjectionOptions,
+  CoordinateCell,
   CoordinateFrame,
   DimensionRole,
-  PlotFieldCollector,
+  InputMarkInstance,
   IntervalContext,
   MarkChannels,
-  InputMarkInstance,
   MarkLoweringContext,
+  PlotFieldCollector,
   PositionScale,
 } from '../../../contract';
 import {
   authoredMarkProperty,
+  canProjectCell,
+  cellGeometryNode,
   getChannelField,
-  hasProjectCell,
   intervalExtentBoundOf,
   intervalGroupFieldOf,
-  isRenderableCellGeometry,
   mapPositionInput,
   markInstances,
   markProperty,
   PlotWarningCode,
   positionField,
   PositionScaleContinuity,
+  projectCoordinateCell,
   runWithDiagnosticRowIndex,
   validateCoordinateProjection,
 } from '../../../contract';
@@ -48,7 +51,8 @@ import {
   failLoudMessage,
   buildNodeMarkLabels,
 } from '../_shared';
-import { cellGeometryNode, cellLayer, normalizeCellNodeShapeParams } from '../private';
+import type { PlacedCellItem } from '../private';
+import { cellLayer } from '../private';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][string]>;
@@ -117,7 +121,7 @@ const resolveRoleOutputInterval = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
   { frame, ctx, requireGroupedContext = false }: RoleOutputIntervalOptions,
-): [number, number] | null => {
+): NumericRange | null => {
   const extent = intervalExtentBoundOf(mark, role);
   if (extent !== undefined) {
     const lo = mapPositionInput(extent.from, scale, row);
@@ -159,9 +163,9 @@ export const markCell = (
   frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): CoordinateCell | null => {
-  if (mark.type !== PlotMark.Interval || !hasProjectCell(frame)) return null;
+  if (mark.type !== PlotMark.Interval || !canProjectCell(frame)) return null;
 
-  const intervals: CoordinateCell['intervals'] = {};
+  const cell: CoordinateCell = {};
   const roleOptions: RoleOutputIntervalOptions = { frame, ctx, requireGroupedContext: true };
   for (const role of frame.roles) {
     const scale = frame.roleScales?.[role];
@@ -173,10 +177,10 @@ export const markCell = (
 
     const interval = resolveRoleOutputInterval(role, scale, mark, row, roleOptions);
     if (interval === null) return null;
-    intervals[role] = interval;
+    cell[role] = interval;
   }
 
-  return { intervals };
+  return cell;
 };
 
 /** interval cell 类 mark 某行的 series 值（写进 datum meta；series 字段拆分） */
@@ -185,9 +189,11 @@ const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown
     ? readFieldPath(row, mark.encodings.series)
     : undefined;
 
-type CellProjectionResolverEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
+/** 单条伴生单元投影通道的 `[投影参数键, 行取值函数]` 解析条目 */
+export type CellProjectionResolverEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
 
-const collectCellProjectionResolvers = (
+/** 预解析当前区间图元在目标坐标帧上生效的伴生单元投影通道解析器列表 */
+export const collectCellProjectionResolvers = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,
   channels: MarkChannels | undefined,
@@ -255,12 +261,32 @@ const fallbackCellProjectionOf = (
   return merged ?? staticProjection;
 };
 
+/** 构造单元投影选项对象；三项均省略时返回 undefined 避免空对象分配 */
+const buildCellProjectionOptions = (
+  connection: CellProjectionOptions['connection'],
+  projection: JsonObject | undefined,
+  cornerRadius: number | undefined,
+): CellProjectionOptions | undefined => {
+  if (connection === undefined && projection === undefined && cornerRadius === undefined) return undefined;
+  const options: {
+    connection?: CellProjectionOptions['connection'];
+    projection?: JsonObject;
+    cornerRadius?: number;
+  } = {};
+  if (connection !== undefined) options.connection = connection;
+  if (projection !== undefined) options.projection = projection;
+  if (cornerRadius !== undefined) options.cornerRadius = cornerRadius;
+  return options;
+};
+
 /** `intervalCellGeometry` 的可选预解析上下文（避免循环内重复校验 `properties.projection` 或绕过通道比例尺） */
 export type IntervalCellGeometryOptions = Readonly<{
   /** 已通过当前坐标系校验的静态投影覆盖，传入后跳过重复校验 */
   validatedStaticProjection?: JsonObject | null;
   /** 已解析的图元通道；提供时优先按比例尺与自定义解析器读取伴生投影通道 */
   channels?: MarkChannels;
+  /** 已预解析的伴生单元投影通道解析器列表（传入后跳过按行重复收集） */
+  projectionResolvers?: ReadonlyArray<CellProjectionResolverEntry>;
   /** 显式覆盖整行投影参数 */
   projectionOverride?: JsonObject;
 }>;
@@ -273,7 +299,7 @@ export const intervalCellGeometry = (
   ctx: IntervalContext | undefined,
   options?: IntervalCellGeometryOptions,
 ): CellGeometry | null => {
-  if (!hasProjectCell(frame)) return null;
+  if (!canProjectCell(frame)) return null;
   const staticProjection =
     options?.projectionOverride !== undefined
       ? undefined
@@ -284,22 +310,17 @@ export const intervalCellGeometry = (
   if (!cell) return null;
   const projection =
     options?.projectionOverride ??
-    (options?.channels !== undefined
-      ? mergeRowCellProjection(staticProjection, collectCellProjectionResolvers(mark, frame, options.channels), row)
-      : fallbackCellProjectionOf(mark, row, frame, staticProjection));
+    (options?.projectionResolvers !== undefined
+      ? mergeRowCellProjection(staticProjection, options.projectionResolvers, row)
+      : options?.channels !== undefined
+        ? mergeRowCellProjection(staticProjection, collectCellProjectionResolvers(mark, frame, options.channels), row)
+        : fallbackCellProjectionOf(mark, row, frame, staticProjection));
   const connection = mark.properties?.connection;
-  const geometry = frame.projectCell(
-    cell,
-    connection === undefined && projection === undefined
-      ? undefined
-      : projection === undefined
-        ? { connection }
-        : { connection, projection },
-  );
-  return isRenderableCellGeometry(geometry) ? geometry : null;
+  const cornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
+  return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
 };
 
-/** 经 frame.projectCell 将区间实例下沉为按几何类型装配样式的 Core 节点层；无可绘制图元时返回 null */
+/** 经统一单元投影契约将区间实例下沉为 Core 节点层；无可绘制图元时返回 null */
 const lowerCells = (
   mark: IRPlotIntervalMark,
   instances: InputMarkInstance,
@@ -307,7 +328,7 @@ const lowerCells = (
   channels: MarkChannels,
   markContext: MarkLoweringContext | undefined,
 ): IRScope | null => {
-  if (!hasProjectCell(frame)) return null;
+  if (!canProjectCell(frame)) return null;
   const staticProjection = validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
@@ -315,24 +336,20 @@ const lowerCells = (
   const authoredColor = authoredMarkProperty<string>(mark, 'color');
   const authoredFill = authoredMarkProperty<IRPaintValue>(mark, 'fill');
   const authoredStroke = authoredMarkProperty<IRPaintValue>(mark, 'stroke');
+  const authoredCornerRadius = authoredMarkProperty<number>(mark, 'cornerRadius');
   const defaultColor = authoredColor ?? channels.defaultColor;
   const labelOf = channels.labelTexts?.[0];
-  const placed: Array<{ color: string | undefined; node: IRNode }> = [];
+  const placed: Array<PlacedCellItem> = [];
+  let sharedShape: string | null | undefined;
   const fillOf = mark.encodings?.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
   const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
   const staticCellApplier = createStaticNodeApplier(mark);
   const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
 
   const connection = mark.properties?.connection;
-  const staticCellOptions =
-    connection === undefined && staticProjection === undefined
-      ? undefined
-      : staticProjection === undefined
-        ? { connection }
-        : { connection, projection: staticProjection };
+  const staticCellOptions = buildCellProjectionOptions(connection, staticProjection, authoredCornerRadius);
   const diagnostics = markContext?.diagnostics;
   const rowOffset = markContext?.rowIndexOffset ?? 0;
-  let kind: CellGeometry['kind'] | undefined;
 
   for (const instance of markInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
@@ -359,18 +376,20 @@ const lowerCells = (
       }
 
       const rowProjection = mergeRowCellProjection(staticProjection, projectionResolvers, row);
-      const geometry = frame.projectCell(
+      const geometry = projectCoordinateCell(
+        frame,
         cell,
-        rowProjection === staticProjection ? staticCellOptions : { connection, projection: rowProjection },
+        rowProjection === staticProjection
+          ? staticCellOptions
+          : buildCellProjectionOptions(connection, rowProjection, authoredCornerRadius),
       );
-      if (!isRenderableCellGeometry(geometry)) {
+      if (geometry === null) {
         reportSkippedDatum();
         return;
       }
 
-      kind = geometry.kind;
-      const cellNode = cellGeometryNode(geometry);
-      if (cellNode === null) return;
+      const deferredStringShape = typeof geometry.shape === 'string' ? geometry.shape : undefined;
+      const cellNode = cellGeometryNode(geometry, { omitStringShape: true });
 
       const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
       if (fill !== undefined) cellNode.style = { ...cellNode.style, fill };
@@ -382,7 +401,13 @@ const lowerCells = (
         staticCellApplier?.applyBase(cellNode);
         staticCellApplier?.applyDeferredShape?.(cellNode);
       }
-      normalizeCellNodeShapeParams(cellNode);
+      if (geometry.cornerRadius !== undefined) cellNode.cornerRadius = geometry.cornerRadius;
+      else if (cellNode.cornerRadius !== undefined) delete cellNode.cornerRadius;
+
+      const candidateShape = cellNode.shape !== undefined ? null : (deferredStringShape ?? null);
+      if (sharedShape === undefined) sharedShape = candidateShape;
+      else if (sharedShape !== candidateShape) sharedShape = null;
+
       const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
         row === undefined || transformedIndex === undefined
@@ -411,6 +436,7 @@ const lowerCells = (
       placed.push({
         color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
         node,
+        ...(deferredStringShape !== undefined ? { deferredStringShape } : {}),
       });
     };
 
@@ -424,12 +450,17 @@ const lowerCells = (
   const defaultFill = markProperty<IRPaintValue>(mark, 'fill') ?? defaultColor ?? undefined;
   const defaultStroke = markProperty<IRPaintValue>(mark, 'stroke');
 
-  return placed.length === 0 || kind === undefined
+  return placed.length === 0
     ? null
-    : cellLayer(placed, kind, mark, { colorOf, defaultFill, defaultStroke });
+    : cellLayer(placed, mark, {
+        sharedShape: typeof sharedShape === 'string' ? sharedShape : undefined,
+        colorOf,
+        defaultFill,
+        defaultStroke,
+      });
 };
 
-/** 将区间图元下沉为 Core IR 图层 Scope；非区间图元或无可绘制图元时返回 null，坐标帧缺少 projectCell 时抛出错误 */
+/** 将区间图元下沉为 Core IR 图层 Scope；非区间图元或无可绘制图元时返回 null，坐标帧不支持单元投影时抛出错误 */
 export const lowerIntervalLayer = (
   mark: IRPlotMark,
   instances: InputMarkInstance,
@@ -439,8 +470,7 @@ export const lowerIntervalLayer = (
 ): IRChild | null => {
   if (mark.type !== PlotMark.Interval) return null;
 
-  // interval 需要坐标帧提供 cell 几何投影；内置和自定义帧都走同一 projectCell 契约
-  if (!hasProjectCell(frame)) {
+  if (!canProjectCell(frame)) {
     throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
   }
 

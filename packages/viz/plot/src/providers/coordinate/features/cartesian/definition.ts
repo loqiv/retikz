@@ -1,11 +1,10 @@
+import type { IRScope } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  Cartesian1DCoordinateFrame,
-  CartesianCoordinateFrame,
+  CellGeometry,
   CoordinateDefinition,
-  GuideContext,
   LoweredGuide,
   PositionScale,
   TickSet,
@@ -27,9 +26,12 @@ import {
   Cartesian2DSchema,
 } from '../../../../schemas';
 import { guideTextMeasurementOf, rotatedBoxSizeOf, unitDirectionOf } from '../../../../shared';
+import type { AxisGridTickResolvers } from '../../_shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
+import { lowerCartesian1DGuide, lowerCartesianGrid, lowerCartesianGuide } from './axis';
 import { axisTextOverflowOf, guideOverflowOf } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
+import type { Cartesian1DCoordinateFrame, CartesianCoordinateFrame, CartesianGuideContext } from './types';
 
 const EMPTY_TICKS = createEmptyTicks();
 
@@ -77,6 +79,7 @@ const hasExplicitContinuousRange = (def: IRPlotScaleOperation, continuity: Posit
 export const createCartesianCoordinate = (
   primary: PositionScale,
   secondary: PositionScale,
+  tickResolvers?: AxisGridTickResolvers,
 ): CartesianCoordinateFrame => {
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
     const x = primary.coordinate(values[0]);
@@ -118,17 +121,55 @@ export const createCartesianCoordinate = (
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
         role === 'x' || role === 'y' ? screenExtent : null,
     },
-    projectCell: cell => {
+    projectCell: (cell, options) => {
       const [px0, px1] = requireCellInterval(cell, 'x');
       const [sy0, sy1] = requireCellInterval(cell, 'y');
 
-      return {
-        kind: 'rect',
+      const geometry: CellGeometry = {
         position: [(px0 + px1) / 2, (sy0 + sy1) / 2],
-        width: Math.abs(px1 - px0),
-        height: Math.abs(sy1 - sy0),
+        shape: 'rectangle',
+        minimumSize: { width: Math.abs(px1 - px0), height: Math.abs(sy1 - sy0) },
       };
+      if (options?.cornerRadius !== undefined) geometry.cornerRadius = options.cornerRadius;
+      return geometry;
     },
+    ...(tickResolvers === undefined
+      ? {}
+      : {
+          lowerGridLayers: ({ gridGuides, provenance, guideRoleRangeOverrides }) => {
+            assertUniqueAxisPlacement(gridGuides);
+            const [x0, x1] = guideRoleRangeOverrides?.x ?? primary.range();
+            const [y0, y1] = guideRoleRangeOverrides?.y ?? secondary.range();
+            const guideFrame: BoundsRect = {
+              x: Math.min(x0, x1),
+              y: Math.min(y0, y1),
+              width: Math.abs(x1 - x0),
+              height: Math.abs(y1 - y0),
+            };
+            const layers: Array<IRScope> = [];
+            for (const guide of gridGuides) {
+              if (!guide.grid) continue;
+              if (guide.dimension !== 'x' && guide.dimension !== 'y') return undefined;
+              const isX = guide.dimension === 'x';
+              const scale = isX ? primary : secondary;
+              const candidateTicks = tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+              const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
+                scale.coordinate(value),
+              );
+              const layer = lowerCartesianGrid({
+                guide,
+                plotArea: guideFrame,
+                isX,
+                project: scale,
+                ticks: visibleTicks,
+                tickResolvers,
+                context: provenance,
+              });
+              if (layer !== null) layers.push(layer);
+            }
+            return layers;
+          },
+        }),
   };
 };
 
@@ -179,6 +220,7 @@ export const createCartesian1DCoordinate = (
       unitNormal: role => (role !== 'x' ? null : [directionX, directionY]),
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => (role === 'x' ? screenExtent : null),
     },
+    lowerGridLayers: () => [],
   };
 };
 
@@ -265,9 +307,13 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         height: Math.abs(yRangeEnd - yRangeStart),
       };
 
+      const tickResolvers: AxisGridTickResolvers = {
+        resolveGuideTicks: ctx.resolveGuideTicks,
+        sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
+      };
       lowered = ctx.axisGuides.map((guide, index) => {
         const guideTicks = visibleTicksByGuide[index];
-        const guideContext: GuideContext = {
+        const guideContext: CartesianGuideContext = {
           textMeasurer: ctx.textMeasurer,
           plotArea: guideFrame,
           projectX: xScale,
@@ -276,8 +322,9 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           yTicks: guide.dimension === 'y' ? guideTicks : EMPTY_TICKS,
           fontSize: ctx.fontSize,
           labelGap: ctx.labelGap,
+          tickResolvers,
         };
-        return ctx.lowerGuide(guide, guideContext, ctx.provenance);
+        return lowerCartesianGuide(guide, guideContext, ctx.provenance);
       });
       if (ctx.plotAreaOverride !== undefined) break;
 
@@ -291,7 +338,10 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
       guideReserve = addMarginReserve(guideReserve, overflow);
     }
 
-    const frame = createCartesianCoordinate(xScale, yScale);
+    const frame = createCartesianCoordinate(xScale, yScale, {
+      resolveGuideTicks: ctx.resolveGuideTicks,
+      sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
+    });
 
     return {
       frame,
@@ -404,11 +454,15 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           : { ...scale, range: () => [guideRange[0], guideRange[1]] };
       const guideFrame = createCartesian1DCoordinate(guideScale, angle, origin);
 
+      const tickResolvers: AxisGridTickResolvers = {
+        resolveGuideTicks: ctx.resolveGuideTicks,
+        sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
+      };
       lowered = ctx.axisGuides.map((guide, index) => {
         const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicksByGuide[index], guide.ticks, value =>
           scale.coordinate(value),
         );
-        const guideContext: GuideContext = {
+        const guideContext: CartesianGuideContext = {
           textMeasurer: ctx.textMeasurer,
           plotArea,
           projectX: guideScale,
@@ -417,9 +471,9 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           yTicks: EMPTY_TICKS,
           fontSize: ctx.fontSize,
           labelGap: ctx.labelGap,
-          frame: guideFrame,
+          tickResolvers,
         };
-        return ctx.lowerGuide(guide, guideContext, ctx.provenance);
+        return lowerCartesian1DGuide(guide, guideContext, guideFrame, ctx.provenance);
       });
 
       if (ctx.plotAreaOverride !== undefined || ctx.axisGuides.length === 0) break;

@@ -1,5 +1,2 @@
-export { lowerCartesianGrid } from './cartesian-axis';
-export * from './custom-axis';
-export * from './guide';
+export * from './axis';
 export * from './legend';
-export { lowerPolarAngularGrid, lowerPolarRadialGrid } from './polar-axis';

@@ -5,7 +5,7 @@ import { strictObject } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { isPolarCoordinateFrame } from '../../src/providers';
+import type { PolarCoordinateFrame } from '../../src/providers/coordinate/features/polar/types';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -39,7 +39,7 @@ const resolvedInterpolationOf = (
     textMeasurer: measureLabel,
   });
   const frame = [...dataArtifact.frameByCoordinateScopeId.values()][0];
-  return isPolarCoordinateFrame(frame) ? frame.interpolation : undefined;
+  return frame.type === 'polar2D' ? (frame as PolarCoordinateFrame).interpolation : undefined;
 };
 
 const polarPointSpec = (encoding: Record<string, unknown>, extra: Partial<Record<string, unknown>> = {}): IRPlot =>

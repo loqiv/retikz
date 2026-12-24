@@ -1,15 +1,21 @@
 import type { IRStep } from '@retikz/core';
-import type { Position, Vector2 } from '@retikz/math';
+import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { DimensionRole, Polar1DCoordinateFrame, PolarCoordinateFrame, PositionScale } from '../../../../contract';
-import { createProjectionValidator, requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
+import type { DimensionRole, PositionScale } from '../../../../contract';
+import {
+  contourCellGeometry,
+  createProjectionValidator,
+  DEFAULT_CURVE_SAMPLES,
+  requireCellInterval,
+} from '../../../../contract';
 import {
   BuiltinPlotCoordinate,
   Polar2DCellProjectionSchema,
   Polar2DSegmentProjectionSchema,
   PolarInterpolation,
 } from '../../../../schemas';
+import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
 const polarPoint = (center: Position, angleDeg: number, radius: number): Position | null =>
@@ -289,8 +295,8 @@ const projectPolarSegmentWith = (
   const angles =
     interpolation === PolarInterpolation.Polar
       ? Array.from(
-          { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
-          (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
+          { length: DEFAULT_CURVE_SAMPLES + 2 },
+          (_, index) => from[0] + ((to[0] - from[0]) * index) / (DEFAULT_CURVE_SAMPLES + 1),
         )
       : polarSegmentAngles(angularSkeleton, from[0], to[0]);
   const points: Array<Position> = [];
@@ -345,6 +351,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 
   return {
     type: BuiltinPlotCoordinate.Polar2D,
+    plotAreaGeometry: { position: input.center, shape: 'circle', minimumSize: input.outerRadius * 2 },
     roles: ['x', 'y'],
     center: input.center,
     innerRadius: input.innerRadius,
@@ -398,8 +405,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       if (firstProjected !== null) points.push(firstProjected);
 
       const sampleSegment = (fromTheta: number, fromRadius: number, toTheta: number, toRadius: number): void => {
-        for (let step = 1; step <= RETIKZ_POLAR_SEGMENT_SAMPLES + 1; step += 1) {
-          const t = step / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1);
+        for (let step = 1; step <= DEFAULT_CURVE_SAMPLES + 1; step += 1) {
+          const t = step / (DEFAULT_CURVE_SAMPLES + 1);
           const projected = projectPolar(
             fromTheta + (toTheta - fromTheta) * t,
             fromRadius + (toRadius - fromRadius) * t,
@@ -480,7 +487,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       const [rawStartAngle, rawEndAngle] = requireCellInterval(cell, 'x');
       const [r0, r1] = requireCellInterval(cell, 'y');
       if (Math.abs(rawEndAngle - rawStartAngle) < DEFAULT_EPSILON || Math.abs(r1 - r0) < DEFAULT_EPSILON) {
-        return { kind: 'contour', points: [] };
+        return null;
       }
 
       let startAngle = rawStartAngle;
@@ -505,7 +512,29 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
         const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
-        return { kind: 'sector', center, innerRadius, outerRadius, startAngle: sectorStart, endAngle: sectorEnd };
+        const midAngle = (sectorStart + sectorEnd) / 2;
+        const midRadius = (innerRadius + outerRadius) / 2;
+        const params: {
+          innerRadius: number;
+          outerRadius: number;
+          startAngle: number;
+          endAngle: number;
+          cornerRadius?: number;
+        } = {
+          innerRadius,
+          outerRadius,
+          startAngle: sectorStart,
+          endAngle: sectorEnd,
+        };
+        if (options?.cornerRadius !== undefined) params.cornerRadius = options.cornerRadius;
+        return {
+          position: center,
+          anchor: pointAtArcAngle(center, midRadius, midAngle),
+          shape: {
+            type: 'sector',
+            params,
+          },
+        };
       }
 
       const fullSweep = options?.connection !== 'straight' && isClosedPolarSweep(startAngle, endAngle);
@@ -516,7 +545,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
             ? [...input.angularSkeleton].sort((a, b) => (startAngle <= endAngle ? a - b : b - a))
             : polarSegmentAngles(input.angularSkeleton, startAngle, endAngle);
       if ((fullSweep && angles.length < 3) || (!fullSweep && angles.length < 2)) {
-        return { kind: 'contour', points: [] };
+        return null;
       }
 
       const collapsedInnerBoundary = Math.abs(innerRadius) <= DEFAULT_EPSILON;
@@ -535,8 +564,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         ...innerPoints,
         ...[...angles].reverse().map(angle => projectBoundary(angle, outerRadius)),
       ].filter((candidate): candidate is Position => candidate !== null);
-
-      return { kind: 'contour', points };
+      return contourCellGeometry(points, options?.cornerRadius);
     },
   };
 };
@@ -546,7 +574,7 @@ export const polarFixedRadiusSteps = (
   frame: PolarCoordinateFrame,
   radius: number,
   interpolation: PolarInterpolation = frame.interpolation,
-  angleSpan: readonly [number, number] = [frame.startAngle, frame.endAngle],
+  angleSpan: NumericRange = [frame.startAngle, frame.endAngle],
 ): Array<IRStep> | null => {
   const [startAngle, endAngle] = angleSpan;
   if (interpolation === PolarInterpolation.Polar) {
@@ -647,8 +675,8 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     projectSegment: (from, to) => {
       const angles = input.continuousAngle
         ? Array.from(
-            { length: RETIKZ_POLAR_SEGMENT_SAMPLES + 2 },
-            (_, index) => from[0] + ((to[0] - from[0]) * index) / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1),
+            { length: DEFAULT_CURVE_SAMPLES + 2 },
+            (_, index) => from[0] + ((to[0] - from[0]) * index) / (DEFAULT_CURVE_SAMPLES + 1),
           )
         : polarSegmentAngles(
             input.primary.domain().map(value => input.primary.coordinate(value)),

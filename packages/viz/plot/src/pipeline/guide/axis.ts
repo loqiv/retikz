@@ -6,29 +6,30 @@ import type { Position, Vector2 } from '@retikz/math';
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { Segment, TickShapePlacement } from '../../providers';
+import {
+  assertNoCartesianOnlyAxisLineGeometry,
+  axisLineStyleOf,
+  axisTickLabelGapOf,
+  axisTickLabelStyleOf,
+  axisTickLengthOf,
+  axisTickLineStyleOf,
+  axisTickShapeNodesOf,
+  axisTitleOf,
+  axisTitlePlacementRatioOf,
+  axisTitleRotateOf,
+  axisTitleTextStyleOf,
+  guideScopeProps,
+  hasAxisTickShape,
+  layoutTickLabelNodes,
+  rotatedLabelSizeOf,
+  segmentsToPath,
+  shiftedAxisTitlePosition,
+} from '../../providers';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, rotatedBoxSizeOf } from '../../shared';
-import type { Segment, TickShapePlacement } from './axis-shared';
-import {
-  axisLineStyleOf,
-  assertNoCartesianOnlyAxisLineGeometry,
-  axisTickLengthOf,
-  axisTickLineStyleOf,
-  axisTitlePlacementRatioOf,
-  axisTitleRotateOf,
-  shiftedAxisTitlePosition,
-  axisTitleTextStyleOf,
-  axisTickShapeNodesOf,
-  hasAxisTickShape,
-  axisTickLabelStyleOf,
-  axisTickLabelGapOf,
-  axisTitleOf,
-  segmentsToPath,
-  guideScopeProps,
-} from './axis-shared';
-import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /** 把一串屏幕点连成一条折线 Path（move + line steps）；点数 < 2 返回 null */
 const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null => {
@@ -45,18 +46,18 @@ const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null 
 /** 自定义坐标系轴线密采样点数（沿投影曲线取样连成轴线） */
 const CUSTOM_AXIS_SAMPLES = 40;
 
-type LowerCustomAxisOptions = Readonly<{
+type LowerAxisOptions = Readonly<{
   fontSize: number;
   provenance?: ProvenanceContext;
   measure: TextBlockMeasurer;
   rejectGrid?: boolean;
 }>;
 
-/** 下沉自定义坐标系的曲线轴；沿 projectRoles 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 roleScale 时返回空且暂不生成网格 */
-export const lowerCustomAxis = (
+/** 基于通用 `CoordinateFrame` 下沉角色坐标轴；沿 `projectRoles` 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 `roleScale` 时返回空 */
+export const lowerAxis = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,
-  { fontSize, provenance, measure, rejectGrid = true }: LowerCustomAxisOptions,
+  { fontSize, provenance, measure, rejectGrid = true }: LowerAxisOptions,
 ): LoweredGuide => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {

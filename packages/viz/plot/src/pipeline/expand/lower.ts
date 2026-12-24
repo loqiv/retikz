@@ -25,7 +25,7 @@ import type {
 import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
-import type { BoundsRect, Vector2 } from '@retikz/math';
+import type { BoundsRect, NumericRange, Vector2 } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
@@ -89,7 +89,7 @@ import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../.
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
 import { createPlotWarningCollector, plotWarningSubPathOf } from '../diagnostics';
-import { lowerCustomAxis, lowerGuide } from '../guide';
+import { lowerAxis } from '../guide';
 import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
@@ -222,7 +222,7 @@ const explicitGridAxisKeyOf = (guide: IRPlotAxisGuide): string =>
 
 const frameRoleRangesOf = (
   frames: ReadonlyMap<string, CoordinateFrame>,
-): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> =>
+): Map<string, Partial<Record<DimensionRole, NumericRange>>> =>
   new Map(
     [...frames].map(([scopeId, frame]) => [
       scopeId,
@@ -321,10 +321,8 @@ const coordinateResolveContextOf = (
   provenance: runtime.provenance,
   registries: runtime.coordinateRegistries,
   legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
-  lowerGuide: (guide, ctx, guideProvenance) =>
-    lowerGuide(guide, { ...ctx, textMeasurer: runtime.options.textMeasurer }, guideProvenance),
-  lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
-    lowerCustomAxis(frame, guide, {
+  lowerAxis: (frame, guide, fontSize, guideProvenance) =>
+    lowerAxis(frame, guide, {
       fontSize,
       provenance: guideProvenance,
       measure: runtime.options.textMeasurer,
@@ -339,10 +337,10 @@ const calculateScopedPlacementRanges = (
   runtime: PlotLoweringRuntime,
   frames: ReadonlyMap<string, CoordinateFrame>,
   boundaryRangesByScope: ScopedPlacementRanges,
-): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> => {
+): Map<string, Partial<Record<DimensionRole, NumericRange>>> => {
   const { node, width, height, options, viewResolution, markDataViews, markPadding } = runtime;
   const { coordinateScopes } = viewResolution;
-  const rangesByScope = new Map<string, Partial<Record<DimensionRole, readonly [number, number]>>>();
+  const rangesByScope = new Map<string, Partial<Record<DimensionRole, NumericRange>>>();
 
   for (const view of markDataViews) {
     const { dataView, mark } = view;

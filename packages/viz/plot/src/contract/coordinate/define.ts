@@ -1,14 +1,15 @@
 import type { IRScope, TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, IRDataScalarValue } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import type { AnyChannelDefinition } from '../channel';
-import type { GuideContext, LoweredGuide } from '../guide';
+import type { LoweredGuide } from '../guide';
 import type { ProvenanceContext } from '../runtime';
 import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
+import type { CellGeometry } from './cell';
 import type { CoordinateFrame, DimensionRole } from './types';
 
 /**
@@ -67,9 +68,9 @@ export type CoordinateDefinitionResolveContext = {
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
   plotAreaOverride?: BoundsRect;
   /** 指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围 */
-  roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
+  roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
+  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** provenance 上下文，透传给 guide 下沉以保留诊断来源 */
   provenance?: ProvenanceContext;
   /** 按定位角色收集 mark 通道原始值；includeBaseline 用于需要把 baseline 纳入连续域的值轴 */
@@ -102,19 +103,13 @@ export type CoordinateDefinitionResolveContext = {
   /** 读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud */
   resolvePositionScaleContinuity: (operation: IRPlotScaleOperation) => PositionScaleContinuity;
   /** 把 scale operation 与数据域、屏幕 range 组合成可投影的位置 scale */
-  buildPositionScale: (
-    def: IRPlotScaleOperation,
-    values: Array<unknown>,
-    range: readonly [number, number],
-  ) => PositionScale;
+  buildPositionScale: (def: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale;
   /** 校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义） */
   assertBaselineScaleCompatible: (scaleType: string, marks: ReadonlyArray<IRPlotMark>) => void;
   /** 当前 plot 内所有 axis guide；definition 决定如何将其下沉到 grid / axis 层 */
   axisGuides: ReadonlyArray<IRPlotAxisGuide>;
-  /** 下沉直线 / 内置 guide 的通用入口 */
-  lowerGuide: (guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide;
-  /** 下沉曲线坐标轴的入口，依赖 frame.roleScales 与 frame.projectRoles */
-  lowerCustomAxis: (
+  /** 基于通用 `CoordinateFrame` 下沉角色坐标轴的统一入口，依赖 `frame.roleScales` 与 `frame.projectRoles` */
+  lowerAxis: (
     frame: CoordinateFrame,
     guide: IRPlotAxisGuide,
     fontSize: number,
@@ -254,6 +249,8 @@ export type CoordinateFrameOptions = {
    * @default true
    */
   supportsPlotArea?: boolean;
+  /** 当前坐标系绘图区背景与边框的 Core 节点几何描述；省略时默认绘制 `plotArea` 轴对齐矩形 */
+  plotAreaGeometry?: CellGeometry;
   /**
    * 是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）
    * @default false
@@ -269,36 +266,41 @@ export type CoordinateFrameOptions = {
    * @default true
    */
   supportsAxisMonotoneCurve?: boolean;
-  /** 各角色位置比例尺，供引导组件绘制坐标轴；省略表示该坐标系不绘制坐标轴 */
+  /** 是否支持正交单元投影；显式设为 `false` 时关闭二维默认多点采样兜底 */
+  supportsCellProjection?: boolean;
+  /** 各角色位置比例尺，供引导组件与区间图元构造使用；省略表示该坐标系不绘制坐标轴 */
   roleScales?: Partial<Record<DimensionRole, PositionScale>>;
   /** 映射后角色递增的屏幕切向；提供时必须同时提供两段投影 */
   tangentAt?: CoordinateFrame['tangentAt'];
-  /** 正交单元到几何形态的投影函数；提供后才支持区间类图元，省略时区间类图元直接报错 */
+  /** 正交单元到 Core 节点几何的闭式或自定义投影覆写；省略时对二维 `projectMappedRoles` 坐标帧启用默认多点采样兜底 */
   projectCell?: CoordinateFrame['projectCell'];
   /** 映射后的角色端点沿坐标几何连接 */
   projectSegment?: CoordinateFrame['projectSegment'];
   /** 沿坐标几何投影有序映射角色顶点序列，支持闭合回连与坐标系专属投影覆盖 */
   projectPolyline?: CoordinateFrame['projectPolyline'];
-  /** 原始角色值经位置比例尺映射；支持角色空间位置调整时须与 `projectMappedRoles` 一同提供 */
+  /** 原始角色值经位置比例尺映射；支持角色空间位置调整与默认单元采样时须与 `projectMappedRoles` 一同提供 */
   mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
-  /** 已映射角色值投影到屏幕；支持角色空间位置调整时须与 `mapRoles` 一同提供 */
+  /** 已映射角色值投影到屏幕；支持角色空间位置调整与默认单元采样时须与 `mapRoles` 一同提供 */
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
   /** 角色空间位置调整边界约束所需的坐标边界度量 */
   placementBoundary?: NonNullable<CoordinateFrame['placementBoundary']>;
+  /** 在已有坐标帧上直接下沉网格图层的快速入口；未提供或返回 `undefined` 时回退完整坐标解析 */
+  lowerGridLayers?: CoordinateFrame['lowerGridLayers'];
 };
 
 /**
  * 创建通用坐标帧
  * @description 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
  *   不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：
- *   roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection，
+ *   roleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，
  *   placementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，
- *   supportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 开启 cell 类 mark。
+ *   supportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，
+ *   supportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerGridLayers 开启帧级网格快路。
  *   supportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
  * @param projectRoles 原始角色值到屏幕位置的投影函数
- * @param options 按需声明比例尺、分段投影、路径闭合与单元几何等能力
+ * @param options 按需声明比例尺、分段投影、路径闭合、单元投影与网格下沉等能力
  * @returns 供图元、坐标轴与定位器共用的坐标帧
  */
 export const createCoordinateFrame = (
@@ -312,11 +314,13 @@ export const createCoordinateFrame = (
   project: roles.length === 2 ? (x, y) => projectRoles([x, y]) : () => null,
   projectRoles,
   ...(options?.supportsPlotArea !== undefined ? { supportsPlotArea: options.supportsPlotArea } : {}),
+  ...(options?.plotAreaGeometry !== undefined ? { plotAreaGeometry: options.plotAreaGeometry } : {}),
   ...(options?.supportsClosedPath !== undefined ? { supportsClosedPath: options.supportsClosedPath } : {}),
   ...(options?.defaultPathClosed !== undefined ? { defaultPathClosed: options.defaultPathClosed } : {}),
   ...(options?.supportsAxisMonotoneCurve !== undefined
     ? { supportsAxisMonotoneCurve: options.supportsAxisMonotoneCurve }
     : {}),
+  ...(options?.supportsCellProjection !== undefined ? { supportsCellProjection: options.supportsCellProjection } : {}),
   ...(options?.roleScales !== undefined ? { roleScales: options.roleScales } : {}),
   ...(options?.mapRoles !== undefined ? { mapRoles: options.mapRoles } : {}),
   ...(options?.projectMappedRoles !== undefined ? { projectMappedRoles: options.projectMappedRoles } : {}),
@@ -325,6 +329,7 @@ export const createCoordinateFrame = (
   ...(options?.projectSegment !== undefined ? { projectSegment: options.projectSegment } : {}),
   ...(options?.projectPolyline !== undefined ? { projectPolyline: options.projectPolyline } : {}),
   ...(options?.projectCell !== undefined ? { projectCell: options.projectCell } : {}),
+  ...(options?.lowerGridLayers !== undefined ? { lowerGridLayers: options.lowerGridLayers } : {}),
 });
 
 /**

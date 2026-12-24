@@ -1,8 +1,9 @@
 import type { TextBlockMeasurer } from '@retikz/core';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { TickSet } from '../../../../contract';
-import type { IRPlotAxisGuide } from '../../../../schemas';
+import type { CoordinateFrame, DimensionRole, PositionScale, TickSet } from '../../../../contract';
+import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../../schemas';
+import type { AxisGridTickResolvers } from '../../_shared';
 
 /** 单根轴参与绘图区布局的上下文 */
 type PlotAxisLayoutContext = {
@@ -43,3 +44,46 @@ export type PlotAreaLayout = {
   /** 最终四边留白 */
   margins: BoundsInsets;
 };
+
+/** 二维笛卡尔内置坐标帧（仅在笛卡尔 provider 内部使用） */
+export type CartesianCoordinateFrame = CoordinateFrame & {
+  type: typeof BuiltinPlotCoordinate.Cartesian2D;
+  roles: ReadonlyArray<DimensionRole>;
+  primary: PositionScale;
+  secondary: PositionScale;
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
+  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  supportsClosedPath: true;
+  projectCell: NonNullable<CoordinateFrame['projectCell']>;
+};
+
+/** 一维笛卡尔内置坐标帧（仅在笛卡尔 provider 内部使用） */
+export type Cartesian1DCoordinateFrame = CoordinateFrame & {
+  type: typeof BuiltinPlotCoordinate.Cartesian1D;
+  supportsPlotArea: false;
+  roles: ReadonlyArray<DimensionRole>;
+  angle: number;
+  origin: Position;
+  primary: PositionScale;
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
+  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+};
+
+/** 笛卡尔坐标轴下沉上下文（provider 内部使用） */
+export type CartesianGuideContext = Readonly<{
+  textMeasurer: TextBlockMeasurer;
+  plotArea: BoundsRect;
+  projectX: PositionScale;
+  projectY: PositionScale;
+  xTicks: TickSet;
+  yTicks: TickSet;
+  fontSize: number;
+  labelGap?: number;
+  tickResolvers: AxisGridTickResolvers;
+}>;

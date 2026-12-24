@@ -146,6 +146,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateFrame',
         'CoordinateFrameOptions',
+        'CoordinateGridLoweringContext',
         'SegmentProjectionOptions',
         'PolylineProjectionOptions',
         'createCoordinateFrame',
@@ -157,11 +158,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     {
       title: { zh: '单元投影', en: 'Cell projection' },
       members: [
+        'DEFAULT_CURVE_SAMPLES',
         'CoordinateCell',
         'CellGeometry',
         'CellProjectionOptions',
-        'CellProjectableCoordinate',
-        'hasProjectCell',
+        'canProjectCell',
+        'projectCoordinateCell',
       ],
     },
   ],

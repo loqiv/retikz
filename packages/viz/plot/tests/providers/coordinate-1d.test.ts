@@ -7,7 +7,6 @@ import { strictObject } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { lowerGuide } from '../../src/pipeline/guide';
 import { CARTESIAN_COORDINATES, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import { resolvePositionScale } from '../../src/resolve/scale';
@@ -494,8 +493,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
         resolvePositionScale(scaleDef, values, range, { registry: scaleRegistry }),
       resolveGuideTicks,
       sampleVisibleGuideTicks,
-      lowerGuide,
-      lowerCustomAxis: () => ({ gridLayer: null, axisLayer: null }),
+      lowerAxis: () => ({ gridLayer: null, axisLayer: null }),
       roleRangeOverrides: { x: [40, 200] },
       guideRoleRangeOverrides: { x: [10, 300] },
     });

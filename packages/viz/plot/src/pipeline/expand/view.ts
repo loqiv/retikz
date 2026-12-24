@@ -1,12 +1,17 @@
 import type { IRChild, IRNode, IRPaintValue, IRPathBase, IRScope } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, PositionScalePolicy } from '../../contract';
-import { isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
+import type {
+  AnyCoordinateDefinition,
+  CellGeometry,
+  CoordinateFrame,
+  DimensionRole,
+  PositionScalePolicy,
+} from '../../contract';
+import { cellGeometryNode, isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { isPolarCoordinateFrame } from '../../providers';
 import {
   isAxisGuide,
   orientNumericRange,
@@ -24,24 +29,22 @@ import type {
 import { PlotLayerZIndex } from '../../schemas';
 
 /** 各坐标作用域按角色聚合的 placement containment 范围映射 */
-export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
+export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),
   ...context,
 });
 
-const areRangesEqual = (left: readonly [number, number], right: readonly [number, number]): boolean =>
+const areRangesEqual = (left: NumericRange, right: NumericRange): boolean =>
   Math.abs(left[0] - right[0]) <= 1e-6 && Math.abs(left[1] - right[1]) <= 1e-6;
 
-const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undefined) =>
-  frame !== undefined && isPolarCoordinateFrame(frame)
-    ? { position: frame.center, shape: 'circle' as const, minimumSize: frame.outerRadius * 2 }
-    : {
-        position: [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2] as Position,
-        shape: 'rectangle' as const,
-        minimumSize: { width: plotArea.width, height: plotArea.height },
-      };
+const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undefined): CellGeometry =>
+  frame?.plotAreaGeometry ?? {
+    position: [plotArea.x + plotArea.width / 2, plotArea.y + plotArea.height / 2],
+    shape: 'rectangle',
+    minimumSize: { width: plotArea.width, height: plotArea.height },
+  };
 
 const isIRScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';
 const isIRNode = (child: IRChild): child is IRNode => !('namespace' in child) && child.type === 'node';
@@ -87,10 +90,7 @@ export const assertPlacementRangeCompatible = (
   plot: IRPlot,
   coordinate: IRPlotCoordinateOperation,
   role: DimensionRole,
-  {
-    candidateRange,
-    boundaryRange,
-  }: { candidateRange: readonly [number, number]; boundaryRange: readonly [number, number] | undefined },
+  { candidateRange, boundaryRange }: { candidateRange: NumericRange; boundaryRange: NumericRange | undefined },
   {
     coordinateRegistry,
     scaleRegistry,
@@ -129,11 +129,11 @@ export const assertPlacementRangeCompatible = (
 
 /** 求两个同角色投影区间的交集并保持原区间方向；交集为空无剩余可绘区间时抛出错误 */
 export const intersectContainmentRanges = (
-  currentRange: readonly [number, number],
-  candidateRange: readonly [number, number],
+  currentRange: NumericRange,
+  candidateRange: NumericRange,
   role: DimensionRole,
   scopeId: string,
-): readonly [number, number] => {
+): NumericRange => {
   const low = Math.max(Math.min(...currentRange), Math.min(...candidateRange));
   const high = Math.min(Math.max(...currentRange), Math.max(...candidateRange));
   if (low >= high) {
@@ -170,11 +170,11 @@ export const isCoordinateRoleReversed = (
 
 /** 将各角色的生效范围覆盖还原为逻辑范围（供 `roleRangeOverrides` / `PositionScale.setRange` 消费） */
 export const logicalRoleRangesOf = (
-  effectiveRanges: Partial<Record<DimensionRole, readonly [number, number]>>,
+  effectiveRanges: Partial<Record<DimensionRole, NumericRange>>,
   scaleNames: Partial<Record<DimensionRole, string>> | undefined,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
-): Partial<Record<DimensionRole, readonly [number, number]>> => {
-  const logical: Partial<Record<DimensionRole, readonly [number, number]>> = {};
+): Partial<Record<DimensionRole, NumericRange>> => {
+  const logical: Partial<Record<DimensionRole, NumericRange>> = {};
   for (const [role, range] of Object.entries(effectiveRanges)) {
     if (!isDimensionRole(role)) continue;
     logical[role] = orientNumericRange(range, isBoundRoleReversed(scaleNames, role, scaleByName));
@@ -195,14 +195,12 @@ export const plotBackgroundNode = (
 ): IRNode | null => {
   if (!supportsPlotArea(frame) || fill === undefined || fill === 'none') return null;
 
-  const geometry = plotAreaGeometryOf(plotArea, frame);
+  const base = cellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {
-    type: 'node',
-    position: geometry.position,
-    shape: geometry.shape,
+    ...base,
     zIndex: PlotLayerZIndex.Background,
     style: { strokeWidth: 0, color: masterColor, fill },
-    layout: { minimumSize: geometry.minimumSize, padding: 0 },
+    layout: { ...base.layout, padding: 0 },
   };
 };
 
@@ -215,11 +213,9 @@ export const plotAreaBorderNode = (
 ): IRNode | null => {
   if (!supportsPlotArea(frame) || border === undefined || border === false) return null;
 
-  const geometry = plotAreaGeometryOf(plotArea, frame);
+  const base = cellGeometryNode(plotAreaGeometryOf(plotArea, frame));
   return {
-    type: 'node',
-    position: geometry.position,
-    shape: geometry.shape,
+    ...base,
     zIndex: PlotLayerZIndex.Axis,
     style: {
       color: masterColor,
@@ -228,7 +224,7 @@ export const plotAreaBorderNode = (
       strokeWidth: border.strokeWidth ?? 1,
       opacity: border.opacity ?? 1,
     },
-    layout: { minimumSize: geometry.minimumSize, padding: 0 },
+    layout: { ...base.layout, padding: 0 },
   };
 };
 

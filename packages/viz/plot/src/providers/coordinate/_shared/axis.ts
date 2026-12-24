@@ -27,7 +27,7 @@ export const assertNonNegativeMargins = (margins: BoundsInsets): void => {
   }
 };
 
-/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
+/** 空刻度集：某维度无 axis 时给坐标轴下沉上下文的占位 */
 export const createEmptyTicks = (): TickSet => ({ values: [], labels: [] });
 
 /** 将 guide 维度映射为坐标角色（polar 将 x/y 分别映射为 angular/radial 以防止同角色重复轴） */

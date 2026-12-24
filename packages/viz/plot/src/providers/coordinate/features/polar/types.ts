@@ -1,7 +1,9 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { IRPlotGuideTextStyle } from '../../../../schemas';
+import type { CoordinateFrame, DimensionRole, PositionScale, TickSet } from '../../../../contract';
+import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../../schemas';
+import type { AxisGridTickResolvers } from '../../_shared';
 
 /** 极坐标角向标签的布局输入 */
 export type PolarAngularLabel = {
@@ -53,3 +55,56 @@ export type PolarLayout = {
   /** 扣除图例、边距或外部覆盖后的可用绘图区矩形 */
   plotArea: BoundsRect;
 };
+
+/** 二维极坐标内置坐标帧（仅在极坐标 provider 内部使用） */
+export type PolarCoordinateFrame = CoordinateFrame & {
+  type: typeof BuiltinPlotCoordinate.Polar2D;
+  roles: ReadonlyArray<DimensionRole>;
+  center: Position;
+  innerRadius: number;
+  outerRadius: number;
+  startAngle: number;
+  endAngle: number;
+  interpolation: PolarInterpolation;
+  angularSkeleton: ReadonlyArray<number>;
+  primary: PositionScale;
+  secondary: PositionScale;
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
+  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  supportsClosedPath?: true;
+  defaultPathClosed?: true;
+  supportsAxisMonotoneCurve?: false;
+  projectPolar: (thetaDeg: number, radius: number) => Position | null;
+  projectCell: NonNullable<CoordinateFrame['projectCell']>;
+};
+
+/** 一维极坐标内置坐标帧（仅在极坐标 provider 内部使用） */
+export type Polar1DCoordinateFrame = CoordinateFrame & {
+  type: typeof BuiltinPlotCoordinate.Polar1D;
+  supportsPlotArea: false;
+  roles: ReadonlyArray<DimensionRole>;
+  center: Position;
+  radius: number;
+  startAngle: number;
+  endAngle: number;
+  continuousAngle: boolean;
+  primary: PositionScale;
+  roleScales: Partial<Record<DimensionRole, PositionScale>>;
+  projectPolar: (thetaDeg: number, radius: number) => Position | null;
+  mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
+  projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
+  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
+};
+
+/** 极坐标轴下沉上下文（provider 内部使用） */
+export type PolarGuideContext = Readonly<{
+  textMeasurer: TextBlockMeasurer;
+  fontSize: number;
+  labelGap?: number;
+  angularTicks: TickSet;
+  radialTicks: TickSet;
+  tickResolvers: AxisGridTickResolvers;
+}>;
