@@ -13,6 +13,91 @@ import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
 import { CoordinateArrangementKind, PlotViewSchema } from '../view';
 import { PLOT_NAMESPACE, PlotType } from './constants';
 
+/** 校验同一 Plot 内比例尺名称唯一性 */
+const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: RefinementCtx): void => {
+  const scaleNames = new Set<string>();
+  scales.forEach((scale, index) => {
+    if (scaleNames.has(scale.name)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['scales', index, 'name'],
+        message: `scale name "${scale.name}" must be unique within a plot`,
+      });
+    }
+
+    scaleNames.add(scale.name);
+  });
+};
+
+/** 按需收集 Plot 根级视图注册表中的所有视图标识 */
+const collectPlotViewIds = (view: ZodInfer<typeof PlotViewSchema>): Set<string> => {
+  const viewIds = new Set<string>();
+  for (const item of view.views ?? []) viewIds.add(item.id);
+  for (const arrangement of view.arrangements ?? []) {
+    if (arrangement.kind === CoordinateArrangementKind.Track) {
+      for (const track of arrangement.tracks) viewIds.add(formatTrackViewId(arrangement, track));
+    } else {
+      viewIds.add(formatFacetViewId(arrangement));
+    }
+  }
+  return viewIds;
+};
+
+/** 校验 coordinate 简写与 view 互斥，以及图元和坐标轴引用的 coordinateView 已注册 */
+const refinePlotCoordinateViews = (
+  spec: {
+    coordinate?: unknown;
+    view?: ZodInfer<typeof PlotViewSchema>;
+    marks: ReadonlyArray<{ coordinateView?: string }>;
+    guides?: ReadonlyArray<{ type: string; coordinateView?: string }>;
+  },
+  ctx: RefinementCtx,
+): void => {
+  if (spec.coordinate === undefined && spec.view === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['coordinate'],
+      message: 'IRPlot requires either coordinate shorthand or view',
+    });
+  }
+
+  if (spec.coordinate !== undefined && spec.view !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['view'],
+      message: 'IRPlot cannot use coordinate shorthand and view together',
+    });
+  }
+
+  let viewIds: Set<string> | undefined;
+  const isRegisteredView = (coordinateView: string): boolean => {
+    if (spec.view === undefined) return coordinateView === 'default';
+    viewIds ??= collectPlotViewIds(spec.view);
+    return viewIds.has(coordinateView);
+  };
+
+  spec.marks.forEach((mark, index) => {
+    if (mark.coordinateView !== undefined && !isRegisteredView(mark.coordinateView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['marks', index, 'coordinateView'],
+        message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
+      });
+    }
+  });
+
+  spec.guides?.forEach((guide, index) => {
+    if (guide.type !== PlotGuide.Axis) return;
+    if (guide.coordinateView !== undefined && !isRegisteredView(guide.coordinateView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guides', index, 'coordinateView'],
+        message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
+      });
+    }
+  });
+};
+
 /** 分作用域数据变换执行配置（根管线与图元管线独立） */
 export const PlotScopedDataExecutionSchema = strictObject({
   root: DataExecutionSchema.describe('Execution defaults for the plot root transform pipeline'),
@@ -73,82 +158,6 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
       'Guide layers (axes with optional grid lines, and legends), derived from scales + coordinate + non-positional channels; omit for no guides. Grid lines draw behind marks; axis lines / ticks / labels and legends sit around the plot area.',
     ),
 });
-
-/** 校验同一 Plot 内比例尺名称唯一性 */
-const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: RefinementCtx): void => {
-  const scaleNames = new Set<string>();
-  scales.forEach((scale, index) => {
-    if (scaleNames.has(scale.name)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['scales', index, 'name'],
-        message: `scale name "${scale.name}" must be unique within a plot`,
-      });
-    }
-
-    scaleNames.add(scale.name);
-  });
-};
-
-/** 校验 coordinate 简写与 view 互斥，以及图元和坐标轴引用的 coordinateView 已注册 */
-const refinePlotCoordinateViews = (
-  spec: {
-    coordinate?: unknown;
-    view?: ZodInfer<typeof PlotViewSchema>;
-    marks: ReadonlyArray<{ coordinateView?: string }>;
-    guides?: ReadonlyArray<{ type: string; coordinateView?: string }>;
-  },
-  ctx: RefinementCtx,
-): void => {
-  if (spec.coordinate === undefined && spec.view === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['coordinate'],
-      message: 'IRPlot requires either coordinate shorthand or view',
-    });
-  }
-
-  if (spec.coordinate !== undefined && spec.view !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['view'],
-      message: 'IRPlot cannot use coordinate shorthand and view together',
-    });
-  }
-
-  const viewIds =
-    spec.view !== undefined
-      ? new Set([
-          ...(spec.view.views ?? []).map(view => view.id),
-          ...(spec.view.arrangements ?? []).flatMap(arrangement =>
-            arrangement.kind === CoordinateArrangementKind.Track
-              ? arrangement.tracks.map(track => formatTrackViewId(arrangement, track))
-              : [formatFacetViewId(arrangement)],
-          ),
-        ])
-      : new Set(['default']);
-
-  spec.marks.forEach((mark, index) => {
-    if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['marks', index, 'coordinateView'],
-        message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
-      });
-    }
-  });
-
-  spec.guides?.forEach((guide, index) => {
-    if (guide.type !== PlotGuide.Axis) return;
-    if (guide.coordinateView !== undefined && !viewIds.has(guide.coordinateView)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['guides', index, 'coordinateView'],
-        message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
-      });
-    }
-  });
-};
 
 /** Plot 根配置 */
 export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =

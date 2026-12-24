@@ -429,7 +429,7 @@ describe('normalizePlot', () => {
     });
   });
 
-  it('按 authored order 合并多个 facet composition 并使用首个 template view', () => {
+  it('按 authored order 合并多个 facet composition 并使用首个分面视图', () => {
     const spec = normalizePlot({
       data: { reference: 'sales' },
       scales: [],
@@ -465,6 +465,44 @@ describe('normalizePlot', () => {
       ],
     });
     expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });
+  });
+
+  it('显式分面 view 自动补齐顶层默认尺度绑定', () => {
+    const spec = normalizePlot({
+      data: { reference: 'sales' },
+      scales: [
+        { type: 'linear', name: 'xScale' },
+        { type: 'linear', name: 'yScale' },
+      ],
+      view: {
+        defaultView: 'sales',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'sales',
+            coordinate: { type: 'cartesian2D' },
+            column: { field: 'region' },
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x', scale: 'xScale' }, y: { field: 'y', scale: 'yScale' } } },
+        },
+      ],
+    });
+
+    expect(spec.view).toMatchObject({
+      defaultView: 'sales',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'sales',
+          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+        },
+      ],
+    });
   });
 
   it.each([

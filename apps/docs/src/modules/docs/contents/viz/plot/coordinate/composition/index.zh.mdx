@@ -160,11 +160,11 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 下面三个 Props 类型都从 `@retikz/plot-react` 公开导出。表格只列组织坐标结构时最常查的字段。
 
-| 类型                | 关键字段                                                                                                | 职责                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`policy`、`spacing`、`children`                               | 声明按数据字段生成的分面面板       |
-| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`header`、`viewIdTemplate`、`policy`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
-| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`header`、`children`                                       | 声明单条轨道的占位区间与局部内容   |
+| 类型                | 关键字段                                                                                      | 职责                               |
+| ------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`policy`、`spacing`、`children`                     | 声明按数据字段生成的分面面板       |
+| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`viewIdTemplate`、`policy`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
+| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`children`                                       | 声明单条轨道的占位区间与局部内容   |
 
 Facet 的 partition Source 原子从 `@retikz/plot` 包根导出：
 

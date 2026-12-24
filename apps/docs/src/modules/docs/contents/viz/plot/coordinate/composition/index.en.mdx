@@ -160,11 +160,11 @@ The container relationship stays the same after changing coordinates: the shared
 
 All three Props types are public exports of `@retikz/plot-react`. This table keeps only the fields most useful when assembling coordinate structures.
 
-| Type                | Key fields                                                                                              | Responsibility                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `policy`, `spacing`, `children`                               | Declare facet panels generated from data      |
-| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `header`, `viewIdTemplate`, `policy`, `spacing`, `children` | Declare shared roles, coordinates, and tracks |
-| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `header`, `children`                                       | Declare one track's band and local content    |
+| Type                | Key fields                                                                                    | Responsibility                                |
+| ------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `policy`, `spacing`, `children`                     | Declare facet panels generated from data      |
+| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `viewIdTemplate`, `policy`, `spacing`, `children` | Declare shared roles, coordinates, and tracks |
+| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `children`                                       | Declare one track's band and local content    |
 
 Facet partition Source atoms are exported from the `@retikz/plot` package root:
 

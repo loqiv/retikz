@@ -30,6 +30,7 @@ import type {
 import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
 import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
+import type { ViewResolution } from '../resolve';
 import {
   bindPositionFields,
   coordinateScopeIdOf,
@@ -192,49 +193,57 @@ const hostMetadataOf = (
 const layoutLineageOf = (spec: IRPlot): PlotLayoutLineage => {
   const viewRegistry = spec.view;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
-  const facets = viewRegistry?.arrangements
-    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Facet)
-    .map(arrangement => ({ id: arrangement.id, view: formatFacetViewId(arrangement) }));
-  const tracks = viewRegistry?.arrangements
-    ?.filter(arrangement => arrangement.kind === CoordinateArrangementKind.Track)
-    .map(arrangement => ({ id: arrangement.id, count: arrangement.tracks.length }));
+  const facets: NonNullable<PlotLayoutLineage['facets']> = [];
+  const tracks: NonNullable<PlotLayoutLineage['tracks']> = [];
+  for (const arrangement of viewRegistry?.arrangements ?? []) {
+    if (arrangement.kind === CoordinateArrangementKind.Facet) {
+      facets.push({ id: arrangement.id, view: formatFacetViewId(arrangement) });
+    } else {
+      tracks.push({ id: arrangement.id, count: arrangement.tracks.length });
+    }
+  }
 
   return {
     coordinateType: spec.coordinate?.type,
     hasView: spec.view !== undefined,
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
-    ...(facets !== undefined && facets.length > 0 ? { facets } : {}),
-    ...(tracks !== undefined && tracks.length > 0 ? { tracks } : {}),
+    ...(facets.length > 0 ? { facets } : {}),
+    ...(tracks.length > 0 ? { tracks } : {}),
   };
 };
 
-const scaleLineageOf = (spec: IRPlot, definitions: PlotLineageLowerOptions['definitions']): Array<PlotScaleLineage> => {
-  const { coordinateScopes, facets } = resolveView(spec);
+const scaleLineageOf = (
+  spec: IRPlot,
+  definitions: PlotLineageLowerOptions['definitions'],
+  viewResolution?: ViewResolution,
+): Array<PlotScaleLineage> => {
+  const { coordinateScopes, facets } = viewResolution ?? resolveView(spec);
   const registry = resolveCoordinateRegistry(definitions?.coordinates);
   const byName = new Map<string, NonNullable<PlotScaleLineage['channels']>>();
+  const facet = facets.at(0);
+  const facetViewId = facet !== undefined ? formatFacetViewId(facet) : undefined;
+  const coordinateByScopeId =
+    facet === undefined
+      ? new Map(coordinateScopes.scopes.map(scope => [scope.id, scope.coordinate] as const))
+      : undefined;
+
   spec.marks.forEach((mark, markIndex) => {
-    const scope = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
-    const coordinates =
-      facets.length === 0
-        ? [coordinateScopes.scopes.find(item => item.id === scope)?.coordinate]
-        : facets.flatMap(facet => {
-            const view = formatFacetViewId(facet);
-            if (mark.coordinateView !== undefined && mark.coordinateView !== view) return [];
-            return [facet.coordinate];
-          });
-    const names = coordinates.flatMap(operation => {
-      const definition = operation && registry.get(operation.type);
-      return operation && definition ? [readCoordinateScaleNames(definition, operation)] : [];
-    });
+    const operation =
+      facet !== undefined
+        ? mark.coordinateView === undefined || mark.coordinateView === facetViewId
+          ? facet.coordinate
+          : undefined
+        : coordinateByScopeId?.get(coordinateScopeIdOf(mark, coordinateScopes.defaultScope));
+    const definition = operation !== undefined ? registry.get(operation.type) : undefined;
+    const scaleNames =
+      operation !== undefined && definition !== undefined ? readCoordinateScaleNames(definition, operation) : undefined;
     for (const { channel, field, scale } of markEncodingFields(mark) ?? []) {
       const role = channel.startsWith('position.') ? channel.slice('position.'.length) : undefined;
-      const targets = scale !== undefined ? [scale] : role === undefined ? [] : names.map(binding => binding[role]);
-      for (const name of new Set(targets)) {
-        if (name === undefined) continue;
-        const consumers = byName.get(name) ?? [];
-        consumers.push({ markIndex, channel, field });
-        byName.set(name, consumers);
-      }
+      const name = scale ?? (role !== undefined ? scaleNames?.[role] : undefined);
+      if (name === undefined) continue;
+      const consumers = byName.get(name) ?? [];
+      consumers.push({ markIndex, channel, field });
+      byName.set(name, consumers);
     }
   });
   return spec.scales.map(scale => {
@@ -279,7 +288,9 @@ const buildPlotLineage = (
   options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
   dataArtifact:
     | PlotDataArtifact
-    | Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'>,
+    | (Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
+        viewResolution?: ViewResolution;
+      }),
 ): PlotLineageLowerResult['lineage'] => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const rootLineage = dataArtifact.rootLineage;
@@ -337,7 +348,9 @@ const buildPlotLineage = (
     dataReference: spec.data.reference,
     data: { root: rootLineage, marks: markData },
     marks,
-    ...(lineageOptions.scaleMappings ? { scales: scaleLineageOf(spec, options.definitions) } : {}),
+    ...(lineageOptions.scaleMappings
+      ? { scales: scaleLineageOf(spec, options.definitions, dataArtifact.viewResolution) }
+      : {}),
     ...(lineageOptions.layoutContext ? { layout: layoutLineageOf(spec) } : {}),
     ...(hostMetadata !== undefined ? { hostMetadata } : {}),
   };
@@ -404,6 +417,7 @@ export const readPreparedPlotLineage = (
     rootLineage: prepared.root.lineage ?? { events: [] },
     markLineages,
     markDataViews,
+    viewResolution: view,
   });
 };
 

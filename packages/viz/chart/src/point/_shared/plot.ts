@@ -1,5 +1,10 @@
 import type { IRPlotPointAutoPadding, IRPlotDomainPadding, IRPlotScaleOperation } from '@retikz/plot';
-import { BuiltinPlotCoordinate, PositionScaleContinuity, resolvePositionScalePolicy } from '@retikz/plot';
+import {
+  BuiltinPlotCoordinate,
+  PositionScaleContinuity,
+  resolvePlotViewCoordinates,
+  resolvePositionScalePolicy,
+} from '@retikz/plot';
 
 import type { ChartScaleDefaultsResolveContext } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
@@ -15,9 +20,11 @@ export const resolvePointScaleDefaults = (
   const strategy = context.source.recipe.properties?.autoPadding as IRPlotPointAutoPadding | undefined;
   const pointAware = (typeof strategy === 'object' ? strategy.kind : strategy) === 'point-aware';
   const coordinates =
-    context.spatial.coordinate === undefined
-      ? (context.spatial.view?.views?.map(view => view.coordinate) ?? [])
-      : [context.spatial.coordinate];
+    context.spatial.coordinate !== undefined
+      ? [context.spatial.coordinate]
+      : context.spatial.view !== undefined
+        ? resolvePlotViewCoordinates(context.spatial.view).map(entry => entry.coordinate)
+        : [];
   const specificSide =
     typeof padding === 'object'
       ? ['left', 'right', 'top', 'bottom'].find(side => Object.hasOwn(padding, side))

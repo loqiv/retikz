@@ -1,10 +1,4 @@
 export * from './_shared';
 export * from './facet';
-export type { IRPlotCoordinateViewPlacement } from './schema';
-export {
-  CoordinateArrangementSchema,
-  CoordinateViewPlacementSchema,
-  CoordinateViewSchema,
-  PlotViewSchema,
-} from './schema';
-export { TrackArrangementSchema, TrackFrameMode, TrackSchema } from './track';
+export * from './schema';
+export * from './track';

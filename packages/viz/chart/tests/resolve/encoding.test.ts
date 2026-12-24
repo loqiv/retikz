@@ -309,6 +309,19 @@ describe('分散 Chart 编码解析结果', () => {
         },
       ],
     });
+    expect(facet.plot.view?.views).toBeUndefined();
+
+    expect(() =>
+      resolveScatter({
+        coordinate: { type: 'polar2D' },
+        encodings: {
+          x: 'amount',
+          y: 'margin',
+          column: 'region',
+        },
+        properties: { domainPadding: { left: 10 } },
+      }),
+    ).toThrow(/Specific Point domain padding sides require a Cartesian coordinate/);
   });
 
   it('在编写标记继承它们之前投影丰富的根映射', () => {

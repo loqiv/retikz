@@ -5,7 +5,7 @@ import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 
 import { formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
-import { CoordinateArrangementKind, ViewPolicySchema, ViewSpacingSchema } from './_shared';
+import { CoordinateArrangementKind, ViewPolicySchema, ViewScalePolicy, ViewSpacingSchema } from './_shared';
 
 /** 共享轨道排列的 frame 共享模式 */
 export const TrackFrameMode = {
@@ -18,45 +18,30 @@ export const TrackFrameMode = {
 /** 共享轨道排列的 frame 共享模式取值 */
 export type TrackFrameMode = ValueOf<typeof TrackFrameMode>;
 
-const TrackBandSchema = strictObject({
-  role: NonBlankStringSchema.describe('Coordinate role localized into this track band'),
-  start: NormalizedFractionSchema.describe('Track band start fraction in arrangement-local coordinates'),
-  end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
-}).describe('Fractional role band occupied by one track arrangement lane');
-
-/** 共享轨道排列中的单条轨道配置 */
-export const TrackSchema = strictObject({
-  id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
-  view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
-  band: TrackBandSchema.describe('Local role band assigned to this track'),
-  order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
-  coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
-}).describe('Track registered under a shared track arrangement');
-
 const refineTrackArrangementLocal = (
   arrangement: {
     id: string;
     sharedRoles: ReadonlyArray<string>;
     frame?: TrackFrameMode;
-    tracks: ReadonlyArray<{ id: string; band: { role: string; start: number; end: number } }>;
+    tracks: ReadonlyArray<ZodInfer<typeof TrackSchema>>;
     policy?: ZodInfer<typeof ViewPolicySchema>;
+    viewIdTemplate?: string;
   },
   ctx: RefinementCtx,
-  pathPrefix: ReadonlyArray<string | number> = [],
 ): void => {
   if (arrangement.sharedRoles.length === 0 && arrangement.frame === TrackFrameMode.Independent) {
     ctx.addIssue({
       code: 'custom',
-      path: [...pathPrefix, 'sharedRoles'],
+      path: ['sharedRoles'],
       message: `track arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
     });
   }
 
   for (const role of arrangement.sharedRoles) {
-    if (arrangement.policy?.scale?.[role] === 'independent') {
+    if (arrangement.policy?.scale?.[role] === ViewScalePolicy.Independent) {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'policy', 'scale', role],
+        path: ['policy', 'scale', role],
         message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in policy.scale`,
       });
     }
@@ -64,12 +49,12 @@ const refineTrackArrangementLocal = (
 
   const trackIds = new Set<string>();
   const localViewIds = new Set<string>();
-  const tracksByRole = new Map<string, Array<(typeof arrangement.tracks)[number]>>();
+  const tracksByRole = new Map<string, Array<ZodInfer<typeof TrackSchema>>>();
   arrangement.tracks.forEach((track, trackIndex) => {
     if (trackIds.has(track.id)) {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'tracks', trackIndex, 'id'],
+        path: ['tracks', trackIndex, 'id'],
         message: `duplicate track id "${track.id}" in arrangement "${arrangement.id}"`,
       });
     }
@@ -79,7 +64,7 @@ const refineTrackArrangementLocal = (
     if (localViewIds.has(trackView)) {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'tracks', trackIndex, 'view'],
+        path: ['tracks', trackIndex, 'view'],
         message: `track view id "${trackView}" conflicts with another track in arrangement "${arrangement.id}"`,
       });
     }
@@ -88,7 +73,7 @@ const refineTrackArrangementLocal = (
     if (track.band.start >= track.band.end) {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'tracks', trackIndex, 'band'],
+        path: ['tracks', trackIndex, 'band'],
         message: `track "${track.id}" band start must be less than end`,
       });
     }
@@ -96,7 +81,7 @@ const refineTrackArrangementLocal = (
     if (arrangement.sharedRoles.includes(track.band.role)) {
       ctx.addIssue({
         code: 'custom',
-        path: [...pathPrefix, 'tracks', trackIndex, 'band', 'role'],
+        path: ['tracks', trackIndex, 'band', 'role'],
         message: `track "${track.id}" band role "${track.band.role}" must not appear in sharedRoles`,
       });
     }
@@ -115,13 +100,28 @@ const refineTrackArrangementLocal = (
       if (current.band.start < previous.band.end) {
         ctx.addIssue({
           code: 'custom',
-          path: [...pathPrefix, 'tracks'],
+          path: ['tracks'],
           message: `tracks "${previous.id}" and "${current.id}" overlap on band role "${role}"`,
         });
       }
     }
   }
 };
+
+const TrackBandSchema = strictObject({
+  role: NonBlankStringSchema.describe('Coordinate role localized into this track band'),
+  start: NormalizedFractionSchema.describe('Track band start fraction in arrangement-local coordinates'),
+  end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
+}).describe('Fractional role band occupied by one track arrangement lane');
+
+/** 共享轨道排列中的单条轨道配置 */
+export const TrackSchema = strictObject({
+  id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
+  view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
+  band: TrackBandSchema.describe('Local role band assigned to this track'),
+  order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
+  coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
+}).describe('Track registered under a shared track arrangement');
 
 /** 共享坐标轨道排列配置 */
 export const TrackArrangementSchema = strictObject({

@@ -8,7 +8,7 @@ import type {
   IRPlotMark,
   IRPlotScaleOperation,
 } from '@retikz/plot';
-import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView, resolvePlotViewCoordinates } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { Arrangement, PlotView, ScaffoldTrack, SharedScaffold } from './contracts';
@@ -257,7 +257,7 @@ const fillCoordinateScaleBindings = (
   return input;
 };
 
-/** 递归补齐显式 view 中 view 与 track coordinate 的 scale 绑定 */
+/** 递归补齐显式 view 中 view、facet 与 track coordinate 的 scale 绑定 */
 const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoordinateOperation): IRPlot['view'] => {
   if (viewRegistry === undefined || !hasCoordinateScaleBindings(defaults)) return viewRegistry;
 
@@ -285,7 +285,10 @@ const fillViewScaleBindings = (viewRegistry: IRPlot['view'], defaults: IRPlotCoo
                       : {}),
                   })),
                 }
-              : arrangement,
+              : {
+                  ...arrangement,
+                  coordinate: fillCoordinateScaleBindings(arrangement.coordinate, defaults),
+                },
           ),
         }
       : {}),
@@ -587,13 +590,7 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
 
   const explicitView = view !== undefined ? fillViewScaleBindings(view, effectiveCoordinate) : undefined;
   if (explicitView !== undefined) {
-    const viewIds = new Set<string>();
-    for (const item of explicitView.views ?? []) viewIds.add(item.id);
-    for (const arrangement of explicitView.arrangements ?? []) {
-      if (arrangement.kind !== 'track') continue;
-      const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
-      for (const track of arrangement.tracks) viewIds.add(trackViewIdOf(track, arrangement.id, template));
-    }
+    const viewIds = new Set(resolvePlotViewCoordinates(explicitView).map(entry => entry.id));
 
     for (const axisId of [...xAxisIds, ...yAxisIds]) {
       if (!viewIds.has(axisId)) {

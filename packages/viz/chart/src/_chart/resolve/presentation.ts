@@ -8,6 +8,7 @@ import {
   LayoutItemKind,
 } from '@retikz/layout';
 import type { IRPlot } from '@retikz/plot';
+import { resolvePlotViewCoordinates } from '@retikz/plot';
 import type { IRSurface } from '@retikz/standard/presentation';
 import { createSurface } from '@retikz/standard/presentation';
 
@@ -25,7 +26,8 @@ type TextSlot = 'title' | 'subtitle' | 'note' | 'source';
 const defaultCoordinateTypeOf = (plot: IRPlot): string | undefined => {
   if (plot.coordinate !== undefined) return plot.coordinate.type;
   const viewRegistry = plot.view;
-  return viewRegistry?.views?.find(view => view.id === viewRegistry.defaultView)?.coordinate.type;
+  if (viewRegistry === undefined) return undefined;
+  return resolvePlotViewCoordinates(viewRegistry).find(entry => entry.id === viewRegistry.defaultView)?.coordinate.type;
 };
 
 /** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */

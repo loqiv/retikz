@@ -4,7 +4,13 @@ import type { BoundsInsets } from '@retikz/math';
 import type { DimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
-import type { IRPlot, IRPlotAxisGuide, IRPlotFacetConfiguration, IRPlotGuide } from '../../schemas';
+import type {
+  IRPlot,
+  IRPlotAxisGuide,
+  IRPlotCoordinateOperation,
+  IRPlotFacetConfiguration,
+  IRPlotGuide,
+} from '../../schemas';
 import { AxisGridApplyTo, CoordinateArrangementKind, CoordinateViewPlacementKind, PlotGuide } from '../../schemas';
 import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import type {
@@ -15,6 +21,7 @@ import type {
   FacetPanelValue,
   GridTargetSelector,
   PlotFacetViewResolveContext,
+  PlotView,
   ResolvedViewAxisMode,
   SharedScaffold,
   ViewLayout,
@@ -28,81 +35,113 @@ const DEFAULT_COORDINATE_SCOPE_ID = 'default';
 /**
  * 将可序列化的分面配置展开为完整的 Plot `view` 结构
  * @param configuration 分面标识、行列分区维度、空面板策略、标题与间距配置
- * @param context 提供模板视图坐标系及可选面板覆盖配置的上下文
- * @returns 包含模板视图与分面排列的完整 `IRPlot['view']` 对象
+ * @param context 提供分面坐标系及可选逻辑视图名或面板标识模板的上下文
+ * @returns 包含 `defaultView` 与分面排列的完整 `IRPlot['view']` 对象
  */
 export const resolvePlotFacetView = (
   configuration: IRPlotFacetConfiguration,
   context: PlotFacetViewResolveContext,
 ): NonNullable<IRPlot['view']> => {
-  const facetViewId = context.view ?? configuration.id;
+  const facet = {
+    kind: CoordinateArrangementKind.Facet,
+    ...configuration,
+    coordinate: context.coordinate,
+    ...(context.view !== undefined ? { view: context.view } : {}),
+    ...(context.viewIdTemplate !== undefined ? { viewIdTemplate: context.viewIdTemplate } : {}),
+  };
   return {
-    defaultView: facetViewId,
-    arrangements: [
-      {
-        kind: CoordinateArrangementKind.Facet,
-        ...configuration,
-        coordinate: context.coordinate,
-        ...(context.view !== undefined ? { view: context.view } : {}),
-        ...(context.viewIdTemplate !== undefined ? { viewIdTemplate: context.viewIdTemplate } : {}),
-      },
-    ],
+    defaultView: formatFacetViewId(facet),
+    arrangements: [facet],
   };
 };
 
+/**
+ * 列出 Plot `view` 中所有显式视图及分面 / 轨道排列导出的视图标识与有效坐标系
+ * @param view Plot 视图注册表
+ * @returns 按注册顺序排列的视图标识与坐标系列表
+ */
+export const resolvePlotViewCoordinates = (
+  view: PlotView,
+): Array<{ id: string; coordinate: IRPlotCoordinateOperation }> => {
+  const entries: Array<{ id: string; coordinate: IRPlotCoordinateOperation }> = [];
+  for (const explicit of view.views ?? []) {
+    entries.push({ id: explicit.id, coordinate: explicit.coordinate });
+  }
+  for (const arrangement of view.arrangements ?? []) {
+    if (arrangement.kind === CoordinateArrangementKind.Facet) {
+      entries.push({ id: formatFacetViewId(arrangement), coordinate: arrangement.coordinate });
+    } else {
+      for (const track of arrangement.tracks) {
+        entries.push({
+          id: formatTrackViewId(arrangement, track),
+          coordinate: track.coordinate ?? arrangement.coordinate,
+        });
+      }
+    }
+  }
+  return entries;
+};
+
 /** 解析 plot 的坐标简写或 view 为统一坐标视图 registry */
-const resolveCoordinateScopeRegistry = (node: IRPlot): CoordinateScopeRegistry => {
+const resolveCoordinateScopeRegistry = (
+  node: IRPlot,
+  facets: ReadonlyArray<FacetGrid>,
+  scaffolds: ReadonlyArray<SharedScaffold>,
+): CoordinateScopeRegistry => {
   if (node.view !== undefined) {
-    const facets = (node.view.arrangements ?? []).filter(
-      (arrangement): arrangement is FacetGrid => arrangement.kind === CoordinateArrangementKind.Facet,
-    );
-    const scaffolds = (node.view.arrangements ?? []).filter(
-      (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Track,
-    );
-    const explicitScopes: Array<CoordinateScopeRegistryEntry> = (node.view.views ?? []).map(view => {
+    const scopes: Array<CoordinateScopeRegistryEntry> = [];
+    const seen = new Set<string>();
+    const registerScope = (entry: CoordinateScopeRegistryEntry): void => {
+      if (seen.has(entry.id)) throw new RetikzPlotError(`plot: coordinate view "${entry.id}" is duplicated`);
+      seen.add(entry.id);
+      scopes.push(entry);
+    };
+
+    for (const view of node.view.views ?? []) {
       const placement = view.placement;
       if (placement?.kind === CoordinateViewPlacementKind.Slot) {
         const scaffold = scaffolds.find(item => item.id === placement.arrangement);
         const track = scaffold?.tracks.find(item => item.id === placement.slot);
         if (!scaffold || !track)
           throw new RetikzPlotError(`plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`);
-        return {
+        registerScope({
           id: view.id,
           coordinate: view.coordinate,
           placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
           scaffold: scaffold.id,
           track: track.id,
-        };
+        });
+      } else {
+        registerScope({
+          id: view.id,
+          coordinate: view.coordinate,
+          ...(placement !== undefined ? { placement } : {}),
+        });
       }
-      return {
-        id: view.id,
-        coordinate: view.coordinate,
-        ...(placement !== undefined ? { placement } : {}),
-      };
-    });
-    const generatedFacetScopes: Array<CoordinateScopeRegistryEntry> = facets.map(facet => ({
-      id: formatFacetViewId(facet),
-      coordinate: facet.coordinate,
-    }));
-    const generatedTrackScopes: Array<CoordinateScopeRegistryEntry> = scaffolds.flatMap(scaffold =>
-      scaffold.tracks.map(track => ({
-        id: formatTrackViewId(scaffold, track),
-        coordinate: track.coordinate ?? scaffold.coordinate,
-        placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
-        scaffold: scaffold.id,
-        track: track.id,
-      })),
-    );
-    const seen = new Set<string>();
+    }
 
-    for (const scope of [...explicitScopes, ...generatedFacetScopes, ...generatedTrackScopes]) {
-      if (seen.has(scope.id)) throw new RetikzPlotError(`plot: coordinate view "${scope.id}" is duplicated`);
-      seen.add(scope.id);
+    for (const facet of facets) {
+      registerScope({
+        id: formatFacetViewId(facet),
+        coordinate: facet.coordinate,
+      });
+    }
+
+    for (const scaffold of scaffolds) {
+      for (const track of scaffold.tracks) {
+        registerScope({
+          id: formatTrackViewId(scaffold, track),
+          coordinate: track.coordinate ?? scaffold.coordinate,
+          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
+          scaffold: scaffold.id,
+          track: track.id,
+        });
+      }
     }
 
     return {
       defaultScope: node.view.defaultView,
-      scopes: [...explicitScopes, ...generatedFacetScopes, ...generatedTrackScopes],
+      scopes,
     };
   }
 
@@ -123,19 +162,19 @@ export const coordinateScopeIdOf = (operation: { coordinateView?: string }, defa
 /** 解析 plot view 的有效 arrangement、scope 与策略上下文 */
 export const resolveView = (node: IRPlot): ViewResolution => {
   const arrangements = node.view?.arrangements ?? [];
-  const facets = arrangements.filter(
-    (arrangement): arrangement is FacetGrid => arrangement.kind === CoordinateArrangementKind.Facet,
-  );
+  const facets: Array<FacetGrid> = [];
+  const scaffolds: Array<SharedScaffold> = [];
+  for (const arrangement of arrangements) {
+    if (arrangement.kind === CoordinateArrangementKind.Facet) facets.push(arrangement);
+    else scaffolds.push(arrangement);
+  }
   if (facets.length > 1) {
     throw new RetikzPlotError('plot: view supports at most one facet arrangement in the same plot');
   }
-  const scaffolds = arrangements.filter(
-    (arrangement): arrangement is SharedScaffold => arrangement.kind === CoordinateArrangementKind.Track,
-  );
   if (facets.length > 0 && scaffolds.length > 0) {
     throw new RetikzPlotError('plot: view cannot mix facet and track arrangements in the same plot');
   }
-  const coordinateScopes = resolveCoordinateScopeRegistry(node);
+  const coordinateScopes = resolveCoordinateScopeRegistry(node, facets, scaffolds);
   if (facets.length === 1) {
     const facetViewId = formatFacetViewId(facets[0]);
     if (coordinateScopes.scopes.some(scope => scope.id !== facetViewId)) {

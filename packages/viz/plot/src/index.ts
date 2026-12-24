@@ -184,6 +184,7 @@ export {
   mergePlotDefaults,
   resolvePlotFacetView,
   resolvePlotTheme,
+  resolvePlotViewCoordinates,
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
 } from './resolve';
