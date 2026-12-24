@@ -829,7 +829,7 @@ export type PlotFieldCollector = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"channelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={17}>channelValue</ApiSourceLink>
+#### <ApiSourceLink label={"readChannelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={17}>readChannelValue</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -850,7 +850,7 @@ export type PlotFieldCollector = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const channelValue: (channel: IRPlotChannel | undefined, row: DataRecord) => unknown;
+export declare const readChannelValue: (channel: IRPlotChannel | undefined, row: DataRecord) => unknown;
 ```
 
 </DocTab>
@@ -891,7 +891,7 @@ export type LabelResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"labelOf"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={61}>labelOf</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={61}>resolveLabelText</ApiSourceLink>
 
 `options.resolveLabel` takes highest precedence; when `options.field` is set, reads and formats the field value; otherwise returns static `text`
 
@@ -915,7 +915,7 @@ export type LabelResolveOptions = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const labelOf: (
+export declare const resolveLabelText: (
   text: IRNodeLabel['text'] | undefined,
   row: DataRecord,
   options?: LabelResolveOptions,

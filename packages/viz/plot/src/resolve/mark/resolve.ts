@@ -10,7 +10,12 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { cellAnchor, createFieldCollector, intervalCellGeometry, roleAnchor } from '../../providers';
+import {
+  createFieldCollector,
+  projectCellAnchor,
+  projectIntervalCellGeometry,
+  projectRoleAnchor,
+} from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
@@ -32,7 +37,7 @@ export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector, 
 };
 
 /** 解析 datum 锚点所需的 mark capability，并复用 provider 提供的 cell / role 几何投影 */
-export const datumAnchor = (
+export const resolveDatumAnchor = (
   mark: IRPlotMark,
   instance: Extract<MarkInstance, { kind: 'row' }>,
   frame: CoordinateFrame,
@@ -42,15 +47,15 @@ export const datumAnchor = (
   const { row } = instance;
   const { definition, operation } = resolveMarkOperation(mark, context);
   if (operation.type === PlotMark.Interval) {
-    const geometry = intervalCellGeometry(operation, row, frame, intervalContext);
+    const geometry = projectIntervalCellGeometry(operation, row, frame, intervalContext);
     return geometry === null ? null : (geometry.anchor ?? geometry.position);
   }
 
   if (definition.buildCell !== undefined) {
-    return cellAnchor(definition.buildCell(operation as never, instance, frame, intervalContext), frame);
+    return projectCellAnchor(definition.buildCell(operation as never, instance, frame, intervalContext), frame);
   }
 
-  const anchor = roleAnchor(operation, row, frame);
+  const anchor = projectRoleAnchor(operation, row, frame);
   if (anchor === null || operation.type !== PlotMark.Point) return anchor;
   const dx = operation.properties?.dx ?? 0;
   const dy = operation.properties?.dy ?? 0;

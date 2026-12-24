@@ -33,13 +33,13 @@ export type MarkInstance =
     };
 
 /** 将图元实例来源展开为稳定有序的实例列表；空行集返回空数组 */
-export const markInstances = (input: InputMarkInstance): Array<MarkInstance> =>
+export const expandMarkInstances = (input: InputMarkInstance): Array<MarkInstance> =>
   input.kind === 'single'
     ? [{ kind: 'single' }]
     : input.rows.map((row, transformedIndex) => ({ kind: 'row', row, transformedIndex }));
 
 /** 取得图元声明内稳定的实例键；独立实例返回 `'single'`，行实例返回变换后行索引字符串 */
-export const markInstanceKey = (instance: MarkInstance): string =>
+export const formatMarkInstanceKey = (instance: MarkInstance): string =>
   instance.kind === 'single' ? 'single' : String(instance.transformedIndex);
 
 /** 区间图元摆放上下文；每个区间图元构造一次并逐行复用，提供分类带宽与子带划分信息 */

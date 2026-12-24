@@ -6,10 +6,10 @@ import {
   getChannelScale,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
-  positionValue,
+  readPositionValue,
 } from '../../src/contract';
 import { createMarkValueResolver, MARK_REGISTRY } from '../../src/providers';
-import { channelValue, createFieldCollector, labelOf } from '../../src/providers/channel';
+import { createFieldCollector, readChannelValue, resolveLabelText } from '../../src/providers/channel';
 import { collectMarkFields, isSingleMark } from '../../src/resolve/mark';
 import type { IRPlotChannel } from '../../src/schemas';
 import { PointMarkSchema } from '../../src/schemas';
@@ -19,8 +19,8 @@ const markContext = { registry: MARK_REGISTRY };
 describe('字段编码的消费', () => {
   it('从简写和命名比例绑定读取相同的字段路径', () => {
     const row = { metrics: { value: 7 } };
-    expect(channelValue('metrics.value', row)).toBe(7);
-    expect(channelValue({ field: 'metrics.value', scale: 'radius' }, row)).toBe(7);
+    expect(readChannelValue('metrics.value', row)).toBe(7);
+    expect(readChannelValue({ field: 'metrics.value', scale: 'radius' }, row)).toBe(7);
     expect(getChannelField('metrics.value')).toBe('metrics.value');
     expect(getChannelScale('metrics.value')).toBeUndefined();
     expect(getChannelScale({ field: 'metrics.value', scale: 'radius' })).toBe('radius');
@@ -37,21 +37,21 @@ describe('字段编码的消费', () => {
   });
 
   it('使用字面量属性文本，而不将其解释为字段路径', () => {
-    expect(labelOf('name', { name: 'Alice' })).toBe('name');
-    expect(labelOf('name', { name: 'Alice' }, { field: 'name' })).toBe('Alice');
+    expect(resolveLabelText('name', { name: 'Alice' })).toBe('name');
+    expect(resolveLabelText('name', { name: 'Alice' }, { field: 'name' })).toBe('Alice');
   });
 
   it('当有效编码没有值时，不会回退到固定文本', () => {
-    expect(labelOf('fallback', {}, { field: 'missing' })).toBeUndefined();
-    expect(labelOf('fallback', { value: null }, { field: 'value' })).toBeUndefined();
+    expect(resolveLabelText('fallback', {}, { field: 'missing' })).toBeUndefined();
+    expect(resolveLabelText('fallback', { value: null }, { field: 'value' })).toBeUndefined();
   });
 
   it('格式化编码值并保留显式运行时标签覆盖', () => {
     expect(
-      labelOf(undefined, { value: 1.234 }, { fieldType: 'continuous', field: 'value', displayFormat: '.2f' }),
+      resolveLabelText(undefined, { value: 1.234 }, { fieldType: 'continuous', field: 'value', displayFormat: '.2f' }),
     ).toBe('1.23');
     expect(
-      labelOf(
+      resolveLabelText(
         'fixed',
         { value: 1 },
         {
@@ -82,10 +82,10 @@ describe('字段编码的消费', () => {
   });
 
   it('不将数据单元格中的对象视为注释位置指令', () => {
-    expect(positionValue({ field: 'value' }, { value: 5 })).toBe(5);
-    expect(positionValue({ edge: 'end' })).toBeUndefined();
-    expect(positionValue({ field: 'value' }, { value: { edge: 'end' } })).toEqual({ edge: 'end' });
-    expect(positionValue({ field: 'value' }, {})).toBeUndefined();
+    expect(readPositionValue({ field: 'value' }, { value: 5 })).toBe(5);
+    expect(readPositionValue({ edge: 'end' })).toBeUndefined();
+    expect(readPositionValue({ field: 'value' }, { value: { edge: 'end' } })).toEqual({ edge: 'end' });
+    expect(readPositionValue({ field: 'value' }, {})).toBeUndefined();
   });
 
   it('仅抑制有效字段编码所寻址的固定属性', () => {
@@ -98,7 +98,7 @@ describe('字段编码的消费', () => {
     expect(getUnencodedMarkProperty(mark, 'color')).toBeUndefined();
     expect(getUnencodedMarkProperty(mark, 'opacity')).toEqual({ fill: 0.4 });
     expect(getMarkChannelEncoding(mark, 'opacity')).toBe('alpha');
-    expect(channelValue(getMarkChannelEncoding(mark, 'color'), {})).toBeUndefined();
+    expect(readChannelValue(getMarkChannelEncoding(mark, 'color'), {})).toBeUndefined();
 
     const scalarWithFillEncoding = PointMarkSchema.parse({
       type: 'point',

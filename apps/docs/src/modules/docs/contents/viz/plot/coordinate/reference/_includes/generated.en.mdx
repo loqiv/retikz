@@ -1342,7 +1342,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 | Member          | Type                  | Default | Description                                                                                           |
 | --------------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `anchor?`       | `Position`            | —       | Semantic anchor used by datumAnchor and locator; defaults to `position` when omitted                  |
+| `anchor?`       | `Position`            | —       | Semantic anchor used by datum anchors and locators; defaults to `position` when omitted               |
 | `cornerRadius?` | `number`              | —       | Corner radius forwarded to the top-level Core node (omitted when already encoded in `shape.params`)   |
 | `minimumSize?`  | `number \| IRBoxSize` | —       | Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size) |
 | `position`      | `Position`            | —       | Base position written to Core `IRNode.position`                                                       |

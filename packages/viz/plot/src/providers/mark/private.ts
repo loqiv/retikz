@@ -2,14 +2,14 @@ import type { IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core'
 
 import type { ChannelValueResolver } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
-import { colorGroupedScope, constantNodeStyleOverrides, DEFAULT_FILL } from './_shared';
+import { buildColorGroupedScope, buildConstantNodeStyleOverrides, DEFAULT_FILL } from './_shared';
 
-/** 单元节点默认样式工厂（padding0 + 无描边，纯填充；若全层共享统一字符串形状则提升至 Scope 默认） */
-const cellStyleFor = (
+/** 创建单元节点默认样式构造器（padding0 + 无描边，纯填充；若全层共享统一字符串形状则提升至 Scope 默认） */
+const createCellStyleBuilder = (
   sharedShape: string | undefined,
   mark: IRPlotMark,
 ): ((fill: IRPaintValue, stroke?: IRPaintValue) => IRNodeDefault) => {
-  const constantOverrides = constantNodeStyleOverrides(mark).style;
+  const constantOverrides = buildConstantNodeStyleOverrides(mark).style;
   return (fill, stroke) => ({
     ...(sharedShape !== undefined ? { shape: sharedShape } : {}),
     style: {
@@ -32,8 +32,8 @@ export type PlacedCellItem = {
   deferredStringShape?: string;
 };
 
-/** 把一组「已就位 node + 其颜色」收成图层（有 color 分子 Scope、无则单层 nodeDefault；若全层共享统一字符串形状则直接提升至默认） */
-export const cellLayer = (
+/** 将已就位单元节点列表组装为图层 Scope（按颜色分组或单层默认样式；若全层共享统一字符串形状则提升至默认） */
+export const buildCellLayer = (
   placed: Array<PlacedCellItem>,
   mark: IRPlotMark,
   {
@@ -55,12 +55,12 @@ export const cellLayer = (
       }
     }
   }
-  const styleFor = cellStyleFor(sharedShape, mark);
+  const buildStyle = createCellStyleBuilder(sharedShape, mark);
   return colorOf
-    ? colorGroupedScope(placed, fill => styleFor(fill, defaultStroke))
+    ? buildColorGroupedScope(placed, fill => buildStyle(fill, defaultStroke))
     : {
         type: 'scope',
         children: placed.map(p => p.node),
-        defaults: { node: styleFor(defaultFill, defaultStroke) },
+        defaults: { node: buildStyle(defaultFill, defaultStroke) },
       };
 };

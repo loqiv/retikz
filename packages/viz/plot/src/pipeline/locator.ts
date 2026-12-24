@@ -19,10 +19,10 @@ import type { CellProjectionResolverEntry } from '../providers';
 import {
   buildIntervalContext,
   collectCellProjectionResolvers,
-  intervalCellGeometry,
   MARK_REGISTRY,
+  projectIntervalCellGeometry,
 } from '../providers';
-import { datumAnchor, doesFacetValueMatch } from '../resolve';
+import { doesFacetValueMatch, resolveDatumAnchor } from '../resolve';
 import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
@@ -359,7 +359,7 @@ export const buildPlotLocatorFromDataArtifact = (
     const mark = scope.markDataView.mark;
     if (mark.type !== PlotMark.Interval) return null;
     const { intervalContext, geometryOptions } = intervalCacheFor(scope);
-    const geometry = intervalCellGeometry(mark, row, scope.frame, intervalContext, geometryOptions);
+    const geometry = projectIntervalCellGeometry(mark, row, scope.frame, intervalContext, geometryOptions);
     return geometry === null ? null : (geometry.anchor ?? geometry.position);
   };
 
@@ -432,7 +432,7 @@ export const buildPlotLocatorFromDataArtifact = (
       ) {
         continue;
       }
-      const rawPosition = datumAnchor(markDataView.mark, { kind: 'row', row, transformedIndex }, frame, {
+      const rawPosition = resolveDatumAnchor(markDataView.mark, { kind: 'row', row, transformedIndex }, frame, {
         registry: markRegistry,
       });
       if (rawPosition === null) continue;
@@ -542,7 +542,13 @@ export const buildPlotLocatorFromDataArtifact = (
         const rawPosition =
           mark.type === PlotMark.Interval
             ? intervalAnchorInScope(scope, row)
-            : datumAnchor(mark, { kind: 'row', row, transformedIndex }, frame, { registry: markRegistry }, undefined);
+            : resolveDatumAnchor(
+                mark,
+                { kind: 'row', row, transformedIndex },
+                frame,
+                { registry: markRegistry },
+                undefined,
+              );
         if (!rawPosition) continue;
 
         contextKeys.add(

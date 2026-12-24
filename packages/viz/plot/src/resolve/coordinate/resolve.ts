@@ -11,12 +11,12 @@ import type {
   TickSet,
 } from '../../contract';
 import {
+  collectMarkPositionInputs,
   createProjectionValidator,
-  intervalExtentBoundOf,
+  getIntervalExtentBound,
+  getPositionForRole,
   isBuiltinScaleOperation,
   isDimensionRole,
-  markPositionInputs,
-  positionForRole,
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -80,7 +80,7 @@ const assertKnownPositionEncodingRoles = (
   const roleSet = new Set<string>(roles);
 
   for (const mark of marks) {
-    const encoding = Object.assign({}, ...markPositionInputs(mark));
+    const encoding = Object.assign({}, ...collectMarkPositionInputs(mark));
     const boundRoles = mark.type === PlotMark.Interval ? Object.keys(mark.encodings?.bounds ?? {}) : [];
 
     for (const key of new Set([...Object.keys(encoding ?? {}), ...boundRoles])) {
@@ -118,8 +118,8 @@ const assertRequiredPositionChannels = (
     // interval：未声明显式 `[from, to]` 边界的角色须提供 `encodings.position[channel]`
     if (mark.type === PlotMark.Interval) {
       for (const channel of roles) {
-        if (intervalExtentBoundOf(mark, channel) !== undefined) continue;
-        if (positionForRole(mark, channel) === undefined) {
+        if (getIntervalExtentBound(mark, channel) !== undefined) continue;
+        if (getPositionForRole(mark, channel) === undefined) {
           throw new RetikzPlotError(
             `plot: ${coordinateType} coordinate system requires the "${channel}" position channel on ${mark.type} marks, but it is missing`,
           );
@@ -128,7 +128,7 @@ const assertRequiredPositionChannels = (
       continue;
     }
 
-    for (const encoding of markPositionInputs(mark)) {
+    for (const encoding of collectMarkPositionInputs(mark)) {
       for (const channel of roles) {
         if (encoding[channel] === undefined) {
           throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel);

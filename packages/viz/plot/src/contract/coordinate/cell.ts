@@ -15,7 +15,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 export type CellGeometry = {
   /** 写入 Core IRNode.position 的基准位置 */
   position: Position;
-  /** 语义锚点（供 datumAnchor 与 locator 使用）；省略时等于 `position` */
+  /** 语义锚点（供数据点锚点与定位器使用）；省略时等于 `position` */
   anchor?: Position;
   /** 目标 Core 节点形状；省略时使用 Core 默认矩形 */
   shape?: IRShapeValue;

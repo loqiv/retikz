@@ -1,7 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../contract';
-import { intervalExtentBoundOf, mapPositionInput, positionForRole, positionValue } from '../../../contract';
+import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark } from '../../../schemas';
 
@@ -10,9 +10,9 @@ export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame)
   for (const role of frame.roles) {
     const scale = frame.roleScales?.[role];
     if (scale === undefined) continue;
-    const extent = mark.type === 'interval' ? intervalExtentBoundOf(mark, role) : undefined;
+    const extent = mark.type === 'interval' ? getIntervalExtentBound(mark, role) : undefined;
     if (extent === undefined) {
-      const input = positionForRole(mark, role);
+      const input = getPositionForRole(mark, role);
       if (input !== undefined && !('field' in input)) {
         const mapped = mapPositionInput(input, scale, undefined);
         if (!Number.isFinite(mapped)) {
@@ -36,20 +36,20 @@ export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame)
 };
 
 /** 读取位置角色的有效固定值；字段绑定存在时不回退 */
-export const fixedRoleValue = (mark: IRPlotMark, role: DimensionRole) => {
-  const input = positionForRole(mark, role);
+export const getFixedRoleValue = (mark: IRPlotMark, role: DimensionRole) => {
+  const input = getPositionForRole(mark, role);
   return input === undefined || 'field' in input ? undefined : 'value' in input ? input.value : input;
 };
 
 /** 读取数据空间角色值，边缘引用不参与数据域推导 */
-export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord | undefined): unknown => {
-  const input = positionForRole(mark, role);
-  return input === undefined ? undefined : positionValue(input, row);
+export const readRoleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord | undefined): unknown => {
+  const input = getPositionForRole(mark, role);
+  return input === undefined ? undefined : readPositionValue(input, row);
 };
 
 /** 按坐标帧 `roles` 顺序提取图元在当前数据行的原始位置值数组 */
-export const roleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
-  frame.roles.map(role => roleValue(mark, role, row));
+export const readRoleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
+  frame.roles.map(role => readRoleValue(mark, role, row));
 
 /** 映射数据角色，并将固定边缘解析到最终尺度范围 */
 export const mapMarkRoles = (
@@ -57,11 +57,11 @@ export const mapMarkRoles = (
   values: ReadonlyArray<unknown>,
   frame: CoordinateFrame,
 ): ReadonlyArray<number> | null => {
-  if (!frame.roles.some(role => typeof fixedRoleValue(mark, role) === 'object'))
+  if (!frame.roles.some(role => typeof getFixedRoleValue(mark, role) === 'object'))
     return frame.mapRoles?.(values) ?? null;
   const mapped = frame.roles.map((role, index) => {
     const scale = frame.roleScales?.[role];
-    const fixed = fixedRoleValue(mark, role);
+    const fixed = getFixedRoleValue(mark, role);
     return typeof fixed === 'object'
       ? (scale?.range()[fixed.edge === 'start' ? 0 : 1] ?? NaN)
       : (scale?.coordinate(values[index]) ?? NaN);
@@ -70,12 +70,12 @@ export const mapMarkRoles = (
 };
 
 /** 映射一个位置角色，固定边缘直接消费最终 range */
-export const mappedRoleValue = (
+export const mapRoleValue = (
   mark: IRPlotMark,
   role: DimensionRole,
   row: DataRecord | undefined,
   scale: PositionScale,
 ): number => {
-  const input = positionForRole(mark, role);
+  const input = getPositionForRole(mark, role);
   return input === undefined ? NaN : mapPositionInput(input, scale, row);
 };

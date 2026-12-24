@@ -12,9 +12,9 @@ import type {
   PlotFieldCollector,
 } from '../../../contract';
 import {
+  expandMarkInstances,
   linkStepTargets,
   mapPositionInput,
-  markInstances,
   PlotWarningCode,
   runWithDiagnosticRowIndex,
   validateCoordinateProjection,
@@ -23,18 +23,18 @@ import { RetikzPlotError } from '../../../error';
 import type { CoordinateConnection, IRPlotLinkMark, IRPlotPositionBinding, IRPlotLinkEndpoint } from '../../../schemas';
 import { LinkMarkKind, LinkMarkSchema } from '../../../schemas';
 import {
-  attachMarkLayer,
+  applyPathChannelDeliveries,
   attachMarkAnchor,
+  attachMarkLayer,
+  buildGeometryMarkLabels,
   collectCommonEncodingFields,
   decorateDatum,
-  pointsToSteps,
-  channelValueOf,
-  applyPathChannelDeliveries,
-  buildGeometryMarkLabels,
+  DEFAULT_FILL,
+  getChannelValueResolver,
+  LINE_STROKE_WIDTH,
   pickPathHostProperties,
   pickPathStyleProperties,
-  DEFAULT_FILL,
-  LINE_STROKE_WIDTH,
+  pointsToSteps,
 } from '../_shared';
 import type { MarkDefinition } from '../types';
 import { lowerLinkSteps } from './link-steps';
@@ -100,18 +100,18 @@ export const lowerLinkInstances = (
   const { connection, host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
   const labelResolver = channels.labelTexts?.[0];
-  const fillResolver = channelValueOf(channels, 'fill');
+  const fillResolver = getChannelValueResolver(channels, 'fill');
   const fillDefault = mark.properties?.fill;
-  const strokeResolver = channelValueOf(channels, 'stroke');
+  const strokeResolver = getChannelValueResolver(channels, 'stroke');
   const strokeDefault = mark.properties?.stroke;
-  const colorResolver = channelValueOf(channels, 'color');
+  const colorResolver = getChannelValueResolver(channels, 'color');
   const colorDefault = mark.properties?.color ?? channels.defaultColor;
 
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
   const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
   const ribbonSourceWidth = ribbonOptions?.width;
-  const ribbonWidthResolver = isRibbon ? channelValueOf(channels, 'ribbon.width') : undefined;
-  const ribbonEndWidthResolver = isRibbon ? channelValueOf(channels, 'ribbon.endWidth') : undefined;
+  const ribbonWidthResolver = isRibbon ? getChannelValueResolver(channels, 'ribbon.width') : undefined;
+  const ribbonEndWidthResolver = isRibbon ? getChannelValueResolver(channels, 'ribbon.endWidth') : undefined;
 
   const roleScales = frame.roleScales;
   const roles = frame.roles;
@@ -194,7 +194,7 @@ export const lowerLinkInstances = (
     }
   };
 
-  for (const instance of markInstances(input)) {
+  for (const instance of expandMarkInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const occurrenceIndex = instance.kind === 'row' ? rowOffset + instance.transformedIndex : undefined;
 

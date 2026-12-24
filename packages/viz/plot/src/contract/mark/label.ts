@@ -16,7 +16,7 @@ type LabelEncodingWithNodeTargets = IRPlotLabelEncoding & {
 };
 
 /** 将字符串内容简写、单个标签对象或标签数组统一为保留声明顺序的标签列表 */
-export const labelEntries = <T extends { text?: unknown }>(
+export const expandLabelEntries = <T extends { text?: unknown }>(
   source: T | string | ReadonlyArray<T | string> | undefined,
 ): Array<T | { text: string }> => {
   if (source === undefined) return [];
@@ -25,7 +25,7 @@ export const labelEntries = <T extends { text?: unknown }>(
 };
 
 /** 展开标签编码中除 `text` 外的字体叶子（以 `font.<leaf>` 表示）、内置视觉目标与自定义 `channels` 通道绑定 */
-export const labelEncodingBindings = (label: LabelEncodingWithNodeTargets): Array<[string, IRPlotChannel]> => {
+export const collectLabelEncodingBindings = (label: LabelEncodingWithNodeTargets): Array<[string, IRPlotChannel]> => {
   const bindings: Array<[string, IRPlotChannel]> = [];
   if (label.font !== undefined) {
     for (const [leaf, field] of Object.entries<IRPlotChannel | undefined>(label.font)) {

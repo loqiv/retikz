@@ -1509,13 +1509,13 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 <ApiTable>
 
-| 成员            | 类型                  | 默认值 | 说明                                                              |
-| --------------- | --------------------- | ------ | ----------------------------------------------------------------- |
-| `anchor?`       | `Position`            | —      | 语义锚点（供 datumAnchor 与 locator 使用）；省略时等于 `position` |
-| `cornerRadius?` | `number`              | —      | 透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略）  |
-| `minimumSize?`  | `number \| IRBoxSize` | —      | 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）                |
-| `position`      | `Position`            | —      | 写入 Core IRNode.position 的基准位置                              |
-| `shape?`        | `IRShapeValue`        | —      | 目标 Core 节点形状；省略时使用 Core 默认矩形                      |
+| 成员            | 类型                  | 默认值 | 说明                                                             |
+| --------------- | --------------------- | ------ | ---------------------------------------------------------------- |
+| `anchor?`       | `Position`            | —      | 语义锚点（供数据点锚点与定位器使用）；省略时等于 `position`      |
+| `cornerRadius?` | `number`              | —      | 透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略） |
+| `minimumSize?`  | `number \| IRBoxSize` | —      | 可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）               |
+| `position`      | `Position`            | —      | 写入 Core IRNode.position 的基准位置                             |
+| `shape?`        | `IRShapeValue`        | —      | 目标 Core 节点形状；省略时使用 Core 默认矩形                     |
 
 </ApiTable>
 

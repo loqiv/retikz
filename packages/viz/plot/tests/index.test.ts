@@ -20,7 +20,7 @@ describe('@retikz/plot 公开接口', () => {
     'decorateDatum',
     'markBase',
     'refineTrackArrangement',
-    'pointGlyphStyle',
+    'buildPointGlyphStyle',
     'hasProjectCell',
     'cellGeometryAnchor',
     'isRenderableCellGeometry',

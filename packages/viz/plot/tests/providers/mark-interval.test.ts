@@ -6,8 +6,8 @@ import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { buildIntervalContext, createCartesianCoordinate, MARK_REGISTRY, markCell } from '../../src/providers';
-import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
+import { buildIntervalContext, buildMarkCell, createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
+import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -135,7 +135,7 @@ describe('IntervalMark 笛卡尔双 band cell 与自动跨度推导', () => {
     const ctx = buildIntervalContext(mark, frame, [{ rk: 'r0', ck: 'c0' }]);
     if (ctx === undefined) throw new Error('expected interval context');
 
-    const cell = markCell(mark, { rk: 'r0', ck: 'c0' }, frame, ctx);
+    const cell = buildMarkCell(mark, { rk: 'r0', ck: 'c0' }, frame, ctx);
     expect(cell).not.toBeNull();
 
     const geometry = frame.projectCell(cell as CoordinateCell);

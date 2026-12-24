@@ -14,7 +14,7 @@ import { createScalarFormatter } from '../../../shared';
  * @param row 当前图元使用的数据行
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
-export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
+export const readChannelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
   channel === undefined ? undefined : readFieldPath(row, getChannelField(channel));
 
 /** 按展示格式串格式化字段值（temporal 使用 d3-time-format，其余使用 d3-format）；非法格式或值回退到 String(value) */
@@ -38,7 +38,7 @@ export const formatFieldLabelValue = (
   fieldType: FieldMeasurementType | undefined,
 ): string => (displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value));
 
-/** `labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置 */
+/** `resolveLabelText` 解析标签文本时的可选字段、格式化与运行时回调配置 */
 export type LabelResolveOptions = Readonly<{
   /** 字段类型；`temporal` 使用 UTC 时间格式，其余使用数值格式 */
   fieldType?: FieldMeasurementType;
@@ -58,7 +58,7 @@ export type LabelResolveOptions = Readonly<{
  * @param options 可选字段编码、类型、展示格式与运行时回调配置
  * @returns 格式化文本或常量内容；字段为空或没有内容时返回 `undefined`
  */
-export const labelOf = (
+export const resolveLabelText = (
   text: IRNodeLabel['text'] | undefined,
   row: DataRecord,
   options?: LabelResolveOptions,

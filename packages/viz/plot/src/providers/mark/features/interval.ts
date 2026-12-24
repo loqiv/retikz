@@ -20,12 +20,12 @@ import type {
 import {
   buildCellGeometryNode,
   canProjectCell,
+  expandMarkInstances,
   getChannelField,
+  getIntervalExtentBound,
+  getIntervalGroupField,
   getUnencodedMarkProperty,
-  intervalExtentBoundOf,
-  intervalGroupFieldOf,
   mapPositionInput,
-  markInstances,
   PlotWarningCode,
   PositionScaleContinuity,
   projectCoordinateCell,
@@ -36,21 +36,21 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { IntervalMarkSchema, PlotMark } from '../../../schemas';
 import {
-  assertFixedRolesMapped,
-  mappedRoleValue,
   applyNodeChannelDeliveries,
-  attachMarkAnchor,
+  assertFixedRolesMapped,
   attachDatumLabel,
+  attachMarkAnchor,
   attachMarkLayer,
-  channelValueOf,
+  buildNodeMarkLabels,
   collectCommonEncodingFields,
   createStaticNodeApplier,
   decorateDatum,
-  failLoudMessage,
-  buildNodeMarkLabels,
+  formatUnsupportedMarkMessage,
+  getChannelValueResolver,
+  mapRoleValue,
 } from '../_shared';
 import type { PlacedCellItem } from '../private';
-import { cellLayer } from '../private';
+import { buildCellLayer } from '../private';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][string]>;
@@ -82,7 +82,7 @@ export const buildIntervalContext = (
   const byRole: IntervalContext['byRole'] = {};
 
   for (const role of frame.roles) {
-    const group = intervalGroupFieldOf(mark, role);
+    const group = getIntervalGroupField(mark, role);
     const scale = frame.roleScales?.[role];
     if (scale === undefined) {
       if (group !== undefined) {
@@ -120,16 +120,16 @@ const resolveRoleOutputInterval = (
   row: DataRecord | undefined,
   { frame, ctx, requireGroupedContext = false }: RoleOutputIntervalOptions,
 ): NumericRange | null => {
-  const extent = intervalExtentBoundOf(mark, role);
+  const extent = getIntervalExtentBound(mark, role);
   if (extent !== undefined) {
     const lo = mapPositionInput(extent.from, scale, row);
     const hi = mapPositionInput(extent.to, scale, row);
     return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
   }
 
-  const group = intervalGroupFieldOf(mark, role);
+  const group = getIntervalGroupField(mark, role);
   if (group !== undefined || isDiscretePositionScale(scale)) {
-    const center = mappedRoleValue(mark, role, row, scale);
+    const center = mapRoleValue(mark, role, row, scale);
     if (!Number.isFinite(center)) return null;
     if (group !== undefined) {
       const bandCtx = ctx?.byRole[role];
@@ -150,12 +150,12 @@ const resolveRoleOutputInterval = (
   }
 
   const base = scale.coordinate(0);
-  const value = mappedRoleValue(mark, role, row, scale);
+  const value = mapRoleValue(mark, role, row, scale);
   return Number.isFinite(base) && Number.isFinite(value) ? [base, value] : null;
 };
 
 /** 按当前坐标帧为区间图元单行构造逻辑正交单元；非区间图元、坐标帧不支持或行无效时返回 `null` */
-export const markCell = (
+export const buildMarkCell = (
   mark: IRPlotMark,
   row: DataRecord | undefined,
   frame: CoordinateFrame,
@@ -181,8 +181,8 @@ export const markCell = (
   return cell;
 };
 
-/** interval cell 类 mark 某行的 series 值（写进 datum meta；series 字段拆分） */
-const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown =>
+/** 读取区间图元当前行的 series 字段值，供 datum meta 与系列拆分使用 */
+const readCellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown =>
   row !== undefined && mark.type === PlotMark.Interval && mark.encodings?.series !== undefined
     ? readFieldPath(row, mark.encodings.series)
     : undefined;
@@ -203,7 +203,7 @@ export const collectCellProjectionResolvers = (
 
   for (const channelName in channelMap) {
     if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = channelValueOf(channels, channelName);
+    const resolver = getChannelValueResolver(channels, channelName);
     if (resolver !== undefined) projectionResolvers.push([channelMap[channelName], resolver]);
   }
   return projectionResolvers;
@@ -226,7 +226,7 @@ const mergeRowCellProjection = (
   return dynamic ?? staticProjection;
 };
 
-const fallbackCellProjectionOf = (
+const resolveFallbackCellProjection = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
   frame: CoordinateFrame,
@@ -277,7 +277,7 @@ const buildCellProjectionOptions = (
   return options;
 };
 
-/** `intervalCellGeometry` 的可选预解析上下文（避免循环内重复校验 `properties.projection` 或绕过通道比例尺） */
+/** `projectIntervalCellGeometry` 的可选预解析上下文（避免循环内重复校验 `properties.projection` 或绕过通道比例尺） */
 export type IntervalCellGeometryOptions = Readonly<{
   /** 已通过当前坐标系校验的静态投影覆盖，传入后跳过重复校验 */
   validatedStaticProjection?: JsonObject | null;
@@ -290,7 +290,7 @@ export type IntervalCellGeometryOptions = Readonly<{
 }>;
 
 /** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；`properties.projection` 不被当前坐标系支持或校验失败时抛出 `RetikzPlotError` */
-export const intervalCellGeometry = (
+export const projectIntervalCellGeometry = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
   frame: CoordinateFrame,
@@ -304,7 +304,7 @@ export const intervalCellGeometry = (
       : options?.validatedStaticProjection !== undefined
         ? (options.validatedStaticProjection ?? undefined)
         : validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
-  const cell = markCell(mark, row, frame, ctx);
+  const cell = buildMarkCell(mark, row, frame, ctx);
   if (!cell) return null;
   const projection =
     options?.projectionOverride ??
@@ -312,7 +312,7 @@ export const intervalCellGeometry = (
       ? mergeRowCellProjection(staticProjection, options.projectionResolvers, row)
       : options?.channels !== undefined
         ? mergeRowCellProjection(staticProjection, collectCellProjectionResolvers(mark, frame, options.channels), row)
-        : fallbackCellProjectionOf(mark, row, frame, staticProjection));
+        : resolveFallbackCellProjection(mark, row, frame, staticProjection));
   const connection = mark.properties?.connection;
   const cornerRadius = mark.properties?.cornerRadius;
   return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
@@ -330,7 +330,7 @@ const lowerCells = (
   const staticProjection = validateCoordinateProjection(mark.properties?.projection, frame, 'cell');
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
-  const colorOf = channelValueOf(channels, 'color');
+  const colorOf = getChannelValueResolver(channels, 'color');
   const authoredColor = mark.properties?.color;
   const authoredFill = mark.properties?.fill;
   const authoredStroke = mark.properties?.stroke;
@@ -339,8 +339,8 @@ const lowerCells = (
   const labelOf = channels.labelTexts?.[0];
   const placed: Array<PlacedCellItem> = [];
   let sharedShape: string | null | undefined;
-  const fillOf = mark.encodings?.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
+  const fillOf = mark.encodings?.fill !== undefined && !colorOf ? getChannelValueResolver(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings?.stroke !== undefined ? getChannelValueResolver(channels, 'stroke') : undefined;
   const staticCellApplier = createStaticNodeApplier(mark);
   const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
 
@@ -349,7 +349,7 @@ const lowerCells = (
   const diagnostics = markContext?.diagnostics;
   const rowOffset = markContext?.rowIndexOffset ?? 0;
 
-  for (const instance of markInstances(instances)) {
+  for (const instance of expandMarkInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
@@ -367,7 +367,7 @@ const lowerCells = (
     };
 
     const lowerRow = (): void => {
-      const cell = markCell(mark, row, frame, intervalContext);
+      const cell = buildMarkCell(mark, row, frame, intervalContext);
       if (!cell) {
         reportSkippedDatum();
         return;
@@ -419,7 +419,7 @@ const lowerCells = (
               attachMarkAnchor(
                 decorateDatum(
                   cellNode,
-                  { row, transformedIndex, markType: mark.type, seriesValue: cellSeriesValue(mark, row) },
+                  { row, transformedIndex, markType: mark.type, seriesValue: readCellSeriesValue(mark, row) },
                   markContext?.provenance,
                 ),
                 mark,
@@ -450,7 +450,7 @@ const lowerCells = (
 
   return placed.length === 0
     ? null
-    : cellLayer(placed, mark, {
+    : buildCellLayer(placed, mark, {
         sharedShape: typeof sharedShape === 'string' ? sharedShape : undefined,
         colorOf,
         defaultFill,
@@ -469,7 +469,7 @@ export const lowerIntervalLayer = (
   if (mark.type !== PlotMark.Interval) return null;
 
   if (!canProjectCell(frame)) {
-    throw new RetikzPlotError(failLoudMessage(mark.type, frame.type));
+    throw new RetikzPlotError(formatUnsupportedMarkMessage(mark.type, frame.type));
   }
 
   const layer = lowerCells(mark, instances, frame, channels, ctx);
@@ -506,6 +506,6 @@ export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
     collectIntervalChannelFields(mark, fields);
   },
   buildCell: (mark, instance, frame, ctx) =>
-    markCell(mark, instance.kind === 'row' ? instance.row : undefined, frame, ctx),
+    buildMarkCell(mark, instance.kind === 'row' ? instance.row : undefined, frame, ctx),
   lower: lowerIntervalLayer,
 };

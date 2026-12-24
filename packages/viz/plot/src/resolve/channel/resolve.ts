@@ -13,16 +13,16 @@ import type {
   MarkChannels,
 } from '../../contract';
 import {
-  getChannelField,
   ChannelTarget,
+  collectLabelEncodingBindings,
+  expandLabelEntries,
+  getChannelField,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
-  labelEncodingBindings,
-  labelEntries,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
-import { isBuiltinChannelName, labelOf, reportChannelRowFailure } from '../../providers';
+import { isBuiltinChannelName, reportChannelRowFailure, resolveLabelText } from '../../providers';
 import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
@@ -99,12 +99,12 @@ const createTextFieldResolver = <TText extends IRNode['text']>(
   const diagnostics = context.diagnostics;
   return row => {
     if (runtime !== undefined) {
-      return labelOf(fixedText, row, { fieldType, resolveLabel: runtime, field, displayFormat }) as
+      return resolveLabelText(fixedText, row, { fieldType, resolveLabel: runtime, field, displayFormat }) as
         | NonNullable<TText>
         | undefined;
     }
     if (field !== undefined) {
-      const resolved = labelOf(fixedText, row, { fieldType, field, displayFormat });
+      const resolved = resolveLabelText(fixedText, row, { fieldType, field, displayFormat });
       if (resolved !== undefined) return resolved as NonNullable<TText>;
       if (diagnostics !== undefined) {
         reportChannelRowFailure(diagnostics, {
@@ -129,8 +129,8 @@ const resolveBuiltinTextChannels = (
   text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
   labelTexts?: Record<number, ChannelValueResolver<IRNodeLabel['text']>>;
 } => {
-  const fixedLabels = labelEntries(mark.properties?.label);
-  const encodedLabels = labelEntries<IRPlotLabelEncoding>(mark.encodings?.label);
+  const fixedLabels = expandLabelEntries(mark.properties?.label);
+  const encodedLabels = expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label);
   const runtime = mark.id !== undefined ? context.resolveLabel?.[mark.id] : undefined;
   const isPointText =
     mark.type === PlotMark.Point && (mark.encodings.text !== undefined || mark.properties?.text !== undefined);
@@ -253,7 +253,7 @@ const resolveLabelDeliveries = (
   let hasNodeDeliveries = false;
   let hasPathDeliveries = false;
 
-  for (const [index, label] of labelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
+  for (const [index, label] of expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
     if ('channels' in label && label.channels !== undefined) {
       for (const target of Object.keys(label.channels)) {
         if (isBuiltinChannelName(target)) {
@@ -277,7 +277,7 @@ const resolveLabelDeliveries = (
     const nodeBucket: Array<ChannelDelivery<IRNodeLabel>> = [];
     const pathBucket: Array<ChannelDelivery<IRPathLabel>> = [];
 
-    for (const [target, binding] of labelEncodingBindings(label)) {
+    for (const [target, binding] of collectLabelEncodingBindings(label)) {
       const definition = channelRegistry.get(target);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
       const diagnosticChannel = `label.${target}`;

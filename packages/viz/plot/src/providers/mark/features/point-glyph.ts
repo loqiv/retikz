@@ -12,7 +12,7 @@ type PointGlyphStyleSource = Pick<
 >;
 
 /** 组装 Point 的 circle glyph 样式 */
-export const pointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): Omit<IRNodeDefault, 'label'> => {
+export const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): Omit<IRNodeDefault, 'label'> => {
   const padding = mark.padding;
   const minimumSize = mark.size === undefined ? mark.minimumSize : mark.size * Math.SQRT2;
   const stroke = mark.stroke;

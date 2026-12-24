@@ -14,7 +14,7 @@ const INTERVAL_ROLES = [DimensionRole.X, DimensionRole.Y] as const;
 export type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;
 
 /** 读取图元在指定坐标角色上声明的单点位置输入 */
-export const positionForRole = (mark: IRPlotMark, role: DimensionRole): IRPlotPositionBinding | undefined => {
+export const getPositionForRole = (mark: IRPlotMark, role: DimensionRole): IRPlotPositionBinding | undefined => {
   if (mark.type === PlotMark.Link) return undefined;
   if (mark.type === PlotMark.Interval) {
     return role === DimensionRole.Z ? undefined : mark.encodings?.position?.[role];
@@ -23,7 +23,7 @@ export const positionForRole = (mark: IRPlotMark, role: DimensionRole): IRPlotPo
 };
 
 /** 读取区间图元在指定坐标角色上声明的显式 `[from, to]` 边界编码 */
-export const intervalExtentBoundOf = (
+export const getIntervalExtentBound = (
   mark: IRPlotIntervalMark,
   role: DimensionRole,
 ): IntervalExtentBound | undefined => {
@@ -33,14 +33,14 @@ export const intervalExtentBoundOf = (
 };
 
 /** 读取区间图元在指定坐标角色上声明的分组子带字段 */
-export const intervalGroupFieldOf = (mark: IRPlotIntervalMark, role: DimensionRole): string | undefined => {
+export const getIntervalGroupField = (mark: IRPlotIntervalMark, role: DimensionRole): string | undefined => {
   if (role === DimensionRole.Z) return undefined;
   const bound = mark.encodings?.bounds?.[role];
   return bound !== undefined && 'group' in bound ? bound.group : undefined;
 };
 
 /** 读取位置输入在数据空间中的原始值；字段引用缺少 `row` 时抛出 `RetikzPlotError` */
-export const positionValue = (input: IRPlotPositionBinding, row?: DataRecord): unknown => {
+export const readPositionValue = (input: IRPlotPositionBinding, row?: DataRecord): unknown => {
   if ('edge' in input) return undefined;
   if ('value' in input) return input.value;
   if (row === undefined) throw new RetikzPlotError('Field position requires a row instance');
@@ -49,10 +49,12 @@ export const positionValue = (input: IRPlotPositionBinding, row?: DataRecord): u
 
 /** 将位置输入映射为坐标角色输出空间中的数值；边界直接取 `scale.range()` 端点，字段缺少 `row` 时抛出 `RetikzPlotError` */
 export const mapPositionInput = (input: IRPlotPositionBinding, scale: PositionScale, row?: DataRecord): number =>
-  'edge' in input ? scale.range()[input.edge === 'start' ? 0 : 1] : scale.coordinate(positionValue(input, row));
+  'edge' in input ? scale.range()[input.edge === 'start' ? 0 : 1] : scale.coordinate(readPositionValue(input, row));
 
 /** 按图元几何结构枚举实际消费的全部非空位置输入记录 */
-export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<DimensionRole, IRPlotPositionBinding>>> => {
+export const collectMarkPositionInputs = (
+  mark: IRPlotMark,
+): Array<Partial<Record<DimensionRole, IRPlotPositionBinding>>> => {
   if (mark.type === PlotMark.Link) {
     if ('steps' in mark.encodings) {
       return mark.encodings.steps.flatMap(step =>
@@ -72,7 +74,7 @@ export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<Dimen
       for (const role of INTERVAL_ROLES) {
         const input = mark.encodings.position[role];
         // 被显式 [from, to] 接管的轴上，position[role] 仅作为居中刻度标签，不参与该轴位置域与类型推导
-        if (input === undefined || intervalExtentBoundOf(mark, role) !== undefined) continue;
+        if (input === undefined || getIntervalExtentBound(mark, role) !== undefined) continue;
         position[role] = input;
         hasPosition = true;
       }
@@ -84,7 +86,7 @@ export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<Dimen
         const endpointPosition: Partial<Record<DimensionRole, IRPlotPositionBinding>> = {};
         let hasEndpoint = false;
         for (const role of INTERVAL_ROLES) {
-          const extent = intervalExtentBoundOf(mark, role);
+          const extent = getIntervalExtentBound(mark, role);
           if (extent === undefined) continue;
           endpointPosition[role] = extent[endpoint];
           hasEndpoint = true;

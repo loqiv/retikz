@@ -564,8 +564,8 @@ const translations: Partial<Record<string, string>> = {
   坐标系位置维度角色取值: 'Coordinate positional dimension role value',
   判断字符串是否为有效的位置维度角色: 'Checks whether a string is a valid positional dimension role',
   '坐标单元投影得到的 Core 节点几何描述': 'Core node geometry produced by projecting a coordinate cell',
-  '语义锚点（供 datumAnchor 与 locator 使用）；省略时等于 `position`':
-    'Semantic anchor used by datumAnchor and locator; defaults to `position` when omitted',
+  '语义锚点（供数据点锚点与定位器使用）；省略时等于 `position`':
+    'Semantic anchor used by datum anchors and locators; defaults to `position` when omitted',
   '透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略）':
     'Corner radius forwarded to the top-level Core node (omitted when already encoded in `shape.params`)',
   '可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）':

@@ -18,11 +18,11 @@ import type {
   MarkLoweringContext,
 } from '../../../contract';
 import {
+  expandMarkInstances,
+  formatMarkInstanceKey,
   getUnencodedMarkProperties,
   getUnencodedMarkProperty,
   isDimensionRole,
-  markInstances,
-  markInstanceKey,
   PlotWarningCode,
   runWithDiagnosticRowIndex,
 } from '../../../contract';
@@ -31,27 +31,27 @@ import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { PlotMark, PointMarkSchema } from '../../../schemas';
 import {
   assertFixedRolesMapped,
-  attachMarkAnchor,
   attachDatumLabel,
+  attachMarkAnchor,
   attachMarkLayer,
-  channelValueOf,
+  buildColorGroupedScope,
+  buildNodeMarkLabels,
   collectCommonEncodingFields,
-  colorGroupedScope,
   createStaticNodeApplier,
   decorateDatum,
   DEFAULT_FILL,
-  roleAnchor,
-  roleValues,
+  getChannelValueResolver,
+  getFixedRoleValue,
   mapMarkRoles,
-  roleValue,
-  fixedRoleValue,
-  buildNodeMarkLabels,
+  projectRoleAnchor,
+  readRoleValue,
+  readRoleValues,
 } from '../_shared';
 import type { MarkDefinition } from '../types';
-import { pointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
+import { buildPointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
 
-/** 自由文本 node 样式（无 shape 边框：padding0 + 无描边 + textColor 上提到子 Scope；色走文本而非 fill） */
-const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
+/** 组装自由文本节点默认样式（无 shape 边框、零内边距且文字色上提到子 Scope） */
+const buildTextNodeStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
   const padding = getUnencodedMarkProperty<NonNullable<IRNodeDefault['layout']>['padding']>(mark, 'padding');
   const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
   const rotate = getUnencodedMarkProperty<number>(mark, 'rotate');
@@ -98,9 +98,9 @@ const lowerPoint = (
       );
     }
   }
-  const colorOf = channelValueOf(channels, 'color');
-  const fillOf = mark.encodings.fill !== undefined && !colorOf ? channelValueOf(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf(channels, 'stroke') : undefined;
+  const colorOf = getChannelValueResolver(channels, 'color');
+  const fillOf = mark.encodings.fill !== undefined && !colorOf ? getChannelValueResolver(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings.stroke !== undefined ? getChannelValueResolver(channels, 'stroke') : undefined;
   const authoredColor = mark.properties?.color;
   const authoredFill = mark.properties?.fill;
   const authoredStroke = mark.properties?.stroke;
@@ -118,11 +118,11 @@ const lowerPoint = (
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
 
-  for (const instance of markInstances(instances)) {
+  for (const instance of expandMarkInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
-    const key = markInstanceKey(instance);
+    const key = formatMarkInstanceKey(instance);
     const evaluateChannelDeliveries = () => {
       if (row === undefined || nodeDeliveries.length === 0) return undefined;
       return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
@@ -140,7 +140,7 @@ const lowerPoint = (
       if (orientation?.kind === 'coordinate' && orientationRole !== undefined) {
         const mapped = ctx?.positions
           ? ctx.positions.targetFor(key)?.mappedRoles
-          : mapMarkRoles(mark, roleValues(mark, row, frame), frame);
+          : mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
         let tangent;
         try {
           tangent = mapped ? frame.tangentAt?.(orientationRole, mapped) : null;
@@ -159,8 +159,8 @@ const lowerPoint = (
     };
 
     if (isText) {
-      // 文本 glyph：投影同 point（roleValues + projectRoles，坐标系无关）；内容缺失跳过；dx/dy 锚点像素微调
-      const point = ctx?.positions ? ctx.positions.positionFor(key) : roleAnchor(mark, row, frame);
+      // 文本 glyph：投影同 point（readRoleValues + projectRoles，坐标系无关）；内容缺失跳过；dx/dy 锚点像素微调
+      const point = ctx?.positions ? ctx.positions.positionFor(key) : projectRoleAnchor(mark, row, frame);
       if (!point) {
         if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
         assertFixedRolesMapped(mark, frame);
@@ -217,7 +217,7 @@ const lowerPoint = (
     }
 
     // 散点 glyph：锚点与 locator 共享同一 role 投影（point → frame.projectRoles），杜绝两套投影漂移
-    const point = ctx?.positions ? ctx.positions.positionFor(key) : roleAnchor(mark, row, frame);
+    const point = ctx?.positions ? ctx.positions.positionFor(key) : projectRoleAnchor(mark, row, frame);
     if (!point) {
       if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
       assertFixedRolesMapped(mark, frame);
@@ -286,14 +286,17 @@ const lowerPoint = (
         children: placed.map(p => p.node),
         defaults: {
           node: isText
-            ? textStyle(textColorConstant ?? (typeof fillConstant === 'string' ? fillConstant : defaultColor), mark)
-            : pointGlyphStyle(fillConstant ?? defaultColor, getUnencodedMarkProperties(mark) ?? {}),
+            ? buildTextNodeStyle(
+                textColorConstant ?? (typeof fillConstant === 'string' ? fillConstant : defaultColor),
+                mark,
+              )
+            : buildPointGlyphStyle(fillConstant ?? defaultColor, getUnencodedMarkProperties(mark) ?? {}),
         },
       }
-    : colorGroupedScope(placed, fill =>
+    : buildColorGroupedScope(placed, fill =>
         isText
-          ? textStyle(textColorConstant ?? fill, mark)
-          : pointGlyphStyle(fillConstant ?? fill, getUnencodedMarkProperties(mark) ?? {}),
+          ? buildTextNodeStyle(textColorConstant ?? fill, mark)
+          : buildPointGlyphStyle(fillConstant ?? fill, getUnencodedMarkProperties(mark) ?? {}),
       );
 
   return attachMarkLayer(layer, mark, ctx);
@@ -307,15 +310,15 @@ const collectPointChannelFields = (mark: IRPlotPointMark, fields: PlotFieldColle
   fields.addChannel(mark.encodings.text);
 };
 
-/** Core minimumSize 在任意法向上的保守半径；旋转不会扩大其外接圆 */
-const minimumSizeRadiusOf = (minimumSize: number | IRBoxSize): number => {
+/** 计算 Core minimumSize 在任意法向上的保守半径；旋转不会扩大其外接圆 */
+const calculateMinimumSizeRadius = (minimumSize: number | IRBoxSize): number => {
   if (typeof minimumSize === 'number') return minimumSize / Math.SQRT2;
   const fallback = minimumSize.default ?? 0;
   return Math.hypot(minimumSize.width ?? fallback, minimumSize.height ?? fallback) / 2;
 };
 
-/** Core axis scale 在任意法向上的保守放大倍数 */
-const maximumScaleOf = (scale: number | IRAxisScale | undefined): number => {
+/** 计算 Core axis scale 在任意法向上的保守放大倍数 */
+const calculateMaximumAxisScale = (scale: number | IRAxisScale | undefined): number => {
   if (scale === undefined) return 1;
   if (typeof scale === 'number') return Math.abs(scale);
 
@@ -331,14 +334,14 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
-    const sizeOf = channelValueOf(channels, 'size');
+    const sizeOf = getChannelValueResolver(channels, 'size');
     const dx = mark.properties?.dx ?? 0;
     const dy = mark.properties?.dy ?? 0;
     const screenOffset: Readonly<Vector2> | undefined = dx === 0 && dy === 0 ? undefined : [dx, dy];
 
-    return markInstances(instances).flatMap(instance => {
+    return expandMarkInstances(instances).flatMap(instance => {
       const row = instance.kind === 'row' ? instance.row : undefined;
-      if (roles.some(role => typeof fixedRoleValue(mark, role) === 'object'))
+      if (roles.some(role => typeof getFixedRoleValue(mark, role) === 'object'))
         throw new RetikzPlotError('Edge positions do not provide data-domain padding');
       const radius =
         (sizeOf === undefined || row === undefined ? undefined : sizeOf(row)) ??
@@ -347,8 +350,8 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
 
       return [
         {
-          key: markInstanceKey(instance),
-          values: roles.map(role => roleValue(mark, role, row)),
+          key: formatMarkInstanceKey(instance),
+          values: roles.map(role => readRoleValue(mark, role, row)),
           extent: roles.map(() => radius),
           ...(screenOffset === undefined ? {} : { screenOffset }),
         },
@@ -362,27 +365,28 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
   },
   placement: {
     targets: (mark, instances, frame) =>
-      markInstances(instances).map(instance => ({
-        key: markInstanceKey(instance),
+      expandMarkInstances(instances).map(instance => ({
+        key: formatMarkInstanceKey(instance),
         instance,
-        roleValues: roleValues(mark, instance.kind === 'row' ? instance.row : undefined, frame),
+        roleValues: readRoleValues(mark, instance.kind === 'row' ? instance.row : undefined, frame),
       })),
     normalExtent: (mark, target, unitNormal, channels) => {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
-      const sizeOf = channelValueOf(channels, 'size');
-      const strokeWidthOf = channelValueOf(channels, 'strokeWidth');
+      const sizeOf = getChannelValueResolver(channels, 'size');
+      const strokeWidthOf = getChannelValueResolver(channels, 'strokeWidth');
       const size = (row === undefined ? undefined : sizeOf?.(row)) ?? mark.properties?.size;
       const minimumSize = mark.properties?.minimumSize;
-      const radius = size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : minimumSizeRadiusOf(minimumSize));
+      const radius =
+        size ?? (minimumSize === undefined ? POINT_DEFAULT_RADIUS : calculateMinimumSizeRadius(minimumSize));
       const scale = mark.properties?.scale;
       const strokeWidth = (row === undefined ? undefined : strokeWidthOf?.(row)) ?? mark.properties?.strokeWidth ?? 0;
       const offsetExtent = Math.abs(
         (mark.properties?.dx ?? 0) * unitNormal[0] + (mark.properties?.dy ?? 0) * unitNormal[1],
       );
 
-      return radius * maximumScaleOf(scale) + strokeWidth / 2 + offsetExtent;
+      return radius * calculateMaximumAxisScale(scale) + strokeWidth / 2 + offsetExtent;
     },
   },
   lower: lowerPoint,

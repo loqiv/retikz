@@ -418,8 +418,8 @@ const translations: Partial<Record<string, string>> = {
     'Writes the resolved value to cascading core IRScope properties or defaults',
   '颜色通道 definition 的名称、绑定读取与固定回退配置':
     'Name, binding reader, and static fallback options for a color channel definition',
-  '`labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置':
-    'Optional field binding, formatting, and runtime callback options for `labelOf`',
+  '`resolveLabelText` 解析标签文本时的可选字段、格式化与运行时回调配置':
+    'Optional field binding, formatting, and runtime callback options for `resolveLabelText`',
   字段值的显示格式串: 'Display format specifier for the field value',
   '可选的字段编码；缺值时不回退到固定内容':
     'Optional field binding; does not fall back to static text when the field value is missing',

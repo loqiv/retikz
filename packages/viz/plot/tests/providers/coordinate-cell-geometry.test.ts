@@ -26,7 +26,7 @@ import {
   MARK_REGISTRY,
 } from '../../src/providers';
 import type { CartesianCoordinateFrame } from '../../src/providers/coordinate/features/cartesian/types';
-import { datumAnchor as resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
+import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
