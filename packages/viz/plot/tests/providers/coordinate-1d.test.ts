@@ -12,7 +12,7 @@ import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import { resolvePositionScale } from '../../src/resolve/scale';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
-import { nodeTextMeasurementOf } from '../../src/shared';
+import { buildNodeTextMeasurement } from '../../src/shared';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -62,7 +62,7 @@ const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: nu
 
   for (const node of nodes) {
     const [x, y] = node.position as [number, number];
-    const measurement = nodeTextMeasurementOf(node, fontSize);
+    const measurement = buildNodeTextMeasurement(node, fontSize);
     expect(measurement).toBeDefined();
     const { width: textWidth, height: textHeight } = measureLabel(measurement!);
     const localMinX =

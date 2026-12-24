@@ -3,7 +3,7 @@ import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
 import type { CoordinateDefinitionResolveContext } from '../../../../contract';
-import { nodeTextMeasurementOf } from '../../../../shared';
+import { buildNodeTextMeasurement } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
 const textBlockMeasureText = (text: IRNode['text']): string => {
@@ -30,7 +30,7 @@ const textNodeBoundsOf = (
   const [x, y] = node.position;
   if (typeof x !== 'number' || typeof y !== 'number') return undefined;
 
-  const measurement = nodeTextMeasurementOf(node, fallbackFontSize);
+  const measurement = buildNodeTextMeasurement(node, fallbackFontSize);
   if (measurement === undefined) return undefined;
   const { width, height } = measure(measurement);
   const localMinX = node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -width : -width / 2;

@@ -15,7 +15,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { isDimensionRole, readCoordinateScaleNames, rootMeta, slug } from '../../contract';
+import { buildRootMeta, formatIdentifierSlug, isDimensionRole, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -63,7 +63,7 @@ import type { PlotWarningCollector } from '../diagnostics';
 import { lowerCoordinateAxis, lowerCoordinateGrid } from '../guide';
 import { calculateMarkPlacementRangeOverrides } from '../placement';
 import { assertPreparedPlotDataMatchesScopes, resolveMarkOutputModel } from './data-scopes';
-import { legendReserveOf } from './legend';
+import { calculateLegendReserve } from './legend';
 import type { PlotLayoutOptions, PreparedPlotRegistries } from './types';
 import type { ScopedPlacementRanges } from './view';
 import {
@@ -190,7 +190,7 @@ const withFacetGuideContext = (
   const plotPrefix = `${plotId}.`;
   const localId = scoped.id.startsWith(plotPrefix) ? scoped.id.slice(plotPrefix.length) : scoped.id;
 
-  return { ...scoped, id: `${plotId}.view.${slug(panelId)}.${localId}` };
+  return { ...scoped, id: `${plotId}.view.${formatIdentifierSlug(panelId)}.${localId}` };
 };
 
 const computeFacetGridMetrics = (input: FacetLoweringInput, panels: ReadonlyArray<FacetPanel>): FacetGridMetrics => {
@@ -225,7 +225,7 @@ const computeFacetGridMetrics = (input: FacetLoweringInput, panels: ReadonlyArra
   const rowLabelWidth = rowFacetLevelCount * facetLabelBandSize + rowLabelGap;
   const columnLabelHeight = columnFacetLevelCount * facetLabelBandSize + columnLabelGap;
 
-  const reserve = legendReserveOf(legendGuides);
+  const reserve = calculateLegendReserve(legendGuides);
   const facetArea: BoundsRect = {
     x: reserve.left ?? 0,
     y: reserve.top ?? 0,
@@ -969,7 +969,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   ];
 
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
-  const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
+  const innerContent: IRScope = provenance ? { ...inner, meta: buildRootMeta(provenance.dataReference) } : inner;
 
   if (node.id === undefined) {
     return {

@@ -5,7 +5,7 @@ import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { datumMeta, validateCoordinateProjection } from '../contract';
+import { buildDatumMeta, validateCoordinateProjection } from '../contract';
 import type {
   IntervalContext,
   PlotAnchorResolution,
@@ -439,7 +439,7 @@ export const buildPlotLocatorFromDataArtifact = (
 
       const meta: JsonObject = {
         ...(scopeContext ?? {}),
-        ...datumMeta(metaContext, {
+        ...buildDatumMeta(metaContext, {
           markType: markDataView.mark.type,
           markIndex: markDataView.markIndex,
           transformedIndex,

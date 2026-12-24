@@ -16,11 +16,11 @@ import {
 } from '../../../../schemas';
 import {
   DEFAULT_AXIS_LABEL_GAP,
-  guideTextMeasurementOf,
-  guideTextSourceProps,
-  rightHandNormalOf,
-  rotatedBoxSizeOf,
-  unitDirectionOf,
+  buildGuideTextMeasurement,
+  buildGuideTextSourceProps,
+  calculateRightHandNormal,
+  calculateRotatedBoxSize,
+  calculateUnitDirection,
 } from '../../../../shared';
 import type { AxisGridTickResolvers, AxisLineToken, AxisTicksToken, Segment } from '../../_shared';
 import {
@@ -310,8 +310,8 @@ const buildCartesian1DTickLabels = (
           return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
         })()
       : (() => {
-          const rotated = rotatedBoxSizeOf(
-            measure(guideTextMeasurementOf(entry.label, tickLabelStyle, fontSize)),
+          const rotated = calculateRotatedBoxSize(
+            measure(buildGuideTextMeasurement(entry.label, tickLabelStyle, fontSize)),
             fixedRotate,
           );
           const support =
@@ -323,7 +323,7 @@ const buildCartesian1DTickLabels = (
       type: 'node',
       position,
       text: entry.label,
-      ...guideTextSourceProps(tickLabelStyle, fontSize),
+      ...buildGuideTextSourceProps(tickLabelStyle, fontSize),
     };
 
     if (isCornerLabel) cornerLabels.push(node);
@@ -367,7 +367,7 @@ const buildCartesian1DTitleNode = (
   const titleSize =
     title.text === undefined
       ? { width: 0, height: 0 }
-      : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+      : calculateRotatedBoxSize(measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize)), rotate ?? 0);
 
   let labelBand = 0;
   for (const node of labels) {
@@ -397,7 +397,7 @@ const buildCartesian1DTitleNode = (
     type: 'node',
     position,
     text: title.text,
-    ...guideTextSourceProps(titleStyle, fontSize),
+    ...buildGuideTextSourceProps(titleStyle, fontSize),
     ...(rotate !== undefined ? { rotate } : {}),
   };
 };
@@ -605,18 +605,18 @@ export const lowerCartesianAxis = (
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).height / 2),
+                        measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize)).height / 2),
                 ]
               : [
                   axisX +
                     tickDirection *
                       (tickLength +
                         tickLabelGap +
-                        measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize)).width / 2),
+                        measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize)).width / 2),
                   p,
                 ];
           })();
-          const node: IRNode = { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
+          const node: IRNode = { type: 'node', position, text, ...buildGuideTextSourceProps(tickLabelStyle, fontSize) };
           if (isCornerLabel) {
             cornerLabels.push(node);
             return [];
@@ -650,7 +650,7 @@ export const lowerCartesianAxis = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : calculateRotatedBoxSize(measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -673,7 +673,7 @@ export const lowerCartesianAxis = (
       type: 'node',
       position,
       text: title.text,
-      ...guideTextSourceProps(titleStyle, fontSize),
+      ...buildGuideTextSourceProps(titleStyle, fontSize),
       ...(rotate !== undefined ? { rotate } : {}),
     };
   })();
@@ -700,8 +700,8 @@ export const lowerCartesian1DAxis = (
   const scale = frame.primary;
   const { sideSign, offset } = cartesian1DPlacementOf(guide);
 
-  const tangent = unitDirectionOf(frame.angle);
-  const normal = rightHandNormalOf(tangent, sideSign);
+  const tangent = calculateUnitDirection(frame.angle);
+  const normal = calculateRightHandNormal(tangent, sideSign);
   const shiftedOrigin: Position = [frame.origin[0] + normal[0] * offset, frame.origin[1] + normal[1] * offset];
   const pointAtScalar = (scalar: number): Position => [
     shiftedOrigin[0] + tangent[0] * scalar,

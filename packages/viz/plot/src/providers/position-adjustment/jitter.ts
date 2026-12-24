@@ -18,7 +18,7 @@ const createRandom = (seed: number): (() => number) => {
 };
 
 /** 以有限项近似标准正态分布累积分布函数，供截断正态的分位数求解使用 */
-const normalCdf = (value: number, sigma: number): number => {
+const calculateNormalCdf = (value: number, sigma: number): number => {
   const normalizedValue = value / sigma;
   const sign = normalizedValue < 0 ? -1 : 1;
   const absoluteValue = Math.abs(normalizedValue);
@@ -31,16 +31,16 @@ const normalCdf = (value: number, sigma: number): number => {
 };
 
 /** 用固定次数二分求解 [-1, 1] 支持域内的截断正态分位数 */
-const truncatedNormalSample = (unit: number, sigma: number): number => {
-  const lowerProbability = normalCdf(-1, sigma);
-  const upperProbability = normalCdf(1, sigma);
+const sampleTruncatedNormal = (unit: number, sigma: number): number => {
+  const lowerProbability = calculateNormalCdf(-1, sigma);
+  const upperProbability = calculateNormalCdf(1, sigma);
   const probability = lowerProbability + unit * (upperProbability - lowerProbability);
   let lower = -1;
   let upper = 1;
 
   for (let iteration = 0; iteration < 32; iteration += 1) {
     const midpoint = (lower + upper) / 2;
-    if (normalCdf(midpoint, sigma) < probability) {
+    if (calculateNormalCdf(midpoint, sigma) < probability) {
       lower = midpoint;
     } else {
       upper = midpoint;
@@ -51,7 +51,7 @@ const truncatedNormalSample = (unit: number, sigma: number): number => {
 };
 
 /** 解析 jitter 作用 role；省略时只允许唯一具有正 step 的离散 role */
-const jitterRoleOf = (
+const resolveJitterRole = (
   operation: IRPlotJitterPositionAdjustment,
   context: RolePositionAdjustmentContext,
 ): DimensionRole => {
@@ -78,7 +78,7 @@ const jitterRoleOf = (
 };
 
 /** 解析 jitter 总宽；ratio 只允许正离散 step */
-const jitterSpanOf = (
+const resolveJitterSpan = (
   operation: IRPlotJitterPositionAdjustment,
   context: RolePositionAdjustmentContext,
   role: DimensionRole,
@@ -102,15 +102,15 @@ const jitterDefinition = {
   containment: Object.freeze({
     policy: 'contain',
     measure: (operation, context) => {
-      const role = jitterRoleOf(operation, context);
-      const halfSpan = jitterSpanOf(operation, context, role) / 2;
+      const role = resolveJitterRole(operation, context);
+      const halfSpan = resolveJitterSpan(operation, context, role) / 2;
       return { space: 'role', byRole: { [role]: { lower: halfSpan, upper: halfSpan } } };
     },
   }),
   initialize: (operation, context) => {
-    const role = jitterRoleOf(operation, context);
+    const role = resolveJitterRole(operation, context);
     const roleIndex = context.roles.indexOf(role);
-    const span = jitterSpanOf(operation, context, role);
+    const span = resolveJitterSpan(operation, context, role);
     const random = createRandom(operation.seed ?? 0);
 
     return context.targets.map(target => {
@@ -124,7 +124,7 @@ const jitterDefinition = {
       if (distribution.kind === 'uniform') {
         mappedRoles[roleIndex] += (unit - 0.5) * span;
       } else {
-        mappedRoles[roleIndex] += truncatedNormalSample(unit, distribution.sigma ?? 0.5) * (span / 2);
+        mappedRoles[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (span / 2);
       }
 
       return { key: target.key, mappedRoles };

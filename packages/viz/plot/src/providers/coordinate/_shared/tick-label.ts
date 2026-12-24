@@ -4,7 +4,7 @@ import type { Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
-import { nodeTextMeasurementOf, rotatedBoxSizeOf, snapTrigZero } from '../../../shared';
+import { buildNodeTextMeasurement, calculateRotatedBoxSize, snapTrigZero } from '../../../shared';
 import { axisTickLabelOrientationAngleOf } from './axis-shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
@@ -61,7 +61,7 @@ const measureNodeTextSize = (
   fontSize: number,
   measure: TextBlockMeasurer,
 ): { width: number; height: number } => {
-  const measurement = nodeTextMeasurementOf(node, fontSize);
+  const measurement = buildNodeTextMeasurement(node, fontSize);
   return measurement === undefined ? { width: 0, height: 0 } : measure(measurement);
 };
 
@@ -71,7 +71,7 @@ export const rotatedLabelSizeOf = (
   fontSize: number,
   rotate: number,
   measure: TextBlockMeasurer,
-): { width: number; height: number } => rotatedBoxSizeOf(measureNodeTextSize(node, fontSize, measure), rotate);
+): { width: number; height: number } => calculateRotatedBoxSize(measureNodeTextSize(node, fontSize, measure), rotate);
 
 /** 提取节点的二维数值坐标，非数值坐标时回退 `[0, 0]` */
 export const nodePointOf = (node: IRNode): Position => {
@@ -86,7 +86,7 @@ type NodeSizeLookup = (node: IRNode) => TextBlockMetrics;
 
 const tickLabelBoxOf = (node: IRNode, index: number, sizeOf: NodeSizeLookup): TickLabelBox => {
   const [x, y] = nodePointOf(node);
-  const size = rotatedBoxSizeOf(sizeOf(node), node.rotate ?? 0);
+  const size = calculateRotatedBoxSize(sizeOf(node), node.rotate ?? 0);
 
   return {
     index,
@@ -312,7 +312,7 @@ const alignRotatedTickLabelEndpoint = (
   const rotate = node.rotate ?? 0;
   if (sideNormal === undefined || rotate === 0) return node;
 
-  const size = rotatedBoxSizeOf(sizeOf(node), rotate);
+  const size = calculateRotatedBoxSize(sizeOf(node), rotate);
   const shift = Math.abs(sideNormal[0]) > 0 ? size.width / 2 : size.height / 2;
   const [x, y] = nodePointOf(node);
 
@@ -328,7 +328,7 @@ const alignAutoRotatedAlongNormal = (
   if (autoRotateNormal === undefined || rotate === 0) return node;
 
   const baseSize = sizeOf(node);
-  const rotated = rotatedBoxSizeOf(baseSize, rotate);
+  const rotated = calculateRotatedBoxSize(baseSize, rotate);
   const absX = Math.abs(autoRotateNormal[0]);
   const absY = Math.abs(autoRotateNormal[1]);
   const baseSupport = (absX * baseSize.width + absY * baseSize.height) / 2;

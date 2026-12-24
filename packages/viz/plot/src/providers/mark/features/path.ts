@@ -15,14 +15,14 @@ import type {
   CanonicalPathClosure,
 } from '../../../contract';
 import {
+  buildSeriesPathMeta,
+  formatIdentifierSlug,
   getChannelField,
   getPositionForRole,
   PlotWarningCode,
   resolvePathClosure,
   runWithDiagnosticRowIndex,
   runWithDiagnosticsMuted,
-  seriesPathMeta,
-  slug,
   validateCoordinateProjection,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
@@ -444,7 +444,7 @@ export const buildSeriesPathScopes = (
   for (const series of seriesValues) {
     const seriesRows = rowsBySeries.get(series) ?? [];
     const segments = buildSteps(seriesRows);
-    const baseId = plotId === undefined ? undefined : `${plotId}.series.${slug(series)}`;
+    const baseId = plotId === undefined ? undefined : `${plotId}.series.${formatIdentifierSlug(series)}`;
     if (baseId !== undefined && seenIds) {
       const prior = seenIds.get(baseId);
       if (prior !== undefined && prior !== series) {
@@ -497,7 +497,7 @@ export const buildSeriesPathScopes = (
     scopes.push({
       type: 'scope',
       ...(baseId !== undefined ? { id: baseId } : {}),
-      ...(markProvenance ? { meta: seriesPathMeta(mark.type, markProvenance.markIndex, series) } : {}),
+      ...(markProvenance ? { meta: buildSeriesPathMeta(mark.type, markProvenance.markIndex, series) } : {}),
       children: paths,
     });
   }

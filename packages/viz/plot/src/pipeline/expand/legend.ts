@@ -28,11 +28,11 @@ import {
 import type { IRPlot, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
 import {
-  createLegendGlyph,
-  createLegendLayerScope,
-  createLegendOverlaySample,
-  createLegendRampSample,
-  createLegendTextNode,
+  buildLegendGlyph,
+  buildLegendLayerScope,
+  buildLegendOverlaySample,
+  buildLegendRampSample,
+  buildLegendTextNode,
 } from '../guide';
 
 /** 单个图例在其所在边的预留带宽或带高（用户单位），在无文字度量时采用固定估算值 */
@@ -55,7 +55,7 @@ type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
 type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
 
 /** 计算 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
-const opacityLegendColorOf = (
+const resolveOpacityLegendColor = (
   descriptors: ReadonlyArray<ChannelScaleDescriptor>,
   mark: IRPlotMark,
   defaultColor: string,
@@ -112,7 +112,7 @@ export const collectChannelDescriptors = (
       if (descriptor.channel === 'shape' || descriptor.channel === 'size') {
         out.push({ descriptor, sampleColor: glyphSampleColor });
       } else if (descriptor.channel === 'opacity') {
-        cachedOpacityColor ??= opacityLegendColorOf(descriptors, view.mark, markDefaultColor);
+        cachedOpacityColor ??= resolveOpacityLegendColor(descriptors, view.mark, markDefaultColor);
         out.push({ descriptor, sampleColor: cachedOpacityColor });
       } else {
         out.push({ descriptor });
@@ -124,7 +124,7 @@ export const collectChannelDescriptors = (
 };
 
 /** 构造供连续色带与梯度刻度复用的归一化位置比例尺 */
-const legendRampTickScale = (domain: NumericRange, fieldType: FieldMeasurementType | undefined): PositionScale => {
+const buildLegendRampTickScale = (domain: NumericRange, fieldType: FieldMeasurementType | undefined): PositionScale => {
   const mapping = resolveScale({ kind: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
   const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
   return {
@@ -135,12 +135,12 @@ const legendRampTickScale = (domain: NumericRange, fieldType: FieldMeasurementTy
 };
 
 /** 数值刻度取整与格式化：复用坐标轴的刻度链，将数值定义域转为包含归一化偏移与标签的刻度项 */
-const niceNumericTicks = (
+const buildNiceNumericTicks = (
   domain: NumericRange,
   count: number,
 ): Array<{ value: number; offset: number; label: string }> => {
   const [lo, hi] = domain;
-  const { values, labels } = legendRampTickScale(domain, undefined).ticks(count);
+  const { values, labels } = buildLegendRampTickScale(domain, undefined).ticks(count);
   const span = hi - lo;
 
   return values.map((value, index) => {
@@ -150,12 +150,12 @@ const niceNumericTicks = (
 };
 
 /** 按图例刻度源与格式化器生成连续色带的归一化刻度列表 */
-const legendRampTicks = (
+const resolveLegendRampTicks = (
   descriptor: ChannelScaleDescriptor,
   guide: IRPlotLegendGuide,
   domain: NumericRange,
 ): Array<{ offset: number; label: string }> => {
-  const scale = legendRampTickScale(domain, descriptor.fieldType);
+  const scale = buildLegendRampTickScale(domain, descriptor.fieldType);
   const ticks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels === false ? undefined : guide.tickLabels);
   const span = domain[1] - domain[0];
 
@@ -200,11 +200,11 @@ const createRadiusFitter = (
 };
 
 /** 按 `showLabels` 决定是否附加条目标签节点，`tickLabels: false` 时直接省略 `label` */
-const optionalLabel = (text: string, ctx: LegendContentContext) =>
-  ctx.showLabels ? { label: createLegendTextNode(text, ctx.style.label, ctx.fontSize) } : {};
+const buildOptionalLegendLabel = (text: string, ctx: LegendContentContext) =>
+  ctx.showLabels ? { label: buildLegendTextNode(text, ctx.style.label, ctx.fontSize) } : {};
 
 /** 组装 Standard 离散条目图例内容 */
-const createItemsContent = (items: Array<IRLegendItem>, ctx: LegendContentContext): IRLegend['content'] => ({
+const buildLegendItemsContent = (items: Array<IRLegendItem>, ctx: LegendContentContext): IRLegend['content'] => ({
   kind: 'items',
   direction: ctx.direction,
   gap: ctx.style.gap,
@@ -213,7 +213,7 @@ const createItemsContent = (items: Array<IRLegendItem>, ctx: LegendContentContex
 });
 
 /** 组装 Standard 连续色带图例内容，并按归一化偏移升序排列刻度 */
-const createRampContent = (
+const buildLegendRampContent = (
   stops: Array<IRGradientStop>,
   ticks: Array<{ offset: number; label: string }>,
   ctx: LegendContentContext,
@@ -221,9 +221,9 @@ const createRampContent = (
   kind: 'ramp',
   direction: ctx.direction,
   sampleGap: ctx.style.sampleGap,
-  sample: createLegendRampSample(ctx.direction, stops, ctx.style),
+  sample: buildLegendRampSample(ctx.direction, stops, ctx.style),
   ticks: ticks
-    .map(tick => ({ offset: tick.offset, label: createLegendTextNode(tick.label, ctx.style.label, ctx.fontSize) }))
+    .map(tick => ({ offset: tick.offset, label: buildLegendTextNode(tick.label, ctx.style.label, ctx.fontSize) }))
     .sort((a, b) => a.offset - b.offset),
 });
 
@@ -243,15 +243,15 @@ const buildColorLegendContent = (
       const t = index / (STOP_COUNT - 1);
       return { offset: t, color: resolution.of(lo + (hi - lo) * t) ?? '' };
     });
-    const ticks = ctx.showLabels ? legendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
-    return createRampContent(stops, ticks, ctx);
+    const ticks = ctx.showLabels ? resolveLegendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
+    return buildLegendRampContent(stops, ticks, ctx);
   }
 
   const side = ctx.style.swatchSize;
   const sampleOfColor = (color: string, index: number) =>
     layers === undefined
-      ? createLegendGlyph('rectangle', side, side, color)
-      : createLegendOverlaySample(
+      ? buildLegendGlyph('rectangle', side, side, color)
+      : buildLegendOverlaySample(
           layers.map(({ symbol, colors }) => {
             const paint = symbol.paint ?? colors?.range[index];
             if (paint === undefined) throw new RetikzPlotError('Composite legend symbol has no resolved color');
@@ -272,17 +272,17 @@ const buildColorLegendContent = (
     const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
     const items = colors.map((color, index) => ({
       sample: sampleOfColor(color, index),
-      ...optionalLabel(formatBinnedIntervalLabel(index, edges, { format, separator: '–' }), ctx),
+      ...buildOptionalLegendLabel(formatBinnedIntervalLabel(index, edges, { format, separator: '–' }), ctx),
     }));
-    return createItemsContent(items, ctx);
+    return buildLegendItemsContent(items, ctx);
   }
 
   if (resolution.scaleType === BuiltinDataScale.Quantile && resolution.domain.length === 0) return null;
   const items = resolution.domain.map((category, index) => ({
     sample: sampleOfColor(resolution.range[index], index),
-    ...optionalLabel(String(category), ctx),
+    ...buildOptionalLegendLabel(String(category), ctx),
   }));
-  return createItemsContent(items, ctx);
+  return buildLegendItemsContent(items, ctx);
 };
 
 /** 消费非颜色通道绑定（symbol、size、opacity 或自定义色带/色块通道）生成 Standard 图例内容 */
@@ -302,20 +302,20 @@ const buildChannelLegendContent = (
     const edges = descriptor.mapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
     const items = source.map((category, index) => ({
-      sample: createLegendGlyph(
+      sample: buildLegendGlyph(
         descriptor.range[index] as IRShapeValue,
         style.symbolSize,
         style.symbolSize,
         defaultColor,
       ),
-      ...optionalLabel(
+      ...buildOptionalLegendLabel(
         edges === undefined
           ? String(category)
           : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' }),
         ctx,
       ),
     }));
-    return createItemsContent(items, ctx);
+    return buildLegendItemsContent(items, ctx);
   }
 
   if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
@@ -367,25 +367,25 @@ const buildChannelLegendContent = (
           : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
       const sample =
         legendForm === LegendForm.Size
-          ? createLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
-          : createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, sampleOpacityOf(mapped));
-      return { sample, ...optionalLabel(labelText, ctx) };
+          ? buildLegendGlyph('circle', fitRadius(mapped) * Math.SQRT2, fitRadius(mapped) * Math.SQRT2, defaultColor)
+          : buildLegendGlyph('rectangle', style.swatchSize, style.swatchSize, opacityColor, sampleOpacityOf(mapped));
+      return { sample, ...buildOptionalLegendLabel(labelText, ctx) };
     });
-    return createItemsContent(items, ctx);
+    return buildLegendItemsContent(items, ctx);
   }
 
   if (legendForm === LegendForm.Size) {
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-    const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
+    const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
     const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
     const items = reps.map(tick => {
       const side = fitRadius(numericValue(tick.value)) * Math.SQRT2;
       return {
-        sample: createLegendGlyph('circle', side, side, defaultColor),
-        ...optionalLabel(tick.label, ctx),
+        sample: buildLegendGlyph('circle', side, side, defaultColor),
+        ...buildOptionalLegendLabel(tick.label, ctx),
       };
     });
-    return createItemsContent(items, ctx);
+    return buildLegendItemsContent(items, ctx);
   }
 
   if (legendForm === LegendForm.Ramp) {
@@ -423,16 +423,16 @@ const buildChannelLegendContent = (
             { ...stops[0], offset: 1 },
           ]
         : stops;
-    const ticks = ctx.showLabels ? legendRampTicks(descriptor, guide, [lo, hi]) : [];
-    return createRampContent(normalizedStops, ticks, ctx);
+    const ticks = ctx.showLabels ? resolveLegendRampTicks(descriptor, guide, [lo, hi]) : [];
+    return buildLegendRampContent(normalizedStops, ticks, ctx);
   }
 
   if (isColorRange) {
     const items = descriptor.domain.map((category, index) => ({
-      sample: createLegendGlyph('rectangle', style.swatchSize, style.swatchSize, String(descriptor.range[index])),
-      ...optionalLabel(String(category), ctx),
+      sample: buildLegendGlyph('rectangle', style.swatchSize, style.swatchSize, String(descriptor.range[index])),
+      ...buildOptionalLegendLabel(String(category), ctx),
     }));
-    return createItemsContent(items, ctx);
+    return buildLegendItemsContent(items, ctx);
   }
 
   if (!isNumericRange) {
@@ -442,22 +442,22 @@ const buildChannelLegendContent = (
   }
 
   const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-  const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
+  const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
   const items = ticks.map(tick => ({
-    sample: createLegendGlyph(
+    sample: buildLegendGlyph(
       'rectangle',
       style.swatchSize,
       style.swatchSize,
       opacityColor,
       sampleOpacityOf(numericValue(tick.value)),
     ),
-    ...optionalLabel(tick.label, ctx),
+    ...buildOptionalLegendLabel(tick.label, ctx),
   }));
-  return createItemsContent(items, ctx);
+  return buildLegendItemsContent(items, ctx);
 };
 
 /** 据 legend guide 估算各边预留带宽供 plotArea 收窄，同侧多个图例累加 */
-export const legendReserveOf = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
+export const calculateLegendReserve = (legendGuides: Array<IRPlotLegendGuide>): Partial<BoundsInsets> => {
   const reserve: BoundsInsets = { right: 0, left: 0, top: 0, bottom: 0 };
 
   for (const guide of legendGuides) {
@@ -511,7 +511,7 @@ export const reserveLegendBands = (
 };
 
 /** 生成 legend 的稳定 scope id；有 plot id 时收进对应 plot owner */
-const legendLayerId = (plotId: string | undefined, channel: string, index: number, count: number): string => {
+const formatLegendLayerId = (plotId: string | undefined, channel: string, index: number, count: number): string => {
   const owner = plotId === undefined ? 'legend' : `${plotId}.legend`;
   return count > 1 ? `${owner}.${channel}.${index}` : `${owner}.${channel}`;
 };
@@ -541,7 +541,7 @@ export const buildLegendLayers = (
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };
     const { direction } = resolveLegendPlacement(guide);
-    const id = legendLayerId(node.id, guide.channel, legendIndex, legendGuides.length);
+    const id = formatLegendLayerId(node.id, guide.channel, legendIndex, legendGuides.length);
     const style = resolveLegendGuideTokens(resolvedTheme, guide.style);
     const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
     const ctx: LegendContentContext = {
@@ -556,7 +556,7 @@ export const buildLegendLayers = (
       binding.kind === 'color' ? buildColorLegendContent(binding, ctx) : buildChannelLegendContent(binding, ctx);
     if (content === null) return [];
 
-    return createLegendLayerScope({
+    return buildLegendLayerScope({
       channel: guide.channel,
       title: guide.title,
       fontSize,

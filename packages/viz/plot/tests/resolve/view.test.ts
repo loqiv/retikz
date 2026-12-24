@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { datumMeta } from '../../src/contract';
+import { buildDatumMeta } from '../../src/contract';
 import {
   doesFacetValueMatch,
   mergeViewMargin,
@@ -75,7 +75,7 @@ describe('resolvePlotFacetView 与分面解析', () => {
     const panels = resolveFacetPanels(facet, [{ group: null }, { group: 'A' }], new Set(['v']));
     expect(panels.map(panel => panel.row)).toEqual([null, 'A']);
 
-    const meta = datumMeta(
+    const meta = buildDatumMeta(
       { dataReference: 'd', datumProvenance: true },
       { markType: 'point', markIndex: 0, transformedIndex: 0, sourceIndex: 0, series: Number.NaN },
     );

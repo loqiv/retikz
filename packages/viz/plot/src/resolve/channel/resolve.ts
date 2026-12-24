@@ -42,10 +42,10 @@ const isLabelOnlyDefinition = (definition: AnyChannelDefinition): boolean =>
   definition.deliver.path === undefined &&
   (definition.deliver.nodeLabel !== undefined || definition.deliver.pathLabel !== undefined);
 
-const supportsLabelHost = (definition: AnyChannelDefinition): boolean =>
+const hasLabelHostDelivery = (definition: AnyChannelDefinition): boolean =>
   definition.deliver?.nodeLabel !== undefined || definition.deliver?.pathLabel !== undefined;
 
-const validateCustomMarkChannels = (
+const assertCustomMarkChannels = (
   mark: IRPlotMark,
   markHost: MarkCoreHost,
   supportsCellProjection: boolean,
@@ -281,7 +281,7 @@ const resolveLabelDeliveries = (
       const definition = channelRegistry.get(target);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
       const diagnosticChannel = `label.${target}`;
-      if (definition === undefined || !supportsLabelHost(definition)) {
+      if (definition === undefined || !hasLabelHostDelivery(definition)) {
         throw new RetikzPlotError(`${location}: label channel is not registered`);
       }
       const isBuiltin = isBuiltinChannelName(target);
@@ -371,7 +371,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
   const markHost = operationResolution.definition.host;
 
-  validateCustomMarkChannels(
+  assertCustomMarkChannels(
     mark,
     markHost,
     operationResolution.definition.buildCell !== undefined,

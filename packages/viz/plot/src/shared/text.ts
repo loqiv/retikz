@@ -21,8 +21,8 @@ export const hasTextBlockContent = (value: IRTextBlock): boolean => {
   });
 };
 
-/** 将轴或图例的文本外观配置投影为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
-export const guideTextMeasurementOf = (
+/** 将轴或图例的文本外观配置组装为 Core 无槽位文本块测量输入，未指定字号时回退到给定字号 */
+export const buildGuideTextMeasurement = (
   text: IRTextBlock,
   value: GuideTextVisualInput,
   fontSize?: number,
@@ -35,8 +35,8 @@ export const guideTextMeasurementOf = (
   };
 };
 
-/** 从已构造的节点提取 Core 无槽位文本块测量输入；无正文时返回 `undefined`，未指定字号时按给定回退字号补齐 */
-export const nodeTextMeasurementOf = (
+/** 从已构造的节点组装 Core 无槽位文本块测量输入；无正文时返回 `undefined`，未指定字号时按给定回退字号补齐 */
+export const buildNodeTextMeasurement = (
   node: IRNode,
   fallbackFontSize?: number,
 ): InputTextBlockMeasurement | undefined => {
@@ -49,8 +49,8 @@ export const nodeTextMeasurementOf = (
   };
 };
 
-/** 将轴或图例的文本外观配置转换为 Core Node 的样式、布局与旋转字段，未指定字号时回退到给定字号 */
-export const guideTextSourceProps = (
+/** 将轴或图例的文本外观配置组装为 Core Node 的样式、布局与旋转字段，未指定字号时回退到给定字号 */
+export const buildGuideTextSourceProps = (
   value: GuideTextVisualInput,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {

@@ -12,7 +12,7 @@ import type {
 } from '../../contract';
 import { isBuiltinScaleOperation, resolvePathClosure } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
+import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
@@ -68,24 +68,25 @@ const inferBuiltinContinuousDomain = (
     case BuiltinDataScale.Linear:
     case BuiltinDataScale.Pow:
     case BuiltinDataScale.Symlog:
-      return operation.domain ?? safeExtent(values.filter(isFiniteNumber));
+      return operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber));
     case BuiltinDataScale.Log:
       return (
         operation.domain ??
         (() => {
           const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
-          return positiveValues.length === 0 ? [1, 10] : safeExtent(positiveValues);
+          return positiveValues.length === 0 ? [1, 10] : calculateSafeExtent(positiveValues);
         })()
       );
     case BuiltinDataScale.Sqrt:
     case BuiltinDataScale.Radial:
       return (
-        operation.domain ?? safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0))
+        operation.domain ??
+        calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0))
       );
     case BuiltinDataScale.Time:
       return (
         operation.domain ??
-        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined))
+        calculateSafeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined))
       );
     default:
       return undefined;
@@ -110,7 +111,7 @@ export const resolveBuiltinPositionOperation = (
           resolvePaddedDomain({
             scaleName: operation.name,
             family: 'linear',
-            domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
+            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
             range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
             domainPadding: operation.domainPadding,
             singleValueSpan: operation.singleValueSpan,
@@ -122,7 +123,7 @@ export const resolveBuiltinPositionOperation = (
         operation.domain ??
         (() => {
           const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
-          return positiveValues.length === 0 ? ([1, 10] as const) : safeExtent(positiveValues);
+          return positiveValues.length === 0 ? ([1, 10] as const) : calculateSafeExtent(positiveValues);
         })();
 
       return {
@@ -141,7 +142,7 @@ export const resolveBuiltinPositionOperation = (
       };
     }
     case BuiltinDataScale.Pow: {
-      const sourceDomain = operation.domain ?? safeExtent(values.filter(isFiniteNumber));
+      const sourceDomain = operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber));
       const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
@@ -173,7 +174,7 @@ export const resolveBuiltinPositionOperation = (
             family: 'sqrt',
             domain:
               operation.domain ??
-              safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
             range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
             domainPadding: operation.domainPadding,
             singleValueSpan: operation.singleValueSpan,
@@ -187,7 +188,7 @@ export const resolveBuiltinPositionOperation = (
           resolvePaddedDomain({
             scaleName: operation.name,
             family: 'symlog',
-            domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
+            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
             range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
             domainPadding: operation.domainPadding,
             singleValueSpan: operation.singleValueSpan,
@@ -204,7 +205,7 @@ export const resolveBuiltinPositionOperation = (
             family: 'radial',
             domain:
               operation.domain ??
-              safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
             range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
             domainPadding: operation.domainPadding,
             singleValueSpan: operation.singleValueSpan,
@@ -214,7 +215,7 @@ export const resolveBuiltinPositionOperation = (
     case BuiltinDataScale.Time: {
       const domain =
         operation.domain ??
-        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
+        calculateSafeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
       return {
         ...operation,
         domain: toDomainTuple(

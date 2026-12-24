@@ -15,7 +15,7 @@ import type {
 } from '../../contract';
 import { isBuiltinScaleOperation, LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { DEFAULT_PLOT_COLORS, sampleSchemeColors, toHexColor } from '../../providers';
+import { DEFAULT_PLOT_COLORS, formatHexColor, sampleSchemeColors } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
 import type { ScaleResolveContext } from './types';
 
@@ -23,8 +23,8 @@ import type { ScaleResolveContext } from './types';
 export const orientNumericRange = (range: NumericRange, reverse: boolean | undefined): NumericRange =>
   reverse === true ? [range[1], range[0]] : [range[0], range[1]];
 
-/** 将宿主声明中的数学配置交给 Data，名称和布局选项不进入参数 */
-export const dataScaleOperationOf = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
+/** 组装交给 Data 的比例尺数学操作配置，不包含宿主名称和布局选项 */
+export const buildDataScaleOperation = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
   if (!isBuiltinScaleOperation(operation))
     return {
       kind: operation.type,
@@ -76,14 +76,14 @@ export const resolveAttributeMapping = (
   if (!definition.isFieldCompatible(context.fieldType))
     throw new RetikzPlotError(`scale "${operation.name}" is incompatible with ${context.fieldType ?? 'untyped'} field`);
   try {
-    return resolveScale(dataScaleOperationOf(operation), context, scales.registry);
+    return resolveScale(buildDataScaleOperation(operation), context, scales.registry);
   } catch (cause) {
     throw new RetikzPlotError(`scale "${operation.name}" failed to resolve`, { cause });
   }
 };
 
-/** 从数据视图的未知单元值取得可映射标量 */
-export const scaleScalarOf = (value: unknown): IRDataScalarValue =>
+/** 将数据视图中的未知单元值解析为可映射标量，非标量回退为 null */
+export const parseScaleScalar = (value: unknown): IRDataScalarValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
 
 /** 将独立数学映射投影为坐标消费者；`setRange` 接收逻辑布局范围并保持 `reverse` 方向，更新不改变其他视图 */
@@ -105,7 +105,7 @@ export const createPositionScale = (
     throw new RetikzPlotError(`position scale "${type}" requires independent range rebuilding`);
   return {
     coordinate: value => {
-      const result = current.map(scaleScalarOf(value));
+      const result = current.map(parseScaleScalar(value));
       if (result === undefined) return NaN;
       if (typeof result !== 'number' || !Number.isFinite(result))
         throw new RetikzPlotError(`position scale "${type}" must produce finite numbers`);
@@ -157,14 +157,14 @@ export const resolvePositionMapping = (
   range: NumericRange,
   context: ScaleResolveContext,
 ): ScaleResolution => {
-  const mathematical = dataScaleOperationOf(operation);
+  const mathematical = buildDataScaleOperation(operation);
   const builtin = isBuiltinScaleOperation(operation);
   if ((operation.type === 'band' || operation.type === 'point') && mathematical.domain === undefined)
     mathematical.domain = inferCategoryDomain([...values]);
   const mappedValues =
     builtin && mathematical.domain !== undefined
       ? []
-      : values.map(value => (operation.type === 'time' ? (coerceTimestamp(value) ?? null) : scaleScalarOf(value)));
+      : values.map(value => (operation.type === 'time' ? (coerceTimestamp(value) ?? null) : parseScaleScalar(value)));
   try {
     return resolveScale(
       mathematical,
@@ -193,7 +193,7 @@ export const createDomainPaddingScale = (
   const radial = policy.padding === 'radial';
   const square = (value: number): number => Math.sign(value) * value * value;
   const normalize = (value: unknown): number => {
-    const mapped = normalized.map(scaleScalarOf(value));
+    const mapped = normalized.map(parseScaleScalar(value));
     return typeof mapped === 'number' ? (radial ? square(mapped) : mapped) : NaN;
   };
   if (!discrete && normalized.invert === undefined)
@@ -246,7 +246,7 @@ export const resolveColorMapping = (
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
 ): ChannelScaleResolution => {
-  const mathematical = dataScaleOperationOf(operation);
+  const mathematical = buildDataScaleOperation(operation);
   const builtin = isBuiltinScaleOperation(operation);
   const ordinal = operation.type === 'ordinal';
   const toNumber = context.fieldType === FieldMeasurementType.Temporal ? context.coerceTimestamp : context.toNumber;
@@ -297,7 +297,7 @@ export const resolveColorMapping = (
   const mapping = resolveScale(
     mathematical,
     {
-      values: isBuiltinScaleOperation(operation) ? samples : values.map(scaleScalarOf),
+      values: isBuiltinScaleOperation(operation) ? samples : values.map(parseScaleScalar),
       interpolators,
     },
     scaleContext.registry,
@@ -356,11 +356,11 @@ export const resolveColorMapping = (
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     return (operation.type === 'sequential' || operation.type === 'diverging') &&
       /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
-      ? toHexColor(mapped)
+      ? formatHexColor(mapped)
       : mapped;
   };
   return {
-    of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : scaleScalarOf(value)),
+    of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : parseScaleScalar(value)),
     legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
     range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),

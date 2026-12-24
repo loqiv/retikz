@@ -10,20 +10,20 @@ import { getChannelField, getChannelScale, ChannelTarget, defineChannel } from '
 import { RetikzPlotError } from '../../../error';
 import { resolveNumericChannel } from '../_shared';
 
-type LabelValueValidator = (value: unknown) => JsonValue | undefined;
+type LabelValueParser = (value: unknown) => JsonValue | undefined;
 
-const schemaValidatorOf =
-  (schema: ZodType): LabelValueValidator =>
+const createSchemaParser =
+  (schema: ZodType): LabelValueParser =>
   value => {
     const parsed = schema.safeParse(value);
     return parsed.success && parsed.data !== undefined ? (parsed.data as JsonValue) : undefined;
   };
 
-const validateFontSize: LabelValueValidator = value => (isFiniteNumber(value) && value > 0 ? value : undefined);
-const validateFontWeight: LabelValueValidator = schemaValidatorOf(FontSchema.shape.weight);
-const validateNodePosition: LabelValueValidator = schemaValidatorOf(NodeLabelSchema.shape.position);
-const validatePathPosition: LabelValueValidator = schemaValidatorOf(PathLabelSchema.shape.position);
-const validateNodePlacement = (value: unknown): NodeLabelPlacement | undefined => {
+const parseFontSize: LabelValueParser = value => (isFiniteNumber(value) && value > 0 ? value : undefined);
+const parseFontWeight: LabelValueParser = createSchemaParser(FontSchema.shape.weight);
+const parseNodePosition: LabelValueParser = createSchemaParser(NodeLabelSchema.shape.position);
+const parsePathPosition: LabelValueParser = createSchemaParser(PathLabelSchema.shape.position);
+const parseNodePlacement = (value: unknown): NodeLabelPlacement | undefined => {
   const parsed = NodeLabelSchema.shape.placement.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 };
@@ -48,7 +48,7 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       return {
         resolver: row => {
           const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : validateFontSize(value);
+          return value === undefined || value === null ? undefined : parseFontSize(value);
         },
       };
     },
@@ -69,7 +69,7 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       return {
         resolver: row => {
           const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : validateFontWeight(value);
+          return value === undefined || value === null ? undefined : parseFontWeight(value);
         },
       };
     },
@@ -85,11 +85,11 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
         throw new RetikzPlotError('Label position only accepts a field binding');
       }
       const field = getChannelField(binding);
-      const validate = target === ChannelTarget.NodeLabel ? validateNodePosition : validatePathPosition;
+      const parsePosition = target === ChannelTarget.NodeLabel ? parseNodePosition : parsePathPosition;
       return {
         resolver: row => {
           const value = readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : validate(value);
+          return value === undefined || value === null ? undefined : parsePosition(value);
         },
       };
     },
@@ -112,7 +112,7 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       return {
         resolver: row => {
           const value = readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : validateNodePlacement(value);
+          return value === undefined || value === null ? undefined : parseNodePlacement(value);
         },
       };
     },

@@ -76,7 +76,7 @@ const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainP
   };
 };
 
-const defaultSingleValueSpan = (value: number): number => Math.max(Math.abs(value) * 0.2, 1);
+const calculateDefaultSingleValueSpan = (value: number): number => Math.max(Math.abs(value) * 0.2, 1);
 
 const assertStrictlyPositive = (domain: NumericRange, scaleName: string, label: string): void => {
   if (domain[0] <= 0 || domain[1] <= 0) {
@@ -104,7 +104,7 @@ const expandAdditiveSingleValue = (
   singleValueSpan: number | undefined,
   clampLowerZero: boolean,
 ): NumericRange => {
-  const span = singleValueSpan ?? defaultSingleValueSpan(value);
+  const span = singleValueSpan ?? calculateDefaultSingleValueSpan(value);
   return clampLowerZero ? [Math.max(0, value - span / 2), value + span / 2] : [value - span / 2, value + span / 2];
 };
 
@@ -141,7 +141,7 @@ const applyLogRatioPadding = (domain: NumericRange, padding: DomainPaddingResolu
     : [power(lower + span * padding.lower), power(upper - span * padding.upper)];
 };
 
-const requiresNonNegativeDomain = ({ family, exponent }: PaddedDomainResolveOptions): boolean =>
+const isNonNegativeDomainRequired = ({ family, exponent }: PaddedDomainResolveOptions): boolean =>
   family === 'sqrt' || family === 'radial' || (family === 'pow' && !Number.isInteger(exponent ?? DEFAULT_POW_EXPONENT));
 
 const invertRangeEndpoints = (
@@ -174,7 +174,7 @@ const invertRangeEndpoints = (
     const constraint =
       family === 'log'
         ? 'strictly positive and finite'
-        : requiresNonNegativeDomain(options)
+        : isNonNegativeDomainRequired(options)
           ? 'non-negative and finite'
           : 'finite';
     throw new RetikzPlotError(`plot: ${family} scale "${scaleName}" padded domain must be ${constraint}`);
@@ -217,7 +217,7 @@ export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): Numeri
   assertFiniteDomain(options.domain, options.scaleName);
   const source: NumericRange = [options.domain[0], options.domain[1]];
   const base = options.base ?? DEFAULT_LOG_BASE;
-  const clampLowerZero = requiresNonNegativeDomain(options);
+  const clampLowerZero = isNonNegativeDomainRequired(options);
 
   if (options.family === 'log') assertStrictlyPositive(source, options.scaleName, 'source');
   if (clampLowerZero) assertNonNegative(source, options.scaleName, options.family, 'source');

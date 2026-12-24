@@ -30,15 +30,15 @@ import type {
   PlotFieldCollector,
 } from '../../../contract';
 import {
+  buildDatumMeta,
+  buildMarkLayerMeta,
   collectLabelEncodingBindings,
   collectMarkPositionInputs,
-  datumMeta,
   expandLabelEntries,
+  formatMarkLayerId,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
   isPlotChannel,
-  markLayerId,
-  markLayerMeta,
 } from '../../../contract';
 import type {
   IRPlotAnchorId,
@@ -188,7 +188,7 @@ export const decorateDatum = <T extends IRNode | IRPath>(
   const { context, markIndex, registerDatumId } = markProvenance;
   const decorated = { ...node };
   if (context.datumProvenance) {
-    decorated.meta = datumMeta(context, {
+    decorated.meta = buildDatumMeta(context, {
       markType: datum.markType,
       markIndex,
       transformedIndex: datum.transformedIndex,
@@ -470,17 +470,17 @@ export const attachMarkLayer = (
     layerContext !== undefined && 'context' in layerContext ? layerContext : layerContext?.provenance;
   const explicitId =
     mark.id !== undefined && layerContext !== undefined
-      ? markLayerId(markContext?.plotId ?? markProvenance?.context.plotId, mark.id, layerContext.markIndex)
+      ? formatMarkLayerId(markContext?.plotId ?? markProvenance?.context.plotId, mark.id, layerContext.markIndex)
       : undefined;
   if (!markProvenance) return explicitId === undefined ? layer : { ...layer, id: explicitId };
 
   const { context, markIndex } = markProvenance;
-  const id = markLayerId(context.plotId, mark.id, markIndex);
+  const id = formatMarkLayerId(context.plotId, mark.id, markIndex);
 
   return {
     ...layer,
     ...(id !== undefined ? { id } : {}),
-    meta: markLayerMeta(mark.type, markIndex),
+    meta: buildMarkLayerMeta(mark.type, markIndex),
   };
 };
 

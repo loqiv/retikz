@@ -2,7 +2,7 @@ import type { IRCoordinate } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 
 import type { MarkInstance, AnchorIdGenerator, AnchorOwner, AnchorRegistry, MarkAnchorIdentity } from '../contract';
-import { slug } from '../contract';
+import { formatIdentifierSlug } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotAnchorId } from '../schemas';
 
@@ -39,7 +39,7 @@ const renderTemplate = (
       throw new RetikzPlotError(`plot: anchorId template references missing field "${field}" for ${ownerText(owner)}`);
     }
 
-    return slug(value);
+    return formatIdentifierSlug(value);
   });
 
 const defaultPrefix = (owner: AnchorOwner): string => owner.markId ?? `mark.${owner.markIndex}`;
@@ -52,7 +52,7 @@ export const createAnchorRegistry = (options: {
   const registered = new Map<string, AnchorOwner>();
 
   const formatScopedId = (prefix: string, raw: unknown): string => {
-    const scoped = `${prefix}.${slug(raw)}`;
+    const scoped = `${prefix}.${formatIdentifierSlug(raw)}`;
     return options.plotId === undefined ? scoped : `${options.plotId}.${scoped}`;
   };
 

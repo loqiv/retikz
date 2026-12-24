@@ -8,9 +8,9 @@ import type { IRPlotAxisGuide } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
 import {
   DEFAULT_AXIS_LABEL_GAP,
-  guideTextMeasurementOf,
-  guideTextSourceProps,
-  rotatedBoxSizeOf,
+  buildGuideTextMeasurement,
+  buildGuideTextSourceProps,
+  calculateRotatedBoxSize,
   snapTrigZero,
 } from '../../../../shared';
 import type { AxisGridTickResolvers, Segment } from '../../_shared';
@@ -301,7 +301,7 @@ const lowerAngularAxis = (
             type: 'node',
             position: labelLayout.position,
             text,
-            ...guideTextSourceProps(
+            ...buildGuideTextSourceProps(
               { ...tickLabelStyle, textAlign: tickLabelStyle.textAlign ?? labelLayout.align },
               fontSize,
             ),
@@ -330,7 +330,7 @@ const lowerAngularAxis = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : calculateRotatedBoxSize(measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -349,7 +349,7 @@ const lowerAngularAxis = (
       type: 'node',
       position: shiftedAxisTitlePosition(basePosition, axisTangent, axisNormal, title.shift),
       text: title.text,
-      ...guideTextSourceProps(titleStyle, fontSize),
+      ...buildGuideTextSourceProps(titleStyle, fontSize),
       ...(rotate !== undefined ? { rotate } : {}),
     });
   }
@@ -463,14 +463,14 @@ const lowerRadialAxis = (
           const text = ticks.labels[index];
 
           // 标签在刻度外侧（与刻度同侧、沿 outwardNormal），偏移 = 刻度长 + gap + 半字高
-          const size = measure(guideTextMeasurementOf(text, tickLabelStyle, fontSize));
+          const size = measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize));
           const offset =
             tickLength +
             tickLabelGap +
             (Math.abs(outwardNormal[0]) * size.width + Math.abs(outwardNormal[1]) * size.height) / 2;
           const position: Position = [point[0] + outwardNormal[0] * offset, point[1] + outwardNormal[1] * offset];
 
-          return { type: 'node', position, text, ...guideTextSourceProps(tickLabelStyle, fontSize) };
+          return { type: 'node', position, text, ...buildGuideTextSourceProps(tickLabelStyle, fontSize) };
         }),
         { fontSize, textMeasurer: measure, mode: 'generic', axis: 'both', axisTangent },
       )
@@ -494,7 +494,7 @@ const lowerRadialAxis = (
     const titleSize =
       title.text === undefined
         ? { width: 0, height: 0 }
-        : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+        : calculateRotatedBoxSize(measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize)), rotate ?? 0);
     const labelBand = Math.max(
       0,
       ...labels.map(node => {
@@ -513,7 +513,7 @@ const lowerRadialAxis = (
       type: 'node',
       position: shiftedAxisTitlePosition(basePosition, directedAxisTangent, axisNormal, title.shift),
       text: title.text,
-      ...guideTextSourceProps(titleStyle, fontSize),
+      ...buildGuideTextSourceProps(titleStyle, fontSize),
       ...(rotate !== undefined ? { rotate } : {}),
     });
   }

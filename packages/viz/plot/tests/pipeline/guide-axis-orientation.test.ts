@@ -8,7 +8,7 @@ import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
-import { nodeTextMeasurementOf } from '../../src/shared';
+import { buildNodeTextMeasurement } from '../../src/shared';
 import { measureLabel } from '../helpers/text-measurement';
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
@@ -96,7 +96,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     const midPoint = ((root.children[0] as IRScope).children[1] as IRNode).position as [number, number];
     const midLabel = textNodesOf(axisScopesOf(root)[0])[1];
     const normal: [number, number] = [-Math.sin(30 * DEG_TO_RAD), Math.cos(30 * DEG_TO_RAD)];
-    const measured = measureLabel(nodeTextMeasurementOf(midLabel, 11)!);
+    const measured = measureLabel(buildNodeTextMeasurement(midLabel, 11)!);
     const expectedNormalOffset =
       4 + 6 + (Math.abs(normal[0]) * measured.height + Math.abs(normal[1]) * measured.width) / 2;
     const labelPos = midLabel.position as [number, number];
@@ -400,7 +400,7 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
     const autoRotLabels = textNodesOf(axisScopesOf(autoRotRoot)[0]);
     expect(autoRotLabels.every(n => n.rotate === -90)).toBe(true);
     const sampleLabel = autoRotLabels[0];
-    const sampleSize = measureLabel(nodeTextMeasurementOf(sampleLabel, 11)!);
+    const sampleSize = measureLabel(buildNodeTextMeasurement(sampleLabel, 11)!);
     expect((sampleLabel.position as [number, number])[1] - autoRotPoints[0][1]).toBeCloseTo(
       4 + 6 + sampleSize.width / 2,
       4,

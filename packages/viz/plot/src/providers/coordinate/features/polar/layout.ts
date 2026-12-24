@@ -3,7 +3,7 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { assertNonNegativeMargins } from '../../_shared';
 import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
 
@@ -44,7 +44,7 @@ export const layoutPolarAngularLabel = (
   const verticalSign = polarDirectionSign(vertical);
   const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
   const projectedVertical = verticalSign === 0 ? 0 : vertical;
-  const { width, height } = measure(guideTextMeasurementOf(label.text, label.style ?? {}, fontSize));
+  const { width, height } = measure(buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize));
   const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
   const labelRadius = Math.max(0, outerRadius + direction * (radialOffset + support));
   const effectiveHorizontalSign = horizontalSign * direction;
@@ -103,7 +103,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
     const projectedVertical = verticalSign === 0 ? 0 : vertical;
     const { width: labelWidth, height: labelHeight } = measure(
-      guideTextMeasurementOf(label.text, label.style ?? {}, fontSize),
+      buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize),
     );
     const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, labelWidth, labelHeight);
 

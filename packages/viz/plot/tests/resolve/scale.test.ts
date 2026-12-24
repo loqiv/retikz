@@ -5,7 +5,7 @@ import { strictObject } from 'zod';
 
 import { RetikzPlotError } from '../../src';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { builtinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../src/providers';
+import { requireBuiltinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../src/schemas';
 import { PlotSchema, ScaleSchema } from '../../src/schemas';
@@ -406,7 +406,7 @@ describe('resolveChannelScale 颜色值域校验', () => {
         {
           toNumber: value => (typeof value === 'number' ? value : undefined),
           coerceTimestamp,
-          resolveColorScheme: builtinColorSchemeInterpolator,
+          resolveColorScheme: requireBuiltinColorSchemeInterpolator,
         },
         { registry: scaleRegistry },
         { checkFieldCompatible: false },

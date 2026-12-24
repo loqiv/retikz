@@ -13,7 +13,7 @@ import {
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerAxis } from '../../src/pipeline/guide';
 import { PlotSchema } from '../../src/schemas';
-import { nodeTextMeasurementOf } from '../../src/shared';
+import { buildNodeTextMeasurement } from '../../src/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 /** 收集最终绘制的叶子图元，忽略分组层级 */
@@ -252,7 +252,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
   });
 
   it('无字形路径但具正逻辑尺寸的 TeX 标题参与轴布局，显式空串占用逻辑行高，缺省正文跳过测量', () => {
-    expect(nodeTextMeasurementOf({ type: 'node', position: [0, 0] }, 12)).toBeUndefined();
+    expect(buildNodeTextMeasurement({ type: 'node', position: [0, 0] }, 12)).toBeUndefined();
 
     const emptyLabelHeight = (lineHeight: number) => {
       const plot = PlotSchema.parse({

@@ -9,8 +9,8 @@ import { getChannelField, getChannelScale, ChannelTarget, defineChannel, LegendF
 import { RetikzPlotError } from '../../../error';
 import {
   createMarkValueResolver,
-  dashPatternValue,
   OPACITY_MIN,
+  parseDashPatternValue,
   resolveNumericChannel,
   STROKE_WIDTH_MAX,
   STROKE_WIDTH_MIN,
@@ -31,7 +31,8 @@ const deliverLabelTextColor = (label: IRNodeLabel | IRPathLabel, value: IRContex
   label.textColor = value;
 };
 
-const integerNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? Math.trunc(value) : undefined);
+const parseIntegerNumber = (value: unknown): number | undefined =>
+  isFiniteNumber(value) ? Math.trunc(value) : undefined;
 
 const colorTextResolver = createColorChannelDefinition({ channel: 'textColor' });
 
@@ -107,7 +108,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
       if (getChannelScale(binding) !== undefined) {
         return resolveNumericChannel(ctx, binding, 'zIndex', {
           integer: true,
-          validateValue: value => integerNumber(value) !== undefined,
+          validateValue: value => parseIntegerNumber(value) !== undefined,
         });
       }
       return resolveNumericChannel(ctx, binding, 'zIndex', { integer: true });
@@ -126,7 +127,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     resolve: (ctx, binding) =>
       createMarkValueResolver<Array<number>>(binding, ctx.model, {
         channelName: 'dashPattern',
-        parse: dashPatternValue,
+        parse: parseDashPatternValue,
         diagnostics: ctx.diagnostics,
       }),
     deliver: {

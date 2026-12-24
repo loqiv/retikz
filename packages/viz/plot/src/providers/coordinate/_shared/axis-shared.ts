@@ -5,7 +5,7 @@ import type { JsonObject } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { guideLayerId, guideLayerMeta } from '../../../contract';
+import { buildGuideLayerMeta, formatGuideLayerId } from '../../../contract';
 import type { CoordinateDefinitionResolveContext, PositionScale, ProvenanceContext, TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
@@ -444,12 +444,12 @@ export const guideScopeProps = (
   const zIndex = layer === 'grid' ? PlotLayerZIndex.Grid : (guide.zIndex ?? PlotLayerZIndex.Axis);
   if (!context) return { ...(layer === 'axis' && guide.id ? { id: guide.id } : {}), zIndex };
 
-  const id = guideLayerId(context.plotId, {
+  const id = formatGuideLayerId(context.plotId, {
     guideId: guide.id,
     layer,
     dimension: guide.dimension,
     coordinateView: guide.coordinateView,
   });
 
-  return { ...(id !== undefined ? { id } : {}), meta: guideLayerMeta(layer, guide.dimension), zIndex };
+  return { ...(id !== undefined ? { id } : {}), meta: buildGuideLayerMeta(layer, guide.dimension), zIndex };
 };

@@ -6,7 +6,7 @@ import { createLegend } from '@retikz/standard/presentation';
 import type { CanonicalLegendGuideTokens } from '../../resolve';
 import type { IRPlotGuideTextStyle, IRPlotLegendGuide } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
-import { guideTextSourceProps } from '../../shared';
+import { buildGuideTextSourceProps } from '../../shared';
 
 /** 叠加分类图例符号层，每层以点或线图元叠加在同一样本盒内 */
 export type LegendOverlaySymbol = Readonly<{
@@ -16,7 +16,7 @@ export type LegendOverlaySymbol = Readonly<{
   paint: IRPaintValue;
 }>;
 
-/** `createLegendLayerScope` 入参，将已构造的 Standard `IRLegend` 内容封装进 Plot 图例语义层 */
+/** `buildLegendLayerScope` 入参，将已构造的 Standard `IRLegend` 内容封装进 Plot 图例语义层 */
 export type LegendLayerScopeOptions = Readonly<{
   /** 绑定通道名，写入图例层 `meta.channel` */
   channel: IRPlotLegendGuide['channel'];
@@ -36,9 +36,9 @@ export type LegendLayerScopeOptions = Readonly<{
   content: IRLegend['content'];
 }>;
 
-/** 按 Plot 辅助文字令牌构造无边框、零内边距的图例标题或条目标签节点 */
-export const createLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextStyle, fontSize: number): IRNode => {
-  const props = guideTextSourceProps(tokens, fontSize);
+/** 按 Plot 辅助文字令牌组装无边框、零内边距的图例标题或条目标签节点 */
+export const buildLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextStyle, fontSize: number): IRNode => {
+  const props = buildGuideTextSourceProps(tokens, fontSize);
   return {
     type: 'node',
     text,
@@ -48,8 +48,8 @@ export const createLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextS
   };
 };
 
-/** 构造图例色块、形状或梯度圆符号节点 */
-export const createLegendGlyph = (
+/** 组装图例色块、形状或梯度圆符号节点 */
+export const buildLegendGlyph = (
   shape: IRShapeValue,
   width: number,
   height: number,
@@ -62,24 +62,24 @@ export const createLegendGlyph = (
   layout: { minimumSize: { width, height }, padding: 0 },
 });
 
-/** 构造分类复合图例的叠加符号样本作用域 */
-export const createLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySymbol>, side: number): IRScope => ({
+/** 组装分类复合图例的叠加符号样本作用域 */
+export const buildLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySymbol>, side: number): IRScope => ({
   type: 'scope',
   children: symbols.map(symbol =>
     symbol.kind === 'line'
-      ? createLegendGlyph('rectangle', side, 2, symbol.paint)
-      : createLegendGlyph('circle', side / 2, side / 2, symbol.paint),
+      ? buildLegendGlyph('rectangle', side, 2, symbol.paint)
+      : buildLegendGlyph('circle', side / 2, side / 2, symbol.paint),
   ),
 });
 
-/** 构造连续色带图例的渐变矩形样本节点 */
-export const createLegendRampSample = (
+/** 组装连续色带图例的渐变矩形样本节点 */
+export const buildLegendRampSample = (
   direction: LegendDirection,
   stops: Array<IRGradientStop>,
   style: CanonicalLegendGuideTokens,
 ): IRNode => {
   const vertical = direction === 'vertical';
-  return createLegendGlyph(
+  return buildLegendGlyph(
     'rectangle',
     vertical ? style.rampThickness : style.rampLength,
     vertical ? style.rampLength : style.rampThickness,
@@ -87,8 +87,8 @@ export const createLegendRampSample = (
   );
 };
 
-/** 把已解析的 Standard `IRLegend` 内容封装为带定位、图层元信息与默认描边归零的 Plot 图例作用域 */
-export const createLegendLayerScope = (options: LegendLayerScopeOptions): IRScope => {
+/** 将已解析的 Standard `IRLegend` 内容组装为带定位、图层元信息与默认描边归零的 Plot 图例作用域 */
+export const buildLegendLayerScope = (options: LegendLayerScopeOptions): IRScope => {
   const { band, style, fontSize, title, content } = options;
   return {
     type: 'scope',
@@ -99,7 +99,7 @@ export const createLegendLayerScope = (options: LegendLayerScopeOptions): IRScop
     defaults: { node: { style: { strokeWidth: 0 }, layout: { padding: 0 } } },
     children: [
       createLegend({
-        ...(title === undefined ? {} : { title: createLegendTextNode(title, style.title, fontSize) }),
+        ...(title === undefined ? {} : { title: buildLegendTextNode(title, style.title, fontSize) }),
         titleGap: style.titleGap,
         content,
       }),

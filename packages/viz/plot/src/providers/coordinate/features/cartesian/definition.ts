@@ -27,7 +27,7 @@ import {
   Cartesian1DSchema,
   Cartesian2DSchema,
 } from '../../../../schemas';
-import { guideTextMeasurementOf, rotatedBoxSizeOf, unitDirectionOf } from '../../../../shared';
+import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../../shared';
 import type { AxisGridTickResolvers } from '../../_shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { lowerCartesian1DAxis, lowerCartesianAxis, lowerCartesianGrid } from './axis';
@@ -277,7 +277,7 @@ export const createCartesian1DCoordinate = (
 ): Cartesian1DCoordinateFrame => {
   const tickResolvers = options?.tickResolvers;
   const layoutRange = options?.layoutRange;
-  const [directionX, directionY] = unitDirectionOf(angle);
+  const [directionX, directionY] = calculateUnitDirection(angle);
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
     const position = scale.coordinate(values[0]);
@@ -466,7 +466,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     if (Object.values(overflow).every(value => value <= 1e-6)) return null;
 
     const angle = resolveCartesian1DDirection(coordinate.direction);
-    const [directionX, directionY] = unitDirectionOf(angle);
+    const [directionX, directionY] = calculateUnitDirection(angle);
     const absX = Math.abs(directionX);
     const absY = Math.abs(directionY);
     const halfAlongX = absX > 1e-12 ? context.plotArea.width / (2 * absX) : Number.POSITIVE_INFINITY;
@@ -493,7 +493,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
   },
   resolve: (coordinate, ctx) => {
     const angle = resolveCartesian1DDirection(coordinate.direction);
-    const [directionX, directionY] = unitDirectionOf(angle);
+    const [directionX, directionY] = calculateUnitDirection(angle);
     const absX = Math.abs(directionX);
     const absY = Math.abs(directionY);
     const values = ctx.collectPositionValues('x', { axis: 'primary' });
@@ -534,12 +534,12 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
 
         const style = guide.tickLabels || {};
         const labelRotate = initialTickLabelRotateOf(guide, angle);
-        const first = rotatedBoxSizeOf(
-          ctx.textMeasurer(guideTextMeasurementOf(labels[0], style, ctx.fontSize)),
+        const first = calculateRotatedBoxSize(
+          ctx.textMeasurer(buildGuideTextMeasurement(labels[0], style, ctx.fontSize)),
           labelRotate,
         );
-        const last = rotatedBoxSizeOf(
-          ctx.textMeasurer(guideTextMeasurementOf(labels[labels.length - 1], style, ctx.fontSize)),
+        const last = calculateRotatedBoxSize(
+          ctx.textMeasurer(buildGuideTextMeasurement(labels[labels.length - 1], style, ctx.fontSize)),
           labelRotate,
         );
         if (absX > 1e-6) {

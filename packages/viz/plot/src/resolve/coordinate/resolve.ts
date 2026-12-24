@@ -37,13 +37,13 @@ import {
   createDomainPaddingScale,
   derivePositionScale,
   markDomainPaddingOf,
+  parseScaleScalar,
   resolveBuiltinPositionOperation,
   resolvePointPadding,
   resolvePositionMapping,
   resolvePositionScale,
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
-  scaleScalarOf,
 } from '../scale';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
@@ -392,7 +392,7 @@ const initializeDomainPaddingMappings = (
     const normalizedMapping = resolvedMapping.rebuild?.({ range: [0, 1], clamp: false }) ?? resolvedMapping;
     const [r0, r1] = normalizedMapping.range;
     const normalize = (value: unknown): number => {
-      const mapped = normalizedMapping.map(scaleScalarOf(value));
+      const mapped = normalizedMapping.map(parseScaleScalar(value));
       if (typeof mapped !== 'number' || !Number.isFinite(mapped)) return NaN;
       if (typeof r0 === 'number' && typeof r1 === 'number' && r1 !== r0) return (mapped - r0) / (r1 - r0);
       return mapped;

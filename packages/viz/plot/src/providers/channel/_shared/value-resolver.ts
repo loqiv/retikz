@@ -120,8 +120,8 @@ export const createMarkValueResolver = <T>(
   };
 };
 
-/** 将布尔值或布尔字符串分类值还原为绘图布尔属性，无法识别时返回 undefined */
-export const booleanChannelValue = (value: unknown): boolean | undefined => {
+/** 将布尔值或布尔字符串分类值解析为绘图布尔属性，无法识别时返回 undefined */
+export const parseBooleanChannelValue = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   switch (value) {
     case 'true':
@@ -133,8 +133,8 @@ export const booleanChannelValue = (value: unknown): boolean | undefined => {
   }
 };
 
-/** 仅接受非空、各项有限且非负的虚线序列 */
-export const dashPatternValue = (value: unknown): Array<number> | undefined =>
+/** 解析非空、各项有限且非负的虚线序列，非法值返回 undefined */
+export const parseDashPatternValue = (value: unknown): Array<number> | undefined =>
   Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
     ? value
     : undefined;

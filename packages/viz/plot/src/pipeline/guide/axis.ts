@@ -36,7 +36,12 @@ import {
 import { assertValidGuideDimensions, resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, guideTextMeasurementOf, guideTextSourceProps, rotatedBoxSizeOf } from '../../shared';
+import {
+  buildGuideTextMeasurement,
+  buildGuideTextSourceProps,
+  calculateRotatedBoxSize,
+  DEFAULT_AXIS_LABEL_GAP,
+} from '../../shared';
 
 /** 把一串屏幕点连成一条折线 Path（move + line steps）；点数 < 2 返回 null */
 const polylinePath = (points: ReadonlyArray<Readonly<Position>>): IRPath | null => {
@@ -266,7 +271,7 @@ export const lowerAxis = (
         tickShapePlacements.push({ point, normal, tangent: unitTangent });
       }
       if (showLabels) {
-        const size = measure(guideTextMeasurementOf(tick.label, tickLabelStyle, fontSize));
+        const size = measure(buildGuideTextMeasurement(tick.label, tickLabelStyle, fontSize));
         const offset =
           tickLength + tickLabelGap + (Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height) / 2;
         tickTangents.push(unitTangent);
@@ -274,7 +279,7 @@ export const lowerAxis = (
           type: 'node',
           position: [point[0] + normal[0] * offset, point[1] + normal[1] * offset],
           text: tick.label,
-          ...guideTextSourceProps(tickLabelStyle, fontSize),
+          ...buildGuideTextSourceProps(tickLabelStyle, fontSize),
         });
       }
     }
@@ -300,7 +305,7 @@ export const lowerAxis = (
       const titleSize =
         title.text === undefined
           ? { width: 0, height: 0 }
-          : rotatedBoxSizeOf(measure(guideTextMeasurementOf(title.text, titleStyle, fontSize)), rotate ?? 0);
+          : calculateRotatedBoxSize(measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize)), rotate ?? 0);
       const labelBand = Math.max(
         0,
         ...labels.map(node => {
@@ -319,7 +324,7 @@ export const lowerAxis = (
         type: 'node',
         position: shiftedAxisTitlePosition(basePosition, unitTangent, normal, title.shift),
         text: title.text,
-        ...guideTextSourceProps(titleStyle, fontSize),
+        ...buildGuideTextSourceProps(titleStyle, fontSize),
         ...(rotate !== undefined ? { rotate } : {}),
       });
     }

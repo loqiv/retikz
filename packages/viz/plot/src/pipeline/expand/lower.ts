@@ -43,7 +43,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { isDimensionRole, rootMeta } from '../../contract';
+import { buildRootMeta, isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
@@ -96,7 +96,7 @@ import { preparePlotDataScopes } from './data-scopes';
 import { lowerFacetPlot } from './facet';
 import type { ScopedFramesResolveContext } from './frame';
 import { resolveScopedFrames } from './frame';
-import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
+import { buildLegendLayers, calculateLegendReserve, collectChannelDescriptors, reserveLegendBands } from './legend';
 import { lowerMark } from './mark';
 import type { PlotLayoutOptions, PlotsLoweringOptions } from './types';
 import type { ScopedPlacementRanges } from './view';
@@ -320,7 +320,7 @@ const coordinateResolveContextOf = (
   textMeasurer: runtime.options.textMeasurer,
   provenance: runtime.provenance,
   registries: runtime.coordinateRegistries,
-  legendReserve: legendReserveOf(guides.filter(isLegendGuide)),
+  legendReserve: calculateLegendReserve(guides.filter(isLegendGuide)),
   lowerCoordinateAxis,
   resolveGuideTicks,
   sampleVisibleGuideTicks,
@@ -901,13 +901,13 @@ export const lowerPlotWithDataArtifact = (
   // 无 id：根即为 localNamespace 内容作用域（启用溯源时附带 provenance meta）
   if (node.id === undefined) {
     const base: IRScope = { type: 'scope', localNamespace: true, children };
-    const child = provenance ? { ...base, meta: rootMeta(provenance.dataReference) } : base;
+    const child = provenance ? { ...base, meta: buildRootMeta(provenance.dataReference) } : base;
     return finalizeLowerResult(child, dataArtifact);
   }
 
   // 有 id：外层面板作用域注册面板边界框，内层 localNamespace 作用域封装内部 datum/series ID 与 provenance meta
   const inner: IRScope = { type: 'scope', localNamespace: true, children };
-  const innerContent: IRScope = provenance ? { ...inner, meta: rootMeta(provenance.dataReference) } : inner;
+  const innerContent: IRScope = provenance ? { ...inner, meta: buildRootMeta(provenance.dataReference) } : inner;
   if (!supportsPlotArea(defaultFrame)) {
     return finalizeLowerResult({ type: 'scope', id: node.id, children: [innerContent] }, dataArtifact);
   }

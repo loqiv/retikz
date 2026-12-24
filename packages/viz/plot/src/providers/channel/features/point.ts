@@ -8,8 +8,8 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 import {
-  booleanChannelValue,
   createMarkValueResolver,
+  parseBooleanChannelValue,
   reportChannelRowFailure,
   resolveNumericChannel,
 } from '../_shared';
@@ -171,7 +171,7 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     resolve: (ctx, binding) =>
       createMarkValueResolver<boolean>(binding, ctx.model, {
         channelName: 'dashed',
-        parse: booleanChannelValue,
+        parse: parseBooleanChannelValue,
         diagnostics: ctx.diagnostics,
       }),
     deliver: {

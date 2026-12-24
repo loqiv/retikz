@@ -35,7 +35,7 @@ export const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object
 export const DEFAULT_PLOT_COLORS: ReadonlyArray<string> = Object.freeze([...d3SchemeCategory10]);
 
 /** 计算数值数组的 `[min, max]` 范围；空数组或无有效数值时回退为 `[0, 1]` */
-export const safeExtent = (values: Array<number>): NumericRange => {
+export const calculateSafeExtent = (values: Array<number>): NumericRange => {
   let lo = Infinity;
   let hi = -Infinity;
   for (const value of values) {
@@ -74,8 +74,8 @@ const INTERPOLATOR_BY_COLOR_SCHEME: Readonly<Record<BuiltinPlotColorScheme, (t: 
   [BuiltinPlotColorScheme.Spectral]: d3InterpolateSpectral,
 };
 
-/** 按名称解析内置配色方案插值器；未命中内置方案集合时抛出 `RetikzPlotError` */
-export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
+/** 按名称获取内置配色方案插值器；未命中内置方案集合时抛出 `RetikzPlotError` */
+export const requireBuiltinColorSchemeInterpolator: ColorSchemeResolver = name => {
   if (!BUILTIN_COLOR_SCHEMES.has(name)) {
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   }
@@ -95,8 +95,8 @@ export const createColorSchemeResolver =
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   };
 
-/** 将不透明 `rgb(...)` / `rgba(...)` 颜色字符串归一化为 6 位十六进制颜色，其余格式原样返回 */
-export const toHexColor = (color: string): string => {
+/** 将不透明 `rgb(...)` / `rgba(...)` 颜色字符串转换为 6 位十六进制颜色，其余格式原样返回 */
+export const formatHexColor = (color: string): string => {
   const match =
     /^rgba?\(\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+))(?:\s*,\s*([+-]?(?:\d+\.?\d*|\.\d+)))?\s*\)$/.exec(
       color.trim(),
@@ -120,9 +120,9 @@ const DEFAULT_DISCRETE_SCHEME = BuiltinPlotColorScheme.Viridis;
 export const sampleSchemeColors = (
   scheme: string | undefined,
   count: number,
-  resolveScheme: ColorSchemeResolver = builtinColorSchemeInterpolator,
+  resolveScheme: ColorSchemeResolver = requireBuiltinColorSchemeInterpolator,
 ): Array<string> => {
   const interpolator = resolveScheme(scheme ?? DEFAULT_DISCRETE_SCHEME);
-  if (count <= 1) return [toHexColor(interpolator(0.5))];
-  return Array.from({ length: count }, (_unused, index) => toHexColor(interpolator(index / (count - 1))));
+  if (count <= 1) return [formatHexColor(interpolator(0.5))];
+  return Array.from({ length: count }, (_unused, index) => formatHexColor(interpolator(index / (count - 1))));
 };

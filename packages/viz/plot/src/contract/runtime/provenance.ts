@@ -31,19 +31,19 @@ export type MarkProvenance = {
 };
 
 /** 将任意值转为不含点号的安全标识路径段（点号替换为下划线） */
-export const slug = (value: unknown): string => String(value).replace(/\./g, '_');
+export const formatIdentifierSlug = (value: unknown): string => String(value).replace(/\./g, '_');
 
 /** plot 来源 meta 的公共前缀字段 */
 const PLOT_SOURCE = 'plot';
 
-/** 把 series / datum 值收成 JSON-safe meta 标量 */
-const toJsonValue = (value: unknown): JsonValue => {
+/** 将 series 或 datum 值转为可序列化为 JSON 的标量 */
+const serializeMetaValue = (value: unknown): JsonValue => {
   if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
   return String(value);
 };
 
 /** 构造图元图层 Scope 的来源元数据 */
-export const markLayerMeta = (markType: string, markIndex: number): JsonObject => ({
+export const buildMarkLayerMeta = (markType: string, markIndex: number): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',
   mark: markType,
@@ -51,25 +51,25 @@ export const markLayerMeta = (markType: string, markIndex: number): JsonObject =
 });
 
 /** 构造坐标轴或网格图层 Scope 的来源元数据 */
-export const guideLayerMeta = (layer: 'axis' | 'grid', dimension: string): JsonObject => ({
+export const buildGuideLayerMeta = (layer: 'axis' | 'grid', dimension: string): JsonObject => ({
   source: PLOT_SOURCE,
   layer,
   dimension,
 });
 
 /** 构造外层 Plot 根 Scope 的来源元数据 */
-export const rootMeta = (dataReference: string): JsonObject => ({
+export const buildRootMeta = (dataReference: string): JsonObject => ({
   source: PLOT_SOURCE,
   dataReference,
 });
 
 /** 构造按系列分组路径的来源元数据 */
-export const seriesPathMeta = (markType: string, markIndex: number, series: unknown): JsonObject => ({
+export const buildSeriesPathMeta = (markType: string, markIndex: number, series: unknown): JsonObject => ({
   source: PLOT_SOURCE,
   layer: 'mark',
   mark: markType,
   markIndex,
-  series: toJsonValue(series),
+  series: serializeMetaValue(series),
 });
 
 /** 构造单个数据项来源元数据所需的输入 */
@@ -89,7 +89,7 @@ export type DatumMetaInput = Readonly<{
 }>;
 
 /** 构造单个数据项节点的来源元数据 */
-export const datumMeta = (context: ProvenanceContext, input: DatumMetaInput): JsonObject => {
+export const buildDatumMeta = (context: ProvenanceContext, input: DatumMetaInput): JsonObject => {
   const meta: JsonObject = {
     source: PLOT_SOURCE,
     dataReference: context.dataReference,
@@ -100,13 +100,13 @@ export const datumMeta = (context: ProvenanceContext, input: DatumMetaInput): Js
   if (input.sourceIndices !== undefined && input.sourceIndices.length > 0)
     meta.sourceIndices = [...input.sourceIndices];
   else if (input.sourceIndex !== undefined) meta.sourceIndex = input.sourceIndex;
-  if (input.series !== undefined) meta.series = toJsonValue(input.series);
+  if (input.series !== undefined) meta.series = serializeMetaValue(input.series);
 
   return meta;
 };
 
 /** 生成图元图层 Scope 的稳定标识 */
-export const markLayerId = (
+export const formatMarkLayerId = (
   plotId: string | undefined,
   markId: string | undefined,
   markIndex: number,
@@ -128,13 +128,13 @@ export type GuideLayerIdInput = Readonly<{
 }>;
 
 /** 生成坐标轴或网格图层 Scope 的稳定标识 */
-export const guideLayerId = (plotId: string | undefined, input: GuideLayerIdInput): string | undefined => {
+export const formatGuideLayerId = (plotId: string | undefined, input: GuideLayerIdInput): string | undefined => {
   if (plotId === undefined) return undefined;
   if (input.guideId !== undefined) {
     return input.layer === 'axis' ? `${plotId}.${input.guideId}` : `${plotId}.${input.guideId}.grid`;
   }
   if (input.coordinateView !== undefined) {
-    return `${plotId}.view.${slug(input.coordinateView)}.${input.layer}.${input.dimension}`;
+    return `${plotId}.view.${formatIdentifierSlug(input.coordinateView)}.${input.layer}.${input.dimension}`;
   }
 
   return `${plotId}.${input.layer}.${input.dimension}`;

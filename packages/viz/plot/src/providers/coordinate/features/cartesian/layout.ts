@@ -4,7 +4,7 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { RetikzPlotError } from '../../../../error';
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { assertNonNegativeMargins } from '../../_shared';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
@@ -38,7 +38,7 @@ const measureLabelBand = (
   let lastWidth = 0;
 
   for (const text of labels) {
-    const { width, height } = measure(guideTextMeasurementOf(text, style, fontSize));
+    const { width, height } = measure(buildGuideTextMeasurement(text, style, fontSize));
     if (width > maxWidth) maxWidth = width;
     if (height > maxHeight) maxHeight = height;
     lastWidth = width;

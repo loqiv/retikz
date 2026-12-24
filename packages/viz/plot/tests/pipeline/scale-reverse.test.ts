@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { PolarCoordinateFrame } from '../../src/providers/coordinate/features/polar/types';
-import { dataScaleOperationOf } from '../../src/resolve/scale';
+import { buildDataScaleOperation } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
 import { PlotLayerZIndex, PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -38,7 +38,7 @@ const findScope = (child: IRChild, predicate: (scope: IRScope) => boolean): IRSc
 };
 
 describe('Plot 比例尺方向反转行为契约', () => {
-  it('P-01: 全部 15 种内置比例尺与 CustomScaleSchema 均接受布尔 reverse 并透传到 dataScaleOperationOf', () => {
+  it('P-01: 全部 15 种内置比例尺与 CustomScaleSchema 均接受布尔 reverse 并透传到 buildDataScaleOperation', () => {
     const operations: Array<IRPlotScaleOperation> = [
       { type: 'linear', name: 's1', reverse: true },
       { type: 'log', name: 's2', reverse: true },
@@ -61,7 +61,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
     for (const op of operations) {
       const parsed = PlotScaleOperationSchema.parse(op);
       expect(parsed.reverse).toBe(true);
-      expect(dataScaleOperationOf(parsed).reverse).toBe(true);
+      expect(buildDataScaleOperation(parsed).reverse).toBe(true);
     }
   });
 
