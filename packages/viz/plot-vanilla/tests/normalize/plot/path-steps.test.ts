@@ -49,7 +49,7 @@ describe('普通连接路径构造', () => {
     expect(plot.marks[0]).not.toHaveProperty('arrow');
   });
 
-  it('拒绝构造步骤上的 connection 与 polar 属性', () => {
+  it('拒绝构造步骤上的 connection 与 projection 属性', () => {
     expect(() =>
       normalizePlotLinkMark({
         way: [
@@ -65,9 +65,9 @@ describe('普通连接路径构造', () => {
           [0, 0],
           [1, 1],
         ],
-        properties: { polar: { interpolation: 'chord' } },
+        properties: { projection: { interpolation: 'chord' } },
       }),
-    ).toThrow(/polar/);
+    ).toThrow(/projection/);
   });
 
   it('保留相对简写和完整源步骤', () => {

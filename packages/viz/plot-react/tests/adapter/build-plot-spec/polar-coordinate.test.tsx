@@ -14,18 +14,18 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       <>
         <PathMark
           encodings={{ position: { x: { field: 'angle' }, y: { field: 'radius' } } }}
-          properties={{ polar: { interpolation: 'polar' } }}
+          properties={{ projection: { interpolation: 'polar' } }}
         />
         <IntervalMark
           encodings={{ position: { x: { field: 'angle' }, y: { field: 'radius' } } }}
-          properties={{ polar: { interpolation: 'chord' } }}
+          properties={{ projection: { interpolation: 'chord' } }}
         />
         <LinkMark
           encodings={{
             from: { x: { field: 'sourceAngle' }, y: { field: 'sourceRadius' } },
             to: { x: { field: 'targetAngle' }, y: { field: 'targetRadius' } },
           }}
-          properties={{ polar: { interpolation: 'chord' } }}
+          properties={{ projection: { interpolation: 'chord' } }}
         />
       </>,
       '__plot',
@@ -34,9 +34,9 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
 
     expect(spec.coordinate).toMatchObject({ interpolation: 'chord' });
     expect(spec.marks).toMatchObject([
-      { type: 'path', properties: { polar: { interpolation: 'polar' } } },
-      { type: 'interval', properties: { polar: { interpolation: 'chord' } } },
-      { type: 'link', properties: { polar: { interpolation: 'chord' } } },
+      { type: 'path', properties: { projection: { interpolation: 'polar' } } },
+      { type: 'interval', properties: { projection: { interpolation: 'chord' } } },
+      { type: 'link', properties: { projection: { interpolation: 'chord' } } },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });

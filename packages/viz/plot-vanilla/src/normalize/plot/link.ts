@@ -10,7 +10,7 @@ import type { InputPlotLinkMark } from './input-marks';
  * 将连接图元的编写简写（`way`、`children`、`arrow`）归一化为可持久化的连接步骤与属性
  * @param input 连接图元编写输入
  * @returns 不含 `type` 字段的规范 `IRPlotLinkMark` 结构
- * @throws {RetikzPlotVanillaError} 几何来源不唯一、显式步骤与连接/极坐标配置冲突、带状连接使用箭头简写或解析失败时抛出
+ * @throws {RetikzPlotVanillaError} 几何来源不唯一、显式步骤与连接/投影配置冲突、带状连接使用箭头简写或解析失败时抛出
  */
 export const normalizePlotLinkMark = (input: InputPlotLinkMark): Omit<IRPlotLinkMark, 'type'> => {
   const { way, children, arrow, encodings, properties } = input;
@@ -22,7 +22,7 @@ export const normalizePlotLinkMark = (input: InputPlotLinkMark): Omit<IRPlotLink
     throw new RetikzPlotVanillaError('Link requires exactly one of way, children, steps, or from/to');
   if (way !== undefined || children !== undefined || 'steps' in encodings) {
     if (properties !== undefined) {
-      for (const field of ['polar', 'connection'] as const) {
+      for (const field of ['projection', 'connection'] as const) {
         if (properties[field] !== undefined) throw new RetikzPlotVanillaError(`Explicit steps cannot use ${field}`);
       }
     }
