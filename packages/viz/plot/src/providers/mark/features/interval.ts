@@ -27,7 +27,6 @@ import {
   mapPositionInput,
   markInstances,
   PlotWarningCode,
-  positionField,
   PositionScaleContinuity,
   projectCoordinateCell,
   runWithDiagnosticRowIndex,
@@ -481,14 +480,19 @@ export const lowerIntervalLayer = (
 /** 收集 interval mark 独有字段：series、分组/显式 bounds，以及被显式 bounds 覆盖但用于居中刻度标签的 position 字段 */
 const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
-  for (const input of Object.values(mark.encodings?.position ?? {})) fields.addField(positionField(input));
+  for (const input of Object.values(mark.encodings?.position ?? {})) {
+    if ('field' in input) fields.addField(input.field);
+  }
   const bounds = mark.encodings?.bounds;
   if (bounds !== undefined) {
     for (const role of ['x', 'y'] as const) {
       const bound = bounds[role];
       if (bound === undefined) continue;
       if ('group' in bound) fields.addField(bound.group);
-      else fields.addFields(positionField(bound.from), positionField(bound.to));
+      else {
+        if ('field' in bound.from) fields.addField(bound.from.field);
+        if ('field' in bound.to) fields.addField(bound.to.field);
+      }
     }
   }
 };

@@ -42,8 +42,10 @@ export const fixedRoleValue = (mark: IRPlotMark, role: DimensionRole) => {
 };
 
 /** 读取数据空间角色值，边缘引用不参与数据域推导 */
-export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord | undefined): unknown =>
-  positionValue(positionForRole(mark, role), row);
+export const roleValue = (mark: IRPlotMark, role: DimensionRole, row: DataRecord | undefined): unknown => {
+  const input = positionForRole(mark, role);
+  return input === undefined ? undefined : positionValue(input, row);
+};
 
 /** 按坐标帧 `roles` 顺序提取图元在当前数据行的原始位置值数组 */
 export const roleValues = (mark: IRPlotMark, row: DataRecord | undefined, frame: CoordinateFrame): Array<unknown> =>
@@ -73,4 +75,7 @@ export const mappedRoleValue = (
   role: DimensionRole,
   row: DataRecord | undefined,
   scale: PositionScale,
-): number => mapPositionInput(positionForRole(mark, role), scale, row);
+): number => {
+  const input = positionForRole(mark, role);
+  return input === undefined ? NaN : mapPositionInput(input, scale, row);
+};

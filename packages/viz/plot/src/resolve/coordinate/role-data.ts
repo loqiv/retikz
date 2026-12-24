@@ -6,7 +6,6 @@ import {
   intervalExtentBoundOf,
   intervalGroupFieldOf,
   markPositionInputs,
-  positionField,
   positionForRole,
   positionValue,
   resolvePathClosure,
@@ -92,13 +91,12 @@ export const createRoleDataAccess = (
       if (!contributesToDomain(mark)) continue;
       for (const position of markPositionInputs(mark)) {
         const input = position[role];
-        const field = positionField(input);
-        if (field !== undefined) {
-          const type = dataView.model.find(definition => definition.name === field)?.type;
+        if (input === undefined) continue;
+        if ('field' in input) {
+          const type = dataView.model.find(definition => definition.name === input.field)?.type;
           if (type !== undefined) types.push(type);
-        } else {
-          const value = positionValue(input);
-          if (value !== undefined) types.push(typeof value === 'string' ? 'categorical' : 'continuous');
+        } else if ('value' in input) {
+          types.push(typeof input.value === 'string' ? 'categorical' : 'continuous');
         }
       }
     }
@@ -225,9 +223,9 @@ export const createRoleDataAccess = (
     for (const { mark, dataView } of markDataViewsForRole(role)) {
       if (!contributesToDomain(mark)) continue;
       for (const position of markPositionInputs(mark)) {
-        const field = positionField(position[role]);
-        if (field === undefined) continue;
-        const order = dataView.model.find(definition => definition.name === field)?.order;
+        const input = position[role];
+        if (input === undefined || !('field' in input)) continue;
+        const order = dataView.model.find(definition => definition.name === input.field)?.order;
         if (order !== undefined && order !== BuiltinCategoryOrderMode.Appearance) found.push(order);
       }
     }

@@ -112,7 +112,6 @@ export {
   getChannelField,
   getChannelScale,
   isBuiltinScaleOperation,
-  positionField,
   projectCoordinateCell,
   readCoordinateScaleNames,
 } from './contract';

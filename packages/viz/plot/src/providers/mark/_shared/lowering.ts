@@ -39,7 +39,6 @@ import {
   markLayerId,
   markLayerMeta,
   markPositionInputs,
-  positionField,
 } from '../../../contract';
 import type {
   IRPlotAnchorId,
@@ -515,8 +514,11 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
 
 /** 收集图元全部位置角色输入引用的数据字段 */
 export const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  for (const position of markPositionInputs(mark))
-    for (const input of Object.values(position)) fields.addField(positionField(input));
+  for (const position of markPositionInputs(mark)) {
+    for (const input of Object.values(position)) {
+      if ('field' in input) fields.addField(input.field);
+    }
+  }
 };
 
 /** 收集图元编码中直接声明的内置视觉通道与自定义 `channels` 扩展通道字段 */
