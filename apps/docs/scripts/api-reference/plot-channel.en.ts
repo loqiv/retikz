@@ -563,6 +563,10 @@ const translations: Partial<Record<string, string>> = {
     'Scale descriptor for a color channel carrying the resolved color scale directly',
   '通用视觉通道的比例尺描述符，携带定义域、值域与可选底层数学映射':
     'Scale descriptor for a general visual channel carrying domain, range, and optional mathematical mapping',
+  '一个 mark 解析后可供位置调整、自动留白、图例与下沉共用的纯语义通道集合':
+    'Pure semantic channel collection resolved for a mark and shared by position adjustments, auto-padding, legends, and lowering',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and deliverable); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound',
 };
 
 const missing = new Set<string>();

@@ -1,8 +1,29 @@
 import type { IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core';
 
-import type { ChannelValueResolver } from '../../contract';
-import type { IRPlotMark } from '../../schemas';
-import { buildColorGroupedScope, buildConstantNodeStyleOverrides, DEFAULT_FILL } from './_shared';
+import type { CellGeometry, ChannelValueResolver } from '../../../contract';
+import type { IRPlotMark } from '../../../schemas';
+import { buildColorGroupedScope, buildConstantNodeStyleOverrides, DEFAULT_FILL } from './lowering';
+
+/** 将 Core 原生 `CellGeometry` 装配为 Core `IRNode` 几何骨架；支持省略字符串形状以便图层级提升到 `defaults.node.shape` */
+export const buildCellGeometryNode = (
+  geometry: CellGeometry,
+  options?: Readonly<{ omitStringShape?: boolean }>,
+): IRNode => {
+  const node: IRNode = {
+    type: 'node',
+    position: geometry.position,
+  };
+  if (geometry.shape !== undefined && !(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
+    node.shape = geometry.shape;
+  }
+  if (geometry.minimumSize !== undefined) {
+    node.layout = { minimumSize: geometry.minimumSize };
+  }
+  if (geometry.cornerRadius !== undefined) {
+    node.cornerRadius = geometry.cornerRadius;
+  }
+  return node;
+};
 
 /** 创建单元节点默认样式构造器（padding0 + 无描边，纯填充；若全层共享统一字符串形状则提升至 Scope 默认） */
 const createCellStyleBuilder = (

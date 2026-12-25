@@ -29,19 +29,6 @@ export type ChannelDeliveryContext = {
   row: DataRecord;
 };
 
-/**
- * 单个通道的逐行交付项：从数据行取值并落到目标 Core IR 宿主
- * @template TTarget 目标 Core IR 宿主类型（节点、路径或其附属标签）
- */
-export type ChannelDelivery<TTarget> = {
-  /** 通道名（用于诊断与调试） */
-  channel: string;
-  /** 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 */
-  resolver: ChannelValueResolver;
-  /** 把解析值落到目标 Core IR 宿主的既有属性 */
-  deliver: (target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void;
-};
-
 type ChannelScaleDescriptorBase = {
   /** 对应的视觉通道注册名 */
   channel: string;

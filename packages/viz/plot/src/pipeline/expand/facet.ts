@@ -5,13 +5,12 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type {
-  AnchorRegistry,
   AnyCoordinateDefinition,
   AnyPositionAdjustmentDefinition,
+  CoordinateAxisLayout,
   CoordinateFrame,
   DimensionRole,
   MarkChannels,
-  MarkTargetResolution,
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
@@ -29,6 +28,7 @@ import type {
   GridTargetSelector,
   MarkDataView,
   MarkPaddingContext,
+  MarkTargetResolution,
   ViewLayout,
   ViewPolicy,
 } from '../../resolve';
@@ -48,11 +48,13 @@ import {
   mergeArrangementPolicy,
   mergeViewMargin,
   requireCoordinateDefinition,
+  resolveCoordinateAxes,
   resolveCoordinateFrame,
   resolveFacetPanels,
   resolveMarkOperation,
   resolveMarkTargets,
   resolveViewAxisPolicy,
+  validateCoordinateGuideBatch,
   withAxisGapOffsets,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
@@ -60,7 +62,8 @@ import { AxisGridApplyTo, PlotLayerZIndex, PlotMark } from '../../schemas';
 import { DEFAULT_FONT_SIZE } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
-import { lowerCoordinateAxis, lowerCoordinateGrid } from '../guide';
+import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
+import type { AnchorRegistry } from '../mark';
 import { calculateMarkPlacementRangeOverrides } from '../placement';
 import { assertPreparedPlotDataMatchesScopes, resolveMarkOutputModel } from './data-scopes';
 import { calculateLegendReserve } from './legend';
@@ -116,7 +119,6 @@ type PreparedFacetPanel = Readonly<{
   panelNode: IRPlot;
   panelLayout: ViewLayout | undefined;
   frameResolution: CoordinateFrameResolution;
-  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined;
 }>;
 
 /** 分面下沉阶段需要的运行时依赖与回调 */
@@ -474,10 +476,7 @@ const resolveFacetFrameWithPlacement = (
     roleMarkDataViews: Record<string, Array<MarkDataView>>;
     sharedFacetViews: Array<MarkDataView> | undefined;
   },
-): {
-  resolution: CoordinateFrameResolution;
-  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined;
-} => {
+): CoordinateFrameResolution => {
   const {
     options,
     hasPlacementMark,
@@ -502,11 +501,11 @@ const resolveFacetFrameWithPlacement = (
       domainPaddingScope: panel.id,
       paddingMarkDataViews: panelMarkDataViews,
       roleMarkDataViews,
-      ...(roleRangeOverrides === undefined ? {} : { roleRangeOverrides, guideRoleRangeOverrides: {} }),
+      ...(roleRangeOverrides === undefined ? {} : { roleRangeOverrides }),
     });
 
   let resolution = resolveCoordinateFrame(panelNode, frameContext());
-  if (!hasPlacementMark) return { resolution, roleRangeOverrides: undefined };
+  if (!hasPlacementMark) return resolution;
 
   const panelScaleByName = new Map(panelNode.scales.map(scale => [scale.name, scale] as const));
   const panelScaleNames =
@@ -596,7 +595,7 @@ const resolveFacetFrameWithPlacement = (
     throw new RetikzPlotError(`plot: position adjustment containment did not converge for facet panel "${panel.id}"`);
   }
 
-  return { resolution, roleRangeOverrides: finalRoleRangeOverrides };
+  return resolution;
 };
 
 const lowerFacetPanelScope = (
@@ -605,62 +604,53 @@ const lowerFacetPanelScope = (
   {
     metrics,
     facetGuides,
+    explicitFacetGuides,
     frameByScope,
     structuralScopes,
   }: {
     metrics: FacetGridMetrics;
     facetGuides: ReadonlyArray<IRPlotGuide>;
+    explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
     frameByScope: Map<string, CoordinateFrame>;
     structuralScopes: Array<FacetStructuralScope>;
   },
 ): IRScope => {
   const { node, options, viewPolicy, resolvedTheme, provenance, resolveCachedMarkChannels, lowerMarkLayer } = input;
-  const {
-    panel,
-    panelAxisGuides,
-    panelFrameGuides,
-    panelMarkDataViews,
-    panelNode,
-    panelLayout,
-    frameResolution,
-    roleRangeOverrides,
-  } = prepared;
+  const { panel, panelAxisGuides, panelFrameGuides, panelMarkDataViews, panelNode, panelLayout, frameResolution } =
+    prepared;
   const { facetArea, rowLabelWidth, panelWidth, panelHeight, panelStrideX, panelStrideY } = metrics;
 
   frameByScope.set(panel.id, frameResolution.frame);
-  const guideRoleRangeOverrides = roleRangeOverrides === undefined ? undefined : {};
+  const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const visibleAxisGuides = panelAxisGuides.filter(isAxisGuide);
+  validateCoordinateGuideBatch(frameResolution.frame, frameResolution.guides, visibleAxisGuides);
+
   const frameAxisGuides = panelFrameGuides.filter(isAxisGuide);
-  const frameAxisSlotByGuide = new Map<IRPlotAxisGuide, IRScope | null>(
-    frameAxisGuides.map((guide, index) => [guide, frameResolution.axisLayerSlots[index] ?? null] as const),
+  const frameAxisLayoutByGuide = new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
+    frameAxisGuides.map((guide, index) => [guide, frameResolution.axisLayouts[index] ?? null] as const),
   );
-  const missingAxisGuides = visibleAxisGuides.filter(guide => !frameAxisSlotByGuide.has(guide));
-  const panelAxisLayers =
+  const missingAxisGuides = visibleAxisGuides.filter(guide => !frameAxisLayoutByGuide.has(guide));
+  const missingLayoutByGuide =
     missingAxisGuides.length === 0
-      ? visibleAxisGuides
-          .map(guide => frameAxisSlotByGuide.get(guide) ?? null)
-          .filter((layer): layer is IRScope => layer !== null)
-      : (() => {
-          const loweredMissing = lowerCoordinateAxis(frameResolution.frame, {
+      ? undefined
+      : new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
+          resolveCoordinateAxes(frameResolution.frame, frameResolution.guides, {
             guides: missingAxisGuides,
-            fontSize: options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
+            fontSize: axisFontSize,
             ...(panelLayout?.labelGap !== undefined ? { labelGap: panelLayout.labelGap } : {}),
             textMeasurer: options.textMeasurer,
             axisTicksByRole: frameResolution.axisTicksByRole,
-            ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
-            ...(provenance !== undefined ? { provenance } : {}),
-          });
-          const missingSlotByGuide = new Map<IRPlotAxisGuide, IRScope | null>(
-            missingAxisGuides.map((guide, index) => [guide, loweredMissing[index] ?? null] as const),
-          );
-          return visibleAxisGuides
-            .map(guide =>
-              frameAxisSlotByGuide.has(guide)
-                ? (frameAxisSlotByGuide.get(guide) ?? null)
-                : (missingSlotByGuide.get(guide) ?? null),
-            )
-            .filter((layer): layer is IRScope => layer !== null);
-        })();
+          }).map((layout, index) => [missingAxisGuides[index], layout] as const),
+        );
+  const visibleAxisLayouts = visibleAxisGuides.map(guide =>
+    frameAxisLayoutByGuide.has(guide)
+      ? (frameAxisLayoutByGuide.get(guide) ?? null)
+      : (missingLayoutByGuide?.get(guide) ?? null),
+  );
+  const panelAxisLayers = emitCoordinateAxisLayers(visibleAxisGuides, visibleAxisLayouts, {
+    fontSize: axisFontSize,
+    ...(provenance !== undefined ? { provenance } : {}),
+  });
 
   const panelGridGuides: Array<IRPlotAxisGuide> = [];
   const explicitPanelGridGuides = new Set<IRPlotAxisGuide>();
@@ -668,19 +658,21 @@ const lowerFacetPanelScope = (
     if (!isAxisGuide(guide) || !doesAxisGridTargetFacetPanel(guide, panel, viewPolicy)) continue;
     const dispatched = withEnabledAxisGrid(guide, undefined);
     panelGridGuides.push(dispatched);
-    if (input.shouldRejectGrid?.(guide) === true) explicitPanelGridGuides.add(dispatched);
+    if (explicitFacetGuides.has(guide)) explicitPanelGridGuides.add(dispatched);
   }
-  const panelGridLayers = lowerCoordinateGrid(
+  const panelGridLayers = emitCoordinateGridLayers(
     frameResolution.frame,
+    frameResolution.guides,
     {
       guides: panelGridGuides,
       axisTicksByRole: frameResolution.axisTicksByRole,
-      ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
-      ...(provenance !== undefined ? { provenance } : {}),
     },
-    ...(input.shouldRejectGrid !== undefined
-      ? [{ shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitPanelGridGuides.has(guide) }]
-      : []),
+    {
+      ...(provenance !== undefined ? { provenance } : {}),
+      ...(input.shouldRejectGrid !== undefined
+        ? { shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitPanelGridGuides.has(guide) }
+        : {}),
+    },
   );
 
   const facetContext: JsonObject = { id: panel.facet.id };
@@ -852,10 +844,17 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   const metrics = calculateFacetGridMetrics(input, panels);
   const facetLabelScopes = buildFacetLabelScopes(input, panels, metrics);
   const facetLayout = mergeArrangementLayout(viewLayout, facets[0]);
-  const facetGuides = withAxisGapOffsets(
-    allGuides.filter(guide => isAxisGuide(guide) && facets.some(facet => doesItemMatchFacet(guide, facet))),
-    facetLayout?.axisGap,
+  const matchingFacetGuides = allGuides.filter(
+    guide => isAxisGuide(guide) && facets.some(facet => doesItemMatchFacet(guide, facet)),
   );
+  const facetGuides = withAxisGapOffsets(matchingFacetGuides, facetLayout?.axisGap);
+  const explicitFacetGuides = new WeakSet<IRPlotAxisGuide>();
+  facetGuides.forEach((guide, index) => {
+    const source = matchingFacetGuides[index];
+    if (isAxisGuide(guide) && isAxisGuide(source) && input.shouldRejectGrid?.(source) === true) {
+      explicitFacetGuides.add(guide);
+    }
+  });
 
   for (const guide of facetGuides) {
     if (!isAxisGuide(guide)) continue;
@@ -907,7 +906,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
         guides: panelFrameGuides,
       };
       const panelLayout: ViewLayout | undefined = mergeArrangementLayout(viewLayout, panel.facet);
-      const { resolution: frameResolution, roleRangeOverrides } = resolveFacetFrameWithPlacement(
+      const frameResolution = resolveFacetFrameWithPlacement(
         input,
         panel,
         panelNode,
@@ -930,7 +929,6 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
         panelNode,
         panelLayout,
         frameResolution,
-        roleRangeOverrides,
       };
     });
 
@@ -956,6 +954,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     lowerFacetPanelScope(input, prepared, {
       metrics,
       facetGuides,
+      explicitFacetGuides,
       frameByScope,
       structuralScopes,
     }),

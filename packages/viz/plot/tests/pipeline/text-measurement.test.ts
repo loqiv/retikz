@@ -11,9 +11,9 @@ import {
   lowerPlotWithLineage,
 } from '../../src';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerAxis } from '../../src/pipeline/guide';
+import { resolveCoordinateAxes } from '../../src/resolve';
 import { PlotSchema } from '../../src/schemas';
-import { buildNodeTextMeasurement } from '../../src/shared';
+import { hasTextBlockContent } from '../../src/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 /** 收集最终绘制的叶子图元，忽略分组层级 */
@@ -252,7 +252,7 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
   });
 
   it('无字形路径但具正逻辑尺寸的 TeX 标题参与轴布局，显式空串占用逻辑行高，缺省正文跳过测量', () => {
-    expect(buildNodeTextMeasurement({ type: 'node', position: [0, 0] }, 12)).toBeUndefined();
+    expect(hasTextBlockContent('')).toBe(false);
 
     const emptyLabelHeight = (lineHeight: number) => {
       const plot = PlotSchema.parse({
@@ -365,41 +365,38 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
         const entryMeasured = ctx.textMeasurer({ text: 'custom' });
         const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
         observed.customLoweredWidth = entryMeasured.width;
-        const manualAxisLayer = {
-          type: 'scope' as const,
-          // 嵌套 Scope 覆写不会改变已绑定的入口 textMeasurer；显式同步字号后测量与输出保持一致
-          defaults: { node: { style: { font: { size: 30 } } } },
-          children: [
-            {
-              type: 'node' as const,
-              position: [syncedMeasured.width, 0] as [number, number],
-              text: 'custom',
-              style: { font: { size: 30 } },
-            },
-          ],
-        };
         const frame = createCoordinateFrame(
           'customProbeCoord',
           ['x', 'y'],
           values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
-          {
-            roleScales: { x: xScale, y: yScale },
-            lowerAxis: axisCtx => [
-              ...axisCtx.guides.map(guide =>
-                lowerAxis(frame, guide, {
-                  fontSize: axisCtx.fontSize,
-                  labelGap: axisCtx.labelGap,
-                  provenance: axisCtx.provenance,
-                  measure: axisCtx.textMeasurer,
-                  axisTicksByRole: axisCtx.axisTicksByRole,
-                }),
-              ),
-              manualAxisLayer,
-            ],
-          },
+          { roleScales: { x: xScale, y: yScale } },
         );
         const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
-        return { frame, plotArea };
+        return {
+          frame,
+          plotArea,
+          guides: {
+            layoutAxes: axisCtx => {
+              const layouts = resolveCoordinateAxes(frame, undefined, axisCtx);
+              const first = layouts[0];
+              if (first !== null) {
+                layouts[0] = {
+                  ...first,
+                  tickLabels: [
+                    ...first.tickLabels,
+                    {
+                      text: 'custom',
+                      position: [syncedMeasured.width, 0],
+                      size: syncedMeasured,
+                      style: { font: { size: 30 } },
+                    },
+                  ],
+                };
+              }
+              return layouts;
+            },
+          },
+        };
       },
     });
 

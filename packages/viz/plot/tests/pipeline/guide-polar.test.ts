@@ -5,13 +5,10 @@ import { describe, expect, it } from 'vitest';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import {
-  lowerPolarAngularGrid,
-  lowerPolarAxis,
-  lowerPolarRadialGrid,
-} from '../../src/providers/coordinate/features/polar/axis';
+import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/guide';
+import { layoutPolarAxis } from '../../src/providers/coordinate/features/polar/axis';
+import { buildPolarFixedRadiusCurve } from '../../src/providers/coordinate/features/polar/frame';
 import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers/coordinate/features/polar/types';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -113,25 +110,39 @@ const fakePolarPlacementBoundary = {
   glyphExtentInRoleUnits: (_role: string, _mappedRoles: ReadonlyArray<number>, screenExtent: number) => screenExtent,
 } satisfies NonNullable<CoordinateFrame['adjustmentBoundary']>;
 
-const tickResolvers = { resolveGuideTicks, sampleVisibleGuideTicks };
-
 type PolarGuideInput = {
   guideContext: PolarGuideContext;
   frame: PolarCoordinateFrame;
 };
 
 const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
-  const isAngular = guide.dimension === 'x';
-  const gridInput = {
-    guide,
-    frame: input.frame,
-    ticks: isAngular ? input.guideContext.angularTicks : input.guideContext.radialTicks,
-    tickResolvers: input.guideContext.tickResolvers,
-    context: undefined,
-  };
+  const layout = layoutPolarAxis(guide, input.guideContext, input.frame);
+  const gridLayers = emitCoordinateGridLayers(
+    input.frame,
+    {
+      axisRoleName: role => (role === 'x' ? 'angular' : role === 'y' ? 'radial' : role),
+      projectGridLine: ({ role, coordinate }) => {
+        if (!Number.isFinite(coordinate)) return null;
+        if (role === 'x') {
+          const start = input.frame.projectMappedRoles([coordinate, input.frame.innerRadius]);
+          const end = input.frame.projectMappedRoles([coordinate, input.frame.outerRadius]);
+          return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+        }
+        if (role === 'y') {
+          if (coordinate <= 0) return null;
+          return buildPolarFixedRadiusCurve(input.frame, coordinate);
+        }
+        return null;
+      },
+    },
+    {
+      guides: [guide],
+      axisTicksByRole: { x: input.guideContext.angularTicks, y: input.guideContext.radialTicks },
+    },
+  );
   return {
-    axisLayer: lowerPolarAxis(guide, input.guideContext, input.frame, undefined),
-    gridLayer: isAngular ? lowerPolarAngularGrid(gridInput) : lowerPolarRadialGrid(gridInput),
+    axisLayer: emitCoordinateAxisLayers([guide], [layout], { fontSize: input.guideContext.fontSize })[0] ?? null,
+    gridLayer: gridLayers[0] ?? null,
   };
 };
 
@@ -165,7 +176,6 @@ const createPolarGuideContext = ({
     fontSize,
     angularTicks,
     radialTicks,
-    tickResolvers,
   },
   frame: {
     type: 'polar2D',
@@ -183,9 +193,13 @@ const createPolarGuideContext = ({
     project: () => null,
     projectRoles: () => null,
     mapRoles: () => null,
-    projectMappedRoles: projectMappedRoles ?? (() => null),
+    projectMappedRoles:
+      projectMappedRoles ??
+      (([angle, radius]) =>
+        Number.isFinite(angle) && Number.isFinite(radius) ? pointAtArcAngle(center, radius, angle) : null),
     adjustmentBoundary: fakePolarPlacementBoundary,
-    projectPolar: () => null,
+    projectPolar: (angle, radius) =>
+      Number.isFinite(angle) && Number.isFinite(radius) ? pointAtArcAngle(center, radius, angle) : null,
     projectCell: () => ({
       position: center,
       shape: {
@@ -594,14 +608,14 @@ describe('lowerGuide 极坐标单元测试', () => {
     const context = createPolarGuideContext({ angularTicks: { values: [], labels: [] } });
     const atEnd = nodeByText(
       lowerGuide({ type: 'axis', dimension: 'x', title: { text: 'theta', placement: 'at-end' } }, context)
-        .axisLayer as IRScope,
+        .axisLayer,
       'theta',
     );
     const tangent = nodeByText(
       lowerGuide(
         { type: 'axis', dimension: 'x', title: { text: 'theta', placement: 'at-end', orientation: 'axis' } },
         context,
-      ).axisLayer as IRScope,
+      ).axisLayer,
       'theta',
     );
 
@@ -614,11 +628,11 @@ describe('lowerGuide 极坐标单元测试', () => {
     const labels = ['Right', 'Diagonal label', 'Bottom', 'Left', 'Top'];
     const { axisLayer } = lowerGuide({ type: 'axis', dimension: 'x' }, polarAngularGuideContext(values, labels));
 
-    const right = nodeByText(axisLayer as IRScope, 'Right');
-    const diagonal = nodeByText(axisLayer as IRScope, 'Diagonal label');
-    const bottom = nodeByText(axisLayer as IRScope, 'Bottom');
-    const left = nodeByText(axisLayer as IRScope, 'Left');
-    const top = nodeByText(axisLayer as IRScope, 'Top');
+    const right = nodeByText(axisLayer, 'Right');
+    const diagonal = nodeByText(axisLayer, 'Diagonal label');
+    const bottom = nodeByText(axisLayer, 'Bottom');
+    const left = nodeByText(axisLayer, 'Left');
+    const top = nodeByText(axisLayer, 'Top');
 
     expect(right.layout?.textAlign).toBe('start');
     expect(right.position).toEqual([310 + measureLabel({ text: right.text!, font: { size: 10 } }).width / 2, 200]);
@@ -637,17 +651,17 @@ describe('lowerGuide 极坐标单元测试', () => {
     const overridden = lowerGuide(
       { type: 'axis', dimension: 'x', tickLabels: { textAlign: 'middle' } },
       polarAngularGuideContext([0], ['Right']),
-    ).axisLayer as IRScope;
+    ).axisLayer;
     expect(nodeByText(overridden, 'Right').layout?.textAlign).toBe('middle');
   });
 
   it('极坐标角度刻度标签中心跨越主方位角时连续移动', () => {
     const atCardinal = nodeByText(
-      lowerGuide({ type: 'axis', dimension: 'x' }, polarAngularGuideContext([90], ['Waseca'])).axisLayer as IRScope,
+      lowerGuide({ type: 'axis', dimension: 'x' }, polarAngularGuideContext([90], ['Waseca'])).axisLayer,
       'Waseca',
     );
     const pastCardinal = nodeByText(
-      lowerGuide({ type: 'axis', dimension: 'x' }, polarAngularGuideContext([91.5], ['Waseca'])).axisLayer as IRScope,
+      lowerGuide({ type: 'axis', dimension: 'x' }, polarAngularGuideContext([91.5], ['Waseca'])).axisLayer,
       'Waseca',
     );
     const [cardinalX, cardinalY] = atCardinal.position as [number, number];
@@ -664,7 +678,7 @@ describe('lowerGuide 极坐标单元测试', () => {
         projectMappedRoles: ([angle, radius]) => pointAtArcAngle([100, 100], radius, angle),
       }),
     );
-    const title = nodeByText(axisLayer as IRScope, 'radius');
+    const title = nodeByText(axisLayer, 'radius');
 
     expect((title.position as [number, number])[0]).toBeCloseTo(180, 6);
   });
@@ -678,28 +692,107 @@ describe('lowerGuide 极坐标单元测试', () => {
       },
       createPolarGuideContext({ angularTicks: { values: [], labels: [] } }),
     );
-    const [majorGrid, minorGrid] = (gridLayer as IRScope).children as Array<IRPath>;
+    const [majorGrid, minorGrid] = gridLayer.children as Array<IRPath>;
 
     expect(majorGrid.children).toHaveLength(4);
     expect(majorGrid.children.every(step => step.kind !== 'arc')).toBe(true);
     expect(minorGrid.children).toHaveLength(2);
     expect(minorGrid.style?.dashPattern).toEqual([2, 2]);
 
-    const angularScale = fakeScale(value => value % 360, [0, 360]);
-    const cyclic = lowerGuide(
+    // 真实 Plot linear 比例尺与 [0, 360] 极坐标整圆下的 includeDomain 网格端点全部为有限有效辐条
+    const realCyclicSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'ang', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'rad', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'polar2D', x: 'ang', y: 'rad', startAngle: 0, endAngle: 360 },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x', grid: { ticks: { values: [90] }, includeDomain: true } }],
+    });
+    const realCyclicScope = expandOf(
+      realCyclicSpec,
       {
-        type: 'axis',
-        dimension: 'x',
-        grid: { ticks: { values: [90] }, includeDomain: true },
+        d: [
+          { a: 0, r: 2 },
+          { a: 360, r: 8 },
+        ],
       },
-      createPolarGuideContext({
-        startAngle: 0,
-        endAngle: 360,
-        angularScale,
-        angularTicks: { values: [], labels: [] },
-      }),
+      { ...opts, provenance: true },
     );
-    expect(((cyclic.gridLayer as IRScope).children[0] as IRPath).children).toHaveLength(4);
+    const realCyclicGrid = realCyclicScope.children.find(
+      (child): child is IRScope => isScope(child) && child.meta?.layer === 'grid',
+    )!;
+    const realCyclicSpokes = segmentsOfAxis(realCyclicGrid);
+    expect(realCyclicSpokes).toHaveLength(3);
+    for (const [start, end] of realCyclicSpokes) {
+      expect(Number.isFinite(start[0]) && Number.isFinite(start[1])).toBe(true);
+      expect(Number.isFinite(end[0]) && Number.isFinite(end[1])).toBe(true);
+    }
+  });
+
+  it('支持带符号局部圆弧、chord 闭合与非有限弧角跳过，以及 polar1D 抽稀后保持完整角向骨架', () => {
+    // 1. 正向与负向带符号局部圆弧
+    for (const [startAngle, endAngle] of [
+      [0, 120],
+      [120, 0],
+    ] as const) {
+      const radialGrid = lowerGuide(
+        { type: 'axis', dimension: 'y', grid: { ticks: { values: [50] } } },
+        createPolarGuideContext({ startAngle, endAngle, radialScale: fakeScale(v => v, [0, 80], [20, 80]) }),
+      ).gridLayer;
+      const arcStep = pathsOf(radialGrid)[0].children[1];
+      expect(arcStep.kind).toBe('arc');
+      if (arcStep.kind === 'arc') {
+        expect(arcStep.startAngle).toBe(startAngle);
+        expect(arcStep.endAngle).toBe(endAngle);
+      }
+    }
+
+    // 2. chord 闭合多边形环与非有限弧角跳过
+    const chordContext = createPolarGuideContext({ startAngle: 0, endAngle: 360 });
+    chordContext.frame.interpolation = 'chord';
+    const chordCurve = buildPolarFixedRadiusCurve(chordContext.frame, 50);
+    expect(chordCurve).toMatchObject({ kind: 'polyline', closed: true });
+    expect(buildPolarFixedRadiusCurve(chordContext.frame, 50, 'polar', [0, Number.NaN])).toBeNull();
+    expect(buildPolarFixedRadiusCurve(chordContext.frame, 0, 'polar', [0, 180])).toBeNull();
+
+    // 3. polar1D 在 density 抽稀刻度后，网格辐条仍投影到未抽稀的完整角向骨架
+    const polar1DSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'a' }],
+      coordinate: { type: 'polar1D', x: 'a' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'x',
+          ticks: { density: { kind: 'sample', maxCount: 2 } },
+          grid: { includeDomain: true },
+        },
+      ],
+    });
+    const polar1DScope = expandOf(polar1DSpec, { d: [...ROWS, { cat: 'E', value: 7 }] }, { ...opts, provenance: true });
+    const polar1DGrid = polar1DScope.children.find(
+      (child): child is IRScope => isScope(child) && child.meta?.layer === 'grid',
+    );
+    expect(polar1DGrid).toBeDefined();
+    const polar1DSpokes = segmentsOfAxis(polar1DGrid!);
+    expect(polar1DSpokes.length).toBeGreaterThanOrEqual(3);
+    for (const [start, end] of polar1DSpokes) {
+      expect(Number.isFinite(start[0]) && Number.isFinite(start[1])).toBe(true);
+      expect(Number.isFinite(end[0]) && Number.isFinite(end[1])).toBe(true);
+    }
   });
 
   it('极轴拒绝结构线箭头几何', () => {

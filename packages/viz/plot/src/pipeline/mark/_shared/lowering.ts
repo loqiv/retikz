@@ -9,6 +9,7 @@ import type {
   IRPathLabel,
   IRScope,
   IRShapeValue,
+  IRTextBlock,
 } from '@retikz/core';
 import {
   DrawableInstanceSchema,
@@ -20,36 +21,26 @@ import {
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 
-import type {
-  AnchorOwner,
-  ChannelValueResolver,
-  MarkChannels,
-  MarkInstance,
-  MarkLoweringContext,
-  MarkProvenance,
-  PlotFieldCollector,
-} from '../../../contract';
+import type { AnchorOwner, ChannelValueResolver, MarkChannels, MarkInstance, MarkProvenance } from '../../../contract';
 import {
   buildDatumMeta,
   buildMarkLayerMeta,
-  collectLabelEncodingBindings,
-  collectMarkPositionInputs,
   expandLabelEntries,
   formatMarkLayerId,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
-  isPlotChannel,
 } from '../../../contract';
+import type { MarkLabelFieldSource } from '../../../providers';
+import { resolveLabelText } from '../../../providers';
 import type {
-  IRPlotAnchorId,
-  IRPlotLabelEncoding,
+  IRPlotIntervalMark,
   IRPlotMark,
   IRPlotMarkNodeLabel,
   IRPlotMarkPathLabel,
-  IRPlotPositionBinding,
+  IRPlotPointMark,
 } from '../../../schemas';
-import { PlotMark } from '../../../schemas';
-import { resolveLabelText } from '../../channel';
+import type { MarkChannelDeliveries } from '../delivery';
+import type { MarkLoweringContext } from '../types';
 
 const PAINT_STYLE_KEYS: ReadonlySet<string> = new Set(['color', 'fill', 'stroke']);
 
@@ -93,16 +84,6 @@ export const LINE_STROKE_WIDTH = 2;
 /** 无 color 编码时的回退填充 */
 export const DEFAULT_FILL = 'currentColor';
 
-type KnownChannelValueMap = {
-  color: string;
-  fill: IRPaintValue;
-  stroke: IRPaintValue;
-  size: number;
-  strokeWidth: number;
-  'ribbon.width': number;
-  'ribbon.endWidth': number;
-};
-
 const pickDefinedProperties = <T extends Record<string, unknown>>(
   source: Record<string, unknown> | undefined,
   keys: ReadonlyArray<string>,
@@ -117,16 +98,6 @@ const pickDefinedProperties = <T extends Record<string, unknown>>(
   }
   return result as T | undefined;
 };
-
-/** 按内置已知通道名或扩展通道名读取逐行视觉值解析器；未解析该通道时返回 `undefined` */
-export function getChannelValueResolver<TKey extends keyof KnownChannelValueMap>(
-  channels: MarkChannels,
-  channel: TKey,
-): ChannelValueResolver<KnownChannelValueMap[TKey]> | undefined;
-export function getChannelValueResolver(channels: MarkChannels, channel: string): ChannelValueResolver | undefined;
-export function getChannelValueResolver(channels: MarkChannels, channel: string): ChannelValueResolver | undefined {
-  return channels.values?.[channel];
-}
 
 /** 将已就位节点按填充颜色分组，并为每组生成共享 `defaults.node` 样式的子 Scope */
 export const buildColorGroupedScope = (
@@ -205,22 +176,20 @@ export const decorateDatum = <T extends IRNode | IRPath>(
   return decorated;
 };
 
-type LabelText = IRNodeLabel['text'];
-
-type MarkLabelFieldSource = string | IRPlotLabelEncoding | ReadonlyArray<string | IRPlotLabelEncoding> | undefined;
-
-/** 解析图元标签时的可选行数据、通道解析器与编码上下文 */
+/** 解析图元标签时的可选行数据、通道解析器与投递上下文 */
 export type MarkLabelBuildOptions = Readonly<{
   /** 所属图元（有逐行标签通道投递时提供交付上下文） */
   mark?: IRPlotMark;
   /** 当前数据行；独立实例省略 */
   row?: DataRecord;
   /** 首标签内容通道的逐行解析函数 */
-  labelResolver?: ChannelValueResolver<LabelText>;
+  labelResolver?: ChannelValueResolver<IRTextBlock>;
   /** 标签字段编码配置 */
   encodings?: MarkLabelFieldSource;
-  /** 已解析的图元通道集合（含标签叶子样式投递） */
+  /** 已解析的图元语义通道集合 */
   channels?: MarkChannels;
+  /** 已绑定的 Core 宿主标签通道投递集合 */
+  deliveries?: MarkChannelDeliveries;
 }>;
 
 const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }>(
@@ -234,9 +203,9 @@ const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }
 const resolveLabelEntryText = (
   label: IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
   row: DataRecord | undefined,
-  labelResolver: ChannelValueResolver<LabelText> | undefined,
+  labelResolver: ChannelValueResolver<IRTextBlock> | undefined,
   field?: string,
-): LabelText | undefined => {
+): IRTextBlock | undefined => {
   if (row === undefined) return label.text;
   if (labelResolver !== undefined) return labelResolver(row);
   return resolveLabelText(label.text, row, { field, displayFormat: label.displayFormat });
@@ -258,6 +227,7 @@ export const buildNodeMarkLabels = (
   const row = options?.row;
   const labelResolver = options?.labelResolver;
   const channels = options?.channels;
+  const deliveries = options?.deliveries;
   const bindings = expandLabelEntries(encodings);
   const hosts = expandLabelEntries(labels);
   const labelCount = Math.max(hosts.length, bindings.length);
@@ -269,9 +239,9 @@ export const buildNodeMarkLabels = (
       if (text === undefined) return [];
       const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
       if (row !== undefined && mark !== undefined) {
-        const deliveries = channels?.nodeLabelDeliveries?.[index];
-        if (deliveries !== undefined) {
-          for (const entry of deliveries) {
+        const labelDeliveries = deliveries?.nodeLabelDeliveries?.[index];
+        if (labelDeliveries !== undefined) {
+          for (const entry of labelDeliveries) {
             const value = entry.resolver(row);
             if (value !== undefined) entry.deliver(output, value, { mark, row });
           }
@@ -294,6 +264,7 @@ export const buildGeometryMarkLabels = (
   const row = options?.row;
   const labelResolver = options?.labelResolver;
   const channels = options?.channels;
+  const deliveries = options?.deliveries;
   const bindings = expandLabelEntries(encodings);
   const hosts = expandLabelEntries(labels);
   const labelCount = Math.max(hosts.length, bindings.length);
@@ -305,9 +276,9 @@ export const buildGeometryMarkLabels = (
       if (text === undefined) return [];
       const output: IRPathLabel = { ...omitDisplayFormat(label), text };
       if (row !== undefined && mark !== undefined) {
-        const deliveries = channels?.pathLabelDeliveries?.[index];
-        if (deliveries !== undefined) {
-          for (const entry of deliveries) {
+        const labelDeliveries = deliveries?.pathLabelDeliveries?.[index];
+        if (labelDeliveries !== undefined) {
+          for (const entry of labelDeliveries) {
             const value = entry.resolver(row);
             if (value !== undefined) entry.deliver(output, value, { mark, row });
           }
@@ -320,20 +291,34 @@ export const buildGeometryMarkLabels = (
   return collapseResolvedLabels(resolved);
 };
 
+/** 位置图元附属标签挂载参数 */
+export type DatumLabelAttachOptions = Readonly<{
+  /** 当前数据行 */
+  row: DataRecord;
+  /** 主标签文本求值器 */
+  labelResolver?: ChannelValueResolver<IRTextBlock>;
+  /** 当前图元语义通道集合 */
+  channels?: MarkChannels;
+  /** 当前图元已绑定宿主通道投递集合 */
+  deliveries?: MarkChannelDeliveries;
+}>;
+
 /** 当位置图元配置了标签且当前行解析出内容时，将 Core 节点标签挂载到数据项节点 */
 export const attachDatumLabel = (
   node: IRNode,
-  mark: IRPlotMark,
-  row: DataRecord,
-  labelResolver: ChannelValueResolver<LabelText> | undefined,
-  channels?: MarkChannels,
+  mark: IRPlotPointMark | IRPlotIntervalMark,
+  { row, labelResolver, channels, deliveries }: DatumLabelAttachOptions,
 ): IRNode => {
   if (mark.properties?.label === undefined && mark.encodings?.label === undefined) return node;
 
-  const label = buildNodeMarkLabels(
-    mark.properties?.label as string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
-    { mark, row, labelResolver, encodings: mark.encodings?.label, channels },
-  );
+  const label = buildNodeMarkLabels(mark.properties?.label, {
+    mark,
+    row,
+    labelResolver,
+    encodings: mark.encodings?.label,
+    channels,
+    deliveries,
+  });
 
   return label === undefined ? node : { ...node, label };
 };
@@ -434,12 +419,12 @@ export const applyNodeChannelDeliveries = (
   node: IRNode,
   mark: IRPlotMark,
   row: DataRecord,
-  channels: MarkChannels,
+  deliveries?: MarkChannelDeliveries,
   staticApplier?: StaticNodeApplier,
 ): void => {
   const applier = staticApplier ?? createStaticNodeApplier(mark);
   applier?.applyBase(node);
-  for (const entry of channels.nodeDeliveries ?? []) {
+  for (const entry of deliveries?.nodeDeliveries ?? []) {
     const value = entry.resolver(row);
     if (value !== undefined) entry.deliver(node, value, { mark, row });
   }
@@ -451,10 +436,10 @@ export const applyPathChannelDeliveries = (
   path: IRPath,
   mark: IRPlotMark,
   row: DataRecord | undefined,
-  channels: MarkChannels,
+  deliveries?: MarkChannelDeliveries,
 ): void => {
   if (row === undefined) return;
-  for (const entry of channels.pathDeliveries ?? []) {
+  for (const entry of deliveries?.pathDeliveries ?? []) {
     const value = entry.resolver(row);
     if (value !== undefined) entry.deliver(path, value, { mark, row });
   }
@@ -509,68 +494,4 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
   ctx.anchors.register(identity.id, owner);
   if (node.type === 'node') ctx.targets?.register(identity, owner, 'node');
   return { ...node, id: identity.id };
-};
-
-/** 收集图元全部位置角色输入引用的数据字段 */
-export const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  for (const position of collectMarkPositionInputs(mark)) {
-    for (const input of Object.values<IRPlotPositionBinding | undefined>(position)) {
-      if (input !== undefined && 'field' in input) fields.addField(input.field);
-    }
-  }
-};
-
-/** 收集图元编码中直接声明的内置视觉通道与自定义 `channels` 扩展通道字段 */
-export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  const encodings = mark.encodings;
-  if (encodings === undefined) return;
-  for (const target of ['color', 'fill', 'stroke', 'strokeWidth', 'dashPattern', 'zIndex'] as const) {
-    fields.addChannel(encodings[target]);
-  }
-  for (const target of ['opacity', 'opacity.fill', 'opacity.stroke'] as const) {
-    fields.addChannel(getMarkChannelEncoding(mark, target));
-  }
-  if ('dashed' in encodings) fields.addChannel(encodings.dashed);
-  if (mark.type === PlotMark.Point) {
-    fields.addChannel(mark.encodings.textColor);
-    fields.addChannel(mark.encodings.size);
-    fields.addChannel(mark.encodings.shape);
-    fields.addChannel(mark.encodings.rotate);
-  }
-  for (const binding of Object.values(encodings.channels ?? {})) {
-    if (isPlotChannel(binding)) fields.addChannel(binding);
-  }
-};
-
-/** 收集标签内容及已声明叶子样式编码引用的数据字段 */
-export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: PlotFieldCollector): void => {
-  for (const entry of expandLabelEntries(label)) {
-    fields.addField(entry.text);
-    for (const [, binding] of collectLabelEncodingBindings(entry)) fields.addChannel(binding);
-  }
-};
-
-/** 收集图元附属数据项标签引用的数据字段 */
-export const collectDatumLabelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  collectMarkLabelFields(mark.encodings?.label, fields);
-};
-
-/** 收集锚点 `field` 与 `template` 中 `{field:...}` 占位符引用的源字段 */
-export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
-  if (anchorId === undefined) return;
-  if ('field' in anchorId) {
-    fields.addField(anchorId.field);
-    return;
-  }
-  if (!('template' in anchorId)) return;
-
-  for (const match of anchorId.template.matchAll(/\{field:([^}]+)\}/g)) fields.addField(match[1]);
-};
-
-/** 收集位置类图元共用的位置、通道、标签与锚点字段依赖 */
-export const collectCommonEncodingFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  collectPositionRoleFields(mark, fields);
-  collectEncodingChannelFields(mark, fields);
-  collectDatumLabelFields(mark, fields);
-  collectAnchorIdFields(mark.anchorId, fields);
 };

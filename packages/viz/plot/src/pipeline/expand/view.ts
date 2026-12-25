@@ -10,12 +10,7 @@ import type {
   DimensionRole,
   PositionScalePolicy,
 } from '../../contract';
-import {
-  buildCellGeometryNode,
-  isDimensionRole,
-  PositionScaleContinuity,
-  readCoordinateScaleNames,
-} from '../../contract';
+import { isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { orientNumericRange, requireCoordinateDefinition, resolvePositionScaleContinuity } from '../../resolve';
 import type {
@@ -26,6 +21,7 @@ import type {
   IRPlotScaleOperation,
 } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
+import { buildCellGeometryNode } from '../mark';
 
 /** 各坐标作用域按角色聚合的 placement containment 范围映射 */
 export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;

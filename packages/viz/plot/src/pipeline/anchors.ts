@@ -1,10 +1,11 @@
 import type { IRCoordinate } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 
-import type { MarkInstance, AnchorIdGenerator, AnchorOwner, AnchorRegistry, MarkAnchorIdentity } from '../contract';
+import type { AnchorIdGenerator, AnchorOwner, MarkAnchorIdentity, MarkInstance } from '../contract';
 import { formatIdentifierSlug } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotAnchorId } from '../schemas';
+import type { AnchorRegistry } from './mark';
 
 const ownerText = (owner: AnchorOwner): string => {
   const id = owner.markId === undefined ? '' : ` id="${owner.markId}"`;

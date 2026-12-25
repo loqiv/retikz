@@ -1,9 +1,8 @@
-import type { TextBlockMeasurer } from '@retikz/core';
+import type { TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PositionScale, TickSet } from '../../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../../schemas';
-import type { AxisGridTickResolvers } from '../../_shared';
 
 /** 极坐标角向标签的布局输入 */
 export type PolarAngularLabel = {
@@ -23,6 +22,8 @@ export type PolarAngularLabelLayout = {
   position: Position;
   /** 随象限变化的默认文字对齐 */
   align: 'start' | 'middle' | 'end';
+  /** 未旋转文本块逻辑尺寸 */
+  size: TextBlockMetrics;
 };
 
 /** layoutPolarCoordinate 输入：角向刻度的实际角度与标签文本 */
@@ -99,12 +100,11 @@ export type Polar1DCoordinateFrame = CoordinateFrame & {
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
 
-/** 极坐标轴下沉上下文（provider 内部使用） */
+/** 极坐标轴布局上下文（provider 内部使用） */
 export type PolarGuideContext = Readonly<{
   textMeasurer: TextBlockMeasurer;
   fontSize: number;
   labelGap?: number;
   angularTicks: TickSet;
   radialTicks: TickSet;
-  tickResolvers: AxisGridTickResolvers;
 }>;

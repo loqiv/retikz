@@ -1,4 +1,4 @@
-import type { IRNode } from '@retikz/core';
+import type { IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
@@ -252,7 +252,7 @@ export const resolveFacetLabelText = (
   dimension: FacetLabelDimension,
   level: number,
   value: FacetScalar,
-): IRNode['text'] => {
+): IRTextBlock => {
   const item = facetDimensionItemOf(facet, dimension, level);
   const label = item?.labels?.find(candidate => isJsonStructurallyEqual(candidate.value, value));
   return label?.label ?? String(value);

@@ -1,7 +1,7 @@
 export * from './definition';
 export type { InputPolar1DCoordinate, InputPolarCoordinate } from './frame';
 export {
-  buildPolarFixedRadiusSteps,
+  buildPolarFixedRadiusCurve,
   createPolar1DCoordinate,
   createPolarCoordinate,
   isClosedPolarSweep,

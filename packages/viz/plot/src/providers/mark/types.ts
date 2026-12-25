@@ -1,4 +1,3 @@
-import type { IRChild } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 import type { ZodType } from 'zod';
 
@@ -7,11 +6,10 @@ import type {
   CoordinateFrame,
   InputMarkInstance,
   IntervalContext,
+  MarkAdjustmentTarget,
   MarkChannels,
   MarkDomainPaddingCapability,
   MarkInstance,
-  MarkLoweringContext,
-  MarkAdjustmentTarget,
   PlotFieldCollector,
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
@@ -19,7 +17,7 @@ import type { IRPlotMark } from '../../schemas';
 /** 内置图元对应的 Core IR 宿主类型 */
 export type MarkCoreHost = 'node' | 'path';
 
-/** 内置图元的编译行为定义，承载字段收集、几何能力与下沉行为；仅 provider 内部使用，行为函数不进 IR */
+/** 内置图元的纯领域行为定义，承载字段收集与几何能力（Core IR 下沉归 `pipeline/mark`） */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 完整 mark operation schema；对应内置图元的静态 schema */
   schema: ZodType<T>;
@@ -43,14 +41,6 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   };
   /** 逐点域留白目标，与 placement 及 renderer 无关 */
   domainPadding?: MarkDomainPaddingCapability<T>;
-  /** 下沉到 core IR 图层（无可绘制图元返回 null；不支持的 mark × coordinate 由实现 fail-loud） */
-  lower: (
-    mark: T,
-    instances: InputMarkInstance,
-    frame: CoordinateFrame,
-    channels: MarkChannels,
-    ctx?: MarkLoweringContext,
-  ) => IRChild | null;
 };
 
 /** registry 内部存放异构 mark 子类型定义的宽类型；调用前按 type 取出，行为函数入参以 never 防误调 */
@@ -82,12 +72,4 @@ export type AnyMarkDefinition = {
       channels: MarkChannels,
     ) => number | undefined;
   };
-  /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
-  lower: (
-    mark: never,
-    instances: InputMarkInstance,
-    frame: CoordinateFrame,
-    channels: MarkChannels,
-    ctx?: MarkLoweringContext,
-  ) => IRChild | null;
 };

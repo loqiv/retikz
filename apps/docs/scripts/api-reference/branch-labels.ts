@@ -100,6 +100,11 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },
     { value: 'contour', field: 'kind', type: "'contour'", label: { zh: '轮廓', en: 'Contour' } },
   ],
+  '@retikz/plot#CoordinateCurve': [
+    { value: 'polyline', field: 'kind', type: "'polyline'", label: { zh: '折线', en: 'Polyline' } },
+    { value: 'circle', field: 'kind', type: "'circle'", label: { zh: '圆周', en: 'Circle' } },
+    { value: 'arc', field: 'kind', type: "'arc'", label: { zh: '圆弧', en: 'Arc' } },
+  ],
   '@retikz/core#IRAnimationTrack': [
     {
       value: 'opacity',

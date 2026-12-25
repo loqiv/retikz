@@ -44,7 +44,8 @@ import type {
   IRPlotScaleOperation,
 } from '../../schemas';
 import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackFrameMode } from '../../schemas';
-import { lowerCoordinateGrid } from '../guide';
+import { DEFAULT_FONT_SIZE } from '../../shared';
+import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
 import type { PlotLayoutOptions } from './types';
 import {
   intersectContainmentRanges,
@@ -120,15 +121,24 @@ type ScopedFramesResolution = {
   ) => ResolvedViewAxisMode;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
-  /** 延迟到外层布局稳定后再按最终帧下沉全部网格图层 */
-  lowerGridLayers: () => Array<IRScope>;
-  /** 下沉后承载坐标轴的场景作用域 */
-  axisLayers: Array<IRScope>;
+  /** 各作用域最终待发射的引导输入（供外层收敛稳定后直接调用发射器） */
+  scopedFrames: ReadonlyArray<ResolvedScopedFrame>;
   /** 布局计算得到的绘图区矩形 */
   plotArea: BoundsRect;
 };
 
-type ResolvedScopedFrame = CoordinateFrameResolution & { scopeId: string; lowerGridLayers: () => Array<IRScope> };
+/** 单个作用域稳定后待发射坐标轴与网格的纯数据结构 */
+export type ResolvedScopedFrame = CoordinateFrameResolution & {
+  scopeId: string;
+  axisGuides: ReadonlyArray<IRPlotAxisGuide>;
+  axisFontSize: number;
+  gridGuides: ReadonlyArray<IRPlotAxisGuide>;
+  explicitDispatchedGridGuides: ReadonlySet<IRPlotAxisGuide>;
+  guideRoleRanges?: Partial<Record<DimensionRole, NumericRange>>;
+  scopeContext: JsonObject;
+  provenance?: ProvenanceContext;
+  hasExplicitGridFilter: boolean;
+};
 
 type ScopedFramesRuntime = {
   readonly context: ScopedFramesResolveContext;
@@ -146,7 +156,7 @@ type TrackScopeOverrides = Readonly<{
   effectiveScopeCoordinate: IRPlotCoordinateOperation;
   roleMarkDataViews: Record<string, Array<MarkDataView>>;
   roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>>;
-  guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>>;
+  guideRoleRanges: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 
 const buildScopeContext = (node: IRPlot, scope: CoordinateScopeRegistryEntry): JsonObject => {
@@ -451,7 +461,7 @@ const resolveTrackScopeOverrides = (
 
   const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
   const roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
-  const guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
+  const guideRoleRanges: Partial<Record<DimensionRole, NumericRange>> = {};
   let effectiveScopeCoordinate = scope.coordinate;
 
   const scopeRoles = requireCoordinateRoles(scope.coordinate, coordinateRegistry);
@@ -531,7 +541,7 @@ const resolveTrackScopeOverrides = (
       scaffoldReversed,
     );
     roleRangeOverrides[role] = logicalRange;
-    guideRoleRangeOverrides[role] = orientNumericRange(logicalRange, scopeReversed);
+    guideRoleRanges[role] = orientNumericRange(logicalRange, scopeReversed);
   }
 
   for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
@@ -553,9 +563,9 @@ const resolveTrackScopeOverrides = (
   const bandSlice = calculateTrackBandRange(baseBandRange, track, scaffold, context.viewLayout);
   const logicalBandSlice = orientNumericRange(bandSlice, scaffoldBandReversed);
   roleRangeOverrides[trackBandRole] = logicalBandSlice;
-  guideRoleRangeOverrides[trackBandRole] = orientNumericRange(logicalBandSlice, scopeBandReversed);
+  guideRoleRanges[trackBandRole] = orientNumericRange(logicalBandSlice, scopeBandReversed);
 
-  return { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRangeOverrides };
+  return { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRanges };
 };
 
 /** 筛选当前坐标作用域应下沉的坐标轴 guide 候选列表 */
@@ -652,9 +662,9 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
           effectiveScopeCoordinate: scope.coordinate,
           roleMarkDataViews: {} as Record<string, Array<MarkDataView>>,
           roleRangeOverrides: {} as Partial<Record<DimensionRole, NumericRange>>,
-          guideRoleRangeOverrides: {} as Partial<Record<DimensionRole, NumericRange>>,
+          guideRoleRanges: {} as Partial<Record<DimensionRole, NumericRange>>,
         };
-  const { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRangeOverrides } = trackOverrides;
+  const { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRanges } = trackOverrides;
 
   for (const [role, placementRange] of Object.entries(placementRoleRangeOverridesByScope?.get(scope.id) ?? {})) {
     if (!isDimensionRole(role)) continue;
@@ -719,6 +729,8 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   };
 
   const hasRoleRangeOverrides = Object.keys(roleRangeOverrides).length > 0;
+  const hasGuideRoleRanges = Object.keys(guideRoleRanges).length > 0;
+  const scopedAxisGuides = scopedAxisSourceGuides.filter(isAxisGuide);
   const rawResolution = resolveCoordinateFrame(
     scopedNode,
     buildCoordinateContext(scopedNode, dataView, scopedAxisSourceGuides, {
@@ -728,7 +740,8 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
       ...(scaffoldFrame !== undefined && (scaffold?.frame ?? TrackFrameMode.Shared) === TrackFrameMode.Shared
         ? { plotAreaOverride: scaffoldFrame.plotArea }
         : {}),
-      ...(hasRoleRangeOverrides ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),
+      ...(hasRoleRangeOverrides ? { roleRangeOverrides } : {}),
+      ...(hasGuideRoleRanges ? { guideRoleRanges } : {}),
       domainPaddingScope: scope.id,
       paddingMarkDataViews: scopedMarkDataViews,
       markDataViews: scopedMarkDataViews,
@@ -737,23 +750,18 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
   );
 
   const scopeContext = buildScopeContext(node, scope);
+  const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const resolved: ResolvedScopedFrame = {
     scopeId: scope.id,
     ...rawResolution,
-    lowerGridLayers: () =>
-      lowerCoordinateGrid(
-        rawResolution.frame,
-        {
-          guides: scopedGridGuides,
-          axisTicksByRole: rawResolution.axisTicksByRole,
-          ...(hasRoleRangeOverrides ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
-          ...(provenance !== undefined ? { provenance } : {}),
-        },
-        ...(runtime.context.shouldRejectGrid !== undefined
-          ? [{ shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitDispatchedGridGuides.has(guide) }]
-          : []),
-      ).map(layer => withScopeContext(layer, scopeContext)),
-    axisLayers: rawResolution.axisLayers.map(layer => withScopeContext(layer, scopeContext)),
+    axisGuides: scopedAxisGuides,
+    axisFontSize,
+    gridGuides: scopedGridGuides,
+    explicitDispatchedGridGuides,
+    ...(hasGuideRoleRanges ? { guideRoleRanges } : {}),
+    scopeContext,
+    ...(provenance !== undefined ? { provenance } : {}),
+    hasExplicitGridFilter: runtime.context.shouldRejectGrid !== undefined,
   };
 
   runtime.resolvingFrames.delete(scope.id);
@@ -761,6 +769,35 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
 
   return resolved;
 };
+
+/** 按已收敛的多作用域帧列表发射全部坐标轴 Core 图层 */
+export const emitScopedAxisLayers = (scopedFrames: ReadonlyArray<ResolvedScopedFrame>): Array<IRScope> =>
+  scopedFrames.flatMap(scopeFrame =>
+    emitCoordinateAxisLayers(scopeFrame.axisGuides, scopeFrame.axisLayouts, {
+      fontSize: scopeFrame.axisFontSize,
+      ...(scopeFrame.provenance !== undefined ? { provenance: scopeFrame.provenance } : {}),
+    }).map(layer => withScopeContext(layer, scopeFrame.scopeContext)),
+  );
+
+/** 按已收敛的多作用域帧列表发射全部网格 Core 图层 */
+export const emitScopedGridLayers = (scopedFrames: ReadonlyArray<ResolvedScopedFrame>): Array<IRScope> =>
+  scopedFrames.flatMap(scopeFrame =>
+    emitCoordinateGridLayers(
+      scopeFrame.frame,
+      scopeFrame.guides,
+      {
+        guides: scopeFrame.gridGuides,
+        axisTicksByRole: scopeFrame.axisTicksByRole,
+        ...(scopeFrame.guideRoleRanges !== undefined ? { roleRanges: scopeFrame.guideRoleRanges } : {}),
+      },
+      {
+        ...(scopeFrame.provenance !== undefined ? { provenance: scopeFrame.provenance } : {}),
+        ...(scopeFrame.hasExplicitGridFilter
+          ? { shouldRejectGrid: (guide: IRPlotAxisGuide) => scopeFrame.explicitDispatchedGridGuides.has(guide) }
+          : {}),
+      },
+    ).map(layer => withScopeContext(layer, scopeFrame.scopeContext)),
+  );
 
 /** 解析多视图中 root、overlay、track 与 scaffold 的共享 frame */
 export const resolveScopedFrames = (context: ScopedFramesResolveContext): ScopedFramesResolution => {
@@ -794,7 +831,6 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
   const scopedFrames = coordinateScopes.scopes.map(scope => resolveScopedFrame(runtime, scope));
   const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
-  const axisLayers = scopedFrames.flatMap(scopeFrame => scopeFrame.axisLayers);
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
   return {
@@ -802,8 +838,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     scopeContextOf: scope => buildScopeContext(node, scope),
     axisPolicyFor: (policy, viewState, dimension) => resolveViewAxisPolicy(policy, viewState, dimension),
     frameByScope,
-    lowerGridLayers: () => scopedFrames.flatMap(scopeFrame => scopeFrame.lowerGridLayers()),
-    axisLayers,
+    scopedFrames,
     plotArea,
   };
 };

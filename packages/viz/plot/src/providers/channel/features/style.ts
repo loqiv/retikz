@@ -1,8 +1,9 @@
-import type { IRContextualColor, IRNodeLabel, IRPathLabel } from '@retikz/core';
+import type { IRContextualColor } from '@retikz/core';
 import { ContextualColorSchema, mergeGraphicStyle, NodeLabelSchema } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
+import type { infer as ZodInfer } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
 import { getChannelField, getChannelScale, ChannelTarget, defineChannel, LegendForm } from '../../../contract';
@@ -23,11 +24,13 @@ const STROKE_WIDTH_RANGE = { range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX], clamp:
 const isLabelTarget = (target: ChannelTarget): boolean =>
   target === ChannelTarget.NodeLabel || target === ChannelTarget.PathLabel;
 
-const deliverLabelOpacity = (label: IRNodeLabel | IRPathLabel, value: number): void => {
+type NodeLabelRotateValue = ZodInfer<typeof NodeLabelSchema.shape.rotate>;
+
+const deliverLabelOpacity = (label: { opacity?: number }, value: number): void => {
   label.opacity = value;
 };
 
-const deliverLabelTextColor = (label: IRNodeLabel | IRPathLabel, value: IRContextualColor): void => {
+const deliverLabelTextColor = (label: { textColor?: IRContextualColor }, value: IRContextualColor): void => {
   label.textColor = value;
 };
 
@@ -163,7 +166,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
         if (typeof value === 'number') node.rotate = value;
       },
       nodeLabel: (label, value) => {
-        label.rotate = value as IRNodeLabel['rotate'];
+        label.rotate = value as NodeLabelRotateValue;
       },
     },
   }),

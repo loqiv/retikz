@@ -29,7 +29,6 @@ import type { BoundsRect, NumericRange, Vector2 } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
-  AnchorRegistry,
   AnyChannelDefinition,
   AnyCoordinateDefinition,
   AnyPositionAdjustmentDefinition,
@@ -37,7 +36,6 @@ import type {
   DatumIdRegistrar,
   DimensionRole,
   MarkChannels,
-  MarkTargetResolution,
   PlotWarning,
   PlotWarningReporter,
   PreparedPlotData,
@@ -51,8 +49,10 @@ import type {
   CanonicalPlotGuideTheme,
   ChannelResolveContext,
   CoordinateResolveContext,
+  MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
+  MarkTargetResolution,
   ViewResolution,
 } from '../../resolve';
 import {
@@ -65,7 +65,7 @@ import {
   resolveAttributeMapping,
   resolveChannelScale,
   resolveGuideTicks,
-  resolveMarkChannels,
+  resolveMarkChannelResolution,
   resolveMarkInstances,
   resolveMarkOperation,
   resolveMarkTargets,
@@ -89,15 +89,15 @@ import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../.
 import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
 import { createPlotWarningCollector, buildPlotWarningSubPath } from '../diagnostics';
-import { lowerCoordinateAxis } from '../guide';
+import type { AnchorRegistry, MarkChannelDeliveries } from '../mark';
+import { bindMarkChannelDeliveries, lowerMark } from '../mark';
 import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
 import { lowerFacetPlot } from './facet';
 import type { ScopedFramesResolveContext } from './frame';
-import { resolveScopedFrames } from './frame';
+import { emitScopedAxisLayers, emitScopedGridLayers, resolveScopedFrames } from './frame';
 import { buildLegendLayers, calculateLegendReserve, collectChannelDescriptors, reserveLegendBands } from './legend';
-import { lowerMark } from './mark';
 import type { PlotLayoutOptions, PlotsLoweringOptions } from './types';
 import type { ScopedPlacementRanges } from './view';
 import {
@@ -156,14 +156,14 @@ type PlotLoweringRuntime = {
   readonly channelCtx: ChannelResolveContext;
   readonly resolvedTheme: CanonicalPlotGuideTheme;
   readonly defaultColorPaletteIndices: ReadonlyArray<number>;
-  readonly explicitGridAxisKeys: ReadonlySet<string>;
+  readonly explicitGridGuides: WeakSet<IRPlotAxisGuide>;
   readonly legendGuides: Array<IRPlotLegendGuide>;
   readonly guideMasterColor: string;
   readonly warningCollector: PlotWarningCollector;
   readonly hasPlacementMark: boolean;
   markPadding: MarkPaddingContext | undefined;
   readonly registerDatumId: DatumIdRegistrar | undefined;
-  readonly markChannelCache: Map<number, MarkChannels>;
+  readonly markChannelCache: Map<number, MarkChannelResolution & { deliveries?: MarkChannelDeliveries }>;
   readonly markDiagnosticsCache: Map<number, PlotWarningReporter | undefined>;
   readonly coordinateTypeByScopeId: ReadonlyMap<string, string>;
   readonly defaultCoordinateScopeId: string;
@@ -216,9 +216,6 @@ export type PlotDataArtifactLowerResult = {
   /** 本次下沉中已启用的聚合告警列表；全部关闭或无异常时为空数组 */
   readonly warnings: ReadonlyArray<PlotWarning>;
 };
-
-const formatExplicitGridAxisKey = (guide: IRPlotAxisGuide): string =>
-  `${guide.coordinateView ?? ''}::${guide.dimension}::${guide.id ?? ''}`;
 
 const collectFrameRoleRanges = (
   frames: ReadonlyMap<string, CoordinateFrame>,
@@ -281,7 +278,10 @@ const getOrCreateMarkDiagnostics = (
   return reporter;
 };
 
-const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDataView): MarkChannels => {
+const resolveCachedMarkChannelResolution = (
+  runtime: PlotLoweringRuntime,
+  source: MarkDataView,
+): MarkChannelResolution & { deliveries?: MarkChannelDeliveries } => {
   const view = runtime.facetChannelViews?.[source.markIndex] ?? source;
   const cached = runtime.markChannelCache.get(view.markIndex);
   if (cached !== undefined) return cached;
@@ -292,7 +292,7 @@ const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDat
   );
   const scopeId = coordinateScopeIdOf(view.mark, runtime.defaultCoordinateScopeId);
   const coordinateType = runtime.coordinateTypeByScopeId.get(scopeId);
-  const resolved = resolveMarkChannels(view.mark, {
+  const resolved = resolveMarkChannelResolution(view.mark, {
     ...runtime.channelCtx,
     rows: view.dataView.rows,
     model: view.dataView.model,
@@ -303,6 +303,9 @@ const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDat
   runtime.markChannelCache.set(view.markIndex, resolved);
   return resolved;
 };
+
+const resolveCachedMarkChannels = (runtime: PlotLoweringRuntime, source: MarkDataView): MarkChannels =>
+  resolveCachedMarkChannelResolution(runtime, source).channels;
 
 const coordinateResolveContextOf = (
   runtime: PlotLoweringRuntime,
@@ -321,10 +324,8 @@ const coordinateResolveContextOf = (
   fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
   margin: runtime.options.layout?.margin,
   textMeasurer: runtime.options.textMeasurer,
-  provenance: runtime.provenance,
   registries: runtime.coordinateRegistries,
   legendReserve: calculateLegendReserve(guides.filter(isLegendGuide)),
-  lowerCoordinateAxis,
   resolveGuideTicks,
   sampleVisibleGuideTicks,
   ...overrides,
@@ -437,7 +438,11 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
     }
 
     if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
-    return { ...resolution, gridLayers: resolution.lowerGridLayers() };
+    return {
+      ...resolution,
+      axisLayers: emitScopedAxisLayers(resolution.scopedFrames),
+      gridLayers: emitScopedGridLayers(resolution.scopedFrames),
+    };
   }
 
   if (hasPlacementMark) {
@@ -468,7 +473,11 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
     }
   }
 
-  return { ...resolution, gridLayers: resolution.lowerGridLayers() };
+  return {
+    ...resolution,
+    axisLayers: emitScopedAxisLayers(resolution.scopedFrames),
+    gridLayers: emitScopedGridLayers(resolution.scopedFrames),
+  };
 };
 
 /** 按当前视图的数据与 frame 下沉 mark；根与分面分别提供各自的身份与引用表 */
@@ -485,7 +494,10 @@ const lowerMarkLayer = (
 ): IRChild | null => {
   const { dataView, mark, markIndex } = view;
   const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
-  const markChannels = resolveCachedMarkChannels(runtime, view);
+  const channelEntry = resolveCachedMarkChannelResolution(runtime, view);
+  const markChannels = channelEntry.channels;
+  channelEntry.deliveries ??= bindMarkChannelDeliveries(channelEntry.bindings);
+  const deliveries = channelEntry.deliveries;
   const positions = resolveMarkPlacement(operationResolution, dataView.rows, {
     frame,
     channels: markChannels,
@@ -493,7 +505,7 @@ const lowerMarkLayer = (
     registry: runtime.positionAdjustmentRegistry,
   });
   const layer = lowerMark(
-    operationResolution,
+    operationResolution.operation,
     resolveMarkInstances(operationResolution, dataView.rows),
     frame,
     markChannels,
@@ -506,6 +518,7 @@ const lowerMarkLayer = (
       anchors,
       targets,
       ...(positions !== undefined ? { positions } : {}),
+      deliveries,
       diagnostics: getOrCreateMarkDiagnostics(runtime, view),
       rowIndexOffset: runtime.panelRowOffsetByView.get(view) ?? 0,
     },
@@ -602,19 +615,20 @@ export const lowerPlotWithDataArtifact = (
     options.definitions?.plotThemeDefinitions,
   );
   const resolvedTheme = resolvePlotGuideTheme(themeResolution);
-  const explicitGridAxisKeys = new Set<string>(
-    (node.guides ?? [])
-      .filter(
-        (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && guide.grid !== undefined && guide.grid !== false,
-      )
-      .map(formatExplicitGridAxisKey),
-  );
-  const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide =>
-    isAxisGuide(guide)
-      ? mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide)
-      : guide,
-  );
+  const explicitGridGuides = new WeakSet<IRPlotAxisGuide>();
+  const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
+    if (!isAxisGuide(guide)) return guide;
+    const merged = mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
+    if (guide.grid !== undefined && guide.grid !== false) explicitGridGuides.add(merged);
+    return merged;
+  });
   const allGuidesWithViewGap = withAxisGapOffsets(allGuides, viewLayout?.axisGap);
+  allGuidesWithViewGap.forEach((guide, index) => {
+    const source = allGuides[index];
+    if (isAxisGuide(guide) && isAxisGuide(source) && explicitGridGuides.has(source)) {
+      explicitGridGuides.add(guide);
+    }
+  });
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -689,7 +703,7 @@ export const lowerPlotWithDataArtifact = (
     channelCtx,
     resolvedTheme,
     defaultColorPaletteIndices: assignDefaultColorPaletteIndices(node.marks),
-    explicitGridAxisKeys,
+    explicitGridGuides,
     legendGuides: allGuides.filter(isLegendGuide),
     guideMasterColor: resolvedTheme.typography.textColor ?? 'currentColor',
     warningCollector,
@@ -734,10 +748,7 @@ export const lowerPlotWithDataArtifact = (
       legendGuides: runtime.legendGuides,
       resolvedTheme,
       provenance,
-      shouldRejectGrid: guide =>
-        runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey(guide)) ||
-        (guide.coordinateView !== undefined &&
-          runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey({ ...guide, coordinateView: undefined }))),
+      shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
       lineageOptions,
       preparedData,
       hasPlacementMark,
@@ -792,10 +803,7 @@ export const lowerPlotWithDataArtifact = (
     allGuides,
     allGuidesWithViewGap,
     provenance,
-    shouldRejectGrid: guide =>
-      runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey(guide)) ||
-      (guide.coordinateView !== undefined &&
-        runtime.explicitGridAxisKeys.has(formatExplicitGridAxisKey({ ...guide, coordinateView: undefined }))),
+    shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
   };
 
   const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = convergeScopedFrames(

@@ -17,8 +17,8 @@ import {
   projectCoordinateCell,
 } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/mark';
 import {
   buildIntervalContext,
   createCartesianCoordinate,
@@ -37,7 +37,7 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 const markRegistry = MARK_REGISTRY;
 
 const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
-  lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }), { kind: 'rows', rows }, frame);
+  lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }).operation, { kind: 'rows', rows }, frame);
 
 const resolveTestDatumAnchor = (
   mark: IRPlotIntervalMark,

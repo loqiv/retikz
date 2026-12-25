@@ -3,10 +3,11 @@ import { mapPathStepToIR } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
-import type { CoordinateFrame, MarkInstance, MarkLoweringContext } from '../../../contract';
+import type { CoordinateFrame, MarkInstance } from '../../../contract';
 import { mapPositionInput } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotLinkMark, IRPlotLinkStepTarget, IRPlotMarkTarget, IRPlotPositionEncoding } from '../../../schemas';
+import type { MarkLoweringContext } from '../types';
 
 /** 创建单图元复用的步骤下沉器，在逐行循环外复用投影与槽位映射器 */
 export const createLinkStepsLowerer = (

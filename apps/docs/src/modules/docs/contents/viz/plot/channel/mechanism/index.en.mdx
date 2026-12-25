@@ -27,7 +27,7 @@ The registry indexes every channel uniquely by name and serves both legends and 
 
 A legend configured with `channel: 'size'` already knows which channel it describes. It looks up `size` by name and reads `legend: 'size'` to choose differently sized symbols. Values and radius ranges come from the descriptor produced during resolution; the legend does not need to execute node writers.
 
-A point can bind `size`, `shape`, and `opacity` at the same time, requiring several definitions. Resolution traverses the registry, matches definitions against the mark's Core host (`node` or `path`), extracts each binding, and resolves only the bound channels into `values` and host delivery entries.
+A point can bind `size`, `shape`, and `opacity` at the same time, requiring several definitions. Resolution traverses the registry, matches definitions against the mark's Core host (`node` or `path`), extracts each binding, and resolves only the bound channels into pure semantic `MarkChannels` (`values`, `descriptors`, `scopeStyle`, etc.) alongside unbound host delivery descriptors `bindings`, which `pipeline/mark` binds and invokes during lowering.
 
 `opacity` illustrates cross-host sharing. Users express the same property across points, lines, and labels, so a single definition declares multiple `deliver` host writers:
 
@@ -78,14 +78,14 @@ Resolution is not a global cache. Legend collection, layout measurement, and fin
 
 ## Consumption and delivery
 
-A mark definition declares its Core host through `host` (`'node'` or `'path'`). Resolution matches definitions by whether `deliver` is omitted or provides the matching host key, so a channel need not inspect every mark name.
+During resolution, marks resolve channels for their Core host (`'node'` or `'path'`): the resolve layer outputs only pure semantic `MarkChannels` plus unbound `bindings`, and `bindMarkChannelDeliveries` in the lowering pipeline attaches each binding to its definition's `deliver[host]` writer. Channels never need to switch on mark names.
 
-| Delivery shape                  | Resolution output                           | Use                                                                     |
-| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
-| Omitted `deliver`               | `values`                                    | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
-| `deliver.node`                  | `values` + `nodeDeliveries`                 | Overwrite node properties on top of static baselines for each row       |
-| `deliver.path`                  | `values` + `pathDeliveries`                 | Overwrite generated path properties for each segment row                |
-| `deliver.nodeLabel / pathLabel` | `nodeLabelDeliveries / pathLabelDeliveries` | Write Core node or path label properties by label index                 |
+| Delivery shape                  | Resolution (`resolve/channel`)                       | Bound delivery (`pipeline/mark`)            | Use                                                                     |
+| ------------------------------- | ---------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Omitted `deliver`               | `channels.values`                                    | —                                           | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
+| `deliver.node`                  | `channels.values` + `bindings.mark` (`host: 'node'`) | `nodeDeliveries`                            | Overwrite node properties on top of static baselines for each row       |
+| `deliver.path`                  | `channels.values` + `bindings.mark` (`host: 'path'`) | `pathDeliveries`                            | Overwrite generated path properties for each segment row                |
+| `deliver.nodeLabel / pathLabel` | `bindings.labels`                                    | `nodeLabelDeliveries / pathLabelDeliveries` | Write Core node or path label properties by label index                 |
 
 Unencoded shared static styles (such as fixed `strokeWidth` or `opacity`) are hoisted to `IRScope.defaults.style` during mark lowering rather than routed through the channel registry.
 
@@ -117,7 +117,7 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannels` to see results dispatched by host. Read node delivery in `lowerPoint`, followed by the legend branch in `collectChannelDescriptors` and `buildLegendLayers`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
+Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments can call `resolveMarkChannels` directly). Next read `bindMarkChannelDeliveries` in `pipeline/mark/delivery.ts` and node delivery in `lowerPointLayer`, followed by the legend branch in `collectChannelDescriptors` and `buildLegendLayers`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
 
 ## Further reading
 

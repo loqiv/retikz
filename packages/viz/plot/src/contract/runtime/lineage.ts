@@ -1,4 +1,3 @@
-import type { IRChild } from '@retikz/core';
 import type {
   DataLineageOptions,
   DataLineageRun,
@@ -200,14 +199,6 @@ export type PlotLineageRun = {
   layout?: PlotLayoutLineage;
   /** 经开关过滤后的宿主元数据 */
   hostMetadata?: PlotHostLineageMetadata;
-};
-
-/** `lowerPlotWithLineage` 的返回结果，同时包含 Core IR 子节点与溯源记录 */
-export type PlotLineageLowerResult = {
-  /** 下沉生成的 Core IR 子节点 */
-  children: Array<IRChild>;
-  /** 本次编译产生的绘图溯源产物 */
-  lineage: PlotLineageRun;
 };
 
 /** 定位查询命中的地址与最终锚点摘要 */

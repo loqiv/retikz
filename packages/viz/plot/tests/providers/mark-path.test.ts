@@ -5,7 +5,7 @@ import { DEFAULT_CURVE_SAMPLES } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { pointsToCurveSteps } from '../../src/providers/mark/features/path-curve';
+import { pointsToCurveSteps } from '../../src/pipeline/mark/features/path-curve';
 import type { IRPlot, IRPlotPathMark } from '../../src/schemas';
 import { PathCurve, PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';

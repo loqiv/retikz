@@ -1,4 +1,4 @@
-import type { IRBoxSize, IRNode, IRShapeValue } from '@retikz/core';
+import type { IRBoxSize, IRShapeValue } from '@retikz/core';
 import type { NumericRange, Position } from '@retikz/math';
 import { boundsOf, centerOfBounds, clamp, DEFAULT_EPSILON, isFinitePoint, lerp, point, vector2 } from '@retikz/math';
 
@@ -52,27 +52,6 @@ export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?:
       params: cornerRadius === undefined ? { points } : { points, cornerRadius },
     },
   };
-};
-
-/** 将 Core 原生 `CellGeometry` 装配为 Core `IRNode` 几何骨架；支持省略字符串形状以便图层级提升到 `defaults.node.shape` */
-export const buildCellGeometryNode = (
-  geometry: CellGeometry,
-  options?: Readonly<{ omitStringShape?: boolean }>,
-): IRNode => {
-  const node: IRNode = {
-    type: 'node',
-    position: geometry.position,
-  };
-  if (geometry.shape !== undefined && !(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
-    node.shape = geometry.shape;
-  }
-  if (geometry.minimumSize !== undefined) {
-    node.layout = { minimumSize: geometry.minimumSize };
-  }
-  if (geometry.cornerRadius !== undefined) {
-    node.cornerRadius = geometry.cornerRadius;
-  }
-  return node;
 };
 
 /** 单个圆角按 90° 对应的最小细分段数 */

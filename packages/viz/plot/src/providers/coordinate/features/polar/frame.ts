@@ -1,8 +1,7 @@
-import type { IRStep } from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { DimensionRole, PositionScale } from '../../../../contract';
+import type { CoordinateCurve, DimensionRole, PositionScale } from '../../../../contract';
 import {
   buildContourCellGeometry,
   createProjectionParser,
@@ -557,36 +556,31 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
   };
 };
 
-/** 将固定半径的极坐标边界下沉为 Core Path 步骤序列；`polar` 模式生成圆或圆弧，`chord` 模式沿角向骨架生成折线，顶点数不足时返回 `null` */
-export const buildPolarFixedRadiusSteps = (
+/** 将固定半径的极坐标边界转为纯领域几何曲线；`polar` 模式生成圆或圆弧，`chord` 模式沿角向骨架生成折线，参数非有限、半径非正或顶点数不足时返回 `null` */
+export const buildPolarFixedRadiusCurve = (
   frame: PolarCoordinateFrame,
   radius: number,
   interpolation: PolarInterpolation = frame.interpolation,
   angleSpan: NumericRange = [frame.startAngle, frame.endAngle],
-): Array<IRStep> | null => {
+): CoordinateCurve | null => {
   const [startAngle, endAngle] = angleSpan;
+  if (
+    !isFiniteNumber(radius) ||
+    radius <= 0 ||
+    !isFiniteNumber(startAngle) ||
+    !isFiniteNumber(endAngle) ||
+    !isFiniteNumber(frame.center[0]) ||
+    !isFiniteNumber(frame.center[1])
+  ) {
+    return null;
+  }
+
   if (interpolation === PolarInterpolation.Polar) {
     if (isClosedPolarSweep(startAngle, endAngle)) {
-      return [
-        { type: 'step', kind: 'move', to: frame.center },
-        { type: 'step', kind: 'circlePath', radius },
-      ];
+      return { kind: 'circle', center: frame.center, radius };
     }
 
-    const start = frame.projectPolar(startAngle, radius);
-    if (start === null) return null;
-
-    return [
-      { type: 'step', kind: 'move', to: start },
-      {
-        type: 'step',
-        kind: 'arc',
-        startAngle,
-        endAngle,
-        radius,
-        center: frame.center,
-      },
-    ];
+    return { kind: 'arc', center: frame.center, radius, startAngle, endAngle };
   }
 
   const closed = isClosedPolarSweep(startAngle, endAngle);
@@ -602,13 +596,7 @@ export const buildPolarFixedRadiusSteps = (
     .filter((candidate): candidate is Position => candidate !== null);
   if ((closed && points.length < 3) || (!closed && points.length < 2)) return null;
 
-  const steps: Array<IRStep> = [
-    { type: 'step', kind: 'move', to: points[0] },
-    ...points.slice(1).map((position): IRStep => ({ type: 'step', kind: 'line', to: position })),
-  ];
-  if (closed) steps.push({ type: 'step', kind: 'cycle' });
-
-  return steps;
+  return closed ? { kind: 'polyline', points, closed: true } : { kind: 'polyline', points };
 };
 
 /** 创建一维极坐标运行时坐标帧所需的已解析参数 */

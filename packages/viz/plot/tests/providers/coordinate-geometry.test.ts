@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { createCoordinateFrame } from '../../src/contract';
-import { lowerMark } from '../../src/pipeline/expand';
+import { lowerMark } from '../../src/pipeline/mark';
 import type { InputPolarCoordinate } from '../../src/providers';
 import {
   createCartesian1DCoordinate,
@@ -51,7 +51,7 @@ const area = (points: Array<Position>) =>
 
 const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
   const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution, resolveMarkInstances(resolution, []), frame, channels);
+  return lowerMark(resolution.operation, resolveMarkInstances(resolution, []), frame, channels);
 };
 
 describe('坐标连接几何体', () => {

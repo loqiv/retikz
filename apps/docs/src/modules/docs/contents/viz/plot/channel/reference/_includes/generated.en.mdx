@@ -176,7 +176,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={4}>LegendForm</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={10}>LegendForm</ApiSourceLink>
 
 ```ts
 export const LegendForm = {
@@ -264,7 +264,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 ## Resolution context and results
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={95}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={82}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -398,7 +398,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={81}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={68}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -429,7 +429,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={57}>ColorChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={44}>ColorChannelScaleDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -461,7 +461,7 @@ export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ValueChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={63}>ValueChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ValueChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={50}>ValueChannelScaleDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -499,7 +499,7 @@ export type ValueChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={75}>ChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={62}>ChannelScaleDescriptor</ApiSourceLink>
 
 **Common members**
 
@@ -555,9 +555,9 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={73}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={72}>MarkChannels</ApiSourceLink>
 
-`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, `nodeLabelDeliveries`, and `pathLabelDeliveries` hold per-row writers targeting Core IR hosts
+`values` holds per-row evaluators for all resolved mark-level channels (both semantic and deliverable); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound
 
 <DocTabs defaultValue="members">
 
@@ -565,18 +565,14 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 <ApiTable>
 
-| Member                 | Type                                                                    | Default | Description                                                                                                                       |
-| ---------------------- | ----------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultColor?`        | `string`                                                                | —       | Default series color for the layer when no color encoding is bound                                                                |
-| `descriptors?`         | `ReadonlyArray<ChannelScaleDescriptor>`                                 | —       | Legend scale descriptors derived from the same mapping as the rendered channel                                                    |
-| `labelTexts?`          | `Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>`   | —       | Attached label text evaluators indexed by original label position                                                                 |
-| `nodeDeliveries?`      | `ReadonlyArray<ChannelDelivery<IRNode>>`                                | —       | Row-wise channel deliveries applied to Node primitives                                                                            |
-| `nodeLabelDeliveries?` | `Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>` | —       | Row-wise node-label channel deliveries indexed by original label index                                                            |
-| `pathDeliveries?`      | `ReadonlyArray<ChannelDelivery<IRPath>>`                                | —       | Row-wise channel deliveries applied to Path primitives                                                                            |
-| `pathLabelDeliveries?` | `Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>` | —       | Row-wise path-label channel deliveries indexed by original label index                                                            |
-| `scopeStyle?`          | `IRGraphicStyle`                                                        | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
-| `text?`                | `ChannelValueResolver<NonNullable<IRNode['text']>>`                     | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
-| `values?`              | `Readonly<Record<string, ChannelValueResolver>>`                        | —       | Row-wise visual value resolvers indexed by channel name                                                                           |
+| Member          | Type                                                          | Default | Description                                                                                                                       |
+| --------------- | ------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultColor?` | `string`                                                      | —       | Default series color for the layer when no color encoding is bound                                                                |
+| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                       | —       | Legend scale descriptors derived from the same mapping as the rendered channel                                                    |
+| `labelTexts?`   | `Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>` | —       | Attached label text evaluators indexed by original label position                                                                 |
+| `scopeStyle?`   | `IRGraphicStyle`                                              | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
+| `text?`         | `ChannelValueResolver<IRTextBlock>`                           | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
+| `values?`       | `Readonly<Record<string, ChannelValueResolver>>`              | —       | Row-wise visual value resolvers indexed by channel name                                                                           |
 
 </ApiTable>
 
@@ -588,13 +584,9 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 export type MarkChannels = {
   defaultColor?: string;
   scopeStyle?: IRGraphicStyle;
-  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
-  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
+  text?: ChannelValueResolver<IRTextBlock>;
+  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>;
   values?: Readonly<Record<string, ChannelValueResolver>>;
-  nodeDeliveries?: ReadonlyArray<ChannelDelivery<IRNode>>;
-  pathDeliveries?: ReadonlyArray<ChannelDelivery<IRPath>>;
-  nodeLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>;
-  pathLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -628,39 +620,6 @@ export type MarkChannels = {
 export type ChannelDeliveryContext = {
   mark: IRPlotMark;
   row: DataRecord;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={36}>ChannelDelivery</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member                     | Type                                                                           | Default | Description                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------ |
-| `TTarget` (Type parameter) | `—`                                                                            | —       | Target Core IR host type (node, path, or its attached label)                               |
-| `channel`                  | `string`                                                                       | —       | Channel name for diagnostics and debugging                                                 |
-| `deliver`                  | `(target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void` | —       | Writes the resolved value to existing properties of the target Core IR host                |
-| `resolver`                 | `ChannelValueResolver`                                                         | —       | Per-row channel value resolver; returning undefined preserves the static baseline property |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type ChannelDelivery<TTarget> = {
-  channel: string;
-  resolver: ChannelValueResolver;
-  deliver: (target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void;
 };
 ```
 
@@ -797,7 +756,7 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={97}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={88}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -901,12 +860,12 @@ export type LabelResolveOptions = Readonly<{
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature                             | Description                                                                      |
-| ---------- | ---------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
-| Parameters | `text`     | `IRNodeLabel['text'] \| undefined`           | Fixed text content                                                               |
-|            | `row`      | `DataRecord`                                 | Data row used by the current mark                                                |
-|            | `options?` | `LabelResolveOptions`                        | Optional field binding, field type, display format, and runtime callback options |
-| Returns    | —          | `IRNodeLabel['text'] \| string \| undefined` | Formatted text or static content, or `undefined` when missing or empty           |
+| Category   | Name       | Type / signature           | Description                                                                      |
+| ---------- | ---------- | -------------------------- | -------------------------------------------------------------------------------- |
+| Parameters | `text`     | `IRTextBlock \| undefined` | Fixed text content                                                               |
+|            | `row`      | `DataRecord`               | Data row used by the current mark                                                |
+|            | `options?` | `LabelResolveOptions`      | Optional field binding, field type, display format, and runtime callback options |
+| Returns    | —          | `IRTextBlock \| undefined` | Formatted text or static content, or `undefined` when missing or empty           |
 
 </ApiTable>
 
@@ -916,10 +875,10 @@ export type LabelResolveOptions = Readonly<{
 
 ```ts
 export declare const resolveLabelText: (
-  text: IRNodeLabel['text'] | undefined,
+  text: IRTextBlock | undefined,
   row: DataRecord,
   options?: LabelResolveOptions,
-) => IRNodeLabel['text'] | string | undefined;
+) => IRTextBlock | undefined;
 ```
 
 </DocTab>

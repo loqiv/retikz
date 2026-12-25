@@ -699,6 +699,113 @@ const translations: Partial<Record<string, string>> = {
   '可选的坐标帧能力配置，详见 `CoordinateFrameOptions`':
     'Optional coordinate frame capability configuration; see `CoordinateFrameOptions`',
   '供图元、引导组件与定位器共用的坐标帧': 'Coordinate frame shared by marks, guides, and locators',
+  '坐标空间中的二维几何曲线（不耦合 Core Path/Scope，供轴基线与网格线共享）':
+    '2D geometric curve in coordinate space (decoupled from Core Path/Scope and shared by axis baselines and grid lines)',
+  折线或直线段: 'Polyline or straight segment',
+  '有序屏幕顶点序列（至少 2 个有限点）': 'Ordered screen-space vertices (at least 2 finite points)',
+  '是否闭合回连首点；省略为 `false`': 'Whether to connect the last vertex back to the first; defaults to `false`',
+  完整圆周: 'Complete circle',
+  圆心屏幕坐标: 'Screen coordinates of the circle center',
+  '圆周半径（正有限数）': 'Circle radius (positive finite number)',
+  圆弧段: 'Circular arc segment',
+  '圆弧半径（正有限数）': 'Arc radius (positive finite number)',
+  '起始角度（度，屏幕 `0° = +x`，顺时针向 `+y`）': 'Start angle in degrees (screen `0° = +x`, clockwise toward `+y`)',
+  '终止角度（度）': 'End angle in degrees',
+  坐标轴基线布局: 'Axis baseline layout',
+  轴基线几何曲线: 'Geometric curve of the axis baseline',
+  '可选端点箭头样式（复用 Core `IRPathArrow` 值原子；仅支持箭头的坐标系产出）':
+    'Optional endpoint arrow style (reusing Core `IRPathArrow` value atom; emitted only by coordinates that support arrows)',
+  单个形状刻度标记的几何位姿: 'Geometric pose of a single shaped tick mark',
+  刻度基点屏幕坐标: 'Screen coordinates of the tick anchor point',
+  指向刻度外侧的屏幕单位法向量: 'Screen-space unit normal pointing outward along the tick',
+  沿坐标轴方向的屏幕单位切向量: 'Screen-space unit tangent along the axis direction',
+  '单个已排布的坐标轴文本项（供刻度标签与轴标题共享，同时服务溢出收敛与下沉）':
+    'Positioned axis text item shared by tick labels and axis titles for both overflow convergence and lowering',
+  '文本内容（复用 Core `IRTextBlock` 值原子）': 'Text content (reusing Core `IRTextBlock` value atom)',
+  文本锚点屏幕坐标: 'Screen coordinates of the text anchor',
+  '未旋转文本块逻辑尺寸（复用 Core `TextBlockMetrics`；由布局阶段测定，供溢出收敛直接复用）':
+    'Unrotated logical text-block metrics (reusing Core `TextBlockMetrics`; measured during layout and reused directly by overflow convergence)',
+  '顺时针旋转角度（度）；省略表示 `0°`': 'Clockwise rotation angle in degrees; defaults to `0°`',
+  '文本水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按居中处理':
+    'Horizontal text alignment (reusing Core `NodeTextAlign` value atom); defaults to center',
+  '可选样式覆写；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承':
+    'Optional style override; inherits from the corresponding `IRPlotAxisGuide` part during lowering when omitted',
+  '单条坐标轴的纯领域几何布局结果（不含 Core Scope/Node/Path 与溯源字段）':
+    'Pure domain geometric layout for a single axis (excluding Core Scope/Node/Path and provenance fields)',
+  '坐标轴基线布局；关闭基线或无基线时省略': 'Axis baseline layout; omitted when the axis line is disabled or absent',
+  '线段刻度集合（每项为 `[起点, 终点]` 屏幕坐标）':
+    'Line tick segments (each item is a `[start, end]` pair in screen coordinates)',
+  '形状刻度位姿集合（由下沉阶段按 `guide.ticks.mark` 实例化）':
+    'Shaped tick poses instantiated from `guide.ticks.mark` during lowering',
+  '已完成旋转、避让与边界处理的刻度标签布局列表':
+    'Tick label layouts after rotation, collision avoidance, and boundary handling',
+  '已定位的坐标轴标题布局；未声明标题时省略': 'Positioned axis title layout; omitted when no title is declared',
+  '坐标轴几何布局上下文（不含溯源等下沉期字段）':
+    'Axis geometric layout context (excluding lowering-time fields such as provenance)',
+  待布局的坐标轴引导配置列表: 'Axis guide configurations to lay out',
+  可选的角色视觉跨度范围覆盖: 'Optional visual span range overrides per role',
+  '显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围；刻度位置仍由当前映射比例尺决定':
+    'Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to the coordinate system’s own layout ranges; tick positions still come from the active mapping scales',
+  单条网格线的几何投影上下文: 'Geometric projection context for a single grid line',
+  网格线对应的坐标位置角色: 'Coordinate position role of the grid line',
+  网格线在该角色输出空间中的投影坐标值: 'Projected coordinate value of the grid line in the role’s output space',
+  '显式给出的角色以该范围决定网格跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围':
+    'Listed roles use these ranges for grid span, while omitted roles or an omitted object fall back to the coordinate system’s own layout ranges',
+  '坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格曲线，不产出 Core IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs pure domain axis layouts and grid curves without Core IR)',
+  '将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）':
+    'Maps a coordinate position role to the canonical role name used for axis/grid duplicate checks (optional)',
+  '例如极坐标将 `x` / `y` 分别映射为 `angular` / `radial`；省略时直接使用原位置角色名':
+    'For example, polar coordinates map `x` / `y` to `angular` / `radial`; uses the raw role name when omitted',
+  '按当前坐标系几何计算坐标轴布局（可选）': 'Computes axis layouts in the active coordinate geometry (optional)',
+  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
+    'Must return an array matching `context.guides` length and order, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
+  '将单条网格线投影为几何曲线（可选）': 'Projects a single grid line as a geometric curve (optional)',
+  '返回 `null` 表示该位置无可绘网格线；省略时，若作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud':
+    'Returns `null` when no drawable grid line exists at this coordinate; when omitted, an author-explicit `guide.grid` dispatched to this frame fails loudly',
+  '内置坐标系与自定义注册坐标系均实现此统一纯空间接口；编译阶段构造一次，供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`':
+    'Unified pure-spatial contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs',
+  '通用曲轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制通用曲轴':
+    'Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes',
+  '`frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，可选 `guides` 提供坐标轴布局与网格曲线投影能力':
+    '`frame` provides pure spatial projection, `plotArea` feeds layout, clipping, and locators, and optional `guides` provides axis layout and grid curve projection',
+  'mark、位置调整与定位器共用的纯空间坐标帧':
+    'Pure spatial coordinate frame shared by marks, position adjustments, and locators',
+  '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，显式网格按无网格能力报错':
+    'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout and fails on explicit grid requests',
+  当前轮次已解析的纯空间坐标帧: 'Pure spatial coordinate frame resolved in the current pass',
+  '当前轮次计算出的坐标轴布局结果（与 `guides` 一一对应，空轴为 `null`）':
+    'Axis layouts computed in the current pass (aligned one-to-one with `guides`, with `null` for empty axes)',
+  '根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛':
+    'Computes additional four-sided reserve from the current pass’s laid-out axes; returns `null` when converged',
+  '将 coordinate operation 单遍解析为运行时 `frame`、`plotArea` 与可选 `guides` 几何能力':
+    'Resolves a coordinate operation in a single pass into a runtime `frame`, `plotArea`, and optional `guides` geometry capability',
+  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；未声明的能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; undeclared capabilities remain unavailable and fail explicitly when required',
+  '可选的坐标帧空间能力配置，详见 `CoordinateFrameOptions`':
+    'Optional spatial capability configuration for the coordinate frame; see `CoordinateFrameOptions`',
+  '供图元、引导几何、位置调整与定位器共用的纯空间坐标帧':
+    'Pure spatial coordinate frame shared by marks, guide geometry, position adjustments, and locators',
+  '文本块中心屏幕坐标（与 Core 节点默认居中定位一致）':
+    'Screen coordinates of the text-block center (matching Core’s default centered node placement)',
+  "文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'center'` 处理":
+    "Horizontal alignment within the text block (reusing Core `NodeTextAlign` value atom); defaults to `'center'` when omitted",
+  '可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承':
+    'Optional style override (excluding `textAlign`, which is expressed solely by the top-level `textAlign` field); inherits from the corresponding `IRPlotAxisGuide` part during lowering when omitted',
+  待规范化的坐标位置角色: 'Coordinate position role to normalize',
+  批量位置唯一性校验使用的规范角色名: 'Canonical role name used for batch placement uniqueness validation',
+  '坐标轴几何布局上下文（含轴配置列表、字号、测量器与可选跨度覆盖）':
+    'Axis geometric layout context (containing guides, font size, text measurer, and optional span overrides)',
+  '与 `context.guides` 等长且一一对应的轴布局数组，空轴位置为 `null`':
+    'Axis layout array aligned one-to-one with `context.guides`, with `null` slots for empty axes',
+  '省略（`undefined`）表示不支持网格，作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud；设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；提供函数时返回 `null` 表示该位置无可绘网格线':
+    'Omitted (`undefined`) means grids are unsupported and author-explicit `guide.grid` fails loudly; `null` explicitly declares no grid lines (such as a 1D straight axis) and skips silently before tick resolution; a function returning `null` skips that individual line',
+  '单条网格线的角色、输出空间投影坐标与可选跨度覆盖':
+    'Role, output-space projected coordinate, and optional span overrides for a single grid line',
+  '网格线二维几何曲线；该位置无可绘网格线时返回 `null`':
+    '2D geometric curve for the grid line, or `null` when no drawable line exists at that coordinate',
+  '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；传入字体与排版字段须与布局产出的 `AxisTextLayout` 保持一致':
+    'Core slotless text-block logical size measurer bound to the Plot entry scope; font and typography inputs must stay consistent with the emitted `AxisTextLayout`',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

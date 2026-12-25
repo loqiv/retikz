@@ -1,3 +1,4 @@
+import type { IRChild } from '@retikz/core';
 import { getPathStepSlots } from '@retikz/core';
 import type {
   DataValueSampleOptions,
@@ -19,7 +20,6 @@ import type {
   PlotLayoutLineage,
   PlotLineageAnchorResolution,
   PlotLineageLocator,
-  PlotLineageLowerResult,
   PlotLineageOptions,
   PlotMarkDataLineage,
   PlotMarkLineage,
@@ -46,6 +46,14 @@ import { formatFacetViewId } from '../shared';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
 import { createPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
+
+/** `lowerPlotWithLineage` 的返回结果，同时包含 Core IR 子节点与溯源记录 */
+export type PlotLineageLowerResult = {
+  /** 下沉生成的 Core IR 子节点 */
+  children: Array<IRChild>;
+  /** 本次编译产生的绘图溯源产物 */
+  lineage: PlotLineageRun;
+};
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
@@ -287,7 +295,7 @@ const buildPlotLineage = (
     | (Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
         viewResolution?: ViewResolution;
       }),
-): PlotLineageLowerResult['lineage'] => {
+): PlotLineageRun => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const rootLineage = dataArtifact.rootLineage;
   const markLineages = dataArtifact.markLineages;

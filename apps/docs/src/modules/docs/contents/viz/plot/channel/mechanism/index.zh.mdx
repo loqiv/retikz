@@ -27,7 +27,7 @@ Plot 下沉时先建立 1:1 的视觉通道注册表，收集内置的颜色、�
 
 例如，配置 `channel: 'size'` 的图例时，图例已经知道要解释哪个通道，只需按名称找到 `size` 定义，读取 `legend: 'size'`，决定画大小不同的符号。具体数值和半径范围来自解析产生的 descriptor；图例不需要执行节点的投递函数。
 
-一个点却可以同时绑定 `size`、`shape` 和 `opacity`，需要多项定义共同处理。解析器遍历注册表，按图元的 Core 宿主（`node` 或 `path`）筛选匹配的定义，再提取对应字段绑定交给定义解析。没有绑定的定义直接跳过，适用的定义分别产出 `values` 求值器与对应宿主的交付记录。
+一个点却可以同时绑定 `size`、`shape` 和 `opacity`，需要多项定义共同处理。解析器遍历注册表，按图元的 Core 宿主（`node` 或 `path`）筛选匹配的定义，再提取对应字段绑定交给定义解析。没有绑定的定义直接跳过，适用的定义产出纯语义 `MarkChannels`（`values`、`descriptors`、`scopeStyle` 等）以及与宿主绑定的待投递描述 `bindings`，再由 `pipeline/mark` 阶段绑定并执行 Core 宿主投递器。
 
 跨宿主复用的典型例子是 `opacity`。用户表达的都是“不透明度”，但点、路径与附属标签对应不同的 Core 目标，因此它在同一份定义上声明多个 `deliver` 宿主键：
 
@@ -78,14 +78,14 @@ Plot 下沉时先建立 1:1 的视觉通道注册表，收集内置的颜色、�
 
 ## 消费与交付
 
-图元定义通过 `host` 声明自己下沉到的 Core 宿主（`'node'` 或 `'path'`）。解析器按通道是否声明 `deliver` 以及对应宿主键进行匹配，通道本身不需要逐个判断图元名称。
+图元在解析期按目标 Core 宿主（`'node'` 或 `'path'`）解析通道：解析层只产出纯语义 `MarkChannels` 与未绑定 Core IR 对象的 `bindings`，再由下沉阶段的 `bindMarkChannelDeliveries` 把各条绑定连接到对应定义的 `deliver[host]` 投递器，通道本身不需要逐个判断图元名称。
 
-| 投递形态                        | 解析产物                                    | 如何使用                                             |
-| ------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
-| 省略 `deliver`                  | `values`                                    | 语义通道，图元自行解释（如颜色映射到填充或描边）     |
-| `deliver.node`                  | `values` + `nodeDeliveries`                 | 创建节点并落完静态基线后，将本行的值覆盖写入节点属性 |
-| `deliver.path`                  | `values` + `pathDeliveries`                 | 由图元选取数据行，覆盖写入生成路径的属性             |
-| `deliver.nodeLabel / pathLabel` | `nodeLabelDeliveries / pathLabelDeliveries` | 按标签索引写入 Core 节点或路径附属标签属性           |
+| 投递形态                        | 解析结果（`resolve/channel`）                         | 绑定后交付（`pipeline/mark`）               | 如何使用                                             |
+| ------------------------------- | ----------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------- |
+| 省略 `deliver`                  | `channels.values`                                     | —                                           | 语义通道，图元自行解释（如颜色映射到填充或描边）     |
+| `deliver.node`                  | `channels.values` + `bindings.mark`（`host: 'node'`） | `nodeDeliveries`                            | 创建节点并落完静态基线后，将本行的值覆盖写入节点属性 |
+| `deliver.path`                  | `channels.values` + `bindings.mark`（`host: 'path'`） | `pathDeliveries`                            | 由图元选取数据行，覆盖写入生成路径的属性             |
+| `deliver.nodeLabel / pathLabel` | `bindings.labels`                                     | `nodeLabelDeliveries / pathLabelDeliveries` | 按标签索引写入 Core 节点或路径附属标签属性           |
 
 未编码的共享静态样式（如静态 `strokeWidth`、`opacity`）由图元下沉阶段统一提升至外层 `IRScope.defaults.style`，不通过通道注册表处理。
 
@@ -117,7 +117,7 @@ Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-阅读源码时，先从 `resolveChannelRegistry` 看 1:1 定义如何汇合，再沿 `resolveMarkChannels` 看结果如何按宿主分发。接着阅读 `lowerPoint` 的节点投递，最后阅读 `collectChannelDescriptors` 与 `buildLegendLayers` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
+阅读源码时，先从 `resolveChannelRegistry` 看 1:1 定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels` 与未绑定 `bindings` 如何产出（图例、自动留白与位置调整可直接调用 `resolveMarkChannels`）。接着阅读 `pipeline/mark/delivery.ts` 的 `bindMarkChannelDeliveries` 与 `lowerPointLayer` 的节点投递，最后阅读 `collectChannelDescriptors` 与 `buildLegendLayers` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
 
 ## 延伸阅读
 

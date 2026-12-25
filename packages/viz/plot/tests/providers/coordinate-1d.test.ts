@@ -12,8 +12,7 @@ import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
 import { resolvePositionScale } from '../../src/resolve/scale';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
-import { buildNodeTextMeasurement } from '../../src/shared';
-import { measureLabel } from '../helpers/text-measurement';
+import { measureLabel, measureNodeText } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
@@ -62,9 +61,9 @@ const assertAllAxisTextWithinCanvas = (scope: IRScope, width: number, height: nu
 
   for (const node of nodes) {
     const [x, y] = node.position as [number, number];
-    const measurement = buildNodeTextMeasurement(node, fontSize);
-    expect(measurement).toBeDefined();
-    const { width: textWidth, height: textHeight } = measureLabel(measurement!);
+    const measured = measureNodeText(node, fontSize);
+    expect(measured).toBeDefined();
+    const { width: textWidth, height: textHeight } = measured!;
     const localMinX =
       node.layout?.textAlign === 'start' ? 0 : node.layout?.textAlign === 'end' ? -textWidth : -textWidth / 2;
     const localMaxX =
@@ -470,7 +469,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     assertAllAxisTextWithinCanvas(root, 100, 300);
   });
 
-  it('cartesian1D 消费 roleRangeOverrides.x 与 roleRangeOverrides.x', () => {
+  it('cartesian1D 消费 roleRangeOverrides.x 与 guides.layoutAxes 的二态 roleRanges', () => {
     const definition = CARTESIAN_COORDINATES.find(item => item.type === 'cartesian1D')!;
     const scaleRegistry = resolvePlotScaleRegistry();
     const axisGuide = { type: 'axis' as const, dimension: 'x', ticks: { values: [0, 10] } };
@@ -495,16 +494,77 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     const p0 = resolution.frame.projectRoles([0])!;
     const p10 = resolution.frame.projectRoles([10])!;
     expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
-    const axisLayer = resolution.frame.lowerAxis!({
+
+    // 显式 roleRanges.x 覆盖轴线视觉跨度
+    const explicitLayout = resolution.guides!.layoutAxes!({
       guides: [axisGuide],
       fontSize: 11,
       textMeasurer: measureLabel,
-      roleRangeOverrides: { x: [10, 300] },
+      roleRanges: { x: [10, 300] },
     })[0]!;
-    const axisPath = pathsOf(axisLayer)[0];
-    const startStep = axisPath.children[0] as { to: [number, number] };
-    const endStep = axisPath.children[1] as { to: [number, number] };
-    expect(endStep.to[0] - startStep.to[0]).toBeCloseTo(290, 5);
+    expect(explicitLayout.baseline?.curve.kind).toBe('polyline');
+    if (explicitLayout.baseline?.curve.kind === 'polyline') {
+      expect(explicitLayout.baseline.curve.points[1][0] - explicitLayout.baseline.curve.points[0][0]).toBeCloseTo(
+        290,
+        5,
+      );
+    }
+
+    // 省略 roleRanges 与传入 {} 等价，均沿用布局范围而非 containment 收窄后的 [40, 200]
+    const omittedLayout = resolution.guides!.layoutAxes!({
+      guides: [axisGuide],
+      fontSize: 11,
+      textMeasurer: measureLabel,
+    })[0]!;
+    const emptyLayout = resolution.guides!.layoutAxes!({
+      guides: [axisGuide],
+      fontSize: 11,
+      textMeasurer: measureLabel,
+      roleRanges: {},
+    })[0]!;
+    expect(omittedLayout.baseline).toEqual(emptyLayout.baseline);
+    if (omittedLayout.baseline?.curve.kind === 'polyline') {
+      expect(omittedLayout.baseline.curve.points[1][0] - omittedLayout.baseline.curve.points[0][0]).toBeGreaterThan(
+        160,
+      );
+    }
+  });
+
+  it('cartesian1D 斜轴标题在限制边与非限制边发生溢出时均收敛至画布内', () => {
+    const buildTiltedTitleSpec = (width: number, height: number, title: string): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        width,
+        height,
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'xs', domain: [0, 10], domainPadding: 0 }],
+        coordinate: { type: 'cartesian1D', x: 'xs', direction: 35 },
+        marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+        guides: [
+          {
+            type: 'axis',
+            dimension: 'x',
+            ticks: { values: [0, 5, 10] },
+            title: { text: title, placement: 'at-end' },
+          },
+        ],
+      });
+
+    // 窄画布（x 为限制边，y 为非限制边）与扁画布（y 为限制边，x 为非限制边）均应收敛至画布边界内
+    const narrowRoot = expandOf(
+      buildTiltedTitleSpec(180, 320, 'Tilted Title X'),
+      { d: [{ x: 0 }, { x: 10 }] },
+      { layout: { width: 180, height: 320 }, provenance: true },
+    );
+    assertAllAxisTextWithinCanvas(narrowRoot, 180, 320);
+
+    const flatRoot = expandOf(
+      buildTiltedTitleSpec(360, 140, 'Tilted Title Y'),
+      { d: [{ x: 0 }, { x: 10 }] },
+      { layout: { width: 360, height: 140 }, provenance: true },
+    );
+    assertAllAxisTextWithinCanvas(flatRoot, 360, 140);
   });
 
   it('cartesian1D 保留显式连续 range 并支持 mark domainPadding', () => {
@@ -551,6 +611,21 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     const paddedNodes = (paddedScope.children[0] as IRScope).children as Array<IRNode>;
     expect((paddedNodes[0].position as [number, number])[0]).toBeGreaterThanOrEqual(9.9);
     expect((paddedNodes[1].position as [number, number])[0]).toBeLessThanOrEqual(190.1);
+  });
+
+  it('cartesian1D 显式声明无网格能力（projectGridLine: null），在刻度解析前静默跳过高密网格间隔', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'x', domain: [0, 10000], domainPadding: 0 }],
+      coordinate: { type: 'cartesian1D', x: 'x' },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+      guides: [{ type: 'axis', dimension: 'x', grid: { ticks: { interval: { kind: 'continuous', step: 1 } } } }],
+    });
+
+    const root = expandOf(spec, { d: [{ x: 0 }, { x: 10000 }] }, { ...opts, provenance: true });
+    expect(gridLayersOf(root)).toHaveLength(0);
   });
 });
 

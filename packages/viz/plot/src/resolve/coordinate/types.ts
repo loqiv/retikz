@@ -1,15 +1,14 @@
-import type { IRScope, TextBlockMeasurer } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { DataRecord, FieldModel, FieldOrderDefinition, IRDataScalarValue, ScaleDefinition } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  CoordinateAxisLoweringContext,
-  CoordinateFrame,
+  CoordinateAxisLayout,
+  CoordinateResolution,
   DimensionRole,
   PositionScale,
   PositionScalePolicy,
-  ProvenanceContext,
   TickSet,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
@@ -29,7 +28,7 @@ export type CoordinateResolveRegistries = Readonly<{
   fieldOrders?: ReadonlyMap<string, FieldOrderDefinition>;
 }>;
 
-/** 坐标帧解析所需的窄运行时上下文，携带数据、registry、布局输入与 pipeline 注入的下沉回调 */
+/** 坐标帧解析所需的窄运行时上下文，携带数据、registry 与布局输入 */
 export type CoordinateResolveContext = {
   /** 自定义数学映射在位置坐标轴上的消费策略 */
   positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
@@ -65,18 +64,14 @@ export type CoordinateResolveContext = {
   plotAreaOverride?: BoundsRect;
   /** 指定 role 的最终 range */
   roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
-  /** provenance 上下文 */
-  provenance?: ProvenanceContext;
+  /** 可选的坐标轴与网格角色视觉跨度覆盖；省略时沿用坐标系自身布局范围，刻度仍由当前映射比例尺决定 */
+  guideRoleRanges?: Partial<Record<DimensionRole, NumericRange>>;
   /** 坐标帧解析使用的定义注册表集合 */
   registries: CoordinateResolveRegistries;
   /** 按 mark 切分的数据视图 */
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
-  /** 坐标轴下沉入口（优先坐标帧专属 `lowerAxis`，缺省回退通用曲轴） */
-  lowerCoordinateAxis: (frame: CoordinateFrame, context: CoordinateAxisLoweringContext) => Array<IRScope | null>;
   /** 解析轴 / 网格候选刻度；由 resolve 层实现，provider 通过 contract callback 消费 */
   resolveGuideTicks: (
     scale: PositionScale,
@@ -91,16 +86,10 @@ export type CoordinateResolveContext = {
   ) => TickSet;
 };
 
-/** mark / guide 共用的坐标投影帧及收敛期复用的坐标轴层 */
-export type CoordinateFrameResolution = {
-  /** mark、guide 与 locator 共用的坐标投影帧 */
-  frame: CoordinateFrame;
-  /** 已按最终坐标帧下沉的坐标轴层（已过滤空轴，与收敛轮复用，无重复下沉） */
-  axisLayers: Array<IRScope>;
-  /** 与参与布局的 `axisGuides` 一一对应的原始下沉槽位（空轴为 `null`，供分面局部复用） */
-  axisLayerSlots: ReadonlyArray<IRScope | null>;
+/** mark / guide 共用的坐标投影帧与收敛期复用的纯领域轴布局结果 */
+export type CoordinateFrameResolution = CoordinateResolution & {
+  /** 与参与布局的 `axisGuides` 一一对应的纯领域轴布局槽位（空轴为 `null`，供分面局部复用与下沉发射） */
+  axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
   /** 由区间边界等图元推导出的按角色自定义刻度（供独立 axis/grid 下沉复用） */
   axisTicksByRole: Partial<Record<DimensionRole, TickSet>>;
-  /** 已扣除 decoration 预留的绘图区 */
-  plotArea: BoundsRect;
 };

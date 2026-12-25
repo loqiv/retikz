@@ -1,13 +1,13 @@
-import type { IRScope } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
   CellGeometry,
-  CoordinateAxisLoweringContext,
+  CoordinateAxisLayout,
+  CoordinateAxisLayoutContext,
+  CoordinateCurve,
   CoordinateDefinition,
-  CoordinateFrame,
-  CoordinateGridLoweringContext,
+  CoordinateGridLineContext,
   DimensionRole,
   PositionScale,
 } from '../../../../contract';
@@ -20,7 +20,6 @@ import type {
   IRPlotScaleOperation,
 } from '../../../../schemas';
 import {
-  AxisPlacementKind,
   AxisTickLabelOrientation,
   BuiltinPlotCoordinate,
   Cartesian1DDirectionKeyword,
@@ -28,9 +27,8 @@ import {
   Cartesian2DSchema,
 } from '../../../../schemas';
 import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../../shared';
-import type { AxisGridTickResolvers } from '../../_shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { lowerCartesian1DAxis, lowerCartesianAxis, lowerCartesianGrid } from './axis';
+import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
 import { calculateCartesian1DAxisReserveDelta, calculateGuideOverflow } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
 import type {
@@ -41,12 +39,6 @@ import type {
 } from './types';
 
 const EMPTY_TICKS = createEmptyTicks();
-
-/** 缓存最近一次 `lowerAxis` 下沉时确定的可见刻度标签集，供同轮 `refineAxisReserve` 直接复用 */
-const cartesian2DTickLabelsCache = new WeakMap<
-  NonNullable<CoordinateFrame['lowerAxis']>,
-  Readonly<{ guides: ReadonlyArray<IRPlotAxisGuide>; tickLabelsByGuide: Array<ReadonlySet<string>> }>
->();
 
 /** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;
@@ -88,23 +80,12 @@ const hasExplicitContinuousRange = (def: IRPlotScaleOperation, continuity: Posit
   def.range.length === 2 &&
   def.range.every(value => typeof value === 'number' && Number.isFinite(value));
 
-type CartesianFrameOptions = Readonly<{
-  tickResolvers?: AxisGridTickResolvers;
-  layoutRanges?: Readonly<{ x: NumericRange; y: NumericRange }>;
-}>;
-
 const cartesianGuideFrameOf = (
-  primary: PositionScale,
-  secondary: PositionScale,
-  layoutRanges: Readonly<{ x: NumericRange; y: NumericRange }> | undefined,
-  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined,
+  layoutRanges: Readonly<{ x: NumericRange; y: NumericRange }>,
+  roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined,
 ): BoundsRect => {
-  const [x0, x1] =
-    roleRangeOverrides === undefined ? primary.range() : (roleRangeOverrides.x ?? layoutRanges?.x ?? primary.range());
-  const [y0, y1] =
-    roleRangeOverrides === undefined
-      ? secondary.range()
-      : (roleRangeOverrides.y ?? layoutRanges?.y ?? secondary.range());
+  const [x0, x1] = roleRanges?.x ?? layoutRanges.x;
+  const [y0, y1] = roleRanges?.y ?? layoutRanges.y;
   return {
     x: Math.min(x0, x1),
     y: Math.min(y0, y1),
@@ -117,10 +98,7 @@ const cartesianGuideFrameOf = (
 export const createCartesianCoordinate = (
   primary: PositionScale,
   secondary: PositionScale,
-  options?: CartesianFrameOptions,
 ): CartesianCoordinateFrame => {
-  const tickResolvers = options?.tickResolvers;
-  const layoutRanges = options?.layoutRanges;
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
     const x = primary.coordinate(values[0]);
     const y = secondary.coordinate(values[1]);
@@ -173,108 +151,15 @@ export const createCartesianCoordinate = (
       if (cellOptions?.cornerRadius !== undefined) geometry.cornerRadius = cellOptions.cornerRadius;
       return geometry;
     },
-    ...(tickResolvers === undefined
-      ? {}
-      : (() => {
-          const lowerAxis: NonNullable<CoordinateFrame['lowerAxis']> = ({
-            guides,
-            fontSize,
-            labelGap,
-            textMeasurer,
-            axisTicksByRole,
-            roleRangeOverrides,
-            provenance,
-          }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
-            assertUniqueAxisPlacement(guides);
-            const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, roleRangeOverrides);
-            const tickLabelsByGuide: Array<ReadonlySet<string>> = [];
-            const layers = guides.map(guide => {
-              if (guide.dimension !== 'x' && guide.dimension !== 'y') {
-                tickLabelsByGuide.push(new Set<string>());
-                return null;
-              }
-              const isX = guide.dimension === 'x';
-              const scale = isX ? primary : secondary;
-              const collected = isX ? axisTicksByRole?.x : axisTicksByRole?.y;
-              const candidateTicks =
-                collected ?? tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-              const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-                scale.coordinate(value),
-              );
-              tickLabelsByGuide.push(
-                guide.placement?.kind === AxisPlacementKind.Origin ? new Set<string>() : new Set(visibleTicks.labels),
-              );
-              const guideContext: CartesianGuideContext = {
-                textMeasurer,
-                plotArea: guideFrame,
-                projectX: primary,
-                projectY: secondary,
-                xTicks: isX ? visibleTicks : EMPTY_TICKS,
-                yTicks: isX ? EMPTY_TICKS : visibleTicks,
-                fontSize,
-                labelGap,
-                tickResolvers,
-              };
-              return lowerCartesianAxis(guide, guideContext, provenance);
-            });
-            cartesian2DTickLabelsCache.set(lowerAxis, { guides, tickLabelsByGuide });
-            return layers;
-          };
-
-          return {
-            lowerAxis,
-            lowerGrid: ({
-              guides,
-              axisTicksByRole,
-              roleRangeOverrides,
-              provenance,
-            }: CoordinateGridLoweringContext): Array<IRScope> => {
-              assertUniqueAxisPlacement(guides);
-              const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, roleRangeOverrides);
-              const layers: Array<IRScope> = [];
-              for (const guide of guides) {
-                if (!guide.grid) continue;
-                if (guide.dimension !== 'x' && guide.dimension !== 'y') continue;
-                const isX = guide.dimension === 'x';
-                const scale = isX ? primary : secondary;
-                const collected = isX ? axisTicksByRole?.x : axisTicksByRole?.y;
-                const candidateTicks =
-                  collected ?? tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-                const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-                  scale.coordinate(value),
-                );
-                const layer = lowerCartesianGrid({
-                  guide,
-                  plotArea: guideFrame,
-                  isX,
-                  project: scale,
-                  ticks: visibleTicks,
-                  tickResolvers,
-                  context: provenance,
-                });
-                if (layer !== null) layers.push(layer);
-              }
-              return layers;
-            },
-          };
-        })()),
   };
 };
-
-type Cartesian1DFrameOptions = Readonly<{
-  tickResolvers?: AxisGridTickResolvers;
-  layoutRange?: NumericRange;
-}>;
 
 /** 创建一维笛卡尔运行时坐标帧（无二维面积单元语义，不提供 `projectCell`） */
 export const createCartesian1DCoordinate = (
   scale: PositionScale,
   angle: number,
   origin: Position,
-  options?: Cartesian1DFrameOptions,
 ): Cartesian1DCoordinateFrame => {
-  const tickResolvers = options?.tickResolvers;
-  const layoutRange = options?.layoutRange;
   const [directionX, directionY] = calculateUnitDirection(angle);
 
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
@@ -316,46 +201,6 @@ export const createCartesian1DCoordinate = (
       unitNormal: role => (role !== 'x' ? null : [directionX, directionY]),
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => (role === 'x' ? screenExtent : null),
     },
-    ...(tickResolvers === undefined
-      ? {}
-      : {
-          lowerAxis: ({
-            guides,
-            fontSize,
-            labelGap,
-            textMeasurer,
-            axisTicksByRole,
-            roleRangeOverrides,
-            provenance,
-          }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
-            assertUniqueAxisPlacement(guides);
-            const activeRange = scale.range();
-            const guideRange =
-              roleRangeOverrides === undefined ? activeRange : (roleRangeOverrides.x ?? layoutRange ?? activeRange);
-            const guideScale: PositionScale =
-              guideRange[0] === activeRange[0] && guideRange[1] === activeRange[1]
-                ? scale
-                : { ...scale, range: () => [guideRange[0], guideRange[1]] };
-            const guideFrame = createCartesian1DCoordinate(guideScale, angle, origin);
-            return guides.map(guide => {
-              if (guide.dimension !== 'x') return null;
-              const candidateTicks =
-                axisTicksByRole?.x ??
-                tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-              const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-                scale.coordinate(value),
-              );
-              const guideContext: Cartesian1DGuideContext = {
-                textMeasurer,
-                xTicks: visibleTicks,
-                fontSize,
-                labelGap,
-              };
-              return lowerCartesian1DAxis(guide, guideContext, guideFrame, provenance);
-            });
-          },
-        }),
-    lowerGrid: () => [],
   };
 };
 
@@ -366,11 +211,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
   roles: ['x', 'y'],
   maxAxisReservePasses: MAX_GUIDE_LAYOUT_PASSES,
   refineAxisReserve: (_coordinate, context) => {
-    const cached =
-      context.frame.lowerAxis === undefined ? undefined : cartesian2DTickLabelsCache.get(context.frame.lowerAxis);
-    const tickLabelsByGuide =
-      cached !== undefined && cached.guides === context.guides ? cached.tickLabelsByGuide : undefined;
-    const overflow = calculateGuideOverflow(context.axisLayers, tickLabelsByGuide, context);
+    const overflow = calculateGuideOverflow(context.guides, context.axisLayouts, context);
     return Object.values(overflow).every(value => value <= 1e-6) ? null : overflow;
   },
   resolve: (coordinate, ctx) => {
@@ -421,15 +262,87 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     if (xRangeOverride !== undefined) xScale.setRange([xRangeOverride[0], xRangeOverride[1]]);
     if (yRangeOverride !== undefined) yScale.setRange([yRangeOverride[0], yRangeOverride[1]]);
 
-    const frame = createCartesianCoordinate(xScale, yScale, {
-      tickResolvers: {
-        resolveGuideTicks: ctx.resolveGuideTicks,
-        sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
-      },
-      layoutRanges,
-    });
+    const frame = createCartesianCoordinate(xScale, yScale);
+    let cachedDefaultGuideRect: BoundsRect | undefined;
+    let cachedOverrideKey: string | undefined;
+    let cachedOverrideRect: BoundsRect | undefined;
+    const resolveGuideRect = (roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined): BoundsRect => {
+      if (roleRanges === undefined || (roleRanges.x === undefined && roleRanges.y === undefined)) {
+        cachedDefaultGuideRect ??= cartesianGuideFrameOf(layoutRanges, undefined);
+        return cachedDefaultGuideRect;
+      }
+      const key = `${roleRanges.x?.[0] ?? ''},${roleRanges.x?.[1] ?? ''}|${roleRanges.y?.[0] ?? ''},${roleRanges.y?.[1] ?? ''}`;
+      if (cachedOverrideKey === key && cachedOverrideRect !== undefined) return cachedOverrideRect;
+      cachedOverrideKey = key;
+      cachedOverrideRect = cartesianGuideFrameOf(layoutRanges, roleRanges);
+      return cachedOverrideRect;
+    };
 
-    return { frame, plotArea };
+    return {
+      frame,
+      plotArea,
+      guides: {
+        layoutAxes: ({
+          guides,
+          fontSize,
+          labelGap,
+          textMeasurer,
+          axisTicksByRole,
+          roleRanges,
+        }: CoordinateAxisLayoutContext): Array<CoordinateAxisLayout | null> => {
+          const guideFrame = resolveGuideRect(roleRanges);
+          return guides.map(guide => {
+            if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
+            const isX = guide.dimension === 'x';
+            const scale = isX ? xScale : yScale;
+            const collected = isX ? axisTicksByRole?.x : axisTicksByRole?.y;
+            const candidateTicks =
+              collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+            const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
+              scale.coordinate(value),
+            );
+            const guideContext: CartesianGuideContext = {
+              textMeasurer,
+              plotArea: guideFrame,
+              projectX: xScale,
+              projectY: yScale,
+              xTicks: isX ? visibleTicks : EMPTY_TICKS,
+              yTicks: isX ? EMPTY_TICKS : visibleTicks,
+              fontSize,
+              labelGap,
+            };
+            return layoutCartesianAxis(guide, guideContext);
+          });
+        },
+        projectGridLine: ({
+          role,
+          coordinate: projected,
+          roleRanges,
+        }: CoordinateGridLineContext): CoordinateCurve | null => {
+          if (!Number.isFinite(projected)) return null;
+          const guideFrame = resolveGuideRect(roleRanges);
+          if (role === 'x') {
+            return {
+              kind: 'polyline',
+              points: [
+                [projected, guideFrame.y],
+                [projected, guideFrame.y + guideFrame.height],
+              ],
+            };
+          }
+          if (role === 'y') {
+            return {
+              kind: 'polyline',
+              points: [
+                [guideFrame.x, projected],
+                [guideFrame.x + guideFrame.width, projected],
+              ],
+            };
+          }
+          return null;
+        },
+      },
+    };
   },
 };
 
@@ -448,7 +361,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const halfAlongY = absY > 1e-12 ? context.plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
     const isXLimiting = halfAlongX <= halfAlongY + 1e-9;
     const isYLimiting = halfAlongY <= halfAlongX + 1e-9;
-    const delta = calculateCartesian1DAxisReserveDelta(context.axisLayers, {
+    const delta = calculateCartesian1DAxisReserveDelta(context.axisLayouts, {
       ...context,
       isXLimiting,
       isYLimiting,
@@ -502,10 +415,13 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           ctx.textMeasurer(buildGuideTextMeasurement(labels[0], style, ctx.fontSize)),
           labelRotate,
         );
-        const last = calculateRotatedBoxSize(
-          ctx.textMeasurer(buildGuideTextMeasurement(labels[labels.length - 1], style, ctx.fontSize)),
-          labelRotate,
-        );
+        const last =
+          labels.length === 1
+            ? first
+            : calculateRotatedBoxSize(
+                ctx.textMeasurer(buildGuideTextMeasurement(labels[labels.length - 1], style, ctx.fontSize)),
+                labelRotate,
+              );
         if (absX > 1e-6) {
           const leftHalf = (effectiveDirectionX >= 0 ? first.width : last.width) / 2;
           const rightHalf = (effectiveDirectionX >= 0 ? last.width : first.width) / 2;
@@ -538,15 +454,46 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const rangeOverride = ctx.roleRangeOverrides?.x;
     if (rangeOverride !== undefined) scale.setRange([rangeOverride[0], rangeOverride[1]]);
 
-    const frame = createCartesian1DCoordinate(scale, angle, origin, {
-      tickResolvers: {
-        resolveGuideTicks: ctx.resolveGuideTicks,
-        sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
-      },
-      layoutRange,
-    });
+    const frame = createCartesian1DCoordinate(scale, angle, origin);
 
-    return { frame, plotArea };
+    return {
+      frame,
+      plotArea,
+      guides: {
+        layoutAxes: ({
+          guides,
+          fontSize,
+          labelGap,
+          textMeasurer,
+          axisTicksByRole,
+          roleRanges,
+        }: CoordinateAxisLayoutContext): Array<CoordinateAxisLayout | null> => {
+          const activeRange = scale.range();
+          const guideRange = roleRanges?.x ?? layoutRange;
+          const guideScale: PositionScale =
+            guideRange[0] === activeRange[0] && guideRange[1] === activeRange[1]
+              ? scale
+              : { ...scale, range: () => [guideRange[0], guideRange[1]] };
+          const guideFrame = createCartesian1DCoordinate(guideScale, angle, origin);
+          return guides.map(guide => {
+            if (guide.dimension !== 'x') return null;
+            const candidateTicks =
+              axisTicksByRole?.x ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+            const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
+              scale.coordinate(value),
+            );
+            const guideContext: Cartesian1DGuideContext = {
+              textMeasurer,
+              xTicks: visibleTicks,
+              fontSize,
+              labelGap,
+            };
+            return layoutCartesian1DAxis(guide, guideContext, guideFrame);
+          });
+        },
+        projectGridLine: null,
+      },
+    };
   },
 };
 

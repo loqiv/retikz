@@ -1,9 +1,9 @@
-import type { IRFont, IRNodeLabel, IRPathLabel, NodeLabelPlacement } from '@retikz/core';
+import type { IRFont, NodeLabelPlacement } from '@retikz/core';
 import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
-import type { ZodType } from 'zod';
+import type { infer as ZodInfer, ZodType } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
 import { getChannelField, getChannelScale, ChannelTarget, defineChannel } from '../../../contract';
@@ -28,9 +28,12 @@ const parseNodePlacement = (value: unknown): NodeLabelPlacement | undefined => {
   return parsed.success ? parsed.data : undefined;
 };
 
+type NodeLabelPositionValue = ZodInfer<typeof NodeLabelSchema.shape.position>;
+type PathLabelPositionValue = ZodInfer<typeof PathLabelSchema.shape.position>;
+
 const deliverFontLeaf =
   <TKey extends keyof IRFont>(leaf: TKey) =>
-  (label: IRNodeLabel | IRPathLabel, value: JsonValue): void => {
+  (label: { font?: IRFont }, value: JsonValue): void => {
     label.font = { ...label.font, [leaf]: value };
   };
 
@@ -95,10 +98,10 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
     },
     deliver: {
       nodeLabel: (label, value) => {
-        label.position = value as IRNodeLabel['position'];
+        label.position = value as NodeLabelPositionValue;
       },
       pathLabel: (label, value) => {
-        label.position = value as IRPathLabel['position'];
+        label.position = value as PathLabelPositionValue;
       },
     },
   }),

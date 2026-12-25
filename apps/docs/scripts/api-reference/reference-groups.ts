@@ -147,14 +147,25 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: [
         'CoordinateFrame',
         'CoordinateFrameOptions',
-        'CoordinateAxisLoweringContext',
-        'CoordinateGridLoweringContext',
         'SegmentProjectionOptions',
         'PolylineProjectionOptions',
         'createCoordinateFrame',
         'CoordinateDomainPaddingCapability',
         'CoordinateDomainPaddingExtents',
         'CoordinateDomainPaddingMeasureContext',
+      ],
+    },
+    {
+      title: { zh: '空间引导几何', en: 'Spatial guide geometry' },
+      members: [
+        'CoordinateGuideCapability',
+        'CoordinateAxisLayoutContext',
+        'CoordinateAxisLayout',
+        'AxisBaselineLayout',
+        'AxisTickShapePlacement',
+        'AxisTextLayout',
+        'CoordinateGridLineContext',
+        'CoordinateCurve',
       ],
     },
     {
@@ -326,7 +337,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '属性交付', en: 'Property delivery' },
-      members: ['ChannelDeliveryContext', 'ChannelDelivery'],
+      members: ['ChannelDeliveryContext'],
     },
     {
       title: { zh: '共享默认值', en: 'Shared defaults' },

@@ -1,13 +1,14 @@
-import type { IRScope } from '@retikz/core';
 import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
   ChannelDefinition,
-  CoordinateAxisLoweringContext,
+  CoordinateAxisLayout,
+  CoordinateAxisLayoutContext,
+  CoordinateCurve,
   CoordinateDefinition,
-  CoordinateGridLoweringContext,
+  CoordinateGridLineContext,
   DimensionRole,
   PositionScale,
   TickSet,
@@ -27,10 +28,10 @@ import {
 } from '../../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { resolveNumericChannel } from '../../../channel';
-import type { AxisGridTickResolvers } from '../../_shared';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { lowerPolarAngularGrid, lowerPolarAxis, lowerPolarRadialGrid } from './axis';
+import { layoutPolarAxis } from './axis';
 import {
+  buildPolarFixedRadiusCurve,
   createPolar1DCoordinate,
   createPolarCoordinate,
   isPolarDirectionEqual,
@@ -227,10 +228,6 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
         : PolarInterpolation.Chord);
     const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks ?? angleScale.ticks());
 
-    const tickResolvers: AxisGridTickResolvers = {
-      resolveGuideTicks: ctx.resolveGuideTicks,
-      sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
-    };
     const [radiusRangeStart, radiusRangeEnd] = radiusScale.range();
     const frameInnerRadius = Math.min(radiusRangeStart, radiusRangeEnd);
     const frameOuterRadius = Math.max(radiusRangeStart, radiusRangeEnd);
@@ -246,14 +243,23 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       secondary: radiusScale,
     });
 
-    const guideFrameFor = (roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
-      if (roleRangeOverrides === undefined) return polarFrame;
-      const guideAngleRange = roleRangeOverrides.x ?? layoutAngleRange;
-      const guideRadiusRange = roleRangeOverrides.y ?? layoutRadiusRange;
-      const guideStartAngle = roleRangeOverrides.x !== undefined ? roleRangeOverrides.x[0] : coordinate.startAngle;
-      const guideEndAngle = roleRangeOverrides.x !== undefined ? roleRangeOverrides.x[1] : coordinate.endAngle;
+    const guideFrameFor = (roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
+      const guideAngleRange = roleRanges?.x ?? layoutAngleRange;
+      const guideRadiusRange = roleRanges?.y ?? layoutRadiusRange;
+      const guideStartAngle = roleRanges?.x !== undefined ? roleRanges.x[0] : coordinate.startAngle;
+      const guideEndAngle = roleRanges?.x !== undefined ? roleRanges.x[1] : coordinate.endAngle;
       const activeAngleRange = angleScale.range();
       const activeRadiusRange = radiusScale.range();
+      if (
+        guideAngleRange[0] === activeAngleRange[0] &&
+        guideAngleRange[1] === activeAngleRange[1] &&
+        guideRadiusRange[0] === activeRadiusRange[0] &&
+        guideRadiusRange[1] === activeRadiusRange[1] &&
+        guideStartAngle === coordinate.startAngle &&
+        guideEndAngle === coordinate.endAngle
+      ) {
+        return polarFrame;
+      }
       return createPolarCoordinate({
         center: layout.center,
         innerRadius: Math.min(guideRadiusRange[0], guideRadiusRange[1]),
@@ -272,70 +278,76 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
             : { ...radiusScale, range: () => [guideRadiusRange[0], guideRadiusRange[1]] },
       });
     };
-
-    const frame = {
-      ...polarFrame,
-      lowerAxis: ({
-        guides,
-        fontSize,
-        labelGap,
-        textMeasurer,
-        axisTicksByRole,
-        roleRangeOverrides,
-        provenance,
-      }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
-        assertUniqueAxisPlacement(guides, axisRole);
-        const guideFrame = guideFrameFor(roleRangeOverrides);
-        return guides.map(guide => {
-          if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
-          const isAngular = guide.dimension === 'x';
-          const scale = isAngular ? angleScale : radiusScale;
-          const collected = isAngular ? axisTicksByRole?.x : axisTicksByRole?.y;
-          const candidateTicks =
-            collected ?? tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-          const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-            scale.coordinate(value),
-          );
-          const guideContext: PolarGuideContext = {
-            textMeasurer,
-            fontSize,
-            labelGap,
-            angularTicks: isAngular ? visibleTicks : EMPTY_TICKS,
-            radialTicks: isAngular ? EMPTY_TICKS : visibleTicks,
-            tickResolvers,
-          };
-          return lowerPolarAxis(guide, guideContext, guideFrame, provenance);
-        });
-      },
-      lowerGrid: ({
-        guides,
-        axisTicksByRole,
-        roleRangeOverrides,
-        provenance,
-      }: CoordinateGridLoweringContext): Array<IRScope> => {
-        assertUniqueAxisPlacement(guides, axisRole);
-        const guideFrame = guideFrameFor(roleRangeOverrides);
-        const layers: Array<IRScope> = [];
-        for (const guide of guides) {
-          if (!guide.grid) continue;
-          if (guide.dimension !== 'x' && guide.dimension !== 'y') continue;
-          const isAngular = guide.dimension === 'x';
-          const scale = isAngular ? angleScale : radiusScale;
-          const collected = isAngular ? axisTicksByRole?.x : axisTicksByRole?.y;
-          const candidateTicks =
-            collected ?? tickResolvers.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-          const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-            scale.coordinate(value),
-          );
-          const gridInput = { guide, frame: guideFrame, ticks: visibleTicks, tickResolvers, context: provenance };
-          const layer = isAngular ? lowerPolarAngularGrid(gridInput) : lowerPolarRadialGrid(gridInput);
-          if (layer !== null) layers.push(layer);
-        }
-        return layers;
-      },
+    let cachedDefaultGuideFrame: ReturnType<typeof createPolarCoordinate> | undefined;
+    let cachedOverrideKey: string | undefined;
+    let cachedOverrideFrame: ReturnType<typeof createPolarCoordinate> | undefined;
+    const resolveGuideFrame = (roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
+      if (roleRanges === undefined || (roleRanges.x === undefined && roleRanges.y === undefined)) {
+        cachedDefaultGuideFrame ??= guideFrameFor(undefined);
+        return cachedDefaultGuideFrame;
+      }
+      const key = `${roleRanges.x?.[0] ?? ''},${roleRanges.x?.[1] ?? ''}|${roleRanges.y?.[0] ?? ''},${roleRanges.y?.[1] ?? ''}`;
+      if (cachedOverrideKey === key && cachedOverrideFrame !== undefined) return cachedOverrideFrame;
+      cachedOverrideKey = key;
+      cachedOverrideFrame = guideFrameFor(roleRanges);
+      return cachedOverrideFrame;
     };
 
-    return { frame, plotArea: layout.plotArea };
+    return {
+      frame: polarFrame,
+      plotArea: layout.plotArea,
+      guides: {
+        axisRoleName: axisRole,
+        layoutAxes: ({
+          guides,
+          fontSize,
+          labelGap,
+          textMeasurer,
+          axisTicksByRole,
+          roleRanges,
+        }: CoordinateAxisLayoutContext): Array<CoordinateAxisLayout | null> => {
+          const guideFrame = resolveGuideFrame(roleRanges);
+          return guides.map(guide => {
+            if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
+            const isAngular = guide.dimension === 'x';
+            const scale = isAngular ? angleScale : radiusScale;
+            const collected = isAngular ? axisTicksByRole?.x : axisTicksByRole?.y;
+            const candidateTicks =
+              collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+            const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
+              scale.coordinate(value),
+            );
+            const guideContext: PolarGuideContext = {
+              textMeasurer,
+              fontSize,
+              labelGap,
+              angularTicks: isAngular ? visibleTicks : EMPTY_TICKS,
+              radialTicks: isAngular ? EMPTY_TICKS : visibleTicks,
+            };
+            return layoutPolarAxis(guide, guideContext, guideFrame);
+          });
+        },
+        projectGridLine: ({
+          role,
+          coordinate: projected,
+          roleRanges,
+        }: CoordinateGridLineContext): CoordinateCurve | null => {
+          if (!isFiniteNumber(projected)) return null;
+          const guideFrame = resolveGuideFrame(roleRanges);
+          if (role === 'x') {
+            // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
+            const start = guideFrame.projectMappedRoles([projected, guideFrame.innerRadius]);
+            const end = guideFrame.projectMappedRoles([projected, guideFrame.outerRadius]);
+            return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+          }
+          if (role === 'y') {
+            if (projected <= 0) return null;
+            return buildPolarFixedRadiusCurve(guideFrame, projected);
+          }
+          return null;
+        },
+      },
+    };
   },
 };
 
@@ -378,6 +390,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     assertUniqueAxisPlacement(ctx.axisGuides, axisRole);
 
     const angleScale = ctx.buildPositionScale(angleScaleDef, angleValues, [startAngle, endAngle]);
+    const layoutAngleRange = angleScale.range();
     const angleRangeOverride = ctx.roleRangeOverrides?.x;
     if (angleRangeOverride !== undefined) angleScale.setRange([angleRangeOverride[0], angleRangeOverride[1]]);
     const angularCollected = ctx.axisTicksByRole?.x;
@@ -405,10 +418,6 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
       margin: ctx.margin,
     });
 
-    const tickResolvers: AxisGridTickResolvers = {
-      resolveGuideTicks: ctx.resolveGuideTicks,
-      sampleVisibleGuideTicks: ctx.sampleVisibleGuideTicks,
-    };
     const radius = radiusFraction * layout.outerRadius;
     const continuousAngle = ctx.resolvePositionScaleContinuity(angleScaleDef) === PositionScaleContinuity.Continuous;
     const polar1DFrame = createPolar1DCoordinate({
@@ -421,76 +430,86 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     });
     const primaryAngularTicks = angularTicksByGuide.find(ticks => ticks !== undefined);
     const defaultSkeletonAngles = angularSkeleton(angleScale, primaryAngularTicks ?? angleScale.ticks());
-    const guidePolarCoordinateFor = (skeletonAngles: Array<number>) =>
-      createPolarCoordinate({
+    const guidePolarCoordinateFor = (roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
+      const guideAngleRange = roleRanges?.x ?? layoutAngleRange;
+      const guideStartAngle = roleRanges?.x !== undefined ? roleRanges.x[0] : polar1DFrame.startAngle;
+      const guideEndAngle = roleRanges?.x !== undefined ? roleRanges.x[1] : polar1DFrame.endAngle;
+      const activeAngleRange = angleScale.range();
+      const guideAngleScale: PositionScale =
+        guideAngleRange[0] === activeAngleRange[0] && guideAngleRange[1] === activeAngleRange[1]
+          ? angleScale
+          : { ...angleScale, range: () => [guideAngleRange[0], guideAngleRange[1]] };
+      return createPolarCoordinate({
         center: polar1DFrame.center,
         innerRadius: 0,
         outerRadius: polar1DFrame.radius,
-        startAngle: polar1DFrame.startAngle,
-        endAngle: polar1DFrame.endAngle,
+        startAngle: guideStartAngle,
+        endAngle: guideEndAngle,
         interpolation: polar1DFrame.continuousAngle ? PolarInterpolation.Polar : PolarInterpolation.Chord,
-        angularSkeleton: skeletonAngles,
-        primary: angleScale,
-        secondary: angleScale,
+        angularSkeleton: defaultSkeletonAngles,
+        primary: guideAngleScale,
+        secondary: guideAngleScale,
       });
-
-    const frame = {
-      ...polar1DFrame,
-      lowerAxis: ({
-        guides,
-        fontSize,
-        labelGap,
-        textMeasurer,
-        axisTicksByRole,
-        provenance,
-      }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
-        assertUniqueAxisPlacement(guides, axisRole);
-        return guides.map(guide => {
-          if (guide.dimension !== 'x') return null;
-          const candidateTicks =
-            axisTicksByRole?.x ??
-            tickResolvers.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined);
-          const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-            angleScale.coordinate(value),
-          );
-          const guideContext: PolarGuideContext = {
-            textMeasurer,
-            fontSize,
-            labelGap,
-            angularTicks: visibleTicks,
-            radialTicks: EMPTY_TICKS,
-            tickResolvers,
-          };
-          return lowerPolarAxis(guide, guideContext, guidePolarCoordinateFor(defaultSkeletonAngles), provenance);
-        });
-      },
-      lowerGrid: ({ guides, axisTicksByRole, provenance }: CoordinateGridLoweringContext): Array<IRScope> => {
-        assertUniqueAxisPlacement(guides, axisRole);
-        const guideFrame = guidePolarCoordinateFor(defaultSkeletonAngles);
-        const layers: Array<IRScope> = [];
-        for (const guide of guides) {
-          if (!guide.grid) continue;
-          if (guide.dimension !== 'x') continue;
-          const candidateTicks =
-            axisTicksByRole?.x ??
-            tickResolvers.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined);
-          const visibleTicks = tickResolvers.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-            angleScale.coordinate(value),
-          );
-          const layer = lowerPolarAngularGrid({
-            guide,
-            frame: guideFrame,
-            ticks: visibleTicks,
-            tickResolvers,
-            context: provenance,
-          });
-          if (layer !== null) layers.push(layer);
-        }
-        return layers;
-      },
+    };
+    let cachedDefaultGuideFrame: ReturnType<typeof createPolarCoordinate> | undefined;
+    let cachedOverrideKey: string | undefined;
+    let cachedOverrideFrame: ReturnType<typeof createPolarCoordinate> | undefined;
+    const resolveGuideFrame = (roleRanges: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
+      if (roleRanges === undefined || roleRanges.x === undefined) {
+        cachedDefaultGuideFrame ??= guidePolarCoordinateFor(undefined);
+        return cachedDefaultGuideFrame;
+      }
+      const key = `${roleRanges.x[0]},${roleRanges.x[1]}`;
+      if (cachedOverrideKey === key && cachedOverrideFrame !== undefined) return cachedOverrideFrame;
+      cachedOverrideKey = key;
+      cachedOverrideFrame = guidePolarCoordinateFor(roleRanges);
+      return cachedOverrideFrame;
     };
 
-    return { frame, plotArea: layout.plotArea };
+    return {
+      frame: polar1DFrame,
+      plotArea: layout.plotArea,
+      guides: {
+        axisRoleName: axisRole,
+        layoutAxes: ({
+          guides,
+          fontSize,
+          labelGap,
+          textMeasurer,
+          axisTicksByRole,
+          roleRanges,
+        }: CoordinateAxisLayoutContext): Array<CoordinateAxisLayout | null> => {
+          const guideFrame = resolveGuideFrame(roleRanges);
+          return guides.map(guide => {
+            if (guide.dimension !== 'x') return null;
+            const candidateTicks =
+              axisTicksByRole?.x ?? ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined);
+            const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
+              angleScale.coordinate(value),
+            );
+            const guideContext: PolarGuideContext = {
+              textMeasurer,
+              fontSize,
+              labelGap,
+              angularTicks: visibleTicks,
+              radialTicks: EMPTY_TICKS,
+            };
+            return layoutPolarAxis(guide, guideContext, guideFrame);
+          });
+        },
+        projectGridLine: ({
+          role,
+          coordinate: projected,
+          roleRanges,
+        }: CoordinateGridLineContext): CoordinateCurve | null => {
+          if (role !== 'x' || !isFiniteNumber(projected)) return null;
+          const guideFrame = resolveGuideFrame(roleRanges);
+          const start = guideFrame.projectMappedRoles([projected, 0]);
+          const end = guideFrame.projectMappedRoles([projected, guideFrame.outerRadius]);
+          return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+        },
+      },
+    };
   },
 };
 

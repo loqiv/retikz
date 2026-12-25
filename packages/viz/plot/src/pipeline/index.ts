@@ -16,6 +16,6 @@ export {
   preparePlotData,
   preparePlotLineageData,
 } from './expand';
-export type { PlotLineageLowerOptions } from './lineage';
+export type { PlotLineageLowerOptions, PlotLineageLowerResult } from './lineage';
 export { createPlotLineageLocator, lowerPlotWithLineage, readPreparedPlotLineage } from './lineage';
 export { createPlotLocator } from './locator';

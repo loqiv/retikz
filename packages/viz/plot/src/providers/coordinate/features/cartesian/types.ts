@@ -3,7 +3,6 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PositionScale, TickSet } from '../../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../../schemas';
-import type { AxisGridTickResolvers } from '../../_shared';
 
 /** 单根轴参与绘图区布局的上下文 */
 type PlotAxisLayoutContext = {
@@ -75,7 +74,7 @@ export type Cartesian1DCoordinateFrame = CoordinateFrame & {
   adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
 };
 
-/** 二维笛卡尔坐标轴下沉上下文（provider 内部使用） */
+/** 二维笛卡尔坐标轴布局上下文（provider 内部使用） */
 export type CartesianGuideContext = Readonly<{
   textMeasurer: TextBlockMeasurer;
   plotArea: BoundsRect;
@@ -85,10 +84,9 @@ export type CartesianGuideContext = Readonly<{
   yTicks: TickSet;
   fontSize: number;
   labelGap?: number;
-  tickResolvers: AxisGridTickResolvers;
 }>;
 
-/** 一维笛卡尔坐标轴下沉上下文（provider 内部使用） */
+/** 一维笛卡尔坐标轴布局上下文（provider 内部使用） */
 export type Cartesian1DGuideContext = Readonly<{
   textMeasurer: TextBlockMeasurer;
   xTicks: TickSet;

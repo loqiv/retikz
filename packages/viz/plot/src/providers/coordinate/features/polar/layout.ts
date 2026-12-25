@@ -52,6 +52,7 @@ export const layoutPolarAngularLabel = (
   return {
     position: [center[0] + projectedHorizontal * labelRadius, center[1] + projectedVertical * labelRadius],
     align: effectiveHorizontalSign < 0 ? 'end' : effectiveHorizontalSign > 0 ? 'start' : 'middle',
+    size: { width, height },
   };
 };
 

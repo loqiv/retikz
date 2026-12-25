@@ -1,4 +1,4 @@
-import type { IRNodeLabel } from '@retikz/core';
+import type { IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
@@ -59,10 +59,10 @@ export type LabelResolveOptions = Readonly<{
  * @returns 格式化文本或常量内容；字段为空或没有内容时返回 `undefined`
  */
 export const resolveLabelText = (
-  text: IRNodeLabel['text'] | undefined,
+  text: IRTextBlock | undefined,
   row: DataRecord,
   options?: LabelResolveOptions,
-): IRNodeLabel['text'] | string | undefined => {
+): IRTextBlock | undefined => {
   if (options?.resolveLabel !== undefined) return String(options.resolveLabel(row));
   if (options?.field !== undefined) {
     const value = readFieldPath(row, options.field);

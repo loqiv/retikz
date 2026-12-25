@@ -1,4 +1,4 @@
-import type { IRScope, TextBlockMeasurer } from '@retikz/core';
+import type { TextBlockMeasurer } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
@@ -7,38 +7,37 @@ import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotScaleOperation } from '../../schemas';
 import type { AnyChannelDefinition } from '../channel';
+import type { CoordinateAxisLayout, CoordinateGuideCapability } from '../guide';
 import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CoordinateFrame, DimensionRole } from './types';
 
 /**
  * 坐标系 definition 的解析结果
- * @description 仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用
+ * @description `frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，可选 `guides` 提供坐标轴布局与网格曲线投影能力
  */
 export type CoordinateResolution = {
-  /** mark、guide 与 locator 共用的运行时坐标帧 */
+  /** mark、位置调整与定位器共用的纯空间坐标帧 */
   frame: CoordinateFrame;
   /** 当前坐标系计算出的绘图区 */
   plotArea: BoundsRect;
+  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，显式网格按无网格能力报错 */
+  guides?: CoordinateGuideCapability;
 };
 
 /** 外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文 */
 export type CoordinateAxisReserveContext = Readonly<{
-  /** 当前轮次已解析的坐标帧 */
+  /** 当前轮次已解析的纯空间坐标帧 */
   frame: CoordinateFrame;
   /** 当前轮次已解析的绘图区 */
   plotArea: BoundsRect;
   /** 当前轮次参与布局的坐标轴配置列表 */
   guides: ReadonlyArray<IRPlotAxisGuide>;
-  /** 当前轮次下沉得到的坐标轴图层（与 `guides` 一一对应，空轴为 `null`） */
-  axisLayers: ReadonlyArray<IRScope | null>;
+  /** 当前轮次计算出的坐标轴布局结果（与 `guides` 一一对应，空轴为 `null`） */
+  axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
   /** 画布宽度 */
   width: number;
   /** 画布高度 */
   height: number;
-  /** 引导标签与标题使用的基础字号 */
-  fontSize: number;
-  /** Core 文本块逻辑尺寸测量器 */
-  textMeasurer: TextBlockMeasurer;
 }>;
 
 /** 坐标 operation 中按位置角色索引的命名 scale binding */
@@ -62,7 +61,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
  * @description 暴露坐标系无关的画布尺寸、预留边距、数据收集、比例尺解析与刻度求解能力
  */
 export type CoordinateDefinitionResolveContext = {
-  /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；生成嵌套 Scope 覆写字体或宽度默认时需在节点上显式同步 */
+  /** 当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；传入字体与排版字段须与布局产出的 `AxisTextLayout` 保持一致 */
   textMeasurer: TextBlockMeasurer;
   /** 画布宽度 */
   width: number;
@@ -146,9 +145,9 @@ export type CoordinateDefinition<
   cellProjectionChannels?: Readonly<Record<string, string>>;
   /** 外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3` */
   maxAxisReservePasses?: number;
-  /** 根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
+  /** 根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
   refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
-  /** 将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea` */
+  /** 将 coordinate operation 单遍解析为运行时 `frame`、`plotArea` 与可选 `guides` 几何能力 */
   resolve: (operation: TCoordinateOperation, context: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 
@@ -238,8 +237,6 @@ const COORDINATE_FRAME_OPTION_KEYS = [
   'projectSegment',
   'projectPolyline',
   'projectCell',
-  'lowerAxis',
-  'lowerGrid',
 ] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
 
 /** `createCoordinateFrame` 的可选运行时能力配置 */
@@ -247,12 +244,12 @@ export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FR
 
 /**
  * 创建运行时坐标帧
- * @description 保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选投影与引导能力；未声明的能力保持不可用并由消费方显式报错
+ * @description 保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；未声明的能力保持不可用并由消费方显式报错
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
  * @param projectRoles 原始角色值到屏幕位置的投影函数
- * @param options 可选的坐标帧能力配置，详见 `CoordinateFrameOptions`
- * @returns 供图元、引导组件与定位器共用的坐标帧
+ * @param options 可选的坐标帧空间能力配置，详见 `CoordinateFrameOptions`
+ * @returns 供图元、引导几何、位置调整与定位器共用的纯空间坐标帧
  */
 export const createCoordinateFrame = (
   type: string,

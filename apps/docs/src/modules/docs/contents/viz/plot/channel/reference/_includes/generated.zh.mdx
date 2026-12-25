@@ -210,7 +210,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide.ts"} startLine={4}>LegendForm</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={10}>LegendForm</ApiSourceLink>
 
 ```ts
 export const LegendForm = {
@@ -300,7 +300,7 @@ export type AnyChannelDefinition = Omit<ChannelDefinition<JsonValue>, 'deliver'>
 
 ## 解析上下文与结果
 
-#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={95}>ChannelDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelDefinitionResolveContext"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={82}>ChannelDefinitionResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -434,7 +434,7 @@ export type LabelResolver = (row: DataRecord) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={81}>ChannelResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelResolution"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={68}>ChannelResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -465,7 +465,7 @@ export type ChannelResolution<T> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={57}>ColorChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={44}>ColorChannelScaleDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -497,7 +497,7 @@ export type ColorChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ValueChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={63}>ValueChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ValueChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={50}>ValueChannelScaleDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -535,7 +535,7 @@ export type ValueChannelScaleDescriptor = ChannelScaleDescriptorBase & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={75}>ChannelScaleDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelScaleDescriptor"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={62}>ChannelScaleDescriptor</ApiSourceLink>
 
 **公共属性**
 
@@ -591,13 +591,12 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={73}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={72}>MarkChannels</ApiSourceLink>
 
-`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；
+`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
 `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
 `scopeStyle` 存放解析期确定的未编码共享静态样式默认值；
-`defaultColor` 存放当前图层未绑定颜色时的默认系列色；
-`nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项
+`defaultColor` 存放当前图层未绑定颜色时的默认系列色
 
 <DocTabs defaultValue="members">
 
@@ -605,18 +604,14 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 <ApiTable>
 
-| 成员                   | 类型                                                                    | 默认值 | 说明                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| `defaultColor?`        | `string`                                                                | —      | 当前图层未绑定颜色时的默认系列色                                                               |
-| `descriptors?`         | `ReadonlyArray<ChannelScaleDescriptor>`                                 | —      | 与实际通道映射同源的图例尺度描述                                                               |
-| `labelTexts?`          | `Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>`   | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
-| `nodeDeliveries?`      | `ReadonlyArray<ChannelDelivery<IRNode>>`                                | —      | 应用于各 Node 图元的逐行通道交付项                                                             |
-| `nodeLabelDeliveries?` | `Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>` | —      | 按原始标签索引保存的节点标签逐行通道交付项                                                     |
-| `pathDeliveries?`      | `ReadonlyArray<ChannelDelivery<IRPath>>`                                | —      | 应用于各 Path 图元的逐行通道交付项                                                             |
-| `pathLabelDeliveries?` | `Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>` | —      | 按原始标签索引保存的路径标签逐行通道交付项                                                     |
-| `scopeStyle?`          | `IRGraphicStyle`                                                        | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
-| `text?`                | `ChannelValueResolver<NonNullable<IRNode['text']>>`                     | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
-| `values?`              | `Readonly<Record<string, ChannelValueResolver>>`                        | —      | 按通道名称索引的逐行视觉值解析函数                                                             |
+| 成员            | 类型                                                          | 默认值 | 说明                                                                                           |
+| --------------- | ------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `defaultColor?` | `string`                                                      | —      | 当前图层未绑定颜色时的默认系列色                                                               |
+| `descriptors?`  | `ReadonlyArray<ChannelScaleDescriptor>`                       | —      | 与实际通道映射同源的图例尺度描述                                                               |
+| `labelTexts?`   | `Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>` | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
+| `scopeStyle?`   | `IRGraphicStyle`                                              | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
+| `text?`         | `ChannelValueResolver<IRTextBlock>`                           | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
+| `values?`       | `Readonly<Record<string, ChannelValueResolver>>`              | —      | 按通道名称索引的逐行视觉值解析函数                                                             |
 
 </ApiTable>
 
@@ -628,13 +623,9 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 export type MarkChannels = {
   defaultColor?: string;
   scopeStyle?: IRGraphicStyle;
-  text?: ChannelValueResolver<NonNullable<IRNode['text']>>;
-  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRNodeLabel['text']>>>;
+  text?: ChannelValueResolver<IRTextBlock>;
+  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>;
   values?: Readonly<Record<string, ChannelValueResolver>>;
-  nodeDeliveries?: ReadonlyArray<ChannelDelivery<IRNode>>;
-  pathDeliveries?: ReadonlyArray<ChannelDelivery<IRPath>>;
-  nodeLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRNodeLabel>>>>;
-  pathLabelDeliveries?: Readonly<Record<number, ReadonlyArray<ChannelDelivery<IRPathLabel>>>>;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -668,39 +659,6 @@ export type MarkChannels = {
 export type ChannelDeliveryContext = {
   mark: IRPlotMark;
   row: DataRecord;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"ChannelDelivery"} path={"packages/viz/plot/src/contract/channel/types.ts"} startLine={36}>ChannelDelivery</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员             | 类型                                                                           | 默认值 | 说明                                                  |
-| ---------------- | ------------------------------------------------------------------------------ | ------ | ----------------------------------------------------- |
-| `TTarget` (泛型) | `—`                                                                            | —      | 目标 Core IR 宿主类型（节点、路径或其附属标签）       |
-| `channel`        | `string`                                                                       | —      | 通道名（用于诊断与调试）                              |
-| `deliver`        | `(target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void` | —      | 把解析值落到目标 Core IR 宿主的既有属性               |
-| `resolver`       | `ChannelValueResolver`                                                         | —      | 逐行通道值解析器；返回 undefined 时不覆盖静态基线属性 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type ChannelDelivery<TTarget> = {
-  channel: string;
-  resolver: ChannelValueResolver;
-  deliver: (target: TTarget, value: JsonValue, context: ChannelDeliveryContext) => void;
 };
 ```
 
@@ -837,7 +795,7 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={97}>PlotFieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={88}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -941,12 +899,12 @@ export type LabelResolveOptions = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                                  | 说明                                                       |
-| ------ | ---------- | -------------------------------------------- | ---------------------------------------------------------- |
-| 参数   | `text`     | `IRNodeLabel['text'] \| undefined`           | 固定文本内容                                               |
-|        | `row`      | `DataRecord`                                 | 当前图元使用的数据行                                       |
-|        | `options?` | `LabelResolveOptions`                        | 可选字段编码、类型、展示格式与运行时回调配置               |
-| 返回值 | —          | `IRNodeLabel['text'] \| string \| undefined` | 格式化文本或常量内容；字段为空或没有内容时返回 `undefined` |
+| 类别   | 名称       | 类型 / 签名                | 说明                                                       |
+| ------ | ---------- | -------------------------- | ---------------------------------------------------------- |
+| 参数   | `text`     | `IRTextBlock \| undefined` | 固定文本内容                                               |
+|        | `row`      | `DataRecord`               | 当前图元使用的数据行                                       |
+|        | `options?` | `LabelResolveOptions`      | 可选字段编码、类型、展示格式与运行时回调配置               |
+| 返回值 | —          | `IRTextBlock \| undefined` | 格式化文本或常量内容；字段为空或没有内容时返回 `undefined` |
 
 </ApiTable>
 
@@ -956,10 +914,10 @@ export type LabelResolveOptions = Readonly<{
 
 ```ts
 export declare const resolveLabelText: (
-  text: IRNodeLabel['text'] | undefined,
+  text: IRTextBlock | undefined,
   row: DataRecord,
   options?: LabelResolveOptions,
-) => IRNodeLabel['text'] | string | undefined;
+) => IRTextBlock | undefined;
 ```
 
 </DocTab>

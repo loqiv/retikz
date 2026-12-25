@@ -1,4 +1,3 @@
-import type { IRScope } from '@retikz/core';
 import { assertFieldOrders, BuiltinDataScale, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -16,7 +15,6 @@ import {
   getIntervalExtentBound,
   getPositionForRole,
   isBuiltinScaleOperation,
-  isDimensionRole,
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -45,6 +43,7 @@ import {
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
 } from '../scale';
+import { assertValidGuideDimensions, resolveCoordinateAxes } from './axis';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';
 
@@ -89,21 +88,6 @@ const assertKnownPositionEncodingRoles = (
           `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
         );
       }
-    }
-  }
-};
-
-/** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
-export const assertValidGuideDimensions = (
-  coordinateType: string,
-  roles: ReadonlyArray<DimensionRole>,
-  axisGuides: ReadonlyArray<IRPlotAxisGuide>,
-): void => {
-  for (const guide of axisGuides) {
-    if (!isDimensionRole(guide.dimension) || !roles.includes(guide.dimension)) {
-      throw new RetikzPlotError(
-        `plot: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${roles.join(', ')})`,
-      );
     }
   }
 };
@@ -659,10 +643,8 @@ export const resolveCoordinateFrame = (
     layoutReserve,
     plotAreaOverride,
     roleRangeOverrides,
-    guideRoleRangeOverrides,
-    provenance,
+    guideRoleRanges,
     registries,
-    lowerCoordinateAxis,
     markDataViews: providedMarkDataViews,
     coordinate,
     legendReserve,
@@ -852,23 +834,22 @@ export const resolveCoordinateFrame = (
       : resolution.frame;
 
     runtime.paddingFrameRef.current = frame;
-    const axisLayerSlots =
+    const axisLayouts =
       axisGuides.length === 0
         ? []
-        : lowerCoordinateAxis(frame, {
+        : resolveCoordinateAxes(frame, resolution.guides, {
             guides: axisGuides,
             fontSize,
             ...(labelGap !== undefined ? { labelGap } : {}),
             textMeasurer,
             axisTicksByRole,
-            ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
-            ...(provenance !== undefined ? { provenance } : {}),
+            ...(guideRoleRanges !== undefined ? { roleRanges: guideRoleRanges } : {}),
           });
 
     const finalize = (): CoordinateFrameResolution => ({
       frame,
-      axisLayers: axisLayerSlots.filter((layer): layer is IRScope => layer !== null),
-      axisLayerSlots,
+      ...(resolution.guides !== undefined ? { guides: resolution.guides } : {}),
+      axisLayouts,
       axisTicksByRole,
       plotArea: resolution.plotArea,
     });
@@ -881,11 +862,9 @@ export const resolveCoordinateFrame = (
       frame,
       plotArea: resolution.plotArea,
       guides: axisGuides,
-      axisLayers: axisLayerSlots,
+      axisLayouts,
       width,
       height,
-      fontSize,
-      textMeasurer,
     });
     if (delta === null) return finalize();
 

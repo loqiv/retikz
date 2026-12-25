@@ -1,9 +1,3 @@
-import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
-import type { Position } from '@retikz/math';
-
-import type { IRPlotAnchorId, IRPlotMarkTarget } from '../../schemas';
-import type { MarkPositionResolution } from '../adjustment';
-import type { MarkProvenance, PlotWarningReporter } from '../runtime';
 import type { MarkInstance } from './mark';
 
 /** 自定义锚点 id 生成器可读取的图元与数据行上下文 */
@@ -52,42 +46,4 @@ export type MarkAnchorIdentity = {
   id: string;
   /** 数据或生成规则提供的身份 */
   key: unknown;
-};
-
-/** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
-export type AnchorRegistry = {
-  /** 一次求值同时取得实例身份和 Core 标识 */
-  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner) => MarkAnchorIdentity;
-  /** 登记锚点归属，并拒绝重复标识 */
-  register: (id: string, owner: AnchorOwner) => void;
-  /** 登记锚点并生成给定位置的 Core Coordinate */
-  coordinate: (id: string, position: Position, owner: AnchorOwner) => IRCoordinate;
-};
-
-/** 单个视图内的 Mark 目标解析能力 */
-export type MarkTargetResolution = {
-  /** 登记实际生成的可寻址实体 */
-  register: (identity: MarkAnchorIdentity, owner: AnchorOwner, kind: 'node' | 'coordinate') => void;
-  /** 解析已经声明并生成的端点目标 */
-  reference: (target: IRPlotMarkTarget, instance: MarkInstance, owner: AnchorOwner) => IRNodeTarget;
-};
-
-/** 单个图元下沉时可用的 provenance 与锚点能力 */
-export type MarkLoweringContext = {
-  /** 当前 mark 在声明列表中的索引 */
-  markIndex: number;
-  /** 当前 Plot 的作者身份 */
-  plotId?: string;
-  /** 当前 mark 的数据来源追踪上下文 */
-  provenance?: MarkProvenance;
-  /** 当前下沉过程共享的锚点注册与引用能力 */
-  anchors?: AnchorRegistry;
-  /** 当前实际视图的 Mark 身份引用 */
-  targets?: MarkTargetResolution;
-  /** Mark Placement pipeline 已解析的最终屏幕位置 */
-  positions?: MarkPositionResolution;
-  /** 当前图元的运行期数据异常诊断上报器 */
-  diagnostics?: PlotWarningReporter;
-  /** 当前图元视图在按分面展平行序列中的起始 0-based 偏移量 */
-  rowIndexOffset?: number;
 };

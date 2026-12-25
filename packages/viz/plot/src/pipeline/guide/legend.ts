@@ -6,7 +6,7 @@ import { createLegend } from '@retikz/standard/presentation';
 import type { CanonicalLegendGuideTokens } from '../../resolve';
 import type { IRPlotGuideTextStyle, IRPlotLegendGuide } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
-import { buildGuideTextSourceProps } from '../../shared';
+import { buildGuideTextSourceProps } from './text';
 
 /** 叠加分类图例符号层，每层以点或线图元叠加在同一样本盒内 */
 export type LegendOverlaySymbol = Readonly<{

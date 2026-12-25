@@ -1,10 +1,13 @@
-import type { IRNode, IRPath, IRScope } from '@retikz/core';
+import type { IRNode, IRNodeLabel, IRPath, IRScope } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { defineChannel } from '../../src/contract';
+import { defineChannel, PlotWarningCode } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { bindMarkChannelDeliveries } from '../../src/pipeline/mark';
+import { MARK_REGISTRY, resolveChannelRegistry } from '../../src/providers';
+import { resolveMarkChannelResolution } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -500,5 +503,263 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     );
     const compile = (scope: IRScope) => compileTestResult({ version: 1, type: 'scene', children: [scope] }).scene;
     expect(compile(encoded)).toEqual(compile(fixed));
+  });
+
+  it('自定义标签投递支持属性删除提交、抛错时嵌套属性回滚、nodeLabel/pathLabel 宿主分派与缺失诊断归因计数', () => {
+    // 1. 成功时属性删除被完整同步到最终标签对象
+    const stripDistance = defineChannel<boolean>({
+      channel: 'stripDistance',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          resolver: row => readFieldPath(row, field) === 'yes',
+        };
+      },
+      deliver: {
+        nodeLabel: (label, shouldStrip) => {
+          if (shouldStrip) delete label.distance;
+        },
+        pathLabel: (label, shouldStrip) => {
+          if (shouldStrip) delete label.distance;
+        },
+      },
+    });
+
+    const nodeDeletionRoot = expandOf(
+      fixedDomains([
+        constantPoint(
+          { channels: { stripDistance: 'flag' } },
+          { text: 'fixed', distance: 12, font: { weight: 'normal' } },
+        ),
+      ]),
+      { d: [{ flag: 'yes' }, { flag: 'no' }] },
+      { ...opts, definitions: { channels: [stripDistance] } },
+    );
+    const nodeLabels = collectNodes(nodeDeletionRoot).map(node => node.label as IRNodeLabel);
+    expect(nodeLabels[0]).not.toHaveProperty('distance');
+    expect(nodeLabels[1].distance).toBe(12);
+
+    // 2. pathLabel 宿主正确分派
+    const pathSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 1] },
+        { type: 'linear', name: 'y', domain: [0, 1] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            label: { channels: { stripDistance: 'flag' } },
+          },
+          properties: { label: { text: 'series', distance: 8 } },
+        },
+      ],
+    });
+    const pathRoot = expandOf(
+      pathSpec,
+      {
+        d: [
+          { x: 0, y: 0, flag: 'yes' },
+          { x: 1, y: 1, flag: 'yes' },
+        ],
+      },
+      { ...opts, definitions: { channels: [stripDistance] } },
+    );
+    const [pathLabel] = collectPaths(pathRoot).map(path => path.label as { text: string; distance?: number });
+    expect(pathLabel.text).toBe('series');
+    expect(pathLabel).not.toHaveProperty('distance');
+
+    // 3. 自定义标签写入器原地修改嵌套 font.weight 再抛错时，原嵌套对象不被污染且保留 cause
+    const rawLabelBoom = new Error('writer exploded');
+    const throwingLabelChannel = defineChannel<string>({
+      channel: 'boomFont',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          resolver: row => {
+            const raw = readFieldPath(row, field);
+            return typeof raw === 'string' ? raw : undefined;
+          },
+        };
+      },
+      deliver: {
+        nodeLabel: (label, value) => {
+          if (label.font !== undefined) {
+            label.font.weight = 'bold';
+            label.font.family = value;
+          }
+          throw rawLabelBoom;
+        },
+      },
+    });
+    const boomSpec = fixedDomains([
+      {
+        id: 'm1',
+        type: 'point',
+        encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { boomFont: 'tone' } } },
+        properties: { label: { text: 'fixed', font: { weight: 'normal', family: 'sans' } } },
+      },
+    ]);
+    const resolution = resolveMarkChannelResolution(boomSpec.marks[0], {
+      resolveScaleMapping: () => {
+        throw new Error('unused');
+      },
+      plot: boomSpec,
+      rows: [{ tone: 'mono' }],
+      model: [{ name: 'tone', type: 'categorical' }],
+      registries: {
+        channels: resolveChannelRegistry({ custom: [throwingLabelChannel] }),
+        marks: MARK_REGISTRY,
+      },
+      defaultColor: '#000',
+      resolveChannelScale: () => {
+        throw new Error('unused');
+      },
+      resolveCategoryDomain: () => [],
+      resolveColorScheme: () => () => '#000',
+    });
+    const deliveries = bindMarkChannelDeliveries(resolution.bindings);
+    const originalFont = { weight: 'normal' as const, family: 'sans' };
+    const targetLabel: IRNodeLabel = { text: 'fixed', font: originalFont };
+    let caughtLabelError: unknown;
+    try {
+      deliveries.nodeLabelDeliveries?.[0]?.[0]?.deliver(targetLabel, 'mono', {
+        mark: boomSpec.marks[0],
+        row: { tone: 'mono' },
+      });
+    } catch (error) {
+      caughtLabelError = error;
+    }
+    expect(caughtLabelError).toBeInstanceOf(Error);
+    expect((caughtLabelError as Error).message).toMatch(
+      /Mark "m1" label\[0\]\.boomFont: label channel delivery failed/,
+    );
+    expect((caughtLabelError as Error & { cause?: unknown }).cause).toBe(rawLabelBoom);
+    // 嵌套 font 对象原地修改已被完整回滚，未污染原对象引用
+    expect(originalFont).toEqual({ weight: 'normal', family: 'sans' });
+    expect(targetLabel.font).toEqual({ weight: 'normal', family: 'sans' });
+
+    // 4. 方法形态自定义标签 resolver 访问 this.descriptor 时保持 receiver 不丢失
+    const methodReceiverChannel = defineChannel<string>({
+      channel: 'methodTag',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          descriptor: {
+            channel: 'methodTag',
+            field,
+            scaleType: 'ordinal',
+            domain: ['ok'],
+            range: ['#2563eb'],
+          },
+          resolver(row) {
+            return this.descriptor && readFieldPath(row, field) === 'ok' ? '#2563eb' : undefined;
+          },
+        };
+      },
+      deliver: {
+        nodeLabel: (label, value) => {
+          label.textColor = value;
+        },
+      },
+    });
+    const receiverSpec = fixedDomains([
+      {
+        id: 'mRecv',
+        type: 'point',
+        encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { methodTag: 'flag' } } },
+        properties: { label: { text: 'fixed' } },
+      },
+    ]);
+    const receiverRoot = expandOf(
+      receiverSpec,
+      { d: [{ flag: 'ok' }] },
+      { ...opts, definitions: { channels: [methodReceiverChannel] } },
+    );
+    const [receiverLabel] = collectNodes(receiverRoot).map(node => node.label as IRNodeLabel);
+    expect(receiverLabel.textColor).toBe('#2563eb');
+
+    // 5. 自定义 node 宿主投递器抛出原始 Error 时统一包装并保留 cause
+    const rawNodeBoom = new Error('node writer exploded');
+    const throwingNodeChannel = defineChannel<string>({
+      channel: 'boomNode',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          resolver: row => {
+            const raw = readFieldPath(row, field);
+            return typeof raw === 'string' ? raw : undefined;
+          },
+        };
+      },
+      deliver: {
+        node: () => {
+          throw rawNodeBoom;
+        },
+      },
+    });
+    const nodeBoomSpec = fixedDomains([
+      {
+        id: 'mNodeBoom',
+        type: 'point',
+        encodings: { position: { x: { value: 0 }, y: { value: 0 } }, channels: { boomNode: 'tone' } },
+      },
+    ]);
+    let caughtNodeError: unknown;
+    try {
+      expandOf(nodeBoomSpec, { d: [{ tone: 'x' }] }, { ...opts, definitions: { channels: [throwingNodeChannel] } });
+    } catch (error) {
+      caughtNodeError = error;
+    }
+    expect(caughtNodeError).toBeInstanceOf(Error);
+    expect((caughtNodeError as Error).message).toMatch(/Mark "mNodeBoom" channel "boomNode": channel delivery failed/);
+    expect((caughtNodeError as Error & { cause?: unknown }).cause).toBe(rawNodeBoom);
+
+    // 6. 缺失值行级诊断归因与计数精确（channel = 'label.safeTag', labelIndex = 0, affectedRows = 2）
+    const safeLabelChannel = defineChannel<string>({
+      channel: 'safeTag',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          resolver: row => {
+            const raw = readFieldPath(row, field);
+            return typeof raw === 'string' ? raw : undefined;
+          },
+        };
+      },
+      deliver: {
+        nodeLabel: (label, value) => {
+          label.textColor = value;
+        },
+      },
+    });
+    const diagSpec = fixedDomains([
+      {
+        id: 'mDiag',
+        type: 'point',
+        encodings: { position: { x: { value: 0 }, y: { value: 0 } }, label: { channels: { safeTag: 'tone' } } },
+        properties: { label: { text: 'fixed' } },
+      },
+    ]);
+    const diagResult = lowerPlotWithDataArtifact(
+      diagSpec,
+      { d: [{ tone: '#111' }, { tone: null }, { tone: undefined }] },
+      {
+        ...opts,
+        definitions: { channels: [safeLabelChannel] },
+        warnings: Object.values(PlotWarningCode),
+        textMeasurer: measureLabel,
+      },
+    );
+    const labelWarning = diagResult.warnings.find(warning => warning.channel === 'label.safeTag');
+    expect(labelWarning).toBeDefined();
+    expect(labelWarning?.count).toBe(2);
+    expect(labelWarning?.labelIndex).toBe(0);
+    expect(labelWarning?.field).toBe('tone');
   });
 });

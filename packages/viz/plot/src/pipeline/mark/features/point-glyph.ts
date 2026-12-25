@@ -1,9 +1,7 @@
-import type { IRPaintValue, IRNodeDefault } from '@retikz/core';
+import type { IRNodeDefault, IRPaintValue } from '@retikz/core';
 
+import { POINT_DEFAULT_RADIUS } from '../../../providers';
 import type { IRPlotPointMark } from '../../../schemas';
-
-/** Point glyph 默认最终半径（user units） */
-export const POINT_DEFAULT_RADIUS = 5;
 
 /** Point 的 glyph 样式输入 */
 type PointGlyphStyleSource = Pick<

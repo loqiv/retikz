@@ -2,10 +2,11 @@ import type { IRNodeTarget } from '@retikz/core';
 import { getPathStepSlots } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
 
-import type { AnchorOwner, MarkTargetResolution } from '../../contract';
+import type { AnchorOwner } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotMark, IRPlotMarkTarget } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import type { MarkTargetResolution } from './types';
 
 /** 解析身份数据值，数值与同形字符串共享身份 */
 const parseTargetKey = (value: unknown, describeContext: () => string): string => {
