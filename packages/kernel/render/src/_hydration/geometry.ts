@@ -2,23 +2,14 @@ import { transformsToMatrix } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { AFFINE_IDENTITY, boundsToRect, multiplyAffine } from '@retikz/math';
-import type { AffineMatrix, AxisAlignedBounds, Position } from '@retikz/math';
+import type { AffineMatrix, AxisAlignedBounds, BoundsRect, Position } from '@retikz/math';
 
 import { accumulatePrimitiveGeometryBounds } from '../_shared';
 
 /** 语义元素的聚合几何信息（场景坐标系） */
 export type HydrationGeometry = {
-  /** 同 ID 全部图元的并集轴对齐包围盒 */
-  bounds: {
-    /** 聚合包围盒左边界的场景横坐标 */
-    x: number;
-    /** 聚合包围盒上边界的场景纵坐标 */
-    y: number;
-    /** 聚合包围盒宽度，采用场景单位 */
-    width: number;
-    /** 聚合包围盒高度，采用场景单位 */
-    height: number;
-  };
+  /** 同 ID 全部图元的并集轴对齐包围盒（场景单位） */
+  bounds: BoundsRect;
   /** 并集包围盒中心坐标 */
   center: Position;
 };

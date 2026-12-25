@@ -13,9 +13,9 @@ import {
 import type { AnimationControls, IdClockRegistry } from '../../_animation';
 import {
   collectVisibleAnimationIds,
-  createClockAnimationControls,
   createIdClockAnimationControls,
   isAnimationIdVisible,
+  noopAnimationControls,
 } from '../../_hydration';
 import type { HydrationAnimationControls, HydrationTarget } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
@@ -647,17 +647,17 @@ export const createCanvasAnimation = (
   const state: CanvasAnimationState = Object.freeze({
     controls,
     createHydrationControls: target => {
-      if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
+      if (!enabled || cleanupStarted) return noopAnimationControls;
 
       const defaultToken = committed.occurrenceIndex.tokenByIdentity.get(target.identity);
-      if (defaultToken === undefined) return createClockAnimationControls(undefined);
+      if (defaultToken === undefined) return noopAnimationControls;
 
       return createHydrationControls(target.publicId ?? defaultToken);
     },
     createHydrationControlsForPublicId: publicId => {
-      if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
+      if (!enabled || cleanupStarted) return noopAnimationControls;
       const defaultToken = committed.occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
-      return defaultToken === undefined ? createClockAnimationControls(undefined) : createHydrationControls(publicId);
+      return defaultToken === undefined ? noopAnimationControls : createHydrationControls(publicId);
     },
     stage: (nextSnapshot, nextConfig, diff) => {
       const nextOccurrenceIndex = createCanvasAnimationOccurrenceIndex(

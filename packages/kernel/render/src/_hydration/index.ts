@@ -1,8 +1,8 @@
 export {
-  createClockAnimationControls,
   createContextBuilder,
   createIdClockAnimationControls,
   createLayoutPointProjector,
+  noopAnimationControls,
 } from './context';
 export type { HydrationAnimationControls, HydrationContext } from './context';
 export * from './controller';

@@ -9,12 +9,6 @@ import type { RenderMode } from '../runtime';
 import type { HydrationGeometry } from './geometry';
 import { calculateHydrationGeometry, geometryAtPaths } from './geometry';
 
-/** stop 落 settled 用的 seek 时刻：远超任何有限动画时长，使 evaluateTrack fill-forward 到末态 */
-const SETTLED_SEEK_MS = Number.MAX_SAFE_INTEGER;
-
-/** scene 级时钟句柄（rAF 共享时钟） */
-type ClockHandle = { play: () => void; pause: () => void; seek: (timeMs: number) => void } | undefined;
-
 /**
  * handler 内的动画控制（缺省作用于命中元素，传 id 控别的元素）
  * @description SVG 与 Canvas 都按公开 id 聚合同一 semantic owner 的全部 primitive occurrence；显式 id 控制对应聚合集合，
@@ -89,11 +83,8 @@ export type HydrationContextBuilderOptions = {
   renderer: RenderMode;
   /** figure 根（svg root / canvas） */
   root: Element;
-  /**
-   * 当前 Scene；缺省 → meta / geometry / scene 字段缺省、animation no-op（standalone 最小 context）。
-   * 传 getter（`() => Scene`）支持 live scene——mount 后 `update()` 换图时每次命中读最新 Scene
-   */
-  scene?: Scene | (() => Scene | undefined);
+  /** 当前快照对应的 Scene */
+  scene: Scene;
   /** 会话拓扑按 public id 聚合的 occurrence paths；缺省继续按持久 Scene id 查询 */
   resolvePrimitivePaths?: (id: string) => ReadonlyArray<PropertyPath> | undefined;
   /** 命中 DOM 元素定位（svg = closest；canvas = () => null） */
@@ -102,17 +93,6 @@ export type HydrationContextBuilderOptions = {
   resolvePoint: (event: Event) => HydrationContext['point'];
   /** 据命中 id 与事件造动画控制（缺省作用于命中 occurrence）；无 runtime → noopAnimationControls */
   makeAnimation: (defaultId: string, event: Event) => HydrationAnimationControls;
-};
-
-/** 按 topology 选定的 occurrence paths 读取首个 provenance */
-const metaAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
-  for (const path of paths) {
-    const primitive = readPropertyPath(scene, path) as ScenePrimitive | undefined;
-    const meta = primitive?.meta;
-    if (meta !== undefined) return meta;
-  }
-
-  return undefined;
 };
 
 /** 各方法皆 no-op 的动画控制（无 scene / runtime 时用） */
@@ -139,31 +119,6 @@ export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined 
   };
 
   return findMetaInPrimitives(scene.primitives);
-};
-
-/**
- * 帧驱动画布未提供 per-occurrence registry 时的 coarse 降级控制（仅此路径忽略 id 参数）
- * @description restart 走 `seek(0)+play`。无时钟 → no-op。
- *   `stop` 落 **settled 末态**（与 SVG `finish` / per-id `stop` 一致，非定格当前帧）：scene 级时钟无 per-id
- *   skip 机制，故 seek 到远超任何有限动画时长处让各 track fill-forward 到末态，再 pause 定格。无限循环动画无
- *   settled 末态（与 SVG `finish` 同样语义未定），会落在循环某相位
- */
-export const createClockAnimationControls = (clock: ClockHandle): HydrationAnimationControls => {
-  if (!clock) return noopAnimationControls;
-
-  return {
-    play: () => clock.play(),
-    pause: () => clock.pause(),
-    restart: () => {
-      clock.seek(0);
-      clock.play();
-    },
-    stop: () => {
-      clock.seek(SETTLED_SEEK_MS);
-      clock.pause();
-    },
-    seek: timeMs => clock.seek(timeMs),
-  };
 };
 
 /**
@@ -229,36 +184,33 @@ export const createLayoutPointProjector =
     };
   };
 
-/**
- * 组装 `buildContext`：命中 id → 完整 `HydrationContext`
- * @description renderer 无关骨架——meta / geometry 经 scene 按 id 聚合查询；element / point / animation 由 `sources`
- *   注入的 renderer 专有片段提供。无 scene → meta / geometry / scene 缺省。context 永远完整对象（绝不 undefined）
- */
+/** 组装 `buildContext`：根据当前快照 `scene` 与后端专有回调构造完整的 `HydrationContext` */
 export const createContextBuilder = (sources: HydrationContextBuilderOptions): HydrationContextBuilder => {
   const { renderer, root, scene, resolvePrimitivePaths, resolveElement, resolvePoint, makeAnimation } = sources;
 
+  const metaAtPaths = (paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
+    for (const path of paths) {
+      const primitive = readPropertyPath(scene, path) as ScenePrimitive | undefined;
+      if (primitive?.meta !== undefined) return primitive.meta;
+    }
+
+    return undefined;
+  };
+
   return (event, id) => {
-    const currentScene = typeof scene === 'function' ? scene() : scene;
     const primitivePaths = resolvePrimitivePaths?.(id);
 
     return {
       id,
-      meta: currentScene
-        ? primitivePaths === undefined
-          ? findSceneMeta(currentScene, id)
-          : metaAtPaths(currentScene, primitivePaths)
-        : undefined,
+      meta: primitivePaths === undefined ? findSceneMeta(scene, id) : metaAtPaths(primitivePaths),
       renderer,
       element: resolveElement(event, id),
       root,
       point: resolvePoint(event),
-      geometry: currentScene
-        ? primitivePaths === undefined
-          ? calculateHydrationGeometry(currentScene, id)
-          : geometryAtPaths(currentScene, primitivePaths)
-        : undefined,
+      geometry:
+        primitivePaths === undefined ? calculateHydrationGeometry(scene, id) : geometryAtPaths(scene, primitivePaths),
       animation: makeAnimation(id, event),
-      scene: currentScene,
+      scene,
     };
   };
 };

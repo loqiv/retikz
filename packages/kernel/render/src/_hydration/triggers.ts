@@ -1,13 +1,9 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { calculateMeetFit, visitSceneAnimations } from '../_shared';
-import type { ElementHandlers, HydrationHandlers } from './events';
-import { RetikzEvent } from './events';
+import type { ElementHandlers, HydrationHandlers, RetikzEvent } from './events';
+import { isRetikzEvent } from './events';
 import { calculateHydrationGeometry } from './geometry';
-
-const EVENT_NAMES = new Set<string>(Object.values(RetikzEvent));
-
-const isRetikzEventName = (event: string): event is RetikzEvent => EVENT_NAMES.has(event);
 
 /** 从动画使用处合并帧驱动画布事件；同一宿主和事件只安装一次 restart */
 export const mergeAnimationEventHandlers = (
@@ -18,7 +14,7 @@ export const mergeAnimationEventHandlers = (
   visitTracks((hostId, tracks) => {
     if (hostId === undefined) return;
     for (const { trigger } of tracks) {
-      if (typeof trigger !== 'object' || !isRetikzEventName(trigger.onEvent)) continue;
+      if (typeof trigger !== 'object' || !isRetikzEvent(trigger.onEvent)) continue;
       let events = triggers.get(hostId);
       if (events === undefined) triggers.set(hostId, (events = new Set()));
       events.add(trigger.onEvent);

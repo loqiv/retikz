@@ -28,6 +28,11 @@ export const RetikzEvent = {
 /** 水合事件名联合 */
 export type RetikzEvent = ValueOf<typeof RetikzEvent>;
 
+const RETIKZ_EVENT_NAMES: ReadonlySet<string> = new Set(Object.values(RetikzEvent));
+
+/** 判断字符串是否为有效的 `RetikzEvent` 名称 */
+export const isRetikzEvent = (event: string): event is RetikzEvent => RETIKZ_EVENT_NAMES.has(event);
+
 /**
  * `RetikzEvent` 到原生 DOM 事件名的映射表（供根级 `addEventListener` 使用）
  * @description 不包含 `pointerEnter` 与 `pointerLeave`，这两项由水合控制器通过 `pointermove` 统一合成

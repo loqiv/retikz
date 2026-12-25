@@ -3,10 +3,10 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import {
-  createClockAnimationControls,
   createContextBuilder,
   createHydrationController,
   mergeAnimationEventHandlers,
+  noopAnimationControls,
 } from '../../_hydration';
 import type { HydrationController, HydrationTarget } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
@@ -133,7 +133,7 @@ export const createCanvasHydration = (
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
       resolveElement: () => null,
       resolvePoint: event => projectCanvasPoint(host, snapshot, event) ?? null,
-      makeAnimation: id => animation?.createHydrationControlsForPublicId(id) ?? createClockAnimationControls(undefined),
+      makeAnimation: id => animation?.createHydrationControlsForPublicId(id) ?? noopAnimationControls,
     }),
     'canvas',
   );
