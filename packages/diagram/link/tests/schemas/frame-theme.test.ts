@@ -36,8 +36,11 @@ describe('Diagram 框架 schema', () => {
     expect(LinkFrameSchema.parse({ legendPosition })).toEqual({ legendPosition });
   });
 
+  it('接受空外框覆盖对象', () => {
+    expect(LinkFrameSchema.parse({})).toEqual({});
+  });
+
   it.each([
-    {},
     { unknown: true },
     { legendPosition: 'overlay' },
     { legendAlign: 'stretch' },
@@ -46,7 +49,7 @@ describe('Diagram 框架 schema', () => {
     { drawingLegendGap: -1 },
     { padding: -1 },
     { overflow: 'scroll' },
-  ])('拒绝空或无效的帧记录：%j', input => {
+  ])('拒绝无效的帧记录：%j', input => {
     expect(() => LinkFrameSchema.parse(input)).toThrow();
   });
 });

@@ -212,18 +212,21 @@ export declare const FlowNode: {
               }
           >;
       shape?:
+        | { type: 'rectangle'; params?: { cornerRadius?: number | undefined } | undefined }
+        | { type: 'circle'; params?: Record<string, never> | undefined }
+        | { type: 'ellipse'; params?: { circumscribe?: 'equal' | 'proportional' | undefined } | undefined }
         | {
-            type: OpenString<
-              ValueOf<{
-                readonly Rectangle: 'rectangle';
-                readonly Circle: 'circle';
-                readonly Ellipse: 'ellipse';
-                readonly Diamond: 'diamond';
-                readonly Polygon: 'polygon';
-              }>
-            >;
-            params?: Record<string, JsonValue> | undefined;
+            type: 'diamond';
+            params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
           }
+        | {
+            type: 'polygon';
+            params?:
+              | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+              | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+              | undefined;
+          }
+        | { type: string; params?: Record<string, JsonValue> | undefined }
         | OpenString<
             ValueOf<{
               readonly Rectangle: 'rectangle';
@@ -236,17 +239,20 @@ export declare const FlowNode: {
         | undefined;
       boundary?:
         | {
-            type: OpenString<
-              ValueOf<{
-                readonly Rectangle: 'rectangle';
-                readonly Circle: 'circle';
-                readonly Ellipse: 'ellipse';
-                readonly Diamond: 'diamond';
-                readonly Polygon: 'polygon';
-              }>
-            >;
-            params?: Record<string, JsonValue> | undefined;
+            type: 'diamond';
+            params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
           }
+        | {
+            type: 'polygon';
+            params?:
+              | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+              | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+              | undefined;
+          }
+        | { type: 'circle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+        | { type: 'rectangle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+        | { type: 'ellipse'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+        | { type: string; params?: Record<string, JsonValue> | undefined }
         | OpenString<
             ValueOf<{
               readonly Rectangle: 'rectangle';
@@ -328,12 +334,19 @@ export declare const FlowNode: {
                     | 'sm'
                     | 'xl'
                     | {
-                        preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
-                        offsetX?: number | undefined;
-                        offsetY?: number | undefined;
                         blur?: number | undefined;
                         color?: string | undefined;
                         opacity?: number | undefined;
+                        preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                        offsetX?: number | undefined;
+                        offsetY?: number | undefined;
+                      }
+                    | {
+                        blur?: number | undefined;
+                        color?: string | undefined;
+                        opacity?: number | undefined;
+                        offsetX: number;
+                        offsetY: number;
                       }
                     | undefined;
                   blendMode?:
@@ -498,12 +511,19 @@ export declare const FlowNode: {
               | 'sm'
               | 'xl'
               | {
-                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
+                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                }
+              | {
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                  offsetX: number;
+                  offsetY: number;
                 }
               | undefined;
             blendMode?:
@@ -1195,12 +1215,19 @@ export declare const FlowEdge: {
               | 'sm'
               | 'xl'
               | {
-                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
+                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                }
+              | {
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                  offsetX: number;
+                  offsetY: number;
                 }
               | undefined;
             blendMode?:
@@ -1245,12 +1272,19 @@ export declare const FlowEdge: {
               | 'sm'
               | 'xl'
               | {
-                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
+                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                }
+              | {
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                  offsetX: number;
+                  offsetY: number;
                 }
               | undefined;
             blendMode?:
@@ -1313,12 +1347,19 @@ export declare const FlowEdge: {
               | 'sm'
               | 'xl'
               | {
-                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
                   blur?: number | undefined;
                   color?: string | undefined;
                   opacity?: number | undefined;
+                  preset: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl';
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                }
+              | {
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                  offsetX: number;
+                  offsetY: number;
                 }
               | undefined;
             blendMode?:
@@ -1390,18 +1431,212 @@ export declare const FlowEdge: {
       routing?:
         | { kind: 'straight' }
         | { kind: 'orthogonal'; turnPosition?: 0.25 | 0.5 | 0.75 | undefined; cornerRadius?: number | undefined }
-        | {
-            kind: 'bend';
-            bendDirection?: 'left' | 'right' | undefined;
-            bendAngle?: number | undefined;
-            outAngle?: number | undefined;
-            inAngle?: number | undefined;
-            looseness?: number | undefined;
-          }
+        | { kind: 'bend'; bendDirection?: 'left' | 'right' | undefined; bendAngle?: number | undefined }
+        | { kind: 'bend'; outAngle: number; inAngle?: number | undefined; looseness?: number | undefined }
+        | { kind: 'bend'; inAngle: number; looseness?: number | undefined }
         | { kind: 'curve' }
-        | { kind: 'curve'; control: [number, number] }
+        | {
+            kind: 'curve';
+            control:
+              | { origin?: string | SharedPolarPosition | [number, number] | undefined; angle: number; radius: number }
+              | {
+                  of:
+                    | string
+                    | {
+                        origin?: string | SharedPolarPosition | [number, number] | undefined;
+                        angle: number;
+                        radius: number;
+                      }
+                    | [number, number];
+                  offset: [number, number];
+                }
+              | {
+                  id: string;
+                  anchor?:
+                    | number
+                    | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Center: 'center';
+                          readonly Top: 'top';
+                          readonly Right: 'right';
+                          readonly Bottom: 'bottom';
+                          readonly Left: 'left';
+                          readonly TopRight: 'top-right';
+                          readonly TopLeft: 'top-left';
+                          readonly BottomRight: 'bottom-right';
+                          readonly BottomLeft: 'bottom-left';
+                        }>
+                      >
+                    | undefined;
+                  offset?: [number, number] | undefined;
+                  boundary?:
+                    | {
+                        type: 'diamond';
+                        params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
+                      }
+                    | {
+                        type: 'polygon';
+                        params?:
+                          | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+                          | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+                          | undefined;
+                      }
+                    | { type: 'circle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'rectangle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'ellipse'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: string; params?: Record<string, JsonValue> | undefined }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Rectangle: 'rectangle';
+                          readonly Circle: 'circle';
+                          readonly Ellipse: 'ellipse';
+                          readonly Diamond: 'diamond';
+                          readonly Polygon: 'polygon';
+                          readonly Self: 'shape';
+                        }>
+                      >
+                    | undefined;
+                }
+              | { between: [IRAbsoluteTarget, IRAbsoluteTarget]; fraction: number }
+              | { relative: [number, number] }
+              | { relativeAccumulate: [number, number] }
+              | [number, number];
+          }
         | { kind: 'cubic'; control1?: undefined; control2?: undefined }
-        | { kind: 'cubic'; control1: [number, number]; control2: [number, number] }
+        | {
+            kind: 'cubic';
+            control1:
+              | { origin?: string | SharedPolarPosition | [number, number] | undefined; angle: number; radius: number }
+              | {
+                  of:
+                    | string
+                    | {
+                        origin?: string | SharedPolarPosition | [number, number] | undefined;
+                        angle: number;
+                        radius: number;
+                      }
+                    | [number, number];
+                  offset: [number, number];
+                }
+              | {
+                  id: string;
+                  anchor?:
+                    | number
+                    | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Center: 'center';
+                          readonly Top: 'top';
+                          readonly Right: 'right';
+                          readonly Bottom: 'bottom';
+                          readonly Left: 'left';
+                          readonly TopRight: 'top-right';
+                          readonly TopLeft: 'top-left';
+                          readonly BottomRight: 'bottom-right';
+                          readonly BottomLeft: 'bottom-left';
+                        }>
+                      >
+                    | undefined;
+                  offset?: [number, number] | undefined;
+                  boundary?:
+                    | {
+                        type: 'diamond';
+                        params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
+                      }
+                    | {
+                        type: 'polygon';
+                        params?:
+                          | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+                          | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+                          | undefined;
+                      }
+                    | { type: 'circle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'rectangle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'ellipse'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: string; params?: Record<string, JsonValue> | undefined }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Rectangle: 'rectangle';
+                          readonly Circle: 'circle';
+                          readonly Ellipse: 'ellipse';
+                          readonly Diamond: 'diamond';
+                          readonly Polygon: 'polygon';
+                          readonly Self: 'shape';
+                        }>
+                      >
+                    | undefined;
+                }
+              | { between: [IRAbsoluteTarget, IRAbsoluteTarget]; fraction: number }
+              | { relative: [number, number] }
+              | { relativeAccumulate: [number, number] }
+              | [number, number];
+            control2:
+              | { origin?: string | SharedPolarPosition | [number, number] | undefined; angle: number; radius: number }
+              | {
+                  of:
+                    | string
+                    | {
+                        origin?: string | SharedPolarPosition | [number, number] | undefined;
+                        angle: number;
+                        radius: number;
+                      }
+                    | [number, number];
+                  offset: [number, number];
+                }
+              | {
+                  id: string;
+                  anchor?:
+                    | number
+                    | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Center: 'center';
+                          readonly Top: 'top';
+                          readonly Right: 'right';
+                          readonly Bottom: 'bottom';
+                          readonly Left: 'left';
+                          readonly TopRight: 'top-right';
+                          readonly TopLeft: 'top-left';
+                          readonly BottomRight: 'bottom-right';
+                          readonly BottomLeft: 'bottom-left';
+                        }>
+                      >
+                    | undefined;
+                  offset?: [number, number] | undefined;
+                  boundary?:
+                    | {
+                        type: 'diamond';
+                        params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
+                      }
+                    | {
+                        type: 'polygon';
+                        params?:
+                          | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+                          | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+                          | undefined;
+                      }
+                    | { type: 'circle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'rectangle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'ellipse'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: string; params?: Record<string, JsonValue> | undefined }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Rectangle: 'rectangle';
+                          readonly Circle: 'circle';
+                          readonly Ellipse: 'ellipse';
+                          readonly Diamond: 'diamond';
+                          readonly Polygon: 'polygon';
+                          readonly Self: 'shape';
+                        }>
+                      >
+                    | undefined;
+                }
+              | { between: [IRAbsoluteTarget, IRAbsoluteTarget]; fraction: number }
+              | { relative: [number, number] }
+              | { relativeAccumulate: [number, number] }
+              | [number, number];
+          }
         | {
             kind: 'smooth';
             points: Array<
@@ -1439,17 +1674,20 @@ export declare const FlowEdge: {
                   offset?: [number, number] | undefined;
                   boundary?:
                     | {
-                        type: OpenString<
-                          ValueOf<{
-                            readonly Rectangle: 'rectangle';
-                            readonly Circle: 'circle';
-                            readonly Ellipse: 'ellipse';
-                            readonly Diamond: 'diamond';
-                            readonly Polygon: 'polygon';
-                          }>
-                        >;
-                        params?: Record<string, JsonValue> | undefined;
+                        type: 'diamond';
+                        params?: { aspectRatio?: number | undefined; cornerRadius?: number | undefined } | undefined;
                       }
+                    | {
+                        type: 'polygon';
+                        params?:
+                          | { sides: number; rotate?: number | undefined; cornerRadius?: number | undefined }
+                          | { sides: 4; aspectRatio: number; rotate?: 0 | undefined; cornerRadius?: number | undefined }
+                          | undefined;
+                      }
+                    | { type: 'circle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'rectangle'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: 'ellipse'; params?: { fit: 'bounds' | 'tight'; gap: number } | undefined }
+                    | { type: string; params?: Record<string, JsonValue> | undefined }
                     | OpenString<
                         ValueOf<{
                           readonly Rectangle: 'rectangle';
@@ -1534,7 +1772,7 @@ export type FlowEdgesProps = Readonly<{
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`                    | `InputFlowDiagram['animations']`                                                                                                              | —                                  | Animate the group without affecting layout or propagating tracks to children.                                                                  |
 | `boundingShape?`                 | `"circle" \| "rectangle"`                                                                                                                     | —                                  | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
-| `children`                       | `Array<string>`                                                                                                                               | —                                  | Non-empty ordered direct child references of the Flow root.                                                                                    |
+| `children?`                      | `Array<string>`                                                                                                                               | —                                  | Ordered direct child references of the Flow root. Optional for flat diagrams without groups or layouts (defaults to node declaration order).   |
 | `clip?`                          | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —                                  | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 | `defaultFlow?`                   | `InputFlowDiagram['defaultFlow']`                                                                                                             | —                                  | Optional Flow Source defaults.                                                                                                                 |
 | `readonly defaultFlowLayout?`    | `string`                                                                                                                                      | `layeredFlowLayoutDefinition.name` | Registered Flow layout name selected for this compilation                                                                                      |
@@ -1762,10 +2000,10 @@ export type FlowBezierRoute = Readonly<{
 
 <ApiTable>
 
-| Member              | Type                 | Default | Description                                                                            |
-| ------------------- | -------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `readonly control?` | `Readonly<Position>` | —       | Quadratic control point in Flow root coordinates; omitted for automatic layout solving |
-| `readonly kind`     | `'curve'`            | —       | Quadratic Bezier routing discriminator                                                 |
+| Member              | Type       | Default | Description                                                                                                           |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `readonly control?` | `IRTarget` | —       | Quadratic control point (numeric position or Core `IRTarget`) in Flow root coordinates; omitted for automatic solving |
+| `readonly kind`     | `'curve'`  | —       | Quadratic Bezier routing discriminator                                                                                |
 
 </ApiTable>
 
@@ -1789,11 +2027,11 @@ export type FlowBezierRoute = Readonly<{
 
 <ApiTable>
 
-| Member              | Type                 | Default | Description                                                                              |
-| ------------------- | -------------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `readonly control1` | `Readonly<Position>` | —       | Source tangent control point in Flow root coordinates; layout must preserve it unchanged |
-| `readonly control2` | `Readonly<Position>` | —       | Target tangent control point in Flow root coordinates; layout must preserve it unchanged |
-| `readonly kind`     | `'cubic'`            | —       | Explicit-control cubic Bezier routing discriminator                                      |
+| Member              | Type       | Default | Description                                                                                                      |
+| ------------------- | ---------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `readonly control1` | `IRTarget` | —       | Source tangent control point (numeric position or Core `IRTarget`) in Flow root coordinates; preserved by layout |
+| `readonly control2` | `IRTarget` | —       | Target tangent control point (numeric position or Core `IRTarget`) in Flow root coordinates; preserved by layout |
+| `readonly kind`     | `'cubic'`  | —       | Explicit-control cubic Bezier routing discriminator                                                              |
 
 </ApiTable>
 
@@ -1805,7 +2043,7 @@ export type FlowBezierRoute = Readonly<{
 export type FlowBezierRouting =
   | Readonly<{
       kind: 'curve';
-      control?: Readonly<Position>;
+      control?: IRTarget;
     }>
   | Readonly<{
       kind: 'cubic';
@@ -1814,8 +2052,8 @@ export type FlowBezierRouting =
     }>
   | Readonly<{
       kind: 'cubic';
-      control1: Readonly<Position>;
-      control2: Readonly<Position>;
+      control1: IRTarget;
+      control2: IRTarget;
     }>;
 ```
 
@@ -1853,7 +2091,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={345}>FlowEndpointTargetSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={354}>FlowEndpointTargetSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2568,7 +2806,7 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`     | `IRFlowDiagram["animations"]`                                                                                                                 | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
 | `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
-| `children`        | `Array<string>`                                                                                                                               | —       | Non-empty ordered direct child references of the Flow root.                                                                                    |
+| `children?`       | `Array<string>`                                                                                                                               | —       | Ordered direct child references of the Flow root. Optional for flat diagrams without groups or layouts (defaults to node declaration order).   |
 | `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 | `defaultFlow?`    | `IRFlowDiagram["defaultFlow"]`                                                                                                                | —       | Optional Flow Source defaults.                                                                                                                 |
 | `defaultLink?`    | `IRFlowDiagram["defaultLink"]`                                                                                                                | —       | Optional Link Source defaults.                                                                                                                 |
@@ -2610,7 +2848,7 @@ export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={351}>FlowEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={360}>FlowEndpointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -2632,19 +2870,19 @@ Edge endpoints accept an id string or object. `side` selects a side, `overlap: '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={583}>FlowDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={592}>FlowDiagramSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDiagramSchema" shallow />
 
-#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={405}>FlowNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={414}>FlowNodeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowNodeSchema" shallow />
 
-#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={419}>FlowGroupSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={428}>FlowGroupSchema</ApiSourceLink>
 
 <ZodSchema name="FlowGroupSchema" shallow />
 
-#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={535}>FlowLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={544}>FlowLayoutSchema</ApiSourceLink>
 
 A vertical linear Layout allocates the largest natural width to its direct horizontal rows or Groups with one horizontal content root. A number fixes direct Node widths; match-largest equalizes final widths; fill shares free width in an allocated horizontal row while preserving natural width differences.
 
@@ -2652,11 +2890,11 @@ A vertical linear Layout allocates the largest natural width to its direct horiz
 
 <ZodSchema name="FlowLayoutSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={566}>FlowEdgeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={575}>FlowEdgeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowEdgeSchema" shallow />
 
-#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={226}>FlowRoutingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={240}>FlowRoutingSchema</ApiSourceLink>
 
 Edge-only `smooth` requires at least one ordered intermediate Target in `points` and appends the edge target automatically. `tension` is a positive multiplier, default 1. It never searches or moves waypoints.
 
@@ -2666,6 +2904,6 @@ For orthogonal routing, `turnPosition` locks 0.25, 0.5 or 0.75 of the source-to-
 
 <ZodSchema name="FlowRoutingSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={387}>FlowDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={396}>FlowDefaultsSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDefaultsSchema" shallow />

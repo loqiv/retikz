@@ -470,8 +470,10 @@ const assertRoute = (
     invalidOutput(definition, [...path, 'route', 'kind'], 'route kind must match input.', relatedIds);
 
   for (const [key, value] of Object.entries(relation.routing)) {
-    // smooth 输入是 Target，输出是完整数值 knots；稍后用最终布局重新查询逐项核对
+    // smooth.points 与 curve/cubic 控制点允许 Core Target，在 executeFlowLayout 中按最终布局重新查询逐项核对
     if (relation.routing.kind === 'smooth' && key === 'points') continue;
+    if (relation.routing.kind === 'curve' && key === 'control') continue;
+    if (relation.routing.kind === 'cubic' && (key === 'control1' || key === 'control2')) continue;
     if (
       value !== undefined &&
       (Array.isArray(value)

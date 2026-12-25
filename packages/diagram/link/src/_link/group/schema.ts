@@ -9,7 +9,7 @@ import {
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { SurfaceSchema } from '@retikz/standard/presentation';
-import { array, enum as zodEnum, literal, strictObject } from 'zod';
+import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { LINK_NAMESPACE } from '../constants';
@@ -47,21 +47,27 @@ export const GroupCaptionDirectionSchema = zodEnum(GroupCaptionDirection).descri
   'Physical direction used to arrange caption title and description.',
 );
 
-/** 分组外框内部标题区配置 */
-export const GroupCaptionSchema = strictObject({
+const groupCaptionCommonShape = {
   side: GroupCaptionSideSchema.optional().describe('Caption side relative to the body; defaults to top.'),
   direction: GroupCaptionDirectionSchema.optional().describe(
     'Title and description direction; defaults to horizontal.',
   ),
   itemGap: NonNegativeNumberSchema.optional().describe('Gap between title and description in user units.'),
   bodyGap: NonNegativeNumberSchema.optional().describe('Gap between a non-empty body and the caption in user units.'),
-  title: GroupCaptionTextSchema.optional().describe('Optional primary caption title.'),
-  description: GroupCaptionTextSchema.optional().describe('Optional secondary caption description.'),
-})
-  .refine(caption => caption.title !== undefined || caption.description !== undefined, {
-    message: 'Group caption requires title or description.',
-  })
-  .describe('Optional structured caption placed inside the Group Surface.');
+};
+
+/** 分组外框内部标题区配置（至少包含 `title` 或 `description`） */
+export const GroupCaptionSchema = union([
+  strictObject({
+    ...groupCaptionCommonShape,
+    title: GroupCaptionTextSchema.describe('Primary caption title.'),
+    description: GroupCaptionTextSchema.optional().describe('Optional secondary caption description.'),
+  }).describe('Group caption with a primary title and optional description.'),
+  strictObject({
+    ...groupCaptionCommonShape,
+    description: GroupCaptionTextSchema.describe('Secondary caption description (without a title).'),
+  }).describe('Group caption with a description only.'),
+]).describe('Optional structured caption placed inside the Group Surface; requires title or description.');
 
 /** Link 分组外框组件配置 */
 export const LinkGroupShellSchema = strictObject({

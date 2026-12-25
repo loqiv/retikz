@@ -312,7 +312,7 @@ describe('Flow Source 的 schema', () => {
       namespace: 'link',
       type: 'flow',
       nodes: [{ id: 'entity', text: 'Entity' }],
-      groups: [],
+      groups: [{ id: 'g', children: ['entity'] }],
       layouts: [],
     },
     {
@@ -322,6 +322,22 @@ describe('Flow Source 的 schema', () => {
     },
   ])('拒绝非规范、空或无效的 Source 输入：%j', input => {
     expect(FlowDiagramSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('扁平 Flow 图可省略 children / groups / layouts，且支持空覆盖对象', () => {
+    const flat = FlowDiagramSchema.parse({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'a', text: 'A', style: {}, layout: {} },
+        { id: 'b', text: 'B' },
+      ],
+      edges: [{ source: 'a', target: 'b', style: {} }],
+      layout: {},
+    });
+    expect(flat.children).toBeUndefined();
+    expect(flat.groups).toEqual([]);
+    expect(flat.layouts).toEqual([]);
   });
 
   it.each([

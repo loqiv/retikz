@@ -136,7 +136,7 @@ const captionContent = (source: IRLinkGroupShell): IRChild | undefined => {
   if (caption === undefined) return undefined;
 
   const items: Array<IRFlexLayoutItem> = [];
-  if (caption.title !== undefined) items.push(flexItem('title', captionNode(caption.title, 'title')));
+  if ('title' in caption) items.push(flexItem('title', captionNode(caption.title, 'title')));
   if (caption.description !== undefined) {
     items.push(flexItem('description', captionNode(caption.description, 'description')));
   }

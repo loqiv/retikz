@@ -34,9 +34,9 @@ export const LinkFrameBaseSchema = strictObject({
 });
 
 /** Link 实例外框配置 */
-export const LinkFrameSchema = LinkFrameBaseSchema.refine(value => Object.keys(value).length > 0, {
-  message: 'Diagram frame must contain at least one field.',
-}).describe('Diagram instance-level arrangement, spacing, and Surface overrides.');
+export const LinkFrameSchema = LinkFrameBaseSchema.describe(
+  'Diagram instance-level arrangement, spacing, and Surface overrides.',
+);
 
 /** 可 JSON 序列化的 Diagram 外框覆盖配置 */
 export type IRLinkFrame = ZodInfer<typeof LinkFrameSchema>;
@@ -74,9 +74,7 @@ export const LinkPresentationSchema = strictObject({
   title: LinkPresentationTextSchema.optional().describe('Optional title text region.'),
   description: LinkPresentationTextSchema.optional().describe('Optional description text region.'),
   legend: LegendSchema.optional().describe('Optional explicit Standard Legend shown beside the drawing core.'),
-})
-  .refine(value => Object.keys(value).length > 0, { message: 'Diagram presentation must contain at least one region.' })
-  .describe('Diagram presentation regions outside a concrete drawing core.');
+}).describe('Diagram presentation regions outside a concrete drawing core.');
 
 /** 可 JSON 序列化的图示文本区配置（标题或说明） */
 export type IRLinkPresentationText = ZodInfer<typeof LinkPresentationTextSchema>;

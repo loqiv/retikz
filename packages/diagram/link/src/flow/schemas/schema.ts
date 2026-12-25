@@ -13,10 +13,10 @@ import {
   NodeSchema,
   PathLabelSchema,
   PathStyleSchema,
-  PositionSchema,
   ScopePropertiesSchema,
   Side,
   SmoothStepSchema,
+  TargetSchema,
   TextBlockSchema,
 } from '@retikz/core';
 import {
@@ -57,12 +57,6 @@ import {
   FlowPlacementKind,
   FlowRoutingKind,
 } from '../shared';
-
-const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
-
-const createOverridesRequiredMessage = (label: string) => ({
-  message: `${label} must contain at least one override.`,
-});
 
 /** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
 const refineFlowGridPlacements = (
@@ -215,18 +209,18 @@ export const FlowBezierRoutingSchema = union([
   strictObject({ kind: literal(FlowRoutingKind.Curve) }),
   strictObject({
     kind: literal(FlowRoutingKind.Curve),
-    control: PositionSchema.describe(
-      'Explicit quadratic control in Flow root coordinates; subtract artifact drawing.origin when copying a control from an artifact.',
+    control: TargetSchema.describe(
+      'Explicit quadratic control point as a Position or Core Target (node anchor, polar, or relative offset) in Flow root coordinates.',
     ),
   }),
   strictObject({ kind: literal(FlowRoutingKind.Cubic), control1: never().optional(), control2: never().optional() }),
   strictObject({
     kind: literal(FlowRoutingKind.Cubic),
-    control1: PositionSchema.describe(
-      'Explicit source tangent control in Flow root coordinates; must accompany control2.',
+    control1: TargetSchema.describe(
+      'Explicit source tangent control as a Position or Core Target in Flow root coordinates; must accompany control2.',
     ),
-    control2: PositionSchema.describe(
-      'Explicit target tangent control in Flow root coordinates; must accompany control1.',
+    control2: TargetSchema.describe(
+      'Explicit target tangent control as a Position or Core Target in Flow root coordinates; must accompany control1.',
     ),
   }),
 ]).describe(
@@ -256,10 +250,9 @@ const FlowLayoutIntentBaseSchema = strictObject({
 });
 
 /** Flow 布局方向与间距配置 */
-export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
-  hasOverrides,
-  createOverridesRequiredMessage('Flow layout intent'),
-).describe('Non-empty provider-neutral layout overrides for one Flow scope.');
+export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.describe(
+  'Provider-neutral layout overrides for one Flow scope.',
+);
 
 const FlowNodeStyleFieldsSchema = NodeSchema.shape.style.unwrap().pick({
   color: true,
@@ -288,23 +281,19 @@ const FlowNodeLayoutFieldsSchema = NodeLayoutSchema.pick({
 });
 
 /** Flow 节点外观样式配置 */
-export const FlowNodeStyleSchema = FlowNodeStyleFieldsSchema.refine(
-  hasOverrides,
-  createOverridesRequiredMessage('Flow Node style'),
-).describe('Non-empty Core-compatible visual overrides for one Flow Node.');
+export const FlowNodeStyleSchema = FlowNodeStyleFieldsSchema.describe(
+  'Core-compatible visual overrides for one Flow Node.',
+);
 
 /** Flow 节点尺寸与文本排版配置 */
-export const FlowNodeLayoutSchema = FlowNodeLayoutFieldsSchema.refine(
-  hasOverrides,
-  createOverridesRequiredMessage('Flow Node layout'),
-).describe('Non-empty size, padding, collision-margin, and text-layout overrides for one Flow Node.');
+export const FlowNodeLayoutSchema = FlowNodeLayoutFieldsSchema.describe(
+  'Size, padding, collision-margin, and text-layout overrides for one Flow Node.',
+);
 
 /** Flow 边路径样式配置 */
 export const FlowEdgeStyleSchema = strictObject({
   ...PathStyleSchema.shape,
-})
-  .refine(hasOverrides, createOverridesRequiredMessage('Flow Edge style'))
-  .describe('Non-empty Core Path style overrides for one Flow Edge.');
+}).describe('Core Path style overrides for one Flow Edge.');
 
 /** Flow 边箭头端标或隐藏配置 */
 export const FlowEdgeMarkerSchema = union([ArrowStyleSchema, literal(false)]).describe(
@@ -334,10 +323,10 @@ export const FlowDefaultsGroupCaptionTextSchema = GroupCaptionTextSchema.omit({ 
 
 /** Flow 分组标题区默认配置 */
 export const FlowDefaultsGroupCaptionSchema = strictObject({
-  side: GroupCaptionSchema.shape.side,
-  direction: GroupCaptionSchema.shape.direction,
-  itemGap: GroupCaptionSchema.shape.itemGap,
-  bodyGap: GroupCaptionSchema.shape.bodyGap,
+  side: GroupCaptionSchema.options[0].shape.side,
+  direction: GroupCaptionSchema.options[0].shape.direction,
+  itemGap: GroupCaptionSchema.options[0].shape.itemGap,
+  bodyGap: GroupCaptionSchema.options[0].shape.bodyGap,
   title: FlowDefaultsGroupCaptionTextSchema.optional().describe('Optional Group caption title defaults.'),
   description: FlowDefaultsGroupCaptionTextSchema.optional().describe('Optional Group caption description defaults.'),
 }).describe('Sparse Flow Group caption defaults without content.');
@@ -620,5 +609,18 @@ export const FlowDiagramSchema = strictObject({
   edges: array(FlowEdgeSchema).nonempty().optional().describe('Optional non-empty root edge collection.'),
   children: array(NonBlankStringSchema)
     .nonempty()
-    .describe('Non-empty ordered direct child references of the Flow root.'),
-}).describe('LLM-first Flow Diagram Source without derived geometry.');
+    .optional()
+    .describe(
+      'Ordered direct child references of the Flow root. Optional for flat diagrams without groups or layouts (defaults to node declaration order).',
+    ),
+})
+  .superRefine((diagram, context) => {
+    if ((diagram.groups.length > 0 || diagram.layouts.length > 0) && diagram.children === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['children'],
+        message: 'Flow root children is required when groups or layouts are declared.',
+      });
+    }
+  })
+  .describe('LLM-first Flow Diagram Source without derived geometry.');

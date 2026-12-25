@@ -444,7 +444,7 @@ export const apiReferenceBranchLabels: Readonly<
     {
       value: 'cubic-explicit',
       field: 'control1',
-      type: 'Readonly<Position>',
+      type: 'IRTarget',
       label: { zh: '显式三次贝塞尔', en: 'Explicit cubic Bezier' },
     },
   ],
@@ -478,7 +478,7 @@ export const apiReferenceBranchLabels: Readonly<
     {
       value: 'cubic-explicit',
       field: 'control1',
-      type: 'Readonly<Position>',
+      type: 'IRTarget',
       label: { zh: '显式三次贝塞尔', en: 'Explicit cubic Bezier' },
     },
 

@@ -43,8 +43,8 @@ const DEFAULT_NODE_SHAPE = 'rectangle' as const;
 const DEFAULT_NODE_CORNER_RADIUS = 6;
 const DEFAULT_NODE_PADDING = 8;
 
-/** 补全默认空数组后的 Flow 目录输入形态 */
-type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
+/** 补全默认空数组与根 `children` 后的 Flow 目录输入形态 */
+type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts' | 'children'>> & IRFlowDiagram;
 
 type FlowResolveState = Readonly<{
   defaults: IRFlowDefaults;
@@ -246,14 +246,19 @@ const captionFormatting = (value: IRGroupCaptionText | undefined) => {
 };
 
 const groupDefaultsOverrideOf = (source: IRFlowGroup): IRFlowDefaults => {
-  const { title, description, ...arrangement } = source.caption ?? {};
+  const sourceCaption = source.caption;
   const caption =
-    source.caption === undefined
+    sourceCaption === undefined
       ? undefined
       : {
-          ...arrangement,
-          ...(title === undefined ? {} : { title: captionFormatting(title) }),
-          ...(description === undefined ? {} : { description: captionFormatting(description) }),
+          ...(sourceCaption.side === undefined ? {} : { side: sourceCaption.side }),
+          ...(sourceCaption.direction === undefined ? {} : { direction: sourceCaption.direction }),
+          ...(sourceCaption.itemGap === undefined ? {} : { itemGap: sourceCaption.itemGap }),
+          ...(sourceCaption.bodyGap === undefined ? {} : { bodyGap: sourceCaption.bodyGap }),
+          ...('title' in sourceCaption ? { title: captionFormatting(sourceCaption.title) } : {}),
+          ...(sourceCaption.description === undefined
+            ? {}
+            : { description: captionFormatting(sourceCaption.description) }),
         };
 
   return {
@@ -285,16 +290,22 @@ const scopeNodeDefaultsOverride = (defaults: IRScopeDefaults): IRFlowDefaultsNod
 const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: FlowResolveState): CanonicalFlowGroup => {
   const groupDefaults = mergeFlowDefaults(state.defaults, groupDefaultsOverrideOf(source)).group ?? {};
   const { title, description, ...arrangement } = groupDefaults.caption ?? {};
+  const sourceCaption = source.caption;
   const caption =
-    source.caption === undefined
+    sourceCaption === undefined
       ? undefined
-      : {
-          ...arrangement,
-          ...(source.caption.title === undefined ? {} : { title: { ...title, text: source.caption.title.text } }),
-          ...(source.caption.description === undefined
-            ? {}
-            : { description: { ...description, text: source.caption.description.text } }),
-        };
+      : 'title' in sourceCaption
+        ? {
+            ...arrangement,
+            title: { ...title, text: sourceCaption.title.text },
+            ...(sourceCaption.description === undefined
+              ? {}
+              : { description: { ...description, text: sourceCaption.description.text } }),
+          }
+        : {
+            ...arrangement,
+            description: { ...description, text: sourceCaption.description.text },
+          };
 
   const { caption: _caption, ...groupSurface } = groupDefaults;
   void _caption;
@@ -475,14 +486,27 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
     layouts: new Map(),
     owners: new Map(),
   };
+  const groups = source.groups ?? DEFAULT_FLOW_GROUPS;
+  const layouts = source.layouts ?? DEFAULT_FLOW_LAYOUTS;
+  const rootChildren =
+    source.children ?? (groups.length === 0 && layouts.length === 0 ? source.nodes.map(node => node.id) : undefined);
+  if (rootChildren === undefined) {
+    return containmentFailure(
+      'Flow root children is required when groups or layouts are declared.',
+      ['children'],
+      'children',
+      'orphan',
+    );
+  }
   const catalogs = {
     ...source,
-    groups: source.groups ?? DEFAULT_FLOW_GROUPS,
-    layouts: source.layouts ?? DEFAULT_FLOW_LAYOUTS,
+    groups,
+    layouts,
+    children: rootChildren,
   };
   registerCatalogs(catalogs, state);
   assertCompleteContainment(catalogs, state);
-  const elements = source.children.map(id => resolveElementRecord(id, state));
+  const elements = rootChildren.map(id => resolveElementRecord(id, state));
   const edges = (source.edges ?? []).map((edge, index) => resolveEdgeRecord(edge, index, state));
 
   return {

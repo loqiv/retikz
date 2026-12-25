@@ -1,3 +1,4 @@
+import type { IRTarget } from '@retikz/core';
 import type { BoundsRect, Position } from '@retikz/math';
 import { curve, DEFAULT_EPSILON } from '@retikz/math';
 
@@ -6,11 +7,14 @@ import type {
   CanonicalFlowLayoutOptions,
   FlowBezierRoute,
   FlowBezierRouting,
+  FlowLayoutElementOutput,
+  FlowLayoutExecutionContext,
   InputFlowLayoutEdge,
   FlowLayoutEdgeOutput,
   FlowLayoutRouting,
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared';
+import type { FlowEdgeEndpoints } from './endpoints';
 import type { flowEdgeObstacles } from './geometry';
 import { createFlowBezierCurve, flowRouteLabelBounds } from './geometry';
 
@@ -49,18 +53,55 @@ const unavailable = (relation: InputFlowLayoutEdge, edgeIndex: number): never =>
   });
 };
 
-/** 构造贝塞尔路由的初始基线：显式控制点直接保留，自动模式沿起止连线生成同类型共线基线。自动模式下两端点重合或坐标非有限数时抛出 `RetikzLinkError` */
+const isNumericControlPosition = (target: IRTarget): target is Position => Array.isArray(target);
+
+const resolveBezierControls = (
+  controls: ReadonlyArray<IRTarget>,
+  relation: InputFlowLayoutEdge,
+  edgeIndex: number,
+  elements: ReadonlyArray<FlowLayoutElementOutput> | undefined,
+  endpoints: FlowEdgeEndpoints | undefined,
+  context: FlowLayoutExecutionContext | undefined,
+): ReadonlyArray<Readonly<Position>> => {
+  if (controls.every(isNumericControlPosition)) return controls;
+  if (context === undefined || elements === undefined || endpoints === undefined) {
+    return unavailable(relation, edgeIndex);
+  }
+  const resolved = context.resolveRoutePoints({
+    elements,
+    source: endpoints.source,
+    target: endpoints.target,
+    points: controls,
+  });
+  return resolved.slice(1, 1 + controls.length);
+};
+
+/** 构造贝塞尔路由的初始基线：显式控制点（数值或 `IRTarget`）解析后保留，自动模式沿起止连线生成同类型共线基线。自动模式下两端点重合或坐标非有限数时抛出 `RetikzLinkError` */
 export const createFlowBezierBaseline = (
   routing: FlowBezierRouting,
   points: FlowBezierRoute['points'],
   relation: InputFlowLayoutEdge,
   edgeIndex: number,
+  elements?: ReadonlyArray<FlowLayoutElementOutput>,
+  endpoints?: FlowEdgeEndpoints,
+  context?: FlowLayoutExecutionContext,
 ): FlowBezierRoute => {
   const [from, to] = points;
-  if (routing.kind === 'curve' && routing.control !== undefined)
-    return { kind: routing.kind, control: routing.control, points };
-  if (routing.kind === 'cubic' && routing.control1 !== undefined)
-    return { kind: routing.kind, control1: routing.control1, control2: routing.control2, points };
+  if (routing.kind === 'curve' && routing.control !== undefined) {
+    const [control] = resolveBezierControls([routing.control], relation, edgeIndex, elements, endpoints, context);
+    return { kind: routing.kind, control, points };
+  }
+  if (routing.kind === 'cubic' && routing.control1 !== undefined) {
+    const [control1, control2] = resolveBezierControls(
+      [routing.control1, routing.control2],
+      relation,
+      edgeIndex,
+      elements,
+      endpoints,
+      context,
+    );
+    return { kind: routing.kind, control1, control2, points };
+  }
 
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   if (!Number.isFinite(length) || length <= DEFAULT_EPSILON) return unavailable(relation, edgeIndex);
