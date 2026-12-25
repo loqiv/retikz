@@ -92,7 +92,7 @@ describe('扩展可选填充图案定义', () => {
       patternScene({
         shape: 'staggeredDots',
         size: 12,
-        radius: 2.5,
+        params: { radius: 2.5 },
         fill: '#0ea5e9',
         stroke: '#0369a1',
         strokeWidth: 1,
@@ -131,6 +131,8 @@ describe('扩展可选填充图案定义', () => {
     const ctx: PatternEmitContext = {
       size: 10,
       color: '#000',
+      params: {},
+      resolveLineStyle: override => ({ color: override.color ?? '#000' }),
       round: value => Math.round(value * 10) / 10,
     };
     const starOutput = starsPatternDefinition.emit(ctx);
@@ -210,8 +212,8 @@ describe('扩展可选填充图案定义', () => {
       expect(triPath.commands).toContainEqual({ kind: 'line', to: [3, 12] });
     }
 
-    // crosses 响应 radius 控制半臂长
-    const crosses = firstPatternResource(patternScene({ shape: 'crosses', size: 10, radius: 3 }));
+    // crosses 响应 params.radius 控制半臂长
+    const crosses = firstPatternResource(patternScene({ shape: 'crosses', size: 10, params: { radius: 3 } }));
     const crossPath = crosses.tile.motif[0];
     expect(crossPath.type).toBe('path');
     if (crossPath.type === 'path') {

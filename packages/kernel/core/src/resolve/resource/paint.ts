@@ -1,18 +1,22 @@
-import type { PropertyPath } from '@retikz/foundation';
+import type { JsonObject, PropertyPath } from '@retikz/foundation';
+import { strictObject } from 'zod';
 
 import type { PatternDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
-import type { IRPaint, IRPaintValue, IRPatternPaint } from '../../schemas';
+import type { IRPaint, IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
 import { ThemeMode } from '../../shared';
+import { parseProviderPayload } from '../provider';
 import { resolveContextualColor } from '../style';
-import { resolvePatternStyle } from './pattern';
+import { resolvePatternBaseStyle, resolvePatternLineStyle } from './pattern';
 import type { PaintResolution, PatternResolution } from './types';
 
 const DEFAULT_PATTERN_SIZE = 8;
 
 const DEFAULT_MOTIF_COLOR = 'currentColor';
+
+const EMPTY_PATTERN_PARAMS_SCHEMA = strictObject({});
 
 /** 解析图案填充所需的定义注册表与尺寸舍入规则 */
 type PaintResolveContext = Readonly<{
@@ -20,12 +24,12 @@ type PaintResolveContext = Readonly<{
   patternRegistry: ProviderRegistry<PatternDefinition>;
   /** 圆整尺寸，保持资源与 Scene 几何一致 */
   round: (value: number) => number;
-  /** 调用方传入的 IR 路径；当前图案解析未使用此字段 */
+  /** 当前绘制字段的 IR 路径，用于参数校验与相对色错误定位 */
   irPath?: PropertyPath;
   mode?: ThemeMode;
 }>;
 
-/** 查找图案定义，确定尺寸并解析图案线型 */
+/** 查找图案定义，校验专属参数，确定尺寸并解析基础线型 */
 const resolvePattern = (
   spec: Extract<IRPaint, { kind: 'pattern' }>,
   context: PaintResolveContext,
@@ -33,8 +37,16 @@ const resolvePattern = (
 ): PatternResolution => {
   const definition = requireProviderDefinition(context.patternRegistry, spec.shape);
   const rawSize = spec.size ?? definition.defaultSize ?? DEFAULT_PATTERN_SIZE;
+  const params: JsonObject = parseProviderPayload({
+    capability: 'pattern',
+    providerName: spec.shape,
+    irPath: [...(context.irPath ?? []), 'params'],
+    payloadName: 'params',
+    schema: definition.paramsSchema ?? EMPTY_PATTERN_PARAMS_SCHEMA,
+    value: spec.params ?? {},
+  });
 
-  const bindPaint = (paint: IRPaintValue | undefined, color: string) =>
+  const bindPaintWith = (ancestors: Set<IRPatternPaint>) => (paint: IRPaintValue | undefined, color: string) =>
     resolvePaint(
       typeof paint === 'number'
         ? resolveContextualColor(paint, {
@@ -44,8 +56,10 @@ const resolvePattern = (
           })
         : paint,
       context,
-      activePatternSet,
+      ancestors,
     );
+
+  const bindPaint = bindPaintWith(activePatternSet);
   const size = context.round(rawSize);
   if (!Number.isFinite(size) || size <= 0) {
     throw new RetikzCoreError(
@@ -55,12 +69,19 @@ const resolvePattern = (
         : `Pattern '${spec.shape}' resolved to an invalid size (${String(size)}) after rounding; it must be a finite number greater than 0.`,
     );
   }
+  const style = resolvePatternBaseStyle(spec, DEFAULT_MOTIF_COLOR, bindPaint);
+  const ancestorSnapshot = new Set(activePatternSet);
+  const resolveLineStyle = (override: IRPatternLineStyle) =>
+    resolvePatternLineStyle(style, override, bindPaintWith(new Set(ancestorSnapshot)));
+
   return {
     definition,
     mode: context.mode ?? ThemeMode.Light,
     size,
+    params,
     fill: bindPaint(spec.fill, spec.color ?? DEFAULT_MOTIF_COLOR),
-    style: resolvePatternStyle(spec, DEFAULT_MOTIF_COLOR, bindPaint),
+    style,
+    resolveLineStyle,
   };
 };
 

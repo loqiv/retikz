@@ -1,13 +1,14 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { JsonObject, ValueOf } from '@retikz/foundation';
 import {
   createOpenStringSchema,
+  JsonObjectSchema,
   NormalizedFractionSchema,
   PositiveNumberSchema,
   NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
   NonBlankStringSchema,
 } from '@retikz/foundation';
-import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, discriminatedUnion } from 'zod';
+import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import type { IRPaintValue } from './graphic';
@@ -115,19 +116,13 @@ const PatternLineFieldsSchema = strictObject({
     .describe('Line motif corner join override.'),
 });
 
-/** 图案填充基础字段 */
+/** 图案填充共享基础字段（适用于内置与自定义图案） */
 const PatternFieldsSchema = strictObject({
   fillRule: PathFillRuleSchema.optional(),
   opacity: lazy(() => GraphicOpacityValueSchema).optional(),
   shadow: PatternLineFieldsSchema.shape.shadow,
   blendMode: PatternLineFieldsSchema.shape.blendMode,
-  radius: NonNegativeNumberSchema.optional().describe(
-    'Dot radius in user units; defaults to one fifth of the tile size.',
-  ),
   kind: literal('pattern'),
-  shape: PatternShapeNameSchema.describe(
-    'Pattern motif provider name. Built-ins are `lines`, `dots`, and `grid`; custom names must be registered via CompileOptions.patterns.',
-  ),
   color: PatternLineFieldsSchema.shape.color.describe('Motif color; any CSS color, defaults to `currentColor`'),
   background: CssColorSchema.optional().describe('Tile background fill; omitted = transparent'),
   size: PositiveNumberSchema.optional().describe(
@@ -197,18 +192,73 @@ export const PatternLineStyleCycleSchema = strictObject({
   })
   .describe('Sparse repeating line-style cycle.');
 
-/** 图案填充配置 */
-export const PatternPaintSchema = PatternFieldsSchema.extend({
-  fill: MotifPaintSchema.optional(),
-  stroke: MotifPaintSchema.optional(),
+/** 内置 `lines` 图案专属参数 */
+export const LinesPatternParamsSchema = strictObject({
+  lineStyleCycle: PatternLineStyleCycleSchema.optional().describe(
+    'Sparse repeating style cycle for adjacent line motifs.',
+  ),
+}).describe('Parameters for the built-in `lines` pattern.');
+
+/** 内置 `dots` 图案专属参数 */
+export const DotsPatternParamsSchema = strictObject({
+  radius: NonNegativeNumberSchema.optional().describe(
+    'Dot radius in user units; defaults to one fifth of the tile size.',
+  ),
+}).describe('Parameters for the built-in `dots` pattern.');
+
+/** 内置 `grid` 图案专属参数 */
+export const GridPatternParamsSchema = strictObject({
   horizontalStyle: PatternLineStyleSchema.optional().describe(
     'Horizontal grid lines inherit the pattern stroke. Override stroke here to replace it; color is only a fallback.',
   ),
   verticalStyle: PatternLineStyleSchema.optional().describe('Partial line-style override for vertical grid motifs.'),
-  lineStyleCycle: PatternLineStyleCycleSchema.optional().describe(
-    'Sparse repeating style cycle for adjacent line motifs.',
+}).describe('Parameters for the built-in `grid` pattern.');
+
+const PatternCommonSchema = PatternFieldsSchema.extend({
+  fill: MotifPaintSchema.optional(),
+  stroke: MotifPaintSchema.optional(),
+});
+
+/** 内置 `lines` 图案填充配置 */
+export const LinesPatternPaintSchema = PatternCommonSchema.extend({
+  shape: literal(BuiltinPatternShape.Lines).describe('Built-in parallel line hatching pattern.'),
+  params: LinesPatternParamsSchema.optional(),
+}).describe('Built-in `lines` pattern paint.');
+
+/** 内置 `dots` 图案填充配置 */
+export const DotsPatternPaintSchema = PatternCommonSchema.extend({
+  shape: literal(BuiltinPatternShape.Dots).describe('Built-in repeating dot pattern.'),
+  params: DotsPatternParamsSchema.optional(),
+}).describe('Built-in `dots` pattern paint.');
+
+/** 内置 `grid` 图案填充配置 */
+export const GridPatternPaintSchema = PatternCommonSchema.extend({
+  shape: literal(BuiltinPatternShape.Grid).describe('Built-in horizontal and vertical grid pattern.'),
+  params: GridPatternParamsSchema.optional(),
+}).describe('Built-in `grid` pattern paint.');
+
+const BUILTIN_PATTERN_SHAPES: ReadonlySet<string> = new Set(Object.values(BuiltinPatternShape));
+
+/** 自定义图案填充配置 */
+export const CustomPatternPaintSchema = PatternCommonSchema.extend({
+  shape: NonBlankStringSchema.describe('Custom pattern motif provider name registered via CompileOptions.patterns.'),
+  params: JsonObjectSchema.optional().describe(
+    'JSON parameters validated at compile time by the registered pattern definition.',
   ),
-}).describe('Pattern paint: fill and stroke paint the motifs (dot interiors and outlines), not the host shape.');
+})
+  .refine(value => !BUILTIN_PATTERN_SHAPES.has(value.shape), {
+    path: ['shape'],
+    error: "Builtin pattern shapes ('lines', 'dots', 'grid') must match their builtin params schema.",
+  })
+  .describe('Custom pattern paint selected by its registered shape name.');
+
+/** 图案填充配置 */
+export const PatternPaintSchema = union([
+  LinesPatternPaintSchema,
+  DotsPatternPaintSchema,
+  GridPatternPaintSchema,
+  CustomPatternPaintSchema,
+]).describe('Pattern paint: fill and stroke paint the motifs (dot interiors and outlines), not the host shape.');
 
 /** 图片填充配置 */
 export const ImagePaintSchema = strictObject({
@@ -220,7 +270,7 @@ export const ImagePaintSchema = strictObject({
 }).describe('Image paint server (fills the shape with an image)');
 
 /** 渐变、图案或图片填充配置 */
-export const PaintSchema = discriminatedUnion('kind', [
+export const PaintSchema = union([
   LinearGradientPaintSchema,
   RadialGradientPaintSchema,
   ConicGradientPaintSchema,
@@ -234,14 +284,54 @@ export type IRGradientStop = ZodInfer<typeof GradientStopSchema>;
 /** 图案中可覆盖的单条线型，描边可引用嵌套 paint */
 export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: IRPaintValue };
 
-/** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
-export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
-  fill?: IRPaintValue;
-  stroke?: IRPaintValue;
+/** 内置 `lines` 图案专属参数类型 */
+export type IRLinesPatternParams = {
+  lineStyleCycle?: {
+    period: number;
+    overrides: Array<{ index: number; style: IRPatternLineStyle }>;
+  };
+};
+
+/** 内置 `dots` 图案专属参数类型 */
+export type IRDotsPatternParams = ZodInfer<typeof DotsPatternParamsSchema>;
+
+/** 内置 `grid` 图案专属参数类型 */
+export type IRGridPatternParams = {
   horizontalStyle?: IRPatternLineStyle;
   verticalStyle?: IRPatternLineStyle;
-  lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };
 };
+
+type IRPatternBase = ZodInfer<typeof PatternFieldsSchema> & {
+  fill?: IRPaintValue;
+  stroke?: IRPaintValue;
+};
+
+/** 内置 `lines` 图案填充类型 */
+export type IRLinesPatternPaint = IRPatternBase & {
+  shape: typeof BuiltinPatternShape.Lines;
+  params?: IRLinesPatternParams;
+};
+
+/** 内置 `dots` 图案填充类型 */
+export type IRDotsPatternPaint = IRPatternBase & {
+  shape: typeof BuiltinPatternShape.Dots;
+  params?: IRDotsPatternParams;
+};
+
+/** 内置 `grid` 图案填充类型 */
+export type IRGridPatternPaint = IRPatternBase & {
+  shape: typeof BuiltinPatternShape.Grid;
+  params?: IRGridPatternParams;
+};
+
+/** 自定义图案填充类型 */
+export type IRCustomPatternPaint = IRPatternBase & {
+  shape: string;
+  params?: JsonObject;
+};
+
+/** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
+export type IRPatternPaint = IRLinesPatternPaint | IRDotsPatternPaint | IRGridPatternPaint | IRCustomPatternPaint;
 
 /** Paint server 规格类型（渐变 / 图案 / 图片） */
 export type IRPaint =

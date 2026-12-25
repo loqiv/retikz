@@ -17,7 +17,7 @@ description: 自定义图案通过 PatternDefinition 生成重复单元，使用
 
 ## 定义能力
 
-从 `@retikz/core` 导入 `definePattern`。定义提供 `name`、可选 `defaultSize` 和 `emit`：`emit` 接收已经解析的尺寸、颜色与线型，返回局部坐标中的 `ScenePrimitive`。
+从 `@retikz/core` 导入 `definePattern`。定义提供 `name`、可选 `defaultSize`、可选 `paramsSchema` 和 `emit`：`emit` 接收已经解析的尺寸、颜色、基础线型、经 `paramsSchema` 校验的 `params` 与局部线型解析函数 `resolveLineStyle`，返回局部坐标中的 `ScenePrimitive`。省略 `paramsSchema` 时仅接受省略或空对象 `params`。
 
 `defaultSize` 必须为有限正数；`definePattern` 在定义时校验，非法值会立即抛错。直接提供定义对象时，由作者保证满足同一约束。
 
@@ -83,7 +83,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 
 名称必须在当前编译 registry 中可用。重复单元复用 `ScenePrimitive` 的几何、已度量文本、动画和有限嵌套内容；不接受 DOM、函数或未度量文本。Pattern 输出不得携带 `resources`、`clipRef` 或 `resourceRef`，违规会在输出边界报错。用户注册 Pattern 后，通过输入的 `fill` / `stroke` 使用，由编译器生成资源。已类型化的定义作者负责满足基础图元契约；`emit` 异常保留原始原因。
 
-资源动画共享场景时钟，各宿主独立控制播放起点，同一宿主内的 tile 共享播放状态。局部 `id` 不创建独立更新节点，每个 tile 也不创建命中目标。`background`、方向样式和周期样式由定义按需要消费，收到参数并不意味着编译器会自动替自定义图案绘制它们。
+资源动画共享场景时钟，各宿主独立控制播放起点，同一宿主内的 tile 共享播放状态。局部 `id` 不创建独立更新节点，每个 tile 也不创建命中目标。`background` 与专属 `params` 由定义按需要消费，收到参数并不意味着编译器会自动替自定义图案绘制它们；需要相对基础线型叠加局部线型覆盖时，可调用 `context.resolveLineStyle(override)`。
 
 ## 相关属性
 

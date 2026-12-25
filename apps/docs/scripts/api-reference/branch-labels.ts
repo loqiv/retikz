@@ -108,6 +108,27 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
     { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
   ],
+  '@retikz/core#IRPatternPaint': [
+    {
+      value: 'lines',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Lines',
+      label: { zh: '内置平行线', en: 'Built-in lines' },
+    },
+    {
+      value: 'dots',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Dots',
+      label: { zh: '内置圆点', en: 'Built-in dots' },
+    },
+    {
+      value: 'grid',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Grid',
+      label: { zh: '内置网格', en: 'Built-in grid' },
+    },
+    { value: 'custom', field: 'shape', type: 'string', label: { zh: '自定义图案', en: 'Custom pattern' } },
+  ],
   '@retikz/core#IRAnimationTrack': [
     {
       value: 'opacity',

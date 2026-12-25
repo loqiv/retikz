@@ -1,13 +1,20 @@
 import type { PathCommand, PathPrimitive, PatternEmitContext, ScenePrimitive } from '@retikz/core';
 import { definePattern } from '@retikz/core';
+import { NonNegativeNumberSchema } from '@retikz/foundation';
+import { strictObject } from 'zod';
 
 import { BuiltinExtensionPatternName } from './constants';
 
 const DEFAULT_STROKE_WIDTH = 1;
 
+const radiusPatternParamsSchema = (description: string) =>
+  strictObject({
+    radius: NonNegativeNumberSchema.optional().describe(description),
+  });
+
 /** 按需在图案图元列表底层前置一个平铺单元大小的背景矩形 */
-const withBackground = (
-  context: PatternEmitContext,
+const withBackground = <TParams extends Record<string, unknown>>(
+  context: PatternEmitContext<TParams>,
   tileSize: number,
   motif: ReadonlyArray<ScenePrimitive>,
 ): Array<ScenePrimitive> =>
@@ -16,8 +23,8 @@ const withBackground = (
     : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
 
 /** 从图案绘制上下文提取描边样式字段。未提供 `stroke` 时回退 `color`，未提供 `strokeWidth` 时回退 `1` */
-const strokeStyleOf = (
-  context: PatternEmitContext,
+const strokeStyleOf = <TParams extends Record<string, unknown>>(
+  context: PatternEmitContext<TParams>,
 ): Pick<
   PathPrimitive,
   | 'stroke'
@@ -44,7 +51,7 @@ const strokeStyleOf = (
 });
 
 /** 填充纹样仅在显式指定描边时附加线条样式 */
-const fillStyleOf = (context: PatternEmitContext) => ({
+const fillStyleOf = <TParams extends Record<string, unknown>>(context: PatternEmitContext<TParams>) => ({
   fill: context.fill ?? context.color,
   opacity: context.opacity,
   fillOpacity: context.fillOpacity,
@@ -54,7 +61,10 @@ const fillStyleOf = (context: PatternEmitContext) => ({
 });
 
 /** 构造无填充的线框纹样路径图元 */
-const strokeMotifPath = (context: PatternEmitContext, commands: Array<PathCommand>): PathPrimitive => ({
+const strokeMotifPath = <TParams extends Record<string, unknown>>(
+  context: PatternEmitContext<TParams>,
+  commands: Array<PathCommand>,
+): PathPrimitive => ({
   type: 'path',
   commands,
   fill: 'none',
@@ -115,9 +125,10 @@ export const bricksPatternDefinition = definePattern({
 export const staggeredDotsPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.StaggeredDots,
   defaultSize: 10,
+  paramsSchema: radiusPatternParamsSchema('Dot radius in user units; defaults to size / 8.'),
   emit: context => {
     const s = context.size;
-    const radius = context.round(context.radius ?? s / 8);
+    const radius = context.round(context.params.radius ?? s / 8);
     const q1 = context.round(s * 0.25);
     const q3 = context.round(s * 0.75);
     const shared = {
@@ -137,10 +148,11 @@ export const staggeredDotsPatternDefinition = definePattern({
 export const starsPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Stars,
   defaultSize: 12,
+  paramsSchema: radiusPatternParamsSchema('Outer star radius in user units; defaults to size * 0.34.'),
   emit: context => {
     const s = context.size;
     const center = s / 2;
-    const outerRadius = context.radius ?? s * 0.34;
+    const outerRadius = context.params.radius ?? s * 0.34;
     const innerRadius = outerRadius * 0.42;
     const commands: Array<PathCommand> = [];
 
@@ -289,11 +301,12 @@ export const trianglesPatternDefinition = definePattern({
 export const crossesPatternDefinition = definePattern({
   name: BuiltinExtensionPatternName.Crosses,
   defaultSize: 10,
+  paramsSchema: radiusPatternParamsSchema('Half arm length in user units; defaults to size * 0.225.'),
   emit: context => {
     const s = context.size;
     const r = context.round;
     const center = s * 0.5;
-    const halfArm = context.radius ?? s * 0.225;
+    const halfArm = context.params.radius ?? s * 0.225;
     const min = r(center - halfArm);
     const max = r(center + halfArm);
     const mid = r(center);

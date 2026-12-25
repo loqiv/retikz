@@ -28,7 +28,13 @@ defineBenchmark({ id: 'mark/ticks', dimensions: ['标记', '斜刻线', '3 条']
   };
 });
 defineBenchmark({ id: 'pattern/staggered-dots', dimensions: ['图案', '交错圆点', '双圆单元'] }, () => {
-  const context = { size: 12, radius: 2.5, color: '#123456', round };
+  const context = {
+    size: 12,
+    color: '#123456',
+    params: { radius: 2.5 },
+    resolveLineStyle: (override: { color?: string }) => ({ color: override.color ?? '#123456' }),
+    round,
+  };
   return {
     run: () => {
       const output = staggeredDotsPatternDefinition.emit(context);

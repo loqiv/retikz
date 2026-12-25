@@ -227,12 +227,12 @@ const PathArrowSchema = IR.PathDecorationSchema.shape.arrow.unwrap();
 const LinearGradientPaintSchema = IR.PaintSchema.options[0];
 const RadialGradientPaintSchema = IR.PaintSchema.options[1];
 const ConicGradientPaintSchema = IR.PaintSchema.options[2];
-const PatternPaintSchema = IR.PaintSchema.options[3];
+const PatternPaintSchema = IR.PatternPaintSchema;
 const ImagePaintSchema = IR.PaintSchema.options[4];
-const PatternShapeNameSchema = PatternPaintSchema.shape.shape;
-const PatternLineStyleSchema = PatternPaintSchema.shape.horizontalStyle.unwrap();
-const PatternLineStyleCycleSchema = PatternPaintSchema.shape.lineStyleCycle.unwrap();
-const PatternLineStyleOverrideSchema = PatternLineStyleCycleSchema.shape.overrides.element;
+const PatternShapeNameSchema = IR.PatternShapeNameSchema;
+const PatternLineStyleSchema = IR.PatternLineStyleSchema;
+const PatternLineStyleCycleSchema = IR.PatternLineStyleCycleSchema;
+const PatternLineStyleOverrideSchema = IR.PatternLineStyleOverrideSchema;
 const [
   MoveStepSchema,
   LineStepSchema,

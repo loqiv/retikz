@@ -17,7 +17,7 @@ This example defines a `cross` pattern, registers it through `<Layout compile={{
 
 ## Define the capability
 
-Import `definePattern` from `@retikz/core`. Supply a `name`, optional `defaultSize`, and `emit`. `emit` receives resolved size, color, and line styles and returns `ScenePrimitive` geometry in tile-local coordinates.
+Import `definePattern` from `@retikz/core`. Supply a `name`, optional `defaultSize`, optional `paramsSchema`, and `emit`. `emit` receives resolved size, color, base line styles, validated `params`, and `resolveLineStyle`, and returns `ScenePrimitive` geometry in tile-local coordinates. Omitting `paramsSchema` rejects non-empty `params`.
 
 `defaultSize` must be a finite positive number. `definePattern` checks it when the definition is created and throws immediately for invalid values. When supplying a definition object directly, the author is responsible for meeting the same constraint.
 
@@ -83,7 +83,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 
 Names must exist in the active compile registry. Tiles reuse `ScenePrimitive` geometry, measured text, animation, and finite nested content. DOM objects, functions, and unmeasured text are not valid primitives. Pattern output must not carry `resources`, `clipRef`, or `resourceRef`; violations fail at the output boundary. Register the Pattern and select it through input `fill` / `stroke`; the compiler creates the resource. Typed definition authors are responsible for the primitive contract, and `emit` failures preserve their original cause.
 
-Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local `id`s do not create independent update nodes, and tiles do not create separate hit targets. Custom definitions consume `background`, directional styles, and cycles explicitly; receiving these fields does not make the compiler draw them automatically.
+Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local `id`s do not create independent update nodes, and tiles do not create separate hit targets. Custom definitions consume `background` and validated `params` explicitly, and can call `context.resolveLineStyle(override)` to resolve partial line-style overrides against the base line style.
 
 ## Related props
 

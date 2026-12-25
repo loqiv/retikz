@@ -126,12 +126,15 @@ describe('节点回答的确定性判分', () => {
     expect(gradeNodeAnswer(fillCase, JSON.stringify(answer)).success).toBe(false);
   });
 
-  it('K58：NF022 校验 dots 图案 radius=2，拒绝仅填 strokeWidth 或遗漏 radius', () => {
+  it('K58：NF022 校验 dots 图案 params.radius=2，拒绝仅填 strokeWidth 或遗漏 params.radius', () => {
     const nf022 = nodeEvalCases.find(candidate => candidate.id === 'NF022')!;
     expect(
       gradeNodeAnswer(
         nf022,
-        JSON.stringify({ type: 'node', style: { fill: { kind: 'pattern', shape: 'dots', size: 15, radius: 2 } } }),
+        JSON.stringify({
+          type: 'node',
+          style: { fill: { kind: 'pattern', shape: 'dots', size: 15, params: { radius: 2 } } },
+        }),
       ).success,
     ).toBe(true);
     expect(
