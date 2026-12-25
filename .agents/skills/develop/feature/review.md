@@ -9,7 +9,8 @@
 - 读取完整待审 ADR（Proposed，或获批设计的修订），检查核心决策、基础数据结构 / 公开契约、行为与失败语义；Accepted 不代替本轮证据或实现授权。
 - 读取同步简略 `PLAN.md`，检查目标与非目标、功能与包边界、能力完备性、同类设计、被否决方案和测试策略摘要。
 - 对照当前代码判断 ADR 是否复用既有机制；尚未实现不妨碍设计门禁。
-- 调用方提供固定快照和当前检查轮次；由获批的独立 reviewer 审查，记录其实际模型与循环上限。
+- 调用方提供固定快照和当前检查轮次；由获批的独立只读 reviewer 并发审查，记录其实际模型与循环上限。
+- `adr-gate` 获批时默认并发调度两名独立只读 reviewer 审查同一冻结快照：① **架构与能力完备 Gate reviewer**（负责下方能力归属、包边界、端到端闭环与 ADR / plan 真源分工）；② **[LLM 工具化 reviewer](../../flow/review.md#llm-工具化-reviewer)**（前置核查本质抽象与通用兜底、Tier 2 薄封装边界、薄 `contract`、Schema 结构优先区分、本地展开杠杆及可诊断边界）。确实不适用时在计划中说明裁减理由。
 
 ### Gate 重点
 
@@ -36,7 +37,7 @@ Snapshot: HEAD=<sha>; ADR=<path-and-content-version>; PLAN=<path-and-content-ver
 ## BLOCKING
 
 - ID：AG-<序号>
-  检查轴：<共同检查矩阵中的一项>
+  检查轴：<共同检查矩阵中的一项 | LLM 工具化>
   问题：<会导致错误实现或边界破坏的具体事实>
   证据：<ADR / plan 段落 + 1-2 个当前代码 / 契约路径>
   必须修订：<明确应修订 ADR 还是 plan；实现细节留在 plan>
@@ -52,7 +53,7 @@ Snapshot: HEAD=<sha>; ADR=<path-and-content-version>; PLAN=<path-and-content-ver
 - <可选建议>
 ```
 
-单个评审员无 BLOCKING，且每个 WARNING 已修复或在镜像 plan 中记录可验证的人工裁决时可以返回 `REVIEWER_PASS`。该值只表示 reviewer 输出合格；Architecture Gate 的 `GateVerdict: PASS` 由主 agent 结合固定快照、rubric 和独立 reviewer 结果裁决。时间压力、已有实现、用户离线或“后续再补”都不能降低 finding 等级。
+单个评审员无 BLOCKING，且每个 WARNING 已修复或在镜像 plan 中记录可验证的人工裁决时可以返回 `REVIEWER_PASS`。该值只表示单个 reviewer 输出合格；Architecture Gate 的 `GateVerdict: PASS` 由主 agent 收齐全部已授权并发 reviewer 结果后结合固定快照与 rubric 汇总去重裁决。时间压力、已有实现、用户离线或“后续再补”都不能降低 finding 等级。
 
 ## 计划与测试门禁
 
@@ -62,4 +63,4 @@ Snapshot: HEAD=<sha>; ADR=<path-and-content-version>; PLAN=<path-and-content-ver
 
 有随包 Skill 时，按[随包 Skill 覆盖](../reference/package-readiness.md#随包-skill-覆盖)核对全部公开功能；新增、变更和删除的能力同步更新入口、按需资料及文档注册。
 
-将实际 diff、调用入口、测试断言和运行结果与已批准矩阵逐项对账。指出漏实现、测试未触达的分支、无效断言与未运行项；由实施方补齐获准范围并给出新证据。保留阻断项与最终裁决，不以测试全绿或覆盖率代替行为证据。
+将实际 diff、调用入口、测试断言和运行结果与已批准矩阵逐项对账。指出漏实现、测试未触达的分支、无效断言与未运行项；由实施方补齐获准范围并给出新证据。保留阻断项与最终裁决，不以测试全绿或覆盖率代替行为证据。收敛阶段的专项并发审阅（含 [LLM 工具化 reviewer](../../flow/review.md#llm-工具化-reviewer)）按[常规评审](../../flow/review.md#角色与授权)执行。

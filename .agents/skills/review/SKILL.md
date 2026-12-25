@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, JSDoc, documentation coverage, capability completeness, package readiness, or opt-in test/semantic engineering audits, including full coverage with finding-by-finding adjudication.
+description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, JSDoc, documentation coverage, capability completeness, package readiness, LLM tooling suitability, or opt-in test/semantic engineering audits, including full coverage with finding-by-finding adjudication.
 ---
 
 # 模块审查
@@ -25,6 +25,7 @@ description: Use for read-only reviews of a Retikz package, package group, or al
 | [文档全面性](focus/docs-coverage.md)                  | 已有能力能否被用户找到、学会并正确使用？                                                                |
 | [能力完备性](focus/capability-completeness.md)        | 已承诺的能力是否真正贯通到可观察结果？                                                                  |
 | [包就绪性](../develop/reference/package-readiness.md) | 应有的工程配套是否齐备，公共机制是否实际接入？                                                          |
+| [LLM 工具化](focus/llm-tooling.md)                    | 契约、Schema、Tier 2 边界与诊断是否按问题本质工具化，不锁死模型上限？                                   |
 | [测试工程](focus/test-engineering.md)                 | （非 `src`，默认关闭）`tests` / `benchmarks` 覆盖是否全面，结构范式是否与 `src` 对齐？                  |
 | [语义化工程](focus/semantic-engineering.md)           | （非 `src`，默认关闭）`evals` 是否覆盖全部 Schema、`skills` 能否让 CLI 感知全部功能、`tasks` 是否全面？ |
 
