@@ -706,7 +706,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         return needMore ? { top: 0, right: 0, bottom: 20, left: 0 } : null;
       },
       resolve: (_op, context) => {
-        const bottomReserve = context.guideReserve?.bottom ?? 0;
+        const bottomReserve = context.reserve.bottom;
         seenReserves.push(bottomReserve);
         events.push(`resolve:${bottomReserve}`);
         const xValues = context.collectRoleValues('x');

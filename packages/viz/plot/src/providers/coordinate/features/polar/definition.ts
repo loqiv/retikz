@@ -28,7 +28,7 @@ import {
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { resolveNumericChannel } from '../../../channel';
 import type { AxisGridTickResolvers } from '../../_shared';
-import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
+import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { lowerPolarAngularGrid, lowerPolarAxis, lowerPolarRadialGrid } from './axis';
 import {
   createPolar1DCoordinate,
@@ -176,14 +176,14 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       endAngle: source.endAngle ?? DEFAULT_END_ANGLE,
       innerRadius: source.innerRadius ?? DEFAULT_INNER_RADIUS,
     };
-    const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
-    const radiusValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });
+    const angleValues = ctx.collectRoleValues('x');
+    const radiusValues = ctx.collectRoleValues('y', { includeBaseline: true });
     const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.x, angleValues);
     const radiusScaleDef = ctx.resolveScaleForRole('y', coordinate.y, radiusValues);
-    ctx.assertBaselineScaleCompatible(radiusScaleDef.type, ctx.marks);
+    ctx.assertBaselineScaleCompatible(radiusScaleDef.type);
 
     assertUniqueAxisPlacement(ctx.axisGuides, axisRole);
-    const angularCollected = ctx.collectAxisTicks('x');
+    const angularCollected = ctx.axisTicksByRole?.x;
 
     const angleScale = ctx.buildPositionScale(angleScaleDef, angleValues, [coordinate.startAngle, coordinate.endAngle]);
     const layoutAngleRange = angleScale.range();
@@ -209,7 +209,7 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       bounds: ctx.plotAreaOverride,
       angularLabels: layoutAngularLabels,
       text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, ctx.guideReserve)),
+      reserve: ctx.reserve,
       margin: ctx.margin,
     });
 
@@ -374,7 +374,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     const radiusFraction = coordinate.radius ?? 1;
     const startAngle = coordinate.startAngle ?? 0;
     const endAngle = coordinate.endAngle ?? 360;
-    const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
+    const angleValues = ctx.collectRoleValues('x');
     const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.x, angleValues);
 
     assertUniqueAxisPlacement(ctx.axisGuides, axisRole);
@@ -382,7 +382,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     const angleScale = ctx.buildPositionScale(angleScaleDef, angleValues, [startAngle, endAngle]);
     const angleRangeOverride = ctx.roleRangeOverrides?.x;
     if (angleRangeOverride !== undefined) angleScale.setRange([angleRangeOverride[0], angleRangeOverride[1]]);
-    const angularCollected = ctx.collectAxisTicks('x');
+    const angularCollected = ctx.axisTicksByRole?.x;
     const angularTicksByGuide = ctx.axisGuides.map(guide =>
       guide.dimension === 'x'
         ? (angularCollected ?? ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined))
@@ -403,7 +403,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
       bounds: ctx.plotAreaOverride,
       angularLabels: layoutAngularLabels,
       text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, ctx.guideReserve)),
+      reserve: ctx.reserve,
       margin: ctx.margin,
     });
 

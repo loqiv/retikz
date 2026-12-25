@@ -138,20 +138,16 @@ const assertRequiredPositionChannels = (
   }
 };
 
-const roleAxisFor = (role: DimensionRole): 'primary' | 'secondary' | undefined =>
-  role === 'x' ? 'primary' : role === 'y' ? 'secondary' : undefined;
-
 const markDataViewsForRole = (runtime: CoordinateResolveRuntime, role: DimensionRole): Array<MarkDataView> =>
   runtime.context.roleMarkDataViews?.[role] ?? runtime.markDataViews;
 
 const collectTrackedValues = (
   runtime: CoordinateResolveRuntime,
   role: DimensionRole,
-  axis: 'primary' | 'secondary' | undefined,
   includeBaseline: boolean,
 ): Array<unknown> => {
-  const values = runtime.roleAccess.collectValues(role, axis, includeBaseline);
-  runtime.valuesIdentityByArray.set(values, `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`);
+  const values = runtime.roleAccess.collectValues(role, includeBaseline);
+  runtime.valuesIdentityByArray.set(values, `${role}|${includeBaseline ? 1 : 0}`);
   return values;
 };
 
@@ -348,7 +344,7 @@ const initializeDomainPaddingMappings = (
   }
 
   for (const role of roles) {
-    const values = collectTrackedValues(runtime, role, roleAxisFor(role), role === 'y');
+    const values = collectTrackedValues(runtime, role, role === 'y');
     const scaleName = coordinateScaleNames[role];
     const operation = resolveScaleForDefinitionRole(
       runtime,
@@ -748,7 +744,7 @@ export const resolveCoordinateFrame = (
 
   const paddedRoles = new Set(
     roles.filter(role => {
-      const values = collectTrackedValues(runtime, role, roleAxisFor(role), role === 'y');
+      const values = collectTrackedValues(runtime, role, role === 'y');
       const scale = resolveScaleForDefinitionRole(runtime, role, coordinateScaleNames[role], values);
       return markDomainPaddingOf(scale) !== undefined;
     }),
@@ -773,26 +769,33 @@ export const resolveCoordinateFrame = (
   const cellSchema = coordinateDefinition.projectionSchemas?.cell;
   const segmentSchema = coordinateDefinition.projectionSchemas?.segment;
 
+  const baseReserve: BoundsInsets = {
+    top: (layoutReserve?.top ?? 0) + (legendReserve?.top ?? 0),
+    right: (layoutReserve?.right ?? 0) + (legendReserve?.right ?? 0),
+    bottom: (layoutReserve?.bottom ?? 0) + (legendReserve?.bottom ?? 0),
+    left: (layoutReserve?.left ?? 0) + (legendReserve?.left ?? 0),
+  };
   let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
-  // 图例预留按位置在对应边让出带宽，外层仅在坐标系声明了 refineAxisReserve 时做轴溢出收敛
+  // 图例、布局装饰与外层轴溢出收敛统一合并为 reserve 传入单遍 resolve
   for (let pass = 0; ; pass += 1) {
+    const reserve: BoundsInsets = {
+      top: baseReserve.top + guideReserve.top,
+      right: baseReserve.right + guideReserve.right,
+      bottom: baseReserve.bottom + guideReserve.bottom,
+      left: baseReserve.left + guideReserve.left,
+    };
     const resolution = coordinateDefinition.resolve(parsedCoordinateOperation as never, {
       width,
       height,
       fontSize,
       ...(margin !== undefined ? { margin } : {}),
-      ...(layoutReserve !== undefined ? { layoutReserve } : {}),
-      legendReserve: legendReserve ?? {},
-      guideReserve,
+      reserve,
       textMeasurer,
       ...(plotAreaOverride !== undefined ? { plotAreaOverride } : {}),
       ...(roleRangeOverrides !== undefined ? { roleRangeOverrides } : {}),
-      collectRoleValues: (role, options) =>
-        collectTrackedValues(runtime, role, undefined, options?.includeBaseline ?? false),
-      collectPositionValues: (role, options) =>
-        collectTrackedValues(runtime, role, options?.axis, options?.includeBaseline ?? false),
-      collectAxisTicks: role => axisTicksByRole[role],
+      collectRoleValues: (role, options) => collectTrackedValues(runtime, role, options?.includeBaseline ?? false),
+      axisTicksByRole,
       resolveGuideTicks,
       sampleVisibleGuideTicks,
       resolveScaleForRole: (role, scaleName, values) => resolveScaleForDefinitionRole(runtime, role, scaleName, values),
@@ -802,14 +805,12 @@ export const resolveCoordinateFrame = (
           positionScalePolicies: context.positionScalePolicies,
         }),
       buildPositionScale: (operation, values, range) => buildPaddedPositionScale(runtime, operation, values, range),
-      assertBaselineScaleCompatible: (scaleType, marks) =>
-        assertBaselineScaleCompatible(scaleType, marks, {
+      assertBaselineScaleCompatible: scaleType =>
+        assertBaselineScaleCompatible(scaleType, source.marks, {
           registry: scaleRegistry,
           positionScalePolicies: context.positionScalePolicies,
         }),
       axisGuides,
-      rows,
-      marks: source.marks,
     });
 
     if (resolution.frame.type !== coordinateOperation.type) {
@@ -885,9 +886,6 @@ export const resolveCoordinateFrame = (
       height,
       fontSize,
       textMeasurer,
-      axisTicksByRole,
-      resolveGuideTicks,
-      sampleVisibleGuideTicks,
     });
     if (delta === null) return finalize();
 

@@ -123,13 +123,8 @@ export const createRoleDataAccess = (
 
   // 收集指定角色下所有图元的通道原始值（不预过滤）：
   // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
-  // 角色决定通道来源（如笛卡尔为 x/y，极坐标为 angle/radius）
-  const collectValues = (
-    role: DimensionRole,
-    axis: 'primary' | 'secondary' | undefined,
-    includeBaseline: boolean,
-  ): Array<unknown> => {
-    const cacheKey = `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`;
+  const collectValues = (role: DimensionRole, includeBaseline: boolean): Array<unknown> => {
+    const cacheKey = `${role}|${includeBaseline ? 1 : 0}`;
     const cached = valuesCache.get(cacheKey);
     if (cached !== undefined) return cached;
 

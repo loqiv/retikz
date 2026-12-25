@@ -373,45 +373,27 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const cached =
       context.frame.lowerAxis === undefined ? undefined : cartesian2DTickLabelsCache.get(context.frame.lowerAxis);
     const tickLabelsByGuide =
-      cached !== undefined && cached.guides === context.guides
-        ? cached.tickLabelsByGuide
-        : (() => {
-            const xScale = context.frame.roleScales?.x;
-            const yScale = context.frame.roleScales?.y;
-            return context.guides.map(guide => {
-              if (guide.placement?.kind === AxisPlacementKind.Origin) return new Set<string>();
-              const isX = guide.dimension === 'x';
-              const scale = isX ? xScale : yScale;
-              if (scale === undefined) return new Set<string>();
-              const collected = isX ? context.axisTicksByRole?.x : context.axisTicksByRole?.y;
-              const candidateTicks =
-                collected ?? context.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-              const visibleTicks = context.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
-                scale.coordinate(value),
-              );
-              return new Set(visibleTicks.labels);
-            });
-          })();
+      cached !== undefined && cached.guides === context.guides ? cached.tickLabelsByGuide : undefined;
     const overflow = calculateGuideOverflow(context.axisLayers, tickLabelsByGuide, context);
     return Object.values(overflow).every(value => value <= 1e-6) ? null : overflow;
   },
   resolve: (coordinate, ctx) => {
-    const xValues = ctx.collectPositionValues('x', { axis: 'primary' });
-    const yValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });
+    const xValues = ctx.collectRoleValues('x');
+    const yValues = ctx.collectRoleValues('y', { includeBaseline: true });
     const xScaleDef = ctx.resolveScaleForRole('x', coordinate.x, xValues);
     const yScaleDef = ctx.resolveScaleForRole('y', coordinate.y, yValues);
     const xContinuity = ctx.resolvePositionScaleContinuity(xScaleDef);
     const yContinuity = ctx.resolvePositionScaleContinuity(yScaleDef);
     const xHasExplicitRange = hasExplicitContinuousRange(xScaleDef, xContinuity);
     const yHasExplicitRange = hasExplicitContinuousRange(yScaleDef, yContinuity);
-    ctx.assertBaselineScaleCompatible(yScaleDef.type, ctx.marks);
+    ctx.assertBaselineScaleCompatible(yScaleDef.type);
 
     const xScale = ctx.buildPositionScale(xScaleDef, xValues, [0, ctx.width]);
     const yScale = ctx.buildPositionScale(yScaleDef, yValues, [ctx.height, 0]);
 
     assertUniqueAxisPlacement(ctx.axisGuides);
-    const collectedXTicks = ctx.collectAxisTicks('x');
-    const collectedYTicks = ctx.collectAxisTicks('y');
+    const collectedXTicks = ctx.axisTicksByRole?.x;
+    const collectedYTicks = ctx.axisTicksByRole?.y;
     const layoutTicksByGuide =
       ctx.plotAreaOverride === undefined
         ? ctx.axisGuides.map(guide => {
@@ -431,7 +413,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           ticks: layoutTicksByGuide?.[index] ?? EMPTY_TICKS,
         })),
         text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-        reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, ctx.guideReserve)),
+        reserve: ctx.reserve,
         margin: ctx.margin,
       }).plotArea;
 
@@ -482,7 +464,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const [directionX, directionY] = calculateUnitDirection(angle);
     const absX = Math.abs(directionX);
     const absY = Math.abs(directionY);
-    const values = ctx.collectPositionValues('x', { axis: 'primary' });
+    const values = ctx.collectRoleValues('x');
     const scaleDef = ctx.resolveScaleForRole('x', coordinate.x, values);
     const hasExplicitRange =
       'range' in scaleDef &&
@@ -492,11 +474,11 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
       ctx.resolvePositionScaleContinuity(scaleDef) === PositionScaleContinuity.Continuous;
 
     assertUniqueAxisPlacement(ctx.axisGuides);
-    const baseInsets = addMarginReserve(ctx.margin, addMarginReserve(ctx.legendReserve, ctx.layoutReserve));
+    const baseInsets = addMarginReserve(ctx.margin, ctx.reserve);
 
     const provisionalSpan = Math.max(ctx.width, ctx.height);
     const scale = ctx.buildPositionScale(scaleDef, values, [0, provisionalSpan]);
-    const collectedTicks = ctx.collectAxisTicks('x');
+    const collectedTicks = ctx.axisTicksByRole?.x;
     const candidateTicksByGuide = ctx.axisGuides.map(
       guide => collectedTicks ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined),
     );
@@ -545,10 +527,8 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
       initialReserve = { top: initialTop, right: initialRight, bottom: initialBottom, left: initialLeft };
     }
 
-    const effectiveGuideReserve = addMarginReserve(initialReserve, ctx.guideReserve);
     const plotArea =
-      ctx.plotAreaOverride ??
-      rectFromInsets(ctx.width, ctx.height, addMarginReserve(baseInsets, effectiveGuideReserve));
+      ctx.plotAreaOverride ?? rectFromInsets(ctx.width, ctx.height, addMarginReserve(baseInsets, initialReserve));
 
     const centerX = plotArea.x + plotArea.width / 2;
     const centerY = plotArea.y + plotArea.height / 2;

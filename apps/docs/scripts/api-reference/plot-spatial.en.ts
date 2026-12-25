@@ -666,8 +666,16 @@ const translations: Partial<Record<string, string>> = {
     'Resolves a coordinate operation in a single pass into a runtime `frame` and `plotArea`',
   '当前 plot 内参与初始留白估算的 axis guide（只读）':
     'Read-only axis guides in the current plot used for initial reserve estimation',
-  '外层轴溢出收敛累计追加的引导留白；内置坐标系将其叠加到绘图区留白中':
-    'Accumulated guide reserve from outer axis-overflow convergence; built-in coordinates add it to plot-area margins',
+  '暴露坐标系无关的画布尺寸、预留边距、数据收集、比例尺解析与刻度求解能力':
+    'Exposes coordinate-agnostic canvas dimensions, reserved margins, data collection, scale resolution, and tick resolution helpers',
+  '合并图例、布局装饰与外层轴溢出收敛后的四边预留；内置坐标系将其叠加到绘图区留白，自定义坐标系可按需消费':
+    'Combined four-sided reserve from legends, layout decorations, and outer axis-overflow convergence; built-in coordinates add it to plot-area margins, and custom coordinates may consume it as needed',
+  '按定位角色收集 mark 通道原始值；`includeBaseline` 用于需要把 baseline 纳入连续域的值轴':
+    'Collects raw mark channel values by position role; `includeBaseline` includes baseline values in continuous value domains',
+  '校验当前作用域内依赖 baseline 的图元（如 interval / area）是否可安全使用指定 scale 类型':
+    'Checks whether baseline-dependent marks in the active scope (such as intervals and areas) can safely use the specified scale type',
+  '这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，\n  roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 plotArea。内置坐标系和\n  自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉':
+    'The sole registration unit for coordinate extensions: `schema` validates JSON coordinate operations, `roles` defines required mark position channels, and `resolve` turns a JSON operation into a runtime frame and `plotArea`. Both built-in and custom coordinates enter the registry through this contract to avoid split built-in/custom paths',
   '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 与通用曲轴回退忽略该覆盖':
     'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` and generic curved-axis fallback ignore this override',
   '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖':
@@ -685,8 +693,12 @@ const translations: Partial<Record<string, string>> = {
   '仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用':
     'Contains only spatial resolution outputs: `frame` handles mark projection and optional axis/grid lowering, and `plotArea` feeds layout, clipping, and locators',
   'mark、guide 与 locator 共用的运行时坐标帧': 'Runtime coordinate frame shared by marks, guides, and locators',
-  '把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，\n不会压成 `custom`；point/path/region 等按 `projectRoles` 投影，当 `roles.length === 2` 时 `project` 自动委托给 `projectRoles([x, y])`，否则固定返回 `null`。第四参 options 逐项声明额外能力：\nroleScales 允许 guide / interval 构造读取 scale，mapRoles / projectMappedRoles 开启两段 position projection 与二维默认单元采样兜底，\nplacementBoundary 开启 role-space containment，tangentAt 提供局部切向，projectSegment / projectPolyline 提供坐标路径与折线投影，\nsupportsClosedPath / defaultPathClosed / supportsAxisMonotoneCurve 声明路径闭合与曲线能力，projectCell 提供闭式或自定义单元投影覆写，\nsupportsCellProjection 可显式关闭默认单元采样兜底，plotAreaGeometry 覆盖非矩形绘图区背景与边框，lowerAxis / lowerGrid 提供帧级引导下沉能力。\nsupportsPlotArea 默认开启，可显式设为 false；其它未声明的能力保持不可用并由消费方 fail-loud':
-    'Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles; `project` delegates to `projectRoles([x, y])` when `roles.length === 2` and otherwise returns `null`. Options declare role scales, split projection (which also enables the 2D sampled-polygon cell fallback), placement boundaries, tangents, coordinate segment/polyline projection, closed-path/curve capabilities, closed-form/custom `projectCell` overrides, `supportsCellProjection`, non-rectangular `plotAreaGeometry`, and frame-level `lowerAxis` / `lowerGrid` lowering. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.',
+  创建运行时坐标帧: 'Creates a runtime coordinate frame',
+  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选投影与引导能力；未声明的能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional projection and guide capabilities from `options`; undeclared capabilities remain unavailable and fail explicitly when required',
+  '可选的坐标帧能力配置，详见 `CoordinateFrameOptions`':
+    'Optional coordinate frame capability configuration; see `CoordinateFrameOptions`',
+  '供图元、引导组件与定位器共用的坐标帧': 'Coordinate frame shared by marks, guides, and locators',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

@@ -67,10 +67,10 @@ const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number
   };
 };
 
-/** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出 */
+/** 计算最终可见 tick labels 相对 Plot allocation 四边的视觉溢出；未提供标签集合时测量全部轴文本节点 */
 export const calculateGuideOverflow = (
   axisLayers: ReadonlyArray<IRScope | null>,
-  tickLabelsByGuide: ReadonlyArray<ReadonlySet<string>>,
+  tickLabelsByGuide: ReadonlyArray<ReadonlySet<string>> | undefined,
   {
     width,
     height,
@@ -81,9 +81,9 @@ export const calculateGuideOverflow = (
   let bounds: AxisAlignedBounds | undefined;
   axisLayers.forEach((axisLayer, index) => {
     if (axisLayer === null) return;
-    const labels = tickLabelsByGuide[index];
+    const labels = tickLabelsByGuide?.[index];
     for (const node of collectAxisTextNodes(axisLayer)) {
-      if (labels.has(formatTextBlockMeasureText(node.text))) {
+      if (labels === undefined || labels.has(formatTextBlockMeasureText(node.text))) {
         bounds = mergeBounds(bounds, measureTextNodeBounds(node, fontSize, textMeasurer));
       }
     }
