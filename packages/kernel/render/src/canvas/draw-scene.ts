@@ -24,7 +24,6 @@ import type { BoundsRect } from '@retikz/math';
 import {
   countScenePrimitiveOccurrences,
   firstLineDy,
-  getScenePrimitiveLength,
   getSceneResourceMap,
   RenderTracePhase,
   RenderTraceUnit,
@@ -40,7 +39,6 @@ type SceneDrawOptions = DrawOptions & {
   hostId?: string;
   isResourceContent?: boolean;
   contextStroke?: PaintValue;
-  getPrimitiveLength?: (primitive: ScenePrimitive) => number;
 };
 
 /** 路径端点箭头绘制共享的上下文与缓存 */
@@ -573,7 +571,6 @@ const drawPrim = (
       primitive = applyPrimitiveAnimations(ctx, primitive, primTime, {
         warn: message => warnUnsupported(options, 'animation', message),
         includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
-        getPrimitiveLength: options.getPrimitiveLength,
       });
     }
   }
@@ -737,13 +734,8 @@ export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, optio
     applySceneCamera(context, scene, rootAnimationTime);
   }
 
-  const drawOptions: SceneDrawOptions = {
-    ...options,
-    getPrimitiveLength: primitive => getScenePrimitiveLength(scene, primitive),
-  };
-
   for (const primitive of scene.primitives)
-    drawPrim(context, primitive, drawOptions, resources, gradientPatterns, tilePatterns);
+    drawPrim(context, primitive, options, resources, gradientPatterns, tilePatterns);
   if (hasCamera) context.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);

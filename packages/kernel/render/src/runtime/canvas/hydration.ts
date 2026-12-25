@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
-import { prepareRuntimeSceneContent, getOrCreateOccurrenceAnimationIndex } from '../../_shared';
+import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import { hitTest } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import {
@@ -47,7 +47,7 @@ export const createCanvasHydration = (
 ): HydrationController | undefined => {
   const scene = snapshot.scene;
   const userHandlers = mergeRenderHandlers(config);
-  const tracksByPrimitive = animation === undefined ? undefined : getOrCreateOccurrenceAnimationIndex(scene);
+  const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;
   if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
     return undefined;
   }

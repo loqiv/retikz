@@ -3,7 +3,7 @@ import { visitSceneContent } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import { getOrCreateOccurrenceAnimationIndex } from '../_shared';
+import { prepareSceneContent } from '../_shared';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { doesPrimitiveUsePaintContent } from './scene-frame';
 import { isRuntimeStructurallyEqual } from './shared';
@@ -13,7 +13,7 @@ export const occurrenceAnimationTracks = (
   primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
 ): Array<IRAnimationTrack> =>
-  primitive === undefined ? [] : (getOrCreateOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
+  primitive === undefined ? [] : (prepareSceneContent(snapshot.scene).primitiveTracksMap.get(primitive) ?? []);
 
 /** Animated occurrence descriptor 变化类型 */
 export const SceneAnimationOccurrenceChangeKind = {

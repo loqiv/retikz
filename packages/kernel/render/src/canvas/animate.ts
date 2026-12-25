@@ -2,12 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import {
-  animationSkipReason,
-  calculateTransformOrigin,
-  evaluateTrack,
-  isAutoplayTrigger,
-} from '../animation';
+import { animationSkipReason, calculateTransformOrigin, evaluateTrack, isAutoplayTrigger } from '../animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {
@@ -15,8 +10,23 @@ type AnimateContext = {
   warn: (message: string) => void;
   /** 是否施加非自动播（manual / visible / onEvent）track（per-id 激活时为 true；缺省仅自动播） */
   includeNonAutoplay?: boolean;
-  /** 可选图元轮廓长度查询回调，供稳定场景跨帧复用已算弧长 */
-  getPrimitiveLength?: (primitive: ScenePrimitive) => number;
+};
+
+/** 按图元缓存需要数值求积的轮廓总长度，避免逐帧重复建表（调用方在消费期间保持图元不可变） */
+const primitiveLengthCache = new WeakMap<ScenePrimitive, number>();
+
+const cachedPrimitiveLength = (primitive: ScenePrimitive): number => {
+  if (
+    primitive.type !== 'path' &&
+    !(primitive.type === 'ellipse' && Math.abs(primitive.rx) !== Math.abs(primitive.ry))
+  ) {
+    return calculatePrimitiveLength(primitive);
+  }
+  const cached = primitiveLengthCache.get(primitive);
+  if (cached !== undefined) return cached;
+  const length = calculatePrimitiveLength(primitive);
+  primitiveLengthCache.set(primitive, length);
+  return length;
 };
 
 /** 按时刻 `time` 将图元动画轨道应用到 `canvasContext` 并返回带覆盖值的图元（无覆盖时原样返回）；上下文变换与虚线变更须处于调用方 `save` / `restore` 作用域内 */
@@ -102,9 +112,7 @@ export const applyPrimitiveAnimations = (
 
         // 进度达到 1 时直接按完整静态描边绘制，避免浮点误差导致尾部出现缺口
         if (v >= 1) break;
-        const length = context.getPrimitiveLength
-          ? context.getPrimitiveLength(primitive)
-          : calculatePrimitiveLength(primitive);
+        const length = cachedPrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
         canvasContext.lineDashOffset = length * (1 - v);
