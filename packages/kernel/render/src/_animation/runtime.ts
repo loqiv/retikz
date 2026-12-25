@@ -5,18 +5,6 @@ import { isAutoplayTrigger } from './channels';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/** 可能缺席的运行时全局（SSR / 老浏览器）：lib.dom 把它们类型成必有，这里显式放宽成可选以正确降级 */
-type OptionalGlobals = {
-  requestAnimationFrame?: (callback: () => void) => number;
-  cancelAnimationFrame?: (id: number) => void;
-  matchMedia?: (
-    query: string,
-  ) =>
-    | (Pick<MediaQueryList, 'matches'> & Partial<Pick<MediaQueryList, 'addEventListener' | 'removeEventListener'>>)
-    | null;
-  performance?: { now?: () => number };
-};
-
 /** rAF 注册返回前后共享的 frame ownership */
 type ClockFrameRegistration = {
   /** rAF 返回的 handle；注册尚未返回时为 null */
@@ -54,11 +42,6 @@ export type ClockOptions = {
   autoplay?: boolean;
 };
 
-/** 延迟读取当前运行时全局，避免测试或嵌入宿主替换 `matchMedia` / rAF 后保留模块加载时的旧引用 */
-const environment = (): OptionalGlobals => globalThis;
-
-const now = (): number => environment().performance?.now?.() ?? 0;
-
 /** 收集 scene 全部 track（元素级 + 根镜头） */
 const collectTracks = (scene: Scene): Array<IRAnimationTrack> => {
   const out: Array<IRAnimationTrack> = [...scene.animations];
@@ -83,7 +66,8 @@ const trackEndMs = (track: IRAnimationTrack): number => {
  * @returns 动画播放控制句柄
  */
 export const createClock = (options: ClockOptions): AnimationControls => {
-  const { requestAnimationFrame: raf, cancelAnimationFrame: caf } = environment();
+  const raf = typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame : undefined;
+  const caf = typeof globalThis.cancelAnimationFrame === 'function' ? globalThis.cancelAnimationFrame : undefined;
   const finiteEnd = options.durationMs != null && Number.isFinite(options.durationMs) ? options.durationMs : undefined;
   let running = false;
 
@@ -132,7 +116,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
   const tick = (): void => {
     if (!running || stopping || cleanupStarted) return;
 
-    currentTime = baseTime + (now() - stamp);
+    currentTime = baseTime + (performance.now() - stamp);
     if (finiteEnd !== undefined && currentTime >= finiteEnd) {
       currentTime = finiteEnd;
       options.onFrame(currentTime);
@@ -172,7 +156,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
     }
 
     running = true;
-    stamp = now();
+    stamp = performance.now();
     scheduleFrame();
   };
 
@@ -205,7 +189,7 @@ export const createClock = (options: ClockOptions): AnimationControls => {
 
     baseTime = timeMs;
     currentTime = timeMs;
-    stamp = now();
+    stamp = performance.now();
     options.onFrame(timeMs);
   };
 
@@ -240,13 +224,16 @@ export const createClock = (options: ClockOptions): AnimationControls => {
 };
 
 /** 读取系统 `prefers-reduced-motion: reduce` 偏好；无 `matchMedia` 环境（如 SSR）返回 `false` */
-export const prefersReducedMotion = (): boolean => environment().matchMedia?.(REDUCED_MOTION_QUERY)?.matches ?? false;
+export const prefersReducedMotion = (): boolean =>
+  typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia(REDUCED_MOTION_QUERY).matches : false;
 
 /** 订阅系统动效偏好变化，返回解除订阅的函数 */
 export const subscribeReducedMotion = (notify: () => void): (() => void) => {
-  const media = environment().matchMedia?.(REDUCED_MOTION_QUERY);
-  media?.addEventListener?.('change', notify);
-  return () => media?.removeEventListener?.('change', notify);
+  if (typeof globalThis.matchMedia !== 'function') return () => undefined;
+
+  const media = globalThis.matchMedia(REDUCED_MOTION_QUERY);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
 };
 
 /**

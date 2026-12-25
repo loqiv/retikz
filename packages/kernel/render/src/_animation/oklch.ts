@@ -28,12 +28,9 @@ const parseAlpha = (raw: string | undefined): number | null => {
   return clamp01(isPercent ? value / 100 : value);
 };
 
-/** 解析 hex（含 `#rgba` / `#rrggbbaa`）/ rgb(a) 颜色串 → 线性 sRGB + alpha；无法解析返回 null */
+/** 解析静态 CSS 颜色串（hex / rgb(a) / hsl(a) / 命名色 / transparent）→ 线性 sRGB + alpha；无法解析返回 null */
 const parseToLinear = (color: string): LinearRgb | null => {
-  const value = color.trim();
-  if (!value.startsWith('#') && !/^rgba?\(/.test(value)) return null;
-
-  const parsed = parseStaticCssColor(value);
+  const parsed = parseStaticCssColor(color);
   if (!parsed) return null;
   return {
     r: gammaToLinear(parsed.r),
@@ -120,18 +117,7 @@ const colorToOklch = (color: string): Oklch | null => {
 };
 
 /** 取 from→to 的最短色相差（处理 360° 环绕） */
-const hueDelta = (from: number, to: number): number => {
-  const diff = ((((to - from) % 360) + 540) % 360) - 180;
-  return diff;
-};
-
-/** 在 oklch 空间按 t 插值两端点（含 L/C/H 环绕 + alpha） */
-const lerpOklch = (a: Oklch, b: Oklch, t: number): Oklch => ({
-  L: a.L + (b.L - a.L) * t,
-  C: a.C + (b.C - a.C) * t,
-  H: a.H + hueDelta(a.H, b.H) * t,
-  alpha: a.alpha + (b.alpha - a.alpha) * t,
-});
+const hueDelta = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 
 /** 创建复用的 OKLCH 颜色插值器，预解析两端点避免在采样循环中重复解析 */
 export const createColorOklchInterpolator = (from: string, to: string): ((t: number) => string) => {
@@ -148,16 +134,11 @@ export const createColorOklchInterpolator = (from: string, to: string): ((t: num
 
 /**
  * 在 OKLCH 颜色空间内插值两个颜色，返回十六进制 sRGB 颜色（含透明度时输出 `#rrggbbaa`）
- * @description 若任一端点无法解析为 OKLCH（如命名色或 HSL），则回退为离散切换：`t < 0.5` 返回 `from`，否则返回 `to`
+ * @description 若任一端点无法静态解析为 OKLCH（如 `currentColor` 或 `var(...)`），则回退为离散切换：`t < 0.5` 返回 `from`，否则返回 `to`
  * @param from 起始颜色字符串
  * @param to 目标颜色字符串
  * @param t 归一化插值进度（`[0, 1]`）
  * @returns 插值后的颜色字符串
  */
-export const lerpColorOklch = (from: string, to: string, t: number): string => {
-  const a = colorToOklch(from);
-  const b = colorToOklch(to);
-  if (!a || !b) return t < 0.5 ? from : to;
-
-  return oklchToHex(lerpOklch(a, b, t));
-};
+export const lerpColorOklch = (from: string, to: string, t: number): string =>
+  createColorOklchInterpolator(from, to)(t);

@@ -1,17 +1,16 @@
-import type { IRAnimationTrack, IRKeyframe } from '@retikz/core';
+import type { AnimationEasing, IRAnimationTrack, IRKeyframe } from '@retikz/core';
 import { clamp } from '@retikz/math';
 
 import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
 
-/** cubic-bezier 控制点四元组 [x1, y1, x2, y2] */
-export type CubicBezier = [number, number, number, number];
-
 /** 缓动函数，将归一化进度 `t ∈ [0, 1]` 映射为输出进度 */
-export type EasingFunction = (t: number) => number;
+type EasingFunction = (t: number) => number;
+
+type NamedCubicEasing = Exclude<AnimationEasing, 'linear'>;
 
 const LINEAR: EasingFunction = t => t;
 
-const NAMED_BEZIER: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>, CubicBezier> = {
+const NAMED_BEZIER: Record<NamedCubicEasing, readonly [number, number, number, number]> = {
   ease: [0.25, 0.1, 0.25, 1],
   'ease-in': [0.42, 0, 1, 1],
   'ease-out': [0, 0, 0.58, 1],
@@ -60,10 +59,7 @@ const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFunc
   return x => (x <= 0 ? 0 : x >= 1 ? 1 : sampleY(solveX(x)));
 };
 
-const NAMED_EASING_FN: Record<
-  Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>,
-  EasingFunction
-> = {
+const NAMED_EASING_FN: Record<NamedCubicEasing, EasingFunction> = {
   ease: cubicBezier(...NAMED_BEZIER.ease),
   'ease-in': cubicBezier(...NAMED_BEZIER['ease-in']),
   'ease-out': cubicBezier(...NAMED_BEZIER['ease-out']),

@@ -39,10 +39,6 @@ export const calculateTransformOrigin = (
   return [x + dx, y + dy];
 };
 
-/** 图元是否带描边（pathDraw 揭示需描边） */
-const hasPrimitiveStroke = (primitive: ScenePrimitive): boolean =>
-  'stroke' in primitive && primitive.stroke !== undefined && primitive.stroke !== 'none';
-
 /**
  * track 是否「自动播放」触发器（`load` / 缺省）
  * @description Canvas 后端按 trigger 过滤：rAF 共享时钟只施加 auto track；`visible` / `manual` / `{onEvent}`
@@ -56,12 +52,9 @@ export const isAutoplayTrigger = (track: IRAnimationTrack): boolean =>
 export const animationSkipReason = (primitive: ScenePrimitive, track: IRAnimationTrack): string | undefined => {
   const property = track.property;
   if (property === 'viewBox') return 'viewBox is scene-root only';
-  if (property === 'pathDraw') return hasPrimitiveStroke(primitive) ? undefined : 'pathDraw requires a stroked element';
-  if (
-    property === 'dashOffset' &&
-    hasPrimitiveStroke(primitive) &&
-    primitive.animations?.some(item => item.property === 'pathDraw')
-  )
+  const hasStroke = 'stroke' in primitive && primitive.stroke !== undefined && primitive.stroke !== 'none';
+  if (property === 'pathDraw') return hasStroke ? undefined : 'pathDraw requires a stroked element';
+  if (property === 'dashOffset' && hasStroke && primitive.animations?.some(item => item.property === 'pathDraw'))
     return 'dashOffset conflicts with pathDraw; pathDraw takes priority';
   if (TRANSFORM_PROPERTIES.has(property) || property === 'opacity') return undefined;
   if (primitive.type === 'group') return `group property "${property}" cannot be inherited by children`;

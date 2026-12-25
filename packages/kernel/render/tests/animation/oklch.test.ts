@@ -28,23 +28,27 @@ describe('颜色解析等价', () => {
     expect(frame).toBe(lerpColorOklch(canonical, '#00f', 0.25));
   });
 
-  it('rgb() 与 hex 解析一致', () => {
-    expect(lerpColorOklch('rgb(255, 0, 0)', 'rgb(0, 0, 255)', 0.5)).toBe(lerpColorOklch('#ff0000', '#0000ff', 0.5));
+  it('rgb() / hsl() / 命名色与 hex 解析一致', () => {
+    const expected = lerpColorOklch('#ff0000', '#0000ff', 0.5);
+    expect(lerpColorOklch('rgb(255, 0, 0)', 'rgb(0, 0, 255)', 0.5)).toBe(expected);
+    expect(lerpColorOklch('hsl(0 100% 50%)', 'hsl(240 100% 50%)', 0.5)).toBe(expected);
+    expect(lerpColorOklch('red', 'blue', 0.5)).toBe(expected);
   });
 });
 
 describe('无法解析回退', () => {
-  it.each(['rgb(none 0 0)', 'rgb(255 0 0 / none)', 'hsl(0 100% 50%)'])('%s 与 hex 之间离散切换', color => {
-    expect(lerpColorOklch(color, '#00f', 0.25)).toBe(color);
-    expect(lerpColorOklch(color, '#00f', 0.5)).toBe('#00f');
-  });
+  it.each(['rgb(none 0 0)', 'rgb(255 0 0 / none)', 'currentColor', 'var(--accent)'])(
+    '%s 与 hex 之间离散切换',
+    color => {
+      expect(lerpColorOklch(color, '#00f', 0.25)).toBe(color);
+      expect(lerpColorOklch(color, '#00f', 0.5)).toBe('#00f');
+    },
+  );
 
-  it('命名色 / 不支持串 → 按 t 直选端点（不平滑）', () => {
-    expect(lerpColorOklch('red', 'blue', 0.3)).toBe('red');
-    expect(lerpColorOklch('red', 'blue', 0.7)).toBe('blue');
-
-    // t<0.5 取 from，否则 to —— 0.5 落到 to
-    expect(lerpColorOklch('red', 'blue', 0.5)).toBe('blue');
+  it('动态色之间按 t 直选端点（t<0.5 取 from，否则 to）', () => {
+    expect(lerpColorOklch('var(--from)', 'var(--to)', 0.3)).toBe('var(--from)');
+    expect(lerpColorOklch('var(--from)', 'var(--to)', 0.7)).toBe('var(--to)');
+    expect(lerpColorOklch('var(--from)', 'var(--to)', 0.5)).toBe('var(--to)');
   });
 });
 
