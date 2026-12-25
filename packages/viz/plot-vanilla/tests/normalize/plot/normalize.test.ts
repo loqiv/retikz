@@ -1,3 +1,4 @@
+import type { JsonValue } from '@retikz/foundation';
 import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
@@ -677,15 +678,19 @@ describe('normalizePlot', () => {
   });
 
   it('自定义坐标系在 plot-root 与 chart-extension 模式下均绑定显式自定义角色比例尺', () => {
-    const declarations = [
-      { kind: 'scale' as const, props: { dimension: 'theta', type: 'pow', exponent: 2 }, path: [0] },
+    const declarations: Array<{
+      kind: 'scale' | 'point-mark';
+      props: Record<string, JsonValue>;
+      path: Array<number>;
+    }> = [
+      { kind: 'scale', props: { dimension: 'theta', type: 'pow', exponent: 2 }, path: [0] },
       {
-        kind: 'scale' as const,
+        kind: 'scale',
         props: { dimension: 'radius', type: 'custom-radial', params: { kink: 3 } },
         path: [1],
       },
       {
-        kind: 'point-mark' as const,
+        kind: 'point-mark',
         props: { encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
         path: [2],
       },

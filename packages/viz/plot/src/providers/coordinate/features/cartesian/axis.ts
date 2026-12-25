@@ -58,6 +58,11 @@ type AxisGuideValue = IRDataScalarValue;
 const axisCrossingTokenOf = (guide: IRPlotAxisGuide): AxisCrossingToken | undefined =>
   guide.crossing !== undefined && guide.crossing !== false ? guide.crossing : undefined;
 
+const axisCrossingCornerOf = (guide: IRPlotAxisGuide): AxisCrossingCorner | undefined => {
+  const crossing = axisCrossingTokenOf(guide);
+  return crossing !== undefined && crossing.label === AxisCrossingLabelPolicy.Corner ? crossing.corner : undefined;
+};
+
 const axisCrossingValueOf = (guide: IRPlotAxisGuide): AxisGuideValue | undefined => {
   const crossing = axisCrossingTokenOf(guide);
   return crossing === undefined ? undefined : (crossing.value ?? 0);
@@ -80,7 +85,9 @@ const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: AxisGuideVal
 const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
-const crossingCornerVectorOf = (corner: AxisCrossingToken['corner']): Readonly<Vector2> => {
+const crossingCornerVectorOf = (
+  corner: Extract<AxisCrossingToken, { label: 'corner' }>['corner'],
+): Readonly<Vector2> => {
   switch (corner) {
     case AxisCrossingCorner.TopLeft:
       return [-1, -1];
@@ -276,7 +283,7 @@ const buildCartesian1DTickLabels = (
     const size = measure(buildGuideTextMeasurement(entry.label, tickLabelStyle, fontSize));
     const position: Position = isCornerLabel
       ? (() => {
-          const vector = crossingCornerVectorOf(axisCrossingTokenOf(guide)?.corner);
+          const vector = crossingCornerVectorOf(axisCrossingCornerOf(guide));
           const distance = tickLength + tickLabelGap + fontSize / 2;
           return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
         })()
@@ -490,7 +497,7 @@ export const layoutCartesianAxis = (
           const size = measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize));
           const position: Position = (() => {
             if (isCornerLabel) {
-              const vector = crossingCornerVectorOf(axisCrossingTokenOf(guide)?.corner);
+              const vector = crossingCornerVectorOf(axisCrossingCornerOf(guide));
               const distance = tickLength + tickLabelGap + fontSize / 2;
 
               return isX

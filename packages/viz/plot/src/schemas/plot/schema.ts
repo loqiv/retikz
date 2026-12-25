@@ -1,7 +1,7 @@
 import { CompositeBaseSchema } from '@retikz/core';
 import { DataExecutionSchema, DataReferenceSchema, DataTransformDeclarationSchema } from '@retikz/data';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
-import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject } from 'zod';
+import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject, ZodUnion } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
 import { PlotCoordinateOperationSchema } from '../coordinate';
@@ -28,32 +28,15 @@ const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: Refi
   });
 };
 
-/** 校验 coordinate 简写与 view 互斥，以及图元和坐标轴引用的 coordinateView 已注册 */
+/** 校验图元和坐标轴引用的 coordinateView 已注册 */
 const refinePlotCoordinateViews = (
   spec: {
-    coordinate?: unknown;
     view?: ZodInfer<typeof PlotViewSchema>;
     marks: ReadonlyArray<{ coordinateView?: string }>;
     guides?: ReadonlyArray<{ type: string; coordinateView?: string }>;
   },
   ctx: RefinementCtx,
 ): void => {
-  if (spec.coordinate === undefined && spec.view === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['coordinate'],
-      message: 'IRPlot requires either coordinate shorthand or view',
-    });
-  }
-
-  if (spec.coordinate !== undefined && spec.view !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['view'],
-      message: 'IRPlot cannot use coordinate shorthand and view together',
-    });
-  }
-
   let viewIds: Set<string> | undefined;
   const isRegisteredView = (coordinateView: string): boolean => {
     if (spec.view === undefined) return coordinateView === 'default';
@@ -131,12 +114,6 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   height: PositiveNumberSchema.optional().describe(
     "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to options.layout.height, then the built-in default.",
   ),
-  coordinate: PlotCoordinateOperationSchema.optional().describe(
-    'Single-coordinate shorthand; required when view is omitted and forbidden when view is present',
-  ),
-  view: PlotViewSchema.optional().describe(
-    'Coordinate view registry for Plot-internal coordinate views referenced by marks and axis guides',
-  ),
   guides: array(GuideSchema)
     .optional()
     .describe(
@@ -144,25 +121,44 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     ),
 });
 
-/** Plot 根配置 */
-export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =
+const plotMarksField = array(MarkSchema)
+  .min(1)
+  .describe(
+    'Mark layers (point, path, link, or interval). Drawn in array order by default; marks within a scope sort stably by per-mark zIndex, while root overlay scopes sort stably by overlay.zIndex.',
+  );
+
+type PlotCommonShape = typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> };
+
+const CoordinatePlotSchema: ZodObject<PlotCommonShape & { coordinate: typeof PlotCoordinateOperationSchema }> =
   PlotBaseSchema.extend({
-    marks: array(MarkSchema)
-      .min(1)
-      .describe(
-        'Mark layers (point, path, link, or interval). Drawn in array order by default; marks within a scope sort stably by per-mark zIndex, while root overlay scopes sort stably by overlay.zIndex.',
-      ),
+    coordinate: PlotCoordinateOperationSchema.describe('Single-coordinate shorthand; mutually exclusive with view'),
+    marks: plotMarksField,
+  }).describe('Single-coordinate Plot IR root');
+
+const ViewPlotSchema: ZodObject<PlotCommonShape & { view: typeof PlotViewSchema }> = PlotBaseSchema.extend({
+  view: PlotViewSchema.describe(
+    'Coordinate view registry for Plot-internal coordinate views referenced by marks and axis guides; mutually exclusive with coordinate',
+  ),
+  marks: plotMarksField,
+}).describe('Multi-view or arranged Plot IR root');
+
+/** Plot 根配置 */
+export const PlotSchema: ZodUnion<readonly [typeof CoordinatePlotSchema, typeof ViewPlotSchema]> = union([
+  CoordinatePlotSchema,
+  ViewPlotSchema,
+])
+  .superRefine((spec, ctx) => {
+    refinePlotScaleNames(spec.scales, ctx);
+    refinePlotCoordinateViews('view' in spec ? spec : { ...spec, view: undefined }, ctx);
   })
-    .superRefine((spec, ctx) => {
-      refinePlotScaleNames(spec.scales, ctx);
-      refinePlotCoordinateViews(spec, ctx);
-    })
-    .describe(
-      'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
-    );
+  .describe(
+    'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
+  );
 
 /** Plot 级共享或分作用域的数据变换执行配置 */
 export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;
 
 /** Plot IR 根节点（plot composite 节点） */
-export type IRPlot = ZodInput<typeof PlotSchema>;
+export type IRPlot =
+  | (ZodInput<typeof CoordinatePlotSchema> & { view?: never })
+  | (ZodInput<typeof ViewPlotSchema> & { coordinate?: never });

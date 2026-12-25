@@ -168,7 +168,7 @@ const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): A
 
 /** 生成 view lineage 摘要 */
 const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
-  const viewRegistry = spec.view;
+  const viewRegistry = 'view' in spec ? spec.view : undefined;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
   const facets: NonNullable<PlotViewLineage['facets']> = [];
   const tracks: NonNullable<PlotViewLineage['tracks']> = [];
@@ -182,7 +182,7 @@ const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
 
   return {
     coordinateType: spec.coordinate?.type,
-    hasView: spec.view !== undefined,
+    hasView: viewRegistry !== undefined,
     ...(coordinateViews !== undefined && coordinateViews.length > 0 ? { coordinateViews } : {}),
     ...(facets.length > 0 ? { facets } : {}),
     ...(tracks.length > 0 ? { tracks } : {}),

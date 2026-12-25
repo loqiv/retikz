@@ -53,7 +53,7 @@ export type ViewPolicyContext = {
 export type ResolvedViewAxisMode = 'perScope' | 'outerShared' | 'none';
 
 /** axis grid 显式目标选择器 */
-export type GridTargetSelector = NonNullable<AxisGridConfig['select']>;
+export type GridTargetSelector = Extract<AxisGridConfig, { select: unknown }>['select'];
 
 /** facet header label 样式消费态 */
 export type FacetHeaderLabelStyle = Exclude<NonNullable<NonNullable<FacetGrid['header']>['row']>, boolean>;

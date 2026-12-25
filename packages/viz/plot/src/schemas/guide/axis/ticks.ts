@@ -75,37 +75,26 @@ export const AxisTickMarkSchema = union([literal(false), AxisTickLineMarkSchema,
   'Axis tick mark switch and line or shape configuration',
 );
 
-/** 坐标轴刻度配置 */
-export const AxisTicksSchema = strictObject({
+const axisTicksCommonShape = {
   ...GuideTickSourceSchema.shape,
-  length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
-  line: union([literal(false), GuideLineStyleSchema])
-    .optional()
-    .describe('Tick line style; false hides tick marks but leaves labels available'),
   density: AxisTickDensitySchema.optional().describe('Visible tick density strategy; omit = all candidate ticks'),
   endpoint: AxisTickEndpointPolicySchema.optional().describe('Endpoint tick hiding policy near axis arrows'),
-  mark: AxisTickMarkSchema.optional().describe(
-    'Unified tick mark slot; omit uses length / line shorthand as a line mark',
-  ),
-})
-  .superRefine((ticks, ctx) => {
-    if (ticks.mark !== undefined && ticks.length !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['length'],
-        message: 'ticks.length cannot be used together with ticks.mark',
-      });
-    }
+} as const;
 
-    if (ticks.mark !== undefined && ticks.line !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['line'],
-        message: 'ticks.line cannot be used together with ticks.mark',
-      });
-    }
-  })
-  .describe('Axis tick source and tick mark style');
+/** 坐标轴刻度配置 */
+export const AxisTicksSchema = union([
+  strictObject({
+    ...axisTicksCommonShape,
+    length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
+    line: union([literal(false), GuideLineStyleSchema])
+      .optional()
+      .describe('Tick line style; false hides tick marks but leaves labels available'),
+  }).describe('Axis tick source with optional line-tick shorthand (length / line)'),
+  strictObject({
+    ...axisTicksCommonShape,
+    mark: AxisTickMarkSchema.describe('Unified tick mark slot (false, line mark, or shape mark)'),
+  }).describe('Axis tick source with explicit unified mark configuration'),
+]).describe('Axis tick source and tick mark style');
 
 /** 刻度标签自动旋转策略 */
 export const AxisTickLabelAutoRotateSchema = strictObject({

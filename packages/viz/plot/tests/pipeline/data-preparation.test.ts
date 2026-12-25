@@ -16,13 +16,13 @@ import { strictObject } from 'zod';
 
 import { createPlotCompositeDefinitions, MarkSchema, PlotSchema, preparePlotData } from '../../src';
 import { preparePlotLineageData } from '../../src/pipeline/compile';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { readPreparedPlotLineage } from '../../src/pipeline/lineage';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
 const specOf = () => {
-  const spec = PlotSchema.parse({
+  const spec = PlotSchema.options[0].parse({
     namespace: 'plot',
     type: 'plot',
     data: {
@@ -55,21 +55,24 @@ const rows = [
 
 describe('Plot 全范围数据准备', () => {
   it('为根变换使用 hybrid，为普通及 facet 图元使用独立 builtin 策略', async () => {
-    const spec = specOf();
-    spec.dataExecution = { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } };
-    spec.view = {
-      defaultView: 'main',
-      arrangements: [
-        {
-          kind: 'facet',
-          id: 'groups',
-          coordinate: { type: 'cartesian2D' },
-          view: 'main',
-          column: { field: 'group' },
-        },
-      ],
-    };
-    delete spec.coordinate;
+    const { coordinate: _coordinate, ...base } = specOf();
+    void _coordinate;
+    const spec = PlotSchema.parse({
+      ...base,
+      dataExecution: { root: { mode: 'hybrid', external: 'fixture' }, marks: { mode: 'builtin' } },
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'groups',
+            coordinate: { type: 'cartesian2D' },
+            view: 'main',
+            column: { field: 'group' },
+          },
+        ],
+      },
+    });
     const provider: DataTransformImplementationProvider<never> = {
       resolve: stage => ({
         kind: 'supported',
@@ -220,20 +223,23 @@ describe('Plot 全范围数据准备', () => {
         };
       },
     };
-    const spec = specOf();
-    spec.view = {
-      defaultView: 'main',
-      arrangements: [
-        {
-          kind: 'facet',
-          id: 'groups',
-          coordinate: { type: 'cartesian2D' },
-          view: 'main',
-          column: { field: 'group' },
-        },
-      ],
-    };
-    delete spec.coordinate;
+    const { coordinate: _coordinate, ...base } = specOf();
+    void _coordinate;
+    const spec = PlotSchema.parse({
+      ...base,
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'groups',
+            coordinate: { type: 'cartesian2D' },
+            view: 'main',
+            column: { field: 'group' },
+          },
+        ],
+      },
+    });
     const plan = await preparePlotData(spec, {
       dataBindings: { rows: { kind: 'rows', rows } },
       dataTransformExecutor: createDataTransformExecutor({ externalProviders: [{ name: 'fixture', provider }] }),
@@ -411,15 +417,9 @@ describe('Plot 全范围数据准备', () => {
     expect(calls).toBe(2);
     expect(preparedData.marks[0]).toBeUndefined();
 
-    lowerPlotCandidate(
-      facetSpec,
-      { d: twoPanelRows },
-      { ...sharedOpts, textMeasurer: measureLabel },
-      undefined,
-      {
-        preparedData,
-      },
-    );
+    lowerPlotCandidate(facetSpec, { d: twoPanelRows }, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
+      preparedData,
+    });
     expect(calls).toBe(2);
 
     calls = 0;

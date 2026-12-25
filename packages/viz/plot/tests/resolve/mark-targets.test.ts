@@ -285,10 +285,10 @@ describe('标记目标连接', () => {
   });
 
   it('隔离构面面板中重复的目标身份', () => {
-    const source = plot([nodes, connection]);
+    const { coordinate: _coordinate, ...source } = plot([nodes, connection]);
+    void _coordinate;
     const faceted = PlotSchema.parse({
       ...source,
-      coordinate: undefined,
       view: {
         defaultView: 'root',
         arrangements: [

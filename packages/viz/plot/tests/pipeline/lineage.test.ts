@@ -401,11 +401,10 @@ describe('绘制血缘运行时间', () => {
   });
 
   it('带视图限定的血缘地址回读同一图元和位置', () => {
-    const base = pointSpec();
+    const { coordinate, ...base } = pointSpec();
     const spec = PlotSchema.parse({
       ...base,
-      coordinate: undefined,
-      view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate: base.coordinate })) },
+      view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate })) },
       marks: [base.marks[0], { ...base.marks[0], id: 'other', coordinateView: 'b' }],
     });
     const locator = createPlotLineageLocator(spec, datasets, { environment: {}, lineage: { locatorAnchors: true } });
@@ -415,9 +414,10 @@ describe('绘制血缘运行时间', () => {
   });
 
   it('组合内的极坐标通过角色绑定记录位置比例尺来源', () => {
+    const { coordinate: _coordinate, ...base } = pointSpec();
+    void _coordinate;
     const spec = PlotSchema.parse({
-      ...pointSpec(),
-      coordinate: undefined,
+      ...base,
       view: {
         defaultView: 'polar',
         views: [{ id: 'polar', coordinate: { type: 'polar2D', x: 'xRegion', y: 'yRevenue' } }],

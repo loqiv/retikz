@@ -170,7 +170,7 @@ describe('buildPlotIR 极坐标/扇形/面积/闭合/角度·半径', () => {
       startAngle: -90,
       endAngle: 90,
     });
-    expect(PlotSchema.parse(spec).coordinate).toMatchObject({ innerRadius: 0 });
+    expect(PlotSchema.parse(spec)).toMatchObject({ coordinate: { innerRadius: 0 } });
   });
 
   it('polar_explicit_scale_dimensions：x / y 维度分别落到 __angle / __radius', () => {

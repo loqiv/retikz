@@ -26,7 +26,6 @@ type TextSlot = 'title' | 'subtitle' | 'note' | 'source';
 const defaultCoordinateTypeOf = (plot: IRPlot): string | undefined => {
   if (plot.coordinate !== undefined) return plot.coordinate.type;
   const viewRegistry = plot.view;
-  if (viewRegistry === undefined) return undefined;
   return resolvePlotViewCoordinates(viewRegistry).find(entry => entry.id === viewRegistry.defaultView)?.coordinate.type;
 };
 

@@ -213,7 +213,7 @@ const coordinateResolveContextOf = (
   guides: Array<IRPlotGuide>,
   overrides: Partial<CoordinateResolveContext> = {},
 ): CoordinateResolveContext => ({
-  coordinate: source.coordinate,
+  coordinate: 'coordinate' in source ? source.coordinate : undefined,
   positionScalePolicies: runtime.options.definitions?.positionScalePolicies,
   markPadding: runtime.markPadding,
   rows: frameDataView.rows,

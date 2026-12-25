@@ -30,7 +30,7 @@ const PlotAxisTitleDefaultsSchema = union([
 
 const PlotAxisGridDefaultsSchema = strictObject({
   ...GuideLineStyleSchema.shape,
-  includeDomain: AxisGridComponentSchema.shape.includeDomain,
+  includeDomain: AxisGridComponentSchema.options[0].shape.includeDomain,
 }).describe('Plot Source defaults for major axis grid visibility, line style, and domain endpoint inclusion');
 
 /** Plot 有序颜色调色板 */

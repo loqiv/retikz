@@ -43,7 +43,7 @@ describe('PlotSchema 契约', () => {
   it('可导出 JSON Schema 且保留字段 description', () => {
     const jsonSchema = toJSONSchema(PlotSchema, { unrepresentable: 'any' });
 
-    expect(jsonSchema).toMatchObject({ type: 'object' });
+    expect(jsonSchema).toMatchObject({ anyOf: [{ type: 'object' }, { type: 'object' }] });
     expect(JSON.parse(JSON.stringify(jsonSchema))).toEqual(jsonSchema);
     expect(JSON.stringify(jsonSchema)).toContain('"description"');
   });

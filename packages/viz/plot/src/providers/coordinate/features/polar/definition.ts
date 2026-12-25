@@ -114,7 +114,13 @@ const polarAngularLayoutLabelsOf = (
       ? Math.max(0, guide.placement.offset ?? 0)
       : 0;
   const tickLength =
-    guide.ticks === undefined ? DEFAULT_AXIS_TICK_LENGTH : (guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH);
+    guide.ticks === undefined
+      ? DEFAULT_AXIS_TICK_LENGTH
+      : 'mark' in guide.ticks
+        ? guide.ticks.mark !== false && guide.ticks.mark.kind === 'line'
+          ? (guide.ticks.mark.length ?? DEFAULT_AXIS_TICK_LENGTH)
+          : DEFAULT_AXIS_TICK_LENGTH
+        : (guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH);
   const tickLabelGap =
     typeof guide.tickLabels === 'object' ? (guide.tickLabels.gap ?? DEFAULT_AXIS_LABEL_GAP) : DEFAULT_AXIS_LABEL_GAP;
   const style = guide.tickLabels || {};

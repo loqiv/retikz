@@ -1,29 +1,10 @@
 import { NormalizedFractionSchema } from '@retikz/foundation';
-import type { RefinementCtx } from 'zod';
 import { boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { ViewTargetSelectorSchema } from '../../view';
 import { GuideLineStyleSchema, GuideTickSourceSchema, hasExplicitGuideTickSource } from '../_shared';
 import { AxisGridApplyTo } from './constants';
 import { AxisTickDensitySchema } from './ticks';
-
-const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, ctx: RefinementCtx): void => {
-  if (grid.applyTo === AxisGridApplyTo.Selected && grid.select === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['select'],
-      message: 'selected axis grid requires a select target selector',
-    });
-  }
-
-  if (grid.applyTo !== AxisGridApplyTo.Selected && grid.select !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['select'],
-      message: 'axis grid select is only valid when applyTo is selected',
-    });
-  }
-};
 
 const AxisMinorGridSchema = strictObject({
   ...GuideLineStyleSchema.shape,
@@ -39,19 +20,24 @@ const AxisMinorGridSchema = strictObject({
   ),
 }).describe('Minor axis grid line source and style configuration');
 
-/** 坐标轴网格投影配置 */
-export const AxisGridSchema = strictObject({
-  applyTo: zodEnum(AxisGridApplyTo)
-    .optional()
-    .describe('Where this axis grid is projected; omit to use view.policy.grid or arrangement defaults'),
-  select: ViewTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
-})
-  .superRefine(refineAxisGridProjection)
-  .describe('Axis grid projection configuration');
+const UnselectedAxisGridApplyToSchema = zodEnum([AxisGridApplyTo.Local, AxisGridApplyTo.All, AxisGridApplyTo.None])
+  .optional()
+  .describe('Where this axis grid is projected; omit to use view.policy.grid or arrangement defaults');
 
-/** 坐标轴网格完整配置 */
-export const AxisGridComponentSchema = strictObject({
-  ...AxisGridSchema.shape,
+const selectedAxisGridShape = {
+  applyTo: literal(AxisGridApplyTo.Selected).describe('Project this axis grid only to targets matched by select'),
+  select: ViewTargetSelectorSchema.describe('Explicit target selector; required when applyTo is selected'),
+} as const;
+
+/** 坐标轴网格投影配置 */
+export const AxisGridSchema = union([
+  strictObject({
+    applyTo: UnselectedAxisGridApplyToSchema,
+  }).describe('Default, local, all, or disabled axis grid projection'),
+  strictObject(selectedAxisGridShape).describe('Explicitly targeted axis grid projection'),
+]).describe('Axis grid projection configuration');
+
+const axisGridComponentSharedShape = {
   ...GuideLineStyleSchema.shape,
   ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),
   density: AxisTickDensitySchema.optional().describe(
@@ -68,6 +54,16 @@ export const AxisGridComponentSchema = strictObject({
   minor: union([literal(false), AxisMinorGridSchema])
     .optional()
     .describe('Minor grid line configuration; false disables minor grid'),
-})
-  .superRefine(refineAxisGridProjection)
-  .describe('Axis grid projection, tick source, and line style configuration');
+} as const;
+
+/** 坐标轴网格完整配置 */
+export const AxisGridComponentSchema = union([
+  strictObject({
+    applyTo: UnselectedAxisGridApplyToSchema,
+    ...axisGridComponentSharedShape,
+  }).describe('Axis grid configuration without explicit target selection'),
+  strictObject({
+    ...selectedAxisGridShape,
+    ...axisGridComponentSharedShape,
+  }).describe('Axis grid configuration projected to explicitly selected targets'),
+]).describe('Axis grid projection, tick source, and line style configuration');

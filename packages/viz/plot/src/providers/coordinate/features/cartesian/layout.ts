@@ -71,13 +71,15 @@ export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout =
     const side = axisSideOf(axis.guide);
     if (side === 'origin') continue;
 
-    const tickMark = axis.guide.ticks?.mark;
+    const tickMark = axis.guide.ticks !== undefined && 'mark' in axis.guide.ticks ? axis.guide.ticks.mark : undefined;
     const showTicks = tickMark !== false;
     const tickLength = !showTicks
       ? 0
       : typeof tickMark === 'object' && tickMark.kind === 'line' && tickMark.length !== undefined
         ? tickMark.length
-        : DEFAULT_AXIS_TICK_LENGTH;
+        : axis.guide.ticks !== undefined && 'length' in axis.guide.ticks && axis.guide.ticks.length !== undefined
+          ? axis.guide.ticks.length
+          : DEFAULT_AXIS_TICK_LENGTH;
     const showLabels = axis.guide.tickLabels !== false;
     const band = showLabels
       ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})

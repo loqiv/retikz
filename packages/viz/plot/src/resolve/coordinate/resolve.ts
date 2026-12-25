@@ -657,7 +657,7 @@ export const resolveCoordinateFrame = (
   assertFieldOrders(model, fieldOrderRegistry);
   for (const entry of markDataViews) assertFieldOrders(entry.dataView.model, fieldOrderRegistry);
 
-  const coordinateOperation = coordinate ?? source.coordinate;
+  const coordinateOperation = coordinate ?? ('coordinate' in source ? source.coordinate : undefined);
   if (coordinateOperation === undefined) {
     throw new RetikzPlotError('plot: default coordinate view is not registered');
   }

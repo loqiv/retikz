@@ -19,7 +19,10 @@ export type AxisLineToken = Exclude<NonNullable<IRPlotAxisGuide['line']>, false>
 export type AxisTicksToken = NonNullable<IRPlotAxisGuide['ticks']>;
 
 /** 启用状态下的形状刻度标记配置 */
-export type AxisShapeTickMarkToken = Exclude<Exclude<NonNullable<AxisTicksToken['mark']>, false>, { kind: 'line' }>;
+export type AxisShapeTickMarkToken = Exclude<
+  Exclude<Extract<AxisTicksToken, { mark: unknown }>['mark'], false>,
+  { kind: 'line' }
+>;
 
 type AxisTextStyle = IRPlotGuideTextStyle & { rotate?: number };
 
@@ -74,7 +77,7 @@ export const finalizeAxisLayout = (layout: CoordinateAxisLayout): CoordinateAxis
 
 /** 提取启用状态下的形状刻度标记配置；未启用时返回 `null` */
 export const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | null => {
-  const mark = guide.ticks?.mark;
+  const mark = guide.ticks !== undefined && 'mark' in guide.ticks ? guide.ticks.mark : undefined;
   return mark !== undefined && mark !== false && mark.kind === AxisTickMarkKind.Shape ? mark : null;
 };
 
@@ -118,14 +121,20 @@ export const guideLineStyleProps = (style: IRPlotGuideLineStyle | undefined): IR
 const axisTickLineMarkOf = (
   guide: IRPlotAxisGuide,
 ): { length: number; line: IRPlotGuideLineStyle | false } | false | null => {
-  const mark = guide.ticks?.mark;
-  if (mark === false) return false;
-  if (mark === undefined) {
+  if (guide.ticks === undefined) {
     return {
-      length: guide.ticks?.length ?? DEFAULT_AXIS_TICK_LENGTH,
-      line: guide.ticks?.line === false ? false : guideLineStyleProps(guide.ticks?.line),
+      length: DEFAULT_AXIS_TICK_LENGTH,
+      line: guideLineStyleProps(undefined),
     };
   }
+  if (!('mark' in guide.ticks)) {
+    return {
+      length: guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH,
+      line: guide.ticks.line === false ? false : guideLineStyleProps(guide.ticks.line),
+    };
+  }
+  const { mark } = guide.ticks;
+  if (mark === false) return false;
 
   if (mark.kind !== AxisTickMarkKind.Line) return null;
 

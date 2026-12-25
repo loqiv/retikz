@@ -31,16 +31,18 @@ const ChartRecipeShellSchema = object({
     .describe('Ordered Chart marks'),
 }).catchall(JsonValueSchema);
 
+const plotCoordinateShape = PlotSchema.options[0].shape;
+
 const ChartSourceFieldsSchema = strictObject({
   namespace: literal(CHART_NAMESPACE).describe('Chart namespace discriminator'),
   id: NonBlankStringSchema.optional().describe('Optional Chart identity'),
   background: SurfaceBackgroundSchema.optional().describe('Chart surface background'),
   presentation: ChartPresentationSchema.optional(),
   defaultChart: ChartDefaultsSchema.optional(),
-  data: PlotSchema.shape.data.describe('Unique external dataset reference'),
-  dataExecution: PlotSchema.shape.dataExecution,
+  data: plotCoordinateShape.data.describe('Unique external dataset reference'),
+  dataExecution: plotCoordinateShape.dataExecution,
   layout: ChartLayoutSchema.optional(),
-  coordinate: PlotSchema.shape.coordinate,
+  coordinate: plotCoordinateShape.coordinate.optional(),
   plotExtension: ChartPlotExtensionSchema.optional(),
 }).describe('Shared Chart Source fields composed with a family discriminator and an exact recipe.');
 

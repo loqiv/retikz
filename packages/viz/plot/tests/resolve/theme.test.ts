@@ -330,7 +330,7 @@ describe('Plot 引导默认值合并与排版级联', () => {
     const radius = resolveAxis(input, { type: 'axis', dimension: 'radius', title: 'r' });
 
     expect(x.line).toBe(false);
-    expect(x.ticks?.mark).toBe(false);
+    expect(x.ticks).toMatchObject({ mark: false });
     expect(x.tickLabels).toMatchObject({ textColor: '#2563eb' });
     expect(x.title).toMatchObject({ text: 'x', textColor: '#7c3aed' });
     expect(x.grid).toMatchObject({ stroke: '#ef4444' });
@@ -573,11 +573,13 @@ describe('Plot 引导默认值合并与排版级联', () => {
       dimension: 'x',
       ticks: { mark: { kind: 'shape', shape: 'diamond', opacity: { stroke: 0.5 } } },
     });
-    expect(withStrokeOverride.ticks?.mark).toMatchObject({
-      kind: 'shape',
-      shape: 'diamond',
-      size: 4,
-      opacity: { overall: 0.8, fill: 0.4, stroke: 0.5 },
+    expect(withStrokeOverride.ticks).toMatchObject({
+      mark: {
+        kind: 'shape',
+        shape: 'diamond',
+        size: 4,
+        opacity: { overall: 0.8, fill: 0.4, stroke: 0.5 },
+      },
     });
 
     const withScalarOverride = mergeAxisGuideDefaults(axisTheme, {
@@ -585,15 +587,17 @@ describe('Plot 引导默认值合并与排版级联', () => {
       dimension: 'x',
       ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.6 } },
     });
-    expect(withScalarOverride.ticks?.mark).toMatchObject({
-      opacity: { overall: 0.6, fill: 0.4 },
+    expect(withScalarOverride.ticks).toMatchObject({
+      mark: {
+        opacity: { overall: 0.6, fill: 0.4 },
+      },
     });
 
     const scalarToScalar = resolveAxis(
       { defaultPlot: { axis: { ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.8 } } } } },
       { type: 'axis', dimension: 'x', ticks: { mark: { kind: 'shape', shape: 'circle', opacity: 0.5 } } },
     );
-    expect(scalarToScalar.ticks?.mark).toMatchObject({ opacity: 0.5 });
+    expect(scalarToScalar.ticks).toMatchObject({ mark: { opacity: 0.5 } });
   });
 
   it('参数化形状刻度在主题级联中整体替换 shape，不残留旧 params 字段', () => {

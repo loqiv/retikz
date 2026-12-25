@@ -118,21 +118,26 @@ export const AxisTitleSchema = strictObject({
   shift: AxisTitleShiftSchema.optional().describe('Axis title local tangent/normal offset'),
 }).describe('Axis title text block and style');
 
+const axisCrossingCommonShape = {
+  value: AxisGuideValueSchema.optional().describe('Axis value treated as the crossing value; omit = 0'),
+  tick: zodEnum(AxisCrossingTickPolicy)
+    .optional()
+    .describe('Whether to render the tick mark at the crossing value; omit = show'),
+} as const;
+
 const AxisCrossingSchema = union([
   literal(false),
   strictObject({
-    value: AxisGuideValueSchema.optional().describe('Axis value treated as the crossing value; omit = 0'),
-    tick: zodEnum(AxisCrossingTickPolicy)
+    ...axisCrossingCommonShape,
+    label: zodEnum([AxisCrossingLabelPolicy.Show, AxisCrossingLabelPolicy.Hide])
       .optional()
-      .describe('Whether to render the tick mark at the crossing value; omit = show'),
-    label: zodEnum(AxisCrossingLabelPolicy)
-      .optional()
-      .describe('How to render the tick label at the crossing value; omit = show'),
-    corner: zodEnum(AxisCrossingCorner).optional().describe('Corner used when label is corner; omit = bottom-left'),
-  }).refine(crossing => crossing.corner === undefined || crossing.label === AxisCrossingLabelPolicy.Corner, {
-    path: ['corner'],
-    error: 'axis crossing corner is only valid when label is corner',
-  }),
+      .describe('Show or hide the tick label at the crossing value; omit = show'),
+  }).describe('Crossing policy showing or hiding the crossing tick label'),
+  strictObject({
+    ...axisCrossingCommonShape,
+    label: literal(AxisCrossingLabelPolicy.Corner).describe('Place the tick label at an axis crossing corner'),
+    corner: zodEnum(AxisCrossingCorner).optional().describe('Corner used for the crossing label; omit = bottom-left'),
+  }).describe('Crossing policy placing the tick label in a corner around the crossing point'),
 ]).describe('Axis crossing tick and label conflict policy');
 
 /** 坐标轴引导组件配置 */

@@ -48,7 +48,7 @@ const sampleRows = [
 ];
 
 const plot = (marks: Array<unknown> = [point], reference = 'data', id?: string) =>
-  PlotSchema.parse({
+  PlotSchema.options[0].parse({
     namespace: 'plot',
     type: 'plot',
     ...(id ? { id } : {}),
@@ -310,20 +310,25 @@ describe('独立注释', () => {
   });
 
   it('每个实际分面仅绘制一次且不生成缺失分区', () => {
-    const source = plot([{ ...point, id: 'reference', properties: { ...point.properties } }]);
-    delete source.coordinate;
-    source.view = {
-      defaultView: 'main',
-      arrangements: [
-        {
-          kind: 'facet',
-          id: 'groups',
-          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-          view: 'main',
-          column: { field: 'group' },
-        },
-      ],
-    };
+    const { coordinate: _coordinate, ...baseSource } = plot([
+      { ...point, id: 'reference', properties: { ...point.properties } },
+    ]);
+    void _coordinate;
+    const source = PlotSchema.parse({
+      ...baseSource,
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'groups',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'main',
+            column: { field: 'group' },
+          },
+        ],
+      },
+    });
     const output = lowerPlotCandidate(
       source,
       { data: [{ group: 'a' }, { group: 'a' }, { group: 'b' }] },
@@ -613,20 +618,23 @@ describe('数据绑定注释与局部聚合', () => {
   });
 
   it('聚合实际的分面分区并保留作用域定位器标识', async () => {
-    const source = dataPlot([{ ...meanLink, transforms: summarize }]);
-    delete source.coordinate;
-    source.view = {
-      defaultView: 'main',
-      arrangements: [
-        {
-          kind: 'facet',
-          id: 'groups',
-          coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-          view: 'main',
-          column: { field: 'group' },
-        },
-      ],
-    };
+    const { coordinate: _coordinate, ...baseSource } = dataPlot([{ ...meanLink, transforms: summarize }]);
+    void _coordinate;
+    const source = PlotSchema.parse({
+      ...baseSource,
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'groups',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'main',
+            column: { field: 'group' },
+          },
+        ],
+      },
+    });
     const data = {
       rows: [
         { group: 'a', y: 2 },

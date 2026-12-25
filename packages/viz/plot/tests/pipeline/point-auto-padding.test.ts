@@ -33,14 +33,15 @@ const resolveFrame = (autoPadding?: unknown, domainPadding?: unknown) => {
 };
 
 describe('Point 自动留白', () => {
-  const framesOf = (marks: Array<unknown>, extra = {}, data = rows) => {
+  const framesOf = (marks: Array<unknown>, extra: Record<string, unknown> = {}, data = rows) => {
+    const spatial = 'view' in extra ? {} : { coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } };
     const plot = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
       width: 400,
       height: 300,
       data: { reference: 'rows' },
-      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      ...spatial,
       scales: [
         { type: 'linear', name: 'x' },
         { type: 'linear', name: 'y' },
@@ -70,7 +71,6 @@ describe('Point 自动留白', () => {
     const frames = framesOf(
       [point(10, strategy)],
       {
-        coordinate: undefined,
         width: 640,
         guides: [
           { type: 'axis', dimension: 'x' },
@@ -137,7 +137,6 @@ describe('Point 自动留白', () => {
 
   it('独立坐标视图的不同尺度不借用半径', () => {
     const frames = framesOf([point(4), point(20, 'max-radius', { coordinateView: 'overlay' })], {
-      coordinate: undefined,
       scales: [
         { type: 'linear', name: 'x' },
         { type: 'linear', name: 'y' },

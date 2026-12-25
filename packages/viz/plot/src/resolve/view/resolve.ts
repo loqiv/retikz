@@ -144,12 +144,6 @@ const resolveCoordinateScopeRegistry = (
     };
   }
 
-  if (node.coordinate === undefined) {
-    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or view', {
-      code: RetikzPlotErrorCode.LayoutInvalid,
-    });
-  }
-
   return {
     defaultScope: DEFAULT_COORDINATE_SCOPE_ID,
     scopes: [{ id: DEFAULT_COORDINATE_SCOPE_ID, coordinate: node.coordinate }],
@@ -314,7 +308,7 @@ export const resolveAxisGridApplyTo = (
 
 /** 读取 axis grid 的显式目标选择器 */
 export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector | undefined =>
-  typeof guide.grid === 'object' ? guide.grid.select : undefined;
+  typeof guide.grid === 'object' && 'select' in guide.grid ? guide.grid.select : undefined;
 
 /** 判断图元或引导层是否路由到指定分面排列 */
 export const doesItemMatchFacet = (item: { coordinateView?: string }, facet: FacetGrid): boolean =>

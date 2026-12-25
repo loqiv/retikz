@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolvePlotScaleRegistry } from '../../src/providers/scale';
+import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
@@ -23,7 +24,7 @@ const pointPositions = (scope: IRScope): Array<[number, number]> =>
   });
 
 const plotOf = (padding: unknown = { kind: 'mark', marks: ['dots'] }, guides: Array<unknown> = []) =>
-  PlotSchema.parse({
+  PlotSchema.options[0].parse({
     namespace: 'plot',
     type: 'plot',
     width: 100,
@@ -416,7 +417,7 @@ describe('标记填充有效观测值', () => {
       { x: 0, y: 0, r: 16 },
       { x: 10, y: 10, r: 2 },
     ];
-    const domainOf = (spec: ReturnType<typeof plotOf>, data: typeof rows) =>
+    const domainOf = (spec: IRPlot, data: typeof rows) =>
       framesOf(
         lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan,
       )[0].roleScales!.x!.domain();

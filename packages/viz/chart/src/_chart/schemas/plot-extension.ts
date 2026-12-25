@@ -2,23 +2,26 @@ import { PlotSchema } from '@retikz/plot';
 import type { infer as ZodInfer, ZodObject, ZodOptional } from 'zod';
 import { strictObject } from 'zod';
 
+const plotCoordinateShape = PlotSchema.options[0].shape;
+const plotViewShape = PlotSchema.options[1].shape;
+
 /** 图表级 Plot 扩展配置 */
 export const ChartPlotExtensionSchema: ZodObject<{
-  transform: typeof PlotSchema.shape.transform;
-  scales: ZodOptional<typeof PlotSchema.shape.scales>;
-  defaultPlot: typeof PlotSchema.shape.defaultPlot;
-  plotRules: typeof PlotSchema.shape.plotRules;
-  view: typeof PlotSchema.shape.view;
-  marks: ZodOptional<typeof PlotSchema.shape.marks>;
-  guides: typeof PlotSchema.shape.guides;
+  transform: typeof plotCoordinateShape.transform;
+  scales: ZodOptional<typeof plotCoordinateShape.scales>;
+  defaultPlot: typeof plotCoordinateShape.defaultPlot;
+  plotRules: typeof plotCoordinateShape.plotRules;
+  view: ZodOptional<typeof plotViewShape.view>;
+  marks: ZodOptional<typeof plotCoordinateShape.marks>;
+  guides: typeof plotCoordinateShape.guides;
 }> = strictObject({
-  transform: PlotSchema.shape.transform,
-  scales: PlotSchema.shape.scales.optional(),
-  defaultPlot: PlotSchema.shape.defaultPlot,
-  plotRules: PlotSchema.shape.plotRules,
-  view: PlotSchema.shape.view,
-  marks: PlotSchema.shape.marks.optional(),
-  guides: PlotSchema.shape.guides,
+  transform: plotCoordinateShape.transform,
+  scales: plotCoordinateShape.scales.optional(),
+  defaultPlot: plotCoordinateShape.defaultPlot,
+  plotRules: plotCoordinateShape.plotRules,
+  view: plotViewShape.view.optional(),
+  marks: plotCoordinateShape.marks.optional(),
+  guides: plotCoordinateShape.guides,
 }).describe('Optional explicit Plot refinement; recipe-generated Plot state is never stored here');
 
 /** Chart 中 Plot 扩展配置片段的 IR 类型 */

@@ -23,6 +23,7 @@ const resolveChannelOf = (
     type: 'plot',
     data: { reference: 'rows' },
     scales,
+    coordinate: { type: 'cartesian-2d', x: 'x', y: 'y' },
     marks: [
       {
         type: 'point',
