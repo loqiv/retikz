@@ -190,8 +190,8 @@ export const compilePathMark = (
     }
 
     const seriesValues = inferCategoryDomain(rawSeriesValues);
-    const plotId = ctx?.provenance?.context.plotId;
-    const seenIds = ctx?.provenance !== undefined && plotId !== undefined ? new Map<string, unknown>() : undefined;
+    const plotId = ctx?.seriesIdPlotId;
+    const seenIds = plotId !== undefined ? new Map<string, unknown>() : undefined;
     const seriesGroups: Array<CompiledPathSeriesGroup> = [];
 
     for (const series of seriesValues) {
@@ -220,10 +220,8 @@ export const compilePathMark = (
     return {
       kind: 'path',
       mark,
-      markIndex: ctx?.markIndex ?? 0,
       hasConnectNullsStyle,
       mode: 'series',
-      segments: [],
       seriesGroups,
       anchorPoints: projectAnchorPoints(),
     };
@@ -237,11 +235,9 @@ export const compilePathMark = (
   return {
     kind: 'path',
     mark,
-    markIndex: ctx?.markIndex ?? 0,
     hasConnectNullsStyle,
     mode: 'single',
     segments: attachRepresentativeIndices(rawSegments),
-    seriesGroups: [],
     anchorPoints: projectAnchorPoints(),
   };
 };

@@ -2,16 +2,16 @@ import type { IRNode, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
+import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
 import { createCartesianCoordinate } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/lower';
+import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
 import { buildIntervalContext, buildMarkCell, MARK_REGISTRY } from '../../src/providers';
-import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
+import { resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
+import { compileAndLowerMark } from '../helpers/mark';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -19,14 +19,7 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 const markRegistry = MARK_REGISTRY;
 
 const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
-  lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }).operation, { kind: 'rows', rows }, frame);
-
-const resolveTestDatumAnchor = (
-  mark: IRPlotIntervalMark,
-  row: DataRecord,
-  frame: CoordinateFrame,
-  context?: IntervalContext,
-) => resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
+  compileAndLowerMark(resolveMarkOperation(mark, { registry: markRegistry }).operation, { kind: 'rows', rows }, frame);
 
 const WIDTH = 400;
 
@@ -177,18 +170,29 @@ describe('IntervalMark 笛卡尔双 band cell 与自动跨度推导', () => {
     expect(nodeHeight(singleNodes[0])).toBe(120);
   });
 
-  it('矩形基准锚点匹配节点位置', () => {
+  it('矩形正向定位锚点匹配节点位置', () => {
     const frame = createCartesianCoordinate(bandStub(['r0', 'r1'], [0, 200]), bandStub(['c0', 'c1'], [200, 0]));
     const rows = [{ rk: 'r1', ck: 'c0' }];
-    const node = nodesOf(lowerMark(rectMark(), rows, frame) as IRScope)[0];
     const mark = rectMark();
-    const ctx = buildIntervalContext(mark, frame, rows);
-    const anchor = resolveTestDatumAnchor(mark, rows[0], frame, ctx);
+    const locationCollector = createPlotLocationCollector();
+    const layer = compileAndLowerMark(
+      resolveMarkOperation(mark, { registry: markRegistry }).operation,
+      { kind: 'rows', rows },
+      frame,
+      {},
+      {
+        markIndex: 0,
+        provenance: { context: { dataReference: 'd', datumProvenance: true }, markIndex: 0 },
+        locationCollector,
+      },
+    ) as IRScope;
+    const node = nodesOf(layer)[0];
+    const facts = locationCollector.snapshot();
 
-    expect(anchor).not.toBeNull();
+    expect(facts.datumFacts).toHaveLength(1);
     const position = node.position as [number, number];
-    expect(anchor![0]).toBeCloseTo(position[0], 9);
-    expect(anchor![1]).toBeCloseTo(position[1], 9);
+    expect(facts.datumFacts[0].position[0]).toBeCloseTo(position[0], 9);
+    expect(facts.datumFacts[0].position[1]).toBeCloseTo(position[1], 9);
   });
 
   it('值到连续颜色按色分组 Scope，等值共享填充且缺颜色回退单层默认填充', () => {

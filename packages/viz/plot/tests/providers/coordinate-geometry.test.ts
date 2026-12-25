@@ -10,12 +10,12 @@ import {
   createPolar1DCoordinate,
   createPolarCoordinate,
 } from '../../src/geometry';
-import { lowerMark } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import { resolvePositionScale } from '../../src/resolve/scale';
 import type { IRPlotMark } from '../../src/schemas';
 import { IntervalMarkSchema, LinkMarkSchema } from '../../src/schemas';
+import { compileAndLowerMark } from '../helpers/mark';
 
 const stubScale: PositionScale = {
   coordinate: value => Number(value),
@@ -49,7 +49,7 @@ const area = (points: Array<Position>) =>
 
 const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
   const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution.operation, resolveMarkInstances(resolution.operation, []), frame, channels);
+  return compileAndLowerMark(resolution.operation, resolveMarkInstances(resolution.operation, []), frame, channels);
 };
 
 describe('坐标连接几何体', () => {

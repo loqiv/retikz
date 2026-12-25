@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateFrame, PlotWarning, PlotWarningReporter } from '../../contract';
-import type { CoordinateProjectionBinding, MarkDataView } from '../../resolve';
+import type { MarkDataView } from '../../resolve';
 import type { PlotMark } from '../../schemas';
 import type { CompiledPlotPlan } from '../compile';
 import type { MarkProvenance } from '../provenance';
@@ -30,7 +30,6 @@ export type PathSeriesEndpointFact = Readonly<{
 export type RenderedPathScopeFact = Readonly<{
   markDataView: MarkDataView;
   frame: CoordinateFrame;
-  projection?: CoordinateProjectionBinding;
   offset: Vector2;
   scopeContext?: JsonObject;
   /** 仅当声明了显式 `encodings.series` 且开启溯源时提供，用于过滤未实际绘出的单点系列 */
@@ -67,15 +66,13 @@ export type PlotLocationCollector = Readonly<{
   snapshot: () => PlotLoweredFacts;
 }>;
 
-const EMPTY_LOWERED_FACTS: PlotLoweredFacts = Object.freeze({
+/** 共享空定位事实快照（供不启用定位收集的下沉路径复用） */
+export const EMPTY_LOWERED_FACTS: PlotLoweredFacts = Object.freeze({
   datumFacts: Object.freeze([]),
   pathSeriesFacts: Object.freeze([]),
   pathScopes: Object.freeze([]),
   seriesFallbackScopes: Object.freeze([]),
 });
-
-/** 返回共享空定位事实快照（供不启用定位收集的下沉路径复用） */
-export const emptyPlotLoweredFacts = (): PlotLoweredFacts => EMPTY_LOWERED_FACTS;
 
 /** 创建一次 Plot 下沉使用的正向定位事实收集器 */
 export const createPlotLocationCollector = (): PlotLocationCollector => {
@@ -134,8 +131,6 @@ export type CoreMarkLoweringContext = Readonly<{
   markDataView?: MarkDataView;
   /** 当前作用域坐标帧（供非空 Path 图层正向登记 `pathScope`） */
   frame?: CoordinateFrame;
-  /** 当前作用域投影绑定（供非空 Path 图层正向登记 `pathScope`） */
-  coordinateProjection?: CoordinateProjectionBinding;
   /** 正向定位事实收集器（仅在需要定位能力时传入） */
   locationCollector?: PlotLocationCollector;
 }>;

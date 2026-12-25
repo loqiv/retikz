@@ -28,13 +28,13 @@ export const lowerCompiledIntervalMark = (
   channels: MarkChannels,
   markContext: CoreMarkLoweringContext | undefined,
 ): IRChild | null => {
-  const { mark, locationSource, hasExplicitSeries, items } = compiled;
+  const { mark, locationSource, items } = compiled;
+  const hasExplicitSeries = mark.encodings?.series !== undefined;
   const colorOf = getChannelValueEvaluator(channels, 'color');
   const authoredColor = mark.properties?.color;
   const authoredFill = mark.properties?.fill;
   const authoredStroke = mark.properties?.stroke;
   const defaultColor = authoredColor ?? channels.defaultColor;
-  const labelOf = channels.labelTexts?.[0];
   const placed: Array<PlacedCellItem> = [];
   let sharedShape: string | null | undefined;
   const fillOf =
@@ -47,7 +47,8 @@ export const lowerCompiledIntervalMark = (
   const locationCollector = markContext?.locationCollector;
   const offset = markContext?.offset ?? ZERO_OFFSET;
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, markContext) : undefined;
-  const compiledSeriesAnchors: Array<Readonly<{ seriesValue: unknown; anchorPosition: Position }>> = [];
+  const compiledSeriesAnchors: Array<Readonly<{ seriesValue: unknown; anchorPosition: Position }>> | undefined =
+    locationCollector !== undefined && hasExplicitSeries ? [] : undefined;
 
   for (const item of items) {
     const { instance, occurrenceIndex, geometry, seriesValue } = item;
@@ -101,7 +102,7 @@ export const lowerCompiledIntervalMark = (
                 markContext,
               ),
               mark,
-              { row, labelResolver: labelOf, channels, deliveries },
+              { row, channels, deliveries },
             );
 
       if (locationCollector !== undefined && transformedIndex !== undefined) {
@@ -116,7 +117,7 @@ export const lowerCompiledIntervalMark = (
             markIndex: compiled.markIndex,
           });
         }
-        if (hasExplicitSeries && seriesValue != null) {
+        if (compiledSeriesAnchors !== undefined && seriesValue != null) {
           const anchorBase = geometry.anchor ?? geometry.position;
           compiledSeriesAnchors.push({
             seriesValue,
@@ -141,7 +142,7 @@ export const lowerCompiledIntervalMark = (
 
   if (placed.length === 0) return null;
 
-  if (locationCollector !== undefined && hasExplicitSeries && compiledSeriesAnchors.length > 0) {
+  if (locationCollector !== undefined && compiledSeriesAnchors !== undefined && compiledSeriesAnchors.length > 0) {
     locationCollector.recordIntervalSeriesScope({
       markIndex: compiled.markIndex,
       markType: mark.type,

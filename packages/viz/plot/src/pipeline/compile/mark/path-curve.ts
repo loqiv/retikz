@@ -1,6 +1,7 @@
 import type { PathCommand } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
+import { pointsToLineCommands } from '../../../geometry';
 import { PathCurve } from '../../../schemas';
 import type { CompiledPathCurve } from './types';
 
@@ -14,17 +15,6 @@ const cubicCommand = (
   control2,
   to,
 });
-
-const pointsToLineCommands = (points: ReadonlyArray<Position>, closed: boolean): Array<PathCommand> | null => {
-  if (points.length < 2) return null;
-
-  const commands: Array<PathCommand> = [
-    { kind: 'move', to: [points[0][0], points[0][1]] },
-    ...points.slice(1).map((pt): PathCommand => ({ kind: 'line', to: [pt[0], pt[1]] })),
-  ];
-  if (closed) commands.push({ kind: 'close' });
-  return commands;
-};
 
 const withClosingPoint = (points: ReadonlyArray<Position>, closed: boolean): Array<Position> =>
   closed ? [...points, points[0]] : [...points];

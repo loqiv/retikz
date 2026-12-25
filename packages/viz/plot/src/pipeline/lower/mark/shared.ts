@@ -166,8 +166,6 @@ export type MarkLabelBuildOptions = Readonly<{
   mark?: IRPlotMark;
   /** 当前数据行；独立实例省略 */
   row?: DataRecord;
-  /** 首标签内容通道的逐行求值函数 */
-  labelResolver?: ChannelValueEvaluator<IRTextBlock>;
   /** 标签字段编码配置 */
   encodings?: MarkLabelFieldSource;
   /** 已解析的图元语义通道集合 */
@@ -213,7 +211,6 @@ const buildMarkLabels = <
   if (labels === undefined && encodings === undefined) return undefined;
   const mark = options?.mark;
   const row = options?.row;
-  const labelResolver = options?.labelResolver;
   const channels = options?.channels;
   const bindings = expandLabelEntries(encodings);
   const hosts = expandLabelEntries(labels);
@@ -222,8 +219,7 @@ const buildMarkLabels = <
   const resolved: Array<TOutput> = [];
   for (let index = 0; index < labelCount; index += 1) {
     const label = (hosts[index] ?? {}) as TSource;
-    const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
-    const text = evaluateLabelEntryText(label, row, resolver, bindings[index]?.text);
+    const text = evaluateLabelEntryText(label, row, channels?.labelTexts?.[index], bindings[index]?.text);
     if (text === undefined) continue;
     const output = construct(label, text);
     if (row !== undefined && mark !== undefined) {
@@ -268,8 +264,6 @@ export const buildGeometryMarkLabels = (
 export type DatumLabelAttachOptions = Readonly<{
   /** 当前数据行 */
   row: DataRecord;
-  /** 主标签文本求值器 */
-  labelResolver?: ChannelValueEvaluator<IRTextBlock>;
   /** 当前图元语义通道集合 */
   channels?: MarkChannels;
   /** 当前图元已绑定宿主通道投递集合 */
@@ -280,14 +274,13 @@ export type DatumLabelAttachOptions = Readonly<{
 export const attachDatumLabel = (
   node: IRNode,
   mark: IRPlotPointMark | IRPlotIntervalMark,
-  { row, labelResolver, channels, deliveries }: DatumLabelAttachOptions,
+  { row, channels, deliveries }: DatumLabelAttachOptions,
 ): IRNode => {
   if (mark.properties?.label === undefined && mark.encodings?.label === undefined) return node;
 
   const label = buildNodeMarkLabels(mark.properties?.label, {
     mark,
     row,
-    labelResolver,
     encodings: mark.encodings?.label,
     channels,
     deliveries,
@@ -414,14 +407,12 @@ export const applyPathChannelDeliveries = (
 export const attachMarkLayer = (
   layer: IRScope,
   mark: Pick<IRPlotMark, 'id' | 'type'>,
-  layerContext: MarkProvenance | CoreMarkLoweringContext | undefined,
+  markContext: CoreMarkLoweringContext | undefined,
 ): IRScope => {
-  const markContext = layerContext !== undefined && 'context' in layerContext ? undefined : layerContext;
-  const markProvenance =
-    layerContext !== undefined && 'context' in layerContext ? layerContext : layerContext?.provenance;
+  const markProvenance = markContext?.provenance;
   const explicitId =
-    mark.id !== undefined && layerContext !== undefined
-      ? formatMarkLayerId(markContext?.plotId ?? markProvenance?.context.plotId, mark.id, layerContext.markIndex)
+    mark.id !== undefined && markContext !== undefined
+      ? formatMarkLayerId(markContext.plotId ?? markProvenance?.context.plotId, mark.id, markContext.markIndex)
       : undefined;
   if (!markProvenance) return explicitId === undefined ? layer : { ...layer, id: explicitId };
 

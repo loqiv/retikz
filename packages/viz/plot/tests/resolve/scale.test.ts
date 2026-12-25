@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { coerceTimestamp, defineScale } from '@retikz/data';
+import { coerceTimestamp, defineScale, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
@@ -396,24 +396,28 @@ describe('resolvePositionScale 时间比例尺（UTC）', () => {
 
 describe('resolveChannelScale 颜色值域校验', () => {
   it.each([
-    ['ordinal 非字符串值域', { type: 'ordinal', name: 'col', range: [1, 2] }],
-    ['ordinal 空白颜色', { type: 'ordinal', name: 'col', range: ['#fff', '   '] }],
-    ['quantize 非字符串值域', { type: 'quantize', name: 'col', range: [0, 1] }],
-    ['quantize 空白颜色', { type: 'quantize', name: 'col', range: ['#fff', '   '] }],
-    ['threshold 空白颜色', { type: 'threshold', name: 'col', breakpoints: [50], range: ['#fff', '   '] }],
-    ['quantile 空白颜色', { type: 'quantile', name: 'col', range: ['#fff', '   '] }],
-  ])('拒绝非法颜色值域：%s', (_label, source) => {
+    ['ordinal 非字符串值域', { type: 'ordinal', name: 'col', range: [1, 2] }, FieldMeasurementType.Categorical],
+    ['ordinal 空白颜色', { type: 'ordinal', name: 'col', range: ['#fff', '   '] }, FieldMeasurementType.Categorical],
+    ['quantize 非字符串值域', { type: 'quantize', name: 'col', range: [0, 1] }, FieldMeasurementType.Continuous],
+    ['quantize 空白颜色', { type: 'quantize', name: 'col', range: ['#fff', '   '] }, FieldMeasurementType.Continuous],
+    [
+      'threshold 空白颜色',
+      { type: 'threshold', name: 'col', breakpoints: [50], range: ['#fff', '   '] },
+      FieldMeasurementType.Continuous,
+    ],
+    ['quantile 空白颜色', { type: 'quantile', name: 'col', range: ['#fff', '   '] }, FieldMeasurementType.Continuous],
+  ])('拒绝非法颜色值域：%s', (_label, source, fieldType) => {
     expect(() =>
       resolveChannelScale(
         ScaleSchema.parse(source),
         [0, 1, 2],
         {
+          fieldType,
           toNumber: value => (typeof value === 'number' ? value : undefined),
           coerceTimestamp,
           resolveColorScheme: requireBuiltinColorSchemeInterpolator,
         },
         { registry: scaleRegistry },
-        { checkFieldCompatible: false },
       ),
     ).toThrow(/not a color scale/);
   });

@@ -70,7 +70,6 @@ export const lowerCompiledPointMark = (
   const defaultColor = authoredColor ?? channels.defaultColor ?? DEFAULT_FILL;
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
-  const labelOf = !isText ? channels.labelTexts?.[0] : undefined;
   const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
   const staticNodeApplier = createStaticNodeApplier(mark);
@@ -208,7 +207,7 @@ export const lowerCompiledPointMark = (
                 ctx,
               ),
               mark,
-              { row, labelResolver: labelOf, channels, deliveries: channelDeliveries },
+              { row, channels, deliveries: channelDeliveries },
             );
       recordRenderedDatum(node, transformedIndex);
       placed.push({

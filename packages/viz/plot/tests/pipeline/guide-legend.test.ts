@@ -14,6 +14,7 @@ import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { labelsOf, swatchNodesOf } from '../helpers/legend';
+import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -979,7 +980,7 @@ describe('数值属性、透明度图例与排版接入', () => {
     expect(polarLegend).toBeDefined();
     const translate = polarLegend?.transforms?.find(item => item.kind === 'translate');
     expect(translate && 'x' in translate ? translate.x : undefined).toBeLessThan(400);
-    const frame = polarResult.plan.frameByScope.get('default');
+    const frame = frameByScopeOf(polarResult.plan).get('default');
     expect(frame && 'center' in frame && Array.isArray(frame.center) ? frame.center[0] : undefined).toBeLessThan(200);
   });
 

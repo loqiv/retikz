@@ -3,10 +3,10 @@ import type { DataRecord } from '@retikz/data';
 import { contourShapeDefinition } from '@retikz/extension';
 import { boundsOf, centerOfBounds } from '@retikz/math';
 import type { Position } from '@retikz/math';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
-import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
+import type { CoordinateCell, CoordinateFrame, PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import type { CartesianCoordinateFrame } from '../../src/geometry';
 import {
@@ -18,13 +18,13 @@ import {
   projectCoordinateCell,
 } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/lower';
-import { buildIntervalContext, MARK_REGISTRY } from '../../src/providers';
-import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
+import { createPlotLocationCollector, lowerPlotCandidate } from '../../src/pipeline/lower';
+import { MARK_REGISTRY } from '../../src/providers';
+import { resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
+import { compileAndLowerMark } from '../helpers/mark';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -32,14 +32,26 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 const markRegistry = MARK_REGISTRY;
 
 const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) =>
-  lowerMarkDefinition(resolveMarkOperation(mark, { registry: markRegistry }).operation, { kind: 'rows', rows }, frame);
+  compileAndLowerMark(resolveMarkOperation(mark, { registry: markRegistry }).operation, { kind: 'rows', rows }, frame);
 
-const resolveTestDatumAnchor = (
-  mark: IRPlotIntervalMark,
-  row: DataRecord,
-  frame: CoordinateFrame,
-  context?: IntervalContext,
-) => resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
+const lowerMarkWithDatumFacts = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: CoordinateFrame) => {
+  const locationCollector = createPlotLocationCollector();
+  const layer = compileAndLowerMark(
+    resolveMarkOperation(mark, { registry: markRegistry }).operation,
+    { kind: 'rows', rows },
+    frame,
+    {},
+    {
+      markIndex: 0,
+      provenance: {
+        context: { dataReference: 'd', datumProvenance: true },
+        markIndex: 0,
+      },
+      locationCollector,
+    },
+  );
+  return { layer: layer as IRScope, facts: locationCollector.snapshot() };
+};
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
   lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
@@ -557,7 +569,7 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
   });
 });
 
-describe('默认二维采样兜底与 resolveDatumAnchor 同源', () => {
+describe('默认二维采样兜底与正向定位事实同源', () => {
   it('TC-01/02/03: 二维帧未实现 projectCell 时通过 projectMappedRoles 自动采样生成闭合 contour、支持 straight 圆角并跳过退化单元', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
@@ -678,32 +690,34 @@ describe('默认二维采样兜底与 resolveDatumAnchor 同源', () => {
     );
   });
 
-  it('TC-07: 自定义 projectCell 返回开放 Core IRShapeValue 与显式 anchor 时原样透传且与 resolveDatumAnchor 一致', () => {
+  it('TC-07: 自定义 projectCell 返回开放 Core IRShapeValue 与显式 anchor 时原样透传且单次投影直供正向定位', () => {
     const xScale = linearStub([0, 10], [0, 200], 40);
     const yScale = linearStub([0, 10], [200, 0]);
     const customAnchor: [number, number] = [77, 88];
+    const projectCell = vi.fn(() => ({
+      position: [50, 60] as Position,
+      anchor: customAnchor,
+      shape: { type: 'polygon', params: { sides: 6 } },
+      minimumSize: { width: 24, height: 24 },
+    }));
     const customFrame = createCoordinateFrame('hex-cell', ['x', 'y'], () => [0, 0], {
       roleScales: { x: xScale, y: yScale },
-      projectCell: () => ({
-        position: [50, 60],
-        anchor: customAnchor,
-        shape: { type: 'polygon', params: { sides: 6 } },
-        minimumSize: { width: 24, height: 24 },
-      }),
+      projectCell,
     });
     const mark = firstIntervalMark(cartesianBarSpec());
     const rows = [{ m: 2, v: 3 }];
-    const nodes = nodesOf(lowerMark(mark, rows, customFrame) as IRScope);
+    const { layer, facts } = lowerMarkWithDatumFacts(mark, rows, customFrame);
+    const nodes = nodesOf(layer);
+    expect(projectCell).toHaveBeenCalledTimes(1);
     expect(nodes).toHaveLength(1);
     expect(nodes[0].position).toEqual([50, 60]);
     expect(nodes[0].shape).toEqual({ type: 'polygon', params: { sides: 6 } });
     expect(nodes[0].layout?.minimumSize).toEqual({ width: 24, height: 24 });
-    expect(resolveTestDatumAnchor(mark, rows[0], customFrame, buildIntervalContext(mark, customFrame, rows))).toEqual(
-      customAnchor,
-    );
+    expect(facts.datumFacts).toHaveLength(1);
+    expect(facts.datumFacts[0].position).toEqual(customAnchor);
   });
 
-  it('resolveDatumAnchor 在笛卡尔与曲线坐标下与 lowerMark 节点位置同源', () => {
+  it('正向定位事实在笛卡尔与曲线坐标下与下沉节点位置同源', () => {
     const mark = firstIntervalMark(cartesianBarSpec());
     const rows = [
       { m: 2, v: 3 },
@@ -713,14 +727,13 @@ describe('默认二维采样兜底与 resolveDatumAnchor 同源', () => {
       createCartesianCoordinate(linearStub([0, 10], [0, 200], 40), linearStub([0, 10], [200, 0])),
       curvedFrame(),
     ]) {
-      const ctx = buildIntervalContext(mark, frame, rows);
-      const nodes = nodesOf(lowerMark(mark, rows, frame) as IRScope);
-      rows.forEach((row, index) => {
-        const anchor = resolveTestDatumAnchor(mark, row, frame, ctx);
+      const { layer, facts } = lowerMarkWithDatumFacts(mark, rows, frame);
+      const nodes = nodesOf(layer);
+      expect(facts.datumFacts).toHaveLength(rows.length);
+      rows.forEach((_row, index) => {
         const position = nodes[index].position as [number, number];
-        expect(anchor).not.toBeNull();
-        expect(anchor![0]).toBeCloseTo(position[0], 9);
-        expect(anchor![1]).toBeCloseTo(position[1], 9);
+        expect(facts.datumFacts[index].position[0]).toBeCloseTo(position[0], 9);
+        expect(facts.datumFacts[index].position[1]).toBeCloseTo(position[1], 9);
       });
     }
   });

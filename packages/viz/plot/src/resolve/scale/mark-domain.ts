@@ -3,12 +3,10 @@ import type { NumericRange } from '@retikz/math';
 
 import type { CoordinateFrame, MarkChannels, MarkPositionResolution, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { DomainPaddingTarget } from '../../providers';
-import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation } from '../../schemas';
+import type { AnyMarkDefinition, DomainPaddingTarget } from '../../providers';
+import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation, PlotMark } from '../../schemas';
 import { PlotDomainPaddingKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import type { ChannelResolveContext } from '../channel';
-import { resolveMarkChannels } from '../channel';
 import type { MarkDataView } from '../mark';
 import { resolveMarkInstances, resolveMarkOperation } from '../mark';
 import { orientNumericRange } from './mapping';
@@ -136,20 +134,19 @@ const calculateGroupPadding = (
   return padding;
 };
 
-/** 创建一次 lowering 的尺寸缓存及共享域约束协调器 */
-export const createMarkPaddingContext = (
-  channels: ChannelResolveContext,
-  place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined,
-  resolveChannels?: (view: MarkDataView) => MarkChannels,
-): MarkPaddingContext => {
-  const resolveViewChannels =
-    resolveChannels ??
-    ((view: MarkDataView): MarkChannels =>
-      resolveMarkChannels(view.mark, {
-        ...channels,
-        rows: view.dataView.rows,
-        model: view.dataView.model,
-      }));
+/** 创建 `MarkPaddingContext` 所需的纯依赖项（不耦合通道解析上下文，消除 `resolve/scale -> resolve/channel` 反向依赖） */
+export type MarkPaddingContextOptions = Readonly<{
+  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+  getMarkChannels: (view: MarkDataView) => MarkChannels;
+  place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
+}>;
+
+/** 创建一次编译的尺寸缓存及共享域约束协调器 */
+export const createMarkPaddingContext = ({
+  markRegistry,
+  getMarkChannels,
+  place,
+}: MarkPaddingContextOptions): MarkPaddingContext => {
   const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
@@ -174,7 +171,7 @@ export const createMarkPaddingContext = (
   return {
     // 使用尺寸通道的实际输出确定留白上界，包含自定义映射的观测结果
     maximumRadiusOf: (view: MarkDataView): number => {
-      const resolved = resolveViewChannels(view);
+      const resolved = getMarkChannels(view);
       const descriptor = resolved.descriptors?.find(item => item.channel === 'size');
       const sizeOf = resolved.values?.size;
       let maximum = 0;
@@ -187,9 +184,6 @@ export const createMarkPaddingContext = (
         if (typeof value === 'number' && Number.isFinite(value)) maximum = Math.max(maximum, value);
       }
       return maximum;
-    },
-    get revision() {
-      return revision;
     },
     // 每轮只收集本轮最终 range，不混用预布局尺寸或上轮约束
     beginLayout: (): void => {
@@ -269,11 +263,11 @@ export const createMarkPaddingContext = (
       const previous = byRoles.get(roleKey);
       if (previous !== undefined) return previous;
 
-      const resolved = resolveMarkOperation(view.mark, { registry: channels.registries.marks });
+      const resolved = resolveMarkOperation(view.mark, { registry: markRegistry });
       if (resolved.definition.domainPadding === undefined)
         throw new RetikzPlotError(`mark "${view.mark.id}" has no domainPadding capability`);
 
-      const markChannels = resolveViewChannels(view);
+      const markChannels = getMarkChannels(view);
       const result = resolved.definition.domainPadding(
         resolved.operation as never,
         resolveMarkInstances(resolved.operation, view.dataView.rows),
@@ -353,10 +347,9 @@ export const createMarkPaddingContext = (
   };
 };
 
-/** 一次 lowering 内共享的数据与求解状态，不写入 Source */
+/** 一次编译内共享的数据与求解状态，不写入 Source */
 export type MarkPaddingContext = Readonly<{
   maximumRadiusOf: (view: MarkDataView) => number;
-  readonly revision: number;
   beginLayout: () => void;
   finishLayout: () => boolean;
   mappingOf: (key: string, create: () => DomainPaddingScale) => DomainPaddingScale;

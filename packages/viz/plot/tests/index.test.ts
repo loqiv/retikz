@@ -29,7 +29,7 @@ import type {
   PositionScale,
   SampleCurveCommandsOptions,
 } from '../src';
-import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../src/providers';
+import { resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../src/providers';
 import { resolveCoordinateFrame } from '../src/resolve';
 import { BuiltinPlotColorScheme, ColorSchemeNameSchema, PlotScaleTypeSchema, PlotSchema } from '../src/schemas';
 import { measureLabel } from './helpers/text-measurement';
@@ -549,7 +549,6 @@ describe('@retikz/plot 公开接口', () => {
         registries: {
           coordinates: resolveCoordinateRegistry(),
           scales: resolvePlotScaleRegistry(),
-          marks: MARK_REGISTRY,
         },
       },
     );

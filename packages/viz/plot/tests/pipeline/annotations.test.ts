@@ -6,15 +6,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { defineChannel } from '../../src/contract';
 import { createCartesianCoordinate } from '../../src/geometry';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { preparePlotData } from '../../src/pipeline/compile';
 import { createPlotLineageLocator, lowerPlotWithLineage } from '../../src/pipeline/lineage';
-import { lowerMark } from '../../src/pipeline/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
 import { MarkSchema, PlotSchema, PointMarkSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
+import { compileAndLowerMark } from '../helpers/mark';
 import { measureLabel } from '../helpers/text-measurement';
 
 const point = {
@@ -80,7 +80,7 @@ const leaves = (child: IRChild): Array<IRNode | IRPath> =>
 
 const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
   const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution.operation, resolveMarkInstances(resolution.operation, []), frame, channels);
+  return compileAndLowerMark(resolution.operation, resolveMarkInstances(resolution.operation, []), frame, channels);
 };
 
 const lowerOpts = { textMeasurer: measureLabel };
@@ -195,9 +195,9 @@ describe('独立注释', () => {
       ...source.marks[0],
       properties: { ...source.marks[0].properties, connection: 'straight' },
     });
-    expect(
-      paths(lowerPlotCandidate(PlotSchema.parse(source), { data: [] }, lowerOpts).child)[0].children,
-    ).toHaveLength(2);
+    expect(paths(lowerPlotCandidate(PlotSchema.parse(source), { data: [] }, lowerOpts).child)[0].children).toHaveLength(
+      2,
+    );
   });
 
   it('使用声明的坐标角色和边缘的最终反转范围', () => {
@@ -526,9 +526,7 @@ describe('数据绑定注释与局部聚合', () => {
     const asyncOutput = lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts, undefined, {
       preparedData: prepared,
     }).child;
-    expect(leaves(asyncOutput)).toEqual(
-      leaves(lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child),
-    );
+    expect(leaves(asyncOutput)).toEqual(leaves(lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child));
     const result = lowerPlotWithLineage(
       source,
       { rows: sampleRows },
@@ -640,9 +638,9 @@ describe('数据绑定注释与局部聚合', () => {
       await preparePlotData(source, { dataBindings: { rows: { kind: 'rows', rows: data.rows } } })
     ).execute();
     expect(prepared.panels.map(panel => panel[0]?.rows)).toMatchObject([[{ mean: 3 }], [{ mean: 8 }]]);
-    expect(
-      leaves(lowerPlotCandidate(source, data, lowerOpts, undefined, { preparedData: prepared }).child),
-    ).toEqual(leaves(lowerPlotCandidate(source, data, lowerOpts).child));
+    expect(leaves(lowerPlotCandidate(source, data, lowerOpts, undefined, { preparedData: prepared }).child)).toEqual(
+      leaves(lowerPlotCandidate(source, data, lowerOpts).child),
+    );
     const locator = createPlotLineageLocator(source, data, { ...lowerOpts, environment: {} });
     const a = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'a' } });
     const b = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'b' } });
@@ -654,9 +652,7 @@ describe('数据绑定注释与局部聚合', () => {
   it('将标记执行策略和声明覆盖应用于注释转换', () => {
     const source = dataPlot([{ ...meanLink, transforms: summarize }]);
     source.dataExecution = { root: { mode: 'builtin' }, marks: { mode: 'external', external: 'fixture' } };
-    expect(() => lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child).toThrow(
-      /async preparation/i,
-    );
+    expect(() => lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child).toThrow(/async preparation/i);
     source.marks[0] = MarkSchema.parse({
       ...meanLink,
       transforms: summarize.map(declaration => ({

@@ -9,7 +9,6 @@ import type {
   ChannelResolution,
   ChannelScaleDescriptor,
   ChannelValueEvaluator,
-  MarkChannels,
 } from '../../contract';
 import {
   ChannelTarget,
@@ -449,7 +448,3 @@ export const resolveMarkChannelResolution = (
     },
   };
 };
-
-/** 解析当前 mark 的纯语义视觉通道集合（供图例、留白与定位等不执行 Core 投递的消费方使用） */
-export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels =>
-  resolveMarkChannelResolution(mark, context).channels;

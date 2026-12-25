@@ -4,7 +4,6 @@ import type { JsonObject, JsonValue } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 
 import type {
-  CellGeometry,
   CellProjectionOptions,
   CoordinateCell,
   CoordinateFrame,
@@ -20,7 +19,7 @@ import {
   PositionScaleContinuity,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { canProjectCell, projectCoordinateCell } from '../../../geometry';
+import { canProjectCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
@@ -214,60 +213,7 @@ export const buildCellProjectionOptions = (
   return options;
 };
 
-/** `projectIntervalCellGeometry` 的可选预解析上下文（避免循环内重复校验 `properties.projection` 或绕过通道比例尺） */
-export type IntervalCellGeometryOptions = Readonly<{
-  /** 已通过当前坐标系校验的静态投影参数，传入后跳过重复校验 */
-  validatedStaticParams?: JsonObject | null;
-  /** 当前坐标系的单元投影参数校验函数（未提供 `validatedStaticParams` 且图元声明 `properties.projection` 时消费） */
-  parseCell?: (params: JsonObject) => JsonObject;
-  /** 当前坐标系的伴生单元投影通道映射表 */
-  cellProjectionChannels?: Readonly<Record<string, string>>;
-  /** 已解析的图元通道；提供时优先按比例尺与自定义解析器读取伴生投影通道 */
-  channels?: MarkChannels;
-  /** 已预解析的伴生单元投影通道解析器列表（传入后跳过按行重复收集） */
-  projectionResolvers?: ReadonlyArray<CellProjectionResolverEntry>;
-  /** 显式覆盖整行投影参数 */
-  paramsOverride?: JsonObject;
-}>;
-
-/** 计算单行区间图元在当前坐标帧中投影得到的单元几何形态；`properties.projection` 不被当前坐标系支持或校验失败时抛出 `RetikzPlotError` */
-export const projectIntervalCellGeometry = (
-  mark: IRPlotIntervalMark,
-  row: DataRecord | undefined,
-  frame: CoordinateFrame,
-  ctx: IntervalContext | undefined,
-  options?: IntervalCellGeometryOptions,
-): CellGeometry | null => {
-  if (!canProjectCell(frame)) return null;
-  const staticProjection = ((): JsonObject | undefined => {
-    if (options?.paramsOverride !== undefined) return undefined;
-    if (options?.validatedStaticParams !== undefined) return options.validatedStaticParams ?? undefined;
-    const rawProjection = mark.properties?.projection;
-    if (rawProjection === undefined) return undefined;
-    if (options?.parseCell === undefined) {
-      throw new RetikzPlotError(`plot: cell projection options are not supported under "${frame.type}" coordinate`);
-    }
-    return options.parseCell(rawProjection);
-  })();
-  const cell = buildMarkCell(mark, row, frame, ctx);
-  if (!cell) return null;
-  const projection =
-    options?.paramsOverride ??
-    (options?.projectionResolvers !== undefined
-      ? mergeRowCellProjection(staticProjection, options.projectionResolvers, row)
-      : options?.channels !== undefined
-        ? mergeRowCellProjection(
-            staticProjection,
-            collectCellProjectionResolvers(mark, options.cellProjectionChannels, options.channels),
-            row,
-          )
-        : staticProjection);
-  const connection = mark.properties?.connection;
-  const cornerRadius = mark.properties?.cornerRadius;
-  return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
-};
-
-/** 内置 interval mark 纯领域 definition（字段收集归 `resolve/mark`，Core IR 下沉归 `pipeline/mark`） */
+/** 内置 interval mark 纯领域 definition（字段收集归 `resolve/mark`，编译与下沉归 `pipeline/compile/mark` 与 `pipeline/lower/mark`） */
 export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
   host: 'node',
   supportsCellProjection: true,

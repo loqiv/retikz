@@ -59,18 +59,8 @@ export const compiledPathCurveToSteps = (curve: CompiledPathCurve): Array<IRStep
       return smoothCurveToSteps(curve);
     case 'smoothClosure': {
       const topSteps = smoothCurveToSteps(curve.top);
-      if (curve.bottom.kind === 'point') {
-        return [
-          ...topSteps,
-          { type: 'step', kind: 'line', to: [curve.bottom.position[0], curve.bottom.position[1]] },
-          { type: 'step', kind: 'cycle' },
-        ];
-      }
-      const bottomSteps =
-        curve.bottom.kind === 'smooth'
-          ? smoothCurveToSteps(curve.bottom)
-          : pathCommandsToSteps(curve.bottom.commands, { standaloneFullArc: false });
-      return bottomSteps === null ? null : appendReturnPathSteps(topSteps, bottomSteps);
+      const bottomSteps = smoothCurveToSteps(curve.bottom);
+      return appendReturnPathSteps(topSteps, bottomSteps);
     }
   }
 };
@@ -164,7 +154,10 @@ export const lowerCompiledPathMark = (
   };
 
   let layer: IRScope | null = null;
-  const renderedSeries = new Set<string | number>();
+  const renderedSeries =
+    locationCollector !== undefined && markProvenance !== undefined && mark.encodings.series !== undefined
+      ? new Set<string | number>()
+      : undefined;
 
   if (compiled.mode === 'series') {
     const plotId = markProvenance?.context.plotId;
@@ -191,7 +184,6 @@ export const lowerCompiledPathMark = (
           const label = buildGeometryMarkLabels(mark.properties?.label, {
             mark,
             row,
-            labelResolver: channels.labelTexts?.[0],
             encodings: mark.encodings.label,
             channels,
             deliveries,
@@ -239,7 +231,7 @@ export const lowerCompiledPathMark = (
       }
 
       if (paths.length === 0) continue;
-      if (markProvenance !== undefined) renderedSeries.add(group.series);
+      renderedSeries?.add(group.series);
 
       scopes.push({
         type: 'scope',
@@ -274,7 +266,6 @@ export const lowerCompiledPathMark = (
         const label = buildGeometryMarkLabels(mark.properties?.label, {
           mark,
           row,
-          labelResolver: channels.labelTexts?.[0],
           encodings: mark.encodings.label,
           channels,
           deliveries,
@@ -340,11 +331,10 @@ export const lowerCompiledPathMark = (
     locationCollector.recordPathScope({
       markDataView: ctx.markDataView,
       frame: ctx.frame,
-      ...(ctx.coordinateProjection !== undefined ? { projection: ctx.coordinateProjection } : {}),
       offset,
       ...(ctx.scopeContext !== undefined ? { scopeContext: ctx.scopeContext } : {}),
       // 仅显式声明 `encodings.series` 时启用 renderedSeries 过滤，不误伤仅按 color 分组的路径
-      ...(markProvenance !== undefined && mark.encodings.series !== undefined ? { renderedSeries } : {}),
+      ...(renderedSeries !== undefined ? { renderedSeries } : {}),
     });
   }
 

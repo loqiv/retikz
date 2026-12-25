@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlotPointMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import { framesOf as framesOfPlan } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -28,13 +29,7 @@ const resolveFrame = (autoPadding?: unknown, domainPadding?: unknown) => {
       },
     ],
   });
-  return [
-    ...lowerPlotCandidate(
-      plot,
-      { rows },
-      { textMeasurer: measureLabel },
-    ).plan.frameByScope.values(),
-  ][0];
+  return framesOfPlan(lowerPlotCandidate(plot, { rows }, { textMeasurer: measureLabel }).plan)[0];
 };
 
 describe('Point 自动留白', () => {
@@ -53,13 +48,7 @@ describe('Point 自动留白', () => {
       marks,
       ...extra,
     });
-    return [
-      ...lowerPlotCandidate(
-        plot,
-        { rows: data },
-        { textMeasurer: measureLabel },
-      ).plan.frameByScope.values(),
-    ];
+    return framesOfPlan(lowerPlotCandidate(plot, { rows: data }, { textMeasurer: measureLabel }).plan);
   };
   const point = (size: number, autoPadding: unknown = 'max-radius', extra: Partial<IRPlotPointMark> = {}) => ({
     type: 'point',

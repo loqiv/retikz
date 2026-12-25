@@ -11,7 +11,7 @@ import { PlotLayerZIndex } from '../../layer';
 import { buildGuideTextSourceProps } from './text';
 
 /** 叠加分类图例符号层，每层以点或线图元叠加在同一样本盒内 */
-export type LegendOverlaySymbol = Readonly<{
+type LegendOverlaySymbol = Readonly<{
   /** 选择点状或线状图例符号 */
   kind: LegendSymbolKind;
   /** 该符号与实际图元共用的绘制输入 */
@@ -19,7 +19,7 @@ export type LegendOverlaySymbol = Readonly<{
 }>;
 
 /** `buildLegendLayerScope` 入参，将已构造的 Standard `IRLegend` 内容封装进 Plot 图例语义层 */
-export type LegendLayerScopeOptions = Readonly<{
+type LegendLayerScopeOptions = Readonly<{
   /** 绑定通道名，写入图例层 `meta.channel` */
   channel: IRPlotLegendGuide['channel'];
   /** 图例标题；省略时不绘制标题 */
@@ -39,7 +39,7 @@ export type LegendLayerScopeOptions = Readonly<{
 }>;
 
 /** 按 Plot 辅助文字令牌组装无边框、零内边距的图例标题或条目标签节点 */
-export const buildLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextStyle, fontSize: number): IRNode => {
+const buildLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextStyle, fontSize: number): IRNode => {
   const props = buildGuideTextSourceProps(tokens, fontSize);
   return {
     type: 'node',
@@ -51,7 +51,7 @@ export const buildLegendTextNode = (text: IRTextBlock, tokens: IRPlotGuideTextSt
 };
 
 /** 组装图例色块、形状或梯度圆符号节点 */
-export const buildLegendGlyph = (
+const buildLegendGlyph = (
   shape: IRShapeValue,
   width: number,
   height: number,
@@ -65,7 +65,7 @@ export const buildLegendGlyph = (
 });
 
 /** 组装分类复合图例的叠加符号样本作用域 */
-export const buildLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySymbol>, side: number): IRScope => ({
+const buildLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySymbol>, side: number): IRScope => ({
   type: 'scope',
   children: symbols.map(symbol =>
     symbol.kind === LegendSymbolKind.Line
@@ -75,7 +75,7 @@ export const buildLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySym
 });
 
 /** 组装连续色带图例的渐变矩形样本节点 */
-export const buildLegendRampSample = (
+const buildLegendRampSample = (
   direction: LegendDirection,
   stops: ReadonlyArray<IRGradientStop>,
   style: CanonicalLegendGuideTokens,
@@ -90,7 +90,7 @@ export const buildLegendRampSample = (
 };
 
 /** 将已解析的 Standard `IRLegend` 内容组装为带定位、图层元信息与默认描边归零的 Plot 图例作用域 */
-export const buildLegendLayerScope = (options: LegendLayerScopeOptions): IRScope => {
+const buildLegendLayerScope = (options: LegendLayerScopeOptions): IRScope => {
   const { band, style, fontSize, title, content } = options;
   return {
     type: 'scope',

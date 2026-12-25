@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolvePlotScaleRegistry } from '../../src/providers/scale';
 import { PlotSchema } from '../../src/schemas';
+import { framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -45,18 +46,12 @@ const plotOf = (padding: unknown = { kind: 'mark', marks: ['dots'] }, guides: Ar
   });
 
 const frameOf = (spec: unknown, data = rows) =>
-  [
-    ...lowerPlotCandidate(
-      PlotSchema.parse(spec),
-      { rows: data },
-      { textMeasurer: measureLabel },
-    ).plan.frameByScope.values(),
-  ][0];
+  framesOf(lowerPlotCandidate(PlotSchema.parse(spec), { rows: data }, { textMeasurer: measureLabel }).plan)[0];
 
 describe('mark padding 编译闭环', () => {
   it('实际 size 映射和最终 frame 使用紧凑留白', () => {
     const result = lowerPlotCandidate(plotOf(), { rows }, { textMeasurer: measureLabel });
-    const frame = [...result.plan.frameByScope.values()][0];
+    const frame = framesOf(result.plan)[0];
     const scale = frame.roleScales?.x;
 
     expect(scale).toBeDefined();
@@ -110,7 +105,7 @@ describe('共享标记填充', () => {
       ...rows.map(row => ({ ...row, y: row.y * 100000, group: 'B' })),
     ];
     const result = lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel });
-    const frames = [...result.plan.frameByScope.values()];
+    const frames = framesOf(result.plan);
 
     expect(frames.length).toBeGreaterThanOrEqual(2);
 
@@ -136,7 +131,7 @@ describe('共享标记填充', () => {
     });
     const data = [{ x: 1, y: 0, r: 2 }, rows[1], rows[2]];
     const result = lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel });
-    const frame = [...result.plan.frameByScope.values()][0];
+    const frame = framesOf(result.plan)[0];
     const scale = frame.roleScales!.x!;
 
     for (const row of data) {
@@ -207,13 +202,7 @@ describe('标记填充最终几何形状', () => {
       ...base,
       scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, type } : scale)),
     });
-    const frame = [
-      ...lowerPlotCandidate(
-        spec,
-        { rows: data },
-        { textMeasurer: measureLabel },
-      ).plan.frameByScope.values(),
-    ][0];
+    const frame = framesOf(lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan)[0];
     const scale = frame.roleScales!.x!;
 
     expect(scale.domain()).toEqual(['a', 'b', 'c']);
@@ -265,13 +254,7 @@ describe('标记填充最终几何形状', () => {
         scale.name === 'x' ? { ...scale, type: 'band', paddingInner: 0, paddingOuter: 0 } : scale,
       ),
     });
-    const frame = [
-      ...lowerPlotCandidate(
-        spec,
-        { rows: data },
-        { textMeasurer: measureLabel },
-      ).plan.frameByScope.values(),
-    ][0];
+    const frame = framesOf(lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan)[0];
     const radial = frame.roleScales!.y!;
 
     for (const row of data) {
@@ -363,7 +346,7 @@ describe('标记填充功能', () => {
         textMeasurer: measureLabel,
       },
     );
-    const frame = [...result.plan.frameByScope.values()][0];
+    const frame = framesOf(result.plan)[0];
     const scale = frame.roleScales!.x!;
 
     expect(scale.coordinate(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
@@ -394,7 +377,7 @@ describe('标记填充功能', () => {
       })),
     });
     const result = lowerPlotCandidate(spec, { rows }, { textMeasurer: measureLabel });
-    const scale = [...result.plan.frameByScope.values()][0].roleScales!.x!;
+    const scale = framesOf(result.plan)[0].roleScales!.x!;
     const positions = pointPositions(result.child as IRScope);
 
     expect(positions).toHaveLength(rows.length);
@@ -434,13 +417,9 @@ describe('标记填充有效观测值', () => {
       { x: 10, y: 10, r: 2 },
     ];
     const domainOf = (spec: ReturnType<typeof plotOf>, data: typeof rows) =>
-      [
-        ...lowerPlotCandidate(
-          spec,
-          { rows: data },
-          { textMeasurer: measureLabel },
-        ).plan.frameByScope.values(),
-      ][0].roleScales!.x!.domain();
+      framesOf(
+        lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel }).plan,
+      )[0].roleScales!.x!.domain();
 
     expect(domainOf(transformed, duplicateRows)).toEqual(domainOf(base, compactRows));
   });
@@ -448,13 +427,9 @@ describe('标记填充有效观测值', () => {
   it('忽略缺失的位置，并为缺失映射大小的保留点应用默认半径留白', () => {
     const base = plotOf();
     const getDomain = (data: Array<Record<string, number | null>>) =>
-      [
-        ...lowerPlotCandidate(
-          base,
-          { rows: data },
-          { textMeasurer: measureLabel },
-        ).plan.frameByScope.values(),
-      ][0].roleScales!.x!.domain();
+      framesOf(
+        lowerPlotCandidate(base, { rows: data }, { textMeasurer: measureLabel }).plan,
+      )[0].roleScales!.x!.domain();
 
     expect(getDomain([...rows, { x: null, y: 0, r: 30 }])).toEqual(getDomain(rows));
     const withNullSize = getDomain([...rows, { x: 0, y: 0, r: null }]);
@@ -491,7 +466,7 @@ describe('标记填充共享坐标视图', () => {
       ],
     });
     const result = lowerPlotCandidate(spec, { rows }, { textMeasurer: measureLabel });
-    const frames = [...result.plan.frameByScope.values()];
+    const frames = framesOf(result.plan);
 
     expect(frames.length).toBe(2);
     expect(frames[0].roleScales!.x!.domain()).toEqual(frames[1].roleScales!.x!.domain());

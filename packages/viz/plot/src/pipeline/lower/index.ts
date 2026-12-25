@@ -1,21 +1,10 @@
 export type { AnchorOwner, AnchorRegistry, MarkAnchorIdentity, MarkTargetResolution } from './anchors';
 export { createAnchorRegistry, createMarkTargetRegistry } from './anchors';
 export { createPlotCompositeDefinitions } from './composite';
-export type {
-  CoordinateAxisEmitOptions,
-  CoordinateGridEmitContext,
-  CoordinateGridEmitOptions,
-  LegendLayerScopeOptions,
-  LegendOverlaySymbol,
-} from './guide';
+export type { CoordinateAxisEmitOptions, CoordinateGridEmitContext, CoordinateGridEmitOptions } from './guide';
 export {
   buildGuideScopeProps,
   buildGuideTextSourceProps,
-  buildLegendGlyph,
-  buildLegendLayerScope,
-  buildLegendOverlaySample,
-  buildLegendRampSample,
-  buildLegendTextNode,
   emitCompiledLegendScope,
   emitCoordinateAxisLayers,
   emitCoordinateGridLayers,
@@ -23,13 +12,7 @@ export {
 export type { LowerPlotToCoreOptions } from './lower';
 export { lowerPlotCandidate, lowerPlotToCore } from './lower';
 export type { ChannelDeliveryEntry, MarkChannelDeliveries, MarkDeliveryInput } from './mark';
-export {
-  bindMarkChannelDeliveries,
-  buildCellGeometryNode,
-  compiledPathCurveToSteps,
-  lowerCompiledMark,
-  lowerMark,
-} from './mark';
+export { bindMarkChannelDeliveries, buildCellGeometryNode, compiledPathCurveToSteps, lowerCompiledMark } from './mark';
 export type { PathCommandsToStepsOptions } from './path-commands';
 export { appendReturnPathSteps, pathCommandsToSteps } from './path-commands';
 export type { PlotProviderParams } from './provider';
@@ -47,4 +30,4 @@ export type {
   RenderedPathScopeFact,
   SeriesFallbackScopeFact,
 } from './types';
-export { createPlotLocationCollector, emptyPlotLoweredFacts } from './types';
+export { createPlotLocationCollector, EMPTY_LOWERED_FACTS } from './types';

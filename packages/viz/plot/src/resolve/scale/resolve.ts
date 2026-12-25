@@ -385,16 +385,15 @@ export const resolvePositionScaleContinuity = (
   return policy.continuity;
 };
 
-/** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错（可按选项跳过字段兼容检查） */
+/** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错 */
 export const resolveChannelScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
-  options: { checkFieldCompatible?: boolean } = {},
 ): ChannelScaleResolution => {
   const def = requireScaleDefinition(operation, scaleContext);
-  if (options.checkFieldCompatible !== false && !def.isFieldCompatible(context.fieldType)) {
+  if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
       `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
     );

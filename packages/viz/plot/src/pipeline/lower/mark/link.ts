@@ -71,7 +71,6 @@ export const lowerCompiledLinkMark = (
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, context) : undefined;
   const { host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
-  const labelResolver = channels.labelTexts?.[0];
   const fillResolver = getChannelValueEvaluator(channels, 'fill');
   const fillDefault = mark.properties?.fill;
   const strokeResolver = getChannelValueEvaluator(channels, 'stroke');
@@ -137,7 +136,6 @@ export const lowerCompiledLinkMark = (
       const resolvedLabels = buildGeometryMarkLabels(label, {
         mark,
         row,
-        labelResolver,
         encodings: mark.encodings.label,
         channels,
         deliveries,

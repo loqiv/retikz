@@ -7,7 +7,7 @@ import { strictObject } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
+import { resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveCoordinateAxisInputs, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -490,7 +490,6 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       registries: {
         coordinates: resolveCoordinateRegistry(),
         scales: resolvePlotScaleRegistry(),
-        marks: MARK_REGISTRY,
       },
     });
 

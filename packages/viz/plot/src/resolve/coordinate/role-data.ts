@@ -4,7 +4,6 @@ import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@
 import type { TickSet } from '../../contract';
 import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
@@ -13,24 +12,6 @@ import { collectMarkPositionInputs, isSingleMark, resolvePathClosure } from '../
 
 /** 判断图元是否参与位置通道的值域推断 */
 const doesMarkContributeToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
-
-/** 判断区间图元在指定坐标角色上是否配置了非 `edge` 的显式区间居中刻度标签 */
-const hasIntervalExtentAxisTicks = (mark: IRPlotIntervalMark, role: DimensionRole): boolean => {
-  const extent = getIntervalExtentBound(mark, role);
-  if (extent === undefined || 'edge' in extent.from || 'edge' in extent.to) return false;
-  return getPositionForRole(mark, role) !== undefined;
-};
-
-/** 判断一组图元在指定角色上是否会触发显式区间居中刻度（供网格快路与 `collectAxisTicks` 共用同一判定） */
-export const hasCustomExtentAxisTicksForRole = (marks: ReadonlyArray<IRPlotMark>, role: DimensionRole): boolean => {
-  const hasRegularRoleTicks = marks.some(mark => {
-    if (getPositionForRole(mark, role) === undefined) return false;
-    return !(mark.type === PlotMark.Interval && getIntervalExtentBound(mark, role) !== undefined);
-  });
-  if (hasRegularRoleTicks) return false;
-
-  return marks.some(mark => mark.type === PlotMark.Interval && hasIntervalExtentAxisTicks(mark, role));
-};
 
 /** 将显式 `[from, to]` 区间图元在指定角色上的居中刻度直接追加到输出数组，避免大数据集展开复制与栈溢出 */
 const appendIntervalExtentAxisTicks = (
@@ -66,7 +47,6 @@ const appendIntervalExtentAxisTicks = (
 export const createRoleDataAccess = (
   node: IRPlot,
   rows: Array<DataRecord>,
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
   isExplicitDiscreteScale: (role: DimensionRole) => boolean | undefined,
 ) => {

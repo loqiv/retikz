@@ -25,7 +25,7 @@ import {
   withScopeContext,
 } from './surface';
 import type { LoweredPlotCandidate } from './types';
-import { createPlotLocationCollector, emptyPlotLoweredFacts } from './types';
+import { createPlotLocationCollector, EMPTY_LOWERED_FACTS } from './types';
 
 const withLayerZIndex = (child: IRChild, zIndex: number): IRChild =>
   child.type === 'coordinate' ? child : { ...child, zIndex };
@@ -50,9 +50,7 @@ const emitScopedGridLayers = (scopedFrames: ReadonlyArray<CompiledScopedFrame>):
       },
       {
         ...(scopeFrame.provenance !== undefined ? { provenance: scopeFrame.provenance } : {}),
-        ...(scopeFrame.hasExplicitGridFilter
-          ? { shouldRejectGrid: (guide: IRPlotAxisGuide) => scopeFrame.explicitDispatchedGridGuides.has(guide) }
-          : {}),
+        shouldRejectGrid: (guide: IRPlotAxisGuide) => scopeFrame.explicitDispatchedGridGuides.has(guide),
       },
     ).map(layer => withScopeContext(layer, scopeFrame.scopeContext)),
   );
@@ -101,7 +99,7 @@ export const lowerPlotToCore = (
     return {
       child,
       plan,
-      loweredFacts: locationCollector?.snapshot() ?? emptyPlotLoweredFacts(),
+      loweredFacts: locationCollector?.snapshot() ?? EMPTY_LOWERED_FACTS,
       warnings,
     };
   };
@@ -118,7 +116,6 @@ export const lowerPlotToCore = (
         axisFontSize,
         gridGuides,
         explicitGridGuides,
-        hasExplicitGridFilter,
         panelContext,
         translateX,
         translateY,
@@ -138,9 +135,7 @@ export const lowerPlotToCore = (
         },
         {
           ...(provenance !== undefined ? { provenance } : {}),
-          ...(hasExplicitGridFilter
-            ? { shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitGridGuides.has(guide) }
-            : {}),
+          shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitGridGuides.has(guide),
         },
       );
 
@@ -184,7 +179,6 @@ export const lowerPlotToCore = (
           offset: [translateX, translateY],
           markDataView: view,
           frame: frameResolution.frame,
-          coordinateProjection: frameResolution.projection,
           locationCollector,
         });
         if (layer === null) continue;
@@ -252,8 +246,7 @@ export const lowerPlotToCore = (
   // 根作用域按声明序注册锚点/目标并下沉图元，再按 `(scopeSortZIndex, markIndex)` 稳定排序图层
   const markLayerEntries: Array<{ layer: IRChild; markIndex: number; scopeSortZIndex: number }> = [];
   for (const entry of marks) {
-    const { view, coordinateScopeId, frame, projection, scopeContext, compiledMark, channelResolution, diagnostics } =
-      entry;
+    const { view, coordinateScopeId, frame, scopeContext, compiledMark, channelResolution, diagnostics } = entry;
     const layer = lowerCompiledMark(compiledMark, channelResolution.channels, {
       markIndex: view.markIndex,
       plotId: node.id,
@@ -269,7 +262,6 @@ export const lowerPlotToCore = (
       offset: [0, 0],
       markDataView: view,
       frame,
-      coordinateProjection: projection,
       locationCollector,
     });
     if (layer === null) continue;

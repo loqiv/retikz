@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import { framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -227,7 +228,7 @@ describe('同面板多轴叠加下沉', () => {
       },
     });
     const { plan } = lowerPlotCandidate(spec, { weather: rows }, { textMeasurer: measureLabel });
-    const [first, second] = [...plan.frameByScope.values()];
+    const [first, second] = framesOf(plan);
     expect(first.roleScales!.y!.domain()).toEqual(second.roleScales!.y!.domain());
     expect(first.roleScales!.x!.domain()).not.toEqual(second.roleScales!.x!.domain());
   });

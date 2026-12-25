@@ -94,14 +94,8 @@ export const resolveCoordinateAxisInputs = (
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>,
   guides: ReadonlyArray<IRPlotAxisGuide>,
   axisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>> | undefined,
-  options: {
-    resolveTicks?: typeof resolveGuideTicks;
-    sampleTicks?: typeof sampleVisibleGuideTicks;
-  } = {},
 ): Array<InputAxisLayout> => {
   if (guides.length === 0) return [];
-  const resolveTicks = options.resolveTicks ?? resolveGuideTicks;
-  const sampleTicks = options.sampleTicks ?? sampleVisibleGuideTicks;
 
   return guides.map(guide => {
     const dimension = guide.dimension;
@@ -116,8 +110,8 @@ export const resolveCoordinateAxisInputs = (
     const candidateTicks =
       !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
         ? collected
-        : resolveTicks(scale, guide.ticks, guide.tickLabels || undefined);
-    const visibleTicks = sampleTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+        : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+    const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
     return { guide, candidateTicks, visibleTicks };
   });
 };

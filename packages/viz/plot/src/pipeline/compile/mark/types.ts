@@ -18,7 +18,6 @@ import type {
   IRPlotPointMark,
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import type { MarkProvenance } from '../../provenance';
 
 /** Catmull-Rom 开放或闭合平滑曲线的纯领域几何表示（在下沉层映射为 Core `smooth` 步骤） */
 export type SmoothPathCurve = Readonly<{
@@ -44,20 +43,15 @@ export type CompiledPathCurve =
   | Readonly<{
       kind: 'smoothClosure';
       top: SmoothPathCurve;
-      bottom:
-        | SmoothPathCurve
-        | Readonly<{ kind: 'point'; position: Position }>
-        | Readonly<{ kind: 'commands'; commands: ReadonlyArray<PathCommand> }>;
+      bottom: SmoothPathCurve;
     }>;
 
 /** 单个图元编译阶段共享的纯领域上下文 */
 export type MarkCompileContext = Readonly<{
   /** 当前 mark 在声明列表中的索引 */
   markIndex: number;
-  /** 当前 Plot 的作者身份 */
-  plotId?: string;
-  /** 当前 mark 的数据来源追踪上下文（仅用于编译期系列锚点冲突校验） */
-  provenance?: MarkProvenance;
+  /** 启用来源追踪且存在 `plot.id` 时传入的 Plot 标识（仅用于编译期系列锚点 ID 冲突校验） */
+  seriesIdPlotId?: string;
   /** Mark Placement 管线已解析的最终屏幕位置 */
   positions?: MarkPositionResolution;
   /** 当前图元的运行期数据异常诊断上报器 */
@@ -102,8 +96,6 @@ export type CompiledIntervalMark = Readonly<{
   markIndex: number;
   /** 标识本区间图元走自定义 `projectCell` 还是默认轮廓采样（决定定位器读取未污染锚点或 post-writer 节点位置） */
   locationSource: 'projectCell' | 'defaultContour';
-  /** 是否声明了显式 `encodings.series`（仅此时允许系列回退） */
-  hasExplicitSeries: boolean;
   items: ReadonlyArray<CompiledIntervalItem>;
 }>;
 
@@ -128,17 +120,17 @@ export type CompiledPathAnchorPoint = Readonly<{
   position: Position;
 }>;
 
-/** 路径图元编译产物 */
-export type CompiledPathMark = Readonly<{
+type CompiledPathMarkBase = Readonly<{
   kind: 'path';
   mark: IRPlotPathMark;
-  markIndex: number;
   hasConnectNullsStyle: boolean;
-  mode: 'single' | 'series';
-  segments: ReadonlyArray<CompiledPathSegment>;
-  seriesGroups: ReadonlyArray<CompiledPathSeriesGroup>;
   anchorPoints: ReadonlyArray<CompiledPathAnchorPoint>;
 }>;
+
+/** 路径图元编译产物（按单路径 / 系列分组判别联合，不携带空占位数组） */
+export type CompiledPathMark =
+  | (CompiledPathMarkBase & Readonly<{ mode: 'single'; segments: ReadonlyArray<CompiledPathSegment> }>)
+  | (CompiledPathMarkBase & Readonly<{ mode: 'series'; seriesGroups: ReadonlyArray<CompiledPathSeriesGroup> }>);
 
 /** 混合端点模式下单端的编译态表示（保留缺失态，确保下沉层先解析两端符号目标再跳过缺测坐标） */
 export type CompiledLinkEndpoint =

@@ -8,6 +8,7 @@ import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
+import { framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -38,7 +39,7 @@ const resolvedInterpolationOf = (
     layout: { ...opts.layout, ...options?.layout },
     textMeasurer: measureLabel,
   });
-  const frame = [...plan.frameByScope.values()][0];
+  const frame = framesOf(plan)[0];
   return frame.type === 'polar2D' ? (frame as PolarCoordinateFrame).interpolation : undefined;
 };
 

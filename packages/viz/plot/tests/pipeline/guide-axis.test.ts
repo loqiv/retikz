@@ -15,6 +15,7 @@ import { layoutGenericAxis } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
+import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const fakeScale = (
@@ -1132,8 +1133,8 @@ describe('管线导轨编排与自定义坐标轴', () => {
     });
 
     // 与刻度标签同文 ("10") 的轴标题即使被向右 shift 120px 超出画布，也不应收缩 plotArea（严格仅检测 tickLabels）
-    const rangeWithout = withoutTitle.plan.frameByScope.get('root')?.roleScales?.x?.range();
-    const rangeWith = withTitle.plan.frameByScope.get('root')?.roleScales?.x?.range();
+    const rangeWithout = frameByScopeOf(withoutTitle.plan).get('root')?.roleScales?.x?.range();
+    const rangeWith = frameByScopeOf(withTitle.plan).get('root')?.roleScales?.x?.range();
     expect(rangeWith).toEqual(rangeWithout);
 
     // 验证 cartesian2D refineAxisReserve 直接消费 AxisTextLayout.size，不额外调用 textMeasurer

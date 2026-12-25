@@ -1,12 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import type {
-  DataLineageOptions,
-  DataLineageRun,
-  DataView,
-  Datasets,
-  FieldOrderDefinition,
-  ScaleDefinition,
-} from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataView, Datasets, ScaleDefinition } from '@retikz/data';
 import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
@@ -28,6 +21,7 @@ import type {
   ChannelResolveContext,
   CoordinateProjectionBinding,
   CoordinateResolveContext,
+  CoordinateResolveRegistries,
   MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
@@ -45,7 +39,6 @@ import {
   paletteColorAt,
   resolveAttributeMapping,
   resolveChannelScale,
-  resolveGuideTicks,
   resolveMarkChannelResolution,
   resolveMarkInstances,
   resolveMarkOperation,
@@ -53,7 +46,6 @@ import {
   resolvePlotGuideTheme,
   resolvePlotTheme,
   resolveView,
-  sampleVisibleGuideTicks,
   withAxisGapOffsets,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark, PlotMark } from '../../schemas';
@@ -89,7 +81,6 @@ export type CompiledRootMarkEntry = Readonly<{
   view: MarkDataView;
   coordinateScopeId: string;
   frame: CoordinateFrame;
-  projection?: CoordinateProjectionBinding;
   scopeContext?: JsonObject;
   compiledMark: CompiledMark;
   channelResolution: MarkChannelResolution;
@@ -113,11 +104,9 @@ export type CompiledPlotPlan = Readonly<{
   options: PlotLayoutOptions;
   viewResolution: ViewResolution;
   rootDataView: DataView;
-  rootMarkDataViews: Array<MarkDataView>;
   rootLineage?: DataLineageRun;
   markLineages?: Array<DataLineageRun>;
   markDataViews: Array<MarkDataView>;
-  frameByScope: ReadonlyMap<string, CoordinateFrame>;
   provenance: ProvenanceContext | undefined;
   resolvedTheme: CanonicalPlotGuideTheme;
   guideMasterColor: string;
@@ -132,20 +121,13 @@ type PlotCompileRuntime = {
   readonly height: number;
   readonly options: PlotLayoutOptions;
   readonly viewResolution: ViewResolution;
-  readonly rootDataView: DataView;
   readonly markDataViews: Array<MarkDataView>;
   readonly provenance: ProvenanceContext | undefined;
   readonly coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
   readonly scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-  readonly fieldOrderRegistry: ReadonlyMap<string, FieldOrderDefinition>;
   readonly markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   readonly positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
-  readonly coordinateRegistries: {
-    coordinates: ReadonlyMap<string, AnyCoordinateDefinition>;
-    marks: Readonly<Record<PlotMark, AnyMarkDefinition>>;
-    fieldOrders: ReadonlyMap<string, FieldOrderDefinition>;
-    scales: ReadonlyMap<string, ScaleDefinition>;
-  };
+  readonly coordinateRegistries: CoordinateResolveRegistries;
   readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   readonly channelCtx: ChannelResolveContext;
   readonly resolvedTheme: CanonicalPlotGuideTheme;
@@ -165,10 +147,10 @@ type PlotCompileRuntime = {
 };
 
 const collectFrameRoleRanges = (
-  frames: ReadonlyMap<string, CoordinateFrame>,
+  scopedFrames: ReadonlyArray<CompiledScopedFrame>,
 ): Map<string, Partial<Record<DimensionRole, NumericRange>>> =>
   new Map(
-    [...frames].map(([scopeId, frame]) => [
+    scopedFrames.map(({ scopeId, frame }) => [
       scopeId,
       Object.fromEntries(
         frame.roles.flatMap(role => {
@@ -256,23 +238,22 @@ const coordinateResolveContextOf = (
   textMeasurer: runtime.options.textMeasurer,
   registries: runtime.coordinateRegistries,
   legendReserve: calculateLegendReserve(guides.filter(isLegendGuide)),
-  resolveGuideTicks,
-  sampleVisibleGuideTicks,
   ...overrides,
 });
 
 const calculateScopedPlacementRanges = (
   runtime: PlotCompileRuntime,
-  frames: ReadonlyMap<string, CoordinateFrame>,
+  scopedFrames: ReadonlyArray<CompiledScopedFrame>,
   boundaryRangesByScope: ScopedPlacementRanges,
 ): Map<string, Partial<Record<DimensionRole, NumericRange>>> => {
   const { node, width, height, options, viewResolution, markDataViews, markPadding } = runtime;
   const { coordinateScopes } = viewResolution;
+  const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
   const rangesByScope = new Map<string, Partial<Record<DimensionRole, NumericRange>>>();
 
   for (const view of markDataViews) {
     const scopeId = coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope);
-    const frame = frames.get(scopeId);
+    const frame = frameByScope.get(scopeId);
     if (frame === undefined) continue;
 
     const scopeRanges = rangesByScope.get(scopeId) ?? {};
@@ -304,7 +285,7 @@ const convergeScopedFrames = (runtime: PlotCompileRuntime, scopedFramesContext: 
   let resolution = warningCollector.runMuted(() => compileScopedFrames(scopedFramesContext));
 
   if (markPadding !== undefined || hasPlacementMark) {
-    const boundaryRangesByScope = hasPlacementMark ? collectFrameRoleRanges(resolution.frameByScope) : new Map();
+    const boundaryRangesByScope = hasPlacementMark ? collectFrameRoleRanges(resolution.scopedFrames) : new Map();
     let placementRangesByScope: ScopedPlacementRanges = new Map();
     let stable = false;
 
@@ -322,7 +303,7 @@ const convergeScopedFrames = (runtime: PlotCompileRuntime, scopedFramesContext: 
       }
       const nextRanges = hasPlacementMark
         ? warningCollector.runMuted(() =>
-            calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
+            calculateScopedPlacementRanges(runtime, resolution.scopedFrames, boundaryRangesByScope),
           )
         : new Map();
       const placementStable = arePlacementRangesEqual(placementRangesByScope, nextRanges);
@@ -381,8 +362,7 @@ const compileMarkForView = (
     markChannels,
     {
       markIndex,
-      plotId: runtime.node.id,
-      ...(runtime.provenance !== undefined ? { provenance: { context: runtime.provenance, markIndex } } : {}),
+      ...(runtime.provenance?.plotId !== undefined ? { seriesIdPlotId: runtime.provenance.plotId } : {}),
       ...(positions !== undefined ? { positions } : {}),
       diagnostics,
       rowIndexOffset: runtime.panelRowOffsetByView.get(view) ?? 0,
@@ -407,7 +387,7 @@ const compileRootLegends = (
   if (runtime.legendGuides.length === 0) return [];
   return compileLegends(
     runtime.node,
-    collectChannelDescriptors(runtime.node, runtime.channelCtx, views, view => getMarkChannels(runtime, view)),
+    collectChannelDescriptors(runtime.channelCtx.defaultColor, views, view => getMarkChannels(runtime, view)),
     runtime.legendGuides,
     {
       fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
@@ -501,9 +481,8 @@ export const compilePlotCandidate = (
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
-  const coordinateRegistries = {
+  const coordinateRegistries: CoordinateResolveRegistries = {
     coordinates: coordinateRegistry,
-    marks: markRegistry,
     fieldOrders: fieldOrderRegistry,
     scales: scaleRegistry,
   };
@@ -553,12 +532,10 @@ export const compilePlotCandidate = (
     height,
     options,
     viewResolution,
-    rootDataView,
     markDataViews: rootMarkDataViews,
     provenance,
     coordinateRegistry,
     scaleRegistry,
-    fieldOrderRegistry,
     markRegistry,
     positionAdjustmentRegistry,
     coordinateRegistries,
@@ -581,17 +558,17 @@ export const compilePlotCandidate = (
   };
 
   const markPadding = needsMarkPadding
-    ? createMarkPaddingContext(
-        channelCtx,
-        (view, frame) =>
+    ? createMarkPaddingContext({
+        markRegistry,
+        getMarkChannels: view => getMarkChannels(runtime, view),
+        place: (view, frame) =>
           executeMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
             frame,
             channels: getMarkChannels(runtime, view),
             dimensions: { width, height },
             registry: positionAdjustmentRegistry,
           }),
-        view => getMarkChannels(runtime, view),
-      )
+      })
     : undefined;
   runtime.markPadding = markPadding;
 
@@ -609,7 +586,6 @@ export const compilePlotCandidate = (
       allGuides,
       legendGuides: runtime.legendGuides,
       resolvedTheme,
-      provenance,
       shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
       lineageOptions,
       preparedData,
@@ -642,11 +618,9 @@ export const compilePlotCandidate = (
       options,
       viewResolution,
       rootDataView,
-      rootMarkDataViews,
       rootLineage: rootTransformResult.lineage,
       ...(facetPlan.markLineages === undefined ? {} : { markLineages: facetPlan.markLineages }),
       markDataViews: facetPlan.markDataViews,
-      frameByScope: facetPlan.frameByScope,
       provenance,
       resolvedTheme,
       guideMasterColor: runtime.guideMasterColor,
@@ -678,10 +652,8 @@ export const compilePlotCandidate = (
     shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
   };
 
-  const { scopeById, scopeContextOf, frameByScope, projectionByScope, scopedFrames, plotArea } = convergeScopedFrames(
-    runtime,
-    scopedFramesContext,
-  );
+  const { scopeById, scopedFrames, plotArea } = convergeScopedFrames(runtime, scopedFramesContext);
+  const scopedFrameById = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame] as const));
 
   // 声明级图元目标引用校验在空数据场景下也必须于编译期执行
   for (const scope of coordinateScopes.scopes) {
@@ -697,15 +669,13 @@ export const compilePlotCandidate = (
   for (const view of rootMarkDataViews) {
     const { mark, markIndex } = view;
     const coordinateScopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
-    const frame = frameByScope.get(coordinateScopeId);
-    if (frame === undefined) {
+    const scopeFrame = scopedFrameById.get(coordinateScopeId);
+    if (scopeFrame === undefined) {
       throw new RetikzPlotError(`plot: coordinateView "${coordinateScopeId}" is not registered`);
     }
 
     const scope = scopeById.get(coordinateScopeId);
-    const scopeContext = scope === undefined ? undefined : scopeContextOf(scope);
-    const coordinateProjection = projectionByScope.get(coordinateScopeId);
-    const compiledEntry = compileMarkForView(runtime, view, frame, { width, height }, coordinateProjection);
+    const compiledEntry = compileMarkForView(runtime, view, scopeFrame.frame, { width, height }, scopeFrame.projection);
     if (compiledEntry === null) continue;
 
     const declarationOrder = scopeOrderById.get(coordinateScopeId) ?? markIndex;
@@ -717,9 +687,8 @@ export const compilePlotCandidate = (
     compiledMarks.push({
       view,
       coordinateScopeId,
-      frame,
-      ...(coordinateProjection === undefined ? {} : { projection: coordinateProjection }),
-      ...(scopeContext === undefined ? {} : { scopeContext }),
+      frame: scopeFrame.frame,
+      scopeContext: scopeFrame.scopeContext,
       compiledMark: compiledEntry.compiledMark,
       channelResolution: compiledEntry.channelResolution,
       ...(compiledEntry.diagnostics === undefined ? {} : { diagnostics: compiledEntry.diagnostics }),
@@ -736,13 +705,11 @@ export const compilePlotCandidate = (
     options,
     viewResolution,
     rootDataView,
-    rootMarkDataViews,
     rootLineage: rootTransformResult.lineage,
     ...(lineageOptions !== undefined
       ? { markLineages: rootMarkResults.map(result => result.lineage ?? { events: [] }) }
       : {}),
     markDataViews: rootMarkDataViews,
-    frameByScope,
     provenance,
     resolvedTheme,
     guideMasterColor: runtime.guideMasterColor,
@@ -753,7 +720,7 @@ export const compilePlotCandidate = (
       root: {
         scopedFrames,
         plotArea,
-        defaultFrame: frameByScope.get(coordinateScopes.defaultScope),
+        defaultFrame: scopedFrameById.get(coordinateScopes.defaultScope)?.frame,
         marks: compiledMarks,
       },
     },

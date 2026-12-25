@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
-import { defineScale, resolveCategoryDomain } from '@retikz/data';
+import { defineScale } from '@retikz/data';
 import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject, string } from 'zod';
@@ -8,23 +8,13 @@ import type { AnyCoordinateDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
-import {
-  MARK_REGISTRY,
-  resolveChannelRegistry,
-  resolveCoordinateRegistry,
-  resolvePlotScaleRegistry,
-} from '../../src/providers';
-import {
-  createColorSchemeResolver,
-  createMarkPaddingContext,
-  resolveAttributeMapping,
-  resolveChannelScale,
-  resolveCoordinateFrame,
-} from '../../src/resolve';
+import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
+import { createMarkPaddingContext, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import type { DimensionRole } from '../../src/shared';
 import { compileTestResult } from '../helpers/compilation';
+import { frameByScopeOf, framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 type Datasets = Record<string, Array<Record<string, unknown>>>;
@@ -1420,8 +1410,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       { layout: { width: 400, height: 300 }, textMeasurer: measureLabel, provenance: true },
     );
 
-    const topFrame = lowered.plan.frameByScope.get('top')!;
-    const bottomFrame = lowered.plan.frameByScope.get('bottom')!;
+    const topFrame = frameByScopeOf(lowered.plan).get('top')!;
+    const bottomFrame = frameByScopeOf(lowered.plan).get('bottom')!;
     const activeTopXRange = topFrame.roleScales!.x!.range();
     const unnarrowedXRange = bottomFrame.roleScales!.x!.range();
     // 1. containment 收窄了 top 的活跃 x 映射范围，且反转方向保持 [high, low]
@@ -1603,8 +1593,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         provenance: true,
       },
     );
-    const topFrame = lowered.plan.frameByScope.get('top')!;
-    const bottomFrame = lowered.plan.frameByScope.get('bottom')!;
+    const topFrame = frameByScopeOf(lowered.plan).get('top')!;
+    const bottomFrame = frameByScopeOf(lowered.plan).get('bottom')!;
     const activeTopX = topFrame.roleScales!.x!.range();
     const sharedX = bottomFrame.roleScales!.x!.range();
     expect(Math.abs(activeTopX[1] - activeTopX[0])).toBeLessThan(Math.abs(sharedX[1] - sharedX[0]));
@@ -2505,8 +2495,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         textMeasurer: () => ({ width: 52, height: 11, ascent: 9, descent: 2 }),
       },
     );
-    const narrowFrame = [...narrowResult.plan.frameByScope.values()][0];
-    const wideFrame = [...wideResult.plan.frameByScope.values()][0];
+    const narrowFrame = framesOf(narrowResult.plan)[0];
+    const wideFrame = framesOf(wideResult.plan)[0];
     const narrowDist = Math.hypot(
       narrowFrame.projectRoles([0])![0] - narrowFrame.projectRoles([180])![0],
       narrowFrame.projectRoles([0])![1] - narrowFrame.projectRoles([180])![1],
@@ -2562,7 +2552,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         registries: {
           coordinates: resolveCoordinateRegistry([layoutCarryingCoord]),
           scales: resolvePlotScaleRegistry(),
-          marks: MARK_REGISTRY,
         },
       });
     }
@@ -2653,7 +2642,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const registries = {
       coordinates: resolveCoordinateRegistry(),
       scales: resolvePlotScaleRegistry(),
-      marks: MARK_REGISTRY,
     };
     const paddingRows = [
       { x: 0, y: 0 },
@@ -2663,26 +2651,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       { name: 'x', type: 'continuous' as const },
       { name: 'y', type: 'continuous' as const },
     ];
-    const markPadding = createMarkPaddingContext(
-      {
-        plot: paddingSpec,
-        rows: paddingRows,
-        model: paddingModel,
-        registries: {
-          channels: resolveChannelRegistry(),
-          marks: MARK_REGISTRY,
-        },
-        defaultColor: '#000',
-        resolveScaleMapping: (operation, ctx = {}) =>
-          resolveAttributeMapping(operation, ctx, { registry: registries.scales }),
-        resolveChannelScale: (operation, values, ctx) =>
-          resolveChannelScale(operation, values, ctx, { registry: registries.scales }),
-        resolveCategoryDomain,
-        resolveColorScheme: createColorSchemeResolver(),
-      },
-      undefined,
-      () => ({}),
-    );
+    const markPadding = createMarkPaddingContext({
+      markRegistry: MARK_REGISTRY,
+      getMarkChannels: () => ({}),
+    });
     const resolvePass = () =>
       resolveCoordinateFrame(paddingSpec, {
         rows: paddingRows,

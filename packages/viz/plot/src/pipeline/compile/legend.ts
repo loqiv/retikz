@@ -1,6 +1,6 @@
 import type { IRGradientStop, IRPaintValue, IRShapeValue, IRTextBlock } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
@@ -9,7 +9,6 @@ import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
   CanonicalPlotGuideTheme,
-  ChannelResolveContext,
   LegendBindingResolution,
   LegendChannelEntry,
   MarkDataView,
@@ -21,7 +20,6 @@ import {
   resolveLegendBinding,
   resolveLegendGuideTokens,
   resolveLegendPlacement,
-  resolveMarkChannels,
   resolveOpacityLegendColor,
 } from '../../resolve';
 import type { IRPlot, IRPlotLegendGuide, LegendSymbolKind } from '../../schemas';
@@ -92,7 +90,6 @@ export type CompiledLegend = Readonly<{
 type LegendContentContext = Readonly<{
   guide: IRPlotLegendGuide;
   direction: CompiledLegendDirection;
-  fontSize: number;
   style: CanonicalLegendGuideTokens;
   showLabels: boolean;
   fallbackColor: string;
@@ -103,27 +100,18 @@ type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel'
 
 /** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
-  node: IRPlot,
-  channelCtx: ChannelResolveContext,
-  markDataViews?: ReadonlyArray<MarkDataView>,
-  getChannels?: (view: MarkDataView) => MarkChannels,
+  defaultColor: string,
+  markDataViews: ReadonlyArray<MarkDataView>,
+  getChannels: (view: MarkDataView) => MarkChannels,
 ): Array<LegendChannelEntry> => {
   const out: Array<LegendChannelEntry> = [];
-  const rootDataView = createDataView(channelCtx.rows, channelCtx.model);
 
-  for (const view of markDataViews ??
-    node.marks.map((mark, markIndex) => ({ markIndex, mark, dataView: rootDataView }))) {
-    const markChannels =
-      getChannels?.(view) ??
-      resolveMarkChannels(view.mark, {
-        ...channelCtx,
-        rows: view.dataView.rows,
-        model: view.dataView.model,
-      });
+  for (const view of markDataViews) {
+    const markChannels = getChannels(view);
     const descriptors = markChannels.descriptors ?? [];
     if (descriptors.length === 0) continue;
 
-    const markDefaultColor = markChannels.defaultColor ?? channelCtx.defaultColor;
+    const markDefaultColor = markChannels.defaultColor ?? defaultColor;
     const staticFill = view.mark.properties?.fill;
     const staticColor = view.mark.properties?.color;
     const glyphSampleColor =
@@ -591,7 +579,6 @@ export const compileLegends = (
     const ctx: LegendContentContext = {
       guide,
       direction,
-      fontSize,
       style,
       showLabels: guide.tickLabels !== false,
       fallbackColor,

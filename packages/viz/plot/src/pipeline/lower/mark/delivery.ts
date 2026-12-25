@@ -18,8 +18,6 @@ export type MarkDeliveryInput = Readonly<{
 
 /** pipeline 内部使用的单条已绑定 Core 宿主通道投递项 */
 export type ChannelDeliveryEntry<TTarget> = Readonly<{
-  /** 通道名 */
-  channel: string;
   /** 逐行求值器 */
   evaluate: ChannelValueEvaluator<JsonValue>;
   /** 将单行解析结果写入目标 Core 节点、路径或附属标签 */
@@ -59,7 +57,6 @@ const bindMarkDelivery = <TTarget extends IRNode | IRPath>(
   evaluate: ChannelValueEvaluator<JsonValue>,
   writer: (target: TTarget, value: never, context: ChannelDeliveryContext) => void,
 ): ChannelDeliveryEntry<TTarget> => ({
-  channel,
   evaluate,
   deliver: (target, value, input) => {
     try {
@@ -78,7 +75,6 @@ const bindLabelDelivery = <TTarget extends IRNodeLabel | IRPathLabel>(
   binding: LabelChannelDeliveryBinding,
   writer: (target: TTarget, value: never, context: ChannelDeliveryContext) => void,
 ): ChannelDeliveryEntry<TTarget> => ({
-  channel: binding.channel,
   evaluate: binding.evaluate,
   deliver: (output, value, input) => {
     const draft = structuredClone(output);

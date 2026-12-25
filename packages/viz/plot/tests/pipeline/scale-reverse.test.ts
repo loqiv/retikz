@@ -2,17 +2,21 @@ import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PolarCoordinateFrame } from '../../src/geometry';
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { buildDataScaleOperation } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
 import { PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
+import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const lowerOf = (spec: unknown, datasets: Record<string, Array<Record<string, unknown>>>) => {
   const parsed: IRPlot = PlotSchema.parse(spec);
   return lowerPlotCandidate(parsed, datasets, { textMeasurer: measureLabel });
 };
+
+const scopeFrameOf = (result: ReturnType<typeof lowerOf>, scopeId = 'default') =>
+  frameByScopeOf(result.plan).get(scopeId)!;
 
 const collectNodes = (child: IRChild): Array<IRNode> => {
   if ('namespace' in child) return [];
@@ -89,7 +93,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    const frameY = reversedY.plan.frameByScope.get('default')!;
+    const frameY = scopeFrameOf(reversedY);
     const yScale = frameY.roleScales!.y!;
     const [yStart, yEnd] = yScale.range();
     expect(yStart).toBeLessThan(yEnd);
@@ -111,7 +115,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    const xScale = reversedX.plan.frameByScope.get('default')!.roleScales!.x!;
+    const xScale = scopeFrameOf(reversedX).roleScales!.x!;
     const [xStart, xEnd] = xScale.range();
     expect(xStart).toBeGreaterThan(xEnd);
     expect(xScale.coordinate(0)).toBeCloseTo(xStart);
@@ -137,7 +141,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(singleFlip.plan.frameByScope.get('default')!.roleScales!.x!.range()).toEqual([300, 20]);
+    expect(scopeFrameOf(singleFlip).roleScales!.x!.range()).toEqual([300, 20]);
 
     const doubleFlip = lowerOf(
       {
@@ -153,7 +157,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(doubleFlip.plan.frameByScope.get('default')!.roleScales!.x!.range()).toEqual([20, 300]);
+    expect(scopeFrameOf(doubleFlip).roleScales!.x!.range()).toEqual([20, 300]);
   });
 
   it('P-05: Cartesian1D 任意方向 + reverse 保持倒序 range 且端标签不越界', () => {
@@ -170,7 +174,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         },
         { d: [{ v: 0 }, { v: 100 }] },
       );
-      const scale = result.plan.frameByScope.get('default')!.roleScales!.x!;
+      const scale = scopeFrameOf(result).roleScales!.x!;
       const [start, end] = scale.range();
       expect(start).toBeGreaterThan(end);
       expect(end).toBeCloseTo(0);
@@ -222,7 +226,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const frame = polar2D.plan.frameByScope.get('default') as PolarCoordinateFrame;
+    const frame = scopeFrameOf(polar2D) as PolarCoordinateFrame;
     expect(frame.innerRadius).toBeLessThan(frame.outerRadius);
     expect(frame.primary.coordinate(0)).toBeGreaterThan(frame.primary.coordinate(100));
     expect(frame.secondary.coordinate(0)).toBeCloseTo(frame.outerRadius);
@@ -239,7 +243,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ a: 0 }, { a: 100 }] },
     );
-    const p1Scale = polar1D.plan.frameByScope.get('default')!.roleScales!.x!;
+    const p1Scale = scopeFrameOf(polar1D).roleScales!.x!;
     expect(p1Scale.range()).toEqual([180, 0]);
   });
 
@@ -271,7 +275,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const bandScale = result.plan.frameByScope.get('default')!.roleScales!.x!;
+    const bandScale = scopeFrameOf(result).roleScales!.x!;
     expect(bandScale.bandwidth).toBeGreaterThan(0);
     expect(bandScale.step).toBeGreaterThan(0);
     expect(bandScale.coordinate('A')).toBeGreaterThan(bandScale.coordinate('B'));
@@ -304,7 +308,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pyFrame = pointAndYBand.plan.frameByScope.get('default')!;
+    const pyFrame = scopeFrameOf(pointAndYBand);
     expect(pyFrame.roleScales!.x!.step).toBeGreaterThan(0);
     expect(pyFrame.roleScales!.x!.coordinate('P1')).toBeGreaterThan(pyFrame.roleScales!.x!.coordinate('P3'));
     expect(pyFrame.roleScales!.y!.bandwidth).toBeGreaterThan(0);
@@ -331,7 +335,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const paScale = polarBand.plan.frameByScope.get('default')!.roleScales!.x!;
+    const paScale = scopeFrameOf(polarBand).roleScales!.x!;
     expect(paScale.step).toBeGreaterThan(0);
     expect(paScale.coordinate('A')).toBeGreaterThan(paScale.coordinate('C'));
   });
@@ -352,7 +356,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A', v: 40 }] },
     );
-    const hangingFrame = hanging.plan.frameByScope.get('default')!;
+    const hangingFrame = scopeFrameOf(hanging);
     const y0 = hangingFrame.roleScales!.y!.coordinate(0);
     const y40 = hangingFrame.roleScales!.y!.coordinate(40);
     const barNode = collectNodes(hanging.child).find(n => n.layout?.minimumSize !== undefined)!;
@@ -381,7 +385,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A', v: 40 }] },
     );
-    const hFrame = leftBar.plan.frameByScope.get('default')!;
+    const hFrame = scopeFrameOf(leftBar);
     const x0 = hFrame.roleScales!.x!.coordinate(0);
     const x40 = hFrame.roleScales!.x!.coordinate(40);
     const hNode = collectNodes(leftBar.child).find(n => n.layout?.minimumSize !== undefined)!;
@@ -411,7 +415,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const roseFrame = polarRadialSector.plan.frameByScope.get('default') as PolarCoordinateFrame;
+    const roseFrame = scopeFrameOf(polarRadialSector) as PolarCoordinateFrame;
     const roseNodes = collectNodes(polarRadialSector.child).filter(
       n => typeof n.shape === 'object' && n.shape.type === 'sector',
     );
@@ -521,7 +525,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yZero = area.plan.frameByScope.get('default')!.roleScales!.y!.coordinate(0);
+    const yZero = scopeFrameOf(area).roleScales!.y!.coordinate(0);
     const areaPath = collectPaths(area.child)[0];
     const points = areaPath.children
       .filter((step): step is { type: 'step'; kind: 'move' | 'line'; to: [number, number] } => 'to' in step)
@@ -557,7 +561,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pFrame = polarClosed.plan.frameByScope.get('default') as PolarCoordinateFrame;
+    const pFrame = scopeFrameOf(polarClosed) as PolarCoordinateFrame;
     const loopPath = collectPaths(polarClosed.child)[0];
     const arcSteps = loopPath.children.filter(
       (step): step is Extract<(typeof loopPath.children)[number], { kind: 'arc' }> => step.kind === 'arc',
@@ -603,7 +607,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const radialScale = radialPad.plan.frameByScope.get('default')!.roleScales!.y!;
+    const radialScale = scopeFrameOf(radialPad).roleScales!.y!;
     expect(radialScale.range()).toEqual([100, 0]);
     expect(radialScale.coordinate(50)).toBeCloseTo(90, 4);
     expect(radialScale.coordinate(100)).toBeCloseTo(10, 4);
@@ -634,7 +638,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yAutoScale = dirAutoPad.plan.frameByScope.get('default')!.roleScales!.y!;
+    const yAutoScale = scopeFrameOf(dirAutoPad).roleScales!.y!;
     const [topEdge, bottomEdge] = yAutoScale.range();
     expect(topEdge).toBeLessThan(bottomEdge);
     const topGap = yAutoScale.coordinate(0) - topEdge;
@@ -668,7 +672,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const prScale = polarAutoPad.plan.frameByScope.get('default')!.roleScales!.y!;
+    const prScale = scopeFrameOf(polarAutoPad).roleScales!.y!;
     const [pr0, pr1] = prScale.range();
     expect(pr0).toBeGreaterThan(pr1);
     expect(prScale.coordinate(0)).toBeGreaterThan(prScale.coordinate(100));
@@ -706,7 +710,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const rbFrame = ratioAndBandPad.plan.frameByScope.get('default')!;
+    const rbFrame = scopeFrameOf(ratioAndBandPad);
     expect(rbFrame.roleScales!.x!.coordinate('A')).toBeGreaterThan(rbFrame.roleScales!.x!.coordinate('B'));
     expect(rbFrame.roleScales!.y!.domain()).toEqual([-20, 110]);
     expect(rbFrame.roleScales!.y!.coordinate(0)).toBeLessThan(rbFrame.roleScales!.y!.coordinate(100));
@@ -743,7 +747,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const xmFrame = explicitMarkAndXClearance.plan.frameByScope.get('default')!;
+    const xmFrame = scopeFrameOf(explicitMarkAndXClearance);
     const [xrRight, xrLeft] = xmFrame.roleScales!.x!.range();
     expect(xrRight).toBeGreaterThan(xrLeft);
     // 反转 X 轴：0 在右侧、100 在左侧；clearance.right(24) 落在低端(右侧)、clearance.left(2) 落在高端(左侧)
@@ -811,8 +815,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const t1Frame = scaffoldSpec.plan.frameByScope.get('t1')!;
-    const t2Frame = scaffoldSpec.plan.frameByScope.get('t2')!;
+    const t1Frame = scopeFrameOf(scaffoldSpec, 't1');
+    const t2Frame = scopeFrameOf(scaffoldSpec, 't2');
     // 共享 x 轴保持反转不双翻
     expect(t1Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t1Frame.roleScales!.x!.coordinate(100));
     expect(t2Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t2Frame.roleScales!.x!.coordinate(100));
@@ -889,7 +893,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A' }, { c: 'B' }] },
     );
-    const c1dScale = c1dPlacement.plan.frameByScope.get('default')!.roleScales!.x!;
+    const c1dScale = scopeFrameOf(c1dPlacement).roleScales!.x!;
     expect(c1dScale.coordinate('A')).toBeGreaterThan(c1dScale.coordinate('B'));
   });
 
@@ -930,7 +934,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const frame = c2d.plan.frameByScope.get('default')!;
+    const frame = scopeFrameOf(c2d);
     const [xHigh, xLow] = frame.roleScales!.x!.range(); // xHigh > xLow
     const [yTop, yBottom] = frame.roleScales!.y!.range(); // yTop < yBottom
 
@@ -992,7 +996,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const oxFrame = originAxis.plan.frameByScope.get('default')!;
+    const oxFrame = scopeFrameOf(originAxis);
     const oxScope = findScope(originAxis.child, s => s.id === 'ox')!;
     const oxLine = collectPaths(oxScope).find(p => p.arrow !== undefined)!;
     const oxFrom = (oxLine.children[0] as { to: [number, number] }).to;
@@ -1053,7 +1057,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pAxisFrame = polarAxis.plan.frameByScope.get('default') as PolarCoordinateFrame;
+    const pAxisFrame = scopeFrameOf(polarAxis) as PolarCoordinateFrame;
     const radTitle = collectNodes(findScope(polarAxis.child, s => s.id === 'radAxis')!).find(n => n.text === 'RadEnd')!;
     // 沿 startAngle=0° 向右，atEnd 靠近 innerRadius（较小 x）而非 outerRadius（较大 x）
     expect((radTitle.position as [number, number])[0]).toBeLessThan(

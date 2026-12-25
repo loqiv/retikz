@@ -1,10 +1,11 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import { frameByScopeOf, framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const salesRows = [
@@ -622,7 +623,7 @@ describe('分面网格数据路由下沉', () => {
       },
       { layout: { width: 400, height: 240 }, textMeasurer: measureLabel },
     );
-    expect(intervalResult.plan.frameByScope.size).toBe(2);
+    expect(frameByScopeOf(intervalResult.plan).size).toBe(2);
 
     const collectPaths = (child: IRChild): Array<IRPath> =>
       child.type === 'path'
@@ -767,7 +768,7 @@ describe('分面网格数据路由下沉', () => {
       },
       { layout: { width: 420, height: 220 }, textMeasurer: measureLabel, provenance: true },
     );
-    const panelFrames = [...lowered.plan.frameByScope.values()];
+    const panelFrames = framesOf(lowered.plan);
     expect(panelFrames).toHaveLength(2);
     for (const frame of panelFrames) {
       const yRange = frame.roleScales?.y?.range();

@@ -23,6 +23,7 @@ import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
+import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
@@ -333,7 +334,7 @@ describe('Plot 数据接入 — 恒归一化、bigint、invalid 策略与 coerce
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const yScale = lowered.plan.frameByScope.get('default')?.roleScales?.y;
+    const yScale = frameByScopeOf(lowered.plan).get('default')?.roleScales?.y;
     expect(yScale?.domain()).toEqual([0, 8]);
   });
 });

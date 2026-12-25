@@ -112,7 +112,6 @@ export const compileIntervalMark = (
     mark,
     markIndex: ctx?.markIndex ?? 0,
     locationSource: frame.projectCell !== undefined ? 'projectCell' : 'defaultContour',
-    hasExplicitSeries: seriesField !== undefined,
     items,
   };
 };

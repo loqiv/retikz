@@ -2,13 +2,12 @@ import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition, CoordinateFrame } from '../../../contract';
+import type { AnyCoordinateDefinition } from '../../../contract';
 import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CoordinateArrangement,
   CoordinateFrameResolution,
-  CoordinateProjectionBinding,
   CoordinateResolveContext,
   CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
@@ -101,7 +100,7 @@ export type ScopedFramesCompileContext = {
   /** 当前 Plot 启用溯源时的上下文，供网格层下沉复用 */
   provenance?: ProvenanceContext;
   /** 判断自定义无网格坐标帧在遇到某条 axis guide 时是否应因显式启用 `grid` 而报错 */
-  shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean;
+  shouldRejectGrid: (guide: IRPlotAxisGuide) => boolean;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
   placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
 };
@@ -116,19 +115,12 @@ export type CompiledScopedFrame = CoordinateFrameResolution & {
   guideRoleRanges?: Partial<Record<DimensionRole, NumericRange>>;
   scopeContext: JsonObject;
   provenance?: ProvenanceContext;
-  hasExplicitGridFilter: boolean;
 };
 
 /** scoped/scaffold frame 编译结果及后续 mark 编译与下沉需要的 scope 查询 */
 export type ScopedFramesCompileResult = {
   /** 按视图身份索引的坐标作用域 */
   scopeById: Map<string, CoordinateScopeRegistryEntry>;
-  /** 生成写入输出图元的坐标作用域上下文 */
-  scopeContextOf: (scope: CoordinateScopeRegistryEntry) => JsonObject;
-  /** 按坐标视图身份索引的有效坐标帧 */
-  frameByScope: Map<string, CoordinateFrame>;
-  /** 按坐标视图身份索引的独立投影校验与伴生通道绑定 */
-  projectionByScope: Map<string, CoordinateProjectionBinding>;
   /** 各作用域最终待下沉的引导输入（零 Core IR） */
   scopedFrames: ReadonlyArray<CompiledScopedFrame>;
   /** 布局计算得到的绘图区矩形 */
@@ -713,7 +705,7 @@ const getOrCreateScopedFrame = (
         (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
       return needsScopeViewId ? scope.id : undefined;
     },
-    isExplicit: guide => runtime.context.shouldRejectGrid?.(guide) === true,
+    isExplicit: guide => runtime.context.shouldRejectGrid(guide),
   });
 
   const scopedNode: IRPlot = {
@@ -757,7 +749,6 @@ const getOrCreateScopedFrame = (
     ...(hasGuideRoleRanges ? { guideRoleRanges } : {}),
     scopeContext,
     ...(provenance !== undefined ? { provenance } : {}),
-    hasExplicitGridFilter: runtime.context.shouldRejectGrid !== undefined,
   };
 
   runtime.compilingFrames.delete(scope.id);
@@ -797,17 +788,10 @@ export const compileScopedFrames = (context: ScopedFramesCompileContext): Scoped
   if (viewFacets.length === 0) assertSelectedGridTargetsScopes(runtime);
 
   const scopedFrames = coordinateScopes.scopes.map(scope => getOrCreateScopedFrame(runtime, scope));
-  const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
-  const projectionByScope = new Map(
-    scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.projection] as const),
-  );
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
   return {
     scopeById: runtime.scopeById,
-    scopeContextOf: scope => buildScopeContext(node, scope),
-    frameByScope,
-    projectionByScope,
     scopedFrames,
     plotArea,
   };

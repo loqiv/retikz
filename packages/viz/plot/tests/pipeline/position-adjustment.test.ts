@@ -15,6 +15,7 @@ import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { jitterPositionAdjustmentDefinition } from '../../src/providers';
 import type { IRPlot, IRPlotJitterPositionAdjustment } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import { frameByScopeOf, framesOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -74,8 +75,7 @@ const positionsOf = (
   return nodes.map(node => node.position as [number, number]);
 };
 
-const defaultFrameOf = (spec: IRPlot, data: Array<DataRecord> = rows) =>
-  [...loweredOf(spec, {}, data).plan.frameByScope.values()][0];
+const defaultFrameOf = (spec: IRPlot, data: Array<DataRecord> = rows) => framesOf(loweredOf(spec, {}, data).plan)[0];
 
 describe('标记放置管线', () => {
   it('当省略抖动默认值时，使用比率 0.3 和种子 0', () => {
@@ -409,7 +409,7 @@ describe('标记放置管线', () => {
     const baselineAxes = axisLinesOf(baseline.child as IRScope);
     expect(baselineAxes).toHaveLength(2);
     expect(axisLinesOf(jittered.child as IRScope)).toEqual(baselineAxes);
-    const boundary = [...baseline.plan.frameByScope.values()][0].roleScales?.x?.range();
+    const boundary = framesOf(baseline.plan)[0].roleScales?.x?.range();
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
@@ -1044,7 +1044,7 @@ describe('标记放置管线', () => {
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const combinedFrame = [...combinedLowered.plan.frameByScope.values()][0];
+    const combinedFrame = framesOf(combinedLowered.plan)[0];
     const combinedRange = combinedFrame.roleScales?.x?.range();
     expect(combinedRange).toBeDefined();
     expect(combinedRange![0]).toBeGreaterThan(0);
@@ -1226,7 +1226,7 @@ describe('标记放置管线', () => {
       { d: facetRows },
       { layout: { width: 420, height: 220 }, textMeasurer: measureLabel },
     );
-    expect(converged.plan.frameByScope.size).toBe(2);
+    expect(frameByScopeOf(converged.plan).size).toBe(2);
 
     // 内层 placement 永不收敛时严格遵循单面板 12 轮预算并 fail-loud
     let facetPassCount = 0;

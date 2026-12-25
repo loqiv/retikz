@@ -31,8 +31,6 @@ type WarningBucket = {
 
 /** Plot 单次编译与下沉过程共享的聚合诊断收集器 */
 export type PlotWarningCollector = {
-  /** 判断指定告警类型是否启用 */
-  isEnabled: (code: PlotWarningCode) => boolean;
   /** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测屏蔽重复或跳过行告警） */
   runMuted: <T>(fn: () => T) => T;
   /** 为指定图元及其按分面顺序展平的行集合创建窄上报器；全部告警关闭时返回 `undefined` */
@@ -69,7 +67,6 @@ export const createPlotWarningCollector = (
 ): PlotWarningCollector => {
   if (enabledWarnings !== undefined && enabledWarnings.length === 0) {
     return {
-      isEnabled: () => false,
       runMuted: fn => fn(),
       forMark: () => undefined,
       seal: () => {},
@@ -83,7 +80,6 @@ export const createPlotWarningCollector = (
   let sealed = false;
 
   return {
-    isEnabled: code => !sealed && !collectorMuted && enabled.has(code),
     runMuted: fn => {
       const previous = collectorMuted;
       collectorMuted = true;

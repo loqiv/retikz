@@ -69,7 +69,6 @@ import { AxisGridApplyTo } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE } from '../../../shared';
 import type { PlotWarningCollector } from '../../diagnostics';
-import type { ProvenanceContext } from '../../provenance';
 import { assertPreparedPlotDataMatchesScopes, getMarkOutputModel } from '../data-scopes';
 import type { CompiledLegend } from '../legend';
 import { calculateLegendReserve } from '../legend';
@@ -148,7 +147,6 @@ export type CompiledFacetPanel = Readonly<{
   axisFontSize: number;
   gridGuides: ReadonlyArray<IRPlotAxisGuide>;
   explicitGridGuides: ReadonlySet<IRPlotAxisGuide>;
-  hasExplicitGridFilter: boolean;
   panelContext: JsonObject;
   translateX: number;
   translateY: number;
@@ -164,7 +162,6 @@ export type CompiledFacetPlan = Readonly<{
   legends: ReadonlyArray<CompiledLegend>;
   markDataViews: Array<MarkDataView>;
   markLineages?: Array<DataLineageRun>;
-  frameByScope: Map<string, CoordinateFrame>;
 }>;
 
 /** 分面编译阶段需要的运行时依赖与回调 */
@@ -181,8 +178,7 @@ export type FacetCompileInput = Readonly<{
   allGuides: ReadonlyArray<IRPlotGuide>;
   legendGuides: Array<IRPlotLegendGuide>;
   resolvedTheme: CanonicalPlotGuideTheme;
-  provenance: ProvenanceContext | undefined;
-  shouldRejectGrid?: (guide: IRPlotAxisGuide) => boolean;
+  shouldRejectGrid: (guide: IRPlotAxisGuide) => boolean;
   lineageOptions: DataLineageOptions | undefined;
   preparedData: PreparedPlotData | undefined;
   hasPlacementMark: boolean;
@@ -571,12 +567,10 @@ const compileFacetPanel = (
     metrics,
     facetGuides,
     explicitFacetGuides,
-    frameByScope,
   }: {
     metrics: FacetGridMetrics;
     facetGuides: ReadonlyArray<IRPlotGuide>;
     explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
-    frameByScope: Map<string, CoordinateFrame>;
   },
 ): CompiledFacetPanel => {
   const { node, options, viewPolicy, compileMarkEntry } = input;
@@ -584,7 +578,6 @@ const compileFacetPanel = (
     prepared;
   const { facetArea, rowLabelWidth, panelWidth, panelHeight, panelStrideX, panelStrideY } = metrics;
 
-  frameByScope.set(panel.id, frameResolution.frame);
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const visibleAxisGuides = panelAxisGuides.filter(isAxisGuide);
   validateCoordinateGuideBatch(frameResolution.frame, frameResolution.guides, visibleAxisGuides);
@@ -652,7 +645,6 @@ const compileFacetPanel = (
     axisFontSize,
     gridGuides,
     explicitGridGuides: explicitDispatchedGridGuides,
-    hasExplicitGridFilter: input.shouldRejectGrid !== undefined,
     panelContext,
     translateX,
     translateY,
@@ -749,7 +741,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
   const explicitFacetGuides = new WeakSet<IRPlotAxisGuide>();
   facetGuides.forEach((guide, index) => {
     const source = matchingFacetGuides[index];
-    if (isAxisGuide(guide) && isAxisGuide(source) && input.shouldRejectGrid?.(source) === true) {
+    if (isAxisGuide(guide) && isAxisGuide(source) && input.shouldRejectGrid(source)) {
       explicitFacetGuides.add(guide);
     }
   });
@@ -846,13 +838,11 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
     if (!stable) throw new RetikzPlotError('mark domainPadding facet layout did not converge');
   }
 
-  const frameByScope = new Map<string, CoordinateFrame>();
   const compiledPanels = preparedPanels.map(prepared =>
     compileFacetPanel(input, prepared, {
       metrics,
       facetGuides,
       explicitFacetGuides,
-      frameByScope,
     }),
   );
 
@@ -873,6 +863,5 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
     legends,
     markDataViews: sharedFacetMarkDataViews,
     ...(markLineages === undefined ? {} : { markLineages }),
-    frameByScope,
   };
 };
