@@ -109,7 +109,9 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
     value: rawShapeParams,
   });
   const mergedShapeParams: JsonObject =
-    shapeName === 'rectangle' && node.cornerRadius !== undefined && !('cornerRadius' in parsedShapeParams)
+    (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
+    node.cornerRadius !== undefined &&
+    !('cornerRadius' in parsedShapeParams)
       ? { ...parsedShapeParams, cornerRadius: node.cornerRadius }
       : parsedShapeParams;
 

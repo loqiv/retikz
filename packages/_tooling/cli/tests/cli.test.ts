@@ -143,7 +143,11 @@ test('extension provider schema, authoring, resolution and geometry errors are i
     [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
     [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_TYPE'],
     [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
-    [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'EXTENSION_AUTHORING_INVALID'],
+    [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'IR_SCHEMA'],
+    [
+      { ...ribbon, kindOptions: { width, end: { cap: { name: 'arc', params: { center: [0, 0], radius: -1 } } } } },
+      'EXTENSION_AUTHORING_INVALID',
+    ],
     [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
     [{ ...ribbon, kindOptions: { width, start: { direction: 0 } } }, 'EXTENSION_GEOMETRY_INVALID'],
   ] as const) {

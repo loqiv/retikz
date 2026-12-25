@@ -1,7 +1,13 @@
 import type { ValueOf } from '@retikz/foundation';
-import { createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
-import { strictObject, union } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import {
+  createOpenStringSchema,
+  JsonObjectSchema,
+  NonBlankStringSchema,
+  NonNegativeNumberSchema,
+  PositiveNumberSchema,
+} from '@retikz/foundation';
+import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 /** Core 内置 shape 名称 */
 export const BuiltinShape = {
@@ -15,22 +21,151 @@ export const BuiltinShape = {
 /** Core 内置 shape 名联合 */
 export type BuiltinShape = ValueOf<typeof BuiltinShape>;
 
+const BUILTIN_SHAPE_NAMES: ReadonlySet<string> = new Set(Object.values(BuiltinShape));
+
+const MAX_POLYGON_SIDES = 1024;
+
 /** 内置或自定义节点形状名称 */
 export const ShapeNameSchema = createOpenStringSchema(BuiltinShape).describe(
   'Built-in shape or custom name registered via CompileOptions.shapes. Built-in "polygon" defaults to 6 sides (hexagon) when sides is omitted (null or invalid values are rejected). Unknown names fail at compile time.',
 );
 
+/** 内置矩形节点形状参数 */
+export const RectangleShapeParamsSchema = strictObject({
+  cornerRadius: NonNegativeNumberSchema.optional().describe(
+    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+  ),
+}).describe('Parameters for the built-in rectangle node shape.');
+
+/** 内置圆形节点形状预设参数（不接受额外参数） */
+export const CircleShapeParamsSchema = strictObject({}).describe(
+  'Built-in circle preset accepts no parameters; use ellipse with circumscribe for custom circumscription.',
+);
+
+/** 内置椭圆节点形状参数 */
+export const EllipseShapeParamsSchema = strictObject({
+  circumscribe: zodEnum(['proportional', 'equal'])
+    .optional()
+    .describe(
+      'Circumscription policy from the inner content box: "proportional" (per-axis ×√2, ellipse) or "equal" (isotropic, circle: r = diagonal half-length). Default "proportional".',
+    ),
+}).describe('Parameters for the built-in ellipse node shape.');
+
+/** 内置菱形节点形状预设参数 */
+export const DiamondShapeParamsSchema = strictObject({
+  aspectRatio: PositiveNumberSchema.optional().describe(
+    'Width-to-height ratio for the diamond; omitted for regular 4-sided diamond geometry.',
+  ),
+  cornerRadius: NonNegativeNumberSchema.optional().describe(
+    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+  ),
+}).describe('Parameters for the built-in diamond node shape preset.');
+
+/** 内置正多边形节点形状参数 */
+export const PolygonShapeParamsSchema = strictObject({
+  sides: number()
+    .int()
+    .min(3)
+    .max(MAX_POLYGON_SIDES)
+    .default(6)
+    .describe(
+      `Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}); defaults to 6 (hexagon) when omitted. Null, empty, non-integer, or values < 3 are rejected.`,
+    ),
+  rotate: number()
+    .optional()
+    .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),
+  cornerRadius: NonNegativeNumberSchema.optional().describe(
+    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+  ),
+  aspectRatio: PositiveNumberSchema.optional().describe(
+    'Width-to-height ratio for a four-sided diamond; omitted for regular polygon geometry.',
+  ),
+})
+  .superRefine((params, context) => {
+    if (params.aspectRatio === undefined) return;
+    if (params.sides !== 4) {
+      context.addIssue({
+        code: 'custom',
+        path: ['aspectRatio'],
+        message: 'aspectRatio is only supported for four-sided diamonds.',
+      });
+    }
+
+    if (params.rotate !== undefined && params.rotate !== 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['aspectRatio'],
+        message: 'aspectRatio diamonds do not support a non-zero rotate parameter.',
+      });
+    }
+  })
+  .describe('Parameters for the built-in polygon node shape.');
+
+/** 内置矩形形状引用 */
+export const RectangleShapeRefSchema = strictObject({
+  type: literal(BuiltinShape.Rectangle),
+  params: RectangleShapeParamsSchema.optional(),
+}).describe('Built-in rectangle shape reference.');
+
+/** 内置圆形形状预设引用 */
+export const CircleShapeRefSchema = strictObject({
+  type: literal(BuiltinShape.Circle),
+  params: CircleShapeParamsSchema.optional(),
+}).describe('Built-in circle preset reference.');
+
+/** 内置椭圆形状引用 */
+export const EllipseShapeRefSchema = strictObject({
+  type: literal(BuiltinShape.Ellipse),
+  params: EllipseShapeParamsSchema.optional(),
+}).describe('Built-in ellipse shape reference.');
+
+/** 内置菱形形状预设引用 */
+export const DiamondShapeRefSchema = strictObject({
+  type: literal(BuiltinShape.Diamond),
+  params: DiamondShapeParamsSchema.optional(),
+}).describe('Built-in diamond preset reference.');
+
+/** 内置多边形形状引用 */
+export const PolygonShapeRefSchema = strictObject({
+  type: literal(BuiltinShape.Polygon),
+  params: PolygonShapeParamsSchema.optional(),
+}).describe('Built-in polygon shape reference.');
+
+/** 自定义节点形状引用 */
+export const CustomShapeRefSchema = strictObject({
+  type: NonBlankStringSchema.describe('Custom shape name registered via CompileOptions.shapes.'),
+  params: JsonObjectSchema.optional().describe('JSON parameters owned by the selected custom shape definition.'),
+})
+  .refine(value => !BUILTIN_SHAPE_NAMES.has(value.type), {
+    path: ['type'],
+    error: 'Built-in shape type must match its built-in params schema.',
+  })
+  .describe('Custom shape selected by its registered name.');
+
 /** 带参数的节点形状引用 */
-export const ShapeRefSchema = strictObject({
-  type: ShapeNameSchema,
-  params: JsonObjectSchema.optional().describe('The selected shape validates these parameters at compile time.'),
-});
+export const ShapeRefSchema = union([
+  RectangleShapeRefSchema,
+  CircleShapeRefSchema,
+  EllipseShapeRefSchema,
+  DiamondShapeRefSchema,
+  PolygonShapeRefSchema,
+  CustomShapeRefSchema,
+]);
 
 /** 节点形状名称或参数化引用 */
 export const ShapeValueSchema = union([ShapeNameSchema, ShapeRefSchema]);
 
-/** shape 引用：type 名 + 可选 JSON params（编译期由注册的 shape 校验字段形态） */
-export type IRShapeRef = ZodInfer<typeof ShapeRefSchema>;
+/** 内置矩形形状已校验参数 */
+export type RectangleShapeParams = ZodInfer<typeof RectangleShapeParamsSchema>;
+
+/** 内置椭圆形状已校验参数 */
+export type EllipseShapeParams = ZodInfer<typeof EllipseShapeParamsSchema>;
+
+/** 内置多边形形状已校验参数 */
+export type PolygonShapeParams = ZodInfer<typeof PolygonShapeParamsSchema>;
+
+/** shape 引用：type 名 + 可选强类型内置参数或自定义 JSON params */
+export type IRShapeRef = ZodInput<typeof ShapeRefSchema>;
 
 /** Core shape 值：裸 shape 名或结构化 shape 引用 */
-export type IRShapeValue = ZodInfer<typeof ShapeValueSchema>;
+export type IRShapeValue = ZodInput<typeof ShapeValueSchema>;

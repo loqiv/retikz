@@ -1,9 +1,11 @@
-import type { ValueOf, OpenString } from '@retikz/foundation';
+import type { OpenString } from '@retikz/foundation';
 import { createOpenStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { MarkStyleSchema } from './mark';
+import { BuiltinArrowShape, DEFAULT_ARROW_SHAPE, MarkStyleSchema } from './mark';
+
+export { BuiltinArrowShape, DEFAULT_ARROW_SHAPE };
 
 /** 箭头默认尺寸（length / width 的 fallback） */
 export const ARROW_MARKER_DEFAULT_SIZE = 8;
@@ -11,23 +13,8 @@ export const ARROW_MARKER_DEFAULT_SIZE = 8;
 /** 空心 shape 描边默认粗细（strokeWidth fallback） */
 export const ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH = 1.5;
 
-/** 内置箭头形状名称 */
-export const BuiltinArrowShape = {
-  Normal: 'normal',
-  Open: 'open',
-  Stealth: 'stealth',
-  OpenStealth: 'openStealth',
-  Circle: 'circle',
-  OpenCircle: 'openCircle',
-} as const;
-
-export type BuiltinArrowShape = ValueOf<typeof BuiltinArrowShape>;
-
 /** 箭头形状名称，支持内置名称和已注册的自定义名称 */
 export type ArrowShape = OpenString<BuiltinArrowShape>;
-
-/** 箭头默认形状 */
-export const DEFAULT_ARROW_SHAPE = BuiltinArrowShape.Stealth;
 
 /** 内置或自定义箭头形状名称 */
 export const ArrowShapeSchema = createOpenStringSchema(BuiltinArrowShape).describe(

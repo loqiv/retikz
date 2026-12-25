@@ -952,7 +952,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | 成员                    | 类型                           | 默认值 | 说明                                 |
 | ----------------------- | ------------------------------ | ------ | ------------------------------------ |
 | `TKind` (泛型)          | `extends 'stroke' \| 'labels'` | —      | 部件类别（`'stroke'` 或 `'labels'`） |
-| `__@pathPartBrand@720`  | `TKind`                        | —      | —                                    |
+| `__@pathPartBrand@776`  | `TKind`                        | —      | —                                    |
 | `readonly boundsPoints` | `ReadonlyArray<IRPosition>`    | —      | 局部坐标中的完整占位点集             |
 
 </ApiTable>
@@ -1329,7 +1329,7 @@ export type InputStep =
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={4}>ArrowDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={30}>ArrowDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1337,18 +1337,19 @@ export type InputStep =
 
 <ApiTable>
 
-| 成员             | 类型                                                     | 默认值                      | 说明                                                             |
-| ---------------- | -------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------- |
-| `backX`          | `number`                                                 | —                           | 局部几何沿箭头轴向的包络后缘，必须不晚于线接触点                 |
-| `baseSize?`      | `number`                                                 | `10`                        | 局部基准正方形边长                                               |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度                                   |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度                                   |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元                           |
-| `isHollow?`      | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓                                         |
-| `lineContactX`   | `number`                                                 | —                           | 线接触点，决定路径截断与端点定位                                 |
-| `name`           | `string`                                                 | —                           | 注册名称                                                         |
-| `outerInset?`    | `number`                                                 | `resolveArrowMark`          | 外轮廓补偿量；省略时空心定义使用已解析线宽的一半，实心定义使用 0 |
-| `tipX?`          | `number`                                                 | `resolveArrowMark`          | 尖端横坐标；省略时使用已解析的 baseSize，沿线放置时以尖端为锚点  |
+| 成员             | 类型                                                                                | 默认值                      | 说明                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backX`          | `number`                                                                            | —                           | 局部几何沿箭头轴向的包络后缘，必须不晚于线接触点                                                                                                  |
+| `baseSize?`      | `number`                                                                            | `10`                        | 局部基准正方形边长                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度                                                                                                                    |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | 是否通过描边表达空心轮廓                                                                                                                          |
+| `lineContactX`   | `number`                                                                            | —                           | 线接触点，决定路径截断与端点定位                                                                                                                  |
+| `name`           | `string`                                                                            | —                           | 注册名称                                                                                                                                          |
+| `outerInset?`    | `number`                                                                            | `resolveArrowMark`          | 外轮廓补偿量；省略时空心定义使用已解析线宽的一半，实心定义使用 0                                                                                  |
+| `paramsSchema?`  | `ArrowDefinition["paramsSchema"]`                                                   | —                           | 可选的标记专属参数 Schema<br />声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象 |
+| `tipX?`          | `number`                                                                            | `resolveArrowMark`          | 尖端横坐标；省略时使用已解析的 baseSize，沿线放置时以尖端为锚点                                                                                   |
 
 </ApiTable>
 
@@ -1357,19 +1358,14 @@ export type InputStep =
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
-  backX: number;
-  lineContactX: number;
-  outerInset?: number;
-  tipX?: number;
-};
+export type ArrowDefinition = InputArrowDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={32}>MarkDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={77}>MarkDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1377,15 +1373,16 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 
 <ApiTable>
 
-| 成员             | 类型                                                     | 默认值                      | 说明                                   |
-| ---------------- | -------------------------------------------------------- | --------------------------- | -------------------------------------- |
-| `anchor?`        | `IRPosition`                                             | `resolveMarkStyle`          | 局部放置锚点，省略时使用基准正方形中心 |
-| `baseSize?`      | `number`                                                 | `10`                        | 局部基准正方形边长                     |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度         |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度         |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元 |
-| `isHollow?`      | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓               |
-| `name`           | `string`                                                 | —                           | 注册名称                               |
+| 成员             | 类型                                                                                | 默认值                      | 说明                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `anchor?`        | `IRPosition`                                                                        | `resolveMarkStyle`          | 局部放置锚点，省略时使用基准正方形中心                                                                                                            |
+| `baseSize?`      | `number`                                                                            | `10`                        | 局部基准正方形边长                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度                                                                                                                    |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | 是否通过描边表达空心轮廓                                                                                                                          |
+| `name`           | `string`                                                                            | —                           | 注册名称                                                                                                                                          |
+| `paramsSchema?`  | `MarkDefinition["paramsSchema"]`                                                    | —                           | 可选的标记专属参数 Schema<br />声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象 |
 
 </ApiTable>
 
@@ -1394,22 +1391,14 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type MarkDefinition = {
-  name: string;
-  baseSize?: number;
-  anchor?: IRPosition;
-  isHollow?: boolean;
-  defaultLength?: number;
-  defaultWidth?: number;
-  emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;
-};
+export type MarkDefinition = InputMarkDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={7}>MarkEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={11}>MarkEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1417,22 +1406,23 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| 成员             | 类型                        | 默认值      | 说明                                                           |
-| ---------------- | --------------------------- | ----------- | -------------------------------------------------------------- |
-| `blendMode?`     | `BlendMode`                 | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合        |
-| `dashOffset?`    | `number`                    | —           | 虚线偏移                                                       |
-| `dashPattern?`   | `StrokeDashPattern`         | —           | 虚线节奏                                                       |
-| `fill`           | `PaintValue`                | —           | 已解析的填充                                                   |
-| `fillOpacity?`   | `number`                    | `1`         | 填充不透明度，范围 `[0, 1]`                                    |
-| `fillRule?`      | `PathFillRule`              | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）      |
-| `lineCap?`       | `PathLineCap`               | —           | 描边端帽                                                       |
-| `lineJoin?`      | `PathLineJoin`              | —           | 描边连接                                                       |
-| `params`         | `JsonObject`                | —           | 自定义形状参数                                                 |
-| `round`          | `(value: number) => number` | —           | 坐标取整函数                                                   |
-| `shadow?`        | `CanonicalDropShadow`       | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 |
-| `stroke`         | `PaintValue`                | —           | 已解析的描边                                                   |
-| `strokeOpacity?` | `number`                    | `1`         | 描边不透明度，范围 `[0, 1]`                                    |
-| `strokeWidth`    | `number`                    | —           | 局部轮廓线宽                                                   |
+| 成员             | 类型                                           | 默认值      | 说明                                                           |
+| ---------------- | ---------------------------------------------- | ----------- | -------------------------------------------------------------- |
+| `TParams` (泛型) | `extends Record<string, unknown> = JsonObject` | —           | 经 `paramsSchema` 解析校验后的标记专属参数对象类型             |
+| `blendMode?`     | `BlendMode`                                    | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合        |
+| `dashOffset?`    | `number`                                       | —           | 虚线偏移                                                       |
+| `dashPattern?`   | `StrokeDashPattern`                            | —           | 虚线节奏                                                       |
+| `fill`           | `PaintValue`                                   | —           | 已解析的填充                                                   |
+| `fillOpacity?`   | `number`                                       | `1`         | 填充不透明度，范围 `[0, 1]`                                    |
+| `fillRule?`      | `PathFillRule`                                 | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）      |
+| `lineCap?`       | `PathLineCap`                                  | —           | 描边端帽                                                       |
+| `lineJoin?`      | `PathLineJoin`                                 | —           | 描边连接                                                       |
+| `params`         | `TParams`                                      | —           | 自定义形状参数（声明 `paramsSchema` 时已完成校验与默认值填充） |
+| `round`          | `(value: number) => number`                    | —           | 坐标取整函数                                                   |
+| `shadow?`        | `CanonicalDropShadow`                          | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影 |
+| `stroke`         | `PaintValue`                                   | —           | 已解析的描边                                                   |
+| `strokeOpacity?` | `number`                                       | `1`         | 描边不透明度，范围 `[0, 1]`                                    |
+| `strokeWidth`    | `number`                                       | —           | 局部轮廓线宽                                                   |
 
 </ApiTable>
 
@@ -1441,11 +1431,11 @@ export type MarkDefinition = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type MarkEmitContext = Pick<
+export type MarkEmitContext<TParams extends Record<string, unknown> = JsonObject> = Pick<
   PathPrimitive,
   'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
-  params: JsonObject;
+  params: TParams;
   stroke: PaintValue;
   fill: PaintValue;
   strokeWidth: number;
@@ -1528,7 +1518,7 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={26}>defineArrow</ApiSourceLink>
+#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={38}>defineArrow</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1536,10 +1526,11 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名       | 说明               |
-| ------ | ------------ | ----------------- | ------------------ |
-| 参数   | `definition` | `ArrowDefinition` | 箭头几何与绘制定义 |
-| 返回值 | —            | `ArrowDefinition` | 原样返回箭头定义   |
+| 类别   | 名称         | 类型 / 签名                                    | 说明                                                       |
+| ------ | ------------ | ---------------------------------------------- | ---------------------------------------------------------- |
+| 泛型   | `TParams`    | `extends Record<string, unknown> = JsonObject` | 经 `paramsSchema` 解析校验后的箭头专属参数对象类型         |
+| 参数   | `definition` | `InputArrowDefinition<TParams>`                | 箭头几何与绘制定义                                         |
+| 返回值 | —            | `ArrowDefinition`                              | 原样返回箭头定义（擦除为可存入注册表的 `ArrowDefinition`） |
 
 </ApiTable>
 
@@ -1548,14 +1539,16 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefinition;
+export declare const defineArrow: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputArrowDefinition<TParams>,
+) => ArrowDefinition;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={69}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={85}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1563,10 +1556,11 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名      | 说明               |
-| ------ | ------------ | ---------------- | ------------------ |
-| 参数   | `definition` | `MarkDefinition` | 标记几何与绘制定义 |
-| 返回值 | —            | `MarkDefinition` | 原样返回标记定义   |
+| 类别   | 名称         | 类型 / 签名                                    | 说明                                                      |
+| ------ | ------------ | ---------------------------------------------- | --------------------------------------------------------- |
+| 泛型   | `TParams`    | `extends Record<string, unknown> = JsonObject` | 经 `paramsSchema` 解析校验后的标记专属参数对象类型        |
+| 参数   | `definition` | `InputMarkDefinition<TParams>`                 | 标记几何与绘制定义                                        |
+| 返回值 | —            | `MarkDefinition`                               | 原样返回标记定义（擦除为可存入注册表的 `MarkDefinition`） |
 
 </ApiTable>
 
@@ -1575,7 +1569,9 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
+export declare const defineMark: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputMarkDefinition<TParams>,
+) => MarkDefinition;
 ```
 
 </DocTab>
@@ -1866,7 +1862,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   }}
 />
 
-#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={48}>PathArrowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={35}>PathArrowSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1875,7 +1871,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   descriptions={{ start: '起点箭头', end: '终点箭头' }}
 />
 
-#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={34}>MarkStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={58}>MarkStyleSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1895,7 +1891,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   }}
 />
 
-#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={57}>PathMarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={79}>PathMarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1912,7 +1908,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   }}
 />
 
-#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={54}>ArrowDetailSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={41}>ArrowDetailSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1933,7 +1929,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   }}
 />
 
-#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={38}>ArrowStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={25}>ArrowStyleSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

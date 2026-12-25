@@ -1,13 +1,10 @@
 import { Side } from '@retikz/core';
-import type { JsonObject } from '@retikz/foundation';
 import { PositiveNumberSchema } from '@retikz/foundation';
-import type { ZodType, infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 import { boolean, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 
-import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
-
 /** 无参数路径标记的空参数对象 */
-const EmptyMarkParamsSchema = strictObject({});
+export const EmptyMarkParamsSchema = strictObject({}).describe('Empty parameter object for parameterless path marks.');
 
 /** 圆内加号路径标记参数 */
 export const OplusMarkParamsSchema = strictObject({
@@ -81,45 +78,3 @@ export type HalfCircleMarkParams = ZodInfer<typeof HalfCircleMarkParamsSchema>;
 
 /** 校验并补齐默认值后的路径断口标记参数 */
 export type BreakMarkParams = ZodInfer<typeof BreakMarkParamsSchema>;
-
-const defaultParsedMarkParams = new WeakMap<ZodType, unknown>();
-
-const isEmptyObject = (value: JsonObject): boolean => {
-  for (const key in value) {
-    if (Object.hasOwn(value, key)) return false;
-  }
-  return true;
-};
-
-/** 校验带参数路径标记的输入对象并补齐默认值。校验失败时抛出 `AuthoringInvalid` 错误并附带标记名与出错路径 */
-export const parseMarkParams = <TParams>(markName: string, schema: ZodType<TParams>, params: JsonObject): TParams => {
-  const empty = isEmptyObject(params);
-  if (empty) {
-    const cached = defaultParsedMarkParams.get(schema);
-    if (cached !== undefined) return cached as TParams;
-  }
-
-  const result = schema.safeParse(params);
-  if (result.success) {
-    if (empty) {
-      const value = result.data !== null && typeof result.data === 'object' ? Object.freeze(result.data) : result.data;
-      defaultParsedMarkParams.set(schema, value);
-      return value;
-    }
-    return result.data;
-  }
-
-  const issue = result.error.issues.at(0);
-  const pathSuffix = issue !== undefined && issue.path.length > 0 ? `.${issue.path.join('.')}` : '';
-  throw new RetikzExtensionError({
-    code: RetikzExtensionErrorCode.AuthoringInvalid,
-    message: `Invalid params for mark '${markName}'${pathSuffix}: ${issue?.message ?? 'schema validation failed'}.`,
-    details: { mark: markName, path: issue?.path ?? [] },
-  });
-};
-
-/** 校验无参数路径标记未收到多余参数键，存在未声明键时抛出 `AuthoringInvalid` 错误 */
-export const assertEmptyMarkParams = (markName: string, params: JsonObject): void => {
-  if (isEmptyObject(params)) return;
-  parseMarkParams(markName, EmptyMarkParamsSchema, params);
-};

@@ -952,7 +952,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@720`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@776`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1329,7 +1329,7 @@ export type InputStep =
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={4}>ArrowDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={30}>ArrowDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1337,18 +1337,19 @@ export type InputStep =
 
 <ApiTable>
 
-| Member           | Type                                                     | Default                     | Description                                                                                                               |
-| ---------------- | -------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `backX`          | `number`                                                 | —                           | Back edge along the arrow axis; must not exceed the line contact coordinate                                               |
-| `baseSize?`      | `number`                                                 | `10`                        | Side length of the local reference square                                                                                 |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                     |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                      |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                             |
-| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                                                                            |
-| `lineContactX`   | `number`                                                 | —                           | Line contact coordinate for path shortening and endpoint placement                                                        |
-| `name`           | `string`                                                 | —                           | Registered name                                                                                                           |
-| `outerInset?`    | `number`                                                 | `resolveArrowMark`          | Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and 0 for solid definitions |
-| `tipX?`          | `number`                                                 | `resolveArrowMark`          | Tip x coordinate; defaults to the resolved baseSize, with the tip as the anchor for placement along a line                |
+| Member           | Type                                                                                | Default                     | Description                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backX`          | `number`                                                                            | —                           | Back edge along the arrow axis; must not exceed the line contact coordinate                                                                                                                              |
+| `baseSize?`      | `number`                                                                            | `10`                        | Side length of the local reference square                                                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                                                                                                     |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | Whether a stroke represents the hollow outline                                                                                                                                                           |
+| `lineContactX`   | `number`                                                                            | —                           | Line contact coordinate for path shortening and endpoint placement                                                                                                                                       |
+| `name`           | `string`                                                                            | —                           | Registered name                                                                                                                                                                                          |
+| `outerInset?`    | `number`                                                                            | `resolveArrowMark`          | Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and 0 for solid definitions                                                                                |
+| `paramsSchema?`  | `ArrowDefinition["paramsSchema"]`                                                   | —                           | Optional mark-specific parameter schema<br />When declared, validated during resolve via `parseProviderPayload` and passed into `context.params`; when omitted, raw `params` is passed through unchanged |
+| `tipX?`          | `number`                                                                            | `resolveArrowMark`          | Tip x coordinate; defaults to the resolved baseSize, with the tip as the anchor for placement along a line                                                                                               |
 
 </ApiTable>
 
@@ -1357,19 +1358,14 @@ export type InputStep =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
-  backX: number;
-  lineContactX: number;
-  outerInset?: number;
-  tipX?: number;
-};
+export type ArrowDefinition = InputArrowDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={32}>MarkDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={77}>MarkDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1377,15 +1373,16 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 
 <ApiTable>
 
-| Member           | Type                                                     | Default                     | Description                                                            |
-| ---------------- | -------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
-| `anchor?`        | `IRPosition`                                             | `resolveMarkStyle`          | Local placement anchor; defaults to the center of the reference square |
-| `baseSize?`      | `number`                                                 | `10`                        | Side length of the local reference square                              |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                  |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                   |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters          |
-| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                         |
-| `name`           | `string`                                                 | —                           | Registered name                                                        |
+| Member           | Type                                                                                | Default                     | Description                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `anchor?`        | `IRPosition`                                                                        | `resolveMarkStyle`          | Local placement anchor; defaults to the center of the reference square                                                                                                                                   |
+| `baseSize?`      | `number`                                                                            | `10`                        | Side length of the local reference square                                                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                                                                                                     |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | Whether a stroke represents the hollow outline                                                                                                                                                           |
+| `name`           | `string`                                                                            | —                           | Registered name                                                                                                                                                                                          |
+| `paramsSchema?`  | `MarkDefinition["paramsSchema"]`                                                    | —                           | Optional mark-specific parameter schema<br />When declared, validated during resolve via `parseProviderPayload` and passed into `context.params`; when omitted, raw `params` is passed through unchanged |
 
 </ApiTable>
 
@@ -1394,22 +1391,14 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type MarkDefinition = {
-  name: string;
-  baseSize?: number;
-  anchor?: IRPosition;
-  isHollow?: boolean;
-  defaultLength?: number;
-  defaultWidth?: number;
-  emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;
-};
+export type MarkDefinition = InputMarkDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={7}>MarkEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={11}>MarkEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1417,22 +1406,23 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| Member           | Type                        | Default     | Description                                                                                                            |
-| ---------------- | --------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `blendMode?`     | `BlendMode`                 | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                                                |
-| `dashOffset?`    | `number`                    | —           | Dash offset                                                                                                            |
-| `dashPattern?`   | `StrokeDashPattern`         | —           | Dash pattern                                                                                                           |
-| `fill`           | `PaintValue`                | —           | Resolved fill                                                                                                          |
-| `fillOpacity?`   | `number`                    | `1`         | Fill opacity in `[0, 1]`                                                                                               |
-| `fillRule?`      | `PathFillRule`              | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                      |
-| `lineCap?`       | `PathLineCap`               | —           | Stroke line cap                                                                                                        |
-| `lineJoin?`      | `PathLineJoin`              | —           | Stroke line join                                                                                                       |
-| `params`         | `JsonObject`                | —           | Custom shape parameters                                                                                                |
-| `round`          | `(value: number) => number` | —           | Coordinate rounding function                                                                                           |
-| `shadow?`        | `CanonicalDropShadow`       | —           | Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow |
-| `stroke`         | `PaintValue`                | —           | Resolved stroke                                                                                                        |
-| `strokeOpacity?` | `number`                    | `1`         | Stroke opacity in `[0, 1]`                                                                                             |
-| `strokeWidth`    | `number`                    | —           | Outline width in local coordinates                                                                                     |
+| Member                     | Type                                           | Default     | Description                                                                                                            |
+| -------------------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter) | `extends Record<string, unknown> = JsonObject` | —           | Mark-specific parameter object type after `paramsSchema` validation                                                    |
+| `blendMode?`               | `BlendMode`                                    | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                                                |
+| `dashOffset?`              | `number`                                       | —           | Dash offset                                                                                                            |
+| `dashPattern?`             | `StrokeDashPattern`                            | —           | Dash pattern                                                                                                           |
+| `fill`                     | `PaintValue`                                   | —           | Resolved fill                                                                                                          |
+| `fillOpacity?`             | `number`                                       | `1`         | Fill opacity in `[0, 1]`                                                                                               |
+| `fillRule?`                | `PathFillRule`                                 | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                      |
+| `lineCap?`                 | `PathLineCap`                                  | —           | Stroke line cap                                                                                                        |
+| `lineJoin?`                | `PathLineJoin`                                 | —           | Stroke line join                                                                                                       |
+| `params`                   | `TParams`                                      | —           | Custom shape parameters (validated with defaults applied when `paramsSchema` is declared)                              |
+| `round`                    | `(value: number) => number`                    | —           | Coordinate rounding function                                                                                           |
+| `shadow?`                  | `CanonicalDropShadow`                          | —           | Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow |
+| `stroke`                   | `PaintValue`                                   | —           | Resolved stroke                                                                                                        |
+| `strokeOpacity?`           | `number`                                       | `1`         | Stroke opacity in `[0, 1]`                                                                                             |
+| `strokeWidth`              | `number`                                       | —           | Outline width in local coordinates                                                                                     |
 
 </ApiTable>
 
@@ -1441,11 +1431,11 @@ export type MarkDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type MarkEmitContext = Pick<
+export type MarkEmitContext<TParams extends Record<string, unknown> = JsonObject> = Pick<
   PathPrimitive,
   'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
-  params: JsonObject;
+  params: TParams;
   stroke: PaintValue;
   fill: PaintValue;
   strokeWidth: number;
@@ -1528,7 +1518,7 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={26}>defineArrow</ApiSourceLink>
+#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={38}>defineArrow</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1536,10 +1526,11 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature  | Description                            |
-| ---------- | ------------ | ----------------- | -------------------------------------- |
-| Parameters | `definition` | `ArrowDefinition` | Arrow geometry and drawing definition  |
-| Returns    | —            | `ArrowDefinition` | Returns the arrow definition unchanged |
+| Category        | Name         | Type / signature                               | Description                                                                                    |
+| --------------- | ------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Type parameters | `TParams`    | `extends Record<string, unknown> = JsonObject` | Arrow-specific parameter object type after `paramsSchema` validation                           |
+| Parameters      | `definition` | `InputArrowDefinition<TParams>`                | Arrow geometry and drawing definition                                                          |
+| Returns         | —            | `ArrowDefinition`                              | Returns the arrow definition unchanged (type-erased to `ArrowDefinition` for registry storage) |
 
 </ApiTable>
 
@@ -1548,14 +1539,16 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefinition;
+export declare const defineArrow: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputArrowDefinition<TParams>,
+) => ArrowDefinition;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={69}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={85}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1563,10 +1556,11 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature | Description                           |
-| ---------- | ------------ | ---------------- | ------------------------------------- |
-| Parameters | `definition` | `MarkDefinition` | Mark geometry and drawing definition  |
-| Returns    | —            | `MarkDefinition` | Returns the mark definition unchanged |
+| Category        | Name         | Type / signature                               | Description                                                                                  |
+| --------------- | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Type parameters | `TParams`    | `extends Record<string, unknown> = JsonObject` | Mark-specific parameter object type after `paramsSchema` validation                          |
+| Parameters      | `definition` | `InputMarkDefinition<TParams>`                 | Mark geometry and drawing definition                                                         |
+| Returns         | —            | `MarkDefinition`                               | Returns the mark definition unchanged (type-erased to `MarkDefinition` for registry storage) |
 
 </ApiTable>
 
@@ -1575,7 +1569,9 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
+export declare const defineMark: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputMarkDefinition<TParams>,
+) => MarkDefinition;
 ```
 
 </DocTab>
@@ -1652,22 +1648,22 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathLabelSchema" />
 
-#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={48}>PathArrowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={35}>PathArrowSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathArrowSchema" />
 
-#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={34}>MarkStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={58}>MarkStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MarkStyleSchema" />
 
-#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={57}>PathMarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={79}>PathMarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathMarkPlacementSchema" />
 
-#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={54}>ArrowDetailSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={41}>ArrowDetailSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowDetailSchema" />
 
-#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={38}>ArrowStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={25}>ArrowStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowStyleSchema" />

@@ -647,6 +647,28 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   宿主声明了有效描边或描边宽度: 'Whether the host declares a visible stroke or positive stroke width',
   描边端帽形状: 'Stroke line cap style',
   描边拐角连接形状: 'Stroke line join style',
+  '经 `paramsSchema` 解析校验后的标记专属参数对象类型':
+    'Mark-specific parameter object type after `paramsSchema` validation',
+  '经 `paramsSchema` 解析校验后的箭头专属参数对象类型':
+    'Arrow-specific parameter object type after `paramsSchema` validation',
+  '自定义形状参数（声明 `paramsSchema` 时已完成校验与默认值填充）':
+    'Custom shape parameters (validated with defaults applied when `paramsSchema` is declared)',
+  '可选的标记专属参数 Schema': 'Optional mark-specific parameter schema',
+  '声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时直接透传原始 `params` 对象':
+    'When declared, validated during resolve via `parseProviderPayload` and passed into `context.params`; when omitted, raw `params` is passed through unchanged',
+  可注册标记形状定义的作者侧输入形态: 'Author-facing input form for a registerable mark shape definition',
+  '供注册表统一存储的标记形状定义（参数类型擦除为 `JsonObject`）':
+    'Mark shape definition stored uniformly in registries (parameter type erased to `JsonObject`)',
+  '声明标记形状定义，提供静态参数类型检查': 'Declares a mark shape definition with static parameter type checking',
+  '原样返回标记定义（擦除为可存入注册表的 `MarkDefinition`）':
+    'Returns the mark definition unchanged (type-erased to `MarkDefinition` for registry storage)',
+  增加端点接触与截断几何的箭头定义作者侧输入形态:
+    'Author-facing input form for an arrow definition with endpoint contact and shortening geometry',
+  '供注册表统一存储的端点箭头定义（参数类型擦除为 `JsonObject`）':
+    'Endpoint arrow definition stored uniformly in registries (parameter type erased to `JsonObject`)',
+  '声明端点箭头定义，提供静态参数类型检查': 'Declares an endpoint arrow definition with static parameter type checking',
+  '原样返回箭头定义（擦除为可存入注册表的 `ArrowDefinition`）':
+    'Returns the arrow definition unchanged (type-erased to `ArrowDefinition` for registry storage)',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

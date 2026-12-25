@@ -22,7 +22,7 @@ Declares a referenceable node with position, text, shape, and style
 | `animations?`          | `NodeOptions['animations']`                                                                      | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                                                         |
 | `authoring?`           | `unknown`                                                                                        | —       | Authoring metadata retained during normalization; excluded from Core IR                                                                                      |
 | `boundary?`            | `NodeOptions['boundary']`                                                                        | —       | Default connection surface; individual path endpoints can override it.                                                                                       |
-| `cornerRadius?`        | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.                                                                           |
+| `cornerRadius?`        | `number`                                                                                         | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence.                                          |
 | `id?`                  | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                                                                         |
 | `readonly itemKey?`    | `string`                                                                                         | —       | Stable declaration identity among siblings, mapped to IR `key`; does not read React’s reserved `key` prop                                                    |
 | `label?`               | `NodeOptions['label']`                                                                           | —       | Border annotations. Set text layout and styling on each label itself.                                                                                        |
@@ -220,30 +220,30 @@ export type CoordinateProps = Omit<CoordinateOptions, 'key'> & ReactItemKeyProps
 
 <ApiTable grouped>
 
-| Group     | Member                | Type                        | Default | Description                                                                             |
-| --------- | --------------------- | --------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| Main      | `aliasIds?`           | `Array<string>`             | —       | Aliases for the same node. They require id and must differ from it and from each other. |
-|           | `id?`                 | `string`                    | —       | Unique ID for referencing this node.                                                    |
-|           | `key?`                | `string`                    | —       | Sibling identity for reconciliation, defaulting to the string index.                    |
-|           | `label?`              | `IRNode['label']`           | —       | Border annotations. Set text layout and styling on each label itself.                   |
-|           | `paintOnly?`          | `true`                      | —       | Draw without publishing names or layout contributions.                                  |
-|           | `pointerEvents?`      | `"none"`                    | —       | Disable pointer targeting without changing layout.                                      |
-|           | `text?`               | `IRNode['text']`            | —       | Text inside the node.                                                                   |
-|           | `type`                | `"node"`                    | —       | —                                                                                       |
-| Geometry  | `boundary?`           | `IRBoundary`                | —       | Default connection surface; individual path endpoints can override it.                  |
-|           | `cornerRadius?`       | `number`                    | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.      |
-|           | `layout?`             | `IRNodeLayout`              | —       | —                                                                                       |
-|           | `position?`           | `IRNode['position']`        | `[0,0]` | Position of the node center in the current local coordinate system.                     |
-|           | `rotate?`             | `number`                    | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
-|           | `scale?`              | `number \| IRAxisScale`     | —       | Scales the node and its path attachment positions.                                      |
-|           | `shape?`              | `IRShapeValue`              | —       | Defaults to rectangle.                                                                  |
-| Style     | `style?`              | `IRNodeStyle`               | —       | Node visual overrides; fields independently override inherited defaults.                |
-|           | `zIndex?`             | `number`                    | —       | Higher values draw above siblings; ties keep source order.                              |
-| Animation | `animations?`         | `Array<IRAnimationTrack>`   | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
-| Runtime   | `authoring?`          | `unknown`                   | —       | Authoring metadata retained during normalization; excluded from Core IR                 |
-|           | `meta?`               | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
-|           | `options` (Parameter) | `NodeOptions`               | —       | Node configuration with a position and optional id, text, and style                     |
-|           | Returns               | `InputNode`                 | —       | Authoring input with the node discriminator                                             |
+| Group     | Member                | Type                        | Default | Description                                                                                                         |
+| --------- | --------------------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Main      | `aliasIds?`           | `Array<string>`             | —       | Aliases for the same node. They require id and must differ from it and from each other.                             |
+|           | `id?`                 | `string`                    | —       | Unique ID for referencing this node.                                                                                |
+|           | `key?`                | `string`                    | —       | Sibling identity for reconciliation, defaulting to the string index.                                                |
+|           | `label?`              | `IRNode['label']`           | —       | Border annotations. Set text layout and styling on each label itself.                                               |
+|           | `paintOnly?`          | `true`                      | —       | Draw without publishing names or layout contributions.                                                              |
+|           | `pointerEvents?`      | `"none"`                    | —       | Disable pointer targeting without changing layout.                                                                  |
+|           | `text?`               | `IRNode['text']`            | —       | Text inside the node.                                                                                               |
+|           | `type`                | `"node"`                    | —       | —                                                                                                                   |
+| Geometry  | `boundary?`           | `IRBoundary`                | —       | Default connection surface; individual path endpoints can override it.                                              |
+|           | `cornerRadius?`       | `number`                    | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
+|           | `layout?`             | `IRNodeLayout`              | —       | —                                                                                                                   |
+|           | `position?`           | `IRNode['position']`        | `[0,0]` | Position of the node center in the current local coordinate system.                                                 |
+|           | `rotate?`             | `number`                    | —       | Rotation in degrees around the node center; positive is visually clockwise.                                         |
+|           | `scale?`              | `number \| IRAxisScale`     | —       | Scales the node and its path attachment positions.                                                                  |
+|           | `shape?`              | `IRShapeValue`              | —       | Defaults to rectangle.                                                                                              |
+| Style     | `style?`              | `IRNodeStyle`               | —       | Node visual overrides; fields independently override inherited defaults.                                            |
+|           | `zIndex?`             | `number`                    | —       | Higher values draw above siblings; ties keep source order.                                                          |
+| Animation | `animations?`         | `Array<IRAnimationTrack>`   | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                |
+| Runtime   | `authoring?`          | `unknown`                   | —       | Authoring metadata retained during normalization; excluded from Core IR                                             |
+|           | `meta?`               | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
+|           | `options` (Parameter) | `NodeOptions`               | —       | Node configuration with a position and optional id, text, and style                                                 |
+|           | Returns               | `InputNode`                 | —       | Authoring input with the node discriminator                                                                         |
 
 </ApiTable>
 
@@ -682,27 +682,27 @@ export type IRCoordinate = ZodInfer<typeof CoordinateSchema>;
 
 <ApiTable grouped>
 
-| Group     | Member           | Type                                                                                             | Default | Description                                                                             |
-| --------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------- |
-| Main      | `aliasIds?`      | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other. |
-|           | `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                    |
-|           | `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                    |
-|           | `label?`         | `ZodInput<typeof NodeSchema.shape["label"]>`                                                     | —       | Border annotations. Set text layout and styling on each label itself.                   |
-|           | `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                                  |
-|           | `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                      |
-|           | `text?`          | `ZodInput<typeof NodeSchema.shape["text"]>`                                                      | —       | Text inside the node.                                                                   |
-|           | `type`           | `"node"`                                                                                         | —       | —                                                                                       |
-| Geometry  | `boundary?`      | `ZodInput<typeof NodeSchema.shape["boundary"]>`                                                  | —       | Default connection surface; individual path endpoints can override it.                  |
-|           | `cornerRadius?`  | `number`                                                                                         | —       | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.      |
-|           | `layout?`        | `ZodInput<typeof NodeSchema.shape["layout"]>`                                                    | —       | —                                                                                       |
-|           | `position?`      | `ZodInput<typeof NodeSchema.shape["position"]>`                                                  | `[0,0]` | Position of the node center in the current local coordinate system.                     |
-|           | `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.             |
-|           | `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                      |
-|           | `shape?`         | `ZodInput<typeof NodeSchema.shape["shape"]>`                                                     | —       | Defaults to rectangle.                                                                  |
-| Style     | `style?`         | `ZodInput<typeof NodeSchema.shape["style"]>`                                                     | —       | Node visual overrides; fields independently override inherited defaults.                |
-|           | `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                              |
-| Animation | `animations?`    | `ZodInput<typeof NodeSchema.shape["animations"]>`                                                | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.    |
-| Runtime   | `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                      |
+| Group     | Member           | Type                                                                                             | Default | Description                                                                                                         |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Main      | `aliasIds?`      | `Array<string>`                                                                                  | —       | Aliases for the same node. They require id and must differ from it and from each other.                             |
+|           | `id?`            | `string`                                                                                         | —       | Unique ID for referencing this node.                                                                                |
+|           | `key?`           | `string`                                                                                         | —       | Sibling identity for reconciliation, defaulting to the string index.                                                |
+|           | `label?`         | `ZodInput<typeof NodeSchema.shape["label"]>`                                                     | —       | Border annotations. Set text layout and styling on each label itself.                                               |
+|           | `paintOnly?`     | `true`                                                                                           | —       | Draw without publishing names or layout contributions.                                                              |
+|           | `pointerEvents?` | `"none"`                                                                                         | —       | Disable pointer targeting without changing layout.                                                                  |
+|           | `text?`          | `ZodInput<typeof NodeSchema.shape["text"]>`                                                      | —       | Text inside the node.                                                                                               |
+|           | `type`           | `"node"`                                                                                         | —       | —                                                                                                                   |
+| Geometry  | `boundary?`      | `ZodInput<typeof NodeSchema.shape["boundary"]>`                                                  | —       | Default connection surface; individual path endpoints can override it.                                              |
+|           | `cornerRadius?`  | `number`                                                                                         | —       | Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence. |
+|           | `layout?`        | `ZodInput<typeof NodeSchema.shape["layout"]>`                                                    | —       | —                                                                                                                   |
+|           | `position?`      | `ZodInput<typeof NodeSchema.shape["position"]>`                                                  | `[0,0]` | Position of the node center in the current local coordinate system.                                                 |
+|           | `rotate?`        | `number`                                                                                         | —       | Rotation in degrees around the node center; positive is visually clockwise.                                         |
+|           | `scale?`         | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; }` | —       | Scales the node and its path attachment positions.                                                                  |
+|           | `shape?`         | `ZodInput<typeof NodeSchema.shape["shape"]>`                                                     | —       | Defaults to rectangle.                                                                                              |
+| Style     | `style?`         | `ZodInput<typeof NodeSchema.shape["style"]>`                                                     | —       | Node visual overrides; fields independently override inherited defaults.                                            |
+|           | `zIndex?`        | `number`                                                                                         | —       | Higher values draw above siblings; ties keep source order.                                                          |
+| Animation | `animations?`    | `ZodInput<typeof NodeSchema.shape["animations"]>`                                                | —       | Carried into Scene primitives without affecting layout. Not inherited across scopes.                                |
+| Runtime   | `meta?`          | `Record<string, JsonValue>`                                                                      | —       | Copied unchanged to Scene primitives; does not affect compilation.                                                  |
 
 </ApiTable>
 
@@ -866,7 +866,7 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 
 <ZodSchema name="NodeLabelPinSchema" />
 
-#### <ApiSourceLink label={"BoundarySchema"} path={"packages/kernel/core/src/schemas/node/boundary.ts"} startLine={31}>BoundarySchema</ApiSourceLink>
+#### <ApiSourceLink label={"BoundarySchema"} path={"packages/kernel/core/src/schemas/node/boundary.ts"} startLine={82}>BoundarySchema</ApiSourceLink>
 
 <ZodSchema name="BoundarySchema" />
 

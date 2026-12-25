@@ -135,7 +135,7 @@ export const NodeSchema = strictObject({
   rotate: number().optional().describe('Rotation in degrees around the node center; positive is visually clockwise.'),
   text: TextBlockSchema.optional().describe('Text inside the node.'),
   cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.',
+    'Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence.',
   ),
   scale: union([PositiveNumberSchema.describe('Scales both axes equally.'), AxisScaleSchema])
     .optional()
