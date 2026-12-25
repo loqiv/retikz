@@ -371,7 +371,7 @@ export type CoordinateProjectionSchemas = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={271}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={182}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with different operation types. Each schema narrows its operation before invocation; never prevents calling resolve directly through the wide registry type.
 
@@ -418,7 +418,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={218}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={259}>defineCoordinate</ApiSourceLink>
 
 The sole registration unit for coordinate extensions: `schema` validates JSON coordinate operations, `roles` defines required mark position channels, and `resolve` turns a JSON operation into a runtime frame and `plotArea`. Both built-in and custom coordinates enter the registry through this contract to avoid split built-in/custom paths
 
@@ -579,11 +579,11 @@ export type CoordinateDefinitionResolveContext = {
 
 <ApiTable>
 
-| Member     | Type                        | Default | Description                                                                                                                                                       |
-| ---------- | --------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `frame`    | `CoordinateFrame`           | —       | Pure spatial coordinate frame shared by marks, position adjustments, and locators                                                                                 |
-| `guides?`  | `CoordinateGuideCapability` | —       | Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout and fails on explicit grid requests |
-| `plotArea` | `BoundsRect`                | —       | Plot area computed by the current coordinate                                                                                                                      |
+| Member     | Type                        | Default | Description                                                                                                                                                                                                                                                                    |
+| ---------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `frame`    | `CoordinateFrame`           | —       | Pure spatial coordinate frame shared by marks, position adjustments, and locators                                                                                                                                                                                              |
+| `guides?`  | `CoordinateGuideCapability` | —       | Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout, enables default orthogonal grid projection on 2D frames satisfying `canProjectSegment`, and fails on explicit grid requests in other dimensions |
+| `plotArea` | `BoundsRect`                | —       | Plot area computed by the current coordinate                                                                                                                                                                                                                                   |
 
 </ApiTable>
 
@@ -643,7 +643,7 @@ export type CoordinateAxisReserveContext = Readonly<{
 
 ## Scale bindings
 
-#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={9}>DimensionRole</ApiSourceLink>
+#### <ApiSourceLink label={"DimensionRole"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={10}>DimensionRole</ApiSourceLink>
 
 ```ts
 export const DimensionRole = {
@@ -743,7 +743,7 @@ export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'ro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={164}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={205}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -775,7 +775,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={187}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={228}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -812,7 +812,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## Position projection
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={53}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={54}>CoordinateFrame</ApiSourceLink>
 
 Unified pure-spatial contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs
 
@@ -822,29 +822,30 @@ Unified pure-spatial contract implemented by both built-in and custom registered
 
 <ApiTable>
 
-| Member                       | Type                                                                                                                                                                                                                                                                                                         | Default | Description                                                                                                                                                                                                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adjustmentBoundary?`        | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —       | Coordinate boundary metrics required for role-space adjustment containment; when omitted, adjustments requiring automatic containment are unsupported                                                                                                                     |
-| `cellProjectionChannels?`    | `Readonly<Record<string, string>>`                                                                                                                                                                                                                                                                           | —       | Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)                                                                                                                                          |
-| `defaultPathClosed?`         | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                                                                               |
-| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —       | Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling                                                                                                                                               |
-| `parseCellProjection?`       | `(params: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                         | —       | Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                                  |
-| `parseSegmentProjection?`    | `(params: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                         | —       | Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                      |
-| `plotAreaGeometry?`          | `CellGeometry`                                                                                                                                                                                                                                                                                               | —       | Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`                                                                                                             |
-| `project`                    | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —       | Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable                                                                                                                                                                          |
-| `projectCell?`               | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null`                                                                                                                                                                                                                            | —       | Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback<br />Returns `null` for degenerate or unrenderable cells                                                                         |
-| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —       | Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling                                                                                                                                                |
-| `projectPolyline?`           | `(vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => Array<Position>`                                                                                                                                                                                                   | —       | Project an ordered list of mapped role vertices along coordinate geometry (optional), supporting closure and coordinate-specific projection overrides                                                                                                                     |
-| `projectRoles`               | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —       | Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs                                                                                                                                                                     |
-| `projectSegment?`            | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>, options?: SegmentProjectionOptions) => Array<Position> \| null`                                                                                                                                                                                    | —       | Connects two mapped role endpoints along coordinate geometry; returns `null` when projection fails                                                                                                                                                                        |
-| `roles`                      | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —       | Order of position roles determining how values are extracted from encodings and passed to `projectRoles`                                                                                                                                                                  |
-| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —       | Optional position scales by role used by guides and interval mark construction<br />Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes |
-| `supportsAxisMonotoneCurve?` | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                                                                        |
-| `supportsCellProjection?`    | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback<br />When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection                                                  |
-| `supportsClosedPath?`        | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                                                                             |
-| `supportsPlotArea?`          | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                                                                  |
-| `tangentAt?`                 | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —       | Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`<br />Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation                   |
-| `type`                       | `string`                                                                                                                                                                                                                                                                                                     | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                                  |
+| Member                       | Type                                                                                                                                                                                                                                                                                                         | Default | Description                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adjustmentBoundary?`        | `{`<br />`isCyclic: (role: DimensionRole) => boolean;`<br />`unitNormal: (role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Readonly<Vector2> \| null;`<br />`glyphExtentInRoleUnits: (role: DimensionRole, mappedRoles: ReadonlyArray<number>, screenExtent: number) => number \| null;`<br />`}` | —       | Coordinate boundary metrics required for role-space adjustment containment; when omitted, adjustments requiring automatic containment are unsupported                                                                                                                                                                                  |
+| `cellProjectionChannels?`    | `Readonly<Record<string, string>>`                                                                                                                                                                                                                                                                           | —       | Map from companion cell-projection channel names to projection option keys (for example `{ 'polar.pull': 'pull' }` in `polar2D`)                                                                                                                                                                                                       |
+| `defaultPathClosed?`         | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether `PathMark` closes its endpoints by default when `closed` is omitted                                                                                                                                                                                                                                                            |
+| `mapRoles?`                  | `(values: ReadonlyArray<unknown>) => ReadonlyArray<number> \| null`                                                                                                                                                                                                                                          | —       | Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling                                                                                                                                                                                                            |
+| `parseCellProjection?`       | `(params: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                         | —       | Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                                                                                               |
+| `parseSegmentProjection?`    | `(params: JsonObject) => JsonObject`                                                                                                                                                                                                                                                                         | —       | Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted                                                                                                                                                                                                                   |
+| `plotAreaGeometry?`          | `CellGeometry`                                                                                                                                                                                                                                                                                               | —       | Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`                                                                                                                                                                          |
+| `project`                    | `(primaryValue: unknown, secondaryValue: unknown) => Position \| null`                                                                                                                                                                                                                                       | —       | Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable                                                                                                                                                                                                                                       |
+| `projectCell?`               | `(cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry \| null`                                                                                                                                                                                                                            | —       | Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback<br />Returns `null` for degenerate or unrenderable cells                                                                                                                                      |
+| `projectMappedRoles?`        | `(values: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                                                        | —       | Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling                                                                                                                                                                                                             |
+| `projectPolyline?`           | `(vertices: ReadonlyArray<ReadonlyArray<number>>, options?: PolylineProjectionOptions) => ReadonlyArray<PathCommand> \| null`                                                                                                                                                                                | —       | Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable                                                                                                          |
+| `projectRoles`               | `(values: ReadonlyArray<unknown>) => Position \| null`                                                                                                                                                                                                                                                       | —       | Projects raw role values in `roles` order to screen coordinates; returns `null` for non-finite inputs                                                                                                                                                                                                                                  |
+| `projectSegment?`            | `(from: ReadonlyArray<number>, to: ReadonlyArray<number>, options?: SegmentProjectionOptions) => ReadonlyArray<PathCommand> \| null`                                                                                                                                                                         | —       | Connects two mapped role endpoints along coordinate geometry as Core `PathCommand` curves (optional), overriding default sampling and fitting; returns `null` when projection fails                                                                                                                                                    |
+| `roles`                      | `ReadonlyArray<DimensionRole>`                                                                                                                                                                                                                                                                               | —       | Order of position roles determining how values are extracted from encodings and passed to `projectRoles`                                                                                                                                                                                                                               |
+| `roleScales?`                | `Partial<Record<DimensionRole, PositionScale>>`                                                                                                                                                                                                                                                              | —       | Optional position scales by role used by guides and interval mark construction<br />Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes                                                              |
+| `supportsAxisMonotoneCurve?` | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`                                                                                                                                                                                                                     |
+| `supportsCellProjection?`    | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback<br />When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection                                                                                                               |
+| `supportsClosedPath?`        | `boolean`                                                                                                                                                                                                                                                                                                    | `false` | Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported                                                                                                                                                                                                          |
+| `supportsPlotArea?`          | `boolean`                                                                                                                                                                                                                                                                                                    | `true`  | Whether plot-area backgrounds, borders, and region anchors are supported                                                                                                                                                                                                                                                               |
+| `supportsSegmentProjection?` | `boolean`                                                                                                                                                                                                                                                                                                    | —       | Whether arbitrary-dimensional mapped-space segment and polyline projection (including 2D default orthogonal grids) is supported; set to `false` to disable the default sampling-and-fitting fallback<br />When omitted, frames with `projectSegment` or `projectMappedRoles` automatically support default segment/polyline projection |
+| `tangentAt?`                 | `(role: DimensionRole, mappedRoles: ReadonlyArray<number>) => Position \| null`                                                                                                                                                                                                                              | —       | Screen tangent vector as a mapped role parameter increases; shares the split projection model with `mapRoles` and `projectMappedRoles`<br />Returns a finite nonzero vector, or `null` at a singularity or cusp; required for explicit node orientation                                                                                |
+| `type`                       | `string`                                                                                                                                                                                                                                                                                                     | —       | Registered coordinate type discriminator (built-in such as `cartesian2D`, or a custom registered `type`)                                                                                                                                                                                                                               |
 
 </ApiTable>
 
@@ -877,16 +878,17 @@ export type CoordinateFrame = {
   defaultPathClosed?: boolean;
   supportsAxisMonotoneCurve?: boolean;
   supportsCellProjection?: boolean;
+  supportsSegmentProjection?: boolean;
   projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null;
   projectSegment?: (
     from: ReadonlyArray<number>,
     to: ReadonlyArray<number>,
     options?: SegmentProjectionOptions,
-  ) => Array<Position> | null;
+  ) => ReadonlyArray<PathCommand> | null;
   projectPolyline?: (
     vertices: ReadonlyArray<ReadonlyArray<number>>,
     options?: PolylineProjectionOptions,
-  ) => Array<Position>;
+  ) => ReadonlyArray<PathCommand> | null;
   parseCellProjection?: (params: JsonObject) => JsonObject;
   parseSegmentProjection?: (params: JsonObject) => JsonObject;
   cellProjectionChannels?: Readonly<Record<string, string>>;
@@ -897,13 +899,13 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={243}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={176}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
 ```
 
-#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={36}>SegmentProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SegmentProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={37}>SegmentProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -931,7 +933,7 @@ export type SegmentProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={42}>PolylineProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PolylineProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={43}>PolylineProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -961,9 +963,9 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={254}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={275}>createCoordinateFrame</ApiSourceLink>
 
-Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; undeclared capabilities remain unavailable and fail explicitly when required
+Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required
 
 <DocTabs defaultValue="members">
 
@@ -1096,7 +1098,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Spatial guide geometry
 
-#### <ApiSourceLink label={"CoordinateGuideCapability"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={136}>CoordinateGuideCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideCapability"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={96}>CoordinateGuideCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1104,11 +1106,11 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 <ApiTable>
 
-| Member                      | Type                                                                            | Default | Description                                                                                                                                                                                                                                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly axisRoleName?`    | `(role: DimensionRole) => string`                                               | —       | Maps a coordinate position role to the canonical role name used for axis/grid duplicate checks (optional)<br />For example, polar coordinates map `x` / `y` to `angular` / `radial`; uses the raw role name when omitted                                                                                                                  |
-| `readonly layoutAxes?`      | `(context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout \| null>` | —       | Computes axis layouts in the active coordinate geometry (optional)<br />Must return an array matching `context.guides` length and order, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted                                                                                                       |
-| `readonly projectGridLine?` | `((context: CoordinateGridLineContext) => CoordinateCurve \| null) \| null`     | —       | Projects a single grid line as a geometric curve (optional)<br />Omitted (`undefined`) means grids are unsupported and author-explicit `guide.grid` fails loudly; `null` explicitly declares no grid lines (such as a 1D straight axis) and skips silently before tick resolution; a function returning `null` skips that individual line |
+| Member                      | Type                                                                                   | Default | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly axisRoleName?`    | `(role: DimensionRole) => string`                                                      | —       | Maps a coordinate position role to the canonical role name used for axis/grid duplicate checks (optional)<br />For example, polar coordinates map `x` / `y` to `angular` / `radial`; uses the raw role name when omitted                                                                                                                                                                                                                                             |
+| `readonly layoutAxes?`      | `(context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout \| null>`        | —       | Computes axis layouts in the active coordinate geometry (optional)<br />Must return an array matching `context.guides` length and order, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted                                                                                                                                                                                                                                  |
+| `readonly projectGridLine?` | `((context: CoordinateGridLineContext) => ReadonlyArray<PathCommand> \| null) \| null` | —       | Projects a single grid line into Core `PathCommand` 2D geometry (optional)<br />Set to `null` to opt out of grid lines before tick resolution (such as 1D straight axes); when omitted (`undefined`), 2D coordinates satisfying `canProjectSegment` automatically fall back to orthogonal parameter sampling and curve fitting, while 1D or 3D+ coordinates fail loudly when `guide.grid` is author-explicit; a callback returning `null` skips that individual line |
 
 </ApiTable>
 
@@ -1120,7 +1122,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 export type CoordinateGuideCapability = Readonly<{
   axisRoleName?: (role: DimensionRole) => string;
   layoutAxes?: (context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout | null>;
-  projectGridLine?: ((context: CoordinateGridLineContext) => CoordinateCurve | null) | null;
+  projectGridLine?: ((context: CoordinateGridLineContext) => ReadonlyArray<PathCommand> | null) | null;
 }>;
 ```
 
@@ -1128,7 +1130,7 @@ export type CoordinateGuideCapability = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={104}>CoordinateAxisLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={64}>CoordinateAxisLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1166,7 +1168,7 @@ export type CoordinateAxisLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={90}>CoordinateAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={50}>CoordinateAxisLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1202,7 +1204,7 @@ export type CoordinateAxisLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={56}>AxisBaselineLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={16}>AxisBaselineLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1210,10 +1212,10 @@ export type CoordinateAxisLayout = Readonly<{
 
 <ApiTable>
 
-| Member            | Type              | Default | Description                                                                                                            |
-| ----------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `readonly arrow?` | `IRPathArrow`     | —       | Optional endpoint arrow style (reusing Core `IRPathArrow` value atom; emitted only by coordinates that support arrows) |
-| `readonly curve`  | `CoordinateCurve` | —       | Geometric curve of the axis baseline                                                                                   |
+| Member              | Type                         | Default | Description                                                                                                            |
+| ------------------- | ---------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `readonly arrow?`   | `IRPathArrow`                | —       | Optional endpoint arrow style (reusing Core `IRPathArrow` value atom; emitted only by coordinates that support arrows) |
+| `readonly commands` | `ReadonlyArray<PathCommand>` | —       | 2D geometric path commands for the axis baseline (reusing Core `PathCommand` primitives)                               |
 
 </ApiTable>
 
@@ -1223,7 +1225,7 @@ export type CoordinateAxisLayout = Readonly<{
 
 ```ts
 export type AxisBaselineLayout = Readonly<{
-  curve: CoordinateCurve;
+  commands: ReadonlyArray<PathCommand>;
   arrow?: IRPathArrow;
 }>;
 ```
@@ -1232,7 +1234,7 @@ export type AxisBaselineLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={64}>AxisTickShapePlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={24}>AxisTickShapePlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1264,7 +1266,7 @@ export type AxisTickShapePlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={74}>AxisTextLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={34}>AxisTextLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1302,7 +1304,7 @@ export type AxisTextLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateGridLineContext"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={123}>CoordinateGridLineContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGridLineContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={83}>CoordinateGridLineContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1334,49 +1336,21 @@ export type CoordinateGridLineContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateCurve"} path={"packages/viz/plot/src/contract/guide/types.ts"} startLine={25}>CoordinateCurve</ApiSourceLink>
+## Curve projection
 
-<DocTabs defaultValue="polyline">
+#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={15}>SampleCurveCommandsOptions</ApiSourceLink>
 
-<DocTab value="polyline" label="Members · Polyline">
+<DocTabs defaultValue="members">
 
-<ApiTable>
-
-| Member             | Type                      | Default | Description                                                               |
-| ------------------ | ------------------------- | ------- | ------------------------------------------------------------------------- |
-| `readonly closed?` | `boolean`                 | —       | Whether to connect the last vertex back to the first; defaults to `false` |
-| `readonly kind`    | `'polyline'`              | —       | Polyline or straight segment                                              |
-| `readonly points`  | `ReadonlyArray<Position>` | —       | Ordered screen-space vertices (at least 2 finite points)                  |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="circle" label="Members · Circle">
+<DocTab value="members" label="Members">
 
 <ApiTable>
 
-| Member            | Type       | Default | Description                             |
-| ----------------- | ---------- | ------- | --------------------------------------- |
-| `readonly center` | `Position` | —       | Screen coordinates of the circle center |
-| `readonly kind`   | `'circle'` | —       | Complete circle                         |
-| `readonly radius` | `number`   | —       | Circle radius (positive finite number)  |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="arc" label="Members · Arc">
-
-<ApiTable>
-
-| Member                | Type       | Default | Description                                                      |
-| --------------------- | ---------- | ------- | ---------------------------------------------------------------- |
-| `readonly center`     | `Position` | —       | Screen coordinates of the circle center                          |
-| `readonly endAngle`   | `number`   | —       | End angle in degrees                                             |
-| `readonly kind`       | `'arc'`    | —       | Circular arc segment                                             |
-| `readonly radius`     | `number`   | —       | Arc radius (positive finite number)                              |
-| `readonly startAngle` | `number`   | —       | Start angle in degrees (screen `0° = +x`, clockwise toward `+y`) |
+| Member              | Type                     | Default    | Description                                                                                                                                                                                                                                                  |
+| ------------------- | ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `readonly closed?`  | `boolean`                | `false`    | Whether to fit as a periodic closed loop (wrapping endpoint tangents and appending `close`)                                                                                                                                                                  |
+| `readonly fit?`     | `'smooth' \| 'polyline'` | `'smooth'` | Fitting strategy for sampled points: `'smooth'` collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains; `'polyline'` emits `line` segments through all sampled points directly |
+| `readonly samples?` | `number`                 | `16`       | Number of interior sample points between endpoints (non-negative finite integer)                                                                                                                                                                             |
 
 </ApiTable>
 
@@ -1385,24 +1359,246 @@ export type CoordinateGridLineContext = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type CoordinateCurve =
-  | Readonly<{
-      kind: 'polyline';
-      points: ReadonlyArray<Position>;
-      closed?: boolean;
-    }>
-  | Readonly<{
-      kind: 'circle';
-      center: Position;
-      radius: number;
-    }>
-  | Readonly<{
-      kind: 'arc';
-      center: Position;
-      radius: number;
-      startAngle: number;
-      endAngle: number;
-    }>;
+export type SampleCurveCommandsOptions = Readonly<{
+  samples?: number;
+  fit?: 'smooth' | 'polyline';
+  closed?: boolean;
+}>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={213}>sampleCurveCommands</ApiSourceLink>
+
+Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; under `'smooth'`, collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name          | Type / signature                  | Description                                                                                          |
+| ---------- | ------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Parameters | `samplePoint` | `(t: number) => Position \| null` | Sampling callback receiving normalized parameter `t ∈ [0, 1]` and returning a screen point or `null` |
+|            | `options?`    | `SampleCurveCommandsOptions`      | Optional sample count, fitting strategy, and periodic closure flag                                   |
+| Returns    | —             | `Array<PathCommand> \| null`      | Core `PathCommand` sequence, or `null` when no drawable geometry is produced                         |
+| Throws     | —             | —                                 | Throws when `options.samples` is not a non-negative finite integer                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const sampleCurveCommands: (
+  samplePoint: (t: number) => Position | null,
+  options?: SampleCurveCommandsOptions,
+) => Array<PathCommand> | null;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={408}>canProjectSegment</ApiSourceLink>
+
+Returns `true` when `projectSegment` is provided, or when `supportsSegmentProjection` is not `false` and `projectMappedRoles` is available (enabling default parameter sampling and curve fitting)
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature  | Description                                                                        |
+| ---------- | ------- | ----------------- | ---------------------------------------------------------------------------------- |
+| Parameters | `frame` | `CoordinateFrame` | Runtime coordinate frame to check                                                  |
+| Returns    | —       | `boolean`         | Whether mapped role-space segments can be projected via `projectCoordinateSegment` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={422}>projectCoordinateSegment</ApiSourceLink>
+
+Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectMappedRoles`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature                     | Description                                                                                                             |
+| ---------- | ---------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `frame`    | `CoordinateFrame`                    | Active runtime coordinate frame                                                                                         |
+|            | `from`     | `ReadonlyArray<number>`              | Start mapped role vector (length must match `frame.roles`)                                                              |
+|            | `to`       | `ReadonlyArray<number>`              | End mapped role vector (length must match `frame.roles`)                                                                |
+|            | `options?` | `SegmentProjectionOptions`           | Optional coordinate-specific segment projection override options                                                        |
+| Returns    | —          | `ReadonlyArray<PathCommand> \| null` | Projected Core `PathCommand` sequence, or `null` on dimension mismatch, unprojectable endpoints, or degenerate geometry |
+| Throws     | —          | —                                    | Throws when the coordinate frame does not support segment projection                                                    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const projectCoordinateSegment: (
+  frame: CoordinateFrame,
+  from: ReadonlyArray<number>,
+  to: ReadonlyArray<number>,
+  options?: SegmentProjectionOptions,
+) => ReadonlyArray<PathCommand> | null;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={461}>canProjectPolyline</ApiSourceLink>
+
+Returns `true` when `projectPolyline` is provided or `canProjectSegment` holds
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature  | Description                                                                           |
+| ---------- | ------- | ----------------- | ------------------------------------------------------------------------------------- |
+| Parameters | `frame` | `CoordinateFrame` | Runtime coordinate frame to check                                                     |
+| Returns    | —       | `boolean`         | Whether ordered mapped role vertices can be projected via `projectCoordinatePolyline` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={473}>projectCoordinatePolyline</ApiSourceLink>
+
+Prefers the frame’s `projectPolyline`; otherwise delegates each consecutive segment to `projectCoordinateSegment` (skipping validated zero-length repeated vertices) and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature                       | Description                                                                                               |
+| ---------- | ---------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Parameters | `frame`    | `CoordinateFrame`                      | Active runtime coordinate frame                                                                           |
+|            | `vertices` | `ReadonlyArray<ReadonlyArray<number>>` | Ordered sequence of mapped role vertices                                                                  |
+|            | `options?` | `PolylineProjectionOptions`            | Optional closure flag and coordinate-specific projection override options                                 |
+| Returns    | —          | `ReadonlyArray<PathCommand> \| null`   | Projected Core `PathCommand` sequence, or `null` when fewer than 2 vertices or no drawable segments exist |
+| Throws     | —          | —                                      | Throws when the coordinate frame does not support polyline projection                                     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const projectCoordinatePolyline: (
+  frame: CoordinateFrame,
+  vertices: ReadonlyArray<ReadonlyArray<number>>,
+  options?: PolylineProjectionOptions,
+) => ReadonlyArray<PathCommand> | null;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={523}>canProjectGridLine</ApiSourceLink>
+
+Returns `false` when `guides.projectGridLine === null`, `true` when a callback is provided, and `true` when omitted on a 2D frame satisfying `canProjectSegment`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name      | Type / signature                                     | Description                                                                    |
+| ---------- | --------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Parameters | `frame`   | `CoordinateFrame`                                    | Active runtime coordinate frame                                                |
+|            | `guides?` | `Pick<CoordinateGuideCapability, 'projectGridLine'>` | Optional spatial guide geometry capability of the coordinate system            |
+| Returns    | —         | `boolean`                                            | Whether individual grid lines can be projected via `projectCoordinateGridLine` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const canProjectGridLine: (
+  frame: CoordinateFrame,
+  guides?: Pick<CoordinateGuideCapability, 'projectGridLine'>,
+) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={541}>projectCoordinateGridLine</ApiSourceLink>
+
+Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback and wraps non-`RetikzPlotError` exceptions; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name      | Type / signature                                                  | Description                                                                                                |
+| ---------- | --------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Parameters | `frame`   | `CoordinateFrame`                                                 | Active runtime coordinate frame                                                                            |
+|            | `guides`  | `Pick<CoordinateGuideCapability, 'projectGridLine'> \| undefined` | Optional spatial guide geometry capability of the coordinate system                                        |
+|            | `context` | `CoordinateGridLineContext`                                       | Role, projected output-space coordinate, and optional span overrides for a single grid line                |
+| Returns    | —         | `ReadonlyArray<PathCommand> \| null`                              | Core `PathCommand` sequence for the grid line, or `null` when unprojectable or missing orthogonal span     |
+| Throws     | —         | —                                                                 | Throws when the coordinate system does not support grid line projection or when the custom callback throws |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const projectCoordinateGridLine: (
+  frame: CoordinateFrame,
+  guides: Pick<CoordinateGuideCapability, 'projectGridLine'> | undefined,
+  context: CoordinateGridLineContext,
+) => ReadonlyArray<PathCommand> | null;
 ```
 
 </DocTab>
@@ -1481,7 +1677,7 @@ export type CellGeometry = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={26}>CellProjectionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CellProjectionOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={27}>CellProjectionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

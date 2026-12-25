@@ -11,9 +11,7 @@ describe('PlotCoordinateOperationSchema 自定义扩展与联合边界', () => {
 
   it('内置坐标系 type 仍走精确 schema 校验，不被自定义开放配置吞掉', () => {
     expect(() => PlotCoordinateOperationSchema.parse({ type: 'cartesian2D', x: 1, y: 'ys' })).toThrow();
-    expect(() =>
-      PlotCoordinateOperationSchema.parse({ type: 'polar2D', x: 'a', y: 'r', innerRadius: 2 }),
-    ).toThrow();
+    expect(() => PlotCoordinateOperationSchema.parse({ type: 'polar2D', x: 'a', y: 'r', innerRadius: 2 })).toThrow();
   });
 
   it('自定义 coordinate type 禁止与内置类型冲突', () => {

@@ -516,20 +516,27 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     const defaultPath = collectPaths(firstLayer(polarLineSpec(), { d: POLAR }, polarOpts))[0];
     expect(isClosedSteps(defaultPath.children)).toBe(true);
 
-    const monotonePath = collectPaths(
+    const linearPath = collectPaths(
+      firstLayer(polarLineSpec({ properties: { curve: 'linear' } }), { d: POLAR }, polarOpts),
+    )[0];
+    const monotoneYPath = collectPaths(
       firstLayer(polarLineSpec({ properties: { curve: 'monotoneY' } }), { d: POLAR }, polarOpts),
     )[0];
-    expect(monotonePath.children.some(step => step.kind === 'cubic' || step.kind === 'smooth')).toBe(false);
-    expect(monotonePath.children.some(step => step.kind === 'line')).toBe(true);
+    const monotoneXPath = collectPaths(
+      firstLayer(polarLineSpec({ properties: { curve: 'monotoneX' } }), { d: POLAR }, polarOpts),
+    )[0];
+    expect(monotoneYPath.children).toEqual(linearPath.children);
+    expect(monotoneXPath.children).toEqual(linearPath.children);
   });
 
-  it('极坐标连续轴加密路径段且采样点位于投影弧上，band 轴沿弦线不采样', () => {
+  it('极坐标连续轴拟合曲线段且节点位于投影螺线上，band 轴沿弦线不采样', () => {
     const openPath = collectPaths(
       firstLayer(polarLineSpec({ properties: { closed: false } }), { d: POLAR }, polarOpts),
     )[0];
     const center = [200, 200];
+    expect(openPath.children.some(s => s.kind === 'cubic')).toBe(true);
     const radii = openPath.children
-      .filter(s => s.kind === 'move' || s.kind === 'line')
+      .filter(s => s.kind === 'move' || s.kind === 'line' || s.kind === 'cubic')
       .map(s => {
         const [x, y] = stepPoint(s);
         return Math.hypot(x - center[0], y - center[1]);
@@ -574,9 +581,9 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       firstLayer(polarLineSpec({ properties: { closed: true } }), { d: POLAR }, polarOpts),
     )[0];
     expect(isClosedSteps(closedPath.children)).toBe(true);
-    expect(closedPath.children.filter(s => s.kind === 'move' || s.kind === 'line').length).toBeGreaterThan(
-      2 + DEFAULT_CURVE_SAMPLES,
-    );
+    expect(
+      closedPath.children.filter(s => s.kind === 'move' || s.kind === 'line' || s.kind === 'cubic').length,
+    ).toBeGreaterThan(2 + DEFAULT_CURVE_SAMPLES);
 
     const chordOverride = collectPaths(
       firstLayer(
@@ -593,9 +600,10 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
     });
     const polarOverride = collectPaths(firstLayer(polarOverrideSpec, { d: POLAR }, polarOpts))[0];
-    expect(polarOverride.children.filter(step => step.kind === 'move' || step.kind === 'line').length).toBeGreaterThan(
-      2,
-    );
+    expect(
+      polarOverride.children.filter(step => step.kind === 'move' || step.kind === 'line' || step.kind === 'cubic')
+        .length,
+    ).toBeGreaterThan(2);
 
     const seamSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -627,10 +635,15 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         polarOpts,
       ),
     )[0];
-    const seamPoints = seamPath.children.filter(step => step.kind === 'move' || step.kind === 'line').map(stepPoint);
-    const penultimate = seamPoints[seamPoints.length - 2];
-    expect(penultimate[0]).toBeGreaterThan(200);
-    expect(penultimate[1]).toBeLessThan(200);
+    const seamArcs = seamPath.children.filter((step): step is Extract<IRStep, { kind: 'arc' }> => step.kind === 'arc');
+    expect(seamArcs).toHaveLength(3);
+    const closingArc = seamArcs[seamArcs.length - 1];
+    expect(closingArc.startAngle).toBeCloseTo(270, 6);
+    expect(closingArc.endAngle).toBeCloseTo(360, 6);
+    const midRad = (((closingArc.startAngle + closingArc.endAngle) / 2) * Math.PI) / 180;
+    const radius = typeof closingArc.radius === 'number' ? closingArc.radius : closingArc.radius.x;
+    expect(200 + radius * Math.cos(midRad)).toBeGreaterThan(200);
+    expect(200 + radius * Math.sin(midRad)).toBeLessThan(200);
   });
 
   it('笛卡尔路径与 from/to 链接拒绝 projection 覆盖，polar2D 下 from/to 遵循标记插值覆盖', () => {
@@ -880,5 +893,276 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     )[0];
     expect(isClosedSteps(stackOpen.children)).toBe(true);
     expect(stackOpen.children.filter(s => s.kind === 'move' || s.kind === 'line')).toHaveLength(STACK.length * 2);
+  });
+
+  it('polar2D chord 帧叠加 polar 覆写在非骨架角走曲线投影，支持反向局部扫角基线闭合、2D step 与屏幕样条独立语义', () => {
+    // 1. chord 帧叠加 polar 覆写在非骨架角 (30° -> 150°) 产出精确圆弧而非弦直线
+    const chordWithPolarSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: false, projection: { interpolation: 'polar' } },
+        },
+      ],
+    });
+    const arcOverridePath = collectPaths(
+      firstLayer(
+        chordWithPolarSpec,
+        {
+          d: [
+            { a: 30, r: 6 },
+            { a: 150, r: 6 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    expect(arcOverridePath.children.map(step => step.kind)).toEqual(['move', 'arc']);
+
+    // 2. polar2D 反向局部扫角（startAngle: 90, endAngle: -90）基线闭合与 2D step 沿圆弧 + 径向辐条投影
+    const partialSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 90, endAngle: -90, interpolation: 'polar' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 180], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: false, curve: 'stepAfter', closure: { kind: 'baseline', baseline: 2 } },
+        },
+      ],
+    });
+    const partialPath = collectPaths(
+      firstLayer(
+        partialSpec,
+        {
+          d: [
+            { a: 0, r: 8 },
+            { a: 90, r: 5 },
+            { a: 180, r: 7 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    expect(isClosedSteps(partialPath.children)).toBe(true);
+    expect(partialPath.children.some(step => step.kind === 'arc')).toBe(true);
+    const compiledPartial = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'path', id: 'polar-partial-step', children: partialPath.children }],
+    });
+    expect(compiledPartial.scene.primitives.filter(primitive => primitive.type === 'path')).toHaveLength(1);
+
+    // 3. 屏幕样条（catmullRom / cardinal / basis / natural）保持基于投影数据顶点的样条语义不变形
+    for (const spline of ['catmullRom', 'cardinal', 'basis', 'natural'] as const) {
+      const splineSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+            properties: { closed: false, curve: spline },
+          },
+        ],
+      });
+      const splinePath = collectPaths(
+        firstLayer(
+          splineSpec,
+          {
+            d: [
+              { a: 0, r: 8 },
+              { a: 90, r: 8 },
+              { a: 180, r: 8 },
+            ],
+          },
+          polarOpts,
+        ),
+      )[0];
+      // 3 个数据顶点经屏幕样条产出 smooth/cubic 步骤，不会退化为极坐标等半径 arc
+      expect(splinePath.children.some(step => step.kind === 'arc')).toBe(false);
+      expect(splinePath.children.some(step => step.kind === 'smooth' || step.kind === 'cubic')).toBe(true);
+    }
+  });
+
+  it('polar2D 连续角零基线/零堆叠面积不消失、宽扫角 ±450° 不截断、接缝首尾重合不绕多余整圈且极大角 O(1) 终止', () => {
+    // 1. 连续角向 polar2D 下 baseline = 0 与 stack baseline = 0 退化至圆心时不丢弃整个面积图元
+    const continuousZeroAreaSpec = (withStack: boolean) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 180, interpolation: 'polar' },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 180], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            encodings: {
+              position: { x: { field: 'a' }, y: { field: 'r' } },
+              ...(withStack ? { closure: { baseline: 'b' } } : {}),
+            },
+            properties: {
+              closed: false,
+              fill: 'rgba(14, 165, 233, 0.25)',
+              ...(withStack ? {} : { closure: { kind: 'baseline', baseline: 0 } }),
+            },
+          },
+        ],
+      });
+    const zeroAreaRows = [
+      { a: 0, r: 6, b: 0 },
+      { a: 90, r: 8, b: 0 },
+      { a: 180, r: 6, b: 0 },
+    ];
+    for (const withStack of [false, true]) {
+      const areaPaths = collectPaths(firstLayer(continuousZeroAreaSpec(withStack), { d: zeroAreaRows }, polarOpts));
+      expect(areaPaths).toHaveLength(1);
+      expect(isClosedSteps(areaPaths[0].children)).toBe(true);
+      // 必须经圆心 [200, 200] 回连闭合
+      const hasCenterLine = areaPaths[0].children.some(
+        step =>
+          step.kind === 'line' &&
+          Array.isArray(step.to) &&
+          Math.abs(step.to[0] - 200) < 1e-6 &&
+          Math.abs(step.to[1] - 200) < 1e-6,
+      );
+      expect(hasCenterLine).toBe(true);
+    }
+
+    // 2. 宽扫角 ±450° 拆分为多段有向弧，累计扫角保持 ±450° 不截断为 90°
+    for (const [startAngle, endAngle, expectedSweep] of [
+      [0, 450, 450],
+      [450, 0, -450],
+    ] as const) {
+      const wideSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle, endAngle, interpolation: 'polar' },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 1], domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+            properties: { closed: false },
+          },
+        ],
+      });
+      const widePath = collectPaths(
+        firstLayer(
+          wideSpec,
+          {
+            d: [
+              { a: 0, r: 8 },
+              { a: 1, r: 8 },
+            ],
+          },
+          polarOpts,
+        ),
+      )[0];
+      const arcSteps = widePath.children.filter(
+        (step): step is Extract<IRStep, { kind: 'arc' }> => step.kind === 'arc',
+      );
+      const totalSweep = arcSteps.reduce((sum, step) => sum + (step.endAngle - step.startAngle), 0);
+      expect(totalSweep).toBeCloseTo(expectedSweep, 6);
+    }
+
+    // 3. 首尾已在接缝重合的闭合极坐标环（0° -> 180° -> 360°，含正/反向角域）不再额外绕行 360°
+    for (const reverse of [false, true]) {
+      const seamMeetSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+        scales: [
+          { type: 'linear', name: 'a', domain: [0, 360], reverse, domainPadding: 0 },
+          { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+        ],
+        marks: [
+          {
+            type: 'path',
+            encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+            properties: { closed: true },
+          },
+        ],
+      });
+      const loopPath = collectPaths(
+        firstLayer(
+          seamMeetSpec,
+          {
+            d: [
+              { a: 0, r: 8 },
+              { a: 180, r: 8 },
+              { a: 360, r: 8 },
+            ],
+          },
+          polarOpts,
+        ),
+      )[0];
+      const arcSteps = loopPath.children.filter(
+        (step): step is Extract<IRStep, { kind: 'arc' }> => step.kind === 'arc',
+      );
+      const totalAbsSweep = arcSteps.reduce((sum, step) => sum + Math.abs(step.endAngle - step.startAngle), 0);
+      expect(totalAbsSweep).toBeCloseTo(360, 6);
+    }
+
+    // 4. 极大有限角（1e21）下闭合极坐标路径按 O(1) 模运算立即终止而不死循环
+    const hugeAngleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 1], range: [1e21, 1e21], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: true },
+        },
+      ],
+    });
+    const hugePaths = collectPaths(
+      firstLayer(
+        hugeAngleSpec,
+        {
+          d: [
+            { a: 0, r: 4 },
+            { a: 1, r: 8 },
+          ],
+        },
+        polarOpts,
+      ),
+    );
+    expect(hugePaths).toHaveLength(1);
   });
 });

@@ -798,12 +798,99 @@ const translations: Partial<Record<string, string>> = {
     'Axis geometric layout context (containing guides, font size, text measurer, and optional span overrides)',
   '与 `context.guides` 等长且一一对应的轴布局数组，空轴位置为 `null`':
     'Axis layout array aligned one-to-one with `context.guides`, with `null` slots for empty axes',
-  '省略（`undefined`）表示不支持网格，作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud；设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；提供函数时返回 `null` 表示该位置无可绘网格线':
-    'Omitted (`undefined`) means grids are unsupported and author-explicit `guide.grid` fails loudly; `null` explicitly declares no grid lines (such as a 1D straight axis) and skips silently before tick resolution; a function returning `null` skips that individual line',
+  '轴基线二维几何路径命令（复用 Core `PathCommand` 纯几何原语）':
+    '2D geometric path commands for the axis baseline (reusing Core `PathCommand` primitives)',
+  '坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格路径命令，不产出 Core 场景树 IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs pure domain axis layouts and grid path commands without Core scene-tree IR)',
+  '将单条网格线投影为 Core `PathCommand` 二维几何路径（可选）':
+    'Projects a single grid line into Core `PathCommand` 2D geometry (optional)',
+  '设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；省略（`undefined`）时，满足 `canProjectSegment` 的二维坐标系自动启用正交参数采样拟合兜底，一维或三维及以上坐标系在作者显式启用 `guide.grid` 时 fail-loud；提供函数时返回 `null` 表示该位置无可绘网格线':
+    'Set to `null` to opt out of grid lines before tick resolution (such as 1D straight axes); when omitted (`undefined`), 2D coordinates satisfying `canProjectSegment` automatically fall back to orthogonal parameter sampling and curve fitting, while 1D or 3D+ coordinates fail loudly when `guide.grid` is author-explicit; a callback returning `null` skips that individual line',
   '单条网格线的角色、输出空间投影坐标与可选跨度覆盖':
-    'Role, output-space projected coordinate, and optional span overrides for a single grid line',
-  '网格线二维几何曲线；该位置无可绘网格线时返回 `null`':
-    '2D geometric curve for the grid line, or `null` when no drawable line exists at that coordinate',
+    'Role, projected output-space coordinate, and optional span overrides for a single grid line',
+  '网格线二维几何路径命令；该位置无可绘网格线时返回 `null`':
+    '2D geometric path commands for the grid line, or `null` when no drawable line exists at this coordinate',
+  '是否支持任意维度映射空间线段与折线投影（含二维默认正交网格兜底）；显式设为 `false` 时关闭默认采样拟合兜底':
+    'Whether arbitrary-dimensional mapped-space segment and polyline projection (including 2D default orthogonal grids) is supported; set to `false` to disable the default sampling-and-fitting fallback',
+  '省略时，具备 `projectSegment` 或 `projectMappedRoles` 的坐标帧自动支持默认线段/折线投影':
+    'When omitted, frames with `projectSegment` or `projectMappedRoles` automatically support default segment/polyline projection',
+  '沿坐标几何连接两个已映射角色端点并输出 Core `PathCommand` 曲线（可选），用于覆写默认采样拟合；无法投影时返回 `null`':
+    'Connects two mapped role endpoints along coordinate geometry as Core `PathCommand` curves (optional), overriding default sampling and fitting; returns `null` when projection fails',
+  '沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null`':
+    'Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable',
+  坐标曲线采样与拟合选项: 'Options for coordinate curve sampling and fitting',
+  '起止端点之间的内部采样点数（非负有限整数）':
+    'Number of interior sample points between endpoints (non-negative finite integer)',
+  "采样点列的拟合策略：`'smooth'` 在非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链、共线时折叠为单段 `line`；`'polyline'` 直接输出折线 `line` 序列":
+    "Fitting strategy for sampled points: `'smooth'` fits non-collinear samples into centripetal Catmull-Rom `cubic` chains and collapses collinear monotonic samples into a single `line`; `'polyline'` emits `line` segments directly",
+  '是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）':
+    'Whether to fit as a periodic closed loop (wrapping endpoint tangents and appending `close`)',
+  '沿参数区间 `[0, 1]` 采样投影函数并生成 Core `PathCommand` 曲线序列':
+    'Samples a projection function over `[0, 1]` and generates Core `PathCommand` curves',
+  '遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；开放单调共线段自动折叠为单段 `line`，非共线段默认以向心 Catmull-Rom 拟合为 `cubic` 链':
+    'Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; collapses open monotonic collinear runs into a single `line` and otherwise fits centripetal Catmull-Rom `cubic` chains by default',
+  '接收归一化参数 `t ∈ [0, 1]` 并返回屏幕坐标或 `null` 的采样函数':
+    'Sampling callback receiving normalized parameter `t ∈ [0, 1]` and returning a screen point or `null`',
+  '可选内部采样数、拟合策略与周期闭合标志': 'Optional sample count, fitting strategy, and periodic closure flag',
+  'Core `PathCommand` 序列；无可绘几何时返回 `null`':
+    'Core `PathCommand` sequence, or `null` when no drawable geometry is produced',
+  '当 `options.samples` 不是非负有限整数时抛出': 'Throws when `options.samples` is not a non-negative finite integer',
+  判断坐标帧是否支持任意维度映射空间线段投影:
+    'Checks whether a coordinate frame supports arbitrary-dimensional mapped-space segment projection',
+  '坐标帧显式提供 `projectSegment` 时返回 `true`；否则在未显式禁用 `supportsSegmentProjection: false` 且具备 `projectMappedRoles` 时启用默认参数采样与曲线拟合兜底':
+    'Returns `true` when `projectSegment` is provided, or when `supportsSegmentProjection` is not `false` and `projectMappedRoles` is available (enabling default parameter sampling and curve fitting)',
+  '是否可通过 `projectCoordinateSegment` 投影映射角色空间线段':
+    'Whether mapped role-space segments can be projected via `projectCoordinateSegment`',
+  '将任意维度映射角色空间线段 `from → to` 投影为 Core `PathCommand` 序列':
+    'Projects an arbitrary-dimensional mapped role-space segment `from → to` into Core `PathCommand` curves',
+  '优先调用坐标帧自带的闭式或自定义 `projectSegment`；未提供时对满足 `canProjectSegment` 的坐标帧执行线性参数插值采样，共线时自动折叠为单段 `line`，非共线时以向心 Catmull-Rom 拟合为平滑 `cubic` 链':
+    'Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectMappedRoles`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains',
+  '起点映射角色向量（长度须与 `frame.roles` 一致）': 'Start mapped role vector (length must match `frame.roles`)',
+  '终点映射角色向量（长度须与 `frame.roles` 一致）': 'End mapped role vector (length must match `frame.roles`)',
+  可选坐标系线段投影覆盖参数: 'Optional coordinate-specific segment projection override options',
+  '投影后的 Core `PathCommand` 序列；维度不匹配、端点不可投影或退化时返回 `null`':
+    'Projected Core `PathCommand` sequence, or `null` on dimension mismatch, unprojectable endpoints, or degenerate geometry',
+  当坐标帧不支持线段投影时抛出: 'Throws when the coordinate frame does not support segment projection',
+  判断坐标帧是否支持折线投影: 'Checks whether a coordinate frame supports polyline projection',
+  '坐标帧显式提供 `projectPolyline` 或满足 `canProjectSegment` 时返回 `true`':
+    'Returns `true` when `projectPolyline` is provided or `canProjectSegment` holds',
+  '是否可通过 `projectCoordinatePolyline` 投影有序映射角色顶点序列':
+    'Whether ordered mapped role vertices can be projected via `projectCoordinatePolyline`',
+  '将任意维度映射角色空间有序顶点序列投影为连续 Core `PathCommand` 序列':
+    'Projects an ordered sequence of arbitrary-dimensional mapped role vertices into continuous Core `PathCommand` curves',
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段委托 `projectCoordinateSegment` 并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise delegates each consecutive segment to `projectCoordinateSegment` and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  有序映射角色顶点序列: 'Ordered sequence of mapped role vertices',
+  可选闭合标志与坐标系投影覆盖参数: 'Optional closure flag and coordinate-specific projection override options',
+  '投影后的 Core `PathCommand` 序列；顶点不足 2 个或无可绘段时返回 `null`':
+    'Projected Core `PathCommand` sequence, or `null` when fewer than 2 vertices or no drawable segments exist',
+  当坐标帧不支持折线投影时抛出: 'Throws when the coordinate frame does not support polyline projection',
+  判断坐标系是否具备网格线投影能力: 'Checks whether a coordinate system can project grid lines',
+  '`guides.projectGridLine === null` 返回 `false`；提供函数时返回 `true`；省略时对满足 `canProjectSegment` 的二维坐标帧返回 `true`':
+    'Returns `false` when `guides.projectGridLine === null`, `true` when a callback is provided, and `true` when omitted on a 2D frame satisfying `canProjectSegment`',
+  可选的坐标系空间引导几何能力: 'Optional spatial guide geometry capability of the coordinate system',
+  '是否可通过 `projectCoordinateGridLine` 投影单条网格线':
+    'Whether individual grid lines can be projected via `projectCoordinateGridLine`',
+  '将单条网格线投影为 Core `PathCommand` 序列': 'Projects a single grid line into Core `PathCommand` curves',
+  '按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时直接调用；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`':
+    'Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback when provided; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise',
+  '网格线 Core `PathCommand` 序列；该位置无可绘网格线或缺少正交跨度时返回 `null`':
+    'Core `PathCommand` sequence for the grid line, or `null` when unprojectable or missing orthogonal span',
+  当坐标系不具备网格线投影能力时抛出: 'Throws when the coordinate system does not support grid line projection',
+  '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影，其余维度在作者显式启用网格时报错':
+    'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout, enables default orthogonal grid projection on 2D frames satisfying `canProjectSegment`, and fails on explicit grid requests in other dimensions',
+  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required',
+  "采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列":
+    "Fitting strategy for sampled points: `'smooth'` collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains; `'polyline'` emits `line` segments through all sampled points directly",
+  "遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链":
+    "Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; under `'smooth'`, collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains",
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段委托 `projectCoordinateSegment`（自动跳过经校验的零长度重复顶点）并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise delegates each consecutive segment to `projectCoordinateSegment` (skipping validated zero-length repeated vertices) and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  '按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`':
+    'Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback and wraps non-`RetikzPlotError` exceptions; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise',
+  当坐标系不具备网格线投影能力或自定义回调抛错时抛出:
+    'Throws when the coordinate system does not support grid line projection or when the custom callback throws',
   '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；传入字体与排版字段须与布局产出的 `AxisTextLayout` 保持一致':
     'Core slotless text-block logical size measurer bound to the Plot entry scope; font and typography inputs must stay consistent with the emitted `AxisTextLayout`',
 };

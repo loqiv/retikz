@@ -2,7 +2,7 @@ import type { IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type { JsonValue, ValueOf } from '@retikz/foundation';
 
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
-import type { LegendForm } from '../guide';
+import type { LegendForm } from '../guide/legend';
 import type { ChannelDefinitionResolveContext, ChannelDeliveryContext, ChannelResolution } from './types';
 
 /** 视觉通道解析时的消费目标 */

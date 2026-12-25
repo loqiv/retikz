@@ -34,15 +34,13 @@ import {
 } from '../_shared';
 import type { MarkChannelDeliveries } from '../delivery';
 import type { MarkLoweringContext } from '../types';
-import { pointsToCurveSteps } from './path-curve';
 import type { PathStepSegment } from './path-segments';
 import {
   applyNullConnectionStyle,
   buildClosureStepSegments,
   buildLineStepSegments,
-  buildOutlinePoints,
   buildPathRowSegments,
-  resolvePathCurve,
+  buildPathSteps,
 } from './path-segments';
 
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
@@ -178,11 +176,7 @@ const lowerPath = (
   const lineSegments = (segmentRows: Array<DataRecord>): Array<PathStepSegment> =>
     !closed && !closure && isOpenSegmentFilled(segmentRows)
       ? buildPathRowSegments(mark, segmentRows, frame, undefined, onSkippedRow).flatMap(run => {
-          const steps = pointsToCurveSteps(
-            buildOutlinePoints(mark, run, frame, false, projection),
-            false,
-            resolvePathCurve(mark.properties?.curve, frame),
-          );
+          const steps = buildPathSteps(mark, run, frame, false, projection);
           return steps === null ? [] : [{ rows: run, steps }];
         })
       : buildLineStepSegments(mark, segmentRows, frame, { closed, projection, onSkippedRow });
@@ -321,7 +315,7 @@ const registerPathAnchorCoordinates = (
 };
 
 /** 按系列字段拆分数据行并为每个非空系列构造独立 Core Scope；不同系列值规整后碰撞同一系列锚点 id 时抛出错误 */
-export const buildSeriesPathScopes = (
+const buildSeriesPathScopes = (
   mark: IRPlotPathMark,
   rows: Array<DataRecord>,
   seriesField: string,

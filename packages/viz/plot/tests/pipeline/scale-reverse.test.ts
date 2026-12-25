@@ -558,13 +558,20 @@ describe('Plot 比例尺方向反转行为契约', () => {
     );
     const pFrame = polarClosed.dataArtifact.frameByCoordinateScopeId.get('default') as PolarCoordinateFrame;
     const loopPath = collectPaths(polarClosed.child)[0];
-    const loopPoints = loopPath.children
-      .filter((step): step is { type: 'step'; kind: 'move' | 'line'; to: [number, number] } => 'to' in step)
-      .map(step => step.to);
-    // 末段闭合采样位于第四段（最后 1/4 点），其质心角度应落在 [0°, 90°]（第一象限 x>cx, y>cy）
-    const closingSamples = loopPoints.slice(Math.floor((loopPoints.length * 3) / 4));
-    const hasFirstQuadrant = closingSamples.some(pt => pt[0] > pFrame.center[0] + 1 && pt[1] > pFrame.center[1] + 1);
-    expect(hasFirstQuadrant).toBe(true);
+    const arcSteps = loopPath.children.filter(
+      (step): step is Extract<(typeof loopPath.children)[number], { kind: 'arc' }> => step.kind === 'arc',
+    );
+    expect(arcSteps).toHaveLength(4);
+    // 末段闭合圆弧从 90° 递减到 0°（经过 45°，落在第一象限 x>cx, y>cy），而不是反向绕行 270°（经过 225°）
+    const closingArc = arcSteps[arcSteps.length - 1];
+    expect(closingArc.startAngle).toBeCloseTo(90, 6);
+    expect(closingArc.endAngle).toBeCloseTo(0, 6);
+    const midAngleRad = (((closingArc.startAngle + closingArc.endAngle) / 2) * Math.PI) / 180;
+    const radius = typeof closingArc.radius === 'number' ? closingArc.radius : closingArc.radius.x;
+    const midX = pFrame.center[0] + radius * Math.cos(midAngleRad);
+    const midY = pFrame.center[1] + radius * Math.sin(midAngleRad);
+    expect(midX).toBeGreaterThan(pFrame.center[0] + 1);
+    expect(midY).toBeGreaterThan(pFrame.center[1] + 1);
   });
 
   it('P-10: domainPadding（range/radial/band/mark）与 PointMark 方向性 autoPadding（含 Polar2D finishLayout）', () => {

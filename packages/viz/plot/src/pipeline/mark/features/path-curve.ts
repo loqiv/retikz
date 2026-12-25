@@ -16,40 +16,47 @@ const cubicStep = (control1: Position, control2: Position, to: Position): Extrac
 const withClosingPoint = (points: ReadonlyArray<Position>, closed: boolean): Array<Position> =>
   closed ? [...points, points[0]] : [...points];
 
+/** 在二维点列（映射角色空间或屏幕空间）中展开三种正交阶梯转折顶点 */
+export const expandStepVertices2D = (
+  vertices: ReadonlyArray<ReadonlyArray<number>>,
+  curve: PathCurve,
+  closed: boolean,
+): Array<Position> => {
+  if (vertices.length < 2) {
+    return vertices.map(vertex => [vertex[0], vertex[1]]);
+  }
+  const expanded: Array<Position> = [[vertices[0][0], vertices[0][1]]];
+  const pairCount = closed ? vertices.length : vertices.length - 1;
+
+  for (let index = 0; index < pairCount; index += 1) {
+    const prev = vertices[index];
+    const next = vertices[(index + 1) % vertices.length];
+    switch (curve) {
+      case PathCurve.StepBefore:
+        expanded.push([prev[0], next[1]]);
+        break;
+      case PathCurve.StepAfter:
+        expanded.push([next[0], prev[1]]);
+        break;
+      default: {
+        const midX = (prev[0] + next[0]) / 2;
+        expanded.push([midX, prev[1]], [midX, next[1]]);
+        break;
+      }
+    }
+    if (!closed || index < pairCount - 1) expanded.push([next[0], next[1]]);
+  }
+
+  return expanded;
+};
+
 const pointsToStepCurveSteps = (
   points: ReadonlyArray<Position>,
   closed: boolean,
   curve: PathCurve,
 ): Array<IRStep> | null => {
-  const pathPoints = withClosingPoint(points, closed);
-  if (pathPoints.length < 2) return null;
-
-  const steps: Array<IRStep> = [{ type: 'step', kind: 'move', to: pathPoints[0] }];
-
-  for (let i = 1; i < pathPoints.length; i++) {
-    const prev = pathPoints[i - 1];
-    const next = pathPoints[i];
-    switch (curve) {
-      case PathCurve.StepBefore:
-        steps.push({ type: 'step', kind: 'line', to: [prev[0], next[1]] });
-        break;
-      case PathCurve.StepAfter:
-        steps.push({ type: 'step', kind: 'line', to: [next[0], prev[1]] });
-        break;
-      default: {
-        const midX = (prev[0] + next[0]) / 2;
-        steps.push({ type: 'step', kind: 'line', to: [midX, prev[1]] });
-        steps.push({ type: 'step', kind: 'line', to: [midX, next[1]] });
-        break;
-      }
-    }
-
-    steps.push({ type: 'step', kind: 'line', to: next });
-  }
-
-  if (closed) steps.push({ type: 'step', kind: 'cycle' });
-
-  return steps;
+  if (points.length < 2) return null;
+  return pointsToSteps(expandStepVertices2D(points, curve, closed), closed);
 };
 
 const cardinalSegments = (

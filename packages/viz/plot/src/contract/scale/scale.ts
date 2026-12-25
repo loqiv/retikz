@@ -4,7 +4,7 @@ import type { NumericRange } from '@retikz/math';
 
 import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { BUILTIN_SCALE_TYPES } from '../../schemas';
-import type { LegendForm } from '../guide';
+import type { LegendForm } from '../guide/legend';
 
 /** 刻度值 + 标签集（axis 与同维 grid 复用同一份） */
 export type TickSet = {

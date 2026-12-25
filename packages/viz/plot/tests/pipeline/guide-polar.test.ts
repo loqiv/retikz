@@ -126,7 +126,12 @@ const lowerGuide = (guide: IRPlotAxisGuide, input: PolarGuideInput) => {
         if (role === 'x') {
           const start = input.frame.projectMappedRoles([coordinate, input.frame.innerRadius]);
           const end = input.frame.projectMappedRoles([coordinate, input.frame.outerRadius]);
-          return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+          return start !== null && end !== null
+            ? [
+                { kind: 'move', to: start },
+                { kind: 'line', to: end },
+              ]
+            : null;
         }
         if (role === 'y') {
           if (coordinate <= 0) return null;
@@ -607,8 +612,7 @@ describe('lowerGuide 极坐标单元测试', () => {
   it('极坐标角度轴标题放置沿角度范围采样，且 axis 朝向沿圆弧切线', () => {
     const context = createPolarGuideContext({ angularTicks: { values: [], labels: [] } });
     const atEnd = nodeByText(
-      lowerGuide({ type: 'axis', dimension: 'x', title: { text: 'theta', placement: 'at-end' } }, context)
-        .axisLayer,
+      lowerGuide({ type: 'axis', dimension: 'x', title: { text: 'theta', placement: 'at-end' } }, context).axisLayer,
       'theta',
     );
     const tangent = nodeByText(
@@ -761,7 +765,11 @@ describe('lowerGuide 极坐标单元测试', () => {
     const chordContext = createPolarGuideContext({ startAngle: 0, endAngle: 360 });
     chordContext.frame.interpolation = 'chord';
     const chordCurve = buildPolarFixedRadiusCurve(chordContext.frame, 50);
-    expect(chordCurve).toMatchObject({ kind: 'polyline', closed: true });
+    expect(chordCurve).not.toBeNull();
+    expect(chordCurve![0].kind).toBe('move');
+    expect(chordCurve!.at(-1)?.kind).toBe('close');
+    expect(chordCurve!.slice(1, -1).every(command => command.kind === 'line')).toBe(true);
+    expect(chordCurve!.length).toBeGreaterThanOrEqual(4);
     expect(buildPolarFixedRadiusCurve(chordContext.frame, 50, 'polar', [0, Number.NaN])).toBeNull();
     expect(buildPolarFixedRadiusCurve(chordContext.frame, 0, 'polar', [0, 180])).toBeNull();
 

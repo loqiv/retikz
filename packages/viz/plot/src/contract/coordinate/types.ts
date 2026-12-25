@@ -1,3 +1,4 @@
+import type { PathCommand } from '@retikz/core';
 import type { JsonObject, ValueOf } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
@@ -114,21 +115,26 @@ export type CoordinateFrame = {
    */
   supportsCellProjection?: boolean;
   /**
+   * 是否支持任意维度映射空间线段与折线投影（含二维默认正交网格兜底）；显式设为 `false` 时关闭默认采样拟合兜底
+   * @description 省略时，具备 `projectSegment` 或 `projectMappedRoles` 的坐标帧自动支持默认线段/折线投影
+   */
+  supportsSegmentProjection?: boolean;
+  /**
    * 将正交单元闭式或自定义投影为 Core 节点几何（可选），用于覆写默认多点采样多边形兜底
    * @description 退化或不可渲染单元返回 `null`
    */
   projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry | null;
-  /** 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null` */
+  /** 沿坐标几何连接两个已映射角色端点并输出 Core `PathCommand` 曲线（可选），用于覆写默认采样拟合；无法投影时返回 `null` */
   projectSegment?: (
     from: ReadonlyArray<number>,
     to: ReadonlyArray<number>,
     options?: SegmentProjectionOptions,
-  ) => Array<Position> | null;
-  /** 沿坐标几何投影有序映射角色顶点序列（可选），支持闭合回连与坐标系专属投影覆盖 */
+  ) => ReadonlyArray<PathCommand> | null;
+  /** 沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null` */
   projectPolyline?: (
     vertices: ReadonlyArray<ReadonlyArray<number>>,
     options?: PolylineProjectionOptions,
-  ) => Array<Position>;
+  ) => ReadonlyArray<PathCommand> | null;
   /** 解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
   parseCellProjection?: (params: JsonObject) => JsonObject;
   /** 解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */

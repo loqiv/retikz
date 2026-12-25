@@ -1,20 +1,22 @@
 import type { IRChild, IRPath, IRStep, IRTarget } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
-import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, MarkInstance } from '../../../contract';
 import {
+  canProjectSegment,
   expandMarkInstances,
   mapPositionInput,
   parseCoordinateProjection,
   PlotWarningCode,
+  projectCoordinateSegment,
   runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { getChannelValueResolver } from '../../../providers';
 import type { CoordinateConnection, IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';
+import { assertRibbonCommandsCompatible, pathCommandsToSteps } from '../../path-commands';
 import {
   applyPathChannelDeliveries,
   attachMarkAnchor,
@@ -25,7 +27,6 @@ import {
   LINE_STROKE_WIDTH,
   pickPathHostProperties,
   pickPathStyleProperties,
-  pointsToSteps,
 } from '../_shared';
 import type { MarkLoweringContext } from '../types';
 import { createLinkStepsLowerer } from './link-steps';
@@ -113,8 +114,10 @@ export const lowerLinkInstances = (
       `Link mark "${mark.id ?? context?.markIndex}" cannot use coordinate connection with mark targets`,
     );
   }
-  if (!hasSteps && !hasMarkTargets && connection !== 'straight' && frame.projectSegment === undefined) {
-    throw new RetikzPlotError('Coordinate connection requires projectSegment');
+  if (!hasSteps && !hasMarkTargets && connection !== 'straight' && !canProjectSegment(frame)) {
+    throw new RetikzPlotError(
+      `plot: coordinate "${frame.type}" does not support coordinate connection (enable projectMappedRoles or provide projectSegment)`,
+    );
   }
 
   const mapEndpoint = (
@@ -232,14 +235,31 @@ export const lowerLinkInstances = (
         }
         continue;
       }
-      const points =
-        connection === 'straight'
-          ? [frame.projectMappedRoles?.(start), frame.projectMappedRoles?.(end)]
-          : frame.projectSegment!(start, end, segmentOptions);
-      if (!points || points.length < 2 || points.some(point => !point || !point.every(Number.isFinite))) {
-        throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
+      if (connection === 'straight') {
+        const fromPoint = frame.projectMappedRoles?.(start);
+        const toPoint = frame.projectMappedRoles?.(end);
+        if (
+          fromPoint == null ||
+          toPoint == null ||
+          !fromPoint.every(Number.isFinite) ||
+          !toPoint.every(Number.isFinite)
+        ) {
+          throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
+        }
+        steps = [
+          { type: 'step', kind: 'move', to: [fromPoint[0], fromPoint[1]] },
+          { type: 'step', kind: 'line', to: [toPoint[0], toPoint[1]] },
+        ];
+      } else {
+        const commands = projectCoordinateSegment(frame, start, end, segmentOptions);
+        if (commands !== null && isRibbon) assertRibbonCommandsCompatible(commands);
+        const lowered =
+          commands === null ? null : pathCommandsToSteps(commands, isRibbon ? { standaloneFullArc: false } : undefined);
+        if (lowered === null) {
+          throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
+        }
+        steps = lowered;
       }
-      steps = pointsToSteps(points as Array<Position>, false) ?? [];
     }
 
     const emitInstance = (): void => {

@@ -4,13 +4,20 @@ import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, readFieldPath } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
+import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
 import type { CanonicalPathClosure, CoordinateFrame } from '../../../contract';
-import { getPositionForRole } from '../../../contract';
+import { canProjectPolyline, getPositionForRole, projectCoordinatePolyline } from '../../../contract';
 import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
 import type { IRPlotPathMark } from '../../../schemas';
 import { DEFAULT_CONNECT_NULLS_DASH_PATTERN, PathClosureKind, PathCurve } from '../../../schemas';
-import { pointsToCurveSteps } from './path-curve';
+import {
+  appendReturnPathSteps,
+  materializeOpenPathCommands,
+  pathCommandsToSteps,
+  reversePathCommands,
+} from '../../path-commands';
+import { expandStepVertices2D, pointsToCurveSteps } from './path-curve';
 
 const ZERO_BASELINE = 0;
 
@@ -51,6 +58,9 @@ export type PathClosureSegmentationOptions = Readonly<{
   onSkippedRow?: (row: DataRecord) => void;
 }>;
 
+const isStepCurve = (curve: PathCurve): boolean =>
+  curve === PathCurve.Step || curve === PathCurve.StepBefore || curve === PathCurve.StepAfter;
+
 const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
   if (frame.roles.length < 2) return ZERO_BASELINE;
   const secondaryScale = frame.roleScales?.[frame.roles[1]];
@@ -71,22 +81,37 @@ const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
 const canProjectTopPoint = (mark: IRPlotPathMark, row: DataRecord, frame: CoordinateFrame): boolean =>
   projectRoleAnchor(mark, row, frame) !== null;
 
-/** 闭合基线仅替换次轴，主轴仍使用相同的字段或最终边缘映射 */
+/** 将单行映射为任意维度角色向量并仅将次角色 `roles[1]` 替换为基线值 */
+const mapBaselineRoles = (
+  mark: IRPlotPathMark,
+  row: DataRecord,
+  frame: CoordinateFrame,
+  baseline: unknown,
+): Array<number> | null => {
+  if (frame.roles.length < 2) return null;
+  const roleScales = frame.roleScales;
+  const mapped = new Array<number>(frame.roles.length);
+  for (let index = 0; index < frame.roles.length; index += 1) {
+    const role = frame.roles[index];
+    const scale = roleScales?.[role];
+    if (scale === undefined) return null;
+    const value = index === 1 ? scale.coordinate(baseline) : mapRoleValue(mark, role, row, scale);
+    if (!Number.isFinite(value)) return null;
+    mapped[index] = value;
+  }
+  return mapped;
+};
+
+/** 闭合基线仅替换次角色 `roles[1]`，保留其余全部角色映射 */
 const projectBaselinePoint = (
   mark: IRPlotPathMark,
   row: DataRecord,
   frame: CoordinateFrame,
   baseline: unknown,
 ): Position | null => {
-  if (frame.roles.length < 2) return null;
-  const [primaryRole, secondaryRole] = frame.roles;
-  const primaryScale = frame.roleScales?.[primaryRole];
-  const secondaryScale = frame.roleScales?.[secondaryRole];
-  if (primaryScale === undefined || secondaryScale === undefined || frame.projectMappedRoles === undefined) {
-    return null;
-  }
-  const mapped = [mapRoleValue(mark, primaryRole, row, primaryScale), secondaryScale.coordinate(baseline)];
-  return mapped.every(Number.isFinite) ? frame.projectMappedRoles(mapped) : null;
+  if (frame.projectMappedRoles === undefined) return null;
+  const mapped = mapBaselineRoles(mark, row, frame, baseline);
+  return mapped === null ? null : frame.projectMappedRoles(mapped);
 };
 
 const canProjectClosurePoint = (
@@ -143,51 +168,123 @@ const splitRowsByProjectability = (
   return segments;
 };
 
-const buildConstantBaselinePoints = (
-  mark: IRPlotPathMark,
-  ordered: Array<DataRecord>,
-  frame: CoordinateFrame,
-  baseline: number,
-): Array<Position> =>
-  ordered
-    .map(row => projectBaselinePoint(mark, row, frame, baseline))
-    .filter((point): point is Position => point !== null)
-    .reverse();
-
-const buildStackBaselinePoints = (
-  mark: IRPlotPathMark,
-  ordered: Array<DataRecord>,
-  frame: CoordinateFrame,
-  baselineField: string,
-): Array<Position> =>
-  ordered
-    .map(row => projectBaselinePoint(mark, row, frame, readFieldPath(row, baselineField)))
-    .filter((point): point is Position => point !== null)
-    .reverse();
-
-const buildClosureReturnPoints = (
-  mark: IRPlotPathMark,
-  ordered: Array<DataRecord>,
-  frame: CoordinateFrame,
-  closure: CanonicalPathClosure,
-): Array<Position> => {
-  switch (closure.kind) {
-    case PathClosureKind.Baseline:
-      return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? resolveDefaultPathBaseline(frame));
-    case 'stack':
-      return buildStackBaselinePoints(mark, ordered, frame, closure.baselineField);
-    default:
-      return [];
+const hasFixedEdgeBinding = (mark: IRPlotPathMark, frame: CoordinateFrame): boolean => {
+  for (const role of frame.roles) {
+    const binding = getPositionForRole(mark, role);
+    if (binding !== undefined && 'edge' in binding) return true;
   }
+  return false;
 };
 
-const buildReturnCurveSteps = (points: ReadonlyArray<Position>, curve: PathCurve): Array<IRStep> | null => {
-  const steps = pointsToCurveSteps(points, false, curve);
-  if (steps === null) return null;
+const extractMappedVertices = (
+  mark: IRPlotPathMark,
+  ordered: Array<DataRecord>,
+  frame: CoordinateFrame,
+): Array<ReadonlyArray<number>> => {
+  const mapRoles = frame.mapRoles;
+  if (mapRoles === undefined) return [];
+  const roles = frame.roles;
+  const roleCount = roles.length;
+  const hasFixedEdge = hasFixedEdgeBinding(mark, frame);
+  let rawValues = new Array<unknown>(roleCount);
+  const mappedVertices: Array<ReadonlyArray<number>> = [];
 
-  const [, ...rest] = steps;
+  for (const row of ordered) {
+    for (let index = 0; index < roleCount; index += 1) {
+      rawValues[index] = readRoleValue(mark, roles[index], row);
+    }
+    const mapped = hasFixedEdge ? mapMarkRoles(mark, rawValues, frame) : mapRoles(rawValues);
+    if (mapped !== null) {
+      mappedVertices.push(mapped);
+      if (mapped === (rawValues as ReadonlyArray<unknown>)) {
+        rawValues = new Array<unknown>(roleCount);
+      }
+    }
+  }
+  return mappedVertices;
+};
 
-  return [{ type: 'step', kind: 'line', to: points[0] }, ...rest];
+const extractMappedBaselineVertices = (
+  mark: IRPlotPathMark,
+  ordered: Array<DataRecord>,
+  frame: CoordinateFrame,
+  baselineOf: (row: DataRecord) => unknown,
+): Array<ReadonlyArray<number>> => {
+  const vertices: Array<ReadonlyArray<number>> = [];
+  for (const row of ordered) {
+    const mapped = mapBaselineRoles(mark, row, frame, baselineOf(row));
+    if (mapped !== null) vertices.push(mapped);
+  }
+  return vertices;
+};
+
+/** 若所有映射顶点均投影到同一有限屏幕重合点（如极坐标 `r = 0` 圆心），返回该点以供面积底边回连 */
+const resolveCollapsedScreenPoint = (
+  frame: CoordinateFrame,
+  vertices: ReadonlyArray<ReadonlyArray<number>>,
+): Position | null => {
+  const projectMappedRoles = frame.projectMappedRoles;
+  if (projectMappedRoles === undefined || vertices.length === 0) return null;
+  let anchor: Position | null = null;
+  for (const vertex of vertices) {
+    const projected = projectMappedRoles(vertex);
+    if (!isFinitePoint(projected)) return null;
+    if (anchor === null) {
+      anchor = [projected[0], projected[1]];
+    } else if (point.distance(anchor, projected) > DEFAULT_EPSILON) {
+      return null;
+    }
+  }
+  return anchor;
+};
+
+const projectDataVertices = (
+  mark: IRPlotPathMark,
+  ordered: Array<DataRecord>,
+  frame: CoordinateFrame,
+): Array<Position> =>
+  ordered
+    .map(row => projectRoleAnchor(mark, row, frame))
+    .filter((candidate): candidate is Position => candidate !== null);
+
+const baselineResolverOf = (
+  frame: CoordinateFrame,
+  closure: Exclude<CanonicalPathClosure, { kind: typeof PathClosureKind.Cycle }>,
+): ((row: DataRecord) => unknown) => {
+  if (closure.kind === PathClosureKind.Baseline) {
+    const constantBaseline = closure.baseline ?? resolveDefaultPathBaseline(frame);
+    return () => constantBaseline;
+  }
+  return row => readFieldPath(row, closure.baselineField);
+};
+
+const canUseCoordinatePolyline = (frame: CoordinateFrame, curve: PathCurve): boolean => {
+  if (frame.mapRoles === undefined || !canProjectPolyline(frame)) return false;
+  if (curve === PathCurve.Linear) return true;
+  return isStepCurve(curve) && frame.roles.length === 2;
+};
+
+/** 统一将一段有序行投影为 Core Path 步骤序列（线性与二维阶梯经 `projectCoordinatePolyline` 投影，屏幕样条基于投影数据顶点插值） */
+export const buildPathSteps = (
+  mark: IRPlotPathMark,
+  ordered: Array<DataRecord>,
+  frame: CoordinateFrame,
+  closed: boolean,
+  projection?: JsonObject,
+): Array<IRStep> | null => {
+  const curve = resolvePathCurve(mark.properties?.curve, frame);
+  if (canUseCoordinatePolyline(frame, curve)) {
+    const mapped = extractMappedVertices(mark, ordered, frame);
+    if (mapped.length < 2) return null;
+    const vertices = isStepCurve(curve) ? expandStepVertices2D(mapped, curve, closed) : mapped;
+    const commands = projectCoordinatePolyline(frame, vertices, {
+      closed,
+      ...(projection === undefined ? {} : { params: projection }),
+    });
+    return commands === null ? null : pathCommandsToSteps(commands);
+  }
+
+  return pointsToCurveSteps(projectDataVertices(mark, ordered, frame), closed, curve);
 };
 
 const buildClosureStepSegment = (
@@ -197,36 +294,69 @@ const buildClosureStepSegment = (
   { closure, closed, projection }: Pick<PathClosureSegmentationOptions, 'closure' | 'closed' | 'projection'>,
 ): PathStepSegment | null => {
   if (closure.kind === PathClosureKind.Cycle) {
-    const steps = pointsToCurveSteps(
-      buildOutlinePoints(mark, segmentRows, frame, true, projection),
-      true,
-      resolvePathCurve(mark.properties?.curve, frame),
-    );
+    const steps = buildPathSteps(mark, segmentRows, frame, true, projection);
     return steps === null ? null : { rows: segmentRows, steps };
   }
 
-  const top = buildOutlinePoints(mark, segmentRows, frame, closed, projection);
-  const bottom = buildClosureReturnPoints(mark, segmentRows, frame, closure);
+  const curve = resolvePathCurve(mark.properties?.curve, frame);
+  const baselineOf = baselineResolverOf(frame, closure);
+
+  if (canUseCoordinatePolyline(frame, curve)) {
+    const topMapped = extractMappedVertices(mark, segmentRows, frame);
+    const bottomForwardMapped = extractMappedBaselineVertices(mark, segmentRows, frame, baselineOf);
+    if (topMapped.length < 2 || bottomForwardMapped.length < 2) return null;
+
+    const polylineOptions = {
+      closed,
+      ...(projection === undefined ? {} : { params: projection }),
+    };
+    const topVertices = isStepCurve(curve) ? expandStepVertices2D(topMapped, curve, closed) : topMapped;
+    const bottomVertices = isStepCurve(curve)
+      ? expandStepVertices2D(bottomForwardMapped, curve, closed)
+      : bottomForwardMapped;
+
+    const topCommands = projectCoordinatePolyline(frame, topVertices, polylineOptions);
+    if (topCommands === null) return null;
+    const topOpenCommands = materializeOpenPathCommands(topCommands);
+    if (topOpenCommands === null) return null;
+    const topSteps = pathCommandsToSteps(topOpenCommands, { standaloneFullArc: false });
+    if (topSteps === null) return null;
+
+    const bottomForwardCommands = projectCoordinatePolyline(frame, bottomVertices, polylineOptions);
+    if (bottomForwardCommands === null) {
+      const collapsedPoint = resolveCollapsedScreenPoint(frame, bottomVertices);
+      if (collapsedPoint === null) return null;
+      return {
+        rows: segmentRows,
+        steps: [...topSteps, { type: 'step', kind: 'line', to: collapsedPoint }, { type: 'step', kind: 'cycle' }],
+      };
+    }
+
+    const bottomReversedCommands = reversePathCommands(bottomForwardCommands);
+    if (bottomReversedCommands === null) return null;
+    const bottomSteps = pathCommandsToSteps(bottomReversedCommands, { standaloneFullArc: false });
+    if (bottomSteps === null) return null;
+
+    const combined = appendReturnPathSteps(topSteps, bottomSteps);
+    return combined === null ? null : { rows: segmentRows, steps: combined };
+  }
+
+  const top = projectDataVertices(mark, segmentRows, frame);
+  const bottom = segmentRows
+    .map(row => projectBaselinePoint(mark, row, frame, baselineOf(row)))
+    .filter((candidate): candidate is Position => candidate !== null)
+    .reverse();
   if (top.length < 2 || bottom.length < 2) return null;
 
   const topLoop = closed ? [...top, top[0]] : top;
   const bottomLoop = closed ? [bottom[bottom.length - 1], ...bottom] : bottom;
-  const curve = resolvePathCurve(mark.properties?.curve, frame);
   const topSteps = pointsToCurveSteps(topLoop, false, curve);
-  const bottomSteps = buildReturnCurveSteps(bottomLoop, curve);
+  const bottomSteps = pointsToCurveSteps(bottomLoop, false, curve);
   if (!topSteps || !bottomSteps) return null;
 
-  return {
-    rows: segmentRows,
-    steps: [...topSteps, ...bottomSteps, { type: 'step', kind: 'cycle' }],
-  };
+  const combined = appendReturnPathSteps(topSteps, bottomSteps);
+  return combined === null ? null : { rows: segmentRows, steps: combined };
 };
-
-/** 读取路径图元单行数据的 `[x, y]` 位置通道原始值 */
-export const readRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
-  readRoleValue(mark, 'x', row),
-  readRoleValue(mark, 'y', row),
-];
 
 /** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
 export const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
@@ -237,47 +367,8 @@ export const resolvePathCurve = (curve: PathCurve | undefined, frame: Coordinate
   return curve ?? PathCurve.Linear;
 };
 
-/** 按指定排序字段稳定排序数据行；未指定 `order` 时原样返回原数组 */
-export const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
+const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>
   order ? [...rows].sort((a, b) => compareRowsByFieldPath(a, b, order)) : rows;
-
-/** 将有序数据行投影为路径上沿的屏幕坐标点序列；坐标帧提供 `projectPolyline` 时由其处理段插值与闭合 */
-export const buildOutlinePoints = (
-  mark: IRPlotPathMark,
-  ordered: Array<DataRecord>,
-  frame: CoordinateFrame,
-  closed: boolean,
-  projection?: JsonObject,
-): Array<Position> => {
-  if (frame.projectPolyline !== undefined && frame.mapRoles !== undefined) {
-    const roles = frame.roles;
-    const roleCount = roles.length;
-    let hasFixedEdge = false;
-    for (let i = 0; i < roleCount; i += 1) {
-      const binding = getPositionForRole(mark, roles[i]);
-      if (binding !== undefined && 'edge' in binding) {
-        hasFixedEdge = true;
-        break;
-      }
-    }
-
-    const rawValues = new Array<unknown>(roleCount);
-    const mappedVertices: Array<ReadonlyArray<number>> = [];
-    for (const row of ordered) {
-      for (let i = 0; i < roleCount; i += 1) {
-        rawValues[i] = readRoleValue(mark, roles[i], row);
-      }
-      const mapped = hasFixedEdge ? mapMarkRoles(mark, rawValues, frame) : frame.mapRoles(rawValues);
-      if (mapped !== null) mappedVertices.push(mapped);
-    }
-    return frame.projectPolyline(mappedVertices, {
-      closed,
-      ...(projection === undefined ? {} : { params: projection }),
-    });
-  }
-
-  return ordered.map(row => projectRoleAnchor(mark, row, frame)).filter((point): point is Position => point !== null);
-};
 
 /** 按可投影性与缺值策略将有序行拆分为连续路径行段 */
 export const buildPathRowSegments = (
@@ -320,19 +411,11 @@ export const buildLineStepSegments = (
       if (index > 0) {
         const previous = runs[index - 1];
         const bridgeRows = [previous[previous.length - 1], run[0]];
-        const steps = pointsToCurveSteps(
-          buildOutlinePoints(mark, bridgeRows, frame, false, projection),
-          false,
-          resolvePathCurve(mark.properties?.curve, frame),
-        );
+        const steps = buildPathSteps(mark, bridgeRows, frame, false, projection);
         if (steps !== null) segments.push({ rows: bridgeRows, steps, bridgesNulls: true });
       }
 
-      const steps = pointsToCurveSteps(
-        buildOutlinePoints(mark, run, frame, false, projection),
-        false,
-        resolvePathCurve(mark.properties?.curve, frame),
-      );
+      const steps = buildPathSteps(mark, run, frame, false, projection);
       if (steps !== null) segments.push({ rows: run, steps });
     }
 
@@ -340,11 +423,7 @@ export const buildLineStepSegments = (
   }
 
   return buildPathRowSegments(mark, rows, frame, undefined, onSkippedRow).flatMap(segmentRows => {
-    const steps = pointsToCurveSteps(
-      buildOutlinePoints(mark, segmentRows, frame, closed, projection),
-      closed,
-      resolvePathCurve(mark.properties?.curve, frame),
-    );
+    const steps = buildPathSteps(mark, segmentRows, frame, closed, projection);
     return steps === null ? [] : [{ rows: segmentRows, steps }];
   });
 };

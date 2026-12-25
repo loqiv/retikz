@@ -1,61 +1,21 @@
-import type { IRPathArrow, IRTextBlock, NodeTextAlign, TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
-import type { ValueOf } from '@retikz/foundation';
+import type {
+  IRPathArrow,
+  IRTextBlock,
+  NodeTextAlign,
+  PathCommand,
+  TextBlockMeasurer,
+  TextBlockMetrics,
+} from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../schemas';
 import type { DimensionRole } from '../coordinate/types';
 import type { TickSet } from '../scale';
 
-/** 图例呈现形态 */
-export const LegendForm = {
-  /** 离散色块 */
-  Swatch: 'swatch',
-  /** 连续色带 */
-  Ramp: 'ramp',
-  /** 梯度尺寸符号 */
-  Size: 'size',
-  /** 离散形状符号 */
-  Symbol: 'symbol',
-} as const;
-
-/** 图例呈现形态取值 */
-export type LegendForm = ValueOf<typeof LegendForm>;
-
-/** 坐标空间中的二维几何曲线（不耦合 Core Path/Scope，供轴基线与网格线共享） */
-export type CoordinateCurve =
-  | Readonly<{
-      /** 折线或直线段 */
-      kind: 'polyline';
-      /** 有序屏幕顶点序列（至少 2 个有限点） */
-      points: ReadonlyArray<Position>;
-      /** 是否闭合回连首点；省略为 `false` */
-      closed?: boolean;
-    }>
-  | Readonly<{
-      /** 完整圆周 */
-      kind: 'circle';
-      /** 圆心屏幕坐标 */
-      center: Position;
-      /** 圆周半径（正有限数） */
-      radius: number;
-    }>
-  | Readonly<{
-      /** 圆弧段 */
-      kind: 'arc';
-      /** 圆心屏幕坐标 */
-      center: Position;
-      /** 圆弧半径（正有限数） */
-      radius: number;
-      /** 起始角度（度，屏幕 `0° = +x`，顺时针向 `+y`） */
-      startAngle: number;
-      /** 终止角度（度） */
-      endAngle: number;
-    }>;
-
 /** 坐标轴基线布局 */
 export type AxisBaselineLayout = Readonly<{
-  /** 轴基线几何曲线 */
-  curve: CoordinateCurve;
+  /** 轴基线二维几何路径命令（复用 Core `PathCommand` 纯几何原语） */
+  commands: ReadonlyArray<PathCommand>;
   /** 可选端点箭头样式（复用 Core `IRPathArrow` 值原子；仅支持箭头的坐标系产出） */
   arrow?: IRPathArrow;
 }>;
@@ -132,7 +92,7 @@ export type CoordinateGridLineContext = Readonly<{
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 
-/** 坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格曲线，不产出 Core IR） */
+/** 坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格路径命令，不产出 Core 场景树 IR） */
 export type CoordinateGuideCapability = Readonly<{
   /**
    * 将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）
@@ -149,10 +109,10 @@ export type CoordinateGuideCapability = Readonly<{
    */
   layoutAxes?: (context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout | null>;
   /**
-   * 将单条网格线投影为几何曲线（可选）
-   * @description 省略（`undefined`）表示不支持网格，作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud；设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；提供函数时返回 `null` 表示该位置无可绘网格线
+   * 将单条网格线投影为 Core `PathCommand` 二维几何路径（可选）
+   * @description 设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；省略（`undefined`）时，满足 `canProjectSegment` 的二维坐标系自动启用正交参数采样拟合兜底，一维或三维及以上坐标系在作者显式启用 `guide.grid` 时 fail-loud；提供函数时返回 `null` 表示该位置无可绘网格线
    * @param context 单条网格线的角色、输出空间投影坐标与可选跨度覆盖
-   * @returns 网格线二维几何曲线；该位置无可绘网格线时返回 `null`
+   * @returns 网格线二维几何路径命令；该位置无可绘网格线时返回 `null`
    */
-  projectGridLine?: ((context: CoordinateGridLineContext) => CoordinateCurve | null) | null;
+  projectGridLine?: ((context: CoordinateGridLineContext) => ReadonlyArray<PathCommand> | null) | null;
 }>;

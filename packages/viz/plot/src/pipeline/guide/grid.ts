@@ -3,7 +3,6 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
 import type {
-  CoordinateCurve,
   CoordinateFrame,
   CoordinateGuideCapability,
   DimensionRole,
@@ -11,7 +10,7 @@ import type {
   ProvenanceContext,
   TickSet,
 } from '../../contract';
-import { isDimensionRole } from '../../contract';
+import { canProjectGridLine, isDimensionRole, projectCoordinateGridLine, resolveDefaultGridSpan } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AxisGridConfig } from '../../providers';
 import {
@@ -25,7 +24,8 @@ import {
 } from '../../providers';
 import { resolveGuideTicks, sampleVisibleGuideTicks, validateCoordinateGuideBatch } from '../../resolve';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle } from '../../schemas';
-import { buildGuideScopeProps, coordinateCurveToSteps } from './axis';
+import { isSingleStraightLineCommands, pathCommandsToSteps } from '../path-commands';
+import { buildGuideScopeProps } from './axis';
 
 type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
 
@@ -79,9 +79,9 @@ export const emitCoordinateGridLayers = (
   validateCoordinateGuideBatch(frame, guidesCapability, context.guides);
 
   const shouldRejectGrid = options?.shouldRejectGrid ?? (guide => guide.grid !== undefined && guide.grid !== false);
-  const projectGridLine = guidesCapability?.projectGridLine;
-  if (projectGridLine === null) return [];
-  if (projectGridLine === undefined) {
+  if (guidesCapability?.projectGridLine === null) return [];
+  const hasCustomGridProjector = typeof guidesCapability?.projectGridLine === 'function';
+  if (!canProjectGridLine(frame, guidesCapability)) {
     for (const guide of context.guides) {
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
@@ -107,6 +107,24 @@ export const emitCoordinateGridLayers = (
         );
       }
       continue;
+    }
+
+    let gridRoleRanges = context.roleRanges;
+    if (!hasCustomGridProjector) {
+      const spanResolution = resolveDefaultGridSpan(frame, role, context.roleRanges);
+      if (spanResolution === null || spanResolution.otherRange === null) {
+        if (shouldRejectGrid(guide)) {
+          const otherRole = spanResolution?.otherRole ?? (frame.roles[0] === role ? frame.roles[1] : frame.roles[0]);
+          throw new RetikzPlotError(
+            `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without orthogonal span for role "${otherRole}"`,
+          );
+        }
+        continue;
+      }
+      gridRoleRanges = {
+        ...context.roleRanges,
+        [spanResolution.otherRole]: spanResolution.otherRange,
+      };
     }
 
     const candidateTicks =
@@ -144,22 +162,16 @@ export const emitCoordinateGridLayers = (
       let allStraightSegments = true;
       for (const coordinate of coordinates) {
         if (!Number.isFinite(coordinate)) continue;
-        let curve: CoordinateCurve | null;
-        try {
-          curve = projectGridLine({
-            role,
-            coordinate,
-            ...(context.roleRanges !== undefined ? { roleRanges: context.roleRanges } : {}),
-          });
-        } catch (cause) {
-          if (cause instanceof RetikzPlotError) throw cause;
-          throw new RetikzPlotError(`plot: coordinate "${frame.type}" guides.projectGridLine failed`, { cause });
-        }
-        if (curve === null) continue;
-        const steps = coordinateCurveToSteps(curve);
+        const commands = projectCoordinateGridLine(frame, guidesCapability, {
+          role,
+          coordinate,
+          ...(gridRoleRanges !== undefined ? { roleRanges: gridRoleRanges } : {}),
+        });
+        if (commands === null) continue;
+        const steps = pathCommandsToSteps(commands);
         if (steps === null) continue;
         entries.push(steps);
-        if (allStraightSegments && (curve.kind !== 'polyline' || curve.closed === true || curve.points.length !== 2)) {
+        if (allStraightSegments && !isSingleStraightLineCommands(commands)) {
           allStraightSegments = false;
         }
       }

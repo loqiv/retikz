@@ -20,7 +20,7 @@ export type CoordinateResolution = {
   frame: CoordinateFrame;
   /** 当前坐标系计算出的绘图区 */
   plotArea: BoundsRect;
-  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，显式网格按无网格能力报错 */
+  /** 可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影，其余维度在作者显式启用网格时报错 */
   guides?: CoordinateGuideCapability;
 };
 
@@ -154,6 +154,47 @@ export type CoordinateDefinition<
 /** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
 export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'roles' | 'scaleBinding'>;
 
+const COORDINATE_FRAME_OPTION_KEYS = [
+  'supportsPlotArea',
+  'plotAreaGeometry',
+  'supportsClosedPath',
+  'defaultPathClosed',
+  'supportsAxisMonotoneCurve',
+  'supportsCellProjection',
+  'supportsSegmentProjection',
+  'roleScales',
+  'mapRoles',
+  'projectMappedRoles',
+  'adjustmentBoundary',
+  'tangentAt',
+  'projectSegment',
+  'projectPolyline',
+  'projectCell',
+] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
+
+/** `createCoordinateFrame` 的可选运行时能力配置 */
+export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
+
+/**
+ * registry 内部使用的宽类型
+ * @description registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
+ */
+export type AnyCoordinateDefinition = Omit<
+  CoordinateDefinition<IRPlotCoordinateOperation>,
+  'type' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'resolve'
+> & {
+  /** 坐标系唯一注册键 */
+  type: string;
+  /** 不同 definition 的 schema 泛型不同，registry 只负责执行 parse */
+  schema: ZodType;
+  /** 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation */
+  scaleBinding?: CoordinateScaleBinding<never>;
+  /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
+  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
+  /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
+  resolve: (operation: never, context: CoordinateDefinitionResolveContext) => CoordinateResolution;
+};
+
 /**
  * 按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
@@ -222,29 +263,9 @@ export const defineCoordinate = <
   definition: CoordinateDefinition<TCoordinateOperation, TType>,
 ): CoordinateDefinition<TCoordinateOperation, TType> => definition;
 
-const COORDINATE_FRAME_OPTION_KEYS = [
-  'supportsPlotArea',
-  'plotAreaGeometry',
-  'supportsClosedPath',
-  'defaultPathClosed',
-  'supportsAxisMonotoneCurve',
-  'supportsCellProjection',
-  'roleScales',
-  'mapRoles',
-  'projectMappedRoles',
-  'adjustmentBoundary',
-  'tangentAt',
-  'projectSegment',
-  'projectPolyline',
-  'projectCell',
-] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
-
-/** `createCoordinateFrame` 的可选运行时能力配置 */
-export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
-
 /**
  * 创建运行时坐标帧
- * @description 保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；未声明的能力保持不可用并由消费方显式报错
+ * @description 保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
  * @param projectRoles 原始角色值到屏幕位置的投影函数
@@ -263,23 +284,3 @@ export const createCoordinateFrame = (
   projectRoles,
   ...(options === undefined ? {} : pickDefined(options, COORDINATE_FRAME_OPTION_KEYS)),
 });
-
-/**
- * registry 内部使用的宽类型
- * @description registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
- */
-export type AnyCoordinateDefinition = Omit<
-  CoordinateDefinition<IRPlotCoordinateOperation>,
-  'type' | 'scaleBinding' | 'schema' | 'refineAxisReserve' | 'resolve'
-> & {
-  /** 坐标系唯一注册键 */
-  type: string;
-  /** 不同 definition 的 schema 泛型不同，registry 只负责执行 parse */
-  schema: ZodType;
-  /** 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation */
-  scaleBinding?: CoordinateScaleBinding<never>;
-  /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
-  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
-  /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
-  resolve: (operation: never, context: CoordinateDefinitionResolveContext) => CoordinateResolution;
-};

@@ -1,4 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
+import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject, string } from 'zod';
 
@@ -186,6 +187,9 @@ const axisLayersOf = (root: IRScope): Array<IRScope> =>
       (child as { type?: string; children?: Array<{ type?: string }> }).type === 'scope' &&
       ((child as { children?: Array<{ type?: string }> }).children ?? []).some(
         grandchild => grandchild.type === 'path',
+      ) &&
+      ((child as { children?: Array<{ type?: string }> }).children ?? []).some(
+        grandchild => grandchild.type === 'node',
       ),
   );
 
@@ -410,20 +414,21 @@ describe('custom coordinate — 一维与二维曲线投影', () => {
     const layer = firstLayer(openSpec, { d: rows }, opts([bridgeCoordinate]));
     const path = layer.children[0] as IRPath;
     const positions = path.children.flatMap(step => {
-      if (step.kind !== 'move' && step.kind !== 'line') return [];
+      if (step.kind !== 'move' && step.kind !== 'line' && step.kind !== 'cubic') return [];
       const position = step.to;
       return isNumericPosition(position) ? [position] : [];
     });
 
-    expect(positions).toHaveLength(3);
+    expect(path.children.some(step => step.kind === 'cubic')).toBe(true);
+    expect(positions.length).toBeGreaterThan(3);
 
-    rows.forEach((row, index) => {
+    rows.forEach(row => {
       const screenX = (row.x / 10) * WIDTH;
       const screenY = HEIGHT - 40 + (row.y / 10) * (40 - (HEIGHT - 40));
       const t = screenX / WIDTH;
+      const expectedY = screenY - ARCH_HEIGHT * (1 - (2 * t - 1) ** 2);
 
-      expect(positions[index][0]).toBeCloseTo(screenX, 6);
-      expect(positions[index][1]).toBeCloseTo(screenY - ARCH_HEIGHT * (1 - (2 * t - 1) ** 2), 6);
+      expect(positions.some(pt => Math.abs(pt[0] - screenX) < 1e-6 && Math.abs(pt[1] - expectedY) < 1e-6)).toBe(true);
     });
   });
 
@@ -614,13 +619,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           guides: {
             projectGridLine: ({ role, coordinate }) =>
               role === 'x' && Number.isFinite(coordinate)
-                ? {
-                    kind: 'polyline',
-                    points: [
-                      [coordinate, 0],
-                      [coordinate, context.height],
-                    ],
-                  }
+                ? [
+                    { kind: 'move', to: [coordinate, 0] },
+                    { kind: 'line', to: [coordinate, context.height] },
+                  ]
                 : null,
           },
         };
@@ -732,13 +734,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               events.push(`layoutAxes:${bottomReserve}`);
               return axisCtx.guides.map(() => ({
                 baseline: {
-                  curve: {
-                    kind: 'polyline',
-                    points: [
-                      [0, plotArea.height],
-                      [plotArea.width, plotArea.height],
-                    ],
-                  },
+                  commands: [
+                    { kind: 'move', to: [0, plotArea.height] },
+                    { kind: 'line', to: [plotArea.width, plotArea.height] },
+                  ],
                 },
                 tickLabels: [],
               }));
@@ -749,13 +748,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
                 events.push(`projectGridLine:${bottomReserve}`);
               }
               return role === 'x'
-                ? {
-                    kind: 'polyline',
-                    points: [
-                      [coordinate, 0],
-                      [coordinate, plotArea.height],
-                    ],
-                  }
+                ? [
+                    { kind: 'move', to: [coordinate, 0] },
+                    { kind: 'line', to: [coordinate, plotArea.height] },
+                  ]
                 : null;
             },
           },
@@ -846,13 +842,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
                     ? null
                     : {
                         baseline: {
-                          curve: {
-                            kind: 'polyline',
-                            points: [
-                              [0, 0],
-                              [0, context.height],
-                            ],
-                          },
+                          commands: [
+                            { kind: 'move', to: [0, 0] },
+                            { kind: 'line', to: [0, context.height] },
+                          ],
                         },
                         tickLabels: [],
                       },
@@ -1052,13 +1045,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
                   ? null
                   : {
                       baseline: {
-                        curve: {
-                          kind: 'polyline',
-                          points: [
-                            [0, 0],
-                            [10, 10],
-                          ],
-                        },
+                        commands: [
+                          { kind: 'move', to: [0, 0] },
+                          { kind: 'line', to: [10, 10] },
+                        ],
                       },
                       tickLabels: [],
                     },
@@ -1257,13 +1247,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           ),
           plotArea: { x: 0, y: 0, width: context.width, height: context.height },
           guides: {
-            projectGridLine: ({ coordinate }) => ({
-              kind: 'polyline',
-              points: [
-                [coordinate, 0],
-                [coordinate, context.height],
-              ],
-            }),
+            projectGridLine: ({ coordinate }) => [
+              { kind: 'move', to: [coordinate, 0] },
+              { kind: 'line', to: [coordinate, context.height] },
+            ],
           },
         };
       },
@@ -1330,25 +1317,19 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
             axisRoleName: role => (role === 'x' ? 'theta' : 'rho'),
             projectGridLine: ({ coordinate }) => {
               const mode = callIndex++;
-              if (mode === 0) return { kind: 'polyline', points: [[coordinate, 0]] };
+              if (mode === 0) return [{ kind: 'move', to: [coordinate, 0] }];
               if (mode === 1)
-                return {
-                  kind: 'polyline',
-                  points: [
-                    [Number.NaN, 0],
-                    [coordinate, context.height],
-                  ],
-                };
-              if (mode === 2) return { kind: 'circle', center: [100, 100], radius: 0 };
+                return [
+                  { kind: 'move', to: [Number.NaN, 0] },
+                  { kind: 'line', to: [coordinate, context.height] },
+                ];
+              if (mode === 2) return [{ kind: 'arc', center: [100, 100], radius: 0, startAngle: 0, endAngle: 360 }];
               if (mode === 3)
-                return { kind: 'arc', center: [100, 100], radius: 40, startAngle: 0, endAngle: Number.NaN };
-              return {
-                kind: 'polyline',
-                points: [
-                  [coordinate, 0],
-                  [coordinate, context.height],
-                ],
-              };
+                return [{ kind: 'arc', center: [100, 100], radius: 40, startAngle: 0, endAngle: Number.NaN }];
+              return [
+                { kind: 'move', to: [coordinate, 0] },
+                { kind: 'line', to: [coordinate, context.height] },
+              ];
             },
           },
         };
@@ -1623,13 +1604,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               if (!Number.isFinite(coordinate)) return null;
               if (role === 'x') {
                 const [y0, y1] = roleRanges?.y ?? layoutY;
-                return {
-                  kind: 'polyline',
-                  points: [
-                    [coordinate, y0],
-                    [coordinate, y1],
-                  ],
-                };
+                return [
+                  { kind: 'move', to: [coordinate, y0] },
+                  { kind: 'line', to: [coordinate, y1] },
+                ];
               }
               return null;
             },
@@ -1757,13 +1735,10 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
             layoutAxes: axisContext =>
               axisContext.guides.map(() => ({
                 baseline: {
-                  curve: {
-                    kind: 'polyline',
-                    points: [
-                      [20, 20],
-                      [100, 20],
-                    ],
-                  },
+                  commands: [
+                    { kind: 'move', to: [20, 20] },
+                    { kind: 'line', to: [100, 20] },
+                  ],
                 },
                 tickLabels: [],
               })),
@@ -1999,5 +1974,638 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const [gx, gy] = gridEndpoints[0];
     const matchesAxisVertex = axisVertices.some(([ax, ay]) => Math.hypot(gx - ax, gy - ay) < 1e-3);
     expect(matchesAxisVertex).toBe(true);
+  });
+
+  it('自定义旋转椭圆坐标系经 PathCommand 端到端贯穿轴、网格、Link 与 Path 并通过 Core Scene 编译', () => {
+    const cx = WIDTH / 2;
+    const cy = HEIGHT / 2;
+    const rotDeg = 25;
+    const cosR = Math.cos((rotDeg * Math.PI) / 180);
+    const sinR = Math.sin((rotDeg * Math.PI) / 180);
+
+    const projectEllipsePoint = (angleDeg: number, radius: number): [number, number] => {
+      const rad = (angleDeg * Math.PI) / 180;
+      const lx = radius * Math.cos(rad);
+      const ly = radius * 0.6 * Math.sin(rad);
+      return [cx + lx * cosR - ly * sinR, cy + lx * sinR + ly * cosR];
+    };
+
+    const ellipticCoord = defineCoordinate({
+      type: 'elliptic',
+      schema: strictObject({ type: literal('elliptic') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [0, 180],
+        );
+        const yScale = context.buildPositionScale(
+          context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+          context.collectRoleValues('y'),
+          [20, 80],
+        );
+        const mapRoles = ([a, r]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
+          const ma = xScale.coordinate(a);
+          const mr = yScale.coordinate(r);
+          return Number.isFinite(ma) && Number.isFinite(mr) ? [ma, mr] : null;
+        };
+        const projectMappedRoles = ([angleDeg, radius]: ReadonlyArray<number>): [number, number] =>
+          projectEllipsePoint(angleDeg, radius);
+        const frame = createCoordinateFrame(
+          'elliptic',
+          ['x', 'y'],
+          values => {
+            const mapped = mapRoles(values);
+            return mapped === null ? null : projectMappedRoles(mapped);
+          },
+          {
+            roleScales: { x: xScale, y: yScale },
+            mapRoles,
+            projectMappedRoles,
+            projectSegment: (from, to) =>
+              Math.abs(from[1] - to[1]) < 1e-6 && from[1] > 0
+                ? [
+                    {
+                      kind: 'ellipseArc',
+                      center: [cx, cy],
+                      radiusX: from[1],
+                      radiusY: from[1] * 0.6,
+                      rotation: rotDeg,
+                      startAngle: from[0],
+                      endAngle: to[0],
+                    },
+                  ]
+                : [
+                    { kind: 'move', to: projectMappedRoles(from) },
+                    { kind: 'line', to: projectMappedRoles(to) },
+                  ],
+          },
+        );
+        return {
+          frame,
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+          guides: {
+            projectGridLine: ({ role, coordinate }) =>
+              role === 'y' && coordinate > 0
+                ? [
+                    {
+                      kind: 'ellipseArc',
+                      center: [cx, cy],
+                      radiusX: coordinate,
+                      radiusY: coordinate * 0.6,
+                      rotation: rotDeg,
+                      startAngle: 0,
+                      endAngle: 180,
+                    },
+                  ]
+                : null,
+          },
+        };
+      },
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'elliptic-e2e',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 180], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [20, 80], domainPadding: 0 },
+      ],
+      coordinate: { type: 'elliptic' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { closed: false },
+        },
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { value: 0 }, y: { value: 60 } },
+            to: { x: { value: 180 }, y: { value: 60 } },
+          },
+        },
+      ],
+      guides: [
+        { type: 'axis', dimension: 'x' },
+        { type: 'axis', dimension: 'y', grid: true },
+      ],
+    });
+    const root = expandOf(
+      spec,
+      {
+        d: [
+          { x: 0, y: 50 },
+          { x: 90, y: 50 },
+          { x: 180, y: 50 },
+        ],
+      },
+      { ...opts([ellipticCoord]), provenance: true },
+    );
+
+    const collectAllPaths = (scope: IRScope): Array<IRPath> =>
+      scope.children.flatMap(child =>
+        'namespace' in child
+          ? []
+          : child.type === 'path'
+            ? [child as IRPath]
+            : child.type === 'scope'
+              ? collectAllPaths(child)
+              : [],
+      );
+    const allPaths = collectAllPaths(root);
+    // 旋转 ellipseArc 统一被分解为解析 cubic 步骤
+    expect(allPaths.filter(path => path.children.some(step => step.kind === 'cubic')).length).toBeGreaterThanOrEqual(4);
+
+    const compiled = compileTestResult({ version: 1, type: 'scene', children: [root] });
+    const countCompiledPaths = (primitives: typeof compiled.scene.primitives): number =>
+      primitives.reduce(
+        (total, primitive) =>
+          total +
+          (primitive.type === 'path' ? 1 : primitive.type === 'group' ? countCompiledPaths(primitive.children) : 0),
+        0,
+      );
+    expect(countCompiledPaths(compiled.scene.primitives)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('自定义 1D/3D 坐标系支持默认 Link/Ribbon 与 3D Path 基线闭合，显式网格按维度 fail-loud、主题网格静默跳过', () => {
+    const coord3D = defineCoordinate({
+      type: 'iso3d',
+      schema: strictObject({ type: literal('iso3d') }),
+      roles: ['x', 'y', 'z'],
+      resolve: (_op, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [40, 240],
+        );
+        const yScale = context.buildPositionScale(
+          context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+          context.collectRoleValues('y'),
+          [200, 60],
+        );
+        const zScale = context.buildPositionScale(
+          context.resolveScaleForRole('z', undefined, context.collectRoleValues('z')),
+          context.collectRoleValues('z'),
+          [0, 120],
+        );
+        const mapRoles = ([x, y, z]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
+          const mx = xScale.coordinate(x);
+          const my = yScale.coordinate(y);
+          const mz = zScale.coordinate(z);
+          return Number.isFinite(mx) && Number.isFinite(my) && Number.isFinite(mz) ? [mx, my, mz] : null;
+        };
+        const projectMappedRoles = ([mx, my, mz]: ReadonlyArray<number>): [number, number] => [
+          mx + 0.5 * mz + 12 * Math.sin(mz / 40),
+          my - 0.35 * mz,
+        ];
+        return {
+          frame: createCoordinateFrame(
+            'iso3d',
+            ['x', 'y', 'z'],
+            values => {
+              const mapped = mapRoles(values);
+              return mapped === null ? null : projectMappedRoles(mapped);
+            },
+            {
+              roleScales: { x: xScale, y: yScale, z: zScale },
+              mapRoles,
+              projectMappedRoles,
+              supportsClosedPath: true,
+            },
+          ),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+
+    const rows3D = [
+      { x: 0, y: 4, z: 0 },
+      { x: 5, y: 8, z: 5 },
+      { x: 10, y: 6, z: 10 },
+    ];
+    // 1. 3D Path（含基线闭合保留第 3 角色 z）与 Link + Ribbon（无自定义 projectSegment）均自动走默认采样拟合，主题默认网格静默跳过
+    const spec3D = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'z', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'iso3d' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' }, z: { field: 'z' } } },
+          properties: { closure: { kind: 'baseline', baseline: 0 }, fill: 'rgba(14, 165, 233, 0.2)' },
+        },
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { value: 0 }, y: { value: 2 }, z: { value: 0 } },
+            to: { x: { value: 10 }, y: { value: 9 }, z: { value: 10 } },
+          },
+          properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x' }],
+    });
+    const root3D = expandOf(spec3D, { d: rows3D }, opts([coord3D]));
+    const compiled3D = compileTestResult(
+      { version: 1, type: 'scene', children: [root3D] },
+      { paths: [ribbonPathDefinition] },
+    );
+    const count3DPaths = (primitives: typeof compiled3D.scene.primitives): number =>
+      primitives.reduce(
+        (total, primitive) =>
+          total + (primitive.type === 'path' ? 1 : primitive.type === 'group' ? count3DPaths(primitive.children) : 0),
+        0,
+      );
+    expect(count3DPaths(compiled3D.scene.primitives)).toBeGreaterThanOrEqual(2);
+
+    // 2. 3D 坐标系作者显式启用 grid: true 时 fail-loud
+    expect(() =>
+      expandOf(
+        PlotSchema.parse({ ...spec3D, guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
+        { d: rows3D },
+        opts([coord3D]),
+      ),
+    ).toThrow(/does not render grid lines/);
+
+    // 3. 1D 坐标系支持默认 Link，但显式 grid: true fail-loud
+    const link1DSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'sineNumeric' },
+      marks: [
+        {
+          type: 'link',
+          encodings: { from: { x: { value: 0 } }, to: { x: { value: 12 } } },
+        },
+      ],
+    });
+    const link1DRoot = expandOf(link1DSpec, { d: [{ v: 0 }, { v: 12 }] }, opts([sineNumeric]));
+    const link1DPath = (link1DRoot.children[0] as IRScope).children[0] as IRPath;
+    expect(link1DPath.children.some(step => step.kind === 'cubic')).toBe(true);
+    expect(() =>
+      expandOf(
+        PlotSchema.parse({ ...sineAxisSpec('sineNumeric'), guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
+        { d: [{ v: 0 }, { v: 12 }] },
+        opts([sineNumeric]),
+      ),
+    ).toThrow(/does not render grid lines/);
+  });
+
+  it('覆盖二维默认网格缺少正交跨度、supportsSegmentProjection:false、Ribbon 拒多子路径/close、曲轴开放填充与2D step，及离散轴含 null 刻度标题回退', () => {
+    // 1. 2D 自定义坐标缺少正交 roleScale 时：主题默认网格跳过，作者显式 grid: true 报错
+    const missingOrthogonalCoord = defineCoordinate({
+      type: 'only-x-scale',
+      schema: strictObject({ type: literal('only-x-scale') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [0, context.width],
+        );
+        return {
+          frame: createCoordinateFrame('only-x-scale', ['x', 'y'], ([x, y]) => [xScale.coordinate(x), Number(y) * 10], {
+            roleScales: { x: xScale },
+            projectMappedRoles: ([mx, my]) => [mx, my],
+          }),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+    const missingGridSpec = (explicitGrid: boolean) =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 }],
+        coordinate: { type: 'only-x-scale' },
+        marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+        guides: [{ type: 'axis', dimension: 'x', ...(explicitGrid ? { grid: true } : {}) }],
+      });
+    expect(() =>
+      expandOf(
+        missingGridSpec(false),
+        {
+          d: [
+            { x: 0, y: 1 },
+            { x: 10, y: 2 },
+          ],
+        },
+        opts([missingOrthogonalCoord]),
+      ),
+    ).not.toThrow();
+    // 注意：缺少正交跨度时 projectCoordinateGridLine 返回 null，单条网格线被安全跳过不抛异常；但显式 supportsSegmentProjection: false 会 fail-loud
+    const noSegCoord = defineCoordinate({
+      type: 'no-seg',
+      schema: strictObject({ type: literal('no-seg') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [0, context.width],
+        );
+        const yScale = context.buildPositionScale(
+          context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+          context.collectRoleValues('y'),
+          [context.height, 0],
+        );
+        return {
+          frame: createCoordinateFrame('no-seg', ['x', 'y'], ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)], {
+            roleScales: { x: xScale, y: yScale },
+            mapRoles: ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)],
+            projectMappedRoles: ([mx, my]) => [mx, my],
+            supportsSegmentProjection: false,
+          }),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+    const makeLinkSpec = (connection: 'coordinate' | 'straight') =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [],
+        coordinate: { type: 'no-seg' },
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { value: 0 }, y: { value: 0 } },
+              to: { x: { value: 10 }, y: { value: 10 } },
+            },
+            properties: { connection },
+          },
+        ],
+      });
+    expect(() =>
+      expandOf(
+        makeLinkSpec('coordinate'),
+        {
+          d: [
+            { x: 0, y: 0 },
+            { x: 10, y: 10 },
+          ],
+        },
+        opts([noSegCoord]),
+      ),
+    ).toThrow(/does not support coordinate connection/);
+    expect(
+      (
+        (
+          expandOf(
+            makeLinkSpec('straight'),
+            {
+              d: [
+                { x: 0, y: 0 },
+                { x: 10, y: 10 },
+              ],
+            },
+            opts([noSegCoord]),
+          ).children[0] as IRScope
+        ).children[0] as IRPath
+      ).children,
+    ).toHaveLength(2);
+
+    // 2. Ribbon 拒绝自定义 projectSegment 返回多子路径或含 close 命令
+    for (const [label, badCommands] of [
+      [
+        'multi-subpath',
+        [
+          { kind: 'move' as const, to: [0, 0] as [number, number] },
+          { kind: 'line' as const, to: [50, 0] as [number, number] },
+          { kind: 'move' as const, to: [60, 0] as [number, number] },
+          { kind: 'line' as const, to: [100, 0] as [number, number] },
+        ],
+      ],
+      [
+        'closed-loop',
+        [
+          { kind: 'move' as const, to: [0, 0] as [number, number] },
+          { kind: 'line' as const, to: [50, 50] as [number, number] },
+          { kind: 'line' as const, to: [100, 0] as [number, number] },
+          { kind: 'close' as const },
+        ],
+      ],
+      [
+        'full-circle-close',
+        [
+          { kind: 'move' as const, to: [150, 100] as [number, number] },
+          { kind: 'arc' as const, center: [100, 100] as [number, number], radius: 50, startAngle: 0, endAngle: 360 },
+          { kind: 'close' as const },
+        ],
+      ],
+    ] as const) {
+      const badRibbonCoord = defineCoordinate({
+        type: `bad-ribbon-${label}`,
+        schema: strictObject({ type: literal(`bad-ribbon-${label}`) }),
+        roles: ['x', 'y'],
+        resolve: (_op, context) => {
+          const xScale = context.buildPositionScale(
+            context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+            context.collectRoleValues('x'),
+            [0, context.width],
+          );
+          const yScale = context.buildPositionScale(
+            context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+            context.collectRoleValues('y'),
+            [context.height, 0],
+          );
+          return {
+            frame: createCoordinateFrame(
+              `bad-ribbon-${label}`,
+              ['x', 'y'],
+              ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)],
+              {
+                roleScales: { x: xScale, y: yScale },
+                mapRoles: ([x, y]) => [xScale.coordinate(x), yScale.coordinate(y)],
+                projectMappedRoles: ([mx, my]) => [mx, my],
+                projectSegment: () => badCommands,
+              },
+            ),
+            plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+          };
+        },
+      });
+      const ribbonSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [],
+        coordinate: { type: `bad-ribbon-${label}` },
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { value: 0 }, y: { value: 0 } },
+              to: { x: { value: 10 }, y: { value: 10 } },
+            },
+            properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 6 } } },
+          },
+        ],
+      });
+      expect(() =>
+        expandOf(
+          ribbonSpec,
+          {
+            d: [
+              { x: 0, y: 0 },
+              { x: 10, y: 10 },
+            ],
+          },
+          opts([badRibbonCoord]),
+        ),
+      ).toThrow(/single continuous open centerline/);
+    }
+
+    // 3. bridgeCoordinate 开放填充 PathMark 与 2D step/stepBefore/stepAfter 均沿拱形曲线投影
+    const bridgeRows = [
+      { x: 0, y: 2 },
+      { x: 5, y: 8 },
+      { x: 10, y: 4 },
+    ];
+    for (const curve of ['linear', 'step', 'stepBefore', 'stepAfter'] as const) {
+      const stepSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [],
+        coordinate: { type: 'bridge', archHeight: ARCH_HEIGHT },
+        marks: [
+          {
+            type: 'path',
+            encodings: { order: 'x', position: { x: { field: 'x' }, y: { field: 'y' } } },
+            properties: { closed: false, curve, fill: 'rgba(59, 130, 246, 0.15)' },
+          },
+        ],
+      });
+      const path = firstLayer(stepSpec, { d: bridgeRows }, opts([bridgeCoordinate])).children[0] as IRPath;
+      expect(path.children.some(step => step.kind === 'cubic')).toBe(true);
+    }
+
+    // 4. 离散 projectRoles-only 轴含不可投影 (null) 刻度时，保留非空离散基线且轴标题回退稳定定位
+    const sparseDiscreteCoord = defineCoordinate({
+      type: 'sparse-discrete',
+      schema: strictObject({ type: literal('sparse-discrete') }),
+      roles: ['x'],
+      resolve: (_op, context) => {
+        const scale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [40, 440],
+        );
+        return {
+          frame: createCoordinateFrame(
+            'sparse-discrete',
+            ['x'],
+            ([cat]) => (cat === 'SKIP' ? null : [scale.coordinate(cat), 120]),
+            { roleScales: { x: scale } },
+          ),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+    const sparseAxisSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'band', name: 'x', domain: ['A', 'SKIP', 'B', 'C'] }],
+      coordinate: { type: 'sparse-discrete' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'cat' } } }, properties: { autoPadding: false } }],
+      guides: [{ type: 'axis', dimension: 'x', title: 'Category' }],
+    });
+    const sparseRoot = expandOf(
+      sparseAxisSpec,
+      { d: [{ cat: 'A' }, { cat: 'SKIP' }, { cat: 'B' }, { cat: 'C' }] },
+      { ...opts([sparseDiscreteCoord]), provenance: true },
+    );
+    const sparseAxis = axisLayersOf(sparseRoot)[0];
+    expect(sparseAxis).toBeDefined();
+    const titleNode = labelNodesOf(sparseAxis).find(node => node.text === 'Category');
+    expect(titleNode).toBeDefined();
+    expect(isNumericPosition(titleNode?.position)).toBe(true);
+    expect(polylineStepsOf(sparseAxis)).toBe(3); // 3 个非空刻度 A -> B -> C
+
+    // 5. mapRoles 返回原输入缓冲数组时，PathMark 仍保持各行顶点独立不串写成末行
+    const identityMapCoord = defineCoordinate({
+      type: 'identity-map',
+      schema: strictObject({ type: literal('identity-map') }),
+      roles: ['x', 'y'],
+      resolve: (_op, context) => {
+        const xScale = context.buildPositionScale(
+          context.resolveScaleForRole('x', undefined, context.collectRoleValues('x')),
+          context.collectRoleValues('x'),
+          [0, context.width],
+        );
+        const yScale = context.buildPositionScale(
+          context.resolveScaleForRole('y', undefined, context.collectRoleValues('y')),
+          context.collectRoleValues('y'),
+          [context.height, 0],
+        );
+        const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null =>
+          values.every(value => typeof value === 'number' && Number.isFinite(value))
+            ? (values as ReadonlyArray<number>)
+            : null;
+        const projectMappedRoles = ([mx, my]: ReadonlyArray<number>): [number, number] => [mx * 20, my * 10];
+        return {
+          frame: createCoordinateFrame(
+            'identity-map',
+            ['x', 'y'],
+            values => {
+              const mapped = mapRoles(values);
+              return mapped === null ? null : projectMappedRoles(mapped);
+            },
+            { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
+          ),
+          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+        };
+      },
+    });
+    const identityPathSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'identity-map' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { closed: false },
+        },
+      ],
+    });
+    const identityPath = firstLayer(
+      identityPathSpec,
+      {
+        d: [
+          { x: 1, y: 2 },
+          { x: 5, y: 8 },
+          { x: 9, y: 3 },
+        ],
+      },
+      opts([identityMapCoord]),
+    ).children[0] as IRPath;
+    const identityPoints = identityPath.children
+      .filter(step => step.kind === 'move' || step.kind === 'line')
+      .map(step => (step as { to: [number, number] }).to);
+    expect(identityPoints).toEqual([
+      [20, 20],
+      [100, 80],
+      [180, 30],
+    ]);
   });
 });

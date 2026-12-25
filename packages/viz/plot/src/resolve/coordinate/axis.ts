@@ -1,7 +1,6 @@
-import type { TextBlockMeasurer } from '@retikz/core';
 import { FieldMeasurementType } from '@retikz/data';
 import { vector2 } from '@retikz/math';
-import type { NumericRange, Position, Vector2 } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type {
   AxisBaselineLayout,
@@ -12,9 +11,14 @@ import type {
   CoordinateFrame,
   CoordinateGuideCapability,
   DimensionRole,
-  TickSet,
 } from '../../contract';
-import { isDimensionRole } from '../../contract';
+import {
+  canProjectSegment,
+  isDimensionRole,
+  pointsToLineCommands,
+  projectCoordinateSegment,
+  sampleCurveCommands,
+} from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { Segment } from '../../providers';
 import {
@@ -39,16 +43,10 @@ import { AxisPlacementKind } from '../../schemas';
 import { buildGuideTextMeasurement, calculateRotatedBoxSize, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
 
-/** 自定义坐标系轴线密采样点数（沿投影曲线取样连成轴线） */
-const CUSTOM_AXIS_SAMPLES = 40;
-
-type GenericAxisLayoutOptions = Readonly<{
-  fontSize: number;
-  labelGap?: number;
-  measure: TextBlockMeasurer;
-  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
-  roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
-}>;
+type GenericAxisLayoutOptions = Pick<
+  CoordinateAxisLayoutContext,
+  'fontSize' | 'labelGap' | 'textMeasurer' | 'axisTicksByRole' | 'roleRanges'
+>;
 
 /** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
 export const assertValidGuideDimensions = (
@@ -86,7 +84,13 @@ export const validateCoordinateGuideBatch = (
 export const layoutGenericAxis = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,
-  { fontSize, labelGap: configuredLabelGap, measure, axisTicksByRole, roleRanges }: GenericAxisLayoutOptions,
+  {
+    fontSize,
+    labelGap: configuredLabelGap,
+    textMeasurer: measure,
+    axisTicksByRole,
+    roleRanges,
+  }: GenericAxisLayoutOptions,
 ): CoordinateAxisLayout | null => {
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
@@ -163,38 +167,38 @@ export const layoutGenericAxis = (
   const tickLineStyle = axisTickLineStyleOf(guide);
   const shapeTickEnabled = hasAxisTickShape(guide);
 
-  // 轴线：优先沿 mapped range 参数密采样（兼顾分类与连续），否则对连续数值采样或连接离散刻度点
-  const axisLinePoints: Array<Position> = (() => {
-    if (frame.projectMappedRoles !== undefined && hasMappedRange) {
-      const points: Array<Position> = [];
-      for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
-        const mapped = rangeStart + (mappedSpan * i) / CUSTOM_AXIS_SAMPLES;
-        const point = frame.projectMappedRoles(mappedValuesAt(mapped));
-        if (point) points.push(point);
-      }
-      return points;
+  const projectedTicks = tickEntries.map(entry => projectAt(entry.raw));
+  const discreteBaselinePoints = projectedTicks.filter((candidate): candidate is Position => candidate !== null);
+  const prevValidProjected: Array<Position | null> = new Array(projectedTicks.length).fill(null);
+  const nextValidProjected: Array<Position | null> = new Array(projectedTicks.length).fill(null);
+  let lastValid: Position | null = null;
+  for (let index = 0; index < projectedTicks.length; index += 1) {
+    prevValidProjected[index] = lastValid;
+    if (projectedTicks[index] !== null) lastValid = projectedTicks[index];
+  }
+  let nextValid: Position | null = null;
+  for (let index = projectedTicks.length - 1; index >= 0; index -= 1) {
+    nextValidProjected[index] = nextValid;
+    if (projectedTicks[index] !== null) nextValid = projectedTicks[index];
+  }
+
+  // 轴线：优先委托统一坐标线段投影（自动继承闭式优化或默认采样拟合），其次在 projectRoles-only 下对连续数值采样拟合或连离散刻度点
+  const baseline: AxisBaselineLayout | undefined = (() => {
+    if (axisLineStyle === false) return undefined;
+    if (hasMappedRange && canProjectSegment(frame)) {
+      const commands = projectCoordinateSegment(frame, mappedValuesAt(rangeStart), mappedValuesAt(rangeEnd));
+      return commands === null ? undefined : { commands };
     }
     if (useContinuousRawDomain) {
-      const points: Array<Position> = [];
-      for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
-        const point = projectAt(lo + (span * i) / CUSTOM_AXIS_SAMPLES);
-        if (point) points.push(point);
-      }
-      return points;
+      const commands = sampleCurveCommands(t => projectAt(lo + span * t));
+      return commands === null ? undefined : { commands };
     }
-    return tickEntries.flatMap(entry => {
-      const point = projectAt(entry.raw);
-      return point === null ? [] : [point];
-    });
+    const commands = pointsToLineCommands(discreteBaselinePoints, false);
+    return commands === null ? undefined : { commands };
   })();
-  const baseline: AxisBaselineLayout | undefined =
-    axisLineStyle === false || axisLinePoints.length < 2
-      ? undefined
-      : { curve: { kind: 'polyline', points: axisLinePoints } };
 
   // 刻度与标签优先使用解析切向，其次沿映射空间差分，再退回连续原值差分或相邻刻度向量（单刻度时采用确定性切向）
   const epsilon = span === 0 ? 1 : span * 1e-3;
-  const projectedTicks = tickEntries.map(entry => projectAt(entry.raw));
 
   const pointAndTangent = (entryIndex: number): [Position, Vector2] | null => {
     const entry = tickEntries[entryIndex];
@@ -226,12 +230,8 @@ export const layoutGenericAxis = (
       if (isNonZeroVector(rawTangent)) return [point, rawTangent];
     }
 
-    const prev =
-      projectedTicks
-        .slice(0, entryIndex)
-        .reverse()
-        .find((item): item is Position => item !== null) ?? point;
-    const next = projectedTicks.slice(entryIndex + 1).find((item): item is Position => item !== null) ?? point;
+    const prev = prevValidProjected[entryIndex] ?? point;
+    const next = nextValidProjected[entryIndex] ?? point;
     const chordTangent: Vector2 = [next[0] - prev[0], next[1] - prev[1]];
     return [point, isNonZeroVector(chordTangent) ? chordTangent : DEFAULT_FALLBACK_TANGENT];
   };
@@ -262,14 +262,14 @@ export const layoutGenericAxis = (
       const rawTangent: Vector2 = [after[0] - before[0], after[1] - before[1]];
       return [point, isNonZeroVector(rawTangent) ? rawTangent : DEFAULT_FALLBACK_TANGENT];
     }
-    if (axisLinePoints.length === 0) return null;
+    if (discreteBaselinePoints.length === 0) return null;
     const clampedIndex = Math.max(
       0,
-      Math.min(axisLinePoints.length - 1, Math.round(ratio * (axisLinePoints.length - 1))),
+      Math.min(discreteBaselinePoints.length - 1, Math.round(ratio * (discreteBaselinePoints.length - 1))),
     );
-    const point = axisLinePoints[clampedIndex];
-    const prev = axisLinePoints[Math.max(0, clampedIndex - 1)];
-    const next = axisLinePoints[Math.min(axisLinePoints.length - 1, clampedIndex + 1)];
+    const point = discreteBaselinePoints[clampedIndex];
+    const prev = discreteBaselinePoints[Math.max(0, clampedIndex - 1)];
+    const next = discreteBaselinePoints[Math.min(discreteBaselinePoints.length - 1, clampedIndex + 1)];
     const chordTangent: Vector2 = [next[0] - prev[0], next[1] - prev[1]];
     return [point, isNonZeroVector(chordTangent) ? chordTangent : DEFAULT_FALLBACK_TANGENT];
   };
@@ -387,13 +387,5 @@ export const resolveCoordinateAxes = (
     return layouts;
   }
 
-  return context.guides.map(guide =>
-    layoutGenericAxis(frame, guide, {
-      fontSize: context.fontSize,
-      labelGap: context.labelGap,
-      measure: context.textMeasurer,
-      axisTicksByRole: context.axisTicksByRole,
-      roleRanges: context.roleRanges,
-    }),
-  );
+  return context.guides.map(guide => layoutGenericAxis(frame, guide, context));
 };

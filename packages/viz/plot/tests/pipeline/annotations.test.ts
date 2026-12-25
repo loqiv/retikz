@@ -374,7 +374,7 @@ describe('独立注释', () => {
     ]);
     constantPolar.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
     const constantPolarOut = lowerPlotWithDataArtifact(constantPolar, { data: [] }, lowerOpts).child;
-    expect(paths(constantPolarOut)[0].children.length).toBeGreaterThan(2);
+    expect(paths(constantPolarOut)[0].children.map(step => step.kind)).toEqual(['move', 'arc']);
     expect(nodes(constantPolarOut)[0].shape).toMatchObject({ type: 'sector' });
 
     const fieldPolar = dataPlot([
@@ -392,7 +392,10 @@ describe('独立注释', () => {
     ]);
     fieldPolar.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
     const fieldPolarOut = leaves(lowerPlotWithDataArtifact(fieldPolar, { rows: [{ y: 5 }] }, lowerOpts).child);
-    expect(fieldPolarOut[0].type === 'path' && fieldPolarOut[0].children.length).toBeGreaterThan(2);
+    expect(fieldPolarOut[0].type === 'path' ? fieldPolarOut[0].children.map(step => step.kind) : []).toEqual([
+      'move',
+      'arc',
+    ]);
     expect(fieldPolarOut[1]).toHaveProperty('shape.type', 'sector');
   });
 

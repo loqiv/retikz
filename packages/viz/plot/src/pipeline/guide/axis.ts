@@ -1,14 +1,7 @@
 import type { IRNode, IRNodeLayout, IRNodeStyle, IRPath, IRScope, IRStep } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
-import { isFiniteNumber, isFinitePoint, pointAtArcAngle } from '@retikz/math';
 
-import type {
-  AxisTextLayout,
-  AxisTickShapePlacement,
-  CoordinateAxisLayout,
-  CoordinateCurve,
-  ProvenanceContext,
-} from '../../contract';
+import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout, ProvenanceContext } from '../../contract';
 import { buildGuideLayerMeta, formatGuideLayerId } from '../../contract';
 import type { AxisShapeTickMarkToken, Segment } from '../../providers';
 import {
@@ -23,6 +16,7 @@ import {
 } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
 import { AxisTickShapeOrientation, PlotLayerZIndex } from '../../schemas';
+import { pathCommandsToSteps } from '../path-commands';
 import { buildGuideTextSourceProps } from './text';
 
 /** 发射坐标轴 Core `IRScope` 时使用的选项 */
@@ -152,7 +146,7 @@ const emitAxisLayer = (
   const axisChildren: Array<IRPath | IRNode> = [];
   const axisLineStyle = axisLineStyleOf(guide);
   if (layout.baseline !== undefined && axisLineStyle !== false) {
-    const steps = coordinateCurveToSteps(layout.baseline.curve);
+    const steps = pathCommandsToSteps(layout.baseline.commands);
     if (steps !== null) {
       axisChildren.push({
         type: 'path',
@@ -201,56 +195,6 @@ const emitAxisLayer = (
       },
     },
   };
-};
-
-/** 将领域几何曲线转换为 Core Path 步骤序列；曲线退化或存在非有限坐标时返回 `null` */
-export const coordinateCurveToSteps = (curve: CoordinateCurve): Array<IRStep> | null => {
-  switch (curve.kind) {
-    case 'polyline': {
-      if (curve.points.length < 2) return null;
-      for (const point of curve.points) {
-        if (!isFinitePoint(point)) return null;
-      }
-      const steps: Array<IRStep> = [
-        { type: 'step', kind: 'move', to: [curve.points[0][0], curve.points[0][1]] },
-        ...curve.points.slice(1).map((point): IRStep => ({ type: 'step', kind: 'line', to: [point[0], point[1]] })),
-      ];
-      if (curve.closed) steps.push({ type: 'step', kind: 'cycle' });
-      return steps;
-    }
-    case 'circle': {
-      if (!isFinitePoint(curve.center) || !isFiniteNumber(curve.radius) || curve.radius <= 0) {
-        return null;
-      }
-      return [
-        { type: 'step', kind: 'move', to: [curve.center[0], curve.center[1]] },
-        { type: 'step', kind: 'circlePath', radius: curve.radius },
-      ];
-    }
-    case 'arc': {
-      if (
-        !isFinitePoint(curve.center) ||
-        !isFiniteNumber(curve.radius) ||
-        curve.radius <= 0 ||
-        !isFiniteNumber(curve.startAngle) ||
-        !isFiniteNumber(curve.endAngle)
-      ) {
-        return null;
-      }
-      const start = pointAtArcAngle(curve.center, curve.radius, curve.startAngle);
-      return [
-        { type: 'step', kind: 'move', to: [start[0], start[1]] },
-        {
-          type: 'step',
-          kind: 'arc',
-          startAngle: curve.startAngle,
-          endAngle: curve.endAngle,
-          radius: curve.radius,
-          center: [curve.center[0], curve.center[1]],
-        },
-      ];
-    }
-  }
 };
 
 /** 生成轴或网格作用域的 `id`、`meta` 与 `zIndex`；未启用溯源时仅在 axis 且显式提供 `guide.id` 时绑定裸 id */

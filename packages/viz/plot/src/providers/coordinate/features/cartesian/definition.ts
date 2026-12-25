@@ -1,3 +1,4 @@
+import type { PathCommand } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/math';
 
 import type {
@@ -5,8 +6,8 @@ import type {
   CellGeometry,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
-  CoordinateCurve,
   CoordinateDefinition,
+  CoordinateFrame,
   CoordinateGridLineContext,
   DimensionRole,
   PositionScale,
@@ -94,6 +95,32 @@ const cartesianGuideFrameOf = (
   };
 };
 
+const createCartesianCurveProjectors = (
+  projectMappedRoles: (values: ReadonlyArray<number>) => Position | null,
+): Required<Pick<CoordinateFrame, 'projectSegment' | 'projectPolyline'>> => ({
+  projectSegment: (from, to) => {
+    const start = projectMappedRoles(from);
+    const end = projectMappedRoles(to);
+    return start && end
+      ? [
+          { kind: 'move', to: start },
+          { kind: 'line', to: end },
+        ]
+      : null;
+  },
+  projectPolyline: (vertices, options) => {
+    const commands: Array<PathCommand> = [];
+    for (const vertex of vertices) {
+      const projected = projectMappedRoles(vertex);
+      if (projected === null) continue;
+      commands.push({ kind: commands.length === 0 ? 'move' : 'line', to: projected });
+    }
+    if (commands.length < 2) return null;
+    if (options?.closed === true) commands.push({ kind: 'close' });
+    return commands;
+  },
+});
+
 /** 创建具备点投影与轴对齐矩形单元投影能力的二维笛卡尔运行时坐标帧 */
 export const createCartesianCoordinate = (
   primary: PositionScale,
@@ -127,11 +154,7 @@ export const createCartesianCoordinate = (
     mapRoles,
     projectMappedRoles,
     supportsClosedPath: true,
-    projectSegment: (from, to) => {
-      const start = projectMappedRoles(from);
-      const end = projectMappedRoles(to);
-      return start && end ? [start, end] : null;
-    },
+    ...createCartesianCurveProjectors(projectMappedRoles),
     tangentAt: role => (role === 'x' ? [1, 0] : role === 'y' ? [0, 1] : null),
     adjustmentBoundary: {
       isCyclic: () => false,
@@ -190,11 +213,7 @@ export const createCartesian1DCoordinate = (
     projectRoles,
     mapRoles,
     projectMappedRoles,
-    projectSegment: (from, to) => {
-      const start = projectMappedRoles(from);
-      const end = projectMappedRoles(to);
-      return start && end ? [start, end] : null;
-    },
+    ...createCartesianCurveProjectors(projectMappedRoles),
     tangentAt: role => (role !== 'x' ? null : [directionX, directionY]),
     adjustmentBoundary: {
       isCyclic: () => false,
@@ -318,26 +337,20 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           role,
           coordinate: projected,
           roleRanges,
-        }: CoordinateGridLineContext): CoordinateCurve | null => {
+        }: CoordinateGridLineContext): ReadonlyArray<PathCommand> | null => {
           if (!Number.isFinite(projected)) return null;
           const guideFrame = resolveGuideRect(roleRanges);
           if (role === 'x') {
-            return {
-              kind: 'polyline',
-              points: [
-                [projected, guideFrame.y],
-                [projected, guideFrame.y + guideFrame.height],
-              ],
-            };
+            return [
+              { kind: 'move', to: [projected, guideFrame.y] },
+              { kind: 'line', to: [projected, guideFrame.y + guideFrame.height] },
+            ];
           }
           if (role === 'y') {
-            return {
-              kind: 'polyline',
-              points: [
-                [guideFrame.x, projected],
-                [guideFrame.x + guideFrame.width, projected],
-              ],
-            };
+            return [
+              { kind: 'move', to: [guideFrame.x, projected] },
+              { kind: 'line', to: [guideFrame.x + guideFrame.width, projected] },
+            ];
           }
           return null;
         },

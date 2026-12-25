@@ -1,1 +1,2 @@
-export * from './types';
+export * from './axis';
+export * from './legend';

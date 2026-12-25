@@ -77,8 +77,8 @@ const layoutAngularAxis = (
 
   const baseline: AxisBaselineLayout | undefined = (() => {
     if (axisLineStyle === false) return undefined;
-    const curve = buildPolarFixedRadiusCurve(frame, outer);
-    return curve === null ? undefined : { curve };
+    const commands = buildPolarFixedRadiusCurve(frame, outer);
+    return commands === null ? undefined : { commands };
   })();
 
   const tickLines: Array<Segment> | undefined =
@@ -256,10 +256,10 @@ const layoutRadialAxis = (
     axisLineStyle === false
       ? undefined
       : {
-          curve: {
-            kind: 'polyline',
-            points: [projectRadius(frame.innerRadius), projectRadius(frame.outerRadius)],
-          },
+          commands: [
+            { kind: 'move', to: projectRadius(frame.innerRadius) },
+            { kind: 'line', to: projectRadius(frame.outerRadius) },
+          ],
         };
 
   const tickLines: Array<Segment> | undefined =

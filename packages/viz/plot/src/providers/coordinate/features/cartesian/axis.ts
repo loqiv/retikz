@@ -229,7 +229,10 @@ const buildAxisBaselineLayout = (guide: IRPlotAxisGuide, axisLine: Segment): Axi
   if (axisLineStyleOf(guide) === false) return undefined;
   const arrow = axisLineArrowsOf(guide);
   return {
-    curve: { kind: 'polyline', points: [axisLine[0], axisLine[1]] },
+    commands: [
+      { kind: 'move', to: axisLine[0] },
+      { kind: 'line', to: axisLine[1] },
+    ],
     ...(arrow !== undefined ? { arrow } : {}),
   };
 };

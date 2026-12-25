@@ -165,7 +165,19 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AxisTickShapePlacement',
         'AxisTextLayout',
         'CoordinateGridLineContext',
-        'CoordinateCurve',
+      ],
+    },
+    {
+      title: { zh: '曲线投影', en: 'Curve projection' },
+      members: [
+        'SampleCurveCommandsOptions',
+        'sampleCurveCommands',
+        'canProjectSegment',
+        'projectCoordinateSegment',
+        'canProjectPolyline',
+        'projectCoordinatePolyline',
+        'canProjectGridLine',
+        'projectCoordinateGridLine',
       ],
     },
     {

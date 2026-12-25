@@ -1,3 +1,4 @@
+import type { PathCommand } from '@retikz/core';
 import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber } from '@retikz/math';
 
@@ -6,7 +7,6 @@ import type {
   ChannelDefinition,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
-  CoordinateCurve,
   CoordinateDefinition,
   CoordinateGridLineContext,
   DimensionRole,
@@ -38,7 +38,7 @@ import {
   POLAR_CELL_PROJECTION_CHANNELS,
 } from './frame';
 import { layoutPolarCoordinate } from './layout';
-import type { PolarGuideContext } from './types';
+import type { PolarCoordinateFrame, PolarGuideContext } from './types';
 
 const EMPTY_TICKS = createEmptyTicks();
 
@@ -58,6 +58,22 @@ const axisRole = (dimension: string): string => {
     default:
       return dimension;
   }
+};
+
+const buildPolarSpokeGridLine = (
+  guideFrame: Pick<PolarCoordinateFrame, 'projectMappedRoles'>,
+  angle: number,
+  startRadius: number,
+  endRadius: number,
+): ReadonlyArray<PathCommand> | null => {
+  const start = guideFrame.projectMappedRoles([angle, startRadius]);
+  const end = guideFrame.projectMappedRoles([angle, endRadius]);
+  return start !== null && end !== null
+    ? [
+        { kind: 'move', to: start },
+        { kind: 'line', to: end },
+      ]
+    : null;
 };
 
 const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> => {
@@ -331,14 +347,12 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
           role,
           coordinate: projected,
           roleRanges,
-        }: CoordinateGridLineContext): CoordinateCurve | null => {
+        }: CoordinateGridLineContext): ReadonlyArray<PathCommand> | null => {
           if (!isFiniteNumber(projected)) return null;
           const guideFrame = resolveGuideFrame(roleRanges);
           if (role === 'x') {
             // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
-            const start = guideFrame.projectMappedRoles([projected, guideFrame.innerRadius]);
-            const end = guideFrame.projectMappedRoles([projected, guideFrame.outerRadius]);
-            return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+            return buildPolarSpokeGridLine(guideFrame, projected, guideFrame.innerRadius, guideFrame.outerRadius);
           }
           if (role === 'y') {
             if (projected <= 0) return null;
@@ -501,12 +515,10 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
           role,
           coordinate: projected,
           roleRanges,
-        }: CoordinateGridLineContext): CoordinateCurve | null => {
+        }: CoordinateGridLineContext): ReadonlyArray<PathCommand> | null => {
           if (role !== 'x' || !isFiniteNumber(projected)) return null;
           const guideFrame = resolveGuideFrame(roleRanges);
-          const start = guideFrame.projectMappedRoles([projected, 0]);
-          const end = guideFrame.projectMappedRoles([projected, guideFrame.outerRadius]);
-          return start !== null && end !== null ? { kind: 'polyline', points: [start, end] } : null;
+          return buildPolarSpokeGridLine(guideFrame, projected, 0, guideFrame.outerRadius);
         },
       },
     };

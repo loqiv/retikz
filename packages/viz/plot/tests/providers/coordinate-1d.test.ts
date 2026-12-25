@@ -502,12 +502,11 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       textMeasurer: measureLabel,
       roleRanges: { x: [10, 300] },
     })[0]!;
-    expect(explicitLayout.baseline?.curve.kind).toBe('polyline');
-    if (explicitLayout.baseline?.curve.kind === 'polyline') {
-      expect(explicitLayout.baseline.curve.points[1][0] - explicitLayout.baseline.curve.points[0][0]).toBeCloseTo(
-        290,
-        5,
-      );
+    const explicitCommands = explicitLayout.baseline?.commands;
+    expect(explicitCommands?.[0]?.kind).toBe('move');
+    expect(explicitCommands?.[1]?.kind).toBe('line');
+    if (explicitCommands?.[0]?.kind === 'move' && explicitCommands[1]?.kind === 'line') {
+      expect(explicitCommands[1].to[0] - explicitCommands[0].to[0]).toBeCloseTo(290, 5);
     }
 
     // 省略 roleRanges 与传入 {} 等价，均沿用布局范围而非 containment 收窄后的 [40, 200]
@@ -523,10 +522,9 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       roleRanges: {},
     })[0]!;
     expect(omittedLayout.baseline).toEqual(emptyLayout.baseline);
-    if (omittedLayout.baseline?.curve.kind === 'polyline') {
-      expect(omittedLayout.baseline.curve.points[1][0] - omittedLayout.baseline.curve.points[0][0]).toBeGreaterThan(
-        160,
-      );
+    const omittedCommands = omittedLayout.baseline?.commands;
+    if (omittedCommands?.[0]?.kind === 'move' && omittedCommands[1]?.kind === 'line') {
+      expect(omittedCommands[1].to[0] - omittedCommands[0].to[0]).toBeGreaterThan(160);
     }
   });
 

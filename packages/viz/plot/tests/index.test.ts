@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
+import type { PathCommand } from '@retikz/core';
 import { BuiltinDataScale } from '@retikz/data';
 import type { AssertEqual } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
@@ -13,13 +14,13 @@ import type {
   AxisTickShapePlacement,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
-  CoordinateCurve,
   CoordinateFrame,
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
   MarkChannels,
   PlotLineageLowerResult,
+  SampleCurveCommandsOptions,
 } from '../src';
 import { BuiltinPlotColorScheme, ColorSchemeNameSchema, PlotScaleTypeSchema } from '../src/schemas';
 
@@ -52,6 +53,7 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
 type ParsedModuleDependencies = Readonly<{
   coreViolations: ReadonlyArray<string>;
   relativeSpecifiers: ReadonlyArray<string>;
+  runtimeRelativeSpecifiers: ReadonlyArray<string>;
 }>;
 
 /** 剥离 TS 单行/多行注释（保留字符串字面量，避免误判注释或字符串中的伪导入） */
@@ -136,6 +138,7 @@ const inspectSourceDependencies = (sourceText: string): ParsedModuleDependencies
   const cleaned = stripComments(sourceText);
   const coreViolations: Array<string> = [];
   const relativeSpecifiers: Array<string> = [];
+  const runtimeRelativeSpecifiers: Array<string> = [];
 
   // 匹配顶层 import / export ... from '...'（含具名、默认、命名空间、星号重导出）
   const statementPattern = /(?:^|[\r\n;])\s*(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
@@ -143,14 +146,53 @@ const inspectSourceDependencies = (sourceText: string): ParsedModuleDependencies
     const kind = match[1] as 'import' | 'export';
     const clause = match[2];
     const specifier = match[3];
+    const isTypeOnly = /^type\s+/.test(clause.trim());
     if (specifier.startsWith('.')) {
       relativeSpecifiers.push(specifier);
+      if (!isTypeOnly) runtimeRelativeSpecifiers.push(specifier);
     } else if (specifier === '@retikz/core') {
       inspectCoreClause(kind, clause, coreViolations);
     }
   }
 
-  return { coreViolations, relativeSpecifiers };
+  return { coreViolations, relativeSpecifiers, runtimeRelativeSpecifiers };
+};
+
+const resolveTsModulePath = (fromFile: string, specifier: string, knownFiles: ReadonlySet<string>): string | null => {
+  const base = resolve(fromFile, '..', specifier);
+  for (const candidate of [`${base}.ts`, join(base, 'index.ts')]) {
+    if (knownFiles.has(candidate)) return candidate;
+  }
+  return null;
+};
+
+const findDependencyCycles = (graph: ReadonlyMap<string, ReadonlyArray<string>>): Array<string> => {
+  const state = new Map<string, 'visiting' | 'visited'>();
+  const stack: Array<string> = [];
+  const cycles: Array<string> = [];
+
+  const dfs = (node: string): void => {
+    state.set(node, 'visiting');
+    stack.push(node);
+    for (const next of graph.get(node) ?? []) {
+      const nextState = state.get(next);
+      if (nextState === 'visiting') {
+        const start = stack.indexOf(next);
+        cycles.push(
+          [...stack.slice(start), next].map(item => relative(SRC_ROOT, item).replace(/\\/g, '/')).join(' -> '),
+        );
+      } else if (nextState === undefined) {
+        dfs(next);
+      }
+    }
+    stack.pop();
+    state.set(node, 'visited');
+  };
+
+  for (const node of graph.keys()) {
+    if (state.get(node) === undefined) dfs(node);
+  }
+  return cycles;
 };
 
 describe('@retikz/plot 公开接口', () => {
@@ -178,6 +220,10 @@ describe('@retikz/plot 公开接口', () => {
     'isPolarCoordinateFrame',
     'isPolar1DCoordinateFrame',
     'buildCellGeometryNode',
+    'CoordinateCurve',
+    'pointsToLineCommands',
+    'stitchPathCommands',
+    'resolveArcCommandGeometry',
   ])('内部实现与可变容器 %s 不经包根暴露', key => {
     expect(plot).not.toHaveProperty(key);
   });
@@ -186,6 +232,13 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot.DEFAULT_CURVE_SAMPLES).toBe(16);
     expect(typeof plot.canProjectCell).toBe('function');
     expect(typeof plot.projectCoordinateCell).toBe('function');
+    expect(typeof plot.sampleCurveCommands).toBe('function');
+    expect(typeof plot.canProjectSegment).toBe('function');
+    expect(typeof plot.projectCoordinateSegment).toBe('function');
+    expect(typeof plot.canProjectPolyline).toBe('function');
+    expect(typeof plot.projectCoordinatePolyline).toBe('function');
+    expect(typeof plot.canProjectGridLine).toBe('function');
+    expect(typeof plot.projectCoordinateGridLine).toBe('function');
     expect(plot.LegendForm.Swatch).toBe('swatch');
 
     // 编译期正向与负向契约断言
@@ -193,6 +246,11 @@ describe('@retikz/plot 公开接口', () => {
     type NoFrameLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrame ? true : false, false>;
     type NoOptionLowerAxis = AssertEqual<'lowerAxis' extends keyof CoordinateFrameOptions ? true : false, false>;
     type NoOptionLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrameOptions ? true : false, false>;
+    type HasOptionSupportsSegment = AssertEqual<
+      'supportsSegmentProjection' extends keyof CoordinateFrameOptions ? true : false,
+      true
+    >;
+    type NoBaselineCurve = AssertEqual<'curve' extends keyof AxisBaselineLayout ? true : false, false>;
     type NoNodeDeliveries = AssertEqual<'nodeDeliveries' extends keyof MarkChannels ? true : false, false>;
     type NoPathDeliveries = AssertEqual<'pathDeliveries' extends keyof MarkChannels ? true : false, false>;
     type NoNodeLabelDeliveries = AssertEqual<'nodeLabelDeliveries' extends keyof MarkChannels ? true : false, false>;
@@ -206,54 +264,60 @@ describe('@retikz/plot 公开接口', () => {
       NoFrameLowerGrid,
       NoOptionLowerAxis,
       NoOptionLowerGrid,
+      HasOptionSupportsSegment,
+      NoBaselineCurve,
       NoNodeDeliveries,
       NoPathDeliveries,
       NoNodeLabelDeliveries,
       NoPathLabelDeliveries,
       NoStyleTextAlign,
-    ] = [true, true, true, true, true, true, true, true, true];
+    ] = [true, true, true, true, true, true, true, true, true, true, true];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
-    // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项
+    // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
     const legacyOptions = {
       lowerAxis: () => [],
       lowerGrid: () => [],
+      supportsSegmentProjection: false,
     } as unknown as CoordinateFrameOptions;
     const frame = plot.createCoordinateFrame('test-frame', ['x'], () => [0, 0], legacyOptions);
     expect(frame).not.toHaveProperty('lowerAxis');
     expect(frame).not.toHaveProperty('lowerGrid');
+    expect(frame.supportsSegmentProjection).toBe(false);
 
-    // 编译期类型存在性断言：新空间引导契约与 PlotLineageLowerResult 均经包根导出
-    const curve: CoordinateCurve = {
-      kind: 'polyline',
-      points: [
-        [0, 0],
-        [10, 0],
-      ],
-    };
-    const baseline: AxisBaselineLayout = { curve };
+    // 编译期类型存在性断言：新曲线契约、空间引导契约与 PlotLineageLowerResult 均经包根导出
+    const sampleOptions: SampleCurveCommandsOptions = { samples: 8, fit: 'smooth', closed: false };
+    const commands: ReadonlyArray<PathCommand> = [
+      { kind: 'move', to: [0, 0] },
+      { kind: 'line', to: [10, 0] },
+    ];
+    const baseline: AxisBaselineLayout = { commands };
     const tickShape: AxisTickShapePlacement = { point: [0, 0], normal: [0, 1], tangent: [1, 0] };
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
     const capability: CoordinateGuideCapability = {
       layoutAxes: (_ctx: CoordinateAxisLayoutContext) => [axisLayout],
-      projectGridLine: (_ctx: CoordinateGridLineContext) => curve,
+      projectGridLine: (_ctx: CoordinateGridLineContext) => commands,
     };
     const noOpGridCapability: CoordinateGuideCapability = {
       projectGridLine: null,
     };
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
-    expect(capability.projectGridLine?.({ role: 'x', coordinate: 0 })).toEqual(curve);
+    expect(sampleOptions.samples).toBe(8);
+    expect(capability.projectGridLine?.({ role: 'x', coordinate: 0 })).toEqual(commands);
     expect(noOpGridCapability.projectGridLine).toBeNull();
     expect(lineageResult).toBeUndefined();
   });
 
-  it('分层边界：shared / schemas / contract / providers / resolve 零 Core 场景树导入（含命名空间/默认/重导出与 IRScene）且严格单向依赖', () => {
+  it('分层边界：shared / schemas / contract / providers / resolve 零 Core 场景树导入、严格单向依赖、零运行时环与新模块零类型环', () => {
     const allFiles = listTypeScriptFiles(SRC_ROOT);
+    const knownFiles = new Set(allFiles);
     const layerOrder = ['shared', 'schemas', 'contract', 'providers', 'resolve', 'pipeline'] as const;
     const layerRank = new Map<string, number>(layerOrder.map((layer, index) => [layer, index]));
     const coreSceneViolations: Array<string> = [];
     const reverseLayerViolations: Array<string> = [];
+    const runtimeGraph = new Map<string, Array<string>>();
+    const allDepsGraph = new Map<string, Array<string>>();
 
     for (const file of allFiles) {
       const rel = relative(SRC_ROOT, file).replace(/\\/g, '/');
@@ -262,14 +326,15 @@ describe('@retikz/plot 公开接口', () => {
       if (currentRank === undefined) continue;
 
       const source = readFileSync(file, 'utf8');
-      const { coreViolations, relativeSpecifiers } = inspectSourceDependencies(source);
+      const { coreViolations, relativeSpecifiers, runtimeRelativeSpecifiers } = inspectSourceDependencies(source);
 
       // 1. pipeline 之下的全部层禁止导入或重导出 Core 场景树 IR（仅 contract/channel/define.ts 保留 ChannelWriters 开放写入面）
       if (topLayer !== 'pipeline' && rel !== 'contract/channel/define.ts' && coreViolations.length > 0) {
         coreSceneViolations.push(`${rel}: ${coreViolations.join(', ')}`);
       }
 
-      // 2. 严格单向分层：shared -> schemas -> contract -> providers -> resolve -> pipeline
+      const resolvedAll: Array<string> = [];
+      const resolvedRuntime: Array<string> = [];
       for (const specifier of relativeSpecifiers) {
         const targetAbs = resolve(file, '..', specifier);
         const targetRel = relative(SRC_ROOT, targetAbs).replace(/\\/g, '/');
@@ -278,11 +343,27 @@ describe('@retikz/plot 公开接口', () => {
         if (targetRank !== undefined && targetRank > currentRank) {
           reverseLayerViolations.push(`${rel} -> ${specifier} (${topLayer} -> ${targetLayer})`);
         }
+        const resolved = resolveTsModulePath(file, specifier, knownFiles);
+        if (resolved !== null) resolvedAll.push(resolved);
       }
+      for (const specifier of runtimeRelativeSpecifiers) {
+        const resolved = resolveTsModulePath(file, specifier, knownFiles);
+        if (resolved !== null) resolvedRuntime.push(resolved);
+      }
+      allDepsGraph.set(file, resolvedAll);
+      runtimeGraph.set(file, resolvedRuntime);
     }
+
+    const runtimeCycles = findDependencyCycles(runtimeGraph);
+    const guardedPrefixes = ['contract/coordinate/curve.ts', 'contract/guide/', 'pipeline/path-commands.ts'];
+    const guardedTypeCycles = findDependencyCycles(allDepsGraph).filter(cycle =>
+      guardedPrefixes.some(prefix => cycle.includes(prefix)),
+    );
 
     expect(coreSceneViolations).toEqual([]);
     expect(reverseLayerViolations).toEqual([]);
+    expect(runtimeCycles).toEqual([]);
+    expect(guardedTypeCycles).toEqual([]);
   });
 
   it('开放字符串 schema 在 JSON Schema 中保留内置提示并拒绝纯空白', () => {

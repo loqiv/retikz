@@ -69,22 +69,16 @@ const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext)
       projectGridLine: ({ role, coordinate }) => {
         if (!Number.isFinite(coordinate)) return null;
         if (role === 'x') {
-          return {
-            kind: 'polyline',
-            points: [
-              [coordinate, plotArea.y],
-              [coordinate, plotArea.y + plotArea.height],
-            ],
-          };
+          return [
+            { kind: 'move', to: [coordinate, plotArea.y] },
+            { kind: 'line', to: [coordinate, plotArea.y + plotArea.height] },
+          ];
         }
         if (role === 'y') {
-          return {
-            kind: 'polyline',
-            points: [
-              [plotArea.x, coordinate],
-              [plotArea.x + plotArea.width, coordinate],
-            ],
-          };
+          return [
+            { kind: 'move', to: [plotArea.x, coordinate] },
+            { kind: 'line', to: [plotArea.x + plotArea.width, coordinate] },
+          ];
         }
         return null;
       },
@@ -283,7 +277,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     const axisLayer =
       emitCoordinateAxisLayers(
         [axisGuide],
-        [layoutGenericAxis(frame, axisGuide, { fontSize: 11, measure: measureLabel })],
+        [layoutGenericAxis(frame, axisGuide, { fontSize: 11, textMeasurer: measureLabel })],
         { fontSize: 11 },
       )[0] ?? null;
     const title = nodeByText(axisLayer, 'u');
@@ -1024,13 +1018,47 @@ describe('管线导轨编排与自定义坐标轴', () => {
       }
     }
 
+    const defaultGridLowered = lowerPlotWithDataArtifact(
+      PlotSchema.parse({ ...numericBandSpec, guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
+      { d: numericRows },
+      {
+        layout: { width: 300, height: 220 },
+        definitions: { coordinates: [customCoord] },
+        textMeasurer: measureLabel,
+        provenance: true,
+      },
+    );
+    const defaultGridScopes = collectScopes(defaultGridLowered.child).filter(scope => scope.meta?.layer === 'grid');
+    expect(defaultGridScopes).toHaveLength(1);
+    expect(collectPaths(defaultGridScopes[0]).length).toBeGreaterThan(0);
+
+    const noGridCoord = defineCoordinate({
+      type: 'custom-axis-no-grid',
+      roles: ['x', 'y'],
+      schema: strictObject({
+        type: literal('custom-axis-no-grid'),
+        x: NonBlankStringSchema.optional(),
+        y: string().optional(),
+      }),
+      resolve: (coord, coordCtx) => {
+        const resolved = customCoord.resolve({ ...coord, type: 'custom-axis-band' }, coordCtx);
+        return {
+          ...resolved,
+          frame: { ...resolved.frame, type: 'custom-axis-no-grid', supportsSegmentProjection: false },
+        };
+      },
+    });
     expect(() =>
       lowerPlotWithDataArtifact(
-        PlotSchema.parse({ ...numericBandSpec, guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
+        PlotSchema.parse({
+          ...numericBandSpec,
+          coordinate: { type: 'custom-axis-no-grid', x: 'x', y: 'y' },
+          guides: [{ type: 'axis', dimension: 'x', grid: true }],
+        }),
         { d: numericRows },
         {
           layout: { width: 300, height: 220 },
-          definitions: { coordinates: [customCoord] },
+          definitions: { coordinates: [noGridCoord] },
           textMeasurer: measureLabel,
         },
       ),

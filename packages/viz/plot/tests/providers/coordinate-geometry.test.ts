@@ -57,15 +57,31 @@ const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkC
 describe('坐标连接几何体', () => {
   it('在中间类别处插入映射半径并反转相同的路径', () => {
     const frame = polar();
-    const points = frame.projectSegment!([0, 20], [120, 80])!;
+    const commands = frame.projectSegment!([0, 20], [120, 80])!;
+    const points = commands
+      .filter(
+        (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
+      )
+      .map(cmd => cmd.to);
     expect(points).toHaveLength(3);
     expect(points[1][0]).toBeCloseTo(25);
     expect(points[1][1]).toBeCloseTo(50 * Math.sin(Math.PI / 3));
-    expect(frame.projectSegment!([120, 80], [0, 20])).toEqual([...points].reverse());
+    const reversedCommands = frame.projectSegment!([120, 80], [0, 20])!;
+    const reversedPoints = reversedCommands
+      .filter(
+        (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
+      )
+      .map(cmd => cmd.to);
+    expect(reversedPoints).toEqual([...points].reverse());
     const full = frame.projectSegment!([0, 50], [360, 50])!;
-    expect(full).toHaveLength(7);
-    expect(full.at(-1)![0]).toBeCloseTo(full[0][0]);
-    expect(full.at(-1)![1]).toBeCloseTo(full[0][1]);
+    const fullPoints = full
+      .filter(
+        (cmd): cmd is Extract<typeof cmd, { kind: 'move' | 'line' }> => cmd.kind === 'move' || cmd.kind === 'line',
+      )
+      .map(cmd => cmd.to);
+    expect(fullPoints).toHaveLength(7);
+    expect(fullPoints.at(-1)![0]).toBeCloseTo(fullPoints[0][0]);
+    expect(fullPoints.at(-1)![1]).toBeCloseTo(fullPoints[0][1]);
   });
 
   it('将类别范围保留为一个区域，而显式直角可能会折叠', () => {
@@ -89,11 +105,16 @@ describe('坐标连接几何体', () => {
     if (fullShape?.params?.points) expect(area(fullShape.params.points)).toBeGreaterThan(10000);
   });
 
-  it('保留连续的极弧和扇形，同时允许直线单元边界', () => {
+  it('保留连续的极弧（闭式 arc）和扇形，螺旋段拟合为 cubic，同时允许直线单元边界', () => {
     const frame = polar('polar');
-    const points = frame.projectSegment!([0, 50], [120, 50])!;
-    expect(points.length).toBeGreaterThan(3);
-    for (const point of points) expect(Math.hypot(...point)).toBeCloseTo(50);
+    const arcCommands = frame.projectSegment!([0, 50], [120, 50])!;
+    expect(arcCommands).toEqual([
+      { kind: 'move', to: [50, 0] },
+      { kind: 'arc', center: [0, 0], radius: 50, startAngle: 0, endAngle: 120 },
+    ]);
+    const spiralCommands = frame.projectSegment!([0, 20], [120, 80])!;
+    expect(spiralCommands[0]).toEqual({ kind: 'move', to: [20, 0] });
+    expect(spiralCommands.some(cmd => cmd.kind === 'cubic')).toBe(true);
     const cell = { x: [0, 120] as [number, number], y: [20, 80] as [number, number] };
     expect((frame.projectCell(cell)?.shape as { type?: string } | undefined)?.type).toBe('sector');
     expect((frame.projectCell(cell, { connection: 'straight' })?.shape as { type?: string } | undefined)?.type).toBe(
@@ -101,14 +122,14 @@ describe('坐标连接几何体', () => {
     );
   });
 
-  it('使用自定义坐标功能并且失败而不是默默地绘制直线路径', () => {
+  it('使用自定义坐标功能、默认采样兜底及 supportsSegmentProjection: false 显式退出', () => {
     const frame = createCoordinateFrame('curved', ['x', 'y'], () => [0, 0], {
       roleScales: { x: stubScale, y: stubScale },
       projectMappedRoles: values => [values[0], values[1]],
       projectSegment: (from, to) => [
-        [from[0], from[1]],
-        [50, 90],
-        [to[0], to[1]],
+        { kind: 'move', to: [from[0], from[1]] },
+        { kind: 'line', to: [50, 90] },
+        { kind: 'line', to: [to[0], to[1]] },
       ],
       projectCell: (_cell, options) => ({
         position: [50, 50],
@@ -142,10 +163,16 @@ describe('坐标连接几何体', () => {
     });
     const output = lowerGeometry(link, frame, {});
     expect(output).toMatchObject({ children: [{ children: [{ to: [0, 0] }, { to: [50, 90] }, { to: [100, 0] }] }] });
-    const { projectSegment: _segment, ...unsupported } = frame;
-    expect(() => lowerGeometry(link, unsupported, {})).toThrow(/projectSegment/);
+    // 未提供 projectSegment 时默认基于 projectMappedRoles 自动采样折叠为直线段
+    const { projectSegment: _segment, ...defaultFallbackFrame } = frame;
+    expect(lowerGeometry(link, defaultFallbackFrame, {})).toMatchObject({
+      children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
+    });
+    // 显式 supportsSegmentProjection: false 时禁止 coordinate 连线并 fail-loud，straight 仍可用
+    const disabledSegmentFrame: CoordinateFrame = { ...defaultFallbackFrame, supportsSegmentProjection: false };
+    expect(() => lowerGeometry(link, disabledSegmentFrame, {})).toThrow(/does not support coordinate connection/);
     expect(
-      lowerGeometry({ ...link, properties: { ...link.properties, connection: 'straight' } }, unsupported, {}),
+      lowerGeometry({ ...link, properties: { ...link.properties, connection: 'straight' } }, disabledSegmentFrame, {}),
     ).toMatchObject({
       children: [{ children: [{ to: [0, 0] }, { to: [100, 0] }] }],
     });
