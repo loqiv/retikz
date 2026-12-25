@@ -111,6 +111,47 @@ const scaleDefaultsContextOf = (
 });
 
 describe('点 Chart 配方定义', () => {
+  it('条带图省略比例尺时默认将 x 解析为 point 离散尺度、y 解析为 linear 连续尺度', () => {
+    const source = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'strip',
+        encodings: { x: 'category', y: 'value' },
+        properties: { domainPadding: 10 },
+      },
+    });
+
+    const result = resolveChart(source, stripChartDefinition, stripRuntime);
+
+    expect(result.plot.scales).toEqual([
+      { type: 'point', name: '__chart.strip.scale.x' },
+      { type: 'linear', name: '__chart.strip.scale.y', domainPadding: 10 },
+    ]);
+    expect(result.plot.guides).toEqual([
+      { type: 'axis', dimension: 'x', grid: false },
+      { type: 'axis', dimension: 'y' },
+    ]);
+
+    const bandOnly = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'strip',
+        encodings: {
+          x: { field: 'category', scale: { operation: { type: 'band', name: 'category' } } },
+          y: 'value',
+        },
+      },
+    });
+    expect(resolveChart(bandOnly, stripChartDefinition, stripRuntime).plot.scales).toEqual([
+      { type: 'linear', name: '__chart.strip.scale.y' },
+      { type: 'band', name: 'category' },
+    ]);
+  });
+
   it('在没有角色或重复 Plot 默认值的情况下下沉条带抖动', () => {
     const source = StripChartSchema.parse({
       namespace: 'chart',

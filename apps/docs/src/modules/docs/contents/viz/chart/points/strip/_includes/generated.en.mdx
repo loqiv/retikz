@@ -8,7 +8,7 @@ These schemas are exported from `@retikz/chart/point` and describe persistable J
 
 **Chart configuration**
 
-#### <ApiSourceLink label={"StripEncodings"} path={"packages/viz/chart-react/src/point/strip/StripEncodings.tsx"} startLine={8}>StripEncodings</ApiSourceLink> / <ApiSourceLink label={"IRStripChartEncodings"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={60}>IRStripChartEncodings</ApiSourceLink> / <ApiSourceLink label={"StripChartEncodingsSchema"} path={"packages/viz/chart/src/point/strip/encoding-schema.ts"} startLine={54}>StripChartEncodingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StripEncodings"} path={"packages/viz/chart-react/src/point/strip/StripEncodings.tsx"} startLine={10}>StripEncodings</ApiSourceLink> / <ApiSourceLink label={"IRStripChartEncodings"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={60}>IRStripChartEncodings</ApiSourceLink> / <ApiSourceLink label={"StripChartEncodingsSchema"} path={"packages/viz/chart/src/point/strip/encoding-schema.ts"} startLine={50}>StripChartEncodingsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -16,13 +16,13 @@ These schemas are exported from `@retikz/chart/point` and describe persistable J
 
 Corresponds to `StripEncodings`, Vanilla `encodings` and IR `recipe.encodings`.
 
-| Channel   | Input form                 | Description                                                                         |
-| --------- | -------------------------- | ----------------------------------------------------------------------------------- |
-| `x / y`   | Field name, direct mapping | Required direct mappings; exactly one resolved scale is discrete and one continuous |
-| `color`   | Field name, direct mapping | Direct color field with a compatible optional scale                                 |
-| `size`    | Field name, direct mapping | Direct numeric size field using a sqrt scale                                        |
-| `opacity` | Field name, direct mapping | Direct numeric opacity field using a linear scale                                   |
-| `shape`   | Field name, direct mapping | Direct categorical shape field                                                      |
+| Channel   | Input form                 | Description                                                                                                                                                            |
+| --------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x / y`   | Field name, direct mapping | Required direct mappings; `x` defaults to `point` and `y` defaults to `linear` when `scale` is omitted; exactly one resolved scale must be discrete and one continuous |
+| `color`   | Field name, direct mapping | Direct color field with a compatible optional scale                                                                                                                    |
+| `size`    | Field name, direct mapping | Direct numeric size field using a sqrt scale                                                                                                                           |
+| `opacity` | Field name, direct mapping | Direct numeric opacity field using a linear scale                                                                                                                      |
+| `shape`   | Field name, direct mapping | Direct categorical shape field                                                                                                                                         |
 
 Shared mapping parameters are not expanded here; see the [encoding schema](#stripencodings--irstripchartencodings--stripchartencodingsschema) for exact inputs.
 
@@ -44,7 +44,7 @@ export type IRStripChartEncodings = ZodInfer<typeof StripChartEncodingsSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StripProperties"} path={"packages/viz/chart-react/src/point/strip/StripProperties.tsx"} startLine={8}>StripProperties</ApiSourceLink> / <ApiSourceLink label={"IRStripChartProperties"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={63}>IRStripChartProperties</ApiSourceLink> / <ApiSourceLink label={"StripChartPropertiesSchema"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={22}>StripChartPropertiesSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StripProperties"} path={"packages/viz/chart-react/src/point/strip/StripProperties.tsx"} startLine={10}>StripProperties</ApiSourceLink> / <ApiSourceLink label={"IRStripChartProperties"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={63}>IRStripChartProperties</ApiSourceLink> / <ApiSourceLink label={"StripChartPropertiesSchema"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={22}>StripChartPropertiesSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -92,7 +92,7 @@ export type IRStripChartProperties = ZodInfer<typeof StripChartPropertiesSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StripMark"} path={"packages/viz/chart-react/src/point/strip/StripMark.tsx"} startLine={13}>StripMark</ApiSourceLink> / <ApiSourceLink label={"StripChartMarkSchema"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={33}>StripChartMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StripMark"} path={"packages/viz/chart-react/src/point/strip/StripMark.tsx"} startLine={14}>StripMark</ApiSourceLink> / <ApiSourceLink label={"StripChartMarkSchema"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={33}>StripChartMarkSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

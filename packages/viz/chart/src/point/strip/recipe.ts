@@ -1,3 +1,4 @@
+import { BuiltinDataScale } from '@retikz/data';
 import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames, resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
 
@@ -8,8 +9,11 @@ import type {
   ChartRecipeDefinition,
   ChartRecipeResolveContext,
 } from '../../_chart/contract';
+import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
 import {
-  chartResolutionOf,
+  chartAxisGuidesOf,
+  chartCartesian2DOf,
+  chartRecipeId,
   chartSlotsOf,
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
@@ -26,6 +30,22 @@ import { StripChartSchema } from './schema';
 const stripChartEncodingSlots = ['x', 'y', 'color', 'size', 'opacity', 'shape'] as const;
 
 const stripPropertySlots = [...pointPropertySlots, 'jitter', 'domainPadding'] as const;
+
+const stripXScaleName = chartRecipeId(PointChartType.Strip, 'scale.x');
+
+const stripFieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof stripChartEncodingSlots)[number]>> =
+  pointFieldConsumersOf(PointChartType.Strip).map(consumer =>
+    consumer.slot === 'x'
+      ? {
+          ...consumer,
+          scale: {
+            family: 'position',
+            positionRole: 'x',
+            recipeFallback: { name: stripXScaleName, type: BuiltinDataScale.Point },
+          },
+        }
+      : consumer,
+  );
 
 const invalidStripTopology = (message: string, path: ReadonlyArray<string | number>): RetikzChartError =>
   new RetikzChartError({
@@ -101,10 +121,10 @@ const resolveStripGuideDefaults = (context: ChartGuideDefaultsResolveContext): R
     role => continuityByRole[role] === PositionScaleContinuity.Discrete,
   );
   if (continuousRoles.length !== 1 || discreteRoles.length !== 1) {
-    throw invalidStripTopology('Strip requires exactly one discrete and one continuous position scale', [
-      'recipe',
-      'encodings',
-    ]);
+    throw invalidStripTopology(
+      'Strip requires exactly one discrete (e.g. "point" or "band") and one continuous (e.g. "linear", "log", "pow", "sqrt", or "time") position scale; default scales are x="point" and y="linear"',
+      ['recipe', 'encodings'],
+    );
   }
 
   if (context.source.plotExtension?.guides !== undefined) return context.guides;
@@ -144,17 +164,27 @@ export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineC
       },
     },
   ],
-  resolveEncodings: context =>
-    resolveChartEncodingMappings(context, stripChartEncodingSlots, pointFieldConsumersOf(PointChartType.Strip)),
+  resolveEncodings: context => resolveChartEncodingMappings(context, stripChartEncodingSlots, stripFieldConsumers),
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const properties = slots.properties as IRStripChartProperties;
     const mark = resolveStripPointMark(slots.encodings, properties);
     const sizeGuide = buildSizeGuide(slots.encodings);
+    const cartesian = chartCartesian2DOf(PointChartType.Strip);
+    const scales = [
+      { value: { type: BuiltinDataScale.Point, name: stripXScaleName }, replaceable: true },
+      { value: cartesian.scales[1], replaceable: true },
+    ];
+    const guides = [...chartAxisGuidesOf(), ...(sizeGuide === undefined ? [] : [sizeGuide])];
 
-    return chartResolutionOf(PointChartType.Strip, [{ kind: PointChartType.Strip, plotMarks: [mark] }], {
-      guides: sizeGuide === undefined ? [] : [sizeGuide],
-    });
+    return {
+      scaffold: {
+        scales,
+        spatial: { coordinate: cartesian.coordinate, replaceable: true },
+        guides: { value: guides, replaceable: true },
+      },
+      semanticMarks: [{ kind: PointChartType.Strip, plotMarks: [mark] }],
+    };
   },
   resolveScaleDefaults: resolvePointScaleDefaults,
   resolveGuideDefaults: resolveStripGuideDefaults,

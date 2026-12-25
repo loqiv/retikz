@@ -77,11 +77,12 @@ const textNodeOf = (
 };
 
 const flexOf = (
+  source: IRChartSource,
   presentation: IRChartPresentation,
   plot: IRPlot,
   defaults: IRChartDefaults,
-  id: string | undefined,
 ): Readonly<{ content: IRFlexLayout; slots: ReadonlyArray<'title' | 'subtitle' | 'plot' | 'note' | 'source'> }> => {
+  const id = source.id;
   const children: Array<IRFlexLayoutItem> = [];
   const slots: Array<'title' | 'subtitle' | 'plot' | 'note' | 'source'> = [];
 
@@ -108,7 +109,7 @@ const flexOf = (
     content: createFlexLayout({
       direction: FlexLayoutDirection.Column,
       wrap: FlexLayoutWrap.NoWrap,
-      gap: { column: 0, row: defaults.layout?.gap ?? 0 },
+      gap: { column: 0, row: source.layout?.gap ?? defaults.layout?.gap ?? 0 },
       justifyContent: LayoutDistribution.Start,
       alignContent: LayoutDistribution.Start,
       children,
@@ -127,7 +128,7 @@ export const resolveChartPresentation = (
   const resolved =
     source.presentation === undefined
       ? { content: plot, slots: [ChartPresentationSlot.Plot] as const }
-      : flexOf(source.presentation, plot, defaults, id);
+      : flexOf(source, source.presentation, plot, defaults);
   const surface: IRSurface = createSurface({
     ...(id === undefined ? {} : { id }),
     child: resolved.content,

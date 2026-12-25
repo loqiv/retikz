@@ -99,7 +99,7 @@ describe('Chart 解析', () => {
 
     expect(result.theme.defaults.layout?.gap).toBe(8);
     expect(result.presentation.surface.background).toEqual({ fill: '#FFFFFF' });
-    expect(result.presentation.surface.child).toMatchObject({ type: 'flex' });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 8 } });
     expect(result.plot.defaultPlot).toEqual({ palette: { categorical: ['#0f766e'] } });
   });
 
@@ -108,13 +108,18 @@ describe('Chart 解析', () => {
       sourceSchema.parse({
         ...source,
         background: { fill: '#f8fafc' },
+        layout: { gap: 20 },
         presentation: { title: { text: 'Revenue', style: { textColor: '#abcdef' } } },
         recipe: { ...source.recipe, marks: [{ kind: 'annotation' }] },
       }),
     );
 
     expect(result.presentation.surface.background).toEqual({ fill: '#f8fafc' });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 20 } });
     expect(result.plot.marks.map(mark => mark.id)).toEqual(['semantic', 'annotation']);
+
+    const zeroGap = resolve(sourceSchema.parse({ ...source, layout: { gap: 0 } }));
+    expect(zeroGap.presentation.surface.child).toMatchObject({ type: 'flex', gap: { column: 0, row: 0 } });
   });
 
   it('保持 plotExtension 辅助线替换独立于配方辅助线默认值', () => {

@@ -15,13 +15,13 @@ export const StripColorScaleBindingSchema = PointColorScaleBindingSchema.describ
 export const StripXEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(StripPositionScaleBindingSchema),
-]).describe('Strip x direct field mapping');
+]).describe('Strip x direct field mapping; defaults to a discrete "point" scale unless overridden');
 
 /** 条带图垂直位置直接字段映射 */
 export const StripYEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(StripPositionScaleBindingSchema),
-]).describe('Strip y direct field mapping');
+]).describe('Strip y direct field mapping; defaults to a continuous "linear" scale unless overridden');
 
 /** 条带图颜色通道直接字段映射 */
 export const StripColorEncodingSchema = union([
