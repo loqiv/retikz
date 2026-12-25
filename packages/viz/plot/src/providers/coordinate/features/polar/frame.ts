@@ -2,21 +2,16 @@ import type { PathCommand } from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { DimensionRole, PositionScale } from '../../../../contract';
+import type { PositionScale } from '../../../../contract';
 import {
   buildContourCellGeometry,
-  createProjectionParser,
   pointsToLineCommands,
   requireCellInterval,
   sampleCurveCommands,
   stitchPathCommands,
 } from '../../../../contract';
-import {
-  BuiltinPlotCoordinate,
-  Polar2DCellProjectionSchema,
-  Polar2DSegmentProjectionSchema,
-  PolarInterpolation,
-} from '../../../../schemas';
+import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
+import type { DimensionRole } from '../../../../shared';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
@@ -421,18 +416,6 @@ const projectPolarSegmentWith = (
 /** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
 export const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
 
-const parsePolarCellProjection = createProjectionParser(
-  Polar2DCellProjectionSchema,
-  BuiltinPlotCoordinate.Polar2D,
-  'cell',
-);
-
-const parsePolarSegmentProjection = createProjectionParser(
-  Polar2DSegmentProjectionSchema,
-  BuiltinPlotCoordinate.Polar2D,
-  'segment',
-);
-
 /** 创建二维极坐标运行时坐标帧；按屏幕 y 向下、`0°` 指向 `+x`、`90°` 指向 `+y` 投影，并支持 `sector` 与直弦 `contour` 单元投影 */
 export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {
   const preparedSkeleton = preparePolarSkeleton(input);
@@ -458,8 +441,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
   const projectMappedRoles = (values: ReadonlyArray<number>): Position | null =>
     projectForInterpolation(values[0], values[1], input.interpolation);
 
-  const project = (angleValue: unknown, radiusValue: unknown): Position | null => {
-    const mapped = mapRoles([angleValue, radiusValue]);
+  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
+    const mapped = mapRoles(values);
     return mapped === null ? null : projectMappedRoles(mapped);
   };
 
@@ -477,16 +460,12 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     primary: input.primary,
     secondary: input.secondary,
     roleScales: { x: input.primary, y: input.secondary },
-    project,
-    projectRoles: values => project(values[0], values[1]),
+    projectRoles,
     mapRoles,
     projectMappedRoles,
     supportsClosedPath: true,
     defaultPathClosed: true,
     supportsAxisMonotoneCurve: false,
-    parseCellProjection: parsePolarCellProjection,
-    parseSegmentProjection: parsePolarSegmentProjection,
-    cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
     projectSegment: (from, to, options) => {
       const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       return projectPolarSegmentWith(input, projectForInterpolation, from, to, interpolation);
@@ -774,7 +753,6 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
     primary: input.primary,
     roleScales: { x: input.primary },
     projectPolar,
-    project: primaryValue => projectRoles([primaryValue]),
     projectRoles,
     mapRoles,
     projectMappedRoles,

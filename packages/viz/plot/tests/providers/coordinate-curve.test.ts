@@ -3,12 +3,13 @@ import type { Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import type { PositionScale } from '../../src/contract';
+import type { CoordinateFrame, CoordinateGuideCapability, PositionScale } from '../../src/contract';
 import {
   canProjectGridLine,
   canProjectPolyline,
   canProjectSegment,
   createCoordinateFrame,
+  projectCoordinateCell,
   projectCoordinateGridLine,
   projectCoordinatePolyline,
   projectCoordinateSegment,
@@ -75,7 +76,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(closedRing!.some(command => command.kind === 'cubic')).toBe(true);
       expect(closedRing!.at(-1)?.kind).toBe('close');
 
-      for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 4097, Number.MAX_SAFE_INTEGER]) {
         expect(() => sampleCurveCommands(t => [t * 10, t * 10], { samples: bad })).toThrow(RetikzPlotError);
       }
     });
@@ -248,6 +249,34 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       const rolesOnlyFrame = createCoordinateFrame('rolesOnly', ['x', 'y'], () => null);
       expect(canProjectSegment(rolesOnlyFrame)).toBe(false);
       expect(() => projectCoordinateSegment(rolesOnlyFrame, [0, 0], [10, 10])).toThrow(RetikzPlotError);
+
+      // 自定义 projectSegment / projectPolyline 回调抛出非 RetikzPlotError 异常时统一包装并保留 cause
+      const rawSegBoom = new Error('segment boom');
+      const throwingSegFrame = createCoordinateFrame('throwingSeg', ['x', 'y'], () => null, {
+        projectSegment: () => {
+          throw rawSegBoom;
+        },
+        projectPolyline: () => {
+          throw rawSegBoom;
+        },
+      });
+      for (const invoke of [
+        () => projectCoordinateSegment(throwingSegFrame, [0, 0], [10, 10]),
+        () =>
+          projectCoordinatePolyline(throwingSegFrame, [
+            [0, 0],
+            [10, 10],
+          ]),
+      ]) {
+        let caught: unknown;
+        try {
+          invoke();
+        } catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(RetikzPlotError);
+        expect((caught as Error & { cause?: unknown }).cause).toBe(rawSegBoom);
+      }
     });
 
     it('stitchPathCommands 正确处理重合 move 去重、arc 起笔衔接、close 游标复位与断点抑制 close', () => {
@@ -329,6 +358,65 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         ],
       ]);
       expect(interiorMove!.filter(command => command.kind === 'move')).toHaveLength(2);
+
+      // 段内含非法命令（负半径弧或非有限点）必须整条判退化返回 null，不得吞错保留前半段
+      expect(
+        stitchPathCommands([
+          [
+            { kind: 'move', to: [0, 0] },
+            { kind: 'line', to: [10, 0] },
+          ],
+          [{ kind: 'arc', center: [0, 0], radius: -5, startAngle: 0, endAngle: 90 }],
+        ]),
+      ).toBeNull();
+      expect(
+        stitchPathCommands([
+          [
+            { kind: 'move', to: [0, 0] },
+            { kind: 'line', to: [Number.NaN, 0] },
+          ],
+        ]),
+      ).toBeNull();
+
+      // 零扫角弧跨拼接、开放化、反转与发射统一静默跳过，不破坏闭合也不插入额外连线
+      const withZeroArc = stitchPathCommands(
+        [
+          [
+            { kind: 'move', to: [0, 0] },
+            { kind: 'line', to: [20, 0] },
+          ],
+          [{ kind: 'arc', center: [100, 100], radius: 10, startAngle: 30, endAngle: 30 }],
+          [
+            { kind: 'move', to: [20, 0] },
+            { kind: 'line', to: [0, 20] },
+          ],
+        ],
+        true,
+      );
+      expect(withZeroArc).toEqual([
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [20, 0] },
+        { kind: 'line', to: [0, 20] },
+        { kind: 'close' },
+      ]);
+      const openWithZeroArc = materializeOpenPathCommands([
+        { kind: 'move', to: [0, 0] },
+        { kind: 'arc', center: [50, 50], radius: 10, startAngle: 0, endAngle: 0 },
+        { kind: 'line', to: [10, 0] },
+      ]);
+      expect(openWithZeroArc).toEqual([
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [10, 0] },
+      ]);
+      const reversedWithZeroArc = reversePathCommands([
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [10, 0] },
+        { kind: 'arc', center: [50, 50], radius: 10, startAngle: 0, endAngle: 0 },
+      ]);
+      expect(reversedWithZeroArc).toEqual([
+        { kind: 'move', to: [10, 0] },
+        { kind: 'line', to: [0, 0] },
+      ]);
     });
   });
 
@@ -660,6 +748,116 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(() => projectCoordinateGridLine(frame3D, undefined, { role: 'x', coordinate: 20 })).toThrow(
         RetikzPlotError,
       );
+    });
+  });
+
+  describe('自定义回调接收者保留与折线惰性顶点投影', () => {
+    it('对象方法形式的自定义投影回调在异常包装内保留 this 接收者', () => {
+      const customCommands: ReadonlyArray<PathCommand> = [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [10, 10] },
+      ];
+      const frameWithMethods: CoordinateFrame = {
+        type: 'bound-methods',
+        roles: ['x', 'y'],
+        projectRoles: () => [0, 0],
+        roleScales: { x: stubScale([0, 10]), y: stubScale([0, 10]) },
+        projectSegment(from, to) {
+          if (this.type !== 'bound-methods') throw new Error('lost this on projectSegment');
+          return [
+            { kind: 'move', to: [from[0], from[1]] },
+            { kind: 'line', to: [to[0], to[1]] },
+          ];
+        },
+        projectPolyline() {
+          if (this.type !== 'bound-methods') throw new Error('lost this on projectPolyline');
+          return customCommands;
+        },
+        projectCell() {
+          if (this.type !== 'bound-methods') throw new Error('lost this on projectCell');
+          return { position: [5, 5] };
+        },
+      };
+      const guidesWithMethod: CoordinateGuideCapability & { tag: string } = {
+        tag: 'bound-guides',
+        projectGridLine() {
+          if (this.tag !== 'bound-guides') throw new Error('lost this on projectGridLine');
+          return customCommands;
+        },
+      };
+
+      expect(projectCoordinateSegment(frameWithMethods, [0, 0], [10, 10])).toEqual(customCommands);
+      expect(
+        projectCoordinatePolyline(frameWithMethods, [
+          [0, 0],
+          [10, 10],
+        ]),
+      ).toBe(customCommands);
+      expect(projectCoordinateCell(frameWithMethods, { x: [0, 10], y: [0, 10] })).toEqual({ position: [5, 5] });
+      expect(projectCoordinateGridLine(frameWithMethods, guidesWithMethod, { role: 'x', coordinate: 5 })).toBe(
+        customCommands,
+      );
+      expect(projectCoordinateGridLine(frameWithMethods, undefined, { role: 'x', coordinate: 5 })).toEqual([
+        { kind: 'move', to: [5, 0] },
+        { kind: 'line', to: [5, 10] },
+      ]);
+
+      const mappedOnlyFrame: CoordinateFrame = {
+        type: 'bound-mapped',
+        roles: ['x', 'y'],
+        projectRoles: () => [0, 0],
+        roleScales: { x: stubScale([0, 10]), y: stubScale([0, 10]) },
+        projectMappedRoles(values) {
+          if (this.type !== 'bound-mapped') throw new Error('lost this on projectMappedRoles');
+          return [values[0], values[1]];
+        },
+      };
+      expect(projectCoordinateSegment(mappedOnlyFrame, [0, 0], [10, 10])).toEqual(customCommands);
+      expect(
+        projectCoordinatePolyline(mappedOnlyFrame, [
+          [0, 0],
+          [10, 10],
+        ]),
+      ).toEqual(customCommands);
+      expect(projectCoordinateCell(mappedOnlyFrame, { x: [0, 10], y: [0, 10] })).not.toBeNull();
+      expect(projectCoordinateGridLine(mappedOnlyFrame, undefined, { role: 'x', coordinate: 5 })).toEqual([
+        { kind: 'move', to: [5, 0] },
+        { kind: 'line', to: [5, 10] },
+      ]);
+    });
+
+    it('projectCoordinatePolyline 对交替非法顶点和全重合顶点惰性跳过 projectMappedRoles 调用', () => {
+      let calls = 0;
+      const frame = createCoordinateFrame('lazy-mapped', ['x', 'y'], () => null, {
+        projectMappedRoles: values => {
+          calls += 1;
+          return [values[0], values[1]];
+        },
+      });
+
+      expect(
+        projectCoordinatePolyline(frame, [
+          [0, 0],
+          [Number.NaN, 1],
+          [2, 2],
+          [Number.NaN, 3],
+          [4, 4],
+        ]),
+      ).toBeNull();
+      expect(calls).toBe(0);
+
+      expect(
+        projectCoordinatePolyline(
+          frame,
+          [
+            [5, 5],
+            [5, 5],
+            [5, 5],
+          ],
+          { closed: true },
+        ),
+      ).toBeNull();
+      expect(calls).toBe(0);
     });
   });
 });

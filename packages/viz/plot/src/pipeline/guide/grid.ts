@@ -2,15 +2,13 @@ import type { IRPath, IRScope, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type {
-  CoordinateFrame,
-  CoordinateGuideCapability,
-  DimensionRole,
-  PositionScale,
-  ProvenanceContext,
-  TickSet,
+import type { CoordinateFrame, CoordinateGuideCapability, PositionScale, TickSet } from '../../contract';
+import {
+  canProjectGridLine,
+  projectCoordinateGridLine,
+  projectDefaultCoordinateGridLine,
+  resolveDefaultGridSpan,
 } from '../../contract';
-import { canProjectGridLine, isDimensionRole, projectCoordinateGridLine, resolveDefaultGridSpan } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AxisGridConfig } from '../../providers';
 import {
@@ -24,7 +22,11 @@ import {
 } from '../../providers';
 import { resolveGuideTicks, sampleVisibleGuideTicks, validateCoordinateGuideBatch } from '../../resolve';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle } from '../../schemas';
+import { hasExplicitGuideTickSource } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 import { isSingleStraightLineCommands, pathCommandsToSteps } from '../path-commands';
+import type { ProvenanceContext } from '../provenance';
 import { buildGuideScopeProps } from './axis';
 
 type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
@@ -49,7 +51,7 @@ export type CoordinateGridEmitOptions = Readonly<{
 
 const calculateAxisGridCoordinates = (
   scale: PositionScale,
-  fallbackTicks: TickSet,
+  getFallbackTicks: () => TickSet,
   {
     options,
     coordinate,
@@ -58,7 +60,7 @@ const calculateAxisGridCoordinates = (
     coordinate: (value: IRDataScalarValue) => number;
   }>,
 ): Array<number> => {
-  const candidateTicks = options?.ticks === undefined ? fallbackTicks : resolveGuideTicks(scale, options.ticks);
+  const candidateTicks = options?.ticks === undefined ? getFallbackTicks() : resolveGuideTicks(scale, options.ticks);
   const visibleTicks =
     options?.density === undefined
       ? candidateTicks
@@ -109,7 +111,7 @@ export const emitCoordinateGridLayers = (
       continue;
     }
 
-    let gridRoleRanges = context.roleRanges;
+    let defaultGridSpan: Readonly<{ otherRole: DimensionRole; otherRange: NumericRange }> | undefined;
     if (!hasCustomGridProjector) {
       const spanResolution = resolveDefaultGridSpan(frame, role, context.roleRanges);
       if (spanResolution === null || spanResolution.otherRange === null) {
@@ -121,19 +123,25 @@ export const emitCoordinateGridLayers = (
         }
         continue;
       }
-      gridRoleRanges = {
-        ...context.roleRanges,
-        [spanResolution.otherRole]: spanResolution.otherRange,
-      };
+      defaultGridSpan = { otherRole: spanResolution.otherRole, otherRange: spanResolution.otherRange };
     }
 
-    const candidateTicks =
-      context.axisTicksByRole?.[role] ?? resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-    const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+    let cachedVisibleTicks: TickSet | undefined;
+    const getVisibleAxisTicks = (): TickSet => {
+      if (cachedVisibleTicks === undefined) {
+        const collectedTicks = context.axisTicksByRole?.[role];
+        const candidateTicks =
+          !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
+            ? collectedTicks
+            : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+        cachedVisibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+      }
+      return cachedVisibleTicks;
+    };
 
     const grid = axisGridTokenOf(guide);
     const majorBandPosition = grid?.bandPosition;
-    const majorCoordinates = calculateAxisGridCoordinates(scale, visibleTicks, {
+    const majorCoordinates = calculateAxisGridCoordinates(scale, getVisibleAxisTicks, {
       options: grid,
       coordinate: value => calculateGridCoordinate(scale, value, majorBandPosition),
     });
@@ -144,7 +152,7 @@ export const emitCoordinateGridLayers = (
       minorGrid === undefined
         ? []
         : filterOverlappingGridCoordinates(
-            calculateAxisGridCoordinates(scale, visibleTicks, {
+            calculateAxisGridCoordinates(scale, getVisibleAxisTicks, {
               options: minorGrid,
               coordinate: value => calculateGridCoordinate(scale, value, minorBandPosition),
             }),
@@ -162,11 +170,20 @@ export const emitCoordinateGridLayers = (
       let allStraightSegments = true;
       for (const coordinate of coordinates) {
         if (!Number.isFinite(coordinate)) continue;
-        const commands = projectCoordinateGridLine(frame, guidesCapability, {
-          role,
-          coordinate,
-          ...(gridRoleRanges !== undefined ? { roleRanges: gridRoleRanges } : {}),
-        });
+        const commands =
+          defaultGridSpan !== undefined
+            ? projectDefaultCoordinateGridLine(
+                frame,
+                role,
+                coordinate,
+                defaultGridSpan.otherRole,
+                defaultGridSpan.otherRange,
+              )
+            : projectCoordinateGridLine(frame, guidesCapability, {
+                role,
+                coordinate,
+                ...(context.roleRanges !== undefined ? { roleRanges: context.roleRanges } : {}),
+              });
         if (commands === null) continue;
         const steps = pathCommandsToSteps(commands);
         if (steps === null) continue;

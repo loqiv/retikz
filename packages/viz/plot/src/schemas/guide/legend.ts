@@ -1,4 +1,10 @@
-import { DrawableInstanceSchema, PaintValueSchema, Side, TextBlockSchema } from '@retikz/core';
+import {
+  DrawableInstanceSchema,
+  hasNonBlankTextBlockContent,
+  PaintValueSchema,
+  Side,
+  TextBlockSchema,
+} from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { LayoutGapSchema, LayoutRowColumnGapSchema } from '@retikz/layout';
@@ -6,7 +12,6 @@ import { LegendDirection } from '@retikz/standard/presentation';
 import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
 
-import { hasTextBlockContent } from '../../shared';
 import { GuideTextStyleSchema, GuideTickLabelFormatSchema, GuideTickSourceSchema, PlotGuide } from './_shared';
 
 /** 图例符号尺寸适配策略常量 */
@@ -19,6 +24,17 @@ export const LegendSymbolFit = {
 
 /** 图例符号尺寸适配策略取值 */
 export type LegendSymbolFit = ValueOf<typeof LegendSymbolFit>;
+
+/** 叠加分类图例符号原语类型常量 */
+export const LegendSymbolKind = {
+  /** 点符号 */
+  Point: 'point',
+  /** 线符号 */
+  Line: 'line',
+} as const;
+
+/** 叠加分类图例符号原语类型取值 */
+export type LegendSymbolKind = ValueOf<typeof LegendSymbolKind>;
 
 /** 图例视觉样式配置 */
 export const LegendGuideStyleSchema = strictObject({
@@ -58,7 +74,7 @@ export const LegendGuideSchema = strictObject({
   ),
   symbols: array(
     strictObject({
-      kind: zodEnum(['point', 'line']).describe('Primitive used in an overlaid categorical legend symbol'),
+      kind: zodEnum(LegendSymbolKind).describe('Primitive used in an overlaid categorical legend symbol'),
       scale: NonBlankStringSchema.optional().describe('Bound color scale with the same ordered domain as the legend'),
       paint: PaintValueSchema.optional().describe('Explicit symbol paint; overrides scale color'),
     }).refine(symbol => symbol.paint !== undefined || symbol.scale !== undefined, {
@@ -69,7 +85,7 @@ export const LegendGuideSchema = strictObject({
     .optional()
     .describe('Ordered overlaid symbols for a categorical color legend; each requires a paint or bound scale'),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe('Core zIndex override applied to the generated legend scope'),
-  title: TextBlockSchema.refine(hasTextBlockContent, {
+  title: TextBlockSchema.refine(hasNonBlankTextBlockContent, {
     message: 'legend title text must not be empty',
   })
     .optional()

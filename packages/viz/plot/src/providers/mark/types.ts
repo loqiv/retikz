@@ -5,10 +5,30 @@ import type {
   InputMarkInstance,
   MarkAdjustmentTarget,
   MarkChannels,
-  MarkDomainPaddingCapability,
   PlotFieldCollector,
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+
+/** 逐点域留白的独立观测目标 */
+export type DomainPaddingTarget = {
+  /** 与 placement target 一致的稳定身份；启用位置调整时必填 */
+  key?: string;
+  /** 按 coordinate roles 排列的位置值 */
+  values: ReadonlyArray<unknown>;
+  /** 各角色方向上的尺寸半径，单位为屏幕输出单位 */
+  extent: ReadonlyArray<number>;
+  /** 屏幕空间固定偏移 `[dx, dy]`；提供时按各角色边界法向分别折算两端外延 */
+  screenOffset?: Readonly<Vector2>;
+};
+
+/** 图元提供已完成尺寸映射、尚未执行位置映射的观测目标，供位置定义域留白测量消费 */
+export type MarkDomainPaddingCapability<T> = (
+  mark: T,
+  instances: InputMarkInstance,
+  roles: ReadonlyArray<DimensionRole>,
+  channels: MarkChannels,
+) => Array<DomainPaddingTarget>;
 
 /** 内置图元对应的 Core IR 宿主类型 */
 export type MarkCoreHost = 'node' | 'path';

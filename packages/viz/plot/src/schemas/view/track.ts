@@ -119,7 +119,9 @@ export const TrackSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
   view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
   band: TrackBandSchema.describe('Local role band assigned to this track'),
-  order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
+  order: number()
+    .optional()
+    .describe('Optional track ordering hint; defaults to 0 with ties broken by band start then band end'),
   coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
 }).describe('Track registered under a shared track arrangement');
 

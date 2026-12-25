@@ -4,9 +4,10 @@ import { getChannelScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { POINT_DEFAULT_RADIUS, SIZE_MAX_RADIUS } from '../../providers';
 import type { IRPlotChannel, IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
+import { PointAutoPaddingKind, PointPropertiesSchema } from '../../schemas';
 import type { MarkDataView } from '../mark';
 
-const DEFAULT_AUTO_PADDING: IRPlotPointAutoPadding = 'max-radius';
+const DEFAULT_AUTO_PADDING: IRPlotPointAutoPadding = PointPropertiesSchema.shape.autoPadding.parse(undefined);
 
 /** 一个坐标角色的图元留白需求 */
 export type PointPaddingResolution = {
@@ -58,7 +59,7 @@ export const resolvePointPadding = (
     const strategy = pointAutoPaddingOf(view);
     if (strategy === false) continue;
     const kind = typeof strategy === 'string' ? strategy : strategy.kind;
-    if (kind === 'max-radius' && !continuous) continue;
+    if (kind === PointAutoPaddingKind.MaxRadius && !continuous) continue;
     const authored = typeof strategy === 'string' ? undefined : strategy.clearance;
     if (
       !cartesian &&
@@ -73,7 +74,7 @@ export const resolvePointPadding = (
     const start = role === 'y' ? spacing.top : spacing.left;
     const end = role === 'y' ? spacing.bottom : spacing.right;
     const clearance = { lower: increasing ? start : end, upper: increasing ? end : start };
-    if (kind === 'point-aware') {
+    if (kind === PointAutoPaddingKind.PointAware) {
       result.points.push({ view, clearance });
       continue;
     }

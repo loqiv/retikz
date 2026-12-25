@@ -1,13 +1,14 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { contourShapeDefinition } from '@retikz/extension';
+import { boundsOf, centerOfBounds } from '@retikz/math';
+import type { Position } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
 import {
   canProjectCell,
-  calculateContourAabbCenter,
   createCoordinateFrame,
   DEFAULT_CURVE_SAMPLES,
   defineChannel,
@@ -138,6 +139,12 @@ const polarBarSpec = (interpolation?: 'polar' | 'chord', markInterpolation?: 'po
       },
     ],
   });
+
+const calculateContourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
+  if (points.length < 3) return null;
+  const bounds = boundsOf(points);
+  return bounds === undefined ? null : centerOfBounds(bounds);
+};
 
 const curvedFrame = (): CartesianCoordinateFrame => {
   const base = createCartesianCoordinate(linearStub([0, 10], [0, 200], 40), linearStub([0, 10], [200, 0]));
@@ -612,6 +619,26 @@ describe('默认二维采样兜底与 resolveDatumAnchor 同源', () => {
     expect(straightShape?.type).toBe('contour');
     expect(straightShape?.params?.points).toHaveLength(4);
     expect(straightShape?.params?.cornerRadius).toBe(6);
+
+    // 非标准角色序 ['y', 'x'] 与 ['x', 'z'] 必须按 frame.roles 顺序传给 projectMappedRoles
+    const swappedFrame = createCoordinateFrame('swapped-2d', ['y', 'x'], () => null, {
+      projectMappedRoles: ([first, second]) => [first * 10, second],
+    });
+    const swappedCell = projectCoordinateCell(swappedFrame, { y: [1, 2], x: [50, 60] }, { connection: 'straight' });
+    const swappedPoints = (swappedCell?.shape as { params?: { points?: Array<[number, number]> } } | undefined)?.params
+      ?.points;
+    expect(swappedPoints).toEqual([
+      [20, 50],
+      [20, 60],
+      [10, 60],
+      [10, 50],
+    ]);
+
+    const xzFrame = createCoordinateFrame('xz-2d', ['x', 'z'], () => null, {
+      projectMappedRoles: ([x, z]) => [x, z],
+    });
+    const xzCell = projectCoordinateCell(xzFrame, { x: [10, 30], z: [40, 80] }, { connection: 'straight' });
+    expect(xzCell?.position).toEqual([20, 60]);
 
     // 端到端通过 IntervalMark 消费默认兜底
     const mark = PlotSchema.parse({

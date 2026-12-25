@@ -1,14 +1,34 @@
 import type { IRGraphicStyle } from '@retikz/core';
 
-import { RetikzPlotError } from '../../error';
-import type { IRPlotChannel, IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
+import type { IRPlotChannel, IRPlotMark } from '../../schemas';
 import { isPlotChannel } from '../channel';
 
-/** 解析后的路径闭合策略：静态闭合（`cycle` / `baseline`）或数据驱动的逐行堆叠基线 */
-export type CanonicalPathClosure = IRPlotPathClosure | { kind: 'stack'; baselineField: string };
+/** 允许直接挂载在 `mark.encodings` 顶层的内置视觉通道字段名（排除 `order`/`series`/`position` 等结构字段） */
+const DIRECT_MARK_VISUAL_CHANNELS: ReadonlySet<string> = new Set([
+  'color',
+  'fill',
+  'stroke',
+  'strokeWidth',
+  'dashPattern',
+  'zIndex',
+  'dashed',
+  'size',
+  'shape',
+  'rotate',
+  'textColor',
+]);
 
-/** 读取图元指定视觉通道或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员 */
-export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {
+type MarkPropertiesOf<TMark extends IRPlotMark> = NonNullable<TMark['properties']>;
+
+type MarkPropertyKey<TMark extends IRPlotMark> = TMark extends unknown ? keyof MarkPropertiesOf<TMark> & string : never;
+
+type MarkPropertyValue<TMark extends IRPlotMark, TProperty extends PropertyKey> = TMark extends unknown
+  ? TProperty extends keyof MarkPropertiesOf<TMark>
+    ? MarkPropertiesOf<TMark>[TProperty]
+    : never
+  : never;
+
+const readMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {
   const encodings = mark.encodings;
   const opacity = encodings?.opacity;
   switch (channel) {
@@ -19,62 +39,45 @@ export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlo
     case 'opacity.stroke':
       return opacity === undefined || isPlotChannel(opacity) ? undefined : opacity.stroke;
     default: {
-      const direct = (encodings as Record<string, unknown> | undefined)?.[channel];
-      if (isPlotChannel(direct)) return direct;
+      if (DIRECT_MARK_VISUAL_CHANNELS.has(channel)) {
+        const direct = (encodings as Record<string, unknown> | undefined)?.[channel];
+        return isPlotChannel(direct) ? direct : undefined;
+      }
       return encodings?.channels?.[channel];
     }
   }
 };
 
+const readUnencodedOpacity = (mark: IRPlotMark): IRGraphicStyle['opacity'] | undefined => {
+  const opacity = mark.properties?.opacity;
+  if (opacity === undefined) return undefined;
+  if (typeof opacity === 'number') {
+    return readMarkChannelEncoding(mark, 'opacity') === undefined ? opacity : undefined;
+  }
+  const overall = readMarkChannelEncoding(mark, 'opacity') === undefined ? opacity.overall : undefined;
+  const fill = readMarkChannelEncoding(mark, 'opacity.fill') === undefined ? opacity.fill : undefined;
+  const stroke = readMarkChannelEncoding(mark, 'opacity.stroke') === undefined ? opacity.stroke : undefined;
+  if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
+  return {
+    ...(overall === undefined ? {} : { overall }),
+    ...(fill === undefined ? {} : { fill }),
+    ...(stroke === undefined ? {} : { stroke }),
+  };
+};
+
+/** 读取图元指定视觉通道或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员；非内置视觉通道只从 `encodings.channels` 读取，避免被同名结构字段抢占 */
+export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined =>
+  readMarkChannelEncoding(mark, channel);
+
 /** 读取未被同目标字段编码覆盖的固定属性值；`opacity` 按 `overall`/`fill`/`stroke` 独立因子剔除，未编码的标量简写保留原样 */
-export const getUnencodedMarkProperty = <T>(mark: IRPlotMark, property: string): T | undefined => {
+export const getUnencodedMarkProperty = <TMark extends IRPlotMark, TProperty extends MarkPropertyKey<TMark>>(
+  mark: TMark,
+  property: TProperty,
+): MarkPropertyValue<TMark, TProperty> | undefined => {
   if (property === 'opacity') {
-    const opacity = mark.properties?.opacity;
-    if (opacity === undefined) return undefined;
-    if (typeof opacity === 'number') {
-      return (getMarkChannelEncoding(mark, 'opacity') === undefined ? opacity : undefined) as T | undefined;
-    }
-    const overall = getMarkChannelEncoding(mark, 'opacity') === undefined ? opacity.overall : undefined;
-    const fill = getMarkChannelEncoding(mark, 'opacity.fill') === undefined ? opacity.fill : undefined;
-    const stroke = getMarkChannelEncoding(mark, 'opacity.stroke') === undefined ? opacity.stroke : undefined;
-    if (overall === undefined && fill === undefined && stroke === undefined) return undefined;
-    return {
-      ...(overall === undefined ? {} : { overall }),
-      ...(fill === undefined ? {} : { fill }),
-      ...(stroke === undefined ? {} : { stroke }),
-    } as T;
+    return readUnencodedOpacity(mark) as MarkPropertyValue<TMark, TProperty> | undefined;
   }
-  if (getMarkChannelEncoding(mark, property) !== undefined) return undefined;
-  return (mark.properties as Record<string, unknown> | undefined)?.[property] as T | undefined;
-};
-
-/** 返回剔除了已被字段编码（含 `encodings.channels`）覆盖的固定外观属性副本；透明度按 `overall`/`fill`/`stroke` 独立因子剔除 */
-export const getUnencodedMarkProperties = <T extends IRPlotMark>(mark: T): T['properties'] => {
-  if (mark.properties === undefined) return undefined;
-  const properties: Record<string, unknown> = { ...mark.properties };
-  const encodings = mark.encodings;
-  for (const [channel, binding] of Object.entries(encodings ?? {})) {
-    if (channel === 'label' || channel === 'opacity' || channel === 'channels') continue;
-    if (isPlotChannel(binding)) delete properties[channel];
-  }
-  for (const [channel, binding] of Object.entries(encodings?.channels ?? {})) {
-    if (isPlotChannel(binding)) delete properties[channel];
-  }
-  if (properties.opacity !== undefined) {
-    const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
-    if (opacity === undefined) delete properties.opacity;
-    else properties.opacity = opacity;
-  }
-  return properties;
-};
-
-/** 解析路径图元的闭合策略，并在静态与编码闭合冲突时抛出错误 */
-export const resolvePathClosure = (mark: IRPlotPathMark): CanonicalPathClosure | undefined => {
-  const staticClosure = mark.properties?.closure;
-  const baselineField = mark.encodings.closure?.baseline;
-  if (staticClosure !== undefined && baselineField !== undefined) {
-    throw new RetikzPlotError('plot: static properties.closure cannot be combined with encodings.closure.baseline');
-  }
-  if (baselineField !== undefined) return { kind: 'stack', baselineField };
-  return staticClosure;
+  if (readMarkChannelEncoding(mark, property) !== undefined) return undefined;
+  const properties = mark.properties as Record<string, unknown> | undefined;
+  return properties?.[property] as MarkPropertyValue<TMark, TProperty> | undefined;
 };

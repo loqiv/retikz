@@ -5,13 +5,14 @@ import { createLegend } from '@retikz/standard/presentation';
 
 import type { CanonicalLegendGuideTokens } from '../../resolve';
 import type { IRPlotGuideTextStyle, IRPlotLegendGuide } from '../../schemas';
-import { PlotLayerZIndex } from '../../schemas';
+import { LegendSymbolKind } from '../../schemas';
+import { PlotLayerZIndex } from '../layer';
 import { buildGuideTextSourceProps } from './text';
 
 /** 叠加分类图例符号层，每层以点或线图元叠加在同一样本盒内 */
 export type LegendOverlaySymbol = Readonly<{
   /** 选择点状或线状图例符号 */
-  kind: 'point' | 'line';
+  kind: LegendSymbolKind;
   /** 该符号与实际图元共用的绘制输入 */
   paint: IRPaintValue;
 }>;
@@ -66,7 +67,7 @@ export const buildLegendGlyph = (
 export const buildLegendOverlaySample = (symbols: ReadonlyArray<LegendOverlaySymbol>, side: number): IRScope => ({
   type: 'scope',
   children: symbols.map(symbol =>
-    symbol.kind === 'line'
+    symbol.kind === LegendSymbolKind.Line
       ? buildLegendGlyph('rectangle', side, 2, symbol.paint)
       : buildLegendGlyph('circle', side / 2, side / 2, symbol.paint),
   ),

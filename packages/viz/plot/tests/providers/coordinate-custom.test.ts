@@ -3,12 +3,13 @@ import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject, string } from 'zod';
 
-import type { AnyCoordinateDefinition, DimensionRole } from '../../src/contract';
+import type { AnyCoordinateDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import type { DimensionRole } from '../../src/shared';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 

@@ -5,7 +5,6 @@ import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
-import { buildDatumMeta, parseCoordinateProjection } from '../contract';
 import type {
   IntervalContext,
   PlotAnchorResolution,
@@ -13,18 +12,18 @@ import type {
   PlotLocator,
   PlotLocatorOptions,
   PreparedPlotData,
-  ProvenanceContext,
 } from '../contract';
 import type { CellProjectionResolverEntry } from '../providers';
 import {
   buildIntervalContext,
   collectCellProjectionResolvers,
   MARK_REGISTRY,
+  parseCoordinateProjection,
   projectIntervalCellGeometry,
 } from '../providers';
 import { doesFacetValueMatch, resolveDatumAnchor } from '../resolve';
-import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
+import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
 import type {
   PlotDataArtifactLowerResult,
@@ -33,6 +32,8 @@ import type {
   PlotStructuralScope,
 } from './expand';
 import { lowerStandalonePlot } from './expand';
+import type { ProvenanceContext } from './provenance';
+import { buildDatumMeta } from './provenance';
 
 type FacetAddressScalar = string | number | boolean | null;
 type FacetAddressValue = FacetAddressScalar | ReadonlyArray<FacetAddressScalar>;

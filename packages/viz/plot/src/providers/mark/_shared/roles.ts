@@ -1,10 +1,11 @@
 import type { DataRecord } from '@retikz/data';
 
-import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../contract';
+import type { CoordinateFrame, PositionScale } from '../../../contract';
 import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark } from '../../../schemas';
 import { PlotMark, PositionEdge } from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {

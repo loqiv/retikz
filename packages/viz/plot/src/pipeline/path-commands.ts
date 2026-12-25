@@ -3,7 +3,7 @@ import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFinitePoint, point } from '@retikz/math';
 
 import type { ResolvedArcCommandGeometry } from '../contract';
-import { resolveArcCommandGeometry } from '../contract';
+import { isZeroSweepArc, resolveArcCommandGeometry } from '../contract';
 import { RetikzPlotError } from '../error';
 
 /** `pathCommandsToSteps` 下沉选项 */
@@ -185,8 +185,8 @@ export const pathCommandsToSteps = (
       case 'ellipseArc': {
         const arc = resolveArcCommandGeometry(command);
         if (arc === null) return null;
+        if (isZeroSweepArc(arc)) break;
         const span = Math.abs(arc.endAngle - arc.startAngle);
-        if (span <= DEFAULT_EPSILON) break;
 
         if (cursor === null) {
           steps.push({ type: 'step', kind: 'move', to: arc.start });
@@ -312,6 +312,7 @@ export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>
       case 'ellipseArc': {
         const arc = resolveArcCommandGeometry(command);
         if (arc === null) return null;
+        if (isZeroSweepArc(arc)) break;
         if (subpathStart === null) subpathStart = arc.start;
         out.push(command);
         cursor = arc.end;
@@ -386,6 +387,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
       case 'arc': {
         const arc = resolveArcCommandGeometry(command);
         if (arc === null) return null;
+        if (isZeroSweepArc(arc)) break;
         if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
           ops.push({ kind: 'line', from: cursor, to: arc.start });
         }
@@ -407,6 +409,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
       case 'ellipseArc': {
         const arc = resolveArcCommandGeometry(command);
         if (arc === null) return null;
+        if (isZeroSweepArc(arc)) break;
         if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
           ops.push({ kind: 'line', from: cursor, to: arc.start });
         }

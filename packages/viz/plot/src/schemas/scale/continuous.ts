@@ -1,10 +1,15 @@
-import { BuiltinDataScale } from '@retikz/data';
+import { BuiltinDataScale, parseScaleOperation } from '@retikz/data';
 import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { niceClampShape, NumericPairSchema, scaleReverseField } from './_shared';
 import { DomainPaddingSchema } from './domain';
+
+const powDefaultExponent = parseScaleOperation({ kind: BuiltinDataScale.Pow }).params?.exponent;
+
+/** 连续幂比例尺的默认指数（与 `@retikz/data` 内置参数契约同源） */
+export const DEFAULT_POW_EXPONENT: number = typeof powDefaultExponent === 'number' ? powDefaultExponent : 2;
 
 const continuousPositionBaseShape = {
   name: NonBlankStringSchema.describe('Scale name; referenced by a coordinate role or a numeric visual channel'),
@@ -49,16 +54,33 @@ export const LogScaleSchema = strictObject({
   ),
   ...continuousNumericBaseShape,
   base: number().gt(1).optional().describe('Logarithm base; default 10'),
-}).describe(
-  'Log scale: continuous logarithmic mapping; valid only on point / line marks (interval / area baseline includes 0)',
-);
+})
+  .refine(scale => scale.domain === undefined || (scale.domain[0] > 0 && scale.domain[1] > 0), {
+    path: ['domain'],
+    message: 'log scale domain must be strictly positive',
+  })
+  .describe(
+    'Log scale: continuous logarithmic mapping; valid only on open point / path / link marks (interval / closed baseline includes 0)',
+  );
 
 /** 连续幂比例尺 */
 export const PowScaleSchema = strictObject({
   type: literal(BuiltinDataScale.Pow).describe('Discriminator: continuous power scale'),
   ...continuousNumericBaseShape,
   exponent: number().optional().describe('Power exponent; default 2'),
-}).describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on point / line marks');
+})
+  .refine(
+    scale => {
+      if (scale.domain === undefined) return true;
+      const exponent = scale.exponent ?? DEFAULT_POW_EXPONENT;
+      return Number.isInteger(exponent) || (scale.domain[0] >= 0 && scale.domain[1] >= 0);
+    },
+    {
+      path: ['domain'],
+      message: 'pow scale with non-integer exponent requires a non-negative domain',
+    },
+  )
+  .describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on open point / path / link marks');
 
 /** 连续平方根比例尺 */
 export const SqrtScaleSchema = strictObject({
@@ -66,9 +88,14 @@ export const SqrtScaleSchema = strictObject({
     'Discriminator: continuous square-root scale (pow with exponent 0.5; area-perceptual)',
   ),
   ...continuousNumericBaseShape,
-}).describe(
-  'Sqrt scale: continuous square-root mapping (area-perceptual); valid only on point / line marks; also the default derivation target for the size channel',
-);
+})
+  .refine(scale => scale.domain === undefined || (scale.domain[0] >= 0 && scale.domain[1] >= 0), {
+    path: ['domain'],
+    message: 'sqrt scale domain must be non-negative',
+  })
+  .describe(
+    'Sqrt scale: continuous square-root mapping (area-perceptual); valid only on open point / path / link marks; also the default derivation target for the size channel',
+  );
 
 /** 连续对称对数比例尺（支持零与负值） */
 export const SymlogScaleSchema = strictObject({
@@ -80,7 +107,7 @@ export const SymlogScaleSchema = strictObject({
     'Width of the linear region around zero (the symlog constant); larger flattens more of the center toward linear; default 1',
   ),
 }).describe(
-  'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); valid only on point / line marks',
+  'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); valid only on open point / path / link marks',
 );
 
 /** 面积感知径向比例尺 */
@@ -89,9 +116,14 @@ export const RadialScaleSchema = strictObject({
     'Discriminator: continuous radial scale whose output radius is area-true (the square-root mapping that makes encoded area proportional to value)',
   ),
   ...continuousNumericBaseShape,
-}).describe(
-  'Radial scale: continuous mapping whose output radius is area-true (encoded area is proportional to value); the natural value scale for polar / rose (Nightingale) charts',
-);
+})
+  .refine(scale => scale.domain === undefined || (scale.domain[0] >= 0 && scale.domain[1] >= 0), {
+    path: ['domain'],
+    message: 'radial scale domain must be non-negative',
+  })
+  .describe(
+    'Radial scale: continuous mapping whose output radius is area-true (encoded area is proportional to value); the natural value scale for polar / rose (Nightingale) charts',
+  );
 
 /** 线性比例尺 IR */
 export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;

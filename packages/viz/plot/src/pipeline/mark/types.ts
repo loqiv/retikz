@@ -1,27 +1,7 @@
-import type { IRCoordinate } from '@retikz/core';
-import type { Position } from '@retikz/math';
-
-import type {
-  AnchorOwner,
-  MarkAnchorIdentity,
-  MarkInstance,
-  MarkPositionResolution,
-  MarkProvenance,
-  PlotWarningReporter,
-} from '../../contract';
-import type { MarkTargetResolution } from '../../resolve';
-import type { IRPlotAnchorId } from '../../schemas';
+import type { MarkPositionResolution, PlotWarningReporter } from '../../contract';
+import type { AnchorRegistry, MarkTargetResolution } from '../anchors';
+import type { MarkProvenance } from '../provenance';
 import type { MarkChannelDeliveries } from './delivery';
-
-/** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
-export type AnchorRegistry = {
-  /** 一次求值同时取得实例身份和 Core 标识 */
-  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner) => MarkAnchorIdentity;
-  /** 登记锚点归属，并拒绝重复标识 */
-  register: (id: string, owner: AnchorOwner) => void;
-  /** 登记锚点并生成给定位置的 Core Coordinate */
-  coordinate: (id: string, position: Position, owner: AnchorOwner) => IRCoordinate;
-};
 
 /** 单个图元下沉时可用的 provenance、锚点、通道投递与诊断上下文 */
 export type MarkLoweringContext = {

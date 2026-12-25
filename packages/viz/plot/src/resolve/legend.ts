@@ -8,9 +8,9 @@ import type {
   ColorChannelScaleDescriptor,
   ValueChannelScaleDescriptor,
 } from '../contract';
-import { LegendForm } from '../contract';
 import { RetikzPlotError } from '../error';
 import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
+import { LegendForm } from '../shared';
 import { requireScaleDefinition } from './scale';
 
 /** 图例收集阶段包装的通道描述符与所属图元的样本默认色 */

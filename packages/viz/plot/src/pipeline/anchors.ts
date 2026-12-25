@@ -1,11 +1,67 @@
-import type { IRCoordinate } from '@retikz/core';
+import type { IRCoordinate, IRNodeTarget } from '@retikz/core';
 import { readFieldPath } from '@retikz/data';
+import type { Position } from '@retikz/math';
 
-import type { AnchorIdGenerator, AnchorOwner, MarkAnchorIdentity, MarkInstance } from '../contract';
-import { formatIdentifierSlug } from '../contract';
+import type { AnchorIdGenerator, MarkInstance } from '../contract';
 import { RetikzPlotError } from '../error';
-import type { IRPlotAnchorId } from '../schemas';
-import type { AnchorRegistry } from './mark';
+import { assertMarkTargetReferences } from '../resolve';
+import type { IRPlotAnchorId, IRPlotMark, IRPlotMarkTarget } from '../schemas';
+import { formatIdentifierSlug } from './provenance';
+
+/** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
+export type AnchorRegistry = {
+  /** 一次求值同时取得实例身份和 Core 标识 */
+  identify: (spec: IRPlotAnchorId, instance: MarkInstance, owner: AnchorOwner) => MarkAnchorIdentity;
+  /** 登记锚点归属，并拒绝重复标识 */
+  register: (id: string, owner: AnchorOwner) => void;
+  /** 登记锚点并生成给定位置的 Core Coordinate */
+  coordinate: (id: string, position: Position, owner: AnchorOwner) => IRCoordinate;
+};
+
+/** 锚点注册表记录的图元归属信息 */
+export type AnchorOwner = {
+  /** 生成或引用锚点的 mark 类型 */
+  markType: string;
+  /** 作者提供的所属 mark 身份 */
+  markId?: string;
+  /** 所属 mark 在声明列表中的索引 */
+  markIndex: number;
+  /** 同一数据目标中需要区分的锚点角色 */
+  role?: string;
+} & (
+  | {
+      /** 归属种类：独立实例 */
+      kind: 'single';
+    }
+  | {
+      /** 归属种类：数据行实例 */
+      kind: 'row';
+      /** 变换后的数据行索引 */
+      transformedIndex: number;
+    }
+);
+
+/** 目标侧身份求值结果，不持久化 */
+export type MarkAnchorIdentity = {
+  /** 已生成的 Core 标识 */
+  id: string;
+  /** 数据或生成规则提供的身份 */
+  key: unknown;
+};
+
+/** 单个视图内的 Mark 目标解析与发射实体登记能力 */
+export type MarkTargetResolution = {
+  /** 登记实际生成的可寻址实体 */
+  register: (identity: MarkAnchorIdentity, owner: AnchorOwner, kind: 'node' | 'coordinate') => void;
+  /** 解析已经声明并生成的端点目标 */
+  reference: (target: IRPlotMarkTarget, instance: MarkInstance, owner: AnchorOwner) => IRNodeTarget;
+};
+
+const parseTargetKey = (value: unknown, describeContext: () => string): string => {
+  if ((typeof value === 'string' && value.trim().length > 0) || (typeof value === 'number' && Number.isFinite(value)))
+    return String(value);
+  throw new RetikzPlotError(`Invalid mark target key ${String(value)}: ${describeContext()}`);
+};
 
 const ownerText = (owner: AnchorOwner): string => {
   const id = owner.markId === undefined ? '' : ` id="${owner.markId}"`;
@@ -130,6 +186,56 @@ export const createAnchorRegistry = (options: {
     coordinate: (id, position, owner): IRCoordinate => {
       register(id, owner);
       return { type: 'coordinate', id, position };
+    },
+  };
+};
+
+/** 校验视图内图元目标引用顺序并创建实际发射实体登记与 Core 目标解析表 */
+export const createMarkTargetRegistry = (
+  marks: ReadonlyArray<IRPlotMark>,
+  declarationOrder: ReadonlyArray<IRPlotMark> = marks,
+): MarkTargetResolution => {
+  assertMarkTargetReferences(marks, declarationOrder);
+
+  const targets = new Map<string, Map<string, { id: string; kind: 'node' | 'coordinate' }>>();
+  const formatOwnerContext = (owner: AnchorOwner): string =>
+    `mark "${owner.markId ?? owner.markIndex}" endpoint ${owner.role ?? 'target'} row ${owner.kind === 'row' ? owner.transformedIndex : 'single'}`;
+
+  return {
+    register: (identity, owner, kind) => {
+      if (owner.markId === undefined) return;
+      const key = parseTargetKey(identity.key, () => formatOwnerContext(owner));
+      let entries = targets.get(owner.markId);
+      if (entries === undefined) {
+        entries = new Map();
+        targets.set(owner.markId, entries);
+      }
+      if (entries.has(key)) throw new RetikzPlotError(`Duplicate target key "${key}" in mark "${owner.markId}"`);
+      entries.set(key, { id: identity.id, kind });
+    },
+    reference: (reference, instance, owner) => {
+      const describeContext = () => `${formatOwnerContext(owner)} -> mark "${reference.mark}"`;
+      const key = parseTargetKey(
+        'value' in reference.key
+          ? reference.key.value
+          : instance.kind === 'row'
+            ? readFieldPath(instance.row, reference.key.field)
+            : undefined,
+        describeContext,
+      );
+      const resolved = targets.get(reference.mark)?.get(key);
+      if (resolved === undefined) throw new RetikzPlotError(`Missing mark target key "${key}": ${describeContext()}`);
+      if (resolved.kind === 'coordinate' && (reference.anchor !== undefined || reference.boundary !== undefined))
+        throw new RetikzPlotError(
+          `Coordinate target key "${key}" does not support anchor or boundary: ${describeContext()}`,
+        );
+      const target: IRNodeTarget = {
+        id: resolved.id,
+        ...(reference.anchor === undefined ? {} : { anchor: reference.anchor }),
+        ...(reference.offset === undefined ? {} : { offset: reference.offset }),
+        ...(reference.boundary === undefined ? {} : { boundary: reference.boundary }),
+      };
+      return target;
     },
   };
 };

@@ -8,11 +8,10 @@ import type {
   AnyPositionAdjustmentDefinition,
   CellGeometry,
   CoordinateFrame,
-  DimensionRole,
   MarkChannels,
   PositionScalePolicy,
 } from '../../contract';
-import { isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
+import { PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import type { MarkDataView, MarkPaddingContext } from '../../resolve';
@@ -32,7 +31,9 @@ import type {
   IRPlotScaleOperation,
   PlotMark,
 } from '../../schemas';
-import { PlotLayerZIndex } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
+import { PlotLayerZIndex } from '../layer';
 import { buildCellGeometryNode } from '../mark';
 import { calculateMarkPlacementRangeOverrides } from '../placement';
 

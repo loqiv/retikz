@@ -6,9 +6,10 @@ import type { JsonObject } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
-import type { CanonicalPathClosure, CoordinateFrame } from '../../../contract';
+import type { CoordinateFrame } from '../../../contract';
 import { canProjectPolyline, getPositionForRole, projectCoordinatePolyline } from '../../../contract';
 import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
+import type { CanonicalPathClosure } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';
 import { DEFAULT_CONNECT_NULLS_DASH_PATTERN, PathClosureKind, PathCurve } from '../../../schemas';
 import {
@@ -258,7 +259,17 @@ const baselineResolverOf = (
   return row => readFieldPath(row, closure.baselineField);
 };
 
-const canUseCoordinatePolyline = (frame: CoordinateFrame, curve: PathCurve): boolean => {
+/** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
+export const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
+  if (frame.supportsAxisMonotoneCurve === false && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
+    return PathCurve.Linear;
+  }
+
+  return curve ?? PathCurve.Linear;
+};
+
+/** 判断当前坐标帧与生效曲线是否走统一坐标折线投影（消费 `properties.projection`） */
+export const canUseCoordinatePolyline = (frame: CoordinateFrame, curve: PathCurve): boolean => {
   if (frame.mapRoles === undefined || !canProjectPolyline(frame)) return false;
   if (curve === PathCurve.Linear) return true;
   return isStepCurve(curve) && frame.roles.length === 2;
@@ -356,15 +367,6 @@ const buildClosureStepSegment = (
 
   const combined = appendReturnPathSteps(topSteps, bottomSteps);
   return combined === null ? null : { rows: segmentRows, steps: combined };
-};
-
-/** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
-const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
-  if (frame.supportsAxisMonotoneCurve === false && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
-    return PathCurve.Linear;
-  }
-
-  return curve ?? PathCurve.Linear;
 };
 
 const orderRows = (rows: Array<DataRecord>, order: string | undefined): Array<DataRecord> =>

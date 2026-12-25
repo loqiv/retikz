@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
-import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
+import { BuiltinDataScale, defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
@@ -14,7 +14,7 @@ import {
   resolvePositionScalePolicy,
 } from '../../src/resolve/scale';
 import type { IRPlot } from '../../src/schemas';
-import { BUILTIN_SCALE_TYPES, PlotSchema } from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
@@ -185,7 +185,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
   });
 
   it('内置比例尺覆盖公共内置类型，注册表合并内置与自定义并拒绝重复注册', () => {
-    expect(BUILTIN_PLOT_SCALES.map(def => def.kind).sort()).toEqual([...BUILTIN_SCALE_TYPES].sort());
+    expect(BUILTIN_PLOT_SCALES.map(def => def.kind).sort()).toEqual(Object.values(BuiltinDataScale).sort());
 
     const registry = resolvePlotScaleRegistry([unitScale, monoScale]);
     expect(registry.get('unit')).toBe(unitScale);

@@ -1,4 +1,4 @@
-import type { IRChild, IRGraphicStyle, IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core';
+import type { IRChild, IRContextualColor, IRNode, IRNodeDefault, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
@@ -6,11 +6,8 @@ import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../
 import {
   expandMarkInstances,
   formatMarkInstanceKey,
-  getUnencodedMarkProperties,
   getUnencodedMarkProperty,
-  isDimensionRole,
   PlotWarningCode,
-  runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
@@ -21,7 +18,9 @@ import {
   readRoleValues,
 } from '../../../providers';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
-import { PlotMark } from '../../../schemas';
+import { MarkOrientationAlign, MarkOrientationKind, PlotMark } from '../../../schemas';
+import { isDimensionRole } from '../../../shared';
+import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import {
   attachDatumLabel,
   attachMarkAnchor,
@@ -35,11 +34,15 @@ import {
 import type { MarkLoweringContext } from '../types';
 import { buildPointGlyphStyle } from './point-glyph';
 
+type TextNodeStaticProperties = Pick<NonNullable<IRPlotPointMark['properties']>, 'padding' | 'opacity' | 'rotate'>;
+
 /** 组装自由文本节点默认样式（无 shape 边框、零内边距且文字色上提到子 Scope） */
-const buildTextNodeStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
-  const padding = getUnencodedMarkProperty<NonNullable<IRNodeDefault['layout']>['padding']>(mark, 'padding');
-  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
-  const rotate = getUnencodedMarkProperty<number>(mark, 'rotate');
+const buildTextNodeStyle = (
+  baseColor: string,
+  textColor: IRContextualColor | undefined,
+  staticProperties: TextNodeStaticProperties,
+): IRNodeDefault => {
+  const { padding, opacity, rotate } = staticProperties;
 
   return {
     ...(rotate !== undefined ? { rotate } : {}),
@@ -47,8 +50,8 @@ const buildTextNodeStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDef
       fill: 'none',
       stroke: 'none',
       strokeWidth: 0,
-      color: textColor,
-      textColor,
+      color: typeof textColor === 'string' ? textColor : baseColor,
+      textColor: textColor ?? baseColor,
       ...(opacity === undefined ? {} : { opacity }),
     },
     layout: {
@@ -70,8 +73,10 @@ export const lowerPointLayer = (
   const markProvenance = ctx?.provenance;
   const orientation = mark.properties?.orientation;
   const orientationRole =
-    orientation?.kind === 'coordinate' && isDimensionRole(orientation.role) ? orientation.role : undefined;
-  if (orientation?.kind === 'coordinate') {
+    orientation?.kind === MarkOrientationKind.Coordinate && isDimensionRole(orientation.role)
+      ? orientation.role
+      : undefined;
+  if (orientation?.kind === MarkOrientationKind.Coordinate) {
     if (orientationRole === undefined || !frame.roles.includes(orientationRole)) {
       throw new RetikzPlotError(
         `PointMark orientation role "${orientation.role}" is not supported by coordinate "${frame.type}"`,
@@ -93,7 +98,7 @@ export const lowerPointLayer = (
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
   const labelOf = !isText ? channels.labelTexts?.[0] : undefined;
-  const textColorConstant = getUnencodedMarkProperty<string>(mark, 'textColor');
+  const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
   const dx = mark.properties?.dx ?? 0;
   const dy = mark.properties?.dy ?? 0;
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
@@ -123,7 +128,7 @@ export const lowerPointLayer = (
       }
     }
     staticNodeApplier?.applyDeferredShape?.(node);
-    if (orientation?.kind === 'coordinate' && orientationRole !== undefined) {
+    if (orientation?.kind === MarkOrientationKind.Coordinate && orientationRole !== undefined) {
       const mapped = ctx?.positions
         ? ctx.positions.targetFor(key)?.mappedRoles
         : mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
@@ -138,9 +143,11 @@ export const lowerPointLayer = (
       if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
         throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
       }
-      const offset = node.rotate ?? getUnencodedMarkProperty<number>(mark, 'rotate') ?? 0;
+      const offset = node.rotate ?? getUnencodedMarkProperty(mark, 'rotate') ?? 0;
       node.rotate =
-        (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI + (orientation.align === 'normal' ? 90 : 0) + offset;
+        (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI +
+        (orientation.align === MarkOrientationAlign.Normal ? 90 : 0) +
+        offset;
     }
   };
 
@@ -246,25 +253,40 @@ export const lowerPointLayer = (
 
   if (placed.length === 0) return null;
 
-  const fillConstant = getUnencodedMarkProperty<IRPaintValue>(mark, 'fill');
+  const fillConstant = getUnencodedMarkProperty(mark, 'fill');
+  const staticGlyphProperties = isText
+    ? undefined
+    : {
+        padding: getUnencodedMarkProperty(mark, 'padding'),
+        minimumSize: getUnencodedMarkProperty(mark, 'minimumSize'),
+        size: getUnencodedMarkProperty(mark, 'size'),
+        stroke: getUnencodedMarkProperty(mark, 'stroke'),
+        strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
+        opacity: getUnencodedMarkProperty(mark, 'opacity'),
+        rotate: getUnencodedMarkProperty(mark, 'rotate'),
+      };
+  const buildDefaultNodeStyle =
+    staticGlyphProperties !== undefined
+      ? (color: string): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProperties)
+      : ((): ((color: string) => IRNodeDefault) => {
+          const staticTextProperties: TextNodeStaticProperties = {
+            padding: getUnencodedMarkProperty(mark, 'padding'),
+            opacity: getUnencodedMarkProperty(mark, 'opacity'),
+            rotate: getUnencodedMarkProperty(mark, 'rotate'),
+          };
+          return (color: string): IRNodeDefault => buildTextNodeStyle(color, textColorConstant, staticTextProperties);
+        })();
   const layer: IRScope = !colorOf
     ? {
         type: 'scope',
         children: placed.map(p => p.node),
         defaults: {
-          node: isText
-            ? buildTextNodeStyle(
-                textColorConstant ?? (typeof fillConstant === 'string' ? fillConstant : defaultColor),
-                mark,
-              )
-            : buildPointGlyphStyle(fillConstant ?? defaultColor, getUnencodedMarkProperties(mark) ?? {}),
+          node: buildDefaultNodeStyle(
+            staticGlyphProperties === undefined && typeof fillConstant === 'string' ? fillConstant : defaultColor,
+          ),
         },
       }
-    : buildColorGroupedScope(placed, fill =>
-        isText
-          ? buildTextNodeStyle(textColorConstant ?? fill, mark)
-          : buildPointGlyphStyle(fillConstant ?? fill, getUnencodedMarkProperties(mark) ?? {}),
-      );
+    : buildColorGroupedScope(placed, buildDefaultNodeStyle);
 
   return attachMarkLayer(layer, mark, ctx);
 };

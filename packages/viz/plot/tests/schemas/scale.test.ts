@@ -37,10 +37,48 @@ describe('ScaleSchema 位置域填充自定义校验契约', () => {
     expect(ScaleSchema.safeParse({ type: 'linear', name: 'x', typo: 1 }).success).toBe(false);
   });
 
-  it('mark domainPadding 拒绝重复的 mark 引用', () => {
+  it('mark domainPadding 拒绝重复的 mark 引用及空 clearance 对象', () => {
     expect(
       ScaleSchema.safeParse({ type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['dots', 'dots'] } })
         .success,
     ).toBe(false);
+    expect(
+      ScaleSchema.safeParse({
+        type: 'linear',
+        name: 'x',
+        domainPadding: { kind: 'mark', marks: ['dots'], clearance: {} },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('连续、分档与序数比例尺在 Schema 入口拒绝静态非法域、断点和长度组合', () => {
+    for (const invalid of [
+      { type: 'ordinal', name: 'c', range: [] },
+      { type: 'log', name: 'x', domain: [0, 10] },
+      { type: 'log', name: 'x', domain: [-1, 10] },
+      { type: 'sqrt', name: 'x', domain: [-1, 10] },
+      { type: 'radial', name: 'x', domain: [-2, 10] },
+      { type: 'pow', name: 'x', exponent: 0.5, domain: [-1, 10] },
+      { type: 'sequential', name: 'c', domain: [5, 5] },
+      { type: 'diverging', name: 'c', domain: [0, 0, 10] },
+      { type: 'diverging', name: 'c', domain: [10, 5, 10] },
+      { type: 'diverging', name: 'c', domain: [10, 0, -10] },
+      { type: 'quantize', name: 'c', domain: [5, 5] },
+      { type: 'quantize', name: 'c', domain: [10, 0] },
+      { type: 'quantize', name: 'c', count: 4, range: ['#111', '#222'] },
+      { type: 'quantile', name: 'c', count: 4, range: ['#111', '#222'] },
+      { type: 'threshold', name: 'c', breakpoints: [20, 10] },
+      { type: 'threshold', name: 'c', breakpoints: [10, 10] },
+      { type: 'threshold', name: 'c', breakpoints: [10, 20], range: ['#111', '#222'] },
+    ]) {
+      expect(ScaleSchema.safeParse(invalid).success).toBe(false);
+    }
+
+    // 合法整次幂负域、严格递增 diverging 域与合法分档均通过
+    expect(ScaleSchema.safeParse({ type: 'pow', name: 'x', exponent: 2, domain: [-5, 5] }).success).toBe(true);
+    expect(ScaleSchema.safeParse({ type: 'diverging', name: 'c', domain: [-10, 0, 10] }).success).toBe(true);
+    expect(
+      ScaleSchema.safeParse({ type: 'threshold', name: 'c', breakpoints: [10, 20], range: ['#1', '#2', '#3'] }).success,
+    ).toBe(true);
   });
 });

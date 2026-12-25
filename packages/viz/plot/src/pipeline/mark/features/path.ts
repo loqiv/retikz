@@ -2,27 +2,21 @@ import type { IRChild, IRCoordinate, IRPaintValue, IRPath, IRScope } from '@reti
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 
-import type {
-  CoordinateFrame,
-  InputMarkInstance,
-  MarkChannels,
-  MarkProvenance,
-  PlotWarningReporter,
-} from '../../../contract';
-import {
-  buildSeriesPathMeta,
-  formatIdentifierSlug,
-  getChannelField,
-  parseCoordinateProjection,
-  PlotWarningCode,
-  resolvePathClosure,
-  runWithDiagnosticRowIndex,
-  runWithDiagnosticsMuted,
-} from '../../../contract';
+import type { CoordinateFrame, InputMarkInstance, MarkChannels, PlotWarningReporter } from '../../../contract';
+import { getChannelField, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertFixedRolesMapped, getChannelValueResolver, projectRoleAnchor } from '../../../providers';
+import {
+  assertFixedRolesMapped,
+  getChannelValueResolver,
+  parseCoordinateProjection,
+  projectRoleAnchor,
+} from '../../../providers';
+import { resolvePathClosure } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
+import { runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../diagnostics';
+import type { MarkProvenance } from '../../provenance';
+import { buildSeriesPathMeta, formatIdentifierSlug } from '../../provenance';
 import {
   applyPathChannelDeliveries,
   attachMarkLayer,
@@ -41,6 +35,8 @@ import {
   buildLineStepSegments,
   buildPathRowSegments,
   buildPathSteps,
+  canUseCoordinatePolyline,
+  resolvePathCurve,
 } from './path-segments';
 
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
@@ -98,6 +94,14 @@ const lowerPath = (
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
   const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  if (projection !== undefined) {
+    const effectiveCurve = resolvePathCurve(mark.properties?.curve, frame);
+    if (!canUseCoordinatePolyline(frame, effectiveCurve)) {
+      throw new RetikzPlotError(
+        `plot: path projection override is not supported with effective curve "${effectiveCurve}" on coordinate "${frame.type}"`,
+      );
+    }
+  }
 
   const markProvenance = markContext?.provenance;
   const deliveries = markContext?.deliveries;

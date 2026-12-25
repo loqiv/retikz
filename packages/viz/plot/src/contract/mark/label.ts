@@ -34,7 +34,7 @@ export const collectLabelEncodingBindings = (label: LabelEncodingWithNodeTargets
   }
   for (const target of ['textColor', 'opacity', 'position', 'placement', 'rotate'] as const) {
     const binding = label[target];
-    if (binding !== undefined && isPlotChannel(binding)) bindings.push([target, binding]);
+    if (isPlotChannel(binding)) bindings.push([target, binding]);
   }
   if (label.channels !== undefined) {
     for (const [target, binding] of Object.entries(label.channels)) {

@@ -1,7 +1,8 @@
 import type { IRPath, IRScope, IRStep } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { literal, strictObject } from 'zod';
 
-import { DEFAULT_CURVE_SAMPLES } from '../../src/contract';
+import { createCoordinateFrame, DEFAULT_CURVE_SAMPLES, defineCoordinate } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -1164,5 +1165,133 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       ),
     );
     expect(hugePaths).toHaveLength(1);
+  });
+
+  it('path projection 覆写与有效曲线能力联动：monotoneX 在支持轴单调曲线的自定义坐标报错，在 polar2D 降级 linear 后正常生效', () => {
+    const polarMonotoneWithProjection = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
+      scales: [
+        { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
+        { type: 'linear', name: 'r', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          properties: { closed: false, curve: 'monotoneX', projection: { interpolation: 'chord' } },
+        },
+      ],
+    });
+    const polarChord = collectPaths(
+      firstLayer(
+        polarMonotoneWithProjection,
+        {
+          d: [
+            { a: 30, r: 6 },
+            { a: 150, r: 6 },
+          ],
+        },
+        polarOpts,
+      ),
+    )[0];
+    expect(polarChord.children.map(step => step.kind)).toEqual(['move', 'line']);
+
+    const customCoordinate = defineCoordinate({
+      type: 'custom-axis-monotone',
+      roles: ['x', 'y'],
+      schema: strictObject({
+        type: literal('custom-axis-monotone'),
+        x: literal('x'),
+        y: literal('y'),
+      }),
+      projectionSchemas: {
+        segment: strictObject({ mode: literal('arc') }),
+      },
+      scaleBinding: {
+        read: operation => ({ x: operation.x, y: operation.y }),
+        bind: (source, scaleNames) => ({ ...source, ...scaleNames }),
+      },
+      resolve: (operation, ctx) => {
+        const xScale = ctx.resolveScaleForRole('x', operation.x, ctx.collectRoleValues('x'));
+        const yScale = ctx.resolveScaleForRole('y', operation.y, ctx.collectRoleValues('y'));
+        const xPos = ctx.buildPositionScale(xScale, ctx.collectRoleValues('x'), [0, ctx.width]);
+        const yPos = ctx.buildPositionScale(yScale, ctx.collectRoleValues('y'), [ctx.height, 0]);
+        return {
+          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
+          frame: createCoordinateFrame(
+            operation.type,
+            ['x', 'y'],
+            ([x, y]) => {
+              const px = xPos.coordinate(x);
+              const py = yPos.coordinate(y);
+              return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
+            },
+            {
+              roleScales: { x: xPos, y: yPos },
+              mapRoles: ([x, y]) => {
+                const px = xPos.coordinate(x);
+                const py = yPos.coordinate(y);
+                return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
+              },
+              projectMappedRoles: ([px, py]) => [px, py],
+            },
+          ),
+        };
+      },
+    });
+    const customOpts: PlotsLoweringOptions = {
+      layout: { width: 200, height: 200 },
+      definitions: { coordinates: [customCoordinate] },
+    };
+    const rows = {
+      d: [
+        { x: 0, y: 1 },
+        { x: 1, y: 3 },
+        { x: 2, y: 2 },
+      ],
+    };
+
+    const customLinear = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'custom-axis-monotone', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 2], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 4], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { curve: 'linear', projection: { mode: 'arc' } },
+        },
+      ],
+    });
+    expect(collectPaths(firstLayer(customLinear, rows, customOpts))).toHaveLength(1);
+
+    const customMonotone = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'custom-axis-monotone', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 2], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 4], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { curve: 'monotoneX', projection: { mode: 'arc' } },
+        },
+      ],
+    });
+    expect(() => firstLayer(customMonotone, rows, customOpts)).toThrow(
+      /path projection override is not supported with effective curve "monotoneX"/,
+    );
   });
 });

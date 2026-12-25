@@ -10,7 +10,13 @@ import type {
   IRPlotFacetConfiguration,
   IRPlotGuide,
 } from '../../schemas';
-import { AxisGridApplyTo, CoordinateArrangementKind, CoordinateViewPlacementKind, PlotGuide } from '../../schemas';
+import {
+  AxisGridApplyTo,
+  collectPlotViewEntries,
+  CoordinateArrangementKind,
+  CoordinateViewPlacementKind,
+  PlotGuide,
+} from '../../schemas';
 import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import type {
   CoordinateArrangement,
@@ -61,25 +67,7 @@ export const resolvePlotFacetView = (
  */
 export const resolvePlotViewCoordinates = (
   view: PlotView,
-): Array<{ id: string; coordinate: IRPlotCoordinateOperation }> => {
-  const entries: Array<{ id: string; coordinate: IRPlotCoordinateOperation }> = [];
-  for (const explicit of view.views ?? []) {
-    entries.push({ id: explicit.id, coordinate: explicit.coordinate });
-  }
-  for (const arrangement of view.arrangements ?? []) {
-    if (arrangement.kind === CoordinateArrangementKind.Facet) {
-      entries.push({ id: formatFacetViewId(arrangement), coordinate: arrangement.coordinate });
-    } else {
-      for (const track of arrangement.tracks) {
-        entries.push({
-          id: formatTrackViewId(arrangement, track),
-          coordinate: track.coordinate ?? arrangement.coordinate,
-        });
-      }
-    }
-  }
-  return entries;
-};
+): Array<{ id: string; coordinate: IRPlotCoordinateOperation }> => collectPlotViewEntries(view);
 
 /** 解析 plot 的坐标简写或 view 为统一坐标视图 registry */
 const resolveCoordinateScopeRegistry = (

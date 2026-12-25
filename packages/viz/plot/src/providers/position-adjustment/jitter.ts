@@ -1,8 +1,15 @@
-import type { DimensionRole, RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } from '../../contract';
-import { definePositionAdjustment, isDimensionRole } from '../../contract';
+import type { RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } from '../../contract';
+import { definePositionAdjustment } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotJitterPositionAdjustment } from '../../schemas';
-import { BuiltinPlotPositionAdjustment, JitterPositionAdjustmentSchema } from '../../schemas';
+import {
+  BuiltinPlotPositionAdjustment,
+  JitterPositionAdjustmentSchema,
+  JitterSpanKind,
+  PlotRandomDistributionKind,
+} from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 
 /** 稳定的 32 位伪随机序列；只由显式 seed 与 target 顺序决定 */
 const createRandom = (seed: number): (() => number) => {
@@ -83,7 +90,7 @@ const resolveJitterSpan = (
   context: RolePositionAdjustmentContext,
   role: DimensionRole,
 ): number => {
-  const span = operation.span ?? { kind: 'ratio', value: 0.3 };
+  const span = operation.span ?? { kind: JitterSpanKind.Ratio, value: 0.3 };
   if (typeof span === 'number') return span;
 
   const step = context.roleScales[role]?.step ?? 0;
@@ -120,8 +127,8 @@ const jitterDefinition = {
       }
 
       const mappedRoles = [...target.mappedRoles];
-      const distribution = operation.distribution ?? { kind: 'uniform' };
-      if (distribution.kind === 'uniform') {
+      const distribution = operation.distribution ?? { kind: PlotRandomDistributionKind.Uniform };
+      if (distribution.kind === PlotRandomDistributionKind.Uniform) {
         mappedRoles[roleIndex] += (unit - 0.5) * span;
       } else {
         mappedRoles[roleIndex] += sampleTruncatedNormal(unit, distribution.sigma ?? 0.5) * (span / 2);

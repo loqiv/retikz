@@ -4,17 +4,21 @@ import type { NumericRange, Position } from '@retikz/math';
 import { curve, DEFAULT_EPSILON, isFiniteNumber, isFinitePoint, point } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
+import type { DimensionRole } from '../../shared';
 import type { CoordinateGridLineContext, CoordinateGuideCapability } from '../guide';
 import { DEFAULT_CURVE_SAMPLES } from './cell';
-import type { CoordinateFrame, DimensionRole, PolylineProjectionOptions, SegmentProjectionOptions } from './types';
+import type { CoordinateFrame, PolylineProjectionOptions, SegmentProjectionOptions } from './types';
 
 /** 采样点列折叠为单段直线允许的最大垂距误差（user units） */
 const COLLINEAR_TOLERANCE = 1e-3;
 
+/** 单条曲线段允许的最大内部采样点数，防止极大安全整数触发非终止循环或同步卡死 */
+const MAX_CURVE_SAMPLES = 4096;
+
 /** 坐标曲线采样与拟合选项 */
 export type SampleCurveCommandsOptions = Readonly<{
   /**
-   * 起止端点之间的内部采样点数（非负有限整数）
+   * 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）
    * @default 16
    */
   samples?: number;
@@ -44,10 +48,25 @@ export type ResolvedArcCommandGeometry = Readonly<{
 }>;
 
 /** 二维默认网格解析得到的正交角色与跨度结果 */
-export type DefaultGridSpanResolution = Readonly<{
+type DefaultGridSpanResolution = Readonly<{
   otherRole: DimensionRole;
   otherRange: NumericRange | null;
 }>;
+
+/** 已通过投影校验的映射角色端点及其屏幕坐标 */
+type ProjectedMappedVertex = Readonly<{
+  roles: ReadonlyArray<number>;
+  point: Position;
+}>;
+
+const runCoordinateCallback = <T>(frameType: string, operation: string, callback: () => T): T => {
+  try {
+    return callback();
+  } catch (cause) {
+    if (cause instanceof RetikzPlotError) throw cause;
+    throw new RetikzPlotError(`plot: coordinate "${frameType}" ${operation} failed`, { cause });
+  }
+};
 
 const isCollinearMonotonic = (points: ReadonlyArray<Position>): boolean => {
   if (points.length < 2) return false;
@@ -91,18 +110,27 @@ const isFiniteRoleVector = (values: ReadonlyArray<number>, expectedLength: numbe
   return true;
 };
 
+const buildLineCommands = (points: ReadonlyArray<Position>, closed = false): Array<PathCommand> | null => {
+  if (points.length < 2) return null;
+  const commands: Array<PathCommand> = [{ kind: 'move', to: [points[0][0], points[0][1]] }];
+  for (let index = 1; index < points.length; index += 1) {
+    commands.push({ kind: 'line', to: [points[index][0], points[index][1]] });
+  }
+  if (closed) commands.push({ kind: 'close' });
+  return commands;
+};
+
 const buildRunCommands = (
-  run: ReadonlyArray<Position>,
+  run: Array<Position>,
   fit: 'smooth' | 'polyline',
   closed: boolean,
 ): Array<PathCommand> | null => {
   if (run.length < 2) return null;
 
   if (closed) {
-    const ring =
-      point.distance(run[0], run[run.length - 1]) <= DEFAULT_EPSILON ? run.slice(0, run.length - 1) : [...run];
+    const ring = point.distance(run[0], run[run.length - 1]) <= DEFAULT_EPSILON ? run.slice(0, run.length - 1) : run;
     if (ring.length < 2) return null;
-    if (fit === 'polyline' || ring.length < 3) return pointsToLineCommands(ring, true);
+    if (fit === 'polyline' || ring.length < 3) return buildLineCommands(ring, true);
 
     const last = ring[ring.length - 1];
     const wrapped = [last, ...ring, ring[0], ring[1]];
@@ -120,7 +148,7 @@ const buildRunCommands = (
     return commands;
   }
 
-  if (fit === 'polyline') return pointsToLineCommands(run, false);
+  if (fit === 'polyline') return buildLineCommands(run, false);
 
   if (run.length === 2 || isCollinearMonotonic(run)) {
     const first = run[0];
@@ -131,7 +159,7 @@ const buildRunCommands = (
     ];
   }
 
-  const segments = curve.catmullRomToCubic([...run], 1);
+  const segments = curve.catmullRomToCubic(run, 1);
   if (segments.length === 0) return null;
   const commands: Array<PathCommand> = [{ kind: 'move', to: [run[0][0], run[0][1]] }];
   for (const segment of segments) {
@@ -143,6 +171,110 @@ const buildRunCommands = (
     });
   }
   return commands;
+};
+
+const sampleCurve = (
+  samplePoint: (t: number) => Position | null,
+  options?: SampleCurveCommandsOptions,
+): Array<PathCommand> | null => {
+  const samples = options?.samples ?? DEFAULT_CURVE_SAMPLES;
+  if (!Number.isSafeInteger(samples) || samples < 0 || samples > MAX_CURVE_SAMPLES) {
+    throw new RetikzPlotError(
+      `plot: sampleCurveCommands samples must be an integer between 0 and ${MAX_CURVE_SAMPLES}, got ${samples}`,
+    );
+  }
+
+  const fit = options?.fit ?? 'smooth';
+  const closed = options?.closed === true;
+  const totalSteps = samples + 1;
+  const runs: Array<Array<Position>> = [];
+  let currentRun: Array<Position> = [];
+  let hasGap = false;
+
+  for (let step = 0; step <= totalSteps; step += 1) {
+    const candidate = samplePoint(step / totalSteps);
+    if (isFinitePoint(candidate)) {
+      const prev = currentRun.at(-1);
+      if (prev === undefined || point.distance(prev, candidate) > DEFAULT_EPSILON) {
+        currentRun.push([candidate[0], candidate[1]]);
+      }
+    } else {
+      hasGap = true;
+      if (currentRun.length > 0) {
+        runs.push(currentRun);
+        currentRun = [];
+      }
+    }
+  }
+  if (currentRun.length > 0) runs.push(currentRun);
+
+  const closeSingleRun = closed && !hasGap && runs.length === 1;
+  const commands: Array<PathCommand> = [];
+
+  for (const run of runs) {
+    const runCommands = buildRunCommands(run, fit, closeSingleRun);
+    if (runCommands !== null) {
+      for (const command of runCommands) commands.push(command);
+    }
+  }
+
+  return commands.length > 0 ? commands : null;
+};
+
+const sampleMappedSegment = (
+  frame: CoordinateFrame,
+  from: ProjectedMappedVertex,
+  to: ProjectedMappedVertex,
+  scratch: Array<number>,
+): Array<PathCommand> | null =>
+  sampleCurve(t => {
+    if (t === 0) return from.point;
+    if (t === 1) return to.point;
+    for (let index = 0; index < scratch.length; index += 1) {
+      scratch[index] = from.roles[index] + (to.roles[index] - from.roles[index]) * t;
+    }
+    return frame.projectMappedRoles?.(scratch) ?? null;
+  });
+
+const collectPolylineSegments = (
+  vertices: ReadonlyArray<ReadonlyArray<number>>,
+  roleCount: number,
+  closed: boolean,
+  projectPair: (fromIndex: number, toIndex: number) => ReadonlyArray<PathCommand> | null,
+): Array<ReadonlyArray<PathCommand> | null> => {
+  const projectedSegments: Array<ReadonlyArray<PathCommand> | null> = [];
+  const first = vertices[0];
+  const firstFinite = isFiniteRoleVector(first, roleCount);
+  let prevIndex = 0;
+  let prev = first;
+  let prevFinite = firstFinite;
+
+  for (let index = 1; index < vertices.length; index += 1) {
+    const next = vertices[index];
+    const nextFinite = isFiniteRoleVector(next, roleCount);
+    if (prevFinite && nextFinite) {
+      if (!areMappedVerticesEqual(prev, next)) {
+        projectedSegments.push(projectPair(prevIndex, index));
+      }
+    } else {
+      projectedSegments.push(null);
+    }
+    prevIndex = index;
+    prev = next;
+    prevFinite = nextFinite;
+  }
+
+  if (closed) {
+    if (prevFinite && firstFinite) {
+      if (!areMappedVerticesEqual(prev, first)) {
+        projectedSegments.push(projectPair(prevIndex, 0));
+      }
+    } else {
+      projectedSegments.push(null);
+    }
+  }
+
+  return projectedSegments;
 };
 
 /** 校验 `arc` 或 `ellipseArc` 路径命令并委托 Core 弧原语计算对齐扫角与精确起止点；参数非法时返回 `null` */
@@ -191,16 +323,12 @@ export const resolveArcCommandGeometry = (
   };
 };
 
+/** 判断已解析弧段是否属于零扫角退化弧（跨拼接、开放化、反转与发射统一跳过） */
+export const isZeroSweepArc = (arc: ResolvedArcCommandGeometry): boolean =>
+  Math.abs(arc.endAngle - arc.startAngle) <= DEFAULT_EPSILON;
+
 /** 将有序屏幕顶点列表直接组装为 `move` + `line` (+ 可选 `close`) 命令序列；不足 2 点返回 `null` */
-export const pointsToLineCommands = (points: ReadonlyArray<Position>, closed = false): Array<PathCommand> | null => {
-  if (points.length < 2) return null;
-  const commands: Array<PathCommand> = [{ kind: 'move', to: [points[0][0], points[0][1]] }];
-  for (let index = 1; index < points.length; index += 1) {
-    commands.push({ kind: 'line', to: [points[index][0], points[index][1]] });
-  }
-  if (closed) commands.push({ kind: 'close' });
-  return commands;
-};
+export const pointsToLineCommands = buildLineCommands;
 
 /**
  * 沿参数区间 `[0, 1]` 采样投影函数并生成 Core `PathCommand` 曲线序列
@@ -208,55 +336,14 @@ export const pointsToLineCommands = (points: ReadonlyArray<Position>, closed = f
  * @param samplePoint 接收归一化参数 `t ∈ [0, 1]` 并返回屏幕坐标或 `null` 的采样函数
  * @param options 可选内部采样数、拟合策略与周期闭合标志
  * @returns Core `PathCommand` 序列；无可绘几何时返回 `null`
- * @throws {RetikzPlotError} 当 `options.samples` 不是非负有限整数时抛出
+ * @throws {RetikzPlotError} 当 `options.samples` 不是 `0..4096` 范围内的整数时抛出
  */
 export const sampleCurveCommands = (
   samplePoint: (t: number) => Position | null,
   options?: SampleCurveCommandsOptions,
-): Array<PathCommand> | null => {
-  const samples = options?.samples ?? DEFAULT_CURVE_SAMPLES;
-  if (!Number.isSafeInteger(samples) || samples < 0) {
-    throw new RetikzPlotError(`plot: sampleCurveCommands samples must be a non-negative integer, got ${samples}`);
-  }
+): Array<PathCommand> | null => sampleCurve(samplePoint, options);
 
-  const fit = options?.fit ?? 'smooth';
-  const closed = options?.closed === true;
-  const totalSteps = samples + 1;
-  const runs: Array<Array<Position>> = [];
-  let currentRun: Array<Position> = [];
-  let hasGap = false;
-
-  for (let step = 0; step <= totalSteps; step += 1) {
-    const candidate = samplePoint(step / totalSteps);
-    if (isFinitePoint(candidate)) {
-      const prev = currentRun.at(-1);
-      if (prev === undefined || point.distance(prev, candidate) > DEFAULT_EPSILON) {
-        currentRun.push([candidate[0], candidate[1]]);
-      }
-    } else {
-      hasGap = true;
-      if (currentRun.length > 0) {
-        runs.push(currentRun);
-        currentRun = [];
-      }
-    }
-  }
-  if (currentRun.length > 0) runs.push(currentRun);
-
-  const closeSingleRun = closed && !hasGap && runs.length === 1;
-  const commands: Array<PathCommand> = [];
-
-  for (const run of runs) {
-    const runCommands = buildRunCommands(run, fit, closeSingleRun);
-    if (runCommands !== null) {
-      for (const command of runCommands) commands.push(command);
-    }
-  }
-
-  return commands.length > 0 ? commands : null;
-};
-
-/** 将多段 `PathCommand` 序列首尾无缝拼接为连续子路径；仅在段边界对重合 `move` 去重，保留段内显式 `move` 与弧起点跳变作为独立子路径，仅在单一未断开子路径上响应 `closed` */
+/** 将多段 `PathCommand` 序列首尾无缝拼接为连续子路径；`null`/空段按采样空洞断开，含非法参数的命令整条判退化返回 `null`，零扫角弧与发射器一致静默跳过，仅在单一未断开子路径上响应 `closed` */
 export const stitchPathCommands = (
   segments: ReadonlyArray<ReadonlyArray<PathCommand> | null>,
   closed = false,
@@ -281,12 +368,7 @@ export const stitchPathCommands = (
       const atSegmentBoundary = commandIndex === 0;
       switch (command.kind) {
         case 'move': {
-          if (!isFinitePoint(command.to)) {
-            hadGap = true;
-            cursor = null;
-            subpathStart = null;
-            break;
-          }
+          if (!isFinitePoint(command.to)) return null;
           const to: Position = [command.to[0], command.to[1]];
           if (atSegmentBoundary && cursor !== null && point.distance(cursor, to) <= DEFAULT_EPSILON) {
             break;
@@ -298,12 +380,7 @@ export const stitchPathCommands = (
           break;
         }
         case 'line': {
-          if (cursor === null || !isFinitePoint(command.to)) {
-            hadGap = true;
-            cursor = null;
-            subpathStart = null;
-            break;
-          }
+          if (cursor === null || !isFinitePoint(command.to)) return null;
           const to: Position = [command.to[0], command.to[1]];
           result.push({ kind: 'line', to });
           cursor = to;
@@ -311,12 +388,7 @@ export const stitchPathCommands = (
           break;
         }
         case 'quad': {
-          if (cursor === null || !isFinitePoint(command.control) || !isFinitePoint(command.to)) {
-            hadGap = true;
-            cursor = null;
-            subpathStart = null;
-            break;
-          }
+          if (cursor === null || !isFinitePoint(command.control) || !isFinitePoint(command.to)) return null;
           const to: Position = [command.to[0], command.to[1]];
           result.push({ kind: 'quad', control: [command.control[0], command.control[1]], to });
           cursor = to;
@@ -330,10 +402,7 @@ export const stitchPathCommands = (
             !isFinitePoint(command.control2) ||
             !isFinitePoint(command.to)
           ) {
-            hadGap = true;
-            cursor = null;
-            subpathStart = null;
-            break;
+            return null;
           }
           const to: Position = [command.to[0], command.to[1]];
           result.push({
@@ -349,12 +418,8 @@ export const stitchPathCommands = (
         case 'arc':
         case 'ellipseArc': {
           const arc = resolveArcCommandGeometry(command);
-          if (arc === null) {
-            hadGap = true;
-            cursor = null;
-            subpathStart = null;
-            break;
-          }
+          if (arc === null) return null;
+          if (isZeroSweepArc(arc)) break;
           if (cursor === null || (atSegmentBoundary && point.distance(cursor, arc.start) > DEFAULT_EPSILON)) {
             result.push({ kind: 'move', to: arc.start });
             subpathStart = arc.start;
@@ -366,10 +431,9 @@ export const stitchPathCommands = (
           break;
         }
         case 'close': {
-          if (cursor !== null && subpathStart !== null) {
-            result.push({ kind: 'close' });
-            cursor = subpathStart;
-          }
+          if (cursor === null || subpathStart === null) return null;
+          result.push({ kind: 'close' });
+          cursor = subpathStart;
           break;
         }
       }
@@ -417,7 +481,7 @@ export const canProjectSegment = (frame: CoordinateFrame): boolean =>
  * @param to 终点映射角色向量（长度须与 `frame.roles` 一致）
  * @param options 可选坐标系线段投影覆盖参数
  * @returns 投影后的 Core `PathCommand` 序列；维度不匹配、端点不可投影或退化时返回 `null`
- * @throws {RetikzPlotError} 当坐标帧不支持线段投影时抛出
+ * @throws {RetikzPlotError} 当坐标帧不支持线段投影或自定义投影回调抛错时抛出
  */
 export const projectCoordinateSegment = (
   frame: CoordinateFrame,
@@ -428,27 +492,24 @@ export const projectCoordinateSegment = (
   const roleCount = frame.roles.length;
   if (frame.projectSegment !== undefined) {
     if (!isFiniteRoleVector(from, roleCount) || !isFiniteRoleVector(to, roleCount)) return null;
-    return frame.projectSegment(from, to, options);
+    return runCoordinateCallback(frame.type, 'projectSegment', () => frame.projectSegment?.(from, to, options) ?? null);
   }
 
-  const projectMappedRoles = frame.projectMappedRoles;
-  if (!canProjectSegment(frame) || projectMappedRoles === undefined) {
+  if (!canProjectSegment(frame) || frame.projectMappedRoles === undefined) {
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support segment projection`);
   }
   if (!isFiniteRoleVector(from, roleCount) || !isFiniteRoleVector(to, roleCount)) return null;
 
-  const startPoint = projectMappedRoles(from);
-  const endPoint = projectMappedRoles(to);
-  if (!isFinitePoint(startPoint) || !isFinitePoint(endPoint)) return null;
-
-  const scratch = new Array<number>(roleCount);
-  return sampleCurveCommands(t => {
-    if (t === 0) return startPoint;
-    if (t === 1) return endPoint;
-    for (let index = 0; index < roleCount; index += 1) {
-      scratch[index] = from[index] + (to[index] - from[index]) * t;
-    }
-    return projectMappedRoles(scratch);
+  return runCoordinateCallback(frame.type, 'projectMappedRoles', () => {
+    const startPoint = frame.projectMappedRoles?.(from) ?? null;
+    const endPoint = frame.projectMappedRoles?.(to) ?? null;
+    if (!isFinitePoint(startPoint) || !isFinitePoint(endPoint)) return null;
+    return sampleMappedSegment(
+      frame,
+      { roles: from, point: startPoint },
+      { roles: to, point: endPoint },
+      new Array<number>(roleCount),
+    );
   });
 };
 
@@ -463,12 +524,12 @@ export const canProjectPolyline = (frame: CoordinateFrame): boolean =>
 
 /**
  * 将任意维度映射角色空间有序顶点序列投影为连续 Core `PathCommand` 序列
- * @description 优先调用坐标帧自带的 `projectPolyline`；未提供时逐段委托 `projectCoordinateSegment`（自动跳过经校验的零长度重复顶点）并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`
+ * @description 优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`
  * @param frame 当前运行时坐标帧
  * @param vertices 有序映射角色顶点序列
  * @param options 可选闭合标志与坐标系投影覆盖参数
  * @returns 投影后的 Core `PathCommand` 序列；顶点不足 2 个或无可绘段时返回 `null`
- * @throws {RetikzPlotError} 当坐标帧不支持折线投影时抛出
+ * @throws {RetikzPlotError} 当坐标帧不支持折线投影或自定义投影回调抛错时抛出
  */
 export const projectCoordinatePolyline = (
   frame: CoordinateFrame,
@@ -479,36 +540,70 @@ export const projectCoordinatePolyline = (
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support polyline projection`);
   }
   if (vertices.length < 2) return null;
-  if (frame.projectPolyline !== undefined) return frame.projectPolyline(vertices, options);
+  if (frame.projectPolyline !== undefined) {
+    return runCoordinateCallback(
+      frame.type,
+      'projectPolyline',
+      () => frame.projectPolyline?.(vertices, options) ?? null,
+    );
+  }
 
   const roleCount = frame.roles.length;
-  const segmentOptions = options?.params === undefined ? undefined : { params: options.params };
   const closed = options?.closed === true;
-  const projectedSegments: Array<ReadonlyArray<PathCommand> | null> = [];
 
-  for (let index = 1; index < vertices.length; index += 1) {
-    const prev = vertices[index - 1];
-    const next = vertices[index];
-    if (
-      isFiniteRoleVector(prev, roleCount) &&
-      isFiniteRoleVector(next, roleCount) &&
-      areMappedVerticesEqual(prev, next)
-    ) {
-      continue;
-    }
-    projectedSegments.push(projectCoordinateSegment(frame, prev, next, segmentOptions));
+  if (frame.projectSegment !== undefined) {
+    const segmentOptions = options?.params === undefined ? undefined : { params: options.params };
+    const projectedSegments = runCoordinateCallback(frame.type, 'projectSegment', () =>
+      collectPolylineSegments(
+        vertices,
+        roleCount,
+        closed,
+        (fromIndex, toIndex) => frame.projectSegment?.(vertices[fromIndex], vertices[toIndex], segmentOptions) ?? null,
+      ),
+    );
+    return stitchPathCommands(projectedSegments, closed);
   }
-  if (closed) {
-    const first = vertices[0];
-    const last = vertices[vertices.length - 1];
-    if (
-      !isFiniteRoleVector(first, roleCount) ||
-      !isFiniteRoleVector(last, roleCount) ||
-      !areMappedVerticesEqual(last, first)
-    ) {
-      projectedSegments.push(projectCoordinateSegment(frame, last, first, segmentOptions));
-    }
+
+  if (frame.projectMappedRoles === undefined) {
+    throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support polyline projection`);
   }
+
+  const projectedSegments = runCoordinateCallback(frame.type, 'projectMappedRoles', () => {
+    const scratch = new Array<number>(roleCount);
+    let hasFirstPoint = false;
+    let firstPoint: Position | null = null;
+    let cachedIndex = -1;
+    let cachedPoint: Position | null = null;
+
+    const projectVertexAt = (index: number): Position | null => {
+      if (index === 0) {
+        if (!hasFirstPoint) {
+          const projected = frame.projectMappedRoles?.(vertices[0]) ?? null;
+          firstPoint = isFinitePoint(projected) ? projected : null;
+          hasFirstPoint = true;
+        }
+        return firstPoint;
+      }
+      if (index === cachedIndex) return cachedPoint;
+      const projected = frame.projectMappedRoles?.(vertices[index]) ?? null;
+      cachedIndex = index;
+      cachedPoint = isFinitePoint(projected) ? projected : null;
+      return cachedPoint;
+    };
+
+    return collectPolylineSegments(vertices, roleCount, closed, (fromIndex, toIndex) => {
+      const fromPoint = projectVertexAt(fromIndex);
+      if (fromPoint === null) return null;
+      const toPoint = projectVertexAt(toIndex);
+      if (toPoint === null) return null;
+      return sampleMappedSegment(
+        frame,
+        { roles: vertices[fromIndex], point: fromPoint },
+        { roles: vertices[toIndex], point: toPoint },
+        scratch,
+      );
+    });
+  });
 
   return stitchPathCommands(projectedSegments, closed);
 };
@@ -529,6 +624,44 @@ export const canProjectGridLine = (
   return frame.roles.length === 2 && canProjectSegment(frame);
 };
 
+/** 基于预解析的正交跨度执行二维默认网格线投影（供公共入口与批量网格发射共用，避免逐线重算跨度与无效数组分配） */
+export const projectDefaultCoordinateGridLine = (
+  frame: CoordinateFrame,
+  role: DimensionRole,
+  coordinate: number,
+  otherRole: DimensionRole,
+  otherRange: NumericRange,
+): ReadonlyArray<PathCommand> | null => {
+  const isFirstRole = role === frame.roles[0];
+  if (frame.projectSegment !== undefined) {
+    const from: ReadonlyArray<number> = isFirstRole ? [coordinate, otherRange[0]] : [otherRange[0], coordinate];
+    const to: ReadonlyArray<number> = isFirstRole ? [coordinate, otherRange[1]] : [otherRange[1], coordinate];
+    return runCoordinateCallback(frame.type, 'projectSegment', () => frame.projectSegment?.(from, to) ?? null);
+  }
+
+  if (frame.projectMappedRoles === undefined) return null;
+  const isCyclic = frame.adjustmentBoundary?.isCyclic(otherRole) === true;
+  const span = otherRange[1] - otherRange[0];
+  const scratch: [number, number] = [0, 0];
+
+  return runCoordinateCallback(frame.type, 'projectMappedRoles', () =>
+    sampleCurve(
+      t => {
+        const otherValue = otherRange[0] + span * t;
+        if (isFirstRole) {
+          scratch[0] = coordinate;
+          scratch[1] = otherValue;
+        } else {
+          scratch[0] = otherValue;
+          scratch[1] = coordinate;
+        }
+        return frame.projectMappedRoles?.(scratch) ?? null;
+      },
+      isCyclic ? { closed: true } : undefined,
+    ),
+  );
+};
+
 /**
  * 将单条网格线投影为 Core `PathCommand` 序列
  * @description 按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`
@@ -544,13 +677,10 @@ export const projectCoordinateGridLine = (
   context: CoordinateGridLineContext,
 ): ReadonlyArray<PathCommand> | null => {
   if (guides?.projectGridLine === null) return null;
-  if (typeof guides?.projectGridLine === 'function') {
-    try {
-      return guides.projectGridLine(context);
-    } catch (cause) {
-      if (cause instanceof RetikzPlotError) throw cause;
-      throw new RetikzPlotError(`plot: coordinate "${frame.type}" guides.projectGridLine failed`, { cause });
-    }
+  if (guides !== undefined && typeof guides.projectGridLine === 'function') {
+    return runCoordinateCallback(frame.type, 'guides.projectGridLine', () =>
+      typeof guides.projectGridLine === 'function' ? guides.projectGridLine(context) : null,
+    );
   }
   if (frame.roles.length !== 2 || !canProjectSegment(frame)) {
     throw new RetikzPlotError(`plot: coordinate "${frame.type}" does not support grid line projection`);
@@ -560,35 +690,11 @@ export const projectCoordinateGridLine = (
   const spanResolution = resolveDefaultGridSpan(frame, context.role, context.roleRanges);
   if (spanResolution === null || spanResolution.otherRange === null) return null;
 
-  const { otherRole, otherRange } = spanResolution;
-  const isFirstRole = context.role === frame.roles[0];
-  const from: ReadonlyArray<number> = isFirstRole
-    ? [context.coordinate, otherRange[0]]
-    : [otherRange[0], context.coordinate];
-  const to: ReadonlyArray<number> = isFirstRole
-    ? [context.coordinate, otherRange[1]]
-    : [otherRange[1], context.coordinate];
-
-  if (frame.projectSegment !== undefined) return frame.projectSegment(from, to);
-
-  const projectMappedRoles = frame.projectMappedRoles;
-  if (projectMappedRoles === undefined) return null;
-  const isCyclic = frame.adjustmentBoundary?.isCyclic(otherRole) === true;
-  const span = otherRange[1] - otherRange[0];
-  const scratch: [number, number] = [0, 0];
-
-  return sampleCurveCommands(
-    t => {
-      const otherValue = otherRange[0] + span * t;
-      if (isFirstRole) {
-        scratch[0] = context.coordinate;
-        scratch[1] = otherValue;
-      } else {
-        scratch[0] = otherValue;
-        scratch[1] = context.coordinate;
-      }
-      return projectMappedRoles(scratch);
-    },
-    isCyclic ? { closed: true } : undefined,
+  return projectDefaultCoordinateGridLine(
+    frame,
+    context.role,
+    context.coordinate,
+    spanResolution.otherRole,
+    spanResolution.otherRange,
   );
 };

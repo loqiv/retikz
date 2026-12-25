@@ -2,11 +2,11 @@
 
 ## Encoding inputs
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={16}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={48}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema name="ChannelSchema" />
 
-#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={25}>CustomChannelBindingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={57}>CustomChannelBindingsSchema</ApiSourceLink>
 
 <ZodSchema name="CustomChannelBindingsSchema" />
 
@@ -34,29 +34,29 @@ Requires x, y, and z.
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={67}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={116}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="VisualEncodingSchema" />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={79}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={128}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={86}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={135}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={94}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={130}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PlotPointMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={113}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={120}>PathMarkEncodingSchema</ApiSourceLink>
 
 Ordered multi-row trajectory encodings (`position`, `series`, `order`, `closure.baseline`, shared path appearance, and `channels`).
 
 <ZodSchema name="PathMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={135}>LinkMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={147}>LinkMarkEncodingSchema</ApiSourceLink>
 
 Per-row link encodings: complete endpoints (`from` / `to`) and explicit steps (`steps`) are mutually exclusive, with optional `ribbon` width, shared path appearance, and `channels`.
 
@@ -68,11 +68,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={57}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={103}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="OpacityEncodingSchema" />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={36}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={82}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelEncodingSchema" />
 
@@ -88,11 +88,11 @@ Combines node appearance with interval positions, grouping and bound encodings.
 
 Unencoded font leaves retain fixed settings and inheritance. Row-level missing or invalid values emit diagnostics according to `warnings` and fall back to `properties.label` / theme / defaults. A style-only binding still creates data-driven Mark instances. Path labels reuse `LabelEncodingSchema` directly and use the first row of each actual segment, not one label per vertex.
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={30}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={74}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="Independent size and weight field bindings." />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={50}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={96}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
@@ -176,7 +176,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide/legend.ts"} startLine={4}>LegendForm</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/shared/vocabulary.ts"} startLine={21}>LegendForm</ApiSourceLink>
 
 ```ts
 export const LegendForm = {
@@ -315,7 +315,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={91}>IRPlotPaletteResolution</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={98}>IRPlotPaletteResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -323,12 +323,12 @@ export type ChannelDefinitionResolveContext = {
 
 <ApiTable>
 
-| Member        | Type                                                          | Default | Description                                                                            |
-| ------------- | ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------- |
-| `categorical` | `Array<string>`                                               | —       | Resolved discrete color palette for ordinal color scales and unencoded marks or series |
-| `diverging`   | `string`                                                      | —       | Resolved default color scheme name for diverging scales                                |
-| `sequential`  | `string`                                                      | —       | Resolved default color scheme name for sequential scales                               |
-| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>` | —       | Resolved default shape sequence for categorical shape channels                         |
+| Member        | Type                                                               | Default | Description                                                                            |
+| ------------- | ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------- |
+| `categorical` | `Array<string>`                                                    | —       | Resolved discrete color palette for ordinal color scales and unencoded marks or series |
+| `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —       | Resolved default color scheme name for diverging scales                                |
+| `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —       | Resolved default color scheme name for sequential scales                               |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —       | Resolved default shape sequence for categorical shape channels                         |
 
 </ApiTable>
 
@@ -555,7 +555,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={72}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={63}>MarkChannels</ApiSourceLink>
 
 `values` holds per-row evaluators for all resolved mark-level channels (both semantic and deliverable); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound
 
@@ -572,7 +572,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>` | —       | Attached label text evaluators indexed by original label position                                                                 |
 | `scopeStyle?`   | `IRGraphicStyle`                                              | —       | Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering |
 | `text?`         | `ChannelValueResolver<IRTextBlock>`                           | —       | Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)         |
-| `values?`       | `Readonly<Record<string, ChannelValueResolver>>`              | —       | Row-wise visual value resolvers indexed by channel name                                                                           |
+| `values?`       | `Readonly<Partial<Record<string, ChannelValueResolver>>>`     | —       | Row-wise visual value resolvers indexed by channel name                                                                           |
 
 </ApiTable>
 
@@ -586,7 +586,7 @@ export type MarkChannels = {
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueResolver<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>;
-  values?: Readonly<Record<string, ChannelValueResolver>>;
+  values?: Readonly<Partial<Record<string, ChannelValueResolver>>>;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -629,7 +629,7 @@ export type ChannelDeliveryContext = {
 
 ## Shared defaults
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={18}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={19}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;
@@ -637,7 +637,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## Definition factories
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={23}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={24}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -669,7 +669,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={52}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={53}>createColorChannelDefinition</ApiSourceLink>
 
 Resolves field bindings through a channel color scale (continuous and temporal fields require an explicit color scale reference) without handling static `properties`
 
@@ -756,38 +756,6 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={88}>PlotFieldCollector</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member       | Type                                              | Default | Description                                                                                   |
-| ------------ | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `addChannel` | `(channel?: IRPlotChannel) => void`               | —       | Adds the field path referenced by an encoding; fixed properties do not enter field collection |
-| `addField`   | `(field?: string) => void`                        | —       | Adds a field name; undefined means there is no field reference at this position               |
-| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —       | Adds multiple field names and skips `undefined` entries                                       |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type PlotFieldCollector = {
-  addField: (field?: string) => void;
-  addFields: (...fields: Array<string | undefined>) => void;
-  addChannel: (channel?: IRPlotChannel) => void;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"LabelResolveOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={11}>LabelResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -822,7 +790,7 @@ export type LabelResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={30}>resolveLabelText</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={92}>resolveLabelText</ApiSourceLink>
 
 `options.resolveLabel` takes highest precedence; when `options.field` is set, reads and formats the field value; otherwise returns static `text`
 

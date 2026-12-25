@@ -9,7 +9,6 @@ import type {
   CoordinateDefinition,
   CoordinateFrame,
   CoordinateGridLineContext,
-  DimensionRole,
   PositionScale,
 } from '../../../../contract';
 import { PositionScaleContinuity, requireCellInterval } from '../../../../contract';
@@ -26,7 +25,9 @@ import {
   Cartesian1DDirectionKeyword,
   Cartesian1DSchema,
   Cartesian2DSchema,
+  hasExplicitGuideTickSource,
 } from '../../../../schemas';
+import type { DimensionRole } from '../../../../shared';
 import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirection } from '../../../../shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { layoutCartesian1DAxis, layoutCartesianAxis } from './axis';
@@ -47,14 +48,17 @@ const MAX_GUIDE_LAYOUT_PASSES = 3;
 /** 一维居中内接坐标轴文本外延反馈的最大收敛轮数 */
 const MAX_1D_GUIDE_LAYOUT_PASSES = 6;
 
+const DEFAULT_CARTESIAN_1D_DIRECTION = Cartesian1DSchema.shape.direction.parse(undefined);
+
 type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
 
 /** 将一维笛卡尔方向关键字或数值度数解析为屏幕顺时针角度（度） */
 const resolveCartesian1DDirection = (direction: Cartesian1DDirection | undefined): number => {
-  if (direction === undefined || direction === Cartesian1DDirectionKeyword.Horizontal) return 0;
-  if (direction === Cartesian1DDirectionKeyword.Vertical) return -90;
+  const effective = direction ?? DEFAULT_CARTESIAN_1D_DIRECTION;
+  if (effective === Cartesian1DDirectionKeyword.Horizontal) return 0;
+  if (effective === Cartesian1DDirectionKeyword.Vertical) return -90;
 
-  return direction;
+  return effective;
 };
 
 /** 解析一维轴刻度标签初始预留使用的固定旋转角度（度） */
@@ -138,8 +142,8 @@ export const createCartesianCoordinate = (
     return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
   };
 
-  const project = (primaryValue: unknown, secondaryValue: unknown): Position | null => {
-    const mapped = mapRoles([primaryValue, secondaryValue]);
+  const projectRoles = (values: ReadonlyArray<unknown>): Position | null => {
+    const mapped = mapRoles(values);
     return mapped === null ? null : projectMappedRoles(mapped);
   };
 
@@ -149,8 +153,7 @@ export const createCartesianCoordinate = (
     primary,
     secondary,
     roleScales: { x: primary, y: secondary },
-    project,
-    projectRoles: values => project(values[0], values[1]),
+    projectRoles,
     mapRoles,
     projectMappedRoles,
     supportsClosedPath: true,
@@ -209,7 +212,6 @@ export const createCartesian1DCoordinate = (
     origin: [origin[0], origin[1]],
     primary: scale,
     roleScales: { x: scale },
-    project: primaryValue => projectRoles([primaryValue]),
     projectRoles,
     mapRoles,
     projectMappedRoles,
@@ -255,7 +257,10 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
         ? ctx.axisGuides.map(guide => {
             const scale = guide.dimension === 'x' ? xScale : yScale;
             const collected = guide.dimension === 'x' ? collectedXTicks : collectedYTicks;
-            const candidate = collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+            const candidate =
+              !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
+                ? collected
+                : ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
             return ctx.sampleVisibleGuideTicks(candidate, guide.ticks, value => scale.coordinate(value));
           })
         : undefined;
@@ -316,7 +321,9 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
             const scale = isX ? xScale : yScale;
             const collected = isX ? axisTicksByRole?.x : axisTicksByRole?.y;
             const candidateTicks =
-              collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+              !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
+                ? collected
+                : ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
             const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
               scale.coordinate(value),
             );
@@ -401,8 +408,10 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const provisionalSpan = Math.max(ctx.width, ctx.height);
     const scale = ctx.buildPositionScale(scaleDef, values, [0, provisionalSpan]);
     const collectedTicks = ctx.axisTicksByRole?.x;
-    const candidateTicksByGuide = ctx.axisGuides.map(
-      guide => collectedTicks ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined),
+    const candidateTicksByGuide = ctx.axisGuides.map(guide =>
+      !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
+        ? collectedTicks
+        : ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined),
     );
 
     // 初始端标签沿轴预留：按标签最终固定旋转角后的包围盒及比例尺实际首尾方向计算，在收敛前即响应宿主文本测量宽度且避免旋转标签误触发溢出
@@ -491,7 +500,9 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           return guides.map(guide => {
             if (guide.dimension !== 'x') return null;
             const candidateTicks =
-              axisTicksByRole?.x ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+              !hasExplicitGuideTickSource(guide.ticks) && axisTicksByRole?.x !== undefined
+                ? axisTicksByRole.x
+                : ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
             const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
               scale.coordinate(value),
             );

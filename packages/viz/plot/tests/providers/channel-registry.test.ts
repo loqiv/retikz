@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getChannelField, defineChannel } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { BUILTIN_CHANNELS, resolveChannelRegistry } from '../../src/providers';
-import { PlotSchema } from '../../src/schemas';
+import { isBuiltinChannelName, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 const collectNodes = (scope: IRScope): Array<IRNode> => {
@@ -39,6 +39,9 @@ describe('视觉通道统一注册表', () => {
   it('所有内置通道名称全局 1:1 唯一且无重复注册', () => {
     expect(registry.size).toBe(BUILTIN_CHANNELS.length);
     expect(new Set(BUILTIN_CHANNELS.map(def => def.channel)).size).toBe(BUILTIN_CHANNELS.length);
+    for (const def of BUILTIN_CHANNELS) {
+      expect(isBuiltinChannelName(def.channel)).toBe(true);
+    }
   });
 
   it('内置视觉通道按 deliver 声明各自支持的宿主集合', () => {

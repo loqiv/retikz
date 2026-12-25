@@ -1,10 +1,8 @@
 import type {
   IRChild,
-  IRGraphicStyle,
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
-  IRPaintValue,
   IRPath,
   IRPathLabel,
   IRScope,
@@ -21,15 +19,8 @@ import {
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 
-import type { AnchorOwner, ChannelValueResolver, MarkChannels, MarkInstance, MarkProvenance } from '../../../contract';
-import {
-  buildDatumMeta,
-  buildMarkLayerMeta,
-  expandLabelEntries,
-  formatMarkLayerId,
-  getMarkChannelEncoding,
-  getUnencodedMarkProperty,
-} from '../../../contract';
+import type { ChannelValueResolver, MarkChannels, MarkInstance } from '../../../contract';
+import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../contract';
 import type { MarkLabelFieldSource } from '../../../providers';
 import { resolveLabelText } from '../../../providers';
 import type {
@@ -39,6 +30,9 @@ import type {
   IRPlotMarkPathLabel,
   IRPlotPointMark,
 } from '../../../schemas';
+import type { AnchorOwner } from '../../anchors';
+import type { MarkProvenance } from '../../provenance';
+import { buildDatumMeta, buildMarkLayerMeta, formatMarkLayerId } from '../../provenance';
 import type { ChannelDeliveryEntry, MarkChannelDeliveries } from '../delivery';
 import type { MarkLoweringContext } from '../types';
 
@@ -124,9 +118,9 @@ export const buildColorGroupedScope = (
 
 /** 组装图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量 */
 export const buildConstantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
-  const stroke = getUnencodedMarkProperty<IRPaintValue>(mark, 'stroke');
-  const strokeWidth = getUnencodedMarkProperty<number>(mark, 'strokeWidth');
-  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+  const stroke = getUnencodedMarkProperty(mark, 'stroke');
+  const strokeWidth = getUnencodedMarkProperty(mark, 'strokeWidth');
+  const opacity = getUnencodedMarkProperty(mark, 'opacity');
 
   return {
     style: {
@@ -158,6 +152,9 @@ export const decorateDatum = <T extends IRNode | IRPath>(
   if (!markProvenance) return node;
 
   const { context, markIndex, registerDatumId } = markProvenance;
+  const datumId = registerDatumId?.(datum.row);
+  if (!context.datumProvenance && datumId === undefined) return node;
+
   const decorated = { ...node };
   if (context.datumProvenance) {
     decorated.meta = buildDatumMeta(context, {
@@ -170,7 +167,6 @@ export const decorateDatum = <T extends IRNode | IRPath>(
     });
   }
 
-  const datumId = registerDatumId?.(datum.row);
   if (datumId !== undefined) decorated.id = datumId;
 
   return decorated;

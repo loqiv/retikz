@@ -3,10 +3,22 @@ import type { NumericRange, Position } from '@retikz/math';
 import { boundsOf, centerOfBounds, clamp, DEFAULT_EPSILON, isFinitePoint, lerp, point, vector2 } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
-import type { DimensionRole } from './types';
+import { DimensionRole } from '../../shared';
 
 /** 曲线边默认细分插值点数（不含起止端点） */
 export const DEFAULT_CURVE_SAMPLES = 16;
+
+/** 单个圆角按 90° 对应的最小细分段数 */
+const CORNER_ARC_BASE_SEGMENTS = 6;
+
+/** `densifyCellContour` 的默认正交位置角色顺序 */
+const DEFAULT_CELL_ROLES: DistinctRolePair = [DimensionRole.X, DimensionRole.Y];
+
+/** 互异的两个正交位置角色元组 */
+export type DistinctRolePair =
+  | readonly [typeof DimensionRole.X, typeof DimensionRole.Y | typeof DimensionRole.Z]
+  | readonly [typeof DimensionRole.Y, typeof DimensionRole.X | typeof DimensionRole.Z]
+  | readonly [typeof DimensionRole.Z, typeof DimensionRole.X | typeof DimensionRole.Y];
 
 /** 坐标系无关的正交单元，按位置角色记录比例尺输出空间中的区间（端点不要求有序），供 `projectCell` 投影为 `CellGeometry` */
 export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
@@ -25,46 +37,16 @@ export type CellGeometry = {
   cornerRadius?: number;
 };
 
-/** 读取正交单元在指定位置角色上的输出空间区间；缺少该角色区间时抛出 `RetikzPlotError` */
-export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): NumericRange => {
-  const interval = cell[role];
-  if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
-  return interval;
-};
-
-/** 计算轮廓顶点集的轴对齐包围盒（AABB）中心；顶点少于 3 个或无法形成包围盒时返回 `null` */
-export const calculateContourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
-  if (points.length < 3) return null;
-
-  const bounds = boundsOf(points);
-  return bounds === undefined ? null : centerOfBounds(bounds);
-};
-
-/** 将闭合轮廓顶点序列与可选圆角装配为 Core 轮廓 `CellGeometry`；顶点不足 3 个或无法计算包围盒时返回 `null` */
-export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?: number): CellGeometry | null => {
-  const position = calculateContourAabbCenter(points);
-  if (position === null) return null;
-
-  return {
-    position,
-    shape: {
-      type: 'contour',
-      params: cornerRadius === undefined ? { points } : { points, cornerRadius },
-    },
-  };
-};
-
-/** 单个圆角按 90° 对应的最小细分段数 */
-const CORNER_ARC_BASE_SEGMENTS = 6;
-
-/** `densifyCellContour` 的采样选项，控制两轴边界是否按曲线细分及逻辑角点圆角 */
+/** `densifyCellContour` 的采样选项，控制两轴边界是否按曲线细分、逻辑角点圆角与角色顺序 */
 export type DensifyCellContourOptions = {
-  /** `x` 轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
+  /** 第一轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
   curvedPrimary?: boolean;
-  /** `y` 轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
+  /** 第二轴边是否为曲线；为 `true` 时按 `DEFAULT_CURVE_SAMPLES` 细分，否则每边 1 段 */
   curvedSecondary?: boolean;
   /** 逻辑角点的屏幕圆角半径（用户坐标单位）；沿四边折线按弧长退让后插圆弧，避免被曲边短采样段钳制 */
   cornerRadius?: number;
+  /** 采样使用的两个互异正交位置角色顺序；省略时默认为 `['x', 'y']` */
+  roles?: DistinctRolePair;
 };
 
 type SampledEdge = Readonly<{
@@ -72,6 +54,14 @@ type SampledEdge = Readonly<{
   cumulativeLengths: Array<number>;
   totalLength: number;
 }>;
+
+/** 计算轮廓顶点集的轴对齐包围盒（AABB）中心；顶点少于 3 个或无法形成包围盒时返回 `null` */
+const calculateContourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
+  if (points.length < 3) return null;
+
+  const bounds = boundsOf(points);
+  return bounds === undefined ? null : centerOfBounds(bounds);
+};
 
 const pushDistinctPoint = (points: Array<Position>, candidate: Position): void => {
   const prev = points.at(-1);
@@ -197,23 +187,45 @@ const filletSampledEdges = (edges: ReadonlyArray<SampledEdge>, cornerRadius: num
   return result;
 };
 
+/** 读取正交单元在指定位置角色上的输出空间区间；缺少该角色区间时抛出 `RetikzPlotError` */
+export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): NumericRange => {
+  const interval = cell[role];
+  if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
+  return interval;
+};
+
+/** 将闭合轮廓顶点序列与可选圆角装配为 Core 轮廓 `CellGeometry`；顶点不足 3 个或无法计算包围盒时返回 `null` */
+export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?: number): CellGeometry | null => {
+  const position = calculateContourAabbCenter(points);
+  if (position === null) return null;
+
+  return {
+    position,
+    shape: {
+      type: 'contour',
+      params: cornerRadius === undefined ? { points } : { points, cornerRadius },
+    },
+  };
+};
+
 /**
  * 将正交单元的四条边密采样并投影为闭合轮廓顶点环，供曲线或自定义坐标帧在 `projectCell` 中使用
  * @description 依次沿底、右、顶、左四边采样并跳过非有限投影点；未启用 `cornerRadius` 时每条边只输出不含起点的中间点与终点，
  *   启用正数 `cornerRadius` 时在四条折线交汇的逻辑角点按屏幕弧长退让并插入精确圆弧采样点
  * @param cell 正交单元描述
- * @param projectFn 将输出空间 `(x, y)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
- * @param options 指定各轴是否按曲线细分以及可选逻辑角点圆角半径
+ * @param projectFn 将输出空间 `(primary, secondary)` 投影为屏幕坐标的函数；返回 `null` 时跳过该点
+ * @param options 指定各轴是否按曲线细分、可选逻辑角点圆角半径及采样角色顺序
  * @returns 按边界顺序排列的闭合轮廓顶点列表
- * @throws {RetikzPlotError} 当 `cell` 缺少 `x` 或 `y` 区间时抛出
+ * @throws {RetikzPlotError} 当 `cell` 缺少所需角色区间时抛出
  */
 export const densifyCellContour = (
   cell: CoordinateCell,
   projectFn: (x: number, y: number) => Position | null,
   options?: DensifyCellContourOptions,
 ): Array<Position> => {
-  const [p0, p1] = requireCellInterval(cell, 'x');
-  const [s0, s1] = requireCellInterval(cell, 'y');
+  const [primaryRole, secondaryRole] = options?.roles ?? DEFAULT_CELL_ROLES;
+  const [p0, p1] = requireCellInterval(cell, primaryRole);
+  const [s0, s1] = requireCellInterval(cell, secondaryRole);
   const primarySegments = options?.curvedPrimary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
   const secondarySegments = options?.curvedSecondary ? DEFAULT_CURVE_SAMPLES + 1 : 1;
   const bottomLeft: Position = [p0, s0];

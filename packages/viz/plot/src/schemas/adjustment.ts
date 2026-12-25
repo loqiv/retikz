@@ -6,7 +6,7 @@ import {
   PositiveNumberSchema,
 } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, literal, looseObject, number, strictObject, union } from 'zod';
+import { array, literal, number, object, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 /** 内置位置调整类型常量 */
@@ -18,9 +18,29 @@ export const BuiltinPlotPositionAdjustment = {
 /** 内置位置调整类型值 */
 export type BuiltinPlotPositionAdjustment = ValueOf<typeof BuiltinPlotPositionAdjustment>;
 
+/** 抖动比例跨度类型常量 */
+export const JitterSpanKind = {
+  /** 按离散比例尺步长的比例指定抖动宽度 */
+  Ratio: 'ratio',
+} as const;
+
+/** 抖动比例跨度类型取值 */
+export type JitterSpanKind = ValueOf<typeof JitterSpanKind>;
+
+/** 抖动内置随机分布类型常量 */
+export const PlotRandomDistributionKind = {
+  /** 在 `[-1, 1]` 区间上的均匀分布 */
+  Uniform: 'uniform',
+  /** 截断在 `[-1, 1]` 区间上的零均值正态分布 */
+  Normal: 'normal',
+} as const;
+
+/** 抖动内置随机分布类型取值 */
+export type PlotRandomDistributionKind = ValueOf<typeof PlotRandomDistributionKind>;
+
 /** 按离散步长比例表示的抖动宽度 */
 export const JitterRatioSpanSchema = strictObject({
-  kind: literal('ratio'),
+  kind: literal(JitterSpanKind.Ratio),
   value: NormalizedFractionSchema.describe('Fraction of the resolved discrete position scale step'),
 }).describe('Jitter span expressed as a 0..1 fraction of the resolved discrete scale step');
 
@@ -30,11 +50,11 @@ export const JitterSpanSchema = union([NonNegativeNumberSchema, JitterRatioSpanS
 );
 
 const UniformRandomDistributionSchema = strictObject({
-  kind: literal('uniform'),
+  kind: literal(PlotRandomDistributionKind.Uniform),
 }).describe('Uniform jitter distribution over the normalized -1..1 support');
 
 const NormalRandomDistributionSchema = strictObject({
-  kind: literal('normal'),
+  kind: literal(PlotRandomDistributionKind.Normal),
   sigma: PositiveNumberSchema.optional().describe(
     'Standard deviation relative to half of the jitter span; default 0.5',
   ),
@@ -54,11 +74,13 @@ export const JitterPositionAdjustmentSchema = strictObject({
   ),
   span: JitterSpanSchema.optional().describe('Total jitter span; default is ratio 0.3'),
   distribution: PlotRandomDistributionSchema.optional().describe('Random distribution; default is uniform'),
-  seed: number().optional().describe('Deterministic random seed; default 0'),
+  seed: number()
+    .optional()
+    .describe('Deterministic random seed (coerced to a signed 32-bit integer via seed | 0); default 0'),
 }).describe('Role-space deterministic jitter applied after position scale mapping and before coordinate projection');
 
 /** 自定义位置调整开放配置 */
-export const CustomPositionAdjustmentSchema = looseObject({
+export const CustomPositionAdjustmentSchema = object({
   kind: NonBlankStringSchema.refine(kind => kind !== BuiltinPlotPositionAdjustment.Jitter, {
     message: 'custom position adjustment kind must not collide with a built-in kind',
   }).describe('Custom adjustment discriminator resolved through PlotsLoweringOptions.definitions.positionAdjustments'),

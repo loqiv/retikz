@@ -46,6 +46,9 @@ export const GuideTickTimeUnit = {
 /** 时间刻度间隔单位取值 */
 export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
+/** 引导组件刻度与定位使用的标量值（字符串或数值） */
+export const GuideScalarValueSchema = union([string(), number()]).describe('JSON-safe guide scalar value');
+
 /** 引导组件线条样式 */
 export const GuideLineStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
@@ -89,7 +92,7 @@ export const GuideTickSourceSchema = strictObject({
   count: PositiveIntegerSchema.optional().describe(
     'Target number of guide ticks; ignored when values or interval are provided',
   ),
-  values: array(union([string(), number()]))
+  values: array(GuideScalarValueSchema)
     .min(1)
     .optional()
     .describe('Explicit guide tick values. Continuous scales accept numbers; time scales also accept ISO-like strings'),
@@ -116,3 +119,7 @@ export type IRPlotGuideTickSource = ZodInfer<typeof GuideTickSourceSchema>;
 
 /** 引导组件的刻度标签格式配置 */
 export type IRPlotGuideTickLabelFormat = ZodInfer<typeof GuideTickLabelFormatSchema>;
+
+/** 判断刻度来源是否显式声明了 `values`、`interval` 或 `count`（供次网格 Schema 校验与轴/网格来源优先级裁决共用） */
+export const hasExplicitGuideTickSource = (ticks: IRPlotGuideTickSource | undefined): boolean =>
+  ticks !== undefined && (ticks.values !== undefined || ticks.interval !== undefined || ticks.count !== undefined);

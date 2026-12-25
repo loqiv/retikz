@@ -6,10 +6,30 @@ import type { BoundsInsets, BoundsRect, NumericRange, Position } from '@retikz/m
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotScaleOperation } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
 import type { CoordinateAxisLayout, CoordinateGuideCapability } from '../guide';
-import type { CoordinateDomainPaddingCapability, PositionScale, PositionScaleContinuity, TickSet } from '../scale';
-import type { CoordinateFrame, DimensionRole } from './types';
+import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
+import type { CoordinateDomainPaddingCapability } from './domain-padding';
+import type { CoordinateFrame } from './types';
+
+const COORDINATE_FRAME_OPTION_KEYS = [
+  'supportsPlotArea',
+  'plotAreaGeometry',
+  'supportsClosedPath',
+  'defaultPathClosed',
+  'supportsAxisMonotoneCurve',
+  'supportsCellProjection',
+  'supportsSegmentProjection',
+  'roleScales',
+  'mapRoles',
+  'projectMappedRoles',
+  'adjustmentBoundary',
+  'tangentAt',
+  'projectSegment',
+  'projectPolyline',
+  'projectCell',
+] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
 
 /**
  * 坐标系 definition 的解析结果
@@ -90,7 +110,7 @@ export type CoordinateDefinitionResolveContext = {
   /** 按 guide density 从候选刻度中筛出可见刻度 */
   sampleVisibleGuideTicks: (
     ticks: TickSet,
-    source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
+    source: Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'> | undefined,
     coordinate: (value: IRDataScalarValue) => number,
   ) => TickSet;
   /** 解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type） */
@@ -143,7 +163,7 @@ export type CoordinateDefinition<
   channels?: ReadonlyArray<AnyChannelDefinition>;
   /** 伴生单元投影通道名到 `projectCell` 投影参数键的映射表 */
   cellProjectionChannels?: Readonly<Record<string, string>>;
-  /** 外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3` */
+  /** 外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3` */
   maxAxisReservePasses?: number;
   /** 根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
   refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
@@ -153,24 +173,6 @@ export type CoordinateDefinition<
 
 /** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
 export type CoordinateScaleBindingDefinition = Pick<AnyCoordinateDefinition, 'roles' | 'scaleBinding'>;
-
-const COORDINATE_FRAME_OPTION_KEYS = [
-  'supportsPlotArea',
-  'plotAreaGeometry',
-  'supportsClosedPath',
-  'defaultPathClosed',
-  'supportsAxisMonotoneCurve',
-  'supportsCellProjection',
-  'supportsSegmentProjection',
-  'roleScales',
-  'mapRoles',
-  'projectMappedRoles',
-  'adjustmentBoundary',
-  'tangentAt',
-  'projectSegment',
-  'projectPolyline',
-  'projectCell',
-] as const satisfies ReadonlyArray<keyof CoordinateFrame>;
 
 /** `createCoordinateFrame` 的可选运行时能力配置 */
 export type CoordinateFrameOptions = Pick<CoordinateFrame, (typeof COORDINATE_FRAME_OPTION_KEYS)[number]>;
@@ -197,14 +199,13 @@ export type AnyCoordinateDefinition = Omit<
 
 /**
  * 按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称
- * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
  * @param definition 坐标定义及其位置角色和可选绑定钩子
  * @param operation 已按该定义解析的坐标操作
  * @returns 当前定义角色上的具名比例尺绑定
  */
-export const readCoordinateScaleNames = <TCoordinateOperation extends IRPlotCoordinateOperation>(
+export const readCoordinateScaleNames = (
   definition: CoordinateScaleBindingDefinition,
-  operation: TCoordinateOperation,
+  operation: IRPlotCoordinateOperation,
 ): CoordinateScaleNames => {
   const authoredScaleNames = definition.scaleBinding?.read(operation as never);
   const scaleNames: Partial<Record<DimensionRole, string>> = {};
@@ -230,7 +231,7 @@ export const bindCoordinateScaleNames = (
   operation: IRPlotCoordinateOperation,
   scaleNames: CoordinateScaleNames,
 ): IRPlotCoordinateOperation => {
-  const applicableScaleNames: Record<string, string> = {};
+  const applicableScaleNames: Partial<Record<DimensionRole, string>> = {};
 
   for (const role of definition.roles) {
     const scaleName = scaleNames[role];
@@ -250,7 +251,6 @@ export const bindCoordinateScaleNames = (
  * @description 这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，
  *   roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 plotArea。内置坐标系和
  *   自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉
- * @remarks 当前 helper 只做 `CoordinateDefinition` 类型约束并原样返回定义对象；保留稳定入口是为了与其它 registry API 对齐，并为后续运行时校验、默认值归一或泛型收敛预留 contract hook
  * @template TType 从定义的 `type` 推断的注册键，约束坐标操作的判别值
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
  * @param definition 坐标配置 Schema、位置角色与解析能力
@@ -265,7 +265,7 @@ export const defineCoordinate = <
 
 /**
  * 创建运行时坐标帧
- * @description 保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
+ * @description 保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错
  * @param type 已注册的坐标类型名称
  * @param roles 投影函数接收的位置角色顺序
  * @param projectRoles 原始角色值到屏幕位置的投影函数
@@ -280,7 +280,6 @@ export const createCoordinateFrame = (
 ): CoordinateFrame => ({
   type,
   roles,
-  project: roles.length === 2 ? (x, y) => projectRoles([x, y]) : () => null,
   projectRoles,
   ...(options === undefined ? {} : pickDefined(options, COORDINATE_FRAME_OPTION_KEYS)),
 });

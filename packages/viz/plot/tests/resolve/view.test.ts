@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDatumMeta } from '../../src/contract';
+import { buildDatumMeta } from '../../src/pipeline/provenance';
 import {
   doesFacetValueMatch,
   mergeViewMargin,

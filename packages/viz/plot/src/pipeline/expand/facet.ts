@@ -9,12 +9,10 @@ import type {
   AnyPositionAdjustmentDefinition,
   CoordinateAxisLayout,
   CoordinateFrame,
-  DimensionRole,
   MarkChannels,
   PreparedPlotData,
-  ProvenanceContext,
 } from '../../contract';
-import { buildRootMeta, formatIdentifierSlug, readCoordinateScaleNames } from '../../contract';
+import { readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -24,45 +22,53 @@ import type {
   FacetGrid,
   FacetLabelDimension,
   FacetPanel,
-  FacetScalar,
   GridTargetSelector,
   MarkDataView,
   MarkPaddingContext,
-  MarkTargetResolution,
   ViewLayout,
   ViewPolicy,
 } from '../../resolve';
 import {
-  resolveAxisGridApplyTo,
   axisGridSelectorOf,
   buildFacetLabelGroups,
   doesFacetValueMatch,
   doesItemMatchFacet,
   expandFacetDimensions,
-  resolveFacetHeaderLabelRotation,
   facetHeaderLabelStyleOf,
-  resolveFacetLabelText,
   isAxisGuide,
   isFacetHeaderVisible,
   mergeArrangementLayout,
   mergeArrangementPolicy,
   mergeViewMargin,
   requireCoordinateDefinition,
+  resolveAxisGridApplyTo,
   resolveCoordinateAxes,
   resolveCoordinateFrame,
+  resolveFacetHeaderLabelRotation,
+  resolveFacetLabelText,
   resolveFacetPanels,
-  resolveMarkTargets,
   resolveViewAxisPolicy,
   validateCoordinateGuideBatch,
   withAxisGapOffsets,
 } from '../../resolve';
-import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
-import { AxisGridApplyTo, PlotLayerZIndex, PlotMark } from '../../schemas';
+import type {
+  IRPlot,
+  IRPlotAxisGuide,
+  IRPlotGuide,
+  IRPlotLegendGuide,
+  IRPlotMark,
+  PlotPartitionScalar,
+} from '../../schemas';
+import { AxisGridApplyTo, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import { DEFAULT_FONT_SIZE } from '../../shared';
-import { createAnchorRegistry } from '../anchors';
+import type { AnchorRegistry, MarkTargetResolution } from '../anchors';
+import { createAnchorRegistry, createMarkTargetRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
-import type { AnchorRegistry } from '../mark';
+import { PlotLayerZIndex } from '../layer';
+import type { ProvenanceContext } from '../provenance';
+import { buildRootMeta, formatIdentifierSlug } from '../provenance';
 import { assertPreparedPlotDataMatchesScopes, resolveMarkOutputModel } from './data-scopes';
 import { calculateLegendReserve } from './legend';
 import type { PlotLayoutOptions, PreparedPlotRegistries } from './types';
@@ -260,7 +266,7 @@ const buildFacetLabelScope = (
   facet: FacetGrid,
   dimension: FacetLabelDimension,
   level: number,
-  { startIndex, span, value, rect }: { startIndex: number; span: number; value: FacetScalar; rect: BoundsRect },
+  { startIndex, span, value, rect }: { startIndex: number; span: number; value: PlotPartitionScalar; rect: BoundsRect },
 ): IRScope => {
   const localStyle = facetHeaderLabelStyleOf(facet, dimension);
   const style = {
@@ -651,7 +657,7 @@ const lowerFacetPanelScope = (
   const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
   const translateY = facetArea.y + panel.rowIndex * panelStrideY;
   const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-  const panelTargets = resolveMarkTargets(panelNode.marks, node.marks);
+  const panelTargets = createMarkTargetRegistry(panelNode.marks, node.marks);
   const markLayers: Array<IRChild> = [];
 
   for (const view of panelMarkDataViews) {

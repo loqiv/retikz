@@ -1,5 +1,5 @@
 import { JsonObjectSchema, JsonValueSchema, NonBlankStringSchema } from '@retikz/foundation';
-import { discriminatedUnion, looseObject, union } from 'zod';
+import { discriminatedUnion, object, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { BuiltinPlotCoordinate } from './constants';
@@ -11,9 +11,11 @@ import {
   Polar2DSegmentProjectionSchema,
 } from './coordinate-2d';
 
+const BUILTIN_COORDINATE_TYPE_SET: ReadonlySet<string> = new Set(Object.values(BuiltinPlotCoordinate));
+
 /** 自定义坐标系开放配置 */
-export const CustomCoordinateSchema = looseObject({
-  type: NonBlankStringSchema.refine(type => !Object.values(BuiltinPlotCoordinate).some(builtin => builtin === type), {
+export const CustomCoordinateSchema = object({
+  type: NonBlankStringSchema.refine(type => !BUILTIN_COORDINATE_TYPE_SET.has(type), {
     message: 'custom coordinate type must not collide with a built-in coordinate type',
   }).describe(
     'Discriminator: custom coordinate operation type; must be a non-blank, non-built-in identifier registered through options.definitions.coordinates',

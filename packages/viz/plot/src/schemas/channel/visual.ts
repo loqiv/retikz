@@ -2,6 +2,38 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, ZodType } from 'zod';
 import { array, record, strictObject, union } from 'zod';
 
+/** 保留的 Plot 内置通道与结构字段名集合，自定义扩展通道名不得与之冲突 */
+const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set([
+  'color',
+  'fill',
+  'stroke',
+  'opacity',
+  'opacity.fill',
+  'opacity.stroke',
+  'strokeWidth',
+  'zIndex',
+  'dashPattern',
+  'rotate',
+  'textColor',
+  'dashed',
+  'size',
+  'shape',
+  'font.size',
+  'font.weight',
+  'position',
+  'placement',
+  'ribbon.width',
+  'ribbon.endWidth',
+  'x',
+  'y',
+  'z',
+  'text',
+  'label',
+]);
+
+/** 判断通道名是否为 Plot 内置保留通道 */
+export const isBuiltinChannelName = (channel: string): boolean => BUILTIN_CHANNEL_NAMES.has(channel);
+
 /** 构造标签的字段名简写或非空标签编码数组校验器 */
 const createLabelEncodingListSchema = <TSchema extends ZodType>(entrySchema: TSchema) => {
   const entry = union([NonBlankStringSchema, entrySchema]);
@@ -22,15 +54,29 @@ export const ChannelSchema = union([
 ]).describe('Field encoding: a non-blank field name, or a field and explicit scale pair');
 
 /** 自定义扩展通道绑定映射 */
-export const CustomChannelBindingsSchema = record(NonBlankStringSchema, ChannelSchema).describe(
-  'Explicit map of custom registered channel bindings; unregistered channel names fail during channel resolution',
-);
+export const CustomChannelBindingsSchema = record(NonBlankStringSchema, ChannelSchema)
+  .superRefine((bindings, context) => {
+    for (const channel of Object.keys(bindings)) {
+      if (isBuiltinChannelName(channel)) {
+        context.addIssue({
+          code: 'custom',
+          path: [channel],
+          message: `built-in channel "${channel}" must be declared directly on encodings, not under channels`,
+        });
+      }
+    }
+  })
+  .describe(
+    'Explicit map of custom registered channel bindings; built-in channel names are rejected and unregistered names fail during channel resolution',
+  );
 
 /** 标签字体字段编码 */
 export const LabelFontEncodingSchema = strictObject({
   size: ChannelSchema.optional().describe('Font size field, optionally mapped through an explicit numeric scale'),
   weight: ChannelSchema.optional().describe('Font weight field, optionally mapped through an explicit numeric scale'),
-}).describe('Independent font size and weight field bindings; unencoded leaves retain fixed settings and inheritance');
+})
+  .refine(font => font.size !== undefined || font.weight !== undefined, 'label font encoding requires size or weight')
+  .describe('Independent font size and weight field bindings; unencoded leaves retain fixed settings and inheritance');
 
 /** 标签内容与外观字段编码 */
 export const LabelEncodingSchema = strictObject({
@@ -60,7 +106,10 @@ export const OpacityEncodingSchema = union([
     overall: ChannelSchema.optional(),
     fill: ChannelSchema.optional(),
     stroke: ChannelSchema.optional(),
-  }),
+  }).refine(
+    opacity => opacity.overall !== undefined || opacity.fill !== undefined || opacity.stroke !== undefined,
+    'opacity encoding object requires overall, fill, or stroke',
+  ),
 ]).describe('Overall opacity field binding shorthand, or independent overall, fill and stroke factor field encodings');
 
 /** 图元共享视觉外观字段编码 */

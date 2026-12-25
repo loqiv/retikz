@@ -145,9 +145,9 @@ describe('坐标注册与比例尺绑定契约', () => {
     expect(() => resolveCoordinateRegistry([malformed])).toThrow(/duplicate coordinate role: "x"/);
   });
 
-  it('2D createCoordinateFrame.project 委托给 projectValues', () => {
+  it('2D createCoordinateFrame.projectRoles 保留角色顺序投影', () => {
     const frame2d = createCoordinateFrame('custom2d', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]);
 
-    expect(frame2d.project(3, 4)).toEqual([3, 4]);
+    expect(frame2d.projectRoles([3, 4])).toEqual([3, 4]);
   });
 });

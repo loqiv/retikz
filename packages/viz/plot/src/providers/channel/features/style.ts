@@ -6,8 +6,9 @@ import { isFiniteNumber } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { getChannelField, getChannelScale, ChannelTarget, defineChannel, LegendForm } from '../../../contract';
+import { ChannelTarget, defineChannel, getChannelField, getChannelScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { LegendForm } from '../../../shared';
 import {
   createMarkValueResolver,
   OPACITY_MIN,

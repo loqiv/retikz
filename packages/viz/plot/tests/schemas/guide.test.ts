@@ -68,10 +68,15 @@ describe('GuideSchema 自定义校验契约', () => {
     }
   });
 
-  it('AxisGridSchema 校验 selected 与 select 互依赖，AxisGuideSchema 与 LegendGuideSchema 保持 strictObject', () => {
+  it('AxisGridSchema 校验 selected 与 select 互依赖，拒绝空次网格 ticks 与纯空白标题，并保持 strictObject', () => {
     expect(AxisGridSchema.safeParse({ select: { view: 'v1' } }).success).toBe(false);
     expect(AxisGridSchema.safeParse({ applyTo: 'selected' }).success).toBe(false);
     expect(AxisGridSchema.safeParse({ applyTo: 'selected', select: { view: 'v1' } }).success).toBe(true);
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', grid: { minor: { ticks: {} } } }).success).toBe(
+      false,
+    );
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', title: { text: '   ' } }).success).toBe(false);
+    expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', title: '   ' }).success).toBe(false);
     expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', unknownKey: true }).success).toBe(false);
     expect(LegendGuideSchema.safeParse({ type: 'legend', channel: 'color', unknownKey: true }).success).toBe(false);
   });

@@ -4,13 +4,12 @@ import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
-import { formatFacetViewId, formatTrackViewId } from '../../shared';
 import { PlotCoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, PlotGuide } from '../guide';
 import { MarkSchema } from '../mark';
 import { PlotScaleOperationSchema } from '../scale';
 import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
-import { CoordinateArrangementKind, PlotViewSchema } from '../view';
+import { collectPlotViewIds, PlotViewSchema } from '../view';
 import { PLOT_NAMESPACE, PlotType } from './constants';
 
 /** 校验同一 Plot 内比例尺名称唯一性 */
@@ -27,20 +26,6 @@ const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: Refi
 
     scaleNames.add(scale.name);
   });
-};
-
-/** 按需收集 Plot 根级视图注册表中的所有视图标识 */
-const collectPlotViewIds = (view: ZodInfer<typeof PlotViewSchema>): Set<string> => {
-  const viewIds = new Set<string>();
-  for (const item of view.views ?? []) viewIds.add(item.id);
-  for (const arrangement of view.arrangements ?? []) {
-    if (arrangement.kind === CoordinateArrangementKind.Track) {
-      for (const track of arrangement.tracks) viewIds.add(formatTrackViewId(arrangement, track));
-    } else {
-      viewIds.add(formatFacetViewId(arrangement));
-    }
-  }
-  return viewIds;
 };
 
 /** 校验 coordinate 简写与 view 互斥，以及图元和坐标轴引用的 coordinateView 已注册 */
@@ -141,10 +126,10 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
     'Ordered Plot Source Axis rules for existing axes selected by dimension',
   ),
   width: PositiveNumberSchema.optional().describe(
-    "The panel's intrinsic width in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the createPlotCompositeDefinitions global width, then the built-in default.",
+    "The panel's intrinsic width in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to options.layout.width, then the built-in default.",
   ),
   height: PositiveNumberSchema.optional().describe(
-    "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to the createPlotCompositeDefinitions global height, then the built-in default.",
+    "The panel's intrinsic height in user units, used as the plot area sizing basis when this node is composed alongside others. Omit to fall back to options.layout.height, then the built-in default.",
   ),
   coordinate: PlotCoordinateOperationSchema.optional().describe(
     'Single-coordinate shorthand; required when view is omitted and forbidden when view is present',
@@ -164,7 +149,7 @@ export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArr
   PlotBaseSchema.extend({
     marks: array(MarkSchema)
       .min(1)
-      .describe('Mark layers, drawn in array order (stable z-order): point, path, or interval'),
+      .describe('Mark layers, drawn in array order (stable z-order): point, path, link, or interval'),
   })
     .superRefine((spec, ctx) => {
       refinePlotScaleNames(spec.scales, ctx);
@@ -178,5 +163,4 @@ export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArr
 export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;
 
 /** Plot IR 根节点（plot composite 节点） */
-export type IRPlot = Omit<ZodInfer<typeof PlotSchema>, 'coordinate' | 'view' | 'scales'> &
-  Pick<ZodInput<typeof PlotSchema>, 'coordinate' | 'view' | 'scales'>;
+export type IRPlot = ZodInput<typeof PlotSchema>;

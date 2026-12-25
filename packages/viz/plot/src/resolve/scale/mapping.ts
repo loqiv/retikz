@@ -15,18 +15,18 @@ import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
 import type {
-  ChannelScaleResolution,
   ChannelScaleMappingContext,
+  ChannelScaleResolution,
   ChannelScaleResolveContext,
-  DomainPaddingScale,
   PositionScale,
   PositionScalePolicy,
 } from '../../contract';
-import { isScaleOperationOf, LegendForm } from '../../contract';
+import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS, formatHexColor, sampleSchemeColors } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
-import type { ScaleResolveContext } from './types';
+import { LegendForm } from '../../shared';
+import type { DomainPaddingScale, ScaleResolveContext } from './types';
 
 /** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
 export const orientNumericRange = (range: NumericRange, reverse: boolean | undefined): NumericRange =>
@@ -286,8 +286,6 @@ export const resolveColorMapping = (
         if (mathematical.range === undefined) {
           mathematical.params = { ...mathematical.params, scheme };
           interpolators.set(scheme, context.resolveColorScheme(scheme));
-        } else if (operation.scheme !== undefined) {
-          interpolators.set(operation.scheme, context.resolveColorScheme(operation.scheme));
         }
       } else if (mathematical.range === undefined && isScaleOperationOf(operation, isBuiltinBinnedDataScale)) {
         const count =

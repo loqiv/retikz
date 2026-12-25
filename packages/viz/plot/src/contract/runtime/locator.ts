@@ -1,6 +1,8 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 
+import type { PlotPartitionScalar } from '../../schemas';
+
 /**
  * 逻辑地址解析结果
  * @description 位置与绘制结果一致。命中具名数据项时返回实际节点的 `id`，包括锚点规则生成的标识
@@ -19,9 +21,9 @@ export type PlotFacetLocatorOptions = {
   /** 分面的标识 */
   id: string;
   /** 分面行的标识键 */
-  row?: string | number | boolean | null | Array<string | number | boolean | null>;
+  row?: PlotPartitionScalar | Array<PlotPartitionScalar>;
   /** 分面列的标识键 */
-  column?: string | number | boolean | null | Array<string | number | boolean | null>;
+  column?: PlotPartitionScalar | Array<PlotPartitionScalar>;
 };
 
 /** datum / series 定位过滤条件 */

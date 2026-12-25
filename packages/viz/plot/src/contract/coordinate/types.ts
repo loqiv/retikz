@@ -1,27 +1,11 @@
 import type { PathCommand } from '@retikz/core';
-import type { JsonObject, ValueOf } from '@retikz/foundation';
+import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateConnection } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { PositionScale } from '../scale';
 import type { CellGeometry, CoordinateCell } from './cell';
-
-/** 坐标系位置维度角色 */
-export const DimensionRole = {
-  /** 第一维度位置角色（笛卡尔水平轴或极坐标角向） */
-  X: 'x',
-  /** 第二维度位置角色（笛卡尔竖直轴或极坐标径向） */
-  Y: 'y',
-  /** 第三维度位置角色 */
-  Z: 'z',
-} as const;
-
-/** 坐标系位置维度角色取值 */
-export type DimensionRole = ValueOf<typeof DimensionRole>;
-
-/** 判断字符串是否为有效的位置维度角色 */
-export const isDimensionRole = (value: string): value is DimensionRole =>
-  value === DimensionRole.X || value === DimensionRole.Y || value === DimensionRole.Z;
 
 /** 坐标单元投影选项 */
 export type CellProjectionOptions = {
@@ -63,8 +47,6 @@ export type CoordinateFrame = {
   type: string;
   /** 位置角色顺序，决定从编码提取并传入 `projectRoles` 的参数顺序 */
   roles: ReadonlyArray<DimensionRole>;
-  /** 二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null` */
-  project: (primaryValue: unknown, secondaryValue: unknown) => Position | null;
   /** 按 `roles` 顺序将原始角色值投影为屏幕坐标；遇到非有限值时返回 `null` */
   projectRoles: (values: ReadonlyArray<unknown>) => Position | null;
   /** 原始角色值经各角色位置比例尺映射；支持角色空间位置调整与默认单元采样时必须提供 */
@@ -135,10 +117,4 @@ export type CoordinateFrame = {
     vertices: ReadonlyArray<ReadonlyArray<number>>,
     options?: PolylineProjectionOptions,
   ) => ReadonlyArray<PathCommand> | null;
-  /** 解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  parseCellProjection?: (params: JsonObject) => JsonObject;
-  /** 解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  parseSegmentProjection?: (params: JsonObject) => JsonObject;
-  /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
-  cellProjectionChannels?: Readonly<Record<string, string>>;
 };

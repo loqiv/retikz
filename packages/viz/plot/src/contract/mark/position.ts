@@ -5,13 +5,13 @@ import { readFieldPath } from '@retikz/data';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotIntervalBoundEncoding, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
 import { PlotMark, PositionEdge } from '../../schemas';
-import { DimensionRole } from '../coordinate';
+import { DimensionRole } from '../../shared';
 import type { PositionScale } from '../scale';
 
 const INTERVAL_ROLES = [DimensionRole.X, DimensionRole.Y] as const;
 
 /** 区间图元单个坐标角色的显式 `[from, to]` 边界编码 */
-export type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;
+type IntervalExtentBound = Extract<IRPlotIntervalBoundEncoding, { from: IRPlotPositionBinding }>;
 
 /** 读取图元在指定坐标角色上声明的单点位置输入 */
 export const getPositionForRole = (mark: IRPlotMark, role: DimensionRole): IRPlotPositionBinding | undefined => {

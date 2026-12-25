@@ -1,4 +1,4 @@
-import { BuiltinDataScale, ScaleOperationSchema } from '@retikz/data';
+import { BuiltinDataScale, isBuiltinDataScale, ScaleOperationSchema } from '@retikz/data';
 import { createOpenStringSchema, NonBlankStringSchema } from '@retikz/foundation';
 import type { OpenString } from '@retikz/foundation';
 import { discriminatedUnion, strictObject, union } from 'zod';
@@ -22,9 +22,6 @@ import {
   TimeScaleSchema,
 } from './continuous';
 import { DomainPaddingSchema } from './domain';
-
-/** 内置比例尺类型集合，用于自定义比例尺排除内置保留标识 */
-export const BUILTIN_SCALE_TYPES = new Set<string>(Object.values(BuiltinDataScale));
 
 /** 比例尺类型名称（内置或自定义） */
 export const PlotScaleTypeSchema = createOpenStringSchema(BuiltinDataScale).describe(
@@ -54,7 +51,7 @@ export const ScaleSchema = discriminatedUnion('type', [
 
 /** 自定义比例尺开放配置 */
 export const CustomScaleSchema = strictObject({
-  type: PlotScaleTypeSchema.refine(type => !BUILTIN_SCALE_TYPES.has(type), {
+  type: PlotScaleTypeSchema.refine(type => !isBuiltinDataScale(type), {
     message: 'custom scale type must not collide with a built-in scale type',
   }).describe(
     'Discriminator: custom scale op type; any non-blank, non-built-in identifier registered through options.definitions.scales',

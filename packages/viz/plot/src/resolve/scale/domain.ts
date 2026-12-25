@@ -5,7 +5,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
 import type { IRPlotDomainPadding } from '../../schemas';
-import { PlotDomainPaddingKind } from '../../schemas';
+import { DEFAULT_POW_EXPONENT, PlotDomainPaddingKind } from '../../schemas';
 
 /** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
 const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => {
@@ -16,8 +16,7 @@ const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => 
 
 const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
 
-/** 位置比例尺的指数校验与值域计算使用同一个默认指数 */
-export const DEFAULT_POW_EXPONENT = readScaleNumberDefault(BuiltinDataScale.Pow, 'exponent');
+export { DEFAULT_POW_EXPONENT };
 
 /** 解析带弹性值域时需要的 scale 上下文 */
 type PaddedDomainResolveOptions = {

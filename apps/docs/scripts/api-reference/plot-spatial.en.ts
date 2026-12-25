@@ -634,8 +634,8 @@ const translations: Partial<Record<string, string>> = {
     'Throws when the frame does not support cell projection or `cell` is missing required role intervals',
   '按需声明比例尺、分段投影、路径闭合、单元投影与网格下沉等能力':
     'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, cell projection, and grid lowering',
-  '外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3`':
-    'Maximum outer axis-overflow convergence passes (must be a finite positive integer); applies only when `refineAxisReserve` is provided, defaulting to `3`',
+  '外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3`':
+    'Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3`',
   '泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation`':
     'Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation',
   在已有坐标帧上直接下沉坐标轴图层时提供的上下文:
@@ -819,8 +819,8 @@ const translations: Partial<Record<string, string>> = {
   '沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null`':
     'Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable',
   坐标曲线采样与拟合选项: 'Options for coordinate curve sampling and fitting',
-  '起止端点之间的内部采样点数（非负有限整数）':
-    'Number of interior sample points between endpoints (non-negative finite integer)',
+  '起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）':
+    'Number of interior sample points between endpoints (integer between `0` and `4096`)',
   "采样点列的拟合策略：`'smooth'` 在非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链、共线时折叠为单段 `line`；`'polyline'` 直接输出折线 `line` 序列":
     "Fitting strategy for sampled points: `'smooth'` fits non-collinear samples into centripetal Catmull-Rom `cubic` chains and collapses collinear monotonic samples into a single `line`; `'polyline'` emits `line` segments directly",
   '是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）':
@@ -834,7 +834,8 @@ const translations: Partial<Record<string, string>> = {
   '可选内部采样数、拟合策略与周期闭合标志': 'Optional sample count, fitting strategy, and periodic closure flag',
   'Core `PathCommand` 序列；无可绘几何时返回 `null`':
     'Core `PathCommand` sequence, or `null` when no drawable geometry is produced',
-  '当 `options.samples` 不是非负有限整数时抛出': 'Throws when `options.samples` is not a non-negative finite integer',
+  '当 `options.samples` 不是 `0..4096` 范围内的整数时抛出':
+    'Throws when `options.samples` is not an integer between `0` and `4096`',
   判断坐标帧是否支持任意维度映射空间线段投影:
     'Checks whether a coordinate frame supports arbitrary-dimensional mapped-space segment projection',
   '坐标帧显式提供 `projectSegment` 时返回 `true`；否则在未显式禁用 `supportsSegmentProjection: false` 且具备 `projectMappedRoles` 时启用默认参数采样与曲线拟合兜底':
@@ -879,8 +880,8 @@ const translations: Partial<Record<string, string>> = {
   当坐标系不具备网格线投影能力时抛出: 'Throws when the coordinate system does not support grid line projection',
   '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影，其余维度在作者显式启用网格时报错':
     'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout, enables default orthogonal grid projection on 2D frames satisfying `canProjectSegment`, and fails on explicit grid requests in other dimensions',
-  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错':
-    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required',
+  '保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type` and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required',
   "采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列":
     "Fitting strategy for sampled points: `'smooth'` collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains; `'polyline'` emits `line` segments through all sampled points directly",
   "遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链":
@@ -893,6 +894,16 @@ const translations: Partial<Record<string, string>> = {
     'Throws when the coordinate system does not support grid line projection or when the custom callback throws',
   '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；传入字体与排版字段须与布局产出的 `AxisTextLayout` 保持一致':
     'Core slotless text-block logical size measurer bound to the Plot entry scope; font and typography inputs must stay consistent with the emitted `AxisTextLayout`',
+  "采样使用的两个互异正交位置角色顺序；省略时默认为 `['x', 'y']`":
+    "Order of two distinct orthogonal position roles used for sampling; defaults to `['x', 'y']` when omitted",
+  当坐标帧不支持线段投影或自定义投影回调抛错时抛出:
+    'Throws when the coordinate frame does not support segment projection or when a custom projection callback throws',
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise projects each consecutive pair of distinct valid vertices and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  当坐标帧不支持折线投影或自定义投影回调抛错时抛出:
+    'Throws when the coordinate frame does not support polyline projection or when a custom projection callback throws',
+  '当坐标帧不支持单元投影、`cell` 缺少所需角色区间，或自定义投影回调抛错时抛出':
+    'Throws when the coordinate frame does not support cell projection, `cell` is missing a required role interval, or a custom projection callback throws',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

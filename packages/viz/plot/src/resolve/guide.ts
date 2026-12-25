@@ -14,9 +14,7 @@ export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boole
 
 const MAX_INTERVAL_TICKS = 10_000;
 
-type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['density']>;
-
-type GuideTickVisibilitySource = IRPlotGuideTickSource & { density?: GuideTickDensity };
+type GuideTickVisibilitySource = Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'>;
 
 const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
   if (scale.tickKind === FieldMeasurementType.Categorical) return value;

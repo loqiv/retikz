@@ -224,12 +224,28 @@ describe('@retikz/plot 公开接口', () => {
     'pointsToLineCommands',
     'stitchPathCommands',
     'resolveArcCommandGeometry',
+    'PlotLayerZIndex',
+    'PlotLinkStepTargetSchema',
+    'PlotLinkStepControlSchema',
+    'PlotLinkStepAxisTargetSchema',
+    'calculateContourAabbCenter',
+    'projectDefaultCoordinateGridLine',
+    'getUnencodedMarkProperties',
+    'isBuiltinScaleOperation',
+    'DefinePositionAdjustment',
+    'JitterSpanKind',
+    'PlotRandomDistributionKind',
+    'MarkOrientationKind',
+    'MarkOrientationAlign',
+    'PointAutoPaddingKind',
+    'LegendSymbolKind',
   ])('内部实现与可变容器 %s 不经包根暴露', key => {
     expect(plot).not.toHaveProperty(key);
   });
 
   it('包根暴露通用坐标契约助手与空间引导契约类型，并确保旧下沉契约保持移除', () => {
     expect(plot.DEFAULT_CURVE_SAMPLES).toBe(16);
+    expect(Object.isFrozen(plot.DEFAULT_PLOT_WARNINGS)).toBe(true);
     expect(typeof plot.canProjectCell).toBe('function');
     expect(typeof plot.projectCoordinateCell).toBe('function');
     expect(typeof plot.sampleCurveCommands).toBe('function');
@@ -242,6 +258,16 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot.LegendForm.Swatch).toBe('swatch');
 
     // 编译期正向与负向契约断言
+    type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;
+    type NoFrameParseCell = AssertEqual<'parseCellProjection' extends keyof CoordinateFrame ? true : false, false>;
+    type NoFrameParseSegment = AssertEqual<
+      'parseSegmentProjection' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
+    type NoFrameCellChannels = AssertEqual<
+      'cellProjectionChannels' extends keyof CoordinateFrame ? true : false,
+      false
+    >;
     type NoFrameLowerAxis = AssertEqual<'lowerAxis' extends keyof CoordinateFrame ? true : false, false>;
     type NoFrameLowerGrid = AssertEqual<'lowerGrid' extends keyof CoordinateFrame ? true : false, false>;
     type NoOptionLowerAxis = AssertEqual<'lowerAxis' extends keyof CoordinateFrameOptions ? true : false, false>;
@@ -260,6 +286,10 @@ describe('@retikz/plot 公开接口', () => {
       false
     >;
     const negativeTypeChecks: readonly [
+      NoFrameProject,
+      NoFrameParseCell,
+      NoFrameParseSegment,
+      NoFrameCellChannels,
       NoFrameLowerAxis,
       NoFrameLowerGrid,
       NoOptionLowerAxis,
@@ -271,7 +301,7 @@ describe('@retikz/plot 公开接口', () => {
       NoNodeLabelDeliveries,
       NoPathLabelDeliveries,
       NoStyleTextAlign,
-    ] = [true, true, true, true, true, true, true, true, true, true, true];
+    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
     // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
@@ -355,7 +385,7 @@ describe('@retikz/plot 公开接口', () => {
     }
 
     const runtimeCycles = findDependencyCycles(runtimeGraph);
-    const guardedPrefixes = ['contract/coordinate/curve.ts', 'contract/guide/', 'pipeline/path-commands.ts'];
+    const guardedPrefixes = ['shared/', 'schemas/', 'contract/', 'pipeline/path-commands.ts'];
     const guardedTypeCycles = findDependencyCycles(allDepsGraph).filter(cycle =>
       guardedPrefixes.some(prefix => cycle.includes(prefix)),
     );

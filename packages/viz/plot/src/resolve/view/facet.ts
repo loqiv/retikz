@@ -5,6 +5,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
+import type { PlotPartitionScalar } from '../../schemas';
 import { FacetEmptyPolicy } from '../../schemas';
 import type {
   FacetDimension,
@@ -14,7 +15,6 @@ import type {
   FacetLabelDimension,
   FacetPanel,
   FacetPanelValue,
-  FacetScalar,
   FacetTuple,
 } from './types';
 
@@ -43,10 +43,10 @@ export const resolveFacetHeaderLabelRotation = (
   return dimension === 'row' ? -90 : undefined;
 };
 
-const isFacetScalar = (value: unknown): value is FacetScalar =>
+const isFacetScalar = (value: unknown): value is PlotPartitionScalar =>
   value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean';
 
-const readFacetValue = (row: DataRecord, field: string): FacetScalar => {
+const readFacetValue = (row: DataRecord, field: string): PlotPartitionScalar => {
   const value = readFieldPath(row, field);
   if (value === undefined) throw new RetikzPlotError(`plot: facet field "${field}" is missing on a row`);
   if (!isFacetScalar(value)) {
@@ -81,11 +81,14 @@ const facetPanelTupleOf = (value: FacetPanelValue): FacetTuple => {
 
 const facetValueKey = (value: FacetTuple | undefined): string => (value === undefined ? '' : JSON.stringify(value));
 
-const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<DataRecord>): Array<FacetScalar> => {
-  const out: Array<FacetScalar> = [];
-  const seen = new Set<FacetScalar>();
+const orderedFacetValues = (
+  dimension: FacetDimensionItem,
+  rows: ReadonlyArray<DataRecord>,
+): Array<PlotPartitionScalar> => {
+  const out: Array<PlotPartitionScalar> = [];
+  const seen = new Set<PlotPartitionScalar>();
 
-  const add = (value: FacetScalar): void => {
+  const add = (value: PlotPartitionScalar): void => {
     if (seen.has(value)) return;
 
     seen.add(value);
@@ -99,7 +102,9 @@ const orderedFacetValues = (dimension: FacetDimensionItem, rows: ReadonlyArray<D
   return out;
 };
 
-const cartesianFacetTuples = (valuesByDimension: ReadonlyArray<ReadonlyArray<FacetScalar>>): Array<FacetTuple> =>
+const cartesianFacetTuples = (
+  valuesByDimension: ReadonlyArray<ReadonlyArray<PlotPartitionScalar>>,
+): Array<FacetTuple> =>
   valuesByDimension.reduce<Array<FacetTuple>>(
     (tuples, values) => tuples.flatMap(tuple => values.map(value => [...tuple, value])),
     [[]],
@@ -112,6 +117,57 @@ const orderedFacetTuples = (
   const dimensions = expandFacetDimensions(dimension);
   if (dimensions.length === 0) return [undefined];
   return cartesianFacetTuples(dimensions.map(item => orderedFacetValues(item, rows)));
+};
+
+const createFacetLevelRanks = (
+  dimensions: ReadonlyArray<FacetDimensionItem>,
+): Array<Map<PlotPartitionScalar, number>> =>
+  dimensions.map(item => {
+    const ranks = new Map<PlotPartitionScalar, number>();
+    for (const value of item.order ?? []) {
+      if (!ranks.has(value)) ranks.set(value, ranks.size);
+    }
+    return ranks;
+  });
+
+const recordFacetTupleRanks = (
+  tuple: FacetTuple | undefined,
+  levelRanks: ReadonlyArray<Map<PlotPartitionScalar, number>>,
+): void => {
+  if (tuple === undefined) return;
+  for (let level = 0; level < tuple.length; level += 1) {
+    const ranks = levelRanks[level];
+    const value = tuple[level];
+    if (!ranks.has(value)) ranks.set(value, ranks.size);
+  }
+};
+
+const compareFacetTuplesByRank = (
+  left: FacetTuple | undefined,
+  right: FacetTuple | undefined,
+  levelRanks: ReadonlyArray<Map<PlotPartitionScalar, number>>,
+): number => {
+  if (left === undefined || right === undefined) return 0;
+  for (let level = 0; level < left.length; level += 1) {
+    const ranks = levelRanks[level];
+    const diff = (ranks.get(left[level]) ?? 0) - (ranks.get(right[level]) ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+};
+
+const indexPresentFacetTuples = (
+  present: ReadonlyMap<string, FacetTuple | undefined>,
+  levelRanks: ReadonlyArray<Map<PlotPartitionScalar, number>>,
+): Map<string, number> => {
+  const sorted = [...present.entries()].sort(([, left], [, right]) =>
+    compareFacetTuplesByRank(left, right, levelRanks),
+  );
+  const indexByKey = new Map<string, number>();
+  for (let index = 0; index < sorted.length; index += 1) {
+    indexByKey.set(sorted[index][0], index);
+  }
+  return indexByKey;
 };
 
 const slugFacetValue = (value: FacetTuple | undefined): string =>
@@ -149,44 +205,111 @@ export const resolveFacetPanels = (
   rows: ReadonlyArray<DataRecord>,
   usedIds: Set<string>,
 ): Array<FacetPanel> => {
-  const rowValues = orderedFacetTuples(facet.row, rows);
-  const columnValues = orderedFacetTuples(facet.column, rows);
-  const groups = new Map<string, Array<DataRecord>>();
+  if (facet.empty === FacetEmptyPolicy.Show) {
+    const rowValues = orderedFacetTuples(facet.row, rows);
+    const columnValues = orderedFacetTuples(facet.column, rows);
+    const groups = new Map<string, Array<DataRecord>>();
 
-  for (const row of rows) {
-    const rowValue = readFacetTuple(row, facet.row);
-    const columnValue = readFacetTuple(row, facet.column);
-    const key = `${facetValueKey(rowValue)}\u0000${facetValueKey(columnValue)}`;
-    let group = groups.get(key);
-    if (group === undefined) {
-      group = [];
-      groups.set(key, group);
+    for (const row of rows) {
+      const rowKey = facetValueKey(readFacetTuple(row, facet.row));
+      const columnKey = facetValueKey(readFacetTuple(row, facet.column));
+      const key = `${rowKey}\u0000${columnKey}`;
+      let group = groups.get(key);
+      if (group === undefined) {
+        group = [];
+        groups.set(key, group);
+      }
+      group.push(row);
     }
-    group.push(row);
+
+    const panels: Array<FacetPanel> = [];
+    for (const [rowIndex, rowValue] of rowValues.entries()) {
+      const rowKey = facetValueKey(rowValue);
+      for (const [columnIndex, columnValue] of columnValues.entries()) {
+        const key = `${rowKey}\u0000${facetValueKey(columnValue)}`;
+        const id = facetPanelId(facet, rowValue, columnValue);
+        if (usedIds.has(id)) throw new RetikzPlotError(`plot: facet panel view id "${id}" is duplicated`);
+
+        usedIds.add(id);
+        panels.push({
+          id,
+          facet,
+          row: facetPanelValueOf(rowValue),
+          column: facetPanelValueOf(columnValue),
+          rowIndex,
+          columnIndex,
+          rows: groups.get(key) ?? [],
+        });
+      }
+    }
+
+    return panels;
   }
 
-  const panels: Array<FacetPanel> = [];
-
-  for (const [rowIndex, rowValue] of rowValues.entries()) {
-    for (const [columnIndex, columnValue] of columnValues.entries()) {
-      const key = `${facetValueKey(rowValue)}\u0000${facetValueKey(columnValue)}`;
-      const panelRows = groups.get(key) ?? [];
-      if (panelRows.length === 0 && facet.empty !== FacetEmptyPolicy.Show) continue;
-
-      const id = facetPanelId(facet, rowValue, columnValue);
-      if (usedIds.has(id)) throw new RetikzPlotError(`plot: facet panel view id "${id}" is duplicated`);
-
-      usedIds.add(id);
-      panels.push({
-        id,
-        facet,
-        row: facetPanelValueOf(rowValue),
-        column: facetPanelValueOf(columnValue),
-        rowIndex,
-        columnIndex,
-        rows: panelRows,
-      });
+  const rowDimensions = expandFacetDimensions(facet.row);
+  const columnDimensions = expandFacetDimensions(facet.column);
+  const rowLevelRanks = createFacetLevelRanks(rowDimensions);
+  const columnLevelRanks = createFacetLevelRanks(columnDimensions);
+  const presentRows = new Map<string, FacetTuple | undefined>();
+  const presentColumns = new Map<string, FacetTuple | undefined>();
+  const groups = new Map<
+    string,
+    {
+      rowKey: string;
+      columnKey: string;
+      rowTuple: FacetTuple | undefined;
+      columnTuple: FacetTuple | undefined;
+      rows: Array<DataRecord>;
     }
+  >();
+
+  for (const row of rows) {
+    const rowTuple =
+      rowDimensions.length === 0 ? undefined : rowDimensions.map(item => readFacetValue(row, item.field));
+    const columnTuple =
+      columnDimensions.length === 0 ? undefined : columnDimensions.map(item => readFacetValue(row, item.field));
+    recordFacetTupleRanks(rowTuple, rowLevelRanks);
+    recordFacetTupleRanks(columnTuple, columnLevelRanks);
+
+    const rowKey = facetValueKey(rowTuple);
+    const columnKey = facetValueKey(columnTuple);
+    if (!presentRows.has(rowKey)) presentRows.set(rowKey, rowTuple);
+    if (!presentColumns.has(columnKey)) presentColumns.set(columnKey, columnTuple);
+
+    const key = `${rowKey}\u0000${columnKey}`;
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = { rowKey, columnKey, rowTuple, columnTuple, rows: [] };
+      groups.set(key, group);
+    }
+    group.rows.push(row);
+  }
+
+  const rowIndexByKey = indexPresentFacetTuples(presentRows, rowLevelRanks);
+  const columnIndexByKey = indexPresentFacetTuples(presentColumns, columnLevelRanks);
+  const sortedGroups = [...groups.values()]
+    .map(group => ({
+      ...group,
+      rowIndex: rowIndexByKey.get(group.rowKey) ?? 0,
+      columnIndex: columnIndexByKey.get(group.columnKey) ?? 0,
+    }))
+    .sort((left, right) => left.rowIndex - right.rowIndex || left.columnIndex - right.columnIndex);
+
+  const panels: Array<FacetPanel> = [];
+  for (const group of sortedGroups) {
+    const id = facetPanelId(facet, group.rowTuple, group.columnTuple);
+    if (usedIds.has(id)) throw new RetikzPlotError(`plot: facet panel view id "${id}" is duplicated`);
+
+    usedIds.add(id);
+    panels.push({
+      id,
+      facet,
+      row: facetPanelValueOf(group.rowTuple),
+      column: facetPanelValueOf(group.columnTuple),
+      rowIndex: group.rowIndex,
+      columnIndex: group.columnIndex,
+      rows: group.rows,
+    });
   }
 
   return panels;
@@ -214,9 +337,9 @@ export const buildFacetLabelGroups = (
   panels: ReadonlyArray<FacetPanel>,
   dimension: FacetLabelDimension,
   level: number,
-): Array<{ startIndex: number; span: number; value: FacetScalar }> => {
+): Array<{ startIndex: number; span: number; value: PlotPartitionScalar }> => {
   const values = orderedFacetPanelValuesByIndex(panels, dimension).filter(({ tuple }) => tuple.length > level);
-  const groups: Array<{ startIndex: number; endIndex: number; key: string; value: FacetScalar }> = [];
+  const groups: Array<{ startIndex: number; endIndex: number; key: string; value: PlotPartitionScalar }> = [];
 
   for (const { index, tuple } of values) {
     const key = facetLabelGroupKey(tuple, level);
@@ -251,7 +374,7 @@ export const resolveFacetLabelText = (
   facet: FacetGrid,
   dimension: FacetLabelDimension,
   level: number,
-  value: FacetScalar,
+  value: PlotPartitionScalar,
 ): IRTextBlock => {
   const item = facetDimensionItemOf(facet, dimension, level);
   const label = item?.labels?.find(candidate => isJsonStructurallyEqual(candidate.value, value));

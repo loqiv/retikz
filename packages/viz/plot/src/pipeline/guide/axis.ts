@@ -1,8 +1,7 @@
 import type { IRNode, IRNodeLayout, IRNodeStyle, IRPath, IRScope, IRStep } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 
-import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout, ProvenanceContext } from '../../contract';
-import { buildGuideLayerMeta, formatGuideLayerId } from '../../contract';
+import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout } from '../../contract';
 import type { AxisShapeTickMarkToken, Segment } from '../../providers';
 import {
   axisLineStyleOf,
@@ -15,8 +14,11 @@ import {
   vectorAngleDegrees,
 } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
-import { AxisTickShapeOrientation, PlotLayerZIndex } from '../../schemas';
+import { AxisTickShapeOrientation } from '../../schemas';
+import { PlotLayerZIndex } from '../layer';
 import { pathCommandsToSteps } from '../path-commands';
+import type { ProvenanceContext } from '../provenance';
+import { buildGuideLayerMeta, formatGuideLayerId } from '../provenance';
 import { buildGuideTextSourceProps } from './text';
 
 /** 发射坐标轴 Core `IRScope` 时使用的选项 */

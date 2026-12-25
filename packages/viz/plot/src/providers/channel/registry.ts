@@ -1,5 +1,6 @@
 import type { AnyChannelDefinition, AnyCoordinateDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { isBuiltinChannelName } from '../../schemas';
 import { LABEL_CHANNELS, PAINT_CHANNELS, POINT_CHANNELS, RIBBON_CHANNELS, STYLE_CHANNELS } from './features';
 
 /** 内置视觉通道全量定义列表（名称全局 1:1 唯一） */
@@ -10,19 +11,6 @@ export const BUILTIN_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   ...LABEL_CHANNELS,
   ...RIBBON_CHANNELS,
 ];
-
-/** 保留的内置通道名集合（含位置角色与内置文本字段名），扩展通道名不得与之冲突 */
-const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set<string>([
-  ...BUILTIN_CHANNELS.map(definition => definition.channel),
-  'x',
-  'y',
-  'z',
-  'text',
-  'label',
-]);
-
-/** 判断通道名是否为 Plot 内置保留通道（内置通道已自行完成单次行级诊断上报，解析层不重复上报） */
-export const isBuiltinChannelName = (channel: string): boolean => BUILTIN_CHANNEL_NAMES.has(channel);
 
 /** 解析通道 registry 时可传入的自定义 definition 与坐标系注册表 */
 type ChannelRegistryOptions = {
@@ -51,7 +39,7 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
   }
 
   const registerExtension = (def: AnyChannelDefinition, ownerCoordinateType?: string): void => {
-    if (BUILTIN_CHANNEL_NAMES.has(def.channel)) {
+    if (isBuiltinChannelName(def.channel)) {
       throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`);
     }
 

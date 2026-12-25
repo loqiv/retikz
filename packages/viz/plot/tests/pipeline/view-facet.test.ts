@@ -2,8 +2,9 @@ import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { PlotLayerZIndex } from '../../src/pipeline/layer';
 import type { IRPlot } from '../../src/schemas';
-import { PlotLayerZIndex, PlotSchema } from '../../src/schemas';
+import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 const salesRows = [
@@ -792,5 +793,37 @@ describe('分面网格数据路由下沉', () => {
       { layout: { width: 420, height: 220 }, textMeasurer: measureLabel, provenance: true },
     );
     expect(allScopes(themeGridLowered.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
+  });
+
+  it('empty: drop 下 order 中缺席的分区值在编号前过滤，不留布局空槽', () => {
+    const spec = {
+      ...baseFacetSpec,
+      view: {
+        ...baseFacetSpec.view,
+        spacing: { panelGap: 20 },
+        arrangements: [
+          facetArrangement({
+            id: 'by-region',
+            column: { field: 'region', order: ['north', 'missing', 'south'] },
+            empty: 'drop',
+          }),
+        ],
+      },
+    };
+    const outer = expandOf(
+      parsePlotIR(spec),
+      { width: 420, height: 220 },
+      {
+        sales: [
+          { region: 'north', channel: 'online', month: 1, revenue: 10 },
+          { region: 'south', channel: 'online', month: 1, revenue: 20 },
+        ],
+      },
+    );
+    const panels = facetPanelsOf(outer);
+    expect(panels).toHaveLength(2);
+    // 2 列面板（无 missing 空槽）：420 宽 - 20 panelGap = 200 每列，第二列起点为 220
+    expect(translateOf(panels[0])).toEqual({ x: 0, y: 0 });
+    expect(translateOf(panels[1])).toEqual({ x: 220, y: 0 });
   });
 });

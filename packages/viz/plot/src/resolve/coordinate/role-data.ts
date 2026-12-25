@@ -1,21 +1,21 @@
 import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
 
-import type { DimensionRole, TickSet } from '../../contract';
+import type { TickSet } from '../../contract';
 import {
   collectMarkPositionInputs,
   getIntervalExtentBound,
   getIntervalGroupField,
   getPositionForRole,
   readPositionValue,
-  resolvePathClosure,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import { isSingleMark } from '../mark';
+import { isSingleMark, resolvePathClosure } from '../mark';
 
 /** 判断图元是否参与位置通道的值域推断 */
 const doesMarkContributeToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;

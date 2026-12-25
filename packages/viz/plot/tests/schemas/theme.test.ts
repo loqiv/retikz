@@ -68,15 +68,21 @@ describe('PlotAxisRuleSchema 与 PlotThemeResolutionSchema 自定义校验契约
           rule: { select: { dimension: 'x' }, axis: { line: false } },
         },
       ],
-      palette: {
-        categorical: ['#111111'],
-        sequential: 'viridis',
-        diverging: 'rdbu',
-        shape: ['circle'],
-      },
     };
 
     expect(PlotThemeResolutionSchema.safeParse(valid).success).toBe(true);
+    expect(
+      PlotThemeResolutionSchema.safeParse({
+        ...valid,
+        defaults: {},
+      }).success,
+    ).toBe(false);
+    expect(
+      PlotThemeResolutionSchema.safeParse({
+        ...valid,
+        layers: [],
+      }).success,
+    ).toBe(false);
     expect(
       PlotThemeResolutionSchema.safeParse({
         ...valid,

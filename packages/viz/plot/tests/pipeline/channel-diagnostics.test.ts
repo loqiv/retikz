@@ -1045,19 +1045,30 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ]);
       expect(() => lowerOf(unknownScaleSpec, [{ x: 1, y: 1, op: 0.5 }], { warnings: [] })).toThrow(/unknown scale/i);
 
-      const builtinInChannelsSpec = makeSpec([
-        {
-          type: 'path',
-          encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { channels: { placement: 'place' } },
+      const builtinInChannelsRaw = {
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'path',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              label: { channels: { placement: 'place' } },
+            },
+            properties: { label: { text: 'T' } },
           },
-          properties: { label: { text: 'T' } },
-        },
-      ]);
+        ],
+      } as const;
+      expect(PlotSchema.safeParse(builtinInChannelsRaw).success).toBe(false);
       expect(() =>
         lowerOf(
-          builtinInChannelsSpec,
+          builtinInChannelsRaw as never,
           [
             { x: 1, y: 1, place: 'outside' },
             { x: 2, y: 2, place: 'outside' },

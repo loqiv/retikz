@@ -1,4 +1,4 @@
-import type { IRChild, IRPaintValue, IRScope } from '@retikz/core';
+import type { IRChild, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
@@ -7,10 +7,8 @@ import {
   canProjectCell,
   expandMarkInstances,
   getUnencodedMarkProperty,
-  parseCoordinateProjection,
   PlotWarningCode,
   projectCoordinateCell,
-  runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import {
@@ -21,9 +19,11 @@ import {
   collectCellProjectionResolvers,
   getChannelValueResolver,
   mergeRowCellProjection,
+  parseCoordinateProjection,
 } from '../../../providers';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
+import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { PlacedCellItem } from '../_shared';
 import {
   applyNodeChannelDeliveries,
@@ -76,6 +76,7 @@ const lowerCells = (
   const staticCellOptions = buildCellProjectionOptions(connection, staticProjection, authoredCornerRadius);
   const diagnostics = markContext?.diagnostics;
   const rowOffset = markContext?.rowIndexOffset ?? 0;
+  const collectDatumProvenance = markContext?.provenance?.context.datumProvenance === true;
 
   for (const instance of expandMarkInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
@@ -147,7 +148,12 @@ const lowerCells = (
               attachMarkAnchor(
                 decorateDatum(
                   cellNode,
-                  { row, transformedIndex, markType: mark.type, seriesValue: readCellSeriesValue(mark, row) },
+                  {
+                    row,
+                    transformedIndex,
+                    markType: mark.type,
+                    seriesValue: collectDatumProvenance ? readCellSeriesValue(mark, row) : undefined,
+                  },
                   markContext?.provenance,
                 ),
                 mark,
@@ -171,8 +177,8 @@ const lowerCells = (
     }
   }
 
-  const defaultFill = getUnencodedMarkProperty<IRPaintValue>(mark, 'fill') ?? defaultColor ?? undefined;
-  const defaultStroke = getUnencodedMarkProperty<IRPaintValue>(mark, 'stroke');
+  const defaultFill = getUnencodedMarkProperty(mark, 'fill') ?? defaultColor ?? undefined;
+  const defaultStroke = getUnencodedMarkProperty(mark, 'stroke');
 
   return placed.length === 0
     ? null

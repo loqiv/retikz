@@ -33,15 +33,11 @@ import type {
   AnyCoordinateDefinition,
   AnyPositionAdjustmentDefinition,
   CoordinateFrame,
-  DatumIdRegistrar,
-  DimensionRole,
   MarkChannels,
   PlotWarning,
   PlotWarningReporter,
   PreparedPlotData,
-  ProvenanceContext,
 } from '../../contract';
-import { buildRootMeta } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
@@ -52,7 +48,6 @@ import type {
   MarkChannelResolution,
   MarkDataView,
   MarkPaddingContext,
-  MarkTargetResolution,
   ViewResolution,
 } from '../../resolve';
 import {
@@ -68,7 +63,6 @@ import {
   resolveMarkChannelResolution,
   resolveMarkInstances,
   resolveMarkOperation,
-  resolveMarkTargets,
   resolvePlotAxisGuideTheme,
   resolvePlotGuideTheme,
   resolvePlotTheme,
@@ -77,22 +71,19 @@ import {
   withAxisGapOffsets,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
-import {
-  CoordinateViewPlacementKind,
-  PLOT_NAMESPACE,
-  PlotLayerZIndex,
-  PlotMark,
-  PlotSchema,
-  PlotType,
-} from '../../schemas';
+import { CoordinateViewPlacementKind, PLOT_NAMESPACE, PlotMark, PlotSchema, PlotType } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
-import { createAnchorRegistry } from '../anchors';
+import type { AnchorRegistry, MarkTargetResolution } from '../anchors';
+import { createAnchorRegistry, createMarkTargetRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
-import { createPlotWarningCollector, buildPlotWarningSubPath } from '../diagnostics';
-import type { AnchorRegistry, MarkChannelDeliveries } from '../mark';
+import { buildPlotWarningSubPath, createPlotWarningCollector } from '../diagnostics';
+import { PlotLayerZIndex } from '../layer';
+import type { MarkChannelDeliveries } from '../mark';
 import { bindMarkChannelDeliveries, lowerMark } from '../mark';
 import { resolveMarkPlacement } from '../placement';
-import { createDatumIdRegistrar } from '../provenance';
+import type { DatumIdRegistrar, ProvenanceContext } from '../provenance';
+import { buildRootMeta, createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
 import { lowerFacetPlot } from './facet';
 import type { ScopedFramesResolveContext } from './frame';
@@ -752,7 +743,7 @@ export const lowerPlotWithDataArtifact = (
   const targetsByScope = new Map(
     coordinateScopes.scopes.map(scope => [
       scope.id,
-      resolveMarkTargets(
+      createMarkTargetRegistry(
         node.marks.filter(mark => coordinateScopeIdOf(mark, coordinateScopes.defaultScope) === scope.id),
         node.marks,
       ),

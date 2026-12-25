@@ -2,7 +2,7 @@
 
 ## 编码输入
 
-#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={16}>ChannelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ChannelSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={48}>ChannelSchema</ApiSourceLink>
 
 <ZodSchema
   name="ChannelSchema"
@@ -13,7 +13,7 @@
   }}
 />
 
-#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={25}>CustomChannelBindingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomChannelBindingsSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={57}>CustomChannelBindingsSchema</ApiSourceLink>
 
 <ZodSchema
   name="CustomChannelBindingsSchema"
@@ -44,7 +44,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="Position3DEncodingSchema" />
 
-#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={67}>VisualEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"VisualEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={116}>VisualEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="VisualEncodingSchema"
@@ -55,15 +55,15 @@ x、y、z 全部必填。
 }}
 />
 
-#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={79}>NodeEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={128}>NodeEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="NodeEncodingSchema" />
 
-#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={86}>PathEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={135}>PathEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="PathEncodingSchema" />
 
-#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={94}>PointMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PointMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/point.ts"} startLine={130}>PointMarkEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotPointMarkEncodingSchema"
@@ -76,13 +76,13 @@ x、y、z 全部必填。
 }}
 />
 
-#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={113}>PathMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/path.ts"} startLine={120}>PathMarkEncodingSchema</ApiSourceLink>
 
 多行有序顶点路径的编码结构（支持 `position`、`series`、`order`、`closure.baseline` 及共享路径外观与 `channels`）。
 
 <ZodSchema name="PathMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={135}>LinkMarkEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LinkMarkEncodingSchema"} path={"packages/viz/plot/src/schemas/mark/link.ts"} startLine={147}>LinkMarkEncodingSchema</ApiSourceLink>
 
 逐行链接图元的编码结构：成对端点（`from` / `to`）与显式步骤（`steps`）互斥，并支持 `ribbon` 宽度与共享路径外观及 `channels`。
 
@@ -94,7 +94,7 @@ x、y、z 全部必填。
 
 <ZodSchema name="IntervalMarkEncodingSchema" />
 
-#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={57}>OpacityEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OpacityEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={103}>OpacityEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="OpacityEncodingSchema"
@@ -102,7 +102,7 @@ x、y、z 全部必填。
   descriptions={{ overall: '整体透明度字段。', fill: '填充透明度字段。', stroke: '描边透明度字段。' }}
 />
 
-#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={36}>LabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={82}>LabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="LabelEncodingSchema"
@@ -122,11 +122,11 @@ x、y、z 全部必填。
 
 未编码的字体叶子保留固定配置及继承；单行缺测或非法值按告警配置发出诊断并回退到 `properties.label` / 主题 / 默认值。只有样式绑定字段时，也按数据行生成 Mark。Path 标签直接复用 `LabelEncodingSchema` 并使用实际线段首行，不为每个顶点生成标签。
 
-#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={30}>LabelFontEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LabelFontEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={74}>LabelFontEncodingSchema</ApiSourceLink>
 
 <ZodSchema name="LabelFontEncodingSchema" description="字号与字重的独立字段编码。" />
 
-#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={50}>NodeLabelEncodingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"NodeLabelEncodingSchema"} path={"packages/viz/plot/src/schemas/channel/visual.ts"} startLine={96}>NodeLabelEncodingSchema</ApiSourceLink>
 
 <ZodSchema
   name="NodeLabelEncodingSchema"
@@ -210,7 +210,7 @@ export type ChannelWriters<T extends JsonValue = JsonValue> = RequireAtLeastOne<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/contract/guide/legend.ts"} startLine={4}>LegendForm</ApiSourceLink>
+#### <ApiSourceLink label={"LegendForm"} path={"packages/viz/plot/src/shared/vocabulary.ts"} startLine={21}>LegendForm</ApiSourceLink>
 
 ```ts
 export const LegendForm = {
@@ -351,7 +351,7 @@ export type ChannelDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={91}>IRPlotPaletteResolution</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPaletteResolution"} path={"packages/viz/plot/src/schemas/theme/inspection.ts"} startLine={98}>IRPlotPaletteResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -359,12 +359,12 @@ export type ChannelDefinitionResolveContext = {
 
 <ApiTable>
 
-| 成员          | 类型                                                          | 默认值 | 说明                                                               |
-| ------------- | ------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
-| `categorical` | `Array<string>`                                               | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
-| `diverging`   | `string`                                                      | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
-| `sequential`  | `string`                                                      | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
-| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>` | —      | 分类 `shape` 通道的默认形状序列                                    |
+| 成员          | 类型                                                               | 默认值 | 说明                                                               |
+| ------------- | ------------------------------------------------------------------ | ------ | ------------------------------------------------------------------ |
+| `categorical` | `Array<string>`                                                    | —      | 分类颜色比例尺（`ordinal`）与未绑定颜色图元/系列共用的默认离散色板 |
+| `diverging`   | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["diverging"]>`  | —      | 发散颜色比例尺（`diverging`）的默认配色方案名                      |
+| `sequential`  | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["sequential"]>` | —      | 连续顺序颜色比例尺（`sequential`）的默认配色方案名                 |
+| `shape`       | `ZodInfer<typeof PlotPaletteResolutionSchema.shape["shape"]>`      | —      | 分类 `shape` 通道的默认形状序列                                    |
 
 </ApiTable>
 
@@ -591,7 +591,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={72}>MarkChannels</ApiSourceLink>
+#### <ApiSourceLink label={"MarkChannels"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={63}>MarkChannels</ApiSourceLink>
 
 `values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；
 `text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；
@@ -611,7 +611,7 @@ export type ChannelScaleDescriptor = ColorChannelScaleDescriptor | ValueChannelS
 | `labelTexts?`   | `Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>` | —      | 按原始标签索引保存的附属标签文本求值器                                                         |
 | `scopeStyle?`   | `IRGraphicStyle`                                              | —      | 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`                |
 | `text?`         | `ChannelValueResolver<IRTextBlock>`                           | —      | 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） |
-| `values?`       | `Readonly<Record<string, ChannelValueResolver>>`              | —      | 按通道名称索引的逐行视觉值解析函数                                                             |
+| `values?`       | `Readonly<Partial<Record<string, ChannelValueResolver>>>`     | —      | 按通道名称索引的逐行视觉值解析函数                                                             |
 
 </ApiTable>
 
@@ -625,7 +625,7 @@ export type MarkChannels = {
   scopeStyle?: IRGraphicStyle;
   text?: ChannelValueResolver<IRTextBlock>;
   labelTexts?: Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>;
-  values?: Readonly<Record<string, ChannelValueResolver>>;
+  values?: Readonly<Partial<Record<string, ChannelValueResolver>>>;
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
 ```
@@ -668,7 +668,7 @@ export type ChannelDeliveryContext = {
 
 ## 共享默认值
 
-#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={18}>SIZE_MAX_RADIUS</ApiSourceLink>
+#### <ApiSourceLink label={"SIZE_MAX_RADIUS"} path={"packages/viz/plot/src/providers/channel/features/point.ts"} startLine={19}>SIZE_MAX_RADIUS</ApiSourceLink>
 
 ```ts
 export const SIZE_MAX_RADIUS = 20;
@@ -676,7 +676,7 @@ export const SIZE_MAX_RADIUS = 20;
 
 ## 定义构造
 
-#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={23}>ColorChannelDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ColorChannelDefinitionOptions"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={24}>ColorChannelDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -708,7 +708,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={52}>createColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={53}>createColorChannelDefinition</ApiSourceLink>
 
 仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`
 
@@ -795,38 +795,6 @@ export declare const getChannelScale: (channel: IRPlotChannel) => string | undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/mark/mark.ts"} startLine={88}>PlotFieldCollector</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员         | 类型                                              | 默认值 | 说明                                                |
-| ------------ | ------------------------------------------------- | ------ | --------------------------------------------------- |
-| `addChannel` | `(channel?: IRPlotChannel) => void`               | —      | 加入编码引用的字段路径，固定属性不经过字段收集器    |
-| `addField`   | `(field?: string) => void`                        | —      | 加入一个字段名；undefined 表示该位置没有字段引用    |
-| `addFields`  | `(...fields: Array<string \| undefined>) => void` | —      | 批量加入多个字段名；其中的 `undefined` 会被自动忽略 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type PlotFieldCollector = {
-  addField: (field?: string) => void;
-  addFields: (...fields: Array<string | undefined>) => void;
-  addChannel: (channel?: IRPlotChannel) => void;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"LabelResolveOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={11}>LabelResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -861,7 +829,7 @@ export type LabelResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={30}>resolveLabelText</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={92}>resolveLabelText</ApiSourceLink>
 
 `options.resolveLabel` 最高优先；声明了 `options.field` 时读取字段并按格式串格式化，否则返回固定 `text`
 

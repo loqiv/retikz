@@ -1,11 +1,17 @@
-import { ArrowStyleSchema, DrawableInstanceSchema, PathLabelPosition, Side, TextBlockSchema } from '@retikz/core';
+import {
+  ArrowStyleSchema,
+  DrawableInstanceSchema,
+  hasNonBlankTextBlockContent,
+  PathLabelPosition,
+  Side,
+  TextBlockSchema,
+} from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { LayoutGapSchema } from '@retikz/layout';
 import type { infer as ZodInfer } from 'zod';
-import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, string, union } from 'zod';
+import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
-import { hasTextBlockContent } from '../../../shared';
-import { GuideLineStyleSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
+import { GuideLineStyleSchema, GuideScalarValueSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
 import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
@@ -42,7 +48,7 @@ const AxisEdgePlacementSchema = strictObject({
 }).describe('Coordinate-native edge axis placement');
 
 /** 坐标轴标量值（字符串或数值） */
-export const AxisGuideValueSchema = union([string(), number()]).describe('JSON-safe axis guide value');
+export const AxisGuideValueSchema = GuideScalarValueSchema.describe('JSON-safe axis guide value');
 
 const AxisOriginPlacementSchema = strictObject({
   kind: literal(AxisPlacementKind.Origin).describe(
@@ -98,7 +104,8 @@ const AxisTitleShiftSchema = strictObject({
 
 /** 坐标轴标题配置 */
 export const AxisTitleSchema = strictObject({
-  text: TextBlockSchema.refine(hasTextBlockContent, {
+  ...GuideTextStyleSchema.shape,
+  text: TextBlockSchema.refine(hasNonBlankTextBlockContent, {
     message: 'axis title text must not be empty',
   }).describe('Axis title text block'),
   padding: LayoutGapSchema.optional().describe('Padding from the tick label band to the title center, in user units'),
@@ -109,7 +116,6 @@ export const AxisTitleSchema = strictObject({
     .optional()
     .describe('Axis title alignment anchor along the axis direction; omit = auto'),
   shift: AxisTitleShiftSchema.optional().describe('Axis title local tangent/normal offset'),
-  ...GuideTextStyleSchema.shape,
 }).describe('Axis title text block and style');
 
 const AxisCrossingSchema = union([

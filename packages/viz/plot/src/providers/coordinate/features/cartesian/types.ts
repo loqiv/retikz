@@ -1,8 +1,9 @@
 import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole, PositionScale, TickSet } from '../../../../contract';
+import type { CoordinateFrame, PositionScale, TickSet } from '../../../../contract';
 import type { BuiltinPlotCoordinate, IRPlotAxisGuide } from '../../../../schemas';
+import type { DimensionRole } from '../../../../shared';
 
 /** 单根轴参与绘图区布局的上下文 */
 type PlotAxisLayoutContext = {

@@ -4,16 +4,16 @@ import type { NumericRange } from '@retikz/math';
 import type {
   AnyPositionAdjustmentDefinition,
   CoordinateFrame,
-  DimensionRole,
   MappedMarkAdjustmentTarget,
   MarkChannels,
 } from '../../contract';
-import { isDimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { mapMarkRoles } from '../../providers';
 import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 
 /** 单个 Mark 对各 role 提出的最终 range inset */
 type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, NumericRange>>;

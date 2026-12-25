@@ -3,9 +3,10 @@ import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath }
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition, ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { getChannelField, getChannelScale, defineChannel, LegendForm } from '../../../contract';
+import { defineChannel, getChannelField, getChannelScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
+import { LegendForm } from '../../../shared';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
 import {
   createMarkValueResolver,

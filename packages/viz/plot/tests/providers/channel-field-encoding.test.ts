@@ -126,6 +126,19 @@ describe('字段编码的消费', () => {
     expect(getMarkChannelEncoding(fullyEncodedObject, 'fillOpacity')).toBeUndefined();
     expect(getMarkChannelEncoding(fullyEncodedObject, 'strokeOpacity')).toBeUndefined();
     expect(getUnencodedMarkProperty(fullyEncodedObject, 'opacity')).toBeUndefined();
+
+    // 结构字段（order / series）不得抢占同名自定义扩展通道
+    const pathWithStructuralFields = {
+      type: 'path',
+      encodings: {
+        position: { x: { field: 'x' }, y: { field: 'y' } },
+        order: 'date',
+        series: 'group',
+        channels: { order: 'customOrder' },
+      },
+    } as const;
+    expect(getMarkChannelEncoding(pathWithStructuralFields, 'order')).toBe('customOrder');
+    expect(getMarkChannelEncoding(pathWithStructuralFields, 'series')).toBeUndefined();
   });
 });
 

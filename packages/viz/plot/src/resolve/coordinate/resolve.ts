@@ -7,23 +7,17 @@ import {
 } from '@retikz/data';
 import type { BoundsInsets } from '@retikz/math';
 
-import type {
-  AnyCoordinateDefinition,
-  CoordinateFrame,
-  DimensionRole,
-  DomainPaddingScale,
-  PositionScale,
-  TickSet,
-} from '../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame, PositionScale, TickSet } from '../../contract';
 import {
   collectMarkPositionInputs,
-  createProjectionParser,
   getIntervalExtentBound,
   getPositionForRole,
   isScaleOperationOf,
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import type { ResolvedCoordinateFrame } from '../../providers';
+import { createProjectionParser } from '../../providers';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -32,9 +26,10 @@ import type {
   IRPlotMarkDomainPadding,
   IRPlotScaleOperation,
 } from '../../schemas';
-import { PlotGuide, PlotMark } from '../../schemas';
+import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import type { PointPaddingResolution } from '../scale';
+import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
   assertScaleFieldCompatible,
@@ -232,8 +227,8 @@ const resolveScaleWithPadding = (
   if (
     typeof explicit === 'number' ||
     (explicit !== undefined &&
-      (explicit.kind === 'ratio' ||
-        explicit.kind === 'mark' ||
+      (explicit.kind === PlotDomainPaddingKind.Ratio ||
+        explicit.kind === PlotDomainPaddingKind.Mark ||
         (explicit.lower !== undefined && explicit.upper !== undefined)))
   ) {
     return cacheAndReturn(operation);
@@ -439,8 +434,8 @@ const collectPaddingConstraints = (
     }
 
     const placed = paddingContext.placedTargetsOf(view, paddingFrame);
-    const placedByKey = new Map(placed?.targets.map(target => [target.key, target]));
     const targetClearance = participant?.clearance ?? clearance;
+    const currentRange = paddingFrame.roleScales?.[role]?.range();
 
     for (const target of paddingContext.targetsOf(view, roles)) {
       const positions = roles.map(
@@ -448,13 +443,12 @@ const collectPaddingConstraints = (
       );
       if (positions.some(position => !Number.isFinite(position) || position < 0 || position > 1)) continue;
 
-      const mapped = paddingFrame.mapRoles?.(target.values);
-      const placedTarget = target.key === undefined ? undefined : placedByKey.get(target.key);
+      const placedTarget = target.key === undefined ? undefined : placed?.targetFor(target.key);
       if (placed !== undefined && placedTarget === undefined) {
         throw new RetikzPlotError(`mark "${id}" padding target must identify its placement target`);
       }
 
-      const effectiveMapped = placedTarget?.mappedRoles ?? mapped;
+      const effectiveMapped = placedTarget?.mappedRoles ?? paddingFrame.mapRoles?.(target.values);
       if (coordinateDefinition.domainPadding?.measure !== undefined && effectiveMapped == null) {
         throw new RetikzPlotError(
           `coordinate "${coordinateOperation.type}" requires mapped roles for domainPadding measurement`,
@@ -478,7 +472,6 @@ const collectPaddingConstraints = (
         }
       }
 
-      const currentRange = paddingFrame.roleScales?.[role]?.range();
       const radius = target.extent[roleIndex];
       const [lowerScreenExtent, upperScreenExtent] = ((): readonly [number, number] => {
         if (target.screenOffset === undefined) return [radius, radius];
@@ -756,6 +749,20 @@ export const resolveCoordinateFrame = (
   const maxPasses = canRefineReserve ? (configuredMaxPasses ?? 3) : 1;
   const cellSchema = coordinateDefinition.projectionSchemas?.cell;
   const segmentSchema = coordinateDefinition.projectionSchemas?.segment;
+  const projectionAugmentation =
+    cellSchema !== undefined || segmentSchema !== undefined || coordinateDefinition.cellProjectionChannels !== undefined
+      ? {
+          ...(cellSchema !== undefined
+            ? { parseCellProjection: createProjectionParser(cellSchema, coordinateDefinition.type, 'cell') }
+            : {}),
+          ...(segmentSchema !== undefined
+            ? { parseSegmentProjection: createProjectionParser(segmentSchema, coordinateDefinition.type, 'segment') }
+            : {}),
+          ...(coordinateDefinition.cellProjectionChannels !== undefined
+            ? { cellProjectionChannels: coordinateDefinition.cellProjectionChannels }
+            : {}),
+        }
+      : undefined;
 
   const baseReserve: BoundsInsets = {
     top: (layoutReserve?.top ?? 0) + (legendReserve?.top ?? 0),
@@ -816,28 +823,8 @@ export const resolveCoordinateFrame = (
       );
     }
 
-    const needsFrameAugmentation =
-      (cellSchema !== undefined && resolution.frame.parseCellProjection === undefined) ||
-      (segmentSchema !== undefined && resolution.frame.parseSegmentProjection === undefined) ||
-      (coordinateDefinition.cellProjectionChannels !== undefined &&
-        resolution.frame.cellProjectionChannels === undefined);
-    const frame: CoordinateFrame = needsFrameAugmentation
-      ? {
-          ...resolution.frame,
-          ...(cellSchema !== undefined && resolution.frame.parseCellProjection === undefined
-            ? { parseCellProjection: createProjectionParser(cellSchema, coordinateDefinition.type, 'cell') }
-            : {}),
-          ...(segmentSchema !== undefined && resolution.frame.parseSegmentProjection === undefined
-            ? {
-                parseSegmentProjection: createProjectionParser(segmentSchema, coordinateDefinition.type, 'segment'),
-              }
-            : {}),
-          ...(coordinateDefinition.cellProjectionChannels !== undefined &&
-          resolution.frame.cellProjectionChannels === undefined
-            ? { cellProjectionChannels: coordinateDefinition.cellProjectionChannels }
-            : {}),
-        }
-      : resolution.frame;
+    const frame: ResolvedCoordinateFrame =
+      projectionAugmentation !== undefined ? { ...resolution.frame, ...projectionAugmentation } : resolution.frame;
 
     runtime.paddingFrameRef.current = frame;
     const axisLayouts =

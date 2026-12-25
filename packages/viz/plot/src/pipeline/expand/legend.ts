@@ -7,7 +7,6 @@ import type { IRLegend, IRLegendItem, LegendDirection } from '@retikz/standard/p
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, ChannelScaleDescriptor, MarkChannels, PositionScale } from '../../contract';
-import { LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
@@ -26,7 +25,8 @@ import {
   resolveMarkChannels,
 } from '../../resolve';
 import type { IRPlot, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
-import { LegendSymbolFit, PlotLayerZIndex } from '../../schemas';
+import { LegendSymbolFit } from '../../schemas';
+import { LegendForm } from '../../shared';
 import {
   buildLegendGlyph,
   buildLegendLayerScope,
@@ -575,7 +575,7 @@ export const buildLegendLayers = (
       fontSize,
       band,
       id,
-      zIndex: guide.zIndex ?? PlotLayerZIndex.Legend,
+      zIndex: guide.zIndex,
       style,
       content,
     });

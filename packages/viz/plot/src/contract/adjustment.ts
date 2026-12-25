@@ -2,7 +2,7 @@ import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
-import type { DimensionRole } from './coordinate';
+import type { DimensionRole } from '../shared';
 import type { MarkChannels, MarkInstance } from './mark';
 import type { PositionScale } from './scale';
 
@@ -155,33 +155,6 @@ export type PositionAdjustmentDefinition<
   TKind extends string = TOperation['kind'],
 > = RolePositionAdjustmentDefinition<TOperation, TKind> | ScreenPositionAdjustmentDefinition<TOperation, TKind>;
 
-/** 位置调整能力定义的作者入口函数类型 */
-export type DefinePositionAdjustment = {
-  /**
-   * 定义角色空间的位置调整能力
-   * @template TKind 位置调整的唯一注册名称
-   * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
-   * @param definition 角色空间位置调整定义
-   * @returns 原样返回传入的角色空间位置调整定义
-   */
-  <const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }>(
-    definition: RolePositionAdjustmentDefinition<TOperation, TKind>,
-  ): RolePositionAdjustmentDefinition<TOperation, TKind>;
-  /**
-   * 定义屏幕空间的位置调整能力
-   * @template TKind 位置调整的唯一注册名称
-   * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
-   * @param definition 屏幕空间位置调整定义
-   * @returns 原样返回传入的屏幕空间位置调整定义
-   */
-  <const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }>(
-    definition: ScreenPositionAdjustmentDefinition<TOperation, TKind>,
-  ): ScreenPositionAdjustmentDefinition<TOperation, TKind>;
-};
-
-/** 定义角色空间或屏幕空间的位置调整能力 */
-export const definePositionAdjustment = ((definition: unknown) => definition) as DefinePositionAdjustment;
-
 /** Position Adjustment registry 内部宽类型 */
 export type AnyPositionAdjustmentDefinition =
   | {
@@ -227,3 +200,32 @@ export type MarkPositionResolution = {
   /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
   targetFor: (key: string) => ProjectedMarkAdjustmentTarget | undefined;
 };
+
+/**
+ * 定义角色空间的位置调整能力
+ * @template TKind 位置调整的唯一注册名称
+ * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+ * @param definition 角色空间位置调整定义
+ * @returns 原样返回传入的角色空间位置调整定义
+ */
+export function definePositionAdjustment<
+  const TKind extends string,
+  TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> },
+>(definition: RolePositionAdjustmentDefinition<TOperation, TKind>): RolePositionAdjustmentDefinition<TOperation, TKind>;
+/**
+ * 定义屏幕空间的位置调整能力
+ * @template TKind 位置调整的唯一注册名称
+ * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+ * @param definition 屏幕空间位置调整定义
+ * @returns 原样返回传入的屏幕空间位置调整定义
+ */
+export function definePositionAdjustment<
+  const TKind extends string,
+  TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> },
+>(
+  definition: ScreenPositionAdjustmentDefinition<TOperation, TKind>,
+): ScreenPositionAdjustmentDefinition<TOperation, TKind>;
+/** 定义角色空间或屏幕空间的位置调整能力 */
+export function definePositionAdjustment(definition: PositionAdjustmentDefinition): PositionAdjustmentDefinition {
+  return definition;
+}

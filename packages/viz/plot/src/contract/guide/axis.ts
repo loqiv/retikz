@@ -9,7 +9,7 @@ import type {
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../schemas';
-import type { DimensionRole } from '../coordinate/types';
+import type { DimensionRole } from '../../shared';
 import type { TickSet } from '../scale';
 
 /** 坐标轴基线布局 */

@@ -9,7 +9,6 @@ import type {
   CoordinateAxisLayoutContext,
   CoordinateDefinition,
   CoordinateGridLineContext,
-  DimensionRole,
   PositionScale,
   TickSet,
 } from '../../../../contract';
@@ -19,6 +18,7 @@ import type { IRPlotAxisGuide, IRPlotCoordinate, IRPlotPolar1DCoordinate } from 
 import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
+  hasExplicitGuideTickSource,
   PlotMark,
   Polar1DSchema,
   Polar2DCellProjectionSchema,
@@ -26,6 +26,7 @@ import {
   Polar2DSegmentProjectionSchema,
   PolarInterpolation,
 } from '../../../../schemas';
+import type { DimensionRole } from '../../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { resolveNumericChannel } from '../../../channel';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
@@ -45,6 +46,9 @@ const EMPTY_TICKS = createEmptyTicks();
 const DEFAULT_START_ANGLE = Polar2DSchema.shape.startAngle.parse(undefined);
 const DEFAULT_END_ANGLE = Polar2DSchema.shape.endAngle.parse(undefined);
 const DEFAULT_INNER_RADIUS = Polar2DSchema.shape.innerRadius.parse(undefined);
+const DEFAULT_POLAR_1D_RADIUS = Polar1DSchema.shape.radius.parse(undefined);
+const DEFAULT_POLAR_1D_START_ANGLE = Polar1DSchema.shape.startAngle.parse(undefined);
+const DEFAULT_POLAR_1D_END_ANGLE = Polar1DSchema.shape.endAngle.parse(undefined);
 
 type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
 
@@ -208,7 +212,9 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
     if (angleRangeOverride !== undefined) angleScale.setRange([angleRangeOverride[0], angleRangeOverride[1]]);
     const angularTicksByGuide = ctx.axisGuides.map(guide =>
       guide.dimension === 'x'
-        ? (angularCollected ?? ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined))
+        ? !hasExplicitGuideTickSource(guide.ticks) && angularCollected !== undefined
+          ? angularCollected
+          : ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined)
         : undefined,
     );
     const visibleAngularTicksByGuide = ctx.axisGuides.map((guide, index) => {
@@ -329,7 +335,9 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
             const scale = isAngular ? angleScale : radiusScale;
             const collected = isAngular ? axisTicksByRole?.x : axisTicksByRole?.y;
             const candidateTicks =
-              collected ?? ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+              !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
+                ? collected
+                : ctx.resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
             const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
               scale.coordinate(value),
             );
@@ -395,9 +403,9 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     },
   },
   resolve: (coordinate, ctx) => {
-    const radiusFraction = coordinate.radius ?? 1;
-    const startAngle = coordinate.startAngle ?? 0;
-    const endAngle = coordinate.endAngle ?? 360;
+    const radiusFraction = coordinate.radius ?? DEFAULT_POLAR_1D_RADIUS;
+    const startAngle = coordinate.startAngle ?? DEFAULT_POLAR_1D_START_ANGLE;
+    const endAngle = coordinate.endAngle ?? DEFAULT_POLAR_1D_END_ANGLE;
     const angleValues = ctx.collectRoleValues('x');
     const angleScaleDef = ctx.resolveScaleForRole('x', coordinate.x, angleValues);
 
@@ -410,7 +418,9 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
     const angularCollected = ctx.axisTicksByRole?.x;
     const angularTicksByGuide = ctx.axisGuides.map(guide =>
       guide.dimension === 'x'
-        ? (angularCollected ?? ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined))
+        ? !hasExplicitGuideTickSource(guide.ticks) && angularCollected !== undefined
+          ? angularCollected
+          : ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined)
         : undefined,
     );
     const visibleAngularTicksByGuide = ctx.axisGuides.map((guide, index) => {
@@ -497,7 +507,9 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
           return guides.map(guide => {
             if (guide.dimension !== 'x') return null;
             const candidateTicks =
-              axisTicksByRole?.x ?? ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined);
+              !hasExplicitGuideTickSource(guide.ticks) && axisTicksByRole?.x !== undefined
+                ? axisTicksByRole.x
+                : ctx.resolveGuideTicks(angleScale, guide.ticks, guide.tickLabels || undefined);
             const visibleTicks = ctx.sampleVisibleGuideTicks(candidateTicks, guide.ticks, value =>
               angleScale.coordinate(value),
             );

@@ -2,10 +2,11 @@ import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { PlotLayerZIndex } from '../../src/pipeline/layer';
 import type { PolarCoordinateFrame } from '../../src/providers/coordinate/features/polar/types';
 import { buildDataScaleOperation } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
-import { PlotLayerZIndex, PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
+import { PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
 const lowerOf = (spec: unknown, datasets: Record<string, Array<Record<string, unknown>>>) => {

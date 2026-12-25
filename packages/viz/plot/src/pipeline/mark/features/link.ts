@@ -7,15 +7,14 @@ import {
   canProjectSegment,
   expandMarkInstances,
   mapPositionInput,
-  parseCoordinateProjection,
   PlotWarningCode,
   projectCoordinateSegment,
-  runWithDiagnosticRowIndex,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { getChannelValueResolver } from '../../../providers';
+import { getChannelValueResolver, parseCoordinateProjection } from '../../../providers';
 import type { CoordinateConnection, IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';
+import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import { assertRibbonCommandsCompatible, pathCommandsToSteps } from '../../path-commands';
 import {
   applyPathChannelDeliveries,

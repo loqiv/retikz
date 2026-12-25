@@ -4,6 +4,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { array, enum as zodEnum, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { ColorSchemeNameSchema } from '../scale';
 import { PlotColorPaletteSchema, PlotDefaultsSchema, PlotShapePaletteSchema } from './schema';
 import { PlotAxisRuleSchema } from './token-rule';
 
@@ -13,8 +14,6 @@ export const PlotThemeLayerKind = {
   Neutral: 'neutral',
   /** 通过主题定义注册的命名主题样式层 */
   Style: 'style',
-  /** 预留的图表级默认覆盖层 */
-  Chart: 'chart',
   /** 写在当前 Plot IR `defaultPlot` / `plotRules` 上的源码覆盖层 */
   Source: 'source',
 } as const;
@@ -42,23 +41,31 @@ export const PlotPaletteResolutionSchema = strictObject({
   categorical: PlotColorPaletteSchema.describe(
     'Resolved discrete color palette for ordinal color scales and unencoded marks or series',
   ),
-  sequential: NonBlankStringSchema.describe('Resolved default color scheme name for sequential scales'),
-  diverging: NonBlankStringSchema.describe('Resolved default color scheme name for diverging scales'),
+  sequential: ColorSchemeNameSchema.describe('Resolved default color scheme name for sequential scales'),
+  diverging: ColorSchemeNameSchema.describe('Resolved default color scheme name for diverging scales'),
   shape: PlotShapePaletteSchema.describe('Resolved default shape sequence for categorical shape channels'),
 }).describe('Complete Plot palette after the theme defaults cascade');
+
+/** 经主题级联解析后的最终 Plot 默认配置（保证 `palette` 完整） */
+const PlotResolvedDefaultsSchema = strictObject({
+  ...PlotDefaultsSchema.shape,
+  palette: PlotPaletteResolutionSchema.describe('Complete resolved Plot palette'),
+}).describe('Resolved Plot defaults with a complete palette before dimension-specific Axis rules');
 
 /** Plot 主题级联解析结果 */
 export const PlotThemeResolutionSchema = strictObject({
   name: NonBlankStringSchema.optional().describe('Optional Core Theme selecting a Plot definition'),
   mode: zodEnum(ThemeMode).describe('Effective Core Theme mode selecting the Neutral Plot defaults'),
-  defaults: PlotDefaultsSchema.describe('Resolved Plot defaults before dimension-specific Axis rules'),
+  defaults: PlotResolvedDefaultsSchema.describe(
+    'Resolved Plot defaults (including complete palette) before dimension-specific Axis rules',
+  ),
   layers: array(PlotDefaultsSourceRecordSchema).min(1).describe('Plot defaults sources in their actual cascade order'),
   rules: array(PlotAxisRuleSourceRecordSchema).describe(
     'Axis rules in their actual cascade order with stable source paths',
   ),
-  palette: PlotPaletteResolutionSchema.describe('Complete resolved Plot palette'),
 })
   .superRefine((resolution, context) => {
+    if (resolution.layers.length === 0) return;
     const neutral = resolution.layers[0];
     if (neutral.kind !== PlotThemeLayerKind.Neutral || neutral.path !== '$default/' + resolution.mode) {
       context.addIssue({

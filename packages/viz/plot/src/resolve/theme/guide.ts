@@ -193,14 +193,14 @@ const mergeAxisGrid = (
 
 /** 把解析完成的 Plot defaults 转成 guide lowering 消费态 */
 export const resolvePlotGuideTheme = (resolution: IRPlotThemeResolution): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolution.defaults, resolution.palette);
+  guideThemeFromDefaults(resolution.defaults, resolution.defaults.palette);
 
 /** 为一个既有 Axis dimension 解析其匹配规则后的 guide 默认值 */
 export const resolvePlotAxisGuideTheme = (
   resolution: IRPlotThemeResolution,
   dimension: string,
 ): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.palette);
+  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.defaults.palette);
 
 /** 合并 axis guide 的 Plot 视觉默认字段及 grid 视觉与端点默认，保持刻度值、格式化与投影等局部语义不变 */
 export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IRPlotAxisGuide): IRPlotAxisGuide => ({

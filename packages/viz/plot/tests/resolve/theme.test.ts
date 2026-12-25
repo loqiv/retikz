@@ -43,7 +43,7 @@ describe('Plot 主题解析与层级合并', () => {
 
     const result = resolvePlotTheme(themeOf(style.name, ThemeMode.Light), {}, [style]);
 
-    expect(result.palette).toMatchObject({
+    expect(result.defaults.palette).toMatchObject({
       categorical: ['#brand-categorical'],
     });
     expect(result.layers).toEqual(
@@ -79,7 +79,7 @@ describe('Plot 主题解析与层级合并', () => {
     );
 
     expect(result.defaults.typography).toEqual({ font: { family: 'monospace', size: 14 }, textColor: '#334155' });
-    expect(result.palette).toMatchObject({
+    expect(result.defaults.palette).toMatchObject({
       categorical: ['#source-categorical'],
       sequential: 'plasma',
     });
@@ -179,7 +179,7 @@ describe('Plot 主题解析与层级合并', () => {
         label: { textColor: 'currentColor' },
       },
     });
-    expect(resolution.palette.categorical).toEqual(getDefaultCoreThemeColors(mode).categorical);
+    expect(resolution.defaults.palette.categorical).toEqual(getDefaultCoreThemeColors(mode).categorical);
     expect(PlotThemeResolutionSchema.shape.defaults.safeParse(resolution.defaults).success).toBe(true);
   });
 

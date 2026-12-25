@@ -1,5 +1,5 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType, isBuiltinDataScale } from '@retikz/data';
+import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -10,11 +10,12 @@ import type {
   PositionScaleContinuity,
   PositionScalePolicy,
 } from '../../contract';
-import { isScaleOperationOf, resolvePathClosure } from '../../contract';
+import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
+import { resolvePathClosure } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
@@ -101,7 +102,7 @@ export const resolveBuiltinPositionOperation = (
   values: Array<unknown>,
   fallbackRange: NumericRange,
 ): IRPlotScaleOperation => {
-  if (!isScaleOperationOf(operation, isBuiltinDataScale)) return operation;
+  if (!isBuiltinScaleOperation(operation)) return operation;
 
   switch (operation.type) {
     case BuiltinDataScale.Linear:
@@ -236,7 +237,7 @@ export const resolveBuiltinPositionOperation = (
 };
 
 const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean => {
-  if (!isBuiltinDataScale(operation.type) || !('domainPadding' in operation) || operation.domainPadding === undefined) {
+  if (!isBuiltinScaleOperation(operation) || !('domainPadding' in operation) || operation.domainPadding === undefined) {
     return false;
   }
   const padding = operation.domainPadding;
@@ -265,7 +266,7 @@ export const resolvePositionScale = (
   const effectiveOperation = resolveBuiltinPositionOperation(operation, values, fallbackRange);
 
   const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context);
-  if (!isScaleOperationOf(operation, isBuiltinDataScale) && operation.domainPadding !== undefined) {
+  if (!isBuiltinScaleOperation(operation) && operation.domainPadding !== undefined) {
     const [rawRangeStart, rawRangeEnd] = mapping.range;
     if (
       typeof rawRangeStart !== 'number' ||
@@ -276,12 +277,12 @@ export const resolvePositionScale = (
       throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`);
     }
     const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === 'mark')
+    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
       throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     if (lower > 0 || upper > 0) {
-      const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+      const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
       const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
       const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
@@ -327,16 +328,16 @@ export const resolvePositionScale = (
     }
   }
   if (
-    isScaleOperationOf(operation, isBuiltinDataScale) &&
+    isBuiltinScaleOperation(operation) &&
     (operation.type === 'band' || operation.type === 'point') &&
     operation.domainPadding !== undefined
   ) {
     const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === 'mark')
+    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
       throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
-    const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+    const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
     const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
     const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
@@ -373,7 +374,7 @@ export const resolvePositionScale = (
     };
   }
 
-  if (hasStaticRangeDomainPadding(operation) && isScaleOperationOf(operation, isBuiltinDataScale)) {
+  if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
     const baseDomain = inferBuiltinContinuousDomain(operation, values);
     const baseOperation: IRPlotScale =
       baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);

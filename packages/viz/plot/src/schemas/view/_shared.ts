@@ -1,8 +1,9 @@
 import { BoxSpacingValueSchema } from '@retikz/core';
+import { ScalarValueSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, enum as zodEnum, null as zodNull, number, record, strictObject, string, union } from 'zod';
+import { array, enum as zodEnum, record, strictObject, union } from 'zod';
 
 /** 多视图组合中的比例尺策略模式 */
 export const ViewScalePolicy = {
@@ -66,7 +67,7 @@ export const CoordinateArrangementKind = {
 export type CoordinateArrangementKind = ValueOf<typeof CoordinateArrangementKind>;
 
 /** 分面分区标量值 */
-export const PlotPartitionScalarSchema = union([string(), number(), boolean(), zodNull()]).describe(
+export const PlotPartitionScalarSchema = ScalarValueSchema.describe(
   'Finite JSON scalar used by Plot partition ordering, facet panel identity, and view target selectors',
 );
 

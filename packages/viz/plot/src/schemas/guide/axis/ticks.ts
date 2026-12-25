@@ -40,6 +40,9 @@ const AxisTickLineMarkSchema = strictObject({
 
 const AxisTickShapeMarkSchema = strictObject({
   kind: literal(AxisTickMarkKind.Shape).describe('Core Node shape tick mark'),
+  ...GraphicFillSchema.shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
   shape: ShapeValueSchema.describe('Core shape reference used by this tick mark'),
   size: NonNegativeNumberSchema.optional().describe('Uniform shape tick size in user units'),
   width: NonNegativeNumberSchema.optional().describe('Shape tick width; overrides size for width'),
@@ -49,9 +52,6 @@ const AxisTickShapeMarkSchema = strictObject({
   ),
   orientation: zodEnum(AxisTickShapeOrientation).optional().describe('Shape tick rotation strategy; omit = fixed'),
   rotate: number().optional().describe('Additional rotation in degrees'),
-  ...GraphicFillSchema.shape,
-  ...GraphicStrokeSchema.shape,
-  ...GraphicOpacitySchema.shape,
 }).describe('Core Node shape tick mark configuration');
 
 /** 坐标轴刻度密度抽样策略 */
@@ -154,11 +154,11 @@ export const AxisTickLabelLayoutSchema = union([
 /** 坐标轴刻度标签配置 */
 export const AxisTickLabelsSchema = strictObject({
   ...GuideTickLabelFormatSchema.shape,
+  ...GuideTextStyleSchema.shape,
   gap: LayoutGapSchema.optional().describe('Gap between tick end and tick label center, in user units'),
   orientation: zodEnum(AxisTickLabelOrientation)
     .optional()
     .describe('Explicit tick label orientation strategy; omit = horizontal with optional adaptive layout rotation'),
   rotate: number().optional().describe('Tick label rotation in degrees around the label center'),
   layout: AxisTickLabelLayoutSchema.optional().describe('Adaptive tick label rotation, hiding, and boundary handling'),
-  ...GuideTextStyleSchema.shape,
 }).describe('Axis tick label style. Text content comes from the resolved tick set');

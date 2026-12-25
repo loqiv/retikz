@@ -195,7 +195,6 @@ const createPolarGuideContext = ({
     primary: angularScale,
     secondary: radialScale,
     roleScales: { x: angularScale, y: radialScale },
-    project: () => null,
     projectRoles: () => null,
     mapRoles: () => null,
     projectMappedRoles:

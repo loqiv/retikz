@@ -65,10 +65,10 @@ export const OrdinalScaleSchema = strictObject({
   ),
   name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional channel scale ref'),
   domain: categoricalDomainField,
-  range: union([array(number()), array(string())])
+  range: union([array(number()).min(1), array(string()).min(1)])
     .optional()
     .describe(
-      'Output values cycled across the domain (e.g. color strings); omit to use a default categorical color scheme',
+      'Non-empty output values cycled across the domain (e.g. color strings); omit to use a default categorical color scheme',
     ),
   rangeIndex: strictObject({
     step: PositiveIntegerSchema.default(1),

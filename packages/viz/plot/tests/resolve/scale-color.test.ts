@@ -125,15 +125,38 @@ describe('连续颜色比例尺（sequential / diverging）与 Plot scheme 消�
     expect(divFills[1]).not.toEqual(divFills[2]);
 
     const rangeSeq = nodeFills(
-      firstLayer(pointSpec({ type: 'sequential', domain: [0, 100], scheme: 'blues', range: ['#123456', '#abcdef'] }), {
-        d: [
-          { x: 0, y: 0, v: 0 },
-          { x: 1, y: 1, v: 100 },
-        ],
-      }),
+      firstLayer(
+        pointSpec({
+          type: 'sequential',
+          domain: [0, 100],
+          scheme: 'unregistered.scheme',
+          range: ['#123456', '#abcdef'],
+        }),
+        {
+          d: [
+            { x: 0, y: 0, v: 0 },
+            { x: 1, y: 1, v: 100 },
+          ],
+        },
+      ),
     );
     expect(rangeSeq[0]?.toLowerCase()).toBe('#123456');
     expect(rangeSeq[1]?.toLowerCase()).toBe('#abcdef');
+
+    const rangeDiv = nodeFills(
+      firstLayer(
+        pointSpec({
+          type: 'diverging',
+          domain: [-100, 0, 100],
+          scheme: 'unregistered.diverging',
+          range: ['#112233', '#ffffff', '#cc3311'],
+        }),
+        { d: data },
+      ),
+    );
+    expect(rangeDiv[0]?.toLowerCase()).toBe('#112233');
+    expect(rangeDiv[1]?.toLowerCase()).toBe('#ffffff');
+    expect(rangeDiv[2]?.toLowerCase()).toBe('#cc3311');
   });
 
   it('自定义连续插值保留 alpha，theme scheme 透传 options.colorSchemes，未注册 scheme 报错', () => {
@@ -360,7 +383,7 @@ describe('离散化颜色比例尺（quantize / threshold / quantile）与 schem
       expandOf(pointSpec({ type: 'threshold', breakpoints: [60, 80], range: ['#a', '#b'] }), { d: data }),
     ).toThrow();
     expect(() => firstLayer(pointSpec({ type: 'quantile', count: 5, range: ['#111', '#eee'] }), { d: data })).toThrow(
-      /range length/,
+      /range\.length|range length/,
     );
   });
 });

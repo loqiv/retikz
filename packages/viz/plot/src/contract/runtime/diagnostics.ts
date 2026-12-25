@@ -15,10 +15,10 @@ export const PlotWarningCode = {
 export type PlotWarningCode = ValueOf<typeof PlotWarningCode>;
 
 /** 默认启用的告警类型；位置缺测跳过默认静默，可按需加入白名单启用 */
-export const DEFAULT_PLOT_WARNINGS: ReadonlyArray<PlotWarningCode> = [
+export const DEFAULT_PLOT_WARNINGS: ReadonlyArray<PlotWarningCode> = Object.freeze([
   PlotWarningCode.MissingChannelValue,
   PlotWarningCode.InvalidChannelValue,
-];
+]);
 
 /** 按图元、通道与告警类型聚合后的结构化诊断条目（可 JSON 序列化） */
 export type PlotWarning = {
@@ -68,51 +68,4 @@ export type PlotWarningReporter = {
   isEnabled: (code: PlotWarningCode) => boolean;
   /** 记录一条行级告警事件（未启用类型直接忽略） */
   report: (event: PlotWarningEvent) => void;
-};
-
-/** 图元诊断上报器的内部游标状态（供同步遍历传当前展平行索引与静默探测） */
-export type DiagnosticReporterCursor = {
-  /** 当前同步遍历到的按分面展平 0-based 行索引 */
-  rowIndex: number | undefined;
-  /** 是否处于静默探测阶段（如 `domainPadding` / `normalExtent`） */
-  muted: boolean;
-};
-
-const reporterCursors = new WeakMap<PlotWarningReporter, DiagnosticReporterCursor>();
-
-/** 为指定上报器登记内部游标对象 */
-export const registerDiagnosticCursor = (reporter: PlotWarningReporter, cursor: DiagnosticReporterCursor): void => {
-  reporterCursors.set(reporter, cursor);
-};
-
-/** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置 */
-export const runWithDiagnosticRowIndex = <T>(
-  diagnostics: PlotWarningReporter | undefined,
-  rowIndex: number,
-  callback: () => T,
-): T => {
-  if (diagnostics === undefined) return callback();
-  const cursor = reporterCursors.get(diagnostics);
-  if (cursor === undefined) return callback();
-  const previous = cursor.rowIndex;
-  cursor.rowIndex = rowIndex;
-  try {
-    return callback();
-  } finally {
-    cursor.rowIndex = previous;
-  }
-};
-
-/** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测复用回退值而不发出告警） */
-export const runWithDiagnosticsMuted = <T>(diagnostics: PlotWarningReporter | undefined, callback: () => T): T => {
-  if (diagnostics === undefined) return callback();
-  const cursor = reporterCursors.get(diagnostics);
-  if (cursor === undefined) return callback();
-  const previous = cursor.muted;
-  cursor.muted = true;
-  try {
-    return callback();
-  } finally {
-    cursor.muted = previous;
-  }
 };

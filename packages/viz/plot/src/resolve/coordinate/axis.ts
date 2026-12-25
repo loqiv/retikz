@@ -10,15 +10,8 @@ import type {
   CoordinateAxisLayoutContext,
   CoordinateFrame,
   CoordinateGuideCapability,
-  DimensionRole,
 } from '../../contract';
-import {
-  canProjectSegment,
-  isDimensionRole,
-  pointsToLineCommands,
-  projectCoordinateSegment,
-  sampleCurveCommands,
-} from '../../contract';
+import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { Segment } from '../../providers';
 import {
@@ -39,7 +32,9 @@ import {
   resolveAxisTitleTextStyle,
 } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
-import { AxisPlacementKind } from '../../schemas';
+import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 import { buildGuideTextMeasurement, calculateRotatedBoxSize, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
 import { resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
 
@@ -108,8 +103,11 @@ export const layoutGenericAxis = (
   const scale = frame.roleScales?.[dimension];
   if (!scale) return null;
 
+  const collectedTicks = axisTicksByRole?.[dimension];
   const candidateTicks =
-    axisTicksByRole?.[dimension] ?? resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
+    !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
+      ? collectedTicks
+      : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
   const ticks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
   const tickEntries = ticks.values
     .map((raw, index) => ({ raw, mapped: scale.coordinate(raw), label: ticks.labels[index] ?? String(raw) }))

@@ -6,13 +6,13 @@ import type {
   AnyCoordinateDefinition,
   CoordinateAxisLayout,
   CoordinateResolution,
-  DimensionRole,
   PositionScale,
   PositionScalePolicy,
   TickSet,
 } from '../../contract';
 import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
 
@@ -81,7 +81,7 @@ export type CoordinateResolveContext = {
   /** 按 guide density 从候选刻度中筛出可见刻度 */
   sampleVisibleGuideTicks: (
     ticks: TickSet,
-    source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
+    source: Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'> | undefined,
     coordinate: (value: IRDataScalarValue) => number,
   ) => TickSet;
 };

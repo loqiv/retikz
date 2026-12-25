@@ -66,14 +66,11 @@ export type FacetDimensionItem =
   | Extract<FacetDimension, Array<unknown>>[number]
   | Exclude<FacetDimension, Array<unknown>>;
 
-/** facet 支持的 JSON scalar */
-export type FacetScalar = PlotPartitionScalar;
-
 /** 多层 facet 维度值 */
-export type FacetTuple = Array<FacetScalar>;
+export type FacetTuple = Array<PlotPartitionScalar>;
 
 /** 写入 panel context 的 facet 值 */
-export type FacetPanelValue = FacetScalar | FacetTuple | undefined;
+export type FacetPanelValue = PlotPartitionScalar | FacetTuple | undefined;
 
 /** facet header 所属维度 */
 export type FacetLabelDimension = 'row' | 'column';

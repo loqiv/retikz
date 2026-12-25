@@ -59,5 +59,7 @@ describe('通道与位置编码 schema 联合边界', () => {
       opacity: { fill: 'f', stroke: 's' },
     });
     expect(PointMarkEncodingSchema.safeParse({ opacity: { field: 'alpha', fill: 'f' } }).success).toBe(false);
+    expect(PointMarkEncodingSchema.safeParse({ opacity: {} }).success).toBe(false);
+    expect(PointMarkEncodingSchema.safeParse({ label: { font: {} } }).success).toBe(false);
   });
 });

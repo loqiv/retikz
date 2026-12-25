@@ -1,24 +1,20 @@
 import type { DataRecord } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
-import type {
-  CoordinateFrame,
-  DimensionRole,
-  DomainPaddingScale,
-  DomainPaddingTarget,
-  MarkChannels,
-  MarkPositionResolution,
-  PositionScale,
-} from '../../contract';
+import type { CoordinateFrame, MarkChannels, MarkPositionResolution, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { IRPlotMarkDomainPadding, IRPlotScaleOperation, IRPlotMark } from '../../schemas';
+import type { DomainPaddingTarget } from '../../providers';
+import type { IRPlotMark, IRPlotMarkDomainPadding, IRPlotScaleOperation } from '../../schemas';
+import { PlotDomainPaddingKind } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { ChannelResolveContext } from '../channel';
 import { resolveMarkChannels } from '../channel';
 import type { MarkDataView } from '../mark';
-import { resolveMarkOperation, resolveMarkInstances } from '../mark';
+import { resolveMarkInstances, resolveMarkOperation } from '../mark';
 import { orientNumericRange } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
+import type { DomainPaddingScale } from './types';
 
 const DEFAULT_CLEARANCE = 0;
 
@@ -395,5 +391,7 @@ export type MarkPaddingContext = Readonly<{
 /** 读取公开 mark 分支，普通 padding 不进入逐点路径 */
 export const markDomainPaddingOf = (scale: IRPlotScaleOperation): IRPlotMarkDomainPadding | undefined => {
   const padding = 'domainPadding' in scale ? scale.domainPadding : undefined;
-  return typeof padding === 'object' && 'kind' in padding && padding.kind === 'mark' ? padding : undefined;
+  return typeof padding === 'object' && 'kind' in padding && padding.kind === PlotDomainPaddingKind.Mark
+    ? padding
+    : undefined;
 };

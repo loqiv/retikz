@@ -1,14 +1,12 @@
 import { CssColorSchema, PaintValueSchema, ShapeValueSchema } from '@retikz/core';
-import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { LayoutGapSchema } from '@retikz/layout';
-import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import {
-  AxisTickLabelLayoutSchema,
-  AxisTickLabelOrientation,
+  AxisGridComponentSchema,
+  AxisTickLabelsSchema,
   AxisTickMarkSchema,
-  AxisTitleOrientation,
+  AxisTitleSchema,
   GuideLineStyleSchema,
   GuideTextStyleSchema,
   LegendGuideStyleSchema,
@@ -21,36 +19,18 @@ const PlotAxisTicksDefaultsSchema = strictObject({
   'Plot Source defaults for axis tick marks. Tick source and density are guide semantics and are not accepted here',
 );
 
-const PlotAxisTickLabelsDefaultsSchema = union([
-  literal(false),
-  strictObject({
-    gap: NonNegativeNumberSchema.optional().describe('Default gap between tick end and tick label center'),
-    orientation: zodEnum(AxisTickLabelOrientation)
-      .optional()
-      .describe('Default tick label orientation strategy; overridden by local orientation or rotate'),
-    rotate: number().optional().describe('Default tick label rotation in degrees around the label center'),
-    layout: AxisTickLabelLayoutSchema.optional().describe('Default tick label adaptive layout strategy'),
-    ...GuideTextStyleSchema.shape,
-  }),
-]).describe('Plot Source defaults for axis tick labels. Tick label format is guide semantics and is not accepted here');
+const PlotAxisTickLabelsDefaultsSchema = union([literal(false), AxisTickLabelsSchema.omit({ format: true })]).describe(
+  'Plot Source defaults for axis tick labels. Tick label format is guide semantics and is not accepted here',
+);
 
 const PlotAxisTitleDefaultsSchema = union([
   literal(false),
-  strictObject({
-    padding: LayoutGapSchema.optional().describe('Default padding from tick labels to axis title center'),
-    orientation: zodEnum(AxisTitleOrientation)
-      .optional()
-      .describe('Default axis title orientation strategy; overridden by local orientation or rotate'),
-    rotate: number().optional().describe('Default axis title rotation in degrees around the title center'),
-    ...GuideTextStyleSchema.shape,
-  }),
+  AxisTitleSchema.omit({ text: true, placement: true, anchor: true, shift: true }),
 ]).describe('Plot Source defaults for axis title visibility and visual style. Title text stays on the axis guide root');
 
 const PlotAxisGridDefaultsSchema = strictObject({
   ...GuideLineStyleSchema.shape,
-  includeDomain: boolean()
-    .optional()
-    .describe('Whether enabled major grid lines include effective scale-domain endpoints'),
+  includeDomain: AxisGridComponentSchema.shape.includeDomain,
 }).describe('Plot Source defaults for major axis grid visibility, line style, and domain endpoint inclusion');
 
 /** Plot 有序颜色调色板 */

@@ -493,7 +493,7 @@ describe('共享图形样式传递', () => {
     }
 
     if (type === 'path') {
-      const builtinUnderChannels = PlotSchema.parse({
+      const builtinUnderChannelsInput = {
         namespace: 'plot',
         type: 'plot',
         data: { reference: 'd' },
@@ -508,9 +508,10 @@ describe('共享图形样式传递', () => {
             encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, channels: { rotate: 'v' } },
           },
         ],
-      });
+      } as const;
+      expect(PlotSchema.safeParse(builtinUnderChannelsInput).success).toBe(false);
       expect(() =>
-        expandOf(builtinUnderChannels, {
+        expandOf(builtinUnderChannelsInput as never, {
           d: [
             { x: 0, y: 1, v: 3 },
             { x: 1, y: 2, v: 3 },

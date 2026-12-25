@@ -17,7 +17,7 @@ import {
   tagSourceIndex,
 } from '@retikz/data';
 
-import type { PreparedPlotData, ProvenanceContext } from '../../contract';
+import type { PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import type { FacetPanel, MarkDataView } from '../../resolve';
@@ -29,6 +29,7 @@ import {
   resolveView,
 } from '../../resolve';
 import type { IRPlot, IRPlotMark, PlotMark } from '../../schemas';
+import type { ProvenanceContext } from '../provenance';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
@@ -133,10 +134,11 @@ export const preparePlotDataScopes = (
       }
     : undefined;
 
-  // 取数：provenance 开时先打源序标记（symbol 键，跨 transform 存活，供 sourceIndex 回指），再过 transform 管线
+  // 取数：仅在需要逐行来源索引（datumProvenance 或 lineage）时先打源序标记（symbol 键，跨 transform 存活）
+  const needsSourceIndex = provenance?.datumProvenance === true || lineageOptions !== undefined;
   const ingested =
     preparedData?.root.rows ??
-    (provenance ? tagSourceIndex(datasets[node.data.reference]) : datasets[node.data.reference]);
+    (needsSourceIndex ? tagSourceIndex(datasets[node.data.reference]) : datasets[node.data.reference]);
 
   // datasetFieldMaps 校验、用户源字段类型解析（严格模式）与摄入归一化，与 locator 共用 prepareRows 保证一致
   // 接入类型 Map 用于类型转换，规范视图以完整 model 为事实源；归一化置于 transform 前、无论有无 model 都执行

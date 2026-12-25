@@ -137,7 +137,7 @@ describe('IntervalMark 笛卡尔双 band cell 与自动跨度推导', () => {
     const frame = createCartesianCoordinate(bandStub(['r0', 'r1'], [0, 200]), bandStub(['c0', 'c1'], [200, 0]));
     const mark = rectMark();
     const ctx = buildIntervalContext(mark, frame, [{ rk: 'r0', ck: 'c0' }]);
-    if (ctx === undefined) throw new Error('expected interval context');
+    expect(ctx).toBeUndefined();
 
     const cell = buildMarkCell(mark, { rk: 'r0', ck: 'c0' }, frame, ctx);
     expect(cell).not.toBeNull();
@@ -450,5 +450,40 @@ describe('IntervalMark 连续 x 区间柱（histogram）', () => {
 
     expect(nodesOf(layer).length).toBeGreaterThanOrEqual(1);
     expect(() => compileTestResult({ version: 1, type: 'scene', children: [layer] }).scene).not.toThrow();
+  });
+
+  it('bounds.<role>.group 绑定无带宽比例尺（linear / point）时显式报错', () => {
+    for (const scaleType of ['linear', 'point'] as const) {
+      const spec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        scales: [
+          { type: scaleType, name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        marks: [
+          {
+            type: 'interval',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              bounds: { x: { group: 'g' } },
+            },
+          },
+        ],
+      });
+      const rows =
+        scaleType === 'linear'
+          ? [
+              { x: 1, y: 10, g: 'a' },
+              { x: 2, y: 20, g: 'b' },
+            ]
+          : [
+              { x: 'c1', y: 10, g: 'a' },
+              { x: 'c2', y: 20, g: 'b' },
+            ];
+      expect(() => firstLayer(spec, { d: rows }, cartOpts)).toThrow(/bounds\.x\.group/);
+    }
   });
 });

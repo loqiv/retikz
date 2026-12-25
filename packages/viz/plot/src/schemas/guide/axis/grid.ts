@@ -3,7 +3,7 @@ import type { RefinementCtx } from 'zod';
 import { boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { ViewTargetSelectorSchema } from '../../view';
-import { GuideLineStyleSchema, GuideTickSourceSchema } from '../_shared';
+import { GuideLineStyleSchema, GuideTickSourceSchema, hasExplicitGuideTickSource } from '../_shared';
 import { AxisGridApplyTo } from './constants';
 import { AxisTickDensitySchema } from './ticks';
 
@@ -26,14 +26,17 @@ const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, 
 };
 
 const AxisMinorGridSchema = strictObject({
-  ticks: GuideTickSourceSchema.describe('Minor grid tick source'),
+  ...GuideLineStyleSchema.shape,
+  ticks: GuideTickSourceSchema.refine(
+    hasExplicitGuideTickSource,
+    'minor axis grid ticks requires count, values, or interval',
+  ).describe('Minor grid tick source'),
   density: AxisTickDensitySchema.optional().describe(
     'Visible minor grid tick density strategy; omit = all candidate minor ticks',
   ),
   bandPosition: NormalizedFractionSchema.optional().describe(
     'Position inside a band scale used by minor grid lines; omit = parent bandPosition or 0.5',
   ),
-  ...GuideLineStyleSchema.shape,
 }).describe('Minor axis grid line source and style configuration');
 
 /** 坐标轴网格投影配置 */
@@ -49,6 +52,7 @@ export const AxisGridSchema = strictObject({
 /** 坐标轴网格完整配置 */
 export const AxisGridComponentSchema = strictObject({
   ...AxisGridSchema.shape,
+  ...GuideLineStyleSchema.shape,
   ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),
   density: AxisTickDensitySchema.optional().describe(
     'Visible grid tick density strategy; omit = all candidate grid ticks',
@@ -64,7 +68,6 @@ export const AxisGridComponentSchema = strictObject({
   minor: union([literal(false), AxisMinorGridSchema])
     .optional()
     .describe('Minor grid line configuration; false disables minor grid'),
-  ...GuideLineStyleSchema.shape,
 })
   .superRefine(refineAxisGridProjection)
   .describe('Axis grid projection, tick source, and line style configuration');

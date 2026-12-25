@@ -622,7 +622,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
       ctx,
     );
     expect(hiddenMarks.axisLayer.children.filter(child => child.type === 'path')).toHaveLength(1);
-    expect((hiddenMarks.gridLayer.children[0] as IRPath).children).toHaveLength(6);
+    expect((hiddenMarks.gridLayer.children[0] as IRPath).children).toHaveLength(4);
   });
 
   it('刻度标签支持自动旋转、固定旋转优先、贪心隐藏、layout:false、旋转端点对齐与边界齐平', () => {
@@ -1175,26 +1175,26 @@ describe('管线导轨编排与自定义坐标轴', () => {
     expect(measureCalls).toBe(8);
   });
 
-  it('cartesian2D 溢出留白与 Core 节点居中文本块对齐一致（含 start / end 与旋转刻度标签）', () => {
-    const collectTextPrimitives = (
-      primitives: ReadonlyArray<{ type: string; children?: ReadonlyArray<unknown> }>,
-    ): Array<{ x: number; y: number; measuredWidth: number; measuredHeight: number; lines: Array<{ text: string }> }> =>
-      primitives.flatMap(primitive =>
-        primitive.type === 'group' && Array.isArray(primitive.children)
-          ? collectTextPrimitives(primitive.children as Array<{ type: string; children?: ReadonlyArray<unknown> }>)
-          : primitive.type === 'text'
-            ? [
-                primitive as unknown as {
-                  x: number;
-                  y: number;
-                  measuredWidth: number;
-                  measuredHeight: number;
-                  lines: Array<{ text: string }>;
-                },
-              ]
-            : [],
-      );
+  const collectTextPrimitives = (
+    primitives: ReadonlyArray<{ type: string; children?: ReadonlyArray<unknown> }>,
+  ): Array<{ x: number; y: number; measuredWidth: number; measuredHeight: number; lines: Array<{ text: string }> }> =>
+    primitives.flatMap(primitive =>
+      primitive.type === 'group' && Array.isArray(primitive.children)
+        ? collectTextPrimitives(primitive.children as Array<{ type: string; children?: ReadonlyArray<unknown> }>)
+        : primitive.type === 'text'
+          ? [
+              primitive as unknown as {
+                x: number;
+                y: number;
+                measuredWidth: number;
+                measuredHeight: number;
+                lines: Array<{ text: string }>;
+              },
+            ]
+          : [],
+    );
 
+  it('cartesian2D 溢出留白与 Core 节点居中文本块对齐一致（含 start / end 与旋转刻度标签）', () => {
     for (const config of [
       { textAlign: 'start' as const, rotate: 0 },
       { textAlign: 'end' as const, rotate: 0 },
@@ -1252,5 +1252,47 @@ describe('管线导轨编排与自定义坐标轴', () => {
       expect(compiled.scene.layout.x).toBeGreaterThanOrEqual(-1);
       expect(compiled.scene.layout.x + compiled.scene.layout.width).toBeLessThanOrEqual(241);
     }
+  });
+
+  it('作者显式声明 guide.ticks.values 优先于区间图元边界推导刻度', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      width: 320,
+      height: 200,
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'label' }, y: { field: 'v' } },
+            bounds: { x: { from: { field: 'lo' }, to: { field: 'hi' } } },
+          },
+        },
+      ],
+      guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
+    });
+    const compiled = compileTestResult(
+      { version: 1, type: 'scene', children: [spec] },
+      {
+        composites: createPlotCompositeDefinitions({
+          d: [
+            { lo: 0, hi: 4, label: 'Bin A', v: 4 },
+            { lo: 4, hi: 10, label: 'Bin B', v: 8 },
+          ],
+        }),
+        padding: 0,
+      },
+    );
+    const labelTexts = collectTextPrimitives(compiled.scene.primitives).flatMap(text =>
+      text.lines.map(line => line.text),
+    );
+    expect(labelTexts).toEqual(['0', '5', '10']);
+    expect(labelTexts).not.toContain('Bin A');
   });
 });

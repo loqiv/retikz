@@ -1,4 +1,5 @@
 import { BoxSpacingValueSchema, NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
+import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
@@ -6,6 +7,39 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { MarkPlacementSchema } from '../adjustment';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../channel';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+
+/** 点图元自动留白策略常量 */
+export const PointAutoPaddingKind = {
+  /** 按最大点半径预留统一留白 */
+  MaxRadius: 'max-radius',
+  /** 按实际点坐标与半径逐点计算留白 */
+  PointAware: 'point-aware',
+} as const;
+
+/** 点图元自动留白策略取值 */
+export type PointAutoPaddingKind = ValueOf<typeof PointAutoPaddingKind>;
+
+/** 点图元朝向参考类型常量 */
+export const MarkOrientationKind = {
+  /** 使用屏幕绝对方向 */
+  Screen: 'screen',
+  /** 沿指定坐标角色的局部切法向定向 */
+  Coordinate: 'coordinate',
+} as const;
+
+/** 点图元朝向参考类型取值 */
+export type MarkOrientationKind = ValueOf<typeof MarkOrientationKind>;
+
+/** 点图元坐标朝向对齐基准常量 */
+export const MarkOrientationAlign = {
+  /** 局部正向 x 对齐曲线切向 */
+  Tangent: 'tangent',
+  /** 局部正向 x 对齐曲线正向法向 */
+  Normal: 'normal',
+} as const;
+
+/** 点图元坐标朝向对齐基准取值 */
+export type MarkOrientationAlign = ValueOf<typeof MarkOrientationAlign>;
 
 const {
   shape: nodeShape,
@@ -36,7 +70,7 @@ const PointHostPropertiesSchema = strictObject({
   pointerEvents,
 });
 
-const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
+const AutoPaddingKindSchema = zodEnum(PointAutoPaddingKind);
 
 /** 点图元自动留白策略 */
 export const PointAutoPaddingSchema = union([
@@ -50,18 +84,18 @@ export const PointAutoPaddingSchema = union([
 
 /** 点图元朝向参考（屏幕方向或坐标切法向） */
 export const MarkOrientationSchema = union([
-  strictObject({ kind: literal('screen') }),
+  strictObject({ kind: literal(MarkOrientationKind.Screen) }),
   strictObject({
-    kind: literal('coordinate'),
+    kind: literal(MarkOrientationKind.Coordinate),
     role: NonBlankStringSchema.describe('Coordinate role whose mapped parameter defines the local curve'),
-    align: zodEnum(['tangent', 'normal']).describe('Align local positive x with the tangent or its positive normal'),
+    align: zodEnum(MarkOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
   }),
 ]).describe('Node orientation reference; omitted means screen orientation');
 
 /** 点图元特有的尺寸、朝向、排布与标签属性 */
 const PointPlotPropertiesSchema = strictObject({
   orientation: MarkOrientationSchema.optional(),
-  autoPadding: PointAutoPaddingSchema.default('max-radius'),
+  autoPadding: PointAutoPaddingSchema.default(PointAutoPaddingKind.MaxRadius),
   size: NonNegativeNumberSchema.optional().describe(
     'Constant final glyph radius in drawing units; overrides minimumSize for glyph points',
   ),
@@ -81,7 +115,9 @@ const PointPlotPropertiesSchema = strictObject({
   label: MarkNodeLabelListSchema.optional().describe(
     'Node-host label: lowered onto each datum Node.label (core border-relative placement)',
   ),
-  displayFormat: NonBlankStringSchema.optional(),
+  displayFormat: NonBlankStringSchema.optional().describe(
+    'd3-format specifier for numeric text or UTC d3-time-format specifier for temporal text',
+  ),
 });
 
 /** 点图元静态属性配置 */

@@ -26,9 +26,9 @@ import type {
   PlotViewLineage,
   PreparedPlotData,
 } from '../contract';
-import { isDimensionRole, readCoordinateScaleNames } from '../contract';
+import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
-import { resolveCoordinateRegistry, MARK_REGISTRY } from '../providers';
+import { MARK_REGISTRY, resolveCoordinateRegistry } from '../providers';
 import type { ViewResolution } from '../resolve';
 import {
   coordinateScopeIdOf,
@@ -40,6 +40,7 @@ import {
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind, PlotMark } from '../schemas';
+import { isDimensionRole } from '../shared';
 import { formatFacetViewId } from '../shared';
 import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
 import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';

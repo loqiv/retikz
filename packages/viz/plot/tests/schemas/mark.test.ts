@@ -78,6 +78,33 @@ describe('PathMarkSchema 契约', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('拒绝 closed: false + closure: cycle 以及屏幕样条与 projection 并存', () => {
+    const pos = { x: { field: 'x' }, y: { field: 'y' } };
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        encodings: { position: pos },
+        properties: { closed: false, closure: { kind: 'cycle' } },
+      }).success,
+    ).toBe(false);
+    for (const curve of ['basis', 'cardinal', 'catmullRom', 'natural'] as const) {
+      expect(
+        PathMarkSchema.safeParse({
+          type: 'path',
+          encodings: { position: pos },
+          properties: { curve, projection: { interpolation: 'chord' } },
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      PathMarkSchema.safeParse({
+        type: 'path',
+        encodings: { position: pos },
+        properties: { curve: 'linear', projection: { interpolation: 'chord' } },
+      }).success,
+    ).toBe(true);
+  });
 });
 
 describe('LinkMarkSchema 与显式步骤契约', () => {
@@ -145,6 +172,26 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
         type: 'link',
         encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w' } },
         properties: { kind: 'ribbon', ribbon: { width: { kind: 'profile', name: 'bulge' } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB, ribbon: {} },
+        properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 4 } } },
+      },
+      {
+        type: 'link',
+        encodings: { from: reference, to: coordinate },
+        properties: { connection: 'coordinate' },
+      },
+      {
+        type: 'link',
+        encodings: { from: coordinate, to: reference },
+        properties: { projection: { interpolation: 'chord' } },
+      },
+      {
+        type: 'link',
+        encodings: { from: endpointA, to: endpointB },
+        properties: { connection: 'straight', projection: { interpolation: 'chord' } },
       },
     ]) {
       expect(MarkSchema.safeParse(invalid).success).toBe(false);

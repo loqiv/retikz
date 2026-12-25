@@ -1,23 +1,32 @@
 import { getPathStepSlots } from '@retikz/core';
 
 import type { PlotFieldCollector } from '../../../contract';
-import type { IRPlotLinkMark } from '../../../schemas';
+import type { IRPlotLinkMark, IRPlotMarkTarget } from '../../../schemas';
 import { collectCommonEncodingFields } from '../_shared';
 import type { MarkDefinition } from '../types';
 
-/** 收集连接图元专属的目标键与流带宽度字段 */
-const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollector): void => {
+/** 遍历连接图元声明中所有图元锚点引用（`from`/`to` 或 `steps` 槽位） */
+export const forEachLinkMarkTarget = (
+  mark: IRPlotLinkMark,
+  visit: (role: string, target: IRPlotMarkTarget) => void,
+): void => {
   if ('steps' in mark.encodings) {
-    for (const step of mark.encodings.steps) {
-      for (const { value } of getPathStepSlots(step)) {
-        if ('mark' in value && 'field' in value.key) fields.addField(value.key.field);
+    for (let index = 0; index < mark.encodings.steps.length; index += 1) {
+      for (const { slot, value } of getPathStepSlots(mark.encodings.steps[index])) {
+        if ('mark' in value) visit(`steps.${index}.${slot}`, value);
       }
     }
-  } else {
-    for (const endpoint of [mark.encodings.from, mark.encodings.to]) {
-      if ('mark' in endpoint && 'field' in endpoint.key) fields.addField(endpoint.key.field);
-    }
+    return;
   }
+  if ('mark' in mark.encodings.from) visit('from', mark.encodings.from);
+  if ('mark' in mark.encodings.to) visit('to', mark.encodings.to);
+};
+
+/** 收集连接图元专属的目标键与流带宽度字段 */
+const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollector): void => {
+  forEachLinkMarkTarget(mark, (_role, target) => {
+    if ('field' in target.key) fields.addField(target.key.field);
+  });
   fields.addChannel(mark.encodings.ribbon?.width);
   fields.addChannel(mark.encodings.ribbon?.endWidth);
 };

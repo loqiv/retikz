@@ -100,14 +100,16 @@ export const resolvePlotTheme = (
   return {
     ...(name === undefined ? {} : { name }),
     mode,
-    defaults,
+    defaults: {
+      ...defaults,
+      palette: {
+        categorical: [...palette.categorical],
+        sequential: palette.sequential,
+        diverging: palette.diverging,
+        shape: [...palette.shape],
+      },
+    },
     layers: sourceRecordsOf(layers),
     rules: ruleSourcesOf(layers),
-    palette: {
-      categorical: [...palette.categorical],
-      sequential: palette.sequential,
-      diverging: palette.diverging,
-      shape: [...palette.shape],
-    },
   };
 };

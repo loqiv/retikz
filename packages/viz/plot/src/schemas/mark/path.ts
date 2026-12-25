@@ -43,6 +43,13 @@ export const PathCurve = {
 /** 路径曲线插值策略取值 */
 export type PathCurve = ValueOf<typeof PathCurve>;
 
+const SCREEN_SPLINE_CURVES: ReadonlySet<PathCurve> = new Set([
+  PathCurve.Basis,
+  PathCurve.Cardinal,
+  PathCurve.CatmullRom,
+  PathCurve.Natural,
+]);
+
 /** PathMark 静态闭合策略 */
 export const PathClosureKind = {
   /** 末点直接回连起点闭合 */
@@ -57,8 +64,8 @@ export type PathClosureKind = ValueOf<typeof PathClosureKind>;
 /** 开放路径跨缺值桥接段的描边覆盖样式 */
 export const PlotPathConnectNullsStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
-  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([...DEFAULT_CONNECT_NULLS_DASH_PATTERN]),
   ...GraphicElementOpacitySchema.shape,
+  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([...DEFAULT_CONNECT_NULLS_DASH_PATTERN]),
 }).describe(
   'Stroke overrides for bridges across missing projected points in an open unfilled path; dashPattern defaults to [6, 4]',
 );
@@ -141,6 +148,16 @@ export const PathMarkSchema = strictObject({
     if (properties?.closure !== undefined && mark.encodings.closure !== undefined)
       issue(['properties', 'closure'], 'Static properties.closure cannot be combined with encodings.closure.baseline');
 
+    if (properties?.closure?.kind === PathClosureKind.Cycle && properties.closed === false)
+      issue(['properties', 'closed'], 'properties.closed=false conflicts with cycle closure');
+
+    if (
+      properties?.projection !== undefined &&
+      properties.curve !== undefined &&
+      SCREEN_SPLINE_CURVES.has(properties.curve)
+    )
+      issue(['properties', 'projection'], 'properties.projection is not supported on screen-space spline curves');
+
     const hasClosure = properties?.closure !== undefined || mark.encodings.closure !== undefined;
     if (
       typeof properties?.connectNulls === 'object' &&
@@ -152,9 +169,6 @@ export const PathMarkSchema = strictObject({
 
 /** 路径静态闭合策略配置（循环闭合或常量基线） */
 export type IRPlotPathClosure = ZodInfer<typeof PathClosureSchema>;
-
-/** 开放路径跨缺值桥接段的描边覆盖配置 */
-export type IRPlotPathConnectNullsStyle = ZodInfer<typeof PlotPathConnectNullsStyleSchema>;
 
 /** 路径图元 IR，用于绘制折线、曲线、面积或闭合轮廓 */
 export type IRPlotPathMark = ZodInput<typeof PathMarkSchema>;

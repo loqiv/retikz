@@ -1,8 +1,9 @@
 import type {
+  DataLineageEvent,
   DataLineageOptions,
   DataLineageRun,
-  DataSourceIdentity,
   DataRecord,
+  DataSourceIdentity,
   DataValueSampleOptions,
 } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
@@ -89,7 +90,7 @@ export type PlotMarkDataLineage = {
   /** 图元在 `spec.marks` 中的下标 */
   markIndex: number;
   /** 图元局部数据变换产生的运行事件 */
-  events: DataLineageRun['events'];
+  events: Array<DataLineageEvent>;
 };
 
 /** 绑定到某个比例尺的图元通道引用摘要 */

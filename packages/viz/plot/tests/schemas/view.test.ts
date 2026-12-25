@@ -358,6 +358,33 @@ describe('PlotViewSchema 组合结构契约', () => {
     };
 
     expect(PlotSchema.parse(spec)).toEqual(spec);
+
+    // 显式视图允许 overlay 到轨道排列派生的视图 ID
+    const overlayTrackSpec = {
+      ...baseSpec,
+      view: {
+        defaultView: 'lanes.track.price',
+        views: [
+          {
+            id: 'overlayOnTrack',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+            placement: { kind: 'overlay', target: 'lanes.track.price' },
+          },
+        ],
+        arrangements: [
+          {
+            kind: 'track',
+            id: 'lanes',
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+            sharedRoles: ['x'],
+            tracks: [{ id: 'price', band: { role: 'y', start: 0, end: 1 } }],
+          },
+        ],
+      },
+      marks: [{ ...baseSpec.marks[0], coordinateView: 'overlayOnTrack' }],
+      guides: [],
+    };
+    expect(PlotSchema.parse(overlayTrackSpec)).toEqual(overlayTrackSpec);
   });
 
   it('拒绝混合分面和轨道排列', () => {

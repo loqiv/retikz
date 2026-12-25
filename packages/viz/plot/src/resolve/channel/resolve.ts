@@ -19,9 +19,9 @@ import {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
-import { isBuiltinChannelName, reportChannelRowFailure, resolveLabelText } from '../../providers';
+import { createLabelTextResolver, reportChannelRowFailure } from '../../providers';
 import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark } from '../../schemas';
-import { PlotMark } from '../../schemas';
+import { isBuiltinChannelName, PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
 import type {
   ChannelResolveContext,
@@ -99,23 +99,19 @@ const createTextFieldResolver = (
 
   const fieldType = field === undefined ? undefined : context.model.find(item => item.name === field)?.type;
   const diagnostics = context.diagnostics;
+  const resolveText = createLabelTextResolver(fixedText, { fieldType, resolveLabel: runtime, field, displayFormat });
+  if (runtime !== undefined || field === undefined) return resolveText;
   return row => {
-    if (runtime !== undefined) {
-      return resolveLabelText(fixedText, row, { fieldType, resolveLabel: runtime, field, displayFormat });
-    }
-    if (field !== undefined) {
-      const resolved = resolveLabelText(fixedText, row, { fieldType, field, displayFormat });
-      if (resolved !== undefined) return resolved;
-      if (diagnostics !== undefined) {
-        reportChannelRowFailure(diagnostics, {
-          channel,
-          ...(labelIndex === undefined ? {} : { labelIndex }),
-          field,
-          row,
-          raw: readFieldPath(row, field),
-        });
-      }
-      return fixedText;
+    const resolved = resolveText(row);
+    if (resolved !== undefined) return resolved;
+    if (diagnostics !== undefined) {
+      reportChannelRowFailure(diagnostics, {
+        channel,
+        ...(labelIndex === undefined ? {} : { labelIndex }),
+        field,
+        row,
+        raw: readFieldPath(row, field),
+      });
     }
     return fixedText;
   };
@@ -284,8 +280,8 @@ const resolveLabelChannelBindings = (
 
 /** 确定可提升到外层 `IRScope.defaults.style` 的未编码共享静态样式（优先级裁决归 resolve 层） */
 const resolveStaticScopeStyle = (mark: IRPlotMark): IRGraphicStyle | undefined => {
-  const strokeWidth = getUnencodedMarkProperty<number>(mark, 'strokeWidth');
-  const opacity = getUnencodedMarkProperty<IRGraphicStyle['opacity']>(mark, 'opacity');
+  const strokeWidth = getUnencodedMarkProperty(mark, 'strokeWidth');
+  const opacity = getUnencodedMarkProperty(mark, 'opacity');
 
   if (strokeWidth === undefined && opacity === undefined) return undefined;
 

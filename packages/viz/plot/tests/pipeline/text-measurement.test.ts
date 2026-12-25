@@ -1,4 +1,5 @@
 import type { ScenePrimitive, TexLowerer, TextMeasurer } from '@retikz/core';
+import { hasNonBlankTextBlockContent } from '@retikz/core';
 import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
@@ -13,7 +14,6 @@ import {
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { resolveCoordinateAxes } from '../../src/resolve';
 import { PlotSchema } from '../../src/schemas';
-import { hasTextBlockContent } from '../../src/shared';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 /** 收集最终绘制的叶子图元，忽略分组层级 */
@@ -252,7 +252,8 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
   });
 
   it('无字形路径但具正逻辑尺寸的 TeX 标题参与轴布局，显式空串占用逻辑行高，缺省正文跳过测量', () => {
-    expect(hasTextBlockContent('')).toBe(false);
+    expect(hasNonBlankTextBlockContent('')).toBe(false);
+    expect(hasNonBlankTextBlockContent('   ')).toBe(false);
 
     const emptyLabelHeight = (lineHeight: number) => {
       const plot = PlotSchema.parse({

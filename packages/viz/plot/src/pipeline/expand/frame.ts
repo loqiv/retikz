@@ -3,8 +3,8 @@ import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition, CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
-import { bindCoordinateScaleNames, isDimensionRole, readCoordinateScaleNames } from '../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame } from '../../contract';
+import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CoordinateArrangement,
@@ -43,8 +43,11 @@ import type {
   IRPlotScaleOperation,
 } from '../../schemas';
 import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackFrameMode } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
 import { DEFAULT_FONT_SIZE } from '../../shared';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
+import type { ProvenanceContext } from '../provenance';
 import type { PlotLayoutOptions } from './types';
 import {
   collectDispatchedGridGuides,

@@ -312,14 +312,25 @@ export const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordina
   return result;
 };
 
-/** 过滤与主网格重合的次网格投影位置 */
+/** 过滤与主网格重合的次网格投影位置（排序主网格后二分检索，保持次网格原有顺序） */
 export const filterOverlappingGridCoordinates = (
   coordinates: Array<number>,
   referenceCoordinates: ReadonlyArray<number>,
 ): Array<number> => {
-  const finiteReferenceCoordinates = referenceCoordinates.filter(value => Number.isFinite(value));
-  return coordinates.filter(
-    projected =>
-      !finiteReferenceCoordinates.some(referenceProjected => Math.abs(referenceProjected - projected) <= 1e-6),
-  );
+  const sortedReferences = referenceCoordinates.filter(value => Number.isFinite(value)).sort((a, b) => a - b);
+  if (sortedReferences.length === 0) return coordinates;
+
+  return coordinates.filter(projected => {
+    if (!Number.isFinite(projected)) return true;
+    let low = 0;
+    let high = sortedReferences.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (sortedReferences[mid] < projected) low = mid + 1;
+      else high = mid;
+    }
+    const overlapLeft = low > 0 && Math.abs(sortedReferences[low - 1] - projected) <= 1e-6;
+    const overlapRight = low < sortedReferences.length && Math.abs(sortedReferences[low] - projected) <= 1e-6;
+    return !overlapLeft && !overlapRight;
+  });
 };

@@ -1,18 +1,19 @@
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type {
-  DiagnosticReporterCursor,
-  PlotWarning,
-  PlotWarningCode,
-  PlotWarningEvent,
-  PlotWarningReporter,
-} from '../contract';
-import { DEFAULT_PLOT_WARNINGS, registerDiagnosticCursor } from '../contract';
+import type { PlotWarning, PlotWarningCode, PlotWarningEvent, PlotWarningReporter } from '../contract';
+import { DEFAULT_PLOT_WARNINGS } from '../contract';
 import type { IRPlotMark } from '../schemas';
 
 /** 单条聚合告警保留的样本行索引上限 */
 const MAX_SAMPLE_ROW_INDICES = 5;
+
+const EMPTY_WARNINGS: ReadonlyArray<PlotWarning> = Object.freeze([]);
+
+type DiagnosticReporterCursor = {
+  rowIndex: number | undefined;
+  muted: boolean;
+};
 
 type WarningBucket = {
   code: PlotWarningCode;
@@ -44,7 +45,7 @@ export type PlotWarningCollector = {
   flush: () => ReadonlyArray<PlotWarning>;
 };
 
-const EMPTY_WARNINGS: ReadonlyArray<PlotWarning> = Object.freeze([]);
+const reporterCursors = new WeakMap<PlotWarningReporter, DiagnosticReporterCursor>();
 
 const insertSampleRowIndex = (samples: Array<number>, rowIndex: number): void => {
   if (samples.length < MAX_SAMPLE_ROW_INDICES) {
@@ -137,7 +138,7 @@ export const createPlotWarningCollector = (
           bucket.count += 1;
         },
       };
-      registerDiagnosticCursor(reporter, cursor);
+      reporterCursors.set(reporter, cursor);
       return reporter;
     },
     flush: () =>
@@ -164,4 +165,36 @@ export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
     return [...base, 'label', ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]), ...rest];
   }
   return warning.channel === 'opacity' ? [...base, 'opacity', 'overall'] : [...base, ...warning.channel.split('.')];
+};
+
+/** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置 */
+export const runWithDiagnosticRowIndex = <T>(
+  diagnostics: PlotWarningReporter | undefined,
+  rowIndex: number,
+  callback: () => T,
+): T => {
+  if (diagnostics === undefined) return callback();
+  const cursor = reporterCursors.get(diagnostics);
+  if (cursor === undefined) return callback();
+  const previous = cursor.rowIndex;
+  cursor.rowIndex = rowIndex;
+  try {
+    return callback();
+  } finally {
+    cursor.rowIndex = previous;
+  }
+};
+
+/** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测复用回退值而不发出告警） */
+export const runWithDiagnosticsMuted = <T>(diagnostics: PlotWarningReporter | undefined, callback: () => T): T => {
+  if (diagnostics === undefined) return callback();
+  const cursor = reporterCursors.get(diagnostics);
+  if (cursor === undefined) return callback();
+  const previous = cursor.muted;
+  cursor.muted = true;
+  try {
+    return callback();
+  } finally {
+    cursor.muted = previous;
+  }
 };
