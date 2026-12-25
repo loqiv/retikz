@@ -40,6 +40,4 @@ export const NormalizedFractionSchema = number().min(0).max(1);
 export const createOpenStringSchema = <const TValues extends Readonly<Record<string, string>>>(
   values: TValues,
 ): ZodType<OpenString<ValueOf<TValues>>, OpenString<ValueOf<TValues>>> =>
-  union([zodEnum(values), NonBlankStringSchema.min(1)]).describe(
-    'Known values are suggestions, not an exhaustive list.',
-  );
+  union([zodEnum(values), NonBlankStringSchema]).describe('Known values are suggestions, not an exhaustive list.');
