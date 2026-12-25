@@ -1,4 +1,4 @@
-import type { IRAnimationTrack } from '@retikz/core';
+import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { calculateTransformOrigin } from '../../src/_animation/channels';
@@ -16,6 +16,45 @@ describe('变换动画支点', () => {
     expect(calculateTransformOrigin(ellipse, undefined)).toEqual([20, 30]);
     expect(calculateTransformOrigin(ellipse, 'center')).toEqual([20, 30]);
     expect(calculateTransformOrigin(ellipse, 'bottom-right')).toEqual([24, 39]);
+  });
+
+  it('path、text 与 group（含 transforms）按局部几何包围盒解析支点，空组返回 undefined', () => {
+    const path: ScenePrimitive = {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [10, 20] },
+        { kind: 'line', to: [50, 20] },
+        { kind: 'line', to: [50, 60] },
+        { kind: 'close' },
+      ],
+    };
+    expect(calculateTransformOrigin(path, undefined)).toEqual([30, 40]);
+    expect(calculateTransformOrigin(path, 'bottom')).toEqual([30, 60]);
+
+    const text: ScenePrimitive = {
+      type: 'text',
+      x: 100,
+      y: 50,
+      lines: [{ text: 'hello' }],
+      lineHeight: 20,
+      measuredWidth: 40,
+      measuredHeight: 20,
+      align: 'middle',
+      baseline: 'middle',
+      fontSize: 16,
+    };
+    expect(calculateTransformOrigin(text, undefined)).toEqual([100, 50]);
+    expect(calculateTransformOrigin(text, 'top-left')).toEqual([80, 40]);
+
+    const group: ScenePrimitive = {
+      type: 'group',
+      transforms: [{ kind: 'translate', x: 10, y: 20 }],
+      children: [{ type: 'rect', x: 0, y: 0, width: 40, height: 20 }],
+    };
+    expect(calculateTransformOrigin(group, undefined)).toEqual([30, 30]);
+    expect(calculateTransformOrigin(group, 'bottom-right')).toEqual([50, 40]);
+
+    expect(calculateTransformOrigin({ type: 'group', children: [] }, undefined)).toBeUndefined();
   });
 });
 

@@ -1,17 +1,10 @@
-import { allocationPointsOf, calculatePathBounds, calculateSceneTextBounds, transformsToMatrix } from '@retikz/core';
-import type { EllipsePrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import { transformsToMatrix } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import {
-  AFFINE_IDENTITY,
-  DEG_TO_RAD,
-  applyAffine,
-  boundsOf,
-  boundsToRect,
-  isFinitePoint,
-  mergeBounds,
-  multiplyAffine,
-} from '@retikz/math';
+import { AFFINE_IDENTITY, boundsToRect, multiplyAffine } from '@retikz/math';
 import type { AffineMatrix, AxisAlignedBounds, Position } from '@retikz/math';
+
+import { accumulatePrimitiveGeometryBounds } from '../_shared';
 
 /** 语义元素的聚合几何信息（场景坐标系） */
 export type HydrationGeometry = {
@@ -28,86 +21,6 @@ export type HydrationGeometry = {
   };
   /** 并集包围盒中心坐标 */
   center: Position;
-};
-
-/** 将一组局部点经仿射矩阵映射并过滤非有限点后并入包围盒 */
-const includePoints = (
-  bbox: AxisAlignedBounds | undefined,
-  matrix: AffineMatrix,
-  points: ReadonlyArray<Position>,
-): AxisAlignedBounds | undefined => {
-  const transformed: Array<Position> = [];
-
-  for (const point of points) {
-    const mapped = applyAffine(matrix, point);
-    if (isFinitePoint(mapped)) transformed.push(mapped);
-  }
-
-  return mergeBounds(bbox, boundsOf(transformed));
-};
-
-/** 将椭圆自身旋转与父级仿射矩阵合成后解析求解精确轴对齐包围盒，避免嵌套旋转产生二次包络放大 */
-const projectEllipseBounds = (prim: EllipsePrimitive, matrix: AffineMatrix): AxisAlignedBounds | undefined => {
-  const center = applyAffine(matrix, [prim.cx, prim.cy]);
-  if (!isFinitePoint(center)) return undefined;
-
-  const radians = (prim.rotate ?? 0) * DEG_TO_RAD;
-  const cos = Math.cos(radians);
-  const sin = Math.sin(radians);
-  const [a, b, c, d] = matrix;
-
-  // 局部半轴向量 u = (rx·cos, rx·sin)、v = (-ry·sin, ry·cos) 经父矩阵线性部映射
-  const ux = a * (prim.rx * cos) + c * (prim.rx * sin);
-  const uy = b * (prim.rx * cos) + d * (prim.rx * sin);
-  const vx = a * (-prim.ry * sin) + c * (prim.ry * cos);
-  const vy = b * (-prim.ry * sin) + d * (prim.ry * cos);
-  const halfWidth = Math.hypot(ux, vx);
-  const halfHeight = Math.hypot(uy, vy);
-  if (!Number.isFinite(halfWidth) || !Number.isFinite(halfHeight)) return undefined;
-
-  return {
-    minX: center[0] - halfWidth,
-    minY: center[1] - halfHeight,
-    maxX: center[0] + halfWidth,
-    maxY: center[1] + halfHeight,
-  };
-};
-
-/** 单个非椭圆叶子图元（rect / text / path）的局部包围盒角点 */
-const leafCorners = (prim: Exclude<ScenePrimitive, { type: 'group' | 'ellipse' }>): Array<Position> => {
-  switch (prim.type) {
-    case 'rect':
-      return allocationPointsOf(prim);
-    case 'text':
-      return allocationPointsOf(calculateSceneTextBounds(prim));
-    case 'path': {
-      const bounds = calculatePathBounds(prim.commands);
-      return bounds ? allocationPointsOf(bounds) : [];
-    }
-  }
-};
-
-/** 把图元子树经累积矩阵并入包围盒；group 复合自身 transforms 再下钻全部后代 */
-const accumulateSubtree = (
-  prim: ScenePrimitive,
-  matrix: AffineMatrix,
-  bbox: AxisAlignedBounds | undefined,
-): AxisAlignedBounds | undefined => {
-  if (prim.type === 'group') {
-    const childMatrix =
-      prim.transforms && prim.transforms.length > 0
-        ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
-        : matrix;
-    let out = bbox;
-
-    for (const child of prim.children) out = accumulateSubtree(child, childMatrix, out);
-
-    return out;
-  }
-
-  if (prim.type === 'ellipse') return mergeBounds(bbox, projectEllipseBounds(prim, matrix));
-
-  return includePoints(bbox, matrix, leafCorners(prim));
 };
 
 const toHydrationGeometry = (bbox: AxisAlignedBounds | undefined): HydrationGeometry | undefined => {
@@ -152,7 +65,7 @@ export const geometryAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>
 
   for (const path of paths) {
     const located = primitiveAtPath(scene, path);
-    if (located !== undefined) bbox = accumulateSubtree(located.primitive, located.matrix, bbox);
+    if (located !== undefined) bbox = accumulatePrimitiveGeometryBounds(located.primitive, located.matrix, bbox);
   }
 
   return toHydrationGeometry(bbox);
@@ -169,7 +82,7 @@ export const calculateHydrationGeometry = (scene: Scene, id: string): HydrationG
 
   const accumulatePrimitiveGeometry = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
     for (const prim of prims) {
-      if (prim.id === id) bbox = accumulateSubtree(prim, matrix, bbox);
+      if (prim.id === id) bbox = accumulatePrimitiveGeometryBounds(prim, matrix, bbox);
       if (prim.type === 'group') {
         const childMatrix =
           prim.transforms && prim.transforms.length > 0

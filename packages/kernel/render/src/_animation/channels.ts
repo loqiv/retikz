@@ -1,12 +1,8 @@
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
-import {
-  AnimationTransformProperty,
-  CenterAnchor,
-  calculateSceneEllipseBounds,
-  isDirectionalAnchor,
-  rect,
-} from '@retikz/core';
+import { AnimationTransformProperty, CenterAnchor, isDirectionalAnchor, rect } from '@retikz/core';
 import type { Position } from '@retikz/math';
+
+import { calculatePrimitiveGeometryBounds } from '../_shared';
 
 /** transform 类通道索引 */
 const TRANSFORM_PROPERTIES = new Set<string>(Object.values(AnimationTransformProperty));
@@ -20,7 +16,7 @@ export const isTransformTrack = (track: IRAnimationTrack): track is TransformAni
 
 /**
  * 将变换动画支点解析为绘图坐标系中的坐标点（供缩放与旋转动画使用）
- * @description 坐标元组 `[x, y]` 直接使用；命名锚点换算为矩形或椭圆的包围盒对应点；省略时取几何中心。对于无直接几何尺寸的图元或无法识别的锚点返回 `undefined`，由各渲染后端使用默认支点
+ * @description 坐标元组 `[x, y]` 直接使用；命名锚点换算为图元局部几何包围盒（覆盖 `rect`、`ellipse`、`path`、`text`、`group`）的对应点；省略时取几何中心。对于空路径、空组或无法识别的锚点返回 `undefined`，由各渲染后端使用默认支点
  * @param primitive 目标场景图元
  * @param origin 动画轨道配置的支点
  * @returns 解析后的二维坐标；无法解析时返回 `undefined`
@@ -31,10 +27,10 @@ export const calculateTransformOrigin = (
 ): Position | undefined => {
   if (Array.isArray(origin)) return [origin[0], origin[1]];
 
-  if (primitive.type !== 'rect' && primitive.type !== 'ellipse') return undefined;
+  const bounds = calculatePrimitiveGeometryBounds(primitive);
+  if (bounds === undefined) return undefined;
 
-  const { x, y, width, height } =
-    primitive.type === 'rect' ? primitive : calculateSceneEllipseBounds(primitive, { ignoreRotate: true });
+  const { x, y, width, height } = bounds;
   if (origin === undefined || origin === CenterAnchor.Center) return [x + width / 2, y + height / 2];
   if (!isDirectionalAnchor(origin)) return undefined;
 
