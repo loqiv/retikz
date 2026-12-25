@@ -7,7 +7,7 @@ import {
 import { createReadonlyMap } from '@retikz/foundation';
 import { resolveCoordinateRegistry, resolvePlotScaleRegistry } from '@retikz/plot';
 import type { ZodType } from 'zod';
-import { NEVER, union, unknown, ZodLiteral, ZodObject } from 'zod';
+import { union, ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { CHART_NAMESPACE } from '../constants';
@@ -297,30 +297,10 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   const runtime = resolveEncodingRuntime(requireSharedRuntimeDefinitions([...seenContributions]));
 
   const schemas = [...recipes.values()].map(recipe => recipe.schema);
-  const fallbackUnion =
-    schemas.length === 1
-      ? undefined
-      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
   const schema: ZodType<IRChartSource> =
     schemas.length === 1
       ? schemas[0]
-      : unknown().transform((input, ctx) => {
-          const chartType =
-            typeof input === 'object' &&
-            input !== null &&
-            'recipe' in input &&
-            typeof input.recipe === 'object' &&
-            input.recipe !== null &&
-            'chartType' in input.recipe &&
-            typeof input.recipe.chartType === 'string'
-              ? input.recipe.chartType
-              : undefined;
-          const target = chartType !== undefined ? recipeMap.get(chartType)?.schema : undefined;
-          const result = (target ?? fallbackUnion!).safeParse(input);
-          if (result.success) return result.data;
-          for (const issue of result.error.issues) ctx.addIssue(issue as never);
-          return NEVER;
-        });
+      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
 
   return Object.freeze({
     family,

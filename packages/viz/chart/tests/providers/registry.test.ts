@@ -1,7 +1,7 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject, string, ZodError } from 'zod';
+import { literal, strictObject, string, toJSONSchema, ZodError } from 'zod';
 
 import { defineChartTheme, RetikzChartErrorCode } from '../../src';
 import { defineChartRecipe, eraseChartRecipeDefinition } from '../../src/_chart/contract';
@@ -55,6 +55,11 @@ describe('活动的 Chart 提供者注册表', () => {
         recipe: { chartType: 'bubble', encodings: { x: 'income', y: 'life', size: 'population' } },
       }).success,
     ).toBe(true);
+
+    const jsonSchema = JSON.stringify(toJSONSchema(registry.schema, { io: 'input' }));
+    expect(jsonSchema).toContain('"scatter"');
+    expect(jsonSchema).toContain('"bubble"');
+    expect(jsonSchema).toContain('"regression"');
   });
 
   it('删除重复的相同食谱并拒绝重复的身份或系列不匹配', () => {
