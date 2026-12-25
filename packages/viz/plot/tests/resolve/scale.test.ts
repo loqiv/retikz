@@ -5,8 +5,12 @@ import { strictObject } from 'zod';
 
 import { RetikzPlotError } from '../../src';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { requireBuiltinColorSchemeInterpolator, resolvePlotScaleRegistry } from '../../src/providers';
-import { resolveChannelScale, resolvePositionScale as resolvePositionScaleOp } from '../../src/resolve/scale';
+import { resolvePlotScaleRegistry } from '../../src/providers';
+import {
+  requireBuiltinColorSchemeInterpolator,
+  resolveChannelScale,
+  resolvePositionScale as resolvePositionScaleOp,
+} from '../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../src/schemas';
 import { PlotSchema, ScaleSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';

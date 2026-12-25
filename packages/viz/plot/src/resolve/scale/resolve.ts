@@ -439,12 +439,6 @@ export const resolveChannelScale = (
   options: { checkFieldCompatible?: boolean } = {},
 ): ChannelScaleResolution => {
   const def = requireScaleDefinition(operation, scaleContext);
-  if (Object.hasOwn(POSITION_SCALE_POLICIES, operation.type)) {
-    throw new RetikzPlotError(
-      `plot: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
-    );
-  }
-
   if (options.checkFieldCompatible !== false && !def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
       `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,

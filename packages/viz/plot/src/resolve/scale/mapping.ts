@@ -17,9 +17,10 @@ import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 import type { ChannelScaleResolution, PositionScale, PositionScalePolicy } from '../../contract';
 import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { DEFAULT_PLOT_COLORS, formatHexColor, sampleSchemeColors } from '../../providers';
+import { DEFAULT_PLOT_COLORS } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
 import { LegendForm } from '../../shared';
+import { formatHexColor, sampleSchemeColors } from './color';
 import type {
   ChannelScaleMappingContext,
   ChannelScaleResolveContext,
@@ -342,6 +343,10 @@ export const resolveColorMapping = (
             ? 'continuous'
             : 'categories';
 
+  if (mapping.range.length === 0) {
+    throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
+  }
+
   const validRangeColors = new Set<string>();
   const rangeColors: Array<string> = [];
   for (const value of mapping.range) {
@@ -356,7 +361,7 @@ export const resolveColorMapping = (
     if (value === undefined) return undefined;
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
-    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && mapped.trim().length === 0))
+    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && !CssColorSchema.safeParse(mapped).success))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     return isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
       ? formatHexColor(mapped)

@@ -1,7 +1,7 @@
 import { RetikzPlotError } from '../../error';
-import { forEachLinkMarkTarget } from '../../providers';
 import type { IRPlotMark, IRPlotMarkTarget } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import { forEachLinkMarkTarget } from './link';
 
 /** 校验单个视图内全部图元 `id` 唯一性，以及 `LinkMark` 对前序图元锚点引用的静态合法性与声明顺序 */
 export const assertMarkTargetReferences = (

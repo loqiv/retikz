@@ -445,7 +445,9 @@ describe('@retikz/plot 公开接口', () => {
       'shared/',
       'contract/coordinate/',
       'contract/channel/',
+      'contract/mark/',
       'providers/channel/',
+      'providers/mark/',
       'providers/theme/',
       'providers/position-adjustment/',
     ] as const;

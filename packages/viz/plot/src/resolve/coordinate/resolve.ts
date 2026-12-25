@@ -9,7 +9,6 @@ import type { BoundsInsets } from '@retikz/math';
 
 import type { AnyCoordinateDefinition, CoordinateFrame, PositionScale, TickSet } from '../../contract';
 import {
-  collectMarkPositionInputs,
   getIntervalExtentBound,
   getPositionForRole,
   isScaleOperationOf,
@@ -29,6 +28,7 @@ import type {
 import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
+import { collectMarkPositionInputs } from '../mark';
 import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,

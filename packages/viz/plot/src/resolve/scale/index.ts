@@ -1,3 +1,4 @@
+export * from './color';
 export * from './domain';
 export * from './mapping';
 export * from './mark-domain';

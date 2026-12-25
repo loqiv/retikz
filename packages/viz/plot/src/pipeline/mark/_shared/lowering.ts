@@ -14,7 +14,7 @@ import { readSourceIndex, readSourceIndices } from '@retikz/data';
 
 import type { ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
 import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../contract';
-import type { MarkLabelFieldSource } from '../../../providers';
+import type { MarkLabelFieldSource } from '../../../resolve';
 import { resolveLabelText } from '../../../resolve';
 import type {
   IRPlotIntervalMark,

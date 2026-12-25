@@ -50,7 +50,7 @@ const area = (points: Array<Position>) =>
 
 const lowerGeometry = (mark: IRPlotMark, frame: CoordinateFrame, channels: MarkChannels) => {
   const resolution = resolveMarkOperation(mark, { registry: MARK_REGISTRY });
-  return lowerMark(resolution.operation, resolveMarkInstances(resolution, []), frame, channels);
+  return lowerMark(resolution.operation, resolveMarkInstances(resolution.operation, []), frame, channels);
 };
 
 describe('坐标连接几何体', () => {

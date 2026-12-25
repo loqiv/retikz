@@ -10,7 +10,7 @@ import type {
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { mapMarkRoles } from '../../providers';
-import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
+import { bindPositionAdjustments, resolveMarkInstances } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
@@ -18,7 +18,7 @@ import { isDimensionRole } from '../../shared';
 /** 单个 Mark 对各 role 提出的最终 range inset */
 type MarkPlacementRangeOverrides = Partial<Record<DimensionRole, NumericRange>>;
 
-/** 在最终 Mark lowering 前仅基于 measure 解析 role-space containment 并提议收窄后的 role ranges，不执行 initializer */
+/** 在最终 Mark lowering 前仅基于 `measure` 解析 role-space containment 并提议收窄后的 role ranges，不执行 `adjust` */
 export const calculateMarkPlacementRangeOverrides = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   rows: Array<DataRecord>,
@@ -52,14 +52,18 @@ export const calculateMarkPlacementRangeOverrides = (
   const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
   if (placement === undefined) return undefined;
 
-  const definitions = placement.adjustments.map(operation => resolvePositionAdjustmentOperation(operation, registry));
-  const contained = definitions.filter(
+  const boundEntries = bindPositionAdjustments(placement.adjustments, frame.roles, registry);
+  const contained = boundEntries.filter(
     (
       entry,
-    ): entry is {
-      definition: Extract<AnyPositionAdjustmentDefinition, { space: 'role' }>;
-      operation: (typeof entry)['operation'];
-    } => entry.definition.space === 'role' && entry.definition.containment?.policy === 'contain',
+    ): entry is Readonly<{
+      kind: string;
+      space: 'role';
+      bound: {
+        measure: NonNullable<Extract<(typeof boundEntries)[number], { space: 'role' }>['bound']['measure']>;
+        adjust: Extract<(typeof boundEntries)[number], { space: 'role' }>['bound']['adjust'];
+      };
+    }> => entry.space === 'role' && entry.bound.measure !== undefined,
   );
   if (contained.length === 0) return undefined;
 
@@ -75,16 +79,15 @@ export const calculateMarkPlacementRangeOverrides = (
   }
 
   const targets: Array<MappedMarkAdjustmentTarget> = capability
-    .targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame)
+    .targets(resolution.operation as never, resolveMarkInstances(resolution.operation, rows), frame)
     .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
   const envelopeByRole = new Map<DimensionRole, { lower: number; upper: number }>();
 
-  for (const { definition, operation } of contained) {
+  for (const { kind, bound } of contained) {
     let envelope;
 
     try {
-      envelope = definition.containment?.measure(operation as never, {
-        space: 'role',
+      envelope = bound.measure({
         roles: frame.roles,
         roleScales: frame.roleScales,
         targets,
@@ -93,13 +96,13 @@ export const calculateMarkPlacementRangeOverrides = (
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
 
-      throw new RetikzPlotError(`plot: position adjustment "${operation.kind}" containment failed`, {
+      throw new RetikzPlotError(`plot: position adjustment "${kind}" containment failed`, {
         cause,
       });
     }
 
-    if (envelope === undefined) {
-      throw new RetikzPlotError(`plot: position adjustment "${operation.kind}" returned an invalid containment space`);
+    if ((envelope as { space?: string } | undefined)?.space !== 'role') {
+      throw new RetikzPlotError(`plot: position adjustment "${kind}" returned an invalid containment space`);
     }
 
     for (const [role, extent] of Object.entries(envelope.byRole)) {
@@ -107,7 +110,7 @@ export const calculateMarkPlacementRangeOverrides = (
         throw new RetikzPlotError(`plot: containment role "${role}" does not expose a position scale`);
       }
 
-      assertEnvelopeExtent(operation.kind, role, extent);
+      assertEnvelopeExtent(kind, role, extent);
       const current = envelopeByRole.get(role) ?? { lower: 0, upper: 0 };
       envelopeByRole.set(role, { lower: current.lower + extent.lower, upper: current.upper + extent.upper });
     }

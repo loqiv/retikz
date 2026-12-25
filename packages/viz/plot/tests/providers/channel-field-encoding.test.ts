@@ -8,12 +8,9 @@ import {
   getUnencodedMarkProperty,
   readPositionValue,
 } from '../../src/contract';
-import { MARK_REGISTRY } from '../../src/providers';
 import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
 import { collectMarkFields, createFieldCollector, isSingleMark } from '../../src/resolve/mark';
 import { PointMarkSchema } from '../../src/schemas';
-
-const markContext = { registry: MARK_REGISTRY };
 
 describe('字段编码的消费', () => {
   it('从简写和命名比例绑定读取相同的字段路径', () => {
@@ -72,9 +69,9 @@ describe('字段编码的消费', () => {
       },
       contributeToDomain: false,
     });
-    expect(isSingleMark(mark, markContext)).toBe(false);
+    expect(isSingleMark(mark)).toBe(false);
     const fields = new Set<string>();
-    collectMarkFields(mark, createFieldCollector(fields), markContext);
+    collectMarkFields(mark, createFieldCollector(fields));
     expect([...fields].sort()).toEqual(['alpha', 'group']);
   });
 

@@ -878,7 +878,7 @@ describe('createPlotCompositeDefinitions 颜色（契约）', () => {
       { type: 'linear', name: 'col', domainPadding: 0 },
     ]);
 
-    expect(() => expandOf(spec, { c: COUNTRIES }, opts)).toThrow(/ordinal/);
+    expect(() => expandOf(spec, { c: COUNTRIES }, opts)).toThrow(/incompatible with a categorical field/);
   });
 
   it('线颜色常量到描边', () => {

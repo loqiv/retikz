@@ -53,11 +53,13 @@ const screenShift = definePositionAdjustment({
   kind: 'screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  initialize: (operation, context) =>
-    context.targets.map(target => ({
-      key: target.key,
-      position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-    })),
+  bind: operation => ({
+    adjust: context =>
+      context.targets.map(target => ({
+        key: target.key,
+        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+      })),
+  }),
 });
 
 const defaultPlot = {

@@ -19,7 +19,6 @@ import {
 
 import type { PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
 import type { FacetPanel, MarkDataView } from '../../resolve';
 import {
   assertMarkEncodingFieldsAvailable,
@@ -28,7 +27,7 @@ import {
   resolveFacetPanels,
   resolveView,
 } from '../../resolve';
-import type { IRPlot, IRPlotMark, PlotMark } from '../../schemas';
+import type { IRPlot, IRPlotMark } from '../../schemas';
 import type { ProvenanceContext } from '../provenance';
 import { collectMarkEncodingFields } from '../source-fields';
 import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
@@ -59,14 +58,13 @@ export const assertPreparedPlotDataMatchesScopes = (
   node: IRPlot,
   preparedData: PreparedPlotData,
   panels: ReadonlyArray<FacetPanel> | undefined,
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
 ): void => {
   if (preparedData.marks.length !== node.marks.length) {
     throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
   }
   if (panels === undefined) {
     for (const [markIndex, mark] of node.marks.entries()) {
-      if (isSingleMark(mark, { registry: markRegistry })) continue;
+      if (isSingleMark(mark)) continue;
       if (preparedData.marks[markIndex] === undefined) {
         throw new RetikzPlotError('Plot prepared mark scopes do not match the current source');
       }
@@ -82,7 +80,7 @@ export const assertPreparedPlotDataMatchesScopes = (
       throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
     }
     for (const [markIndex, mark] of node.marks.entries()) {
-      if (isSingleMark(mark, { registry: markRegistry }) || !doesItemMatchFacet(mark, panel.facet)) continue;
+      if (isSingleMark(mark) || !doesItemMatchFacet(mark, panel.facet)) continue;
       if (preparedPanel[markIndex] === undefined) {
         throw new RetikzPlotError('Plot prepared facet scopes do not match the current source');
       }
@@ -157,16 +155,11 @@ export const preparePlotDataScopes = (
         fieldTypeMap: undefined,
         normalized: preparedRootView.rows,
       };
-  const {
-    dataTransforms: dataTransformRegistry,
-    transformContext,
-    marks: markRegistry,
-    fieldOrders: fieldOrderRegistry,
-  } = registries;
+  const { dataTransforms: dataTransformRegistry, transformContext, fieldOrders: fieldOrderRegistry } = registries;
 
   assertFieldOrders(node.data.model, fieldOrderRegistry);
   if (preparedData !== undefined && !skipRootMarks) {
-    assertPreparedPlotDataMatchesScopes(node, preparedData, undefined, markRegistry);
+    assertPreparedPlotDataMatchesScopes(node, preparedData, undefined);
   }
 
   // 调色板解析器共用内置色带与 options.colorSchemes，供通道比例尺取色与图例色带使用
@@ -204,8 +197,7 @@ export const preparePlotDataScopes = (
     inputDataView: DataView,
     prepared?: DataTransformResult,
   ): PlotMarkDataResult => {
-    if (isSingleMark(mark, { registry: markRegistry }))
-      return { markDataView: { markIndex, mark, dataView: inputDataView }, lineage: undefined };
+    if (isSingleMark(mark)) return { markDataView: { markIndex, mark, dataView: inputDataView }, lineage: undefined };
     if (prepared !== undefined)
       return {
         markDataView: {
@@ -245,7 +237,7 @@ export const preparePlotDataScopes = (
   };
 
   // 按声明槽缓存每个图元的 encoding 字段集合，避免在多分面作用域重复收集
-  const markEncodingFieldsByIndex = node.marks.map(mark => collectMarkEncodingFields(mark, markRegistry));
+  const markEncodingFieldsByIndex = node.marks.map(mark => collectMarkEncodingFields(mark));
   const hasRootTransforms = (node.transform?.length ?? 0) > 0;
   const hasExplicitModel = node.data.model !== undefined;
 
@@ -260,7 +252,7 @@ export const preparePlotDataScopes = (
     const hasMarkTransforms = plotMarkTransformsOf(mark).length > 0;
     assertMarkEncodingFieldsAvailable({
       markIndex,
-      fields: markEncodingFieldsByIndex[markIndex] ?? collectMarkEncodingFields(mark, markRegistry),
+      fields: markEncodingFieldsByIndex[markIndex] ?? collectMarkEncodingFields(mark),
       model: result.markDataView.dataView.model,
       rows: result.markDataView.dataView.rows,
       hasTransforms: hasRootTransforms || hasMarkTransforms,
@@ -303,12 +295,16 @@ export const preparePlotLineageData = (
 ): PreparedPlotData => {
   const viewResolution = resolveView(node);
   const hasFacets = viewResolution.facets.length > 0;
-  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, registries } =
-    preparePlotDataScopes(node, datasets, options, { lineageOptions: lineage, skipRootMarks: hasFacets });
+  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform } = preparePlotDataScopes(
+    node,
+    datasets,
+    options,
+    { lineageOptions: lineage, skipRootMarks: hasFacets },
+  );
   const reserved = new Set(viewResolution.coordinateScopes.scopes.map(scope => scope.id));
   const panels = viewResolution.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
   const asResult = (result: PlotMarkDataResult): DataTransformResult | undefined => {
-    if (isSingleMark(result.markDataView.mark, { registry: registries.marks })) return undefined;
+    if (isSingleMark(result.markDataView.mark)) return undefined;
     const { rows, model } = result.markDataView.dataView;
     return { rows, model, ...(result.lineage === undefined ? {} : { lineage: result.lineage }) };
   };

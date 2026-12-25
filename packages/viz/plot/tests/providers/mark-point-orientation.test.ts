@@ -153,11 +153,13 @@ describe('PointMark 坐标方向与偏移', () => {
       kind: 'nudge',
       space: 'screen',
       schema: strictObject({ kind: literal('nudge') }),
-      initialize: (_operation, context) =>
-        context.targets.map(target => ({
-          key: target.key,
-          position: target.position && [target.position[0] + 80, target.position[1] - 25],
-        })),
+      bind: () => ({
+        adjust: context =>
+          context.targets.map(target => ({
+            key: target.key,
+            position: target.position && [target.position[0] + 80, target.position[1] - 25],
+          })),
+      }),
     };
     const orientation = { kind: 'coordinate', role: 'y', align: 'tangent' } as const;
     const base = render({ properties: { orientation } })[0];

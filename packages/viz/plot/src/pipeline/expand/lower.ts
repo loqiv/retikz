@@ -40,7 +40,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
+import { resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
 import type {
   CanonicalPlotGuideTheme,
   ChannelResolveContext,
@@ -52,6 +52,7 @@ import type {
 } from '../../resolve';
 import {
   coordinateScopeIdOf,
+  createColorSchemeResolver,
   createMarkPaddingContext,
   isAxisGuide,
   isLegendGuide,
@@ -81,7 +82,7 @@ import { buildPlotWarningSubPath, createPlotWarningCollector } from '../diagnost
 import { PlotLayerZIndex } from '../layer';
 import type { MarkChannelDeliveries } from '../mark';
 import { bindMarkChannelDeliveries, lowerMark } from '../mark';
-import { resolveMarkPlacement } from '../placement';
+import { executeMarkPlacement } from '../placement';
 import type { DatumIdRegistrar, ProvenanceContext } from '../provenance';
 import { buildRootMeta, createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
@@ -412,7 +413,7 @@ const lowerMarkLayer = (
   const markChannels = channelEntry.channels;
   channelEntry.deliveries ??= bindMarkChannelDeliveries(channelEntry.bindings);
   const deliveries = channelEntry.deliveries;
-  const positions = resolveMarkPlacement(operationResolution, dataView.rows, {
+  const positions = executeMarkPlacement(operationResolution, dataView.rows, {
     frame,
     channels: markChannels,
     dimensions,
@@ -420,7 +421,7 @@ const lowerMarkLayer = (
   });
   const layer = lowerMark(
     operationResolution.operation,
-    resolveMarkInstances(operationResolution, dataView.rows),
+    resolveMarkInstances(operationResolution.operation, dataView.rows),
     frame,
     markChannels,
     {
@@ -636,7 +637,7 @@ export const lowerPlotWithDataArtifact = (
     ? createMarkPaddingContext(
         channelCtx,
         (view, frame) =>
-          resolveMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
+          executeMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
             frame,
             channels: resolveCachedMarkChannels(runtime, view),
             dimensions: { width, height },

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { requireBuiltinColorSchemeInterpolator, createColorSchemeResolver } from '../../src/providers';
-import { formatHexColor } from '../../src/providers/scale/_shared/color-schemes';
+import {
+  createColorSchemeResolver,
+  formatHexColor,
+  requireBuiltinColorSchemeInterpolator,
+} from '../../src/resolve/scale';
 
 describe('color-schemes 解析器', () => {
   it('自定义配色方案按请求隔离且不污染内置表', () => {

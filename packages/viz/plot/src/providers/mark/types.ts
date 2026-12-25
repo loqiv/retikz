@@ -1,12 +1,6 @@
 import type { Vector2 } from '@retikz/math';
 
-import type {
-  CoordinateFrame,
-  InputMarkInstance,
-  MarkAdjustmentTarget,
-  MarkChannels,
-  PlotFieldCollector,
-} from '../../contract';
+import type { CoordinateFrame, InputMarkInstance, MarkAdjustmentTarget, MarkChannels } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 
@@ -33,10 +27,8 @@ export type MarkDomainPaddingCapability<T> = (
 /** 内置图元对应的 Core IR 宿主类型 */
 export type MarkCoreHost = 'node' | 'path';
 
-/** 内置图元的纯领域行为定义，承载字段收集与几何能力（Core IR 下沉归 `pipeline/mark`） */
+/** 内置图元的纯领域行为定义，承载几何与域留白能力（字段收集归 `resolve/mark`，Core IR 下沉归 `pipeline/mark`） */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
-  /** 收集该 mark 额外引用的用户源字段；通用 encoding / label 字段由 data 层统一处理 */
-  collectFields?: (mark: T, fields: PlotFieldCollector) => void;
   /** 该 mark 下沉到的 Core IR 宿主类型（决定图元与附属标签可消费的通道投递面） */
   host: MarkCoreHost;
   /** 是否支持消费坐标系单元投影与单元投影伴生通道（如 `interval`） */
@@ -61,8 +53,6 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
 export type AnyMarkDefinition = {
   /** 注册后按具体 operation 调用的域留白能力 */
   domainPadding?: MarkDomainPaddingCapability<never>;
-  /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
-  collectFields?: (mark: never, fields: PlotFieldCollector) => void;
   /** 该 mark 下沉到的 Core IR 宿主类型 */
   host: MarkCoreHost;
   /** 是否支持消费坐标系单元投影与单元投影伴生通道 */

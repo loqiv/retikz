@@ -142,12 +142,12 @@ export const prepareRows = (
 } => {
   assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
   assertFieldOrders(spec.data.model, registries.fieldOrders);
-  const { dataTransforms, transformContext, marks } = registries;
+  const { dataTransforms, transformContext } = registries;
   const {
     sourceFields: userSourceFields,
     encodingSourceFields,
     facetOnlyFields,
-  } = collectSourceFieldSets(spec, dataTransforms, marks, {
+  } = collectSourceFieldSets(spec, dataTransforms, {
     reducers: transformContext.registries?.reducers,
     selectors: transformContext.registries?.selectors,
     regressions: transformContext.registries?.regressions,

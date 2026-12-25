@@ -265,7 +265,7 @@ export const createMarkPaddingContext = (
       const markChannels = resolveViewChannels(view);
       const result = resolved.definition.domainPadding(
         resolved.operation as never,
-        resolveMarkInstances(resolved, view.dataView.rows),
+        resolveMarkInstances(resolved.operation, view.dataView.rows),
         roles,
         markChannels,
       );

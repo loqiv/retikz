@@ -741,7 +741,6 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
     setPanelRowOffset,
     lowerRootLegends,
   } = input;
-  const markRegistry = registries.marks;
 
   if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
     throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
@@ -750,7 +749,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
   const panels = facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, usedFacetScopeIds));
   if (preparedData !== undefined) {
-    assertPreparedPlotDataMatchesScopes(node, preparedData, panels, markRegistry);
+    assertPreparedPlotDataMatchesScopes(node, preparedData, panels);
   }
 
   const panelMarkResults = panels.map((panel, panelIndex) => {

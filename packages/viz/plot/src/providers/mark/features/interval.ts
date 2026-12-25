@@ -9,7 +9,6 @@ import type {
   CoordinateCell,
   IntervalContext,
   MarkChannels,
-  PlotFieldCollector,
   PositionScale,
 } from '../../../contract';
 import {
@@ -27,7 +26,7 @@ import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import type { ResolvedCoordinateFrame } from '../../coordinate';
 import { parseCoordinateProjection } from '../../coordinate';
-import { collectCommonEncodingFields, mapRoleValue } from '../_shared';
+import { mapRoleValue } from '../_shared';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;
@@ -290,29 +289,8 @@ export const projectIntervalCellGeometry = (
   return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
 };
 
-/** 收集 interval mark 未被通用位置收集器覆盖的独有字段：`series`、`bounds.<role>.group` 及被显式边界覆盖但仍作居中标签的 `position.<role>` */
-const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
-  fields.addField(mark.encodings?.series);
-  const bounds = mark.encodings?.bounds;
-  if (bounds === undefined) return;
-  for (const role of ['x', 'y'] as const) {
-    const bound = bounds[role];
-    if (bound === undefined) continue;
-    if ('group' in bound) {
-      fields.addField(bound.group);
-    } else {
-      const position = mark.encodings?.position?.[role];
-      if (position !== undefined && 'field' in position) fields.addField(position.field);
-    }
-  }
-};
-
-/** 内置 interval mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
+/** 内置 interval mark 纯领域 definition（字段收集归 `resolve/mark`，Core IR 下沉归 `pipeline/mark`） */
 export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
   host: 'node',
   supportsCellProjection: true,
-  collectFields: (mark, fields: PlotFieldCollector) => {
-    collectCommonEncodingFields(mark, fields);
-    collectIntervalChannelFields(mark, fields);
-  },
 };

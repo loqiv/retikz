@@ -2,20 +2,14 @@ import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
 
 import type { TickSet } from '../../contract';
-import {
-  collectMarkPositionInputs,
-  getIntervalExtentBound,
-  getIntervalGroupField,
-  getPositionForRole,
-  readPositionValue,
-} from '../../contract';
+import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import { isSingleMark, resolvePathClosure } from '../mark';
+import { collectMarkPositionInputs, isSingleMark, resolvePathClosure } from '../mark';
 
 /** 判断图元是否参与位置通道的值域推断 */
 const doesMarkContributeToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
@@ -133,9 +127,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of sourceViews) {
       if (!doesMarkContributeToDomain(mark)) continue;
-      const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
-        ? [undefined]
-        : dataView.rows;
+      const inputs: Array<DataRecord | undefined> = isSingleMark(mark) ? [undefined] : dataView.rows;
       if (inputs.length === 0) continue;
 
       for (const position of collectMarkPositionInputs(mark)) {
@@ -195,9 +187,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of sourceViews) {
       if (mark.type !== PlotMark.Interval) continue;
-      const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
-        ? [undefined]
-        : dataView.rows;
+      const inputs: Array<DataRecord | undefined> = isSingleMark(mark) ? [undefined] : dataView.rows;
       appendIntervalExtentAxisTicks(mark, role, inputs, values, labels);
     }
 

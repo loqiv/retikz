@@ -1,5 +1,4 @@
 import type { DataRecord } from '@retikz/data';
-import type { Position } from '@retikz/math';
 
 import type {
   AnyPositionAdjustmentDefinition,
@@ -13,33 +12,9 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { jitterPositionAdjustmentDefinition, mapMarkRoles } from '../../providers';
-import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
+import { mapMarkRoles } from '../../providers';
+import { bindPositionAdjustments, resolveMarkInstances } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
-
-/** 构造只读 target 快照，避免外部 initializer 原地修改输入绕过输出守门 */
-const readonlyMappedTargets = (
-  targets: ReadonlyArray<MappedMarkAdjustmentTarget>,
-): ReadonlyArray<MappedMarkAdjustmentTarget> =>
-  targets.map(target =>
-    Object.freeze({
-      ...target,
-      roleValues: Object.freeze([...target.roleValues]),
-      mappedRoles: target.mappedRoles === null ? null : Object.freeze([...target.mappedRoles]),
-    }),
-  );
-
-const readonlyProjectedTargets = (
-  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>,
-): ReadonlyArray<ProjectedMarkAdjustmentTarget> =>
-  targets.map(target =>
-    Object.freeze({
-      ...target,
-      roleValues: Object.freeze([...target.roleValues]),
-      mappedRoles: target.mappedRoles === null ? null : Object.freeze([...target.mappedRoles]),
-      position: target.position === null ? null : (Object.freeze([...target.position]) as Position),
-    }),
-  );
 
 const assertKeysAndNulls = <T extends { key: string }>(
   stage: string,
@@ -48,33 +23,33 @@ const assertKeysAndNulls = <T extends { key: string }>(
   valueOf: (target: T) => ReadonlyArray<number> | null,
 ): void => {
   if (!Array.isArray(after) || after.length !== before.length) {
-    throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target count`);
+    throw new RetikzPlotError(`plot: ${stage} must preserve placement target count`);
   }
 
   for (let index = 0; index < before.length; index += 1) {
     const previous = before[index];
     if (!Object.hasOwn(after, index)) {
-      throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target order and keys`);
+      throw new RetikzPlotError(`plot: ${stage} must preserve placement target order and keys`);
     }
 
     const next = after[index];
     if (typeof next !== 'object' || next === null || next.key !== previous.key) {
-      throw new RetikzPlotError(`plot: ${stage} initializer must preserve placement target order and keys`);
+      throw new RetikzPlotError(`plot: ${stage} must preserve placement target order and keys`);
     }
 
     const value = valueOf(next);
     if ((previous.value === null) !== (value === null)) {
-      throw new RetikzPlotError(`plot: ${stage} initializer must preserve null placement targets`);
+      throw new RetikzPlotError(`plot: ${stage} must preserve null placement targets`);
     }
 
     if (value !== null && (value.length !== previous.value?.length || value.some(item => !Number.isFinite(item)))) {
-      throw new RetikzPlotError(`plot: ${stage} initializer must return finite values with stable dimensions`);
+      throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
     }
   }
 };
 
 /** 执行单个 Mark 的完整 Placement 管线 */
-export const resolveMarkPlacement = (
+export const executeMarkPlacement = (
   resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
   rows: Array<DataRecord>,
   {
@@ -103,7 +78,11 @@ export const resolveMarkPlacement = (
     );
   }
 
-  const rawTargets = capability.targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame);
+  const rawTargets = capability.targets(
+    resolution.operation as never,
+    resolveMarkInstances(resolution.operation, rows),
+    frame,
+  );
   const keys = new Set<string>();
   let mappedTargets: Array<MappedMarkAdjustmentTarget> = rawTargets.map(target => {
     if (keys.has(target.key)) {
@@ -117,31 +96,28 @@ export const resolveMarkPlacement = (
 
     return { ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) };
   });
-  const operations = placement.adjustments.map(operation => resolvePositionAdjustmentOperation(operation, registry));
+  const boundEntries = bindPositionAdjustments(placement.adjustments, frame.roles, registry);
 
-  for (const { definition, operation } of operations) {
-    if (definition.space !== 'role') continue;
+  for (const entry of boundEntries) {
+    if (entry.space !== 'role') continue;
 
-    const input =
-      definition === jitterPositionAdjustmentDefinition ? mappedTargets : readonlyMappedTargets(mappedTargets);
     let output: ReadonlyArray<RolePositionAdjustmentResultTarget>;
 
     try {
-      output = definition.initialize(operation as never, {
-        space: 'role',
+      output = entry.bound.adjust({
         roles: frame.roles,
         roleScales: frame.roleScales,
-        targets: input,
+        targets: mappedTargets,
         ...dimensions,
       });
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
-      throw new RetikzPlotError(`plot: role-space position adjustment "${operation.kind}" failed`, { cause });
+      throw new RetikzPlotError(`plot: role-space position adjustment "${entry.kind}" failed`, { cause });
     }
 
     assertKeysAndNulls(
-      `role-space position adjustment "${operation.kind}"`,
-      input.map(target => ({ key: target.key, value: target.mappedRoles })),
+      `role-space position adjustment "${entry.kind}"`,
+      mappedTargets.map(target => ({ key: target.key, value: target.mappedRoles })),
       output,
       target => target.mappedRoles,
     );
@@ -153,28 +129,26 @@ export const resolveMarkPlacement = (
     position: target.mappedRoles === null ? null : (frame.projectMappedRoles?.(target.mappedRoles) ?? null),
   }));
 
-  for (const { definition, operation } of operations) {
-    if (definition.space !== 'screen') continue;
+  for (const entry of boundEntries) {
+    if (entry.space !== 'screen') continue;
 
-    const input = readonlyProjectedTargets(projectedTargets);
     let output: ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
 
     try {
-      output = definition.initialize(operation as never, {
-        space: 'screen',
+      output = entry.bound.adjust({
         roles: frame.roles,
-        targets: input,
+        targets: projectedTargets,
         channels,
         ...dimensions,
       });
     } catch (cause) {
       if (cause instanceof RetikzPlotError) throw cause;
-      throw new RetikzPlotError(`plot: screen-space position adjustment "${operation.kind}" failed`, { cause });
+      throw new RetikzPlotError(`plot: screen-space position adjustment "${entry.kind}" failed`, { cause });
     }
 
     assertKeysAndNulls(
-      `screen-space position adjustment "${operation.kind}"`,
-      input.map(target => ({ key: target.key, value: target.position })),
+      `screen-space position adjustment "${entry.kind}"`,
+      projectedTargets.map(target => ({ key: target.key, value: target.position })),
       output,
       target => target.position,
     );

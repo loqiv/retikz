@@ -218,6 +218,104 @@ describe('比例尺注册表与通道/位置分派契约', () => {
     ).toThrow(/incompatible/i);
   });
 
+  it('颜色通道独立能力准入：9 种内置位置比例尺（空/兼容非空）、空 range 与非颜色输出均报 is not a color scale，双能力自定义比例尺按能力同时生效', () => {
+    const emptyRangeScale = defineScale({
+      kind: 'empty-range',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: () => ({ domain: ['a'], range: [], map: () => '#111111' }),
+    });
+    const badRuntimeColorScale = defineScale({
+      kind: 'bad-runtime-color',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: () => ({
+        domain: ['a'],
+        range: ['#111111'],
+        map: value => (value === 'bad' ? '   ' : '#111111'),
+      }),
+    });
+    const dualCapabilityScale = defineScale({
+      kind: 'dual-cap',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: context =>
+        context.defaultRange !== undefined && context.defaultRange.every(v => typeof v === 'number')
+          ? resolveScale({ kind: 'linear', domain: [0, 1], range: context.defaultRange }, context)
+          : resolveScale({ kind: 'ordinal', domain: ['a', 'b'], range: ['#111111', '#eeeeee'] }, context),
+    });
+    const registry = resolvePlotScaleRegistry([emptyRangeScale, badRuntimeColorScale, dualCapabilityScale]);
+    const dualPolicies = {
+      'dual-cap': { continuity: 'continuous' as const, allowsBaseline: true },
+    };
+
+    const builtinPositionCases: ReadonlyArray<
+      readonly [BuiltinDataScale, Array<unknown>, FieldMeasurementType | undefined]
+    > = [
+      [BuiltinDataScale.Linear, [1, 2], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Log, [1, 10], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Pow, [1, 4], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Sqrt, [1, 4], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Symlog, [-2, 2], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Radial, [1, 4], FieldMeasurementType.Continuous],
+      [BuiltinDataScale.Time, [0, 86_400_000], FieldMeasurementType.Temporal],
+      [BuiltinDataScale.Band, ['A', 'B'], FieldMeasurementType.Categorical],
+      [BuiltinDataScale.Point, ['A', 'B'], FieldMeasurementType.Categorical],
+    ];
+
+    for (const [scaleType, sampleValues, fieldType] of builtinPositionCases) {
+      expect(() => resolveChannelScale({ type: scaleType, name: 'c' }, [], channelCtx(), { registry })).toThrow(
+        /is not a color scale/,
+      );
+      expect(() =>
+        resolveChannelScale(
+          { type: scaleType, name: 'c' },
+          sampleValues,
+          channelCtx({
+            fieldType,
+            coerceTimestamp: value => (typeof value === 'number' ? value : undefined),
+          }),
+          { registry },
+        ),
+      ).toThrow(/is not a color scale/);
+    }
+
+    // 优先级：字段不兼容先于非颜色报错（例如 linear 绑 categorical 字段）
+    expect(() =>
+      resolveChannelScale(
+        { type: BuiltinDataScale.Linear, name: 'c' },
+        ['A', 'B'],
+        channelCtx({ fieldType: FieldMeasurementType.Categorical }),
+        { registry },
+      ),
+    ).toThrow(/incompatible/i);
+
+    // 空 range 拒绝
+    expect(() =>
+      resolveChannelScale({ type: 'empty-range', name: 'empty' }, ['a'], channelCtx(), { registry }),
+    ).toThrow(/is not a color scale/);
+
+    // 运行时非法非空颜色映射拒绝
+    const runtimeCheck = resolveChannelScale({ type: 'bad-runtime-color', name: 'bad' }, ['a'], channelCtx(), {
+      registry,
+    });
+    expect(runtimeCheck.map('a')).toBe('#111111');
+    expect(() => runtimeCheck.map('bad')).toThrow(/is not a color scale/);
+
+    // 双能力自定义比例尺同时支持位置与颜色消费
+    const pos = resolvePositionScale({ type: 'dual-cap', name: 'x' }, [0, 1], [0, 100], {
+      registry,
+      positionScalePolicies: dualPolicies,
+    });
+    expect(pos.coordinate(0.5)).toBe(50);
+    const col = resolveChannelScale({ type: 'dual-cap', name: 'c' }, ['a', 'b'], channelCtx(), {
+      registry,
+      positionScalePolicies: dualPolicies,
+    });
+    expect(col.map('a')).toBe('#111111');
+    expect(col.map('b')).toBe('#eeeeee');
+  });
+
   it('报告反转带和点范围的正离散步长，同时连续保持为零', () => {
     const registry = resolvePlotScaleRegistry();
     const band = resolvePositionScale({ type: 'band', name: 'band' }, ['A', 'B'], [100, 0], { registry });

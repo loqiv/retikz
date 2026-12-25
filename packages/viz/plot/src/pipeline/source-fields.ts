@@ -1,10 +1,8 @@
 import type { AnyDataTransformDefinition, DataOperatorRegistries, IRDataTransformDeclaration } from '@retikz/data';
 import { collectDataTransformFields, resolveDataTransformRegistry } from '@retikz/data';
 
-import type { AnyMarkDefinition } from '../providers';
-import { MARK_REGISTRY } from '../providers';
 import { collectMarkFields, createFieldCollector, expandFacetDimensions } from '../resolve';
-import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
+import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 
 /** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
@@ -45,13 +43,10 @@ const collectTransformPipelineFields = (
 };
 
 /** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `anchorId` 等非编码字段） */
-export const collectMarkEncodingFields = (
-  mark: IRPlotMark,
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
-): Set<string> => {
+export const collectMarkEncodingFields = (mark: IRPlotMark): Set<string> => {
   const fields = new Set<string>();
   const encodingOnlyMark: IRPlotMark = mark.anchorId === undefined ? mark : { ...mark, anchorId: undefined };
-  collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
+  collectMarkFields(encodingOnlyMark, createFieldCollector(fields));
   return fields;
 };
 
@@ -59,7 +54,6 @@ export const collectMarkEncodingFields = (
 export const collectSourceFieldSets = (
   spec: IRPlot,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
   registries?: DataOperatorRegistries,
 ): PlotSourceFieldSets => {
   const sourceFields = new Set<string>();
@@ -88,7 +82,7 @@ export const collectSourceFieldSets = (
       dataTransformRegistry,
       registries,
     );
-    const encodingFields = collectMarkEncodingFields(mark, markRegistry);
+    const encodingFields = collectMarkEncodingFields(mark);
     for (const field of encodingFields) {
       if (!markDerived.has(field)) {
         sourceFields.add(field);
@@ -97,7 +91,7 @@ export const collectSourceFieldSets = (
     }
     if (mark.anchorId !== undefined) {
       const allMarkFields = new Set<string>();
-      collectMarkFields(mark, createFieldCollector(allMarkFields), { registry: markRegistry });
+      collectMarkFields(mark, createFieldCollector(allMarkFields));
       for (const field of allMarkFields) {
         if (!markDerived.has(field)) sourceFields.add(field);
       }

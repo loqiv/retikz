@@ -10,11 +10,13 @@ const nudge = definePositionAdjustment({
   kind: 'screen-nudge',
   space: 'screen',
   schema: NudgeSchema,
-  initialize: (operation, context) =>
-    context.targets.map(target => ({
-      key: target.key,
-      position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-    })),
+  bind: operation => ({
+    adjust: context =>
+      context.targets.map(target => ({
+        key: target.key,
+        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+      })),
+  }),
 });
 
 describe('位置调整注册表', () => {
@@ -37,8 +39,11 @@ describe('位置调整注册表', () => {
     ).toThrow(/duplicate position adjustment/);
   });
 
-  it('jitterPositionAdjustmentDefinition 单例及其 containment 均处于冻结状态', () => {
+  it('jitterPositionAdjustmentDefinition 单例及其绑定句柄均处于冻结状态', () => {
     expect(Object.isFrozen(jitterPositionAdjustmentDefinition)).toBe(true);
-    expect(Object.isFrozen(jitterPositionAdjustmentDefinition.containment)).toBe(true);
+    const bound = jitterPositionAdjustmentDefinition.bind({ kind: 'jitter' }, { roles: ['x', 'y'] });
+    expect(Object.isFrozen(bound)).toBe(true);
+    expect(typeof bound.measure).toBe('function');
+    expect(typeof bound.adjust).toBe('function');
   });
 });

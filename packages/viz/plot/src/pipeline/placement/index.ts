@@ -1,2 +1,2 @@
 export * from './containment';
-export * from './resolve';
+export * from './execute';

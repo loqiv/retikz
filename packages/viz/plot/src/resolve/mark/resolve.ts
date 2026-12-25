@@ -1,19 +1,13 @@
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
-import type {
-  CoordinateFrame,
-  InputMarkInstance,
-  IntervalContext,
-  MarkInstance,
-  PlotFieldCollector,
-} from '../../contract';
+import type { CoordinateFrame, InputMarkInstance, IntervalContext, MarkInstance } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { projectIntervalCellGeometry, projectRoleAnchor } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
-import { createFieldCollector } from './fields';
+import { collectMarkFields, createFieldCollector } from './fields';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
 
 /** 返回内置图元对应的行为定义 */
@@ -24,12 +18,6 @@ const getMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMa
 export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => {
   const definition = getMarkDefinition(mark, context);
   return { definition, operation: mark };
-};
-
-/** 通过已解析 mark definition 收集图元引用的源字段 */
-export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector, context: MarkResolveContext): void => {
-  const { definition, operation } = resolveMarkOperation(mark, context);
-  definition.collectFields?.(operation as never, fields);
 };
 
 /** 解析 datum 锚点所需的 mark capability，并复用 provider 提供的 cell / role 几何投影 */
@@ -54,19 +42,15 @@ export const resolveDatumAnchor = (
   return dx === 0 && dy === 0 ? anchor : [anchor[0] + dx, anchor[1] + dy];
 };
 
-/** 按 Definition 声明的有效字段消费者确定实例来源 */
-export const resolveMarkInstances = (
-  resolution: MarkOperationResolution,
-  rows: Array<DataRecord>,
-): InputMarkInstance => {
+/** 按图元有效字段消费者确定实例来源 */
+export const resolveMarkInstances = (mark: IRPlotMark, rows: Array<DataRecord>): InputMarkInstance => {
   const fields = new Set<string>();
-  resolution.definition.collectFields?.(resolution.operation as never, createFieldCollector(fields));
+  collectMarkFields(mark, createFieldCollector(fields));
   if (fields.size > 0) return { kind: 'rows', rows };
-  if ((resolution.operation.transforms?.length ?? 0) > 0)
+  if ((mark.transforms?.length ?? 0) > 0)
     throw new RetikzPlotError('Mark-local transforms require an effective field consumer');
   return { kind: 'single' };
 };
 
 /** 在数据变换准备阶段解析实例来源，不提前读取结果行 */
-export const isSingleMark = (mark: IRPlotMark, context: MarkResolveContext): boolean =>
-  resolveMarkInstances(resolveMarkOperation(mark, context), []).kind === 'single';
+export const isSingleMark = (mark: IRPlotMark): boolean => resolveMarkInstances(mark, []).kind === 'single';

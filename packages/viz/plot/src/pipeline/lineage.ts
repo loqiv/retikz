@@ -28,7 +28,7 @@ import type {
 } from '../contract';
 import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
-import { MARK_REGISTRY, resolveCoordinateRegistry } from '../providers';
+import { resolveCoordinateRegistry } from '../providers';
 import type { ViewResolution } from '../resolve';
 import {
   coordinateScopeIdOf,
@@ -284,7 +284,7 @@ const buildPlotLineage = (
   const marks: Array<PlotMarkLineage> = [];
 
   spec.marks.forEach((mark, markIndex) => {
-    if (isSingleMark(mark, { registry: MARK_REGISTRY })) {
+    if (isSingleMark(mark)) {
       marks.push({
         markIndex,
         markType: mark.type,
@@ -344,7 +344,7 @@ export const readPreparedPlotLineage = (
   const isFaceted = view.facets.length > 0;
   const scopeIds = new Set(view.coordinateScopes.scopes.map(scope => scope.id));
   const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
-  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined, MARK_REGISTRY);
+  assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined);
   const rootDataView = prepared.root;
   const markLineages = spec.marks.map((mark, index) => {
     if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };

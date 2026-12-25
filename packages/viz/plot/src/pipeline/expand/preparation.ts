@@ -132,9 +132,7 @@ export const preparePlotData = async <TSource = never>(
   const rootResolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, semantic);
   const model = rootResolution.stages.at(-1)?.outputModel ?? rootResolution.inputModel;
   const markResolutions = spec.marks.map(mark =>
-    isSingleMark(mark, { registry: registries.marks })
-      ? undefined
-      : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
+    isSingleMark(mark) ? undefined : resolveDataTransforms(plotMarkTransformsOf(mark), model, semantic),
   );
 
   // 对 canonical result / source 绑定同步核对图元 encoding 字段存在性（遵循空数据规则，且变换后不以变换前样本补证）
@@ -147,7 +145,7 @@ export const preparePlotData = async <TSource = never>(
     const hasTransforms = rootResolution.stages.length > 0 || resolution.stages.length > 0;
     assertMarkEncodingFieldsAvailable({
       markIndex,
-      fields: collectMarkEncodingFields(mark, registries.marks),
+      fields: collectMarkEncodingFields(mark),
       model: finalModel,
       rows: sampleRows,
       hasTransforms,

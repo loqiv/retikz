@@ -28,26 +28,31 @@ export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
   position: Position | null;
 };
 
-/** role-space initializer 的执行上下文 */
-export type RolePositionAdjustmentContext = {
-  /** 标识尺度已映射、坐标尚未投影的角色空间 */
-  space: 'role';
+/** 位置调整绑定期仅接收稳定拓扑上下文 */
+export type PositionAdjustmentBindContext = Readonly<{
+  /** 当前坐标系声明的位置角色顺序 */
+  roles: ReadonlyArray<DimensionRole>;
+}>;
+
+/** 角色空间位置调整的包络测量上下文（含当轮动态比例尺） */
+export type RoleAdjustmentMeasureContext = Readonly<{
   /** 映射值数组采用的位置角色顺序 */
   roles: ReadonlyArray<DimensionRole>;
-  /** 各位置角色绑定的有效尺度 */
+  /** 当轮各位置角色绑定的有效只读尺度 */
   roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
-  /** 包含角色映射结果的待调整目标 */
+  /** 包含原始角色映射结果的待测量目标 */
   targets: ReadonlyArray<MappedMarkAdjustmentTarget>;
   /** 当前绘图区宽度 */
   width: number;
   /** 当前绘图区高度 */
   height: number;
-};
+}>;
 
-/** screen-space initializer 的执行上下文 */
-export type ScreenPositionAdjustmentContext = {
-  /** 标识坐标投影后的屏幕空间 */
-  space: 'screen';
+/** 角色空间位置调整的执行上下文（含当轮动态比例尺与前序串行输出目标） */
+export type RoleAdjustmentExecutionContext = RoleAdjustmentMeasureContext;
+
+/** 屏幕空间位置调整的执行上下文 */
+export type ScreenAdjustmentExecutionContext = Readonly<{
   /** 数据目标采用的位置角色顺序 */
   roles: ReadonlyArray<DimensionRole>;
   /** 包含屏幕投影位置的待调整目标 */
@@ -58,9 +63,9 @@ export type ScreenPositionAdjustmentContext = {
   width: number;
   /** 当前绘图区高度 */
   height: number;
-};
+}>;
 
-/** role-space initializer 返回的单个目标 */
+/** role-space adjust 返回的单个目标 */
 export type RolePositionAdjustmentResultTarget = {
   /** 与输入目标对应的稳定键 */
   key: string;
@@ -68,7 +73,7 @@ export type RolePositionAdjustmentResultTarget = {
   mappedRoles: ReadonlyArray<number> | null;
 };
 
-/** screen-space initializer 返回的单个目标 */
+/** screen-space adjust 返回的单个目标 */
 export type ScreenPositionAdjustmentResultTarget = {
   /** 与输入目标对应的稳定键 */
   key: string;
@@ -94,9 +99,23 @@ export type RolePositionAdjustmentEnvelope = {
   >;
 };
 
+/** 绑定后的角色空间位置调整句柄；提供 `measure` 即声明参与 containment 收敛 */
+export type BoundRolePositionAdjustment = Readonly<{
+  /** 测量当轮角色坐标中调整可能产生的保守偏移范围；省略表示不参与 containment */
+  measure?: (context: RoleAdjustmentMeasureContext) => RolePositionAdjustmentEnvelope;
+  /** 计算目标的最终角色映射值，并按稳定键返回 */
+  adjust: (context: RoleAdjustmentExecutionContext) => ReadonlyArray<RolePositionAdjustmentResultTarget>;
+}>;
+
+/** 绑定后的屏幕空间位置调整句柄 */
+export type BoundScreenPositionAdjustment = Readonly<{
+  /** 计算目标的最终屏幕位置，并按稳定键返回 */
+  adjust: (context: ScreenAdjustmentExecutionContext) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
+}>;
+
 /**
  * 在角色坐标空间调整位置的能力定义
- * @template TOperation schema 校验后用于角色空间位移初始化及包络测量的操作类型
+ * @template TOperation schema 校验后用于绑定角色空间调整的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type RolePositionAdjustmentDefinition<
@@ -109,23 +128,13 @@ export type RolePositionAdjustmentDefinition<
   space: 'role';
   /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
-  /** 供绘图区留白计算使用的保守偏移包络能力 */
-  containment?: {
-    /** 要求布局为声明的调整包络预留空间 */
-    policy: 'contain';
-    /** 测量角色坐标中调整可能产生的保守偏移范围 */
-    measure: (operation: TOperation, context: RolePositionAdjustmentContext) => RolePositionAdjustmentEnvelope;
-  };
-  /** 计算目标的最终角色映射值，并按稳定键返回 */
-  initialize: (
-    operation: TOperation,
-    context: RolePositionAdjustmentContext,
-  ) => ReadonlyArray<RolePositionAdjustmentResultTarget>;
+  /** 结合稳定角色拓扑绑定当前操作，返回可选 `measure` 与 `adjust` 执行句柄 */
+  bind: (operation: TOperation, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment;
 };
 
 /**
  * 在屏幕坐标空间调整位置的能力定义
- * @template TOperation schema 校验后用于屏幕空间位移初始化的操作类型
+ * @template TOperation schema 校验后用于绑定屏幕空间调整的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type ScreenPositionAdjustmentDefinition<
@@ -138,16 +147,13 @@ export type ScreenPositionAdjustmentDefinition<
   space: 'screen';
   /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
-  /** 计算目标的最终屏幕位置，并按稳定键返回 */
-  initialize: (
-    operation: TOperation,
-    context: ScreenPositionAdjustmentContext,
-  ) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
+  /** 结合稳定角色拓扑绑定当前操作，返回屏幕空间 `adjust` 执行句柄 */
+  bind: (operation: TOperation, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment;
 };
 
 /**
  * Runtime Position Adjustment Definition；不进入 Plot IR
- * @template TOperation 位移定义 schema 与初始化回调共享的操作类型
+ * @template TOperation 位移定义 schema 与绑定回调共享的操作类型
  * @template TKind 位置调整注册键，默认取操作的 `kind`
  */
 export type PositionAdjustmentDefinition<
@@ -164,18 +170,8 @@ export type AnyPositionAdjustmentDefinition =
       space: 'role';
       /** 解析调整操作的 schema */
       schema: ZodType;
-      /** 供绘图区留白计算使用的保守偏移包络能力 */
-      containment?: {
-        /** 要求布局为声明的调整包络预留空间 */
-        policy: 'contain';
-        /** 测量声明坐标空间中调整可能产生的保守偏移范围 */
-        measure: (operation: never, context: RolePositionAdjustmentContext) => RolePositionAdjustmentEnvelope;
-      };
-      /** 在声明空间中计算调整结果，并按输入目标的稳定键返回 */
-      initialize: (
-        operation: never,
-        context: RolePositionAdjustmentContext,
-      ) => ReadonlyArray<RolePositionAdjustmentResultTarget>;
+      /** 绑定角色空间位置调整句柄 */
+      bind: (operation: never, context: PositionAdjustmentBindContext) => BoundRolePositionAdjustment;
     }
   | {
       /** 位置调整唯一注册键 */
@@ -184,11 +180,8 @@ export type AnyPositionAdjustmentDefinition =
       space: 'screen';
       /** 解析调整操作的 schema */
       schema: ZodType;
-      /** 在声明空间中计算调整结果，并按输入目标的稳定键返回 */
-      initialize: (
-        operation: never,
-        context: ScreenPositionAdjustmentContext,
-      ) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
+      /** 绑定屏幕空间位置调整句柄 */
+      bind: (operation: never, context: PositionAdjustmentBindContext) => BoundScreenPositionAdjustment;
     };
 
 /** 一次位置调整执行的最终位置结果 */
@@ -204,7 +197,7 @@ export type MarkPositionResolution = {
 /**
  * 定义角色空间的位置调整能力
  * @template TKind 位置调整的唯一注册名称
- * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+ * @template TOperation 该空间的 schema 与绑定回调共同消费的操作类型
  * @param definition 角色空间位置调整定义
  * @returns 原样返回传入的角色空间位置调整定义
  */
@@ -215,7 +208,7 @@ export function definePositionAdjustment<
 /**
  * 定义屏幕空间的位置调整能力
  * @template TKind 位置调整的唯一注册名称
- * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
+ * @template TOperation 该空间的 schema 与绑定回调共同消费的操作类型
  * @param definition 屏幕空间位置调整定义
  * @returns 原样返回传入的屏幕空间位置调整定义
  */
