@@ -238,8 +238,8 @@ describe('比例尺注册表与通道/位置分派契约', () => {
       { registry },
     );
     expect(resolution.legendForm).toBe('swatch');
-    expect(resolution.of('a')).toBe('#111111');
-    expect(resolution.of('b')).toBe('#eeeeee');
+    expect(resolution.map('a')).toBe('#111111');
+    expect(resolution.map('b')).toBe('#eeeeee');
     expect(resolution.domain).toEqual(['a', 'b']);
 
     const schemeResolution = resolveChannelScale(
@@ -251,7 +251,7 @@ describe('比例尺注册表与通道/位置分派契约', () => {
       }),
       { registry },
     );
-    expect(schemeResolution.of(0.5)).toBe('#ff00ff');
+    expect(schemeResolution.map(0.5)).toBe('#ff00ff');
   });
 
   it('自定义位置与颜色比例尺在 Plot 下沉中生效且 params 保持 JSON 往返', () => {

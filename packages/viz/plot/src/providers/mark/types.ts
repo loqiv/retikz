@@ -11,7 +11,7 @@ import type {
   MarkDomainPaddingCapability,
   MarkInstance,
   MarkLoweringContext,
-  MarkPlacementTarget,
+  MarkAdjustmentTarget,
   PlotFieldCollector,
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
@@ -32,11 +32,11 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 可选 Mark Placement 能力；只有显式声明的 Mark 才能消费 `placement` */
   placement?: {
     /** 按稳定顺序枚举可调整的位置目标 */
-    targets: (mark: T, instances: InputMarkInstance, frame: CoordinateFrame) => Array<MarkPlacementTarget>;
+    targets: (mark: T, instances: InputMarkInstance, frame: CoordinateFrame) => Array<MarkAdjustmentTarget>;
     /** 目标沿指定屏幕单位法向的 glyph extent；无法证明时返回 undefined */
     normalExtent?: (
       mark: T,
-      target: MarkPlacementTarget,
+      target: MarkAdjustmentTarget,
       unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
     ) => number | undefined;
@@ -73,11 +73,11 @@ export type AnyMarkDefinition = {
   /** 内部宽类型占位；语义同 MarkDefinition.placement */
   placement?: {
     /** 从有效数据行提取具有稳定键和角色值的待定位目标 */
-    targets: (mark: never, instances: InputMarkInstance, frame: CoordinateFrame) => Array<MarkPlacementTarget>;
+    targets: (mark: never, instances: InputMarkInstance, frame: CoordinateFrame) => Array<MarkAdjustmentTarget>;
     /** 计算目标沿给定单位法向的视觉外延，无法确定时返回 undefined */
     normalExtent?: (
       mark: never,
-      target: MarkPlacementTarget,
+      target: MarkAdjustmentTarget,
       unitNormal: Readonly<Vector2>,
       channels: MarkChannels,
     ) => number | undefined;

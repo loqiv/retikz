@@ -656,7 +656,7 @@ describe('标记放置管线', () => {
               roleScales: { x: scale },
               mapRoles,
               projectMappedRoles,
-              placementBoundary: {
+              adjustmentBoundary: {
                 isCyclic: () => false,
                 unitNormal: role => (role === 'x' ? [1, 0] : null),
                 glyphExtentInRoleUnits: (role, _mappedRoles, extent) => (role === 'x' ? extent : null),

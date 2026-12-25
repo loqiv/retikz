@@ -96,9 +96,9 @@ describe('坐标连接几何体', () => {
     for (const point of points) expect(Math.hypot(...point)).toBeCloseTo(50);
     const cell = { x: [0, 120] as [number, number], y: [20, 80] as [number, number] };
     expect((frame.projectCell(cell)?.shape as { type?: string } | undefined)?.type).toBe('sector');
-    expect(
-      (frame.projectCell(cell, { connection: 'straight' })?.shape as { type?: string } | undefined)?.type,
-    ).toBe('contour');
+    expect((frame.projectCell(cell, { connection: 'straight' })?.shape as { type?: string } | undefined)?.type).toBe(
+      'contour',
+    );
   });
 
   it('使用自定义坐标功能并且失败而不是默默地绘制直线路径', () => {
@@ -212,8 +212,8 @@ describe('映射角色局部切线', () => {
     const slanted = createCartesian1DCoordinate(scale, 30, [5, 5]);
     expect(slanted.tangentAt?.('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
     expect(slanted.tangentAt?.('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
-    expect(slanted.placementBoundary.unitNormal('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
-    expect(slanted.placementBoundary.unitNormal('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
+    expect(slanted.adjustmentBoundary.unitNormal('x', [20])?.[0]).toBeCloseTo(Math.cos(Math.PI / 6));
+    expect(slanted.adjustmentBoundary.unitNormal('x', [20])?.[1]).toBeCloseTo(Math.sin(Math.PI / 6));
 
     const reversed1D = createCartesian1DCoordinate(scale, 180, [100, 0]);
     expect(reversed1D.tangentAt?.('x', [20])?.[0]).toBeCloseTo(-1);

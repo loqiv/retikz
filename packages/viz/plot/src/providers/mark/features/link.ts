@@ -110,7 +110,7 @@ export const lowerLinkInstances = (
     }
   }
   const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
-  const segmentOptions = projection === undefined ? undefined : { projection };
+  const segmentOptions = projection === undefined ? undefined : { params: projection };
   const children: Array<IRChild> = [];
   const diagnostics = context?.diagnostics;
   const rowOffset = context?.rowIndexOffset ?? 0;

@@ -72,7 +72,7 @@ export type PolarCoordinateFrame = CoordinateFrame & {
   roleScales: Partial<Record<DimensionRole, PositionScale>>;
   mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
   projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
   supportsClosedPath?: true;
   defaultPathClosed?: true;
   supportsAxisMonotoneCurve?: false;
@@ -95,7 +95,7 @@ export type Polar1DCoordinateFrame = CoordinateFrame & {
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
   projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };
 

@@ -470,7 +470,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
     assertAllAxisTextWithinCanvas(root, 100, 300);
   });
 
-  it('cartesian1D 消费 roleRangeOverrides.x 与 guideRoleRangeOverrides.x', () => {
+  it('cartesian1D 消费 roleRangeOverrides.x 与 roleRangeOverrides.x', () => {
     const definition = CARTESIAN_COORDINATES.find(item => item.type === 'cartesian1D')!;
     const scaleRegistry = resolvePlotScaleRegistry();
     const axisGuide = { type: 'axis' as const, dimension: 'x', ticks: { values: [0, 10] } };
@@ -499,7 +499,7 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
       guides: [axisGuide],
       fontSize: 11,
       textMeasurer: measureLabel,
-      guideRoleRangeOverrides: { x: [10, 300] },
+      roleRangeOverrides: { x: [10, 300] },
     })[0]!;
     const axisPath = pathsOf(axisLayer)[0];
     const startStep = axisPath.children[0] as { to: [number, number] };

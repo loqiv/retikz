@@ -54,9 +54,9 @@ export const createProjectionParser =
     schema: ZodType<JsonObject>,
     coordinateType: string,
     target: 'cell' | 'segment',
-  ): ((projection: JsonObject) => JsonObject) =>
-  projection => {
-    const parsed = schema.safeParse(projection);
+  ): ((params: JsonObject) => JsonObject) =>
+  params => {
+    const parsed = schema.safeParse(params);
     if (!parsed.success) {
       throw new RetikzPlotError(
         `plot: invalid ${target} projection options for "${coordinateType}" coordinate: ${parsed.error.issues.map(issue => issue.message).join('; ')}`,
@@ -67,14 +67,14 @@ export const createProjectionParser =
 
 /** 解析 mark 传入的 `properties.projection`，校验其被当前坐标帧支持且满足声明契约；不支持或非法时抛出 `RetikzPlotError` */
 export const parseCoordinateProjection = (
-  projection: JsonObject | undefined,
+  params: JsonObject | undefined,
   frame: CoordinateFrame,
   target: 'cell' | 'segment',
 ): JsonObject | undefined => {
-  if (projection === undefined) return undefined;
+  if (params === undefined) return undefined;
   const parser = target === 'cell' ? frame.parseCellProjection : frame.parseSegmentProjection;
   if (parser === undefined) {
     throw new RetikzPlotError(`plot: ${target} projection options are not supported under "${frame.type}" coordinate`);
   }
-  return parser(projection);
+  return parser(params);
 };

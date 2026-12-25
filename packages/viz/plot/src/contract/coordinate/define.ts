@@ -79,7 +79,7 @@ export type CoordinateDefinitionResolveContext = {
   /** 指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围 */
   roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 按定位角色收集 mark 通道原始值；`includeBaseline` 用于需要把 baseline 纳入连续域的值轴 */
-  collectRoleValues: (role: DimensionRole, opts?: { includeBaseline?: boolean }) => Array<unknown>;
+  collectRoleValues: (role: DimensionRole, options?: { includeBaseline?: boolean }) => Array<unknown>;
   /** 按角色覆盖的自定义刻度（如区间边界推导出的刻度） */
   axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
   /** 解析轴 / 网格候选刻度 */
@@ -103,7 +103,7 @@ export type CoordinateDefinitionResolveContext = {
   /** 读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud */
   resolvePositionScaleContinuity: (operation: IRPlotScaleOperation) => PositionScaleContinuity;
   /** 把 scale operation 与数据域、屏幕 range 组合成可投影的位置 scale */
-  buildPositionScale: (def: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale;
+  buildPositionScale: (operation: IRPlotScaleOperation, values: Array<unknown>, range: NumericRange) => PositionScale;
   /** 校验当前作用域内依赖 baseline 的图元（如 interval / area）是否可安全使用指定 scale 类型 */
   assertBaselineScaleCompatible: (scaleType: string) => void;
   /** 当前 plot 内参与初始留白估算的 axis guide（只读） */
@@ -149,7 +149,7 @@ export type CoordinateDefinition<
   /** 根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
   refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   /** 将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea` */
-  resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
+  resolve: (operation: TCoordinateOperation, context: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
 
 /** 坐标定义参与位置比例尺名称读写时的最小结构契约 */
@@ -213,15 +213,15 @@ export const bindCoordinateScaleNames = (
  * @remarks 当前 helper 只做 `CoordinateDefinition` 类型约束并原样返回定义对象；保留稳定入口是为了与其它 registry API 对齐，并为后续运行时校验、默认值归一或泛型收敛预留 contract hook
  * @template TType 从定义的 `type` 推断的注册键，约束坐标操作的判别值
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
- * @param def 坐标配置 Schema、位置角色与解析能力
+ * @param definition 坐标配置 Schema、位置角色与解析能力
  * @returns 原样返回传入的定义对象
  */
 export const defineCoordinate = <
   const TType extends string,
   TCoordinateOperation extends IRPlotCoordinateOperation & { type: NoInfer<TType> },
 >(
-  def: CoordinateDefinition<TCoordinateOperation, TType>,
-): CoordinateDefinition<TCoordinateOperation, TType> => def;
+  definition: CoordinateDefinition<TCoordinateOperation, TType>,
+): CoordinateDefinition<TCoordinateOperation, TType> => definition;
 
 const COORDINATE_FRAME_OPTION_KEYS = [
   'supportsPlotArea',
@@ -233,7 +233,7 @@ const COORDINATE_FRAME_OPTION_KEYS = [
   'roleScales',
   'mapRoles',
   'projectMappedRoles',
-  'placementBoundary',
+  'adjustmentBoundary',
   'tangentAt',
   'projectSegment',
   'projectPolyline',
@@ -284,5 +284,5 @@ export type AnyCoordinateDefinition = Omit<
   /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
   refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
-  resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
+  resolve: (operation: never, context: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };

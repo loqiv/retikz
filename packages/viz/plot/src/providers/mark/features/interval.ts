@@ -262,31 +262,27 @@ const resolveFallbackCellProjection = (
 /** 构造单元投影选项对象；三项均省略时返回 undefined 避免空对象分配 */
 const buildCellProjectionOptions = (
   connection: CellProjectionOptions['connection'],
-  projection: JsonObject | undefined,
+  params: JsonObject | undefined,
   cornerRadius: number | undefined,
 ): CellProjectionOptions | undefined => {
-  if (connection === undefined && projection === undefined && cornerRadius === undefined) return undefined;
-  const options: {
-    connection?: CellProjectionOptions['connection'];
-    projection?: JsonObject;
-    cornerRadius?: number;
-  } = {};
+  if (connection === undefined && params === undefined && cornerRadius === undefined) return undefined;
+  const options: CellProjectionOptions = {};
   if (connection !== undefined) options.connection = connection;
-  if (projection !== undefined) options.projection = projection;
+  if (params !== undefined) options.params = params;
   if (cornerRadius !== undefined) options.cornerRadius = cornerRadius;
   return options;
 };
 
 /** `projectIntervalCellGeometry` 的可选预解析上下文（避免循环内重复校验 `properties.projection` 或绕过通道比例尺） */
 export type IntervalCellGeometryOptions = Readonly<{
-  /** 已通过当前坐标系校验的静态投影覆盖，传入后跳过重复校验 */
-  validatedStaticProjection?: JsonObject | null;
+  /** 已通过当前坐标系校验的静态投影参数，传入后跳过重复校验 */
+  validatedStaticParams?: JsonObject | null;
   /** 已解析的图元通道；提供时优先按比例尺与自定义解析器读取伴生投影通道 */
   channels?: MarkChannels;
   /** 已预解析的伴生单元投影通道解析器列表（传入后跳过按行重复收集） */
   projectionResolvers?: ReadonlyArray<CellProjectionResolverEntry>;
   /** 显式覆盖整行投影参数 */
-  projectionOverride?: JsonObject;
+  paramsOverride?: JsonObject;
 }>;
 
 /** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；`properties.projection` 不被当前坐标系支持或校验失败时抛出 `RetikzPlotError` */
@@ -299,15 +295,15 @@ export const projectIntervalCellGeometry = (
 ): CellGeometry | null => {
   if (!canProjectCell(frame)) return null;
   const staticProjection =
-    options?.projectionOverride !== undefined
+    options?.paramsOverride !== undefined
       ? undefined
-      : options?.validatedStaticProjection !== undefined
-        ? (options.validatedStaticProjection ?? undefined)
+      : options?.validatedStaticParams !== undefined
+        ? (options.validatedStaticParams ?? undefined)
         : parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
   const cell = buildMarkCell(mark, row, frame, ctx);
   if (!cell) return null;
   const projection =
-    options?.projectionOverride ??
+    options?.paramsOverride ??
     (options?.projectionResolvers !== undefined
       ? mergeRowCellProjection(staticProjection, options.projectionResolvers, row)
       : options?.channels !== undefined

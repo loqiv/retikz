@@ -101,7 +101,7 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
       return {
         resolver: row => {
           const raw = readFieldPath(row, field);
-          const mapped = resolution.of(raw);
+          const mapped = resolution.map(raw);
           if (mapped === undefined && diagnostics !== undefined) {
             reportChannelRowFailure(diagnostics, { channel: options.channel, field, row, raw });
           }

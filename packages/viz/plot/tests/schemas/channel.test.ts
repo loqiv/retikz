@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PointMarkEncodingSchema } from '../../src/schemas';
-import { ChannelSchema, PositionEncodingSchema, PositionInputSchema } from '../../src/schemas/channel';
+import { ChannelSchema, PositionEncodingSchema, PositionBindingSchema } from '../../src/schemas/channel';
 
 describe('通道与位置编码 schema 联合边界', () => {
   it('ChannelSchema 接受嵌套字段路径和显式比例尺绑定', () => {
@@ -33,9 +33,9 @@ describe('通道与位置编码 schema 联合边界', () => {
   );
 
   it.each([{ field: 'a.b' }, { value: 12 }, { value: 'May' }, { edge: 'start' }, { edge: 'end' }])(
-    'PositionInputSchema 接受字段、常量或边缘输入：%j',
+    'PositionBindingSchema 接受字段、常量或边缘输入：%j',
     input => {
-      expect(PositionInputSchema.parse(input)).toEqual(input);
+      expect(PositionBindingSchema.parse(input)).toEqual(input);
     },
   );
 
@@ -43,8 +43,8 @@ describe('通道与位置编码 schema 联合边界', () => {
     { field: 'x', value: 1 },
     { value: 1, edge: 'start' },
     { field: 'x', scale: 's' },
-  ])('PositionInputSchema 拒绝混合来源及比例尺引用：%j', input => {
-    expect(PositionInputSchema.safeParse(input).success).toBe(false);
+  ])('PositionBindingSchema 拒绝混合来源及比例尺引用：%j', input => {
+    expect(PositionBindingSchema.safeParse(input).success).toBe(false);
   });
 
   it('OpacityEncodingSchema 与简写标签列表保持联合互斥', () => {

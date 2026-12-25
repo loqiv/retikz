@@ -6,8 +6,8 @@ import type { DimensionRole } from './coordinate';
 import type { MarkChannels, MarkInstance } from './mark';
 import type { PositionScale } from './scale';
 
-/** Mark 暴露给 placement pipeline 的稳定目标 */
-export type MarkPlacementTarget = {
+/** Mark 暴露给位置调整管线的稳定目标 */
+export type MarkAdjustmentTarget = {
   /** 同一 Mark operation 内唯一且确定的目标键 */
   key: string;
   /** 目标对应的有效数据行 */
@@ -16,14 +16,14 @@ export type MarkPlacementTarget = {
   roleValues: ReadonlyArray<unknown>;
 };
 
-/** 已完成 position scale 映射的 placement 目标 */
-export type MappedMarkPlacementTarget = MarkPlacementTarget & {
+/** 已完成 position scale 映射的位置调整目标 */
+export type MappedMarkAdjustmentTarget = MarkAdjustmentTarget & {
   /** 按 frame roles 排列的映射值；原始角色无效时为 null */
   mappedRoles: ReadonlyArray<number> | null;
 };
 
-/** 已完成 coordinate projection 的 placement 目标 */
-export type ProjectedMarkPlacementTarget = MappedMarkPlacementTarget & {
+/** 已完成 coordinate projection 的位置调整目标 */
+export type ProjectedMarkAdjustmentTarget = MappedMarkAdjustmentTarget & {
   /** 最终屏幕位置；映射或投影无效时为 null */
   position: Position | null;
 };
@@ -37,7 +37,7 @@ export type RolePositionAdjustmentContext = {
   /** 各位置角色绑定的有效尺度 */
   roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   /** 包含角色映射结果的待调整目标 */
-  targets: ReadonlyArray<MappedMarkPlacementTarget>;
+  targets: ReadonlyArray<MappedMarkAdjustmentTarget>;
   /** 当前绘图区宽度 */
   width: number;
   /** 当前绘图区高度 */
@@ -51,7 +51,7 @@ export type ScreenPositionAdjustmentContext = {
   /** 数据目标采用的位置角色顺序 */
   roles: ReadonlyArray<DimensionRole>;
   /** 包含屏幕投影位置的待调整目标 */
-  targets: ReadonlyArray<ProjectedMarkPlacementTarget>;
+  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>;
   /** 供调整算法查询视觉尺寸等信息的通道集合 */
   channels: MarkChannels;
   /** 当前绘图区宽度 */
@@ -93,9 +93,6 @@ export type RolePositionAdjustmentEnvelope = {
     >
   >;
 };
-
-/** Position Adjustment 的保守偏移包络 */
-export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope;
 
 /**
  * 在角色坐标空间调整位置的能力定义
@@ -221,12 +218,12 @@ export type AnyPositionAdjustmentDefinition =
       ) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
     };
 
-/** 一次 placement 执行的最终位置结果 */
+/** 一次位置调整执行的最终位置结果 */
 export type MarkPositionResolution = {
   /** 包含角色值与最终屏幕位置的目标列表 */
-  targets: ReadonlyArray<ProjectedMarkPlacementTarget>;
+  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>;
   /** 按稳定 target key 读取最终屏幕位置 */
   positionFor: (key: string) => Position | null;
   /** 按同一稳定 key 读取目标事实源，包含角色调整后的参数 */
-  targetFor: (key: string) => ProjectedMarkPlacementTarget | undefined;
+  targetFor: (key: string) => ProjectedMarkAdjustmentTarget | undefined;
 };

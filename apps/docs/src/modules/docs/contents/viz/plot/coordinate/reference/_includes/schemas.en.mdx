@@ -56,9 +56,9 @@ A frame that supports Position Adjustment splits placement into two capabilities
 | `mapRoles`           | Raw role values → scale-output tuple                           |
 | `projectMappedRoles` | Scale-output tuple → screen position                           |
 | `projectRoles`       | One-step composed projection without adjustments               |
-| `placementBoundary`  | Cyclic roles, boundary normals, and glyph-to-role conversion   |
+| `adjustmentBoundary` | Cyclic roles, boundary normals, and glyph-to-role conversion   |
 
-A custom coordinate can keep only `projectRoles` when placement is unused. Point placement requires both split projection functions; automatic containment additionally requires `roleScales` and `placementBoundary`, and missing capabilities fail loudly.
+A custom coordinate can keep only `projectRoles` when placement is unused. Point placement requires both split projection functions; automatic containment additionally requires `roleScales` and `adjustmentBoundary`, and missing capabilities fail loudly.
 
 ## PlotViewSchema
 

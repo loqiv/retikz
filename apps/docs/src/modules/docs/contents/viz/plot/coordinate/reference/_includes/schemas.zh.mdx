@@ -118,9 +118,9 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 | `mapRoles`           | 原始 role values → scale 输出 tuple                        |
 | `projectMappedRoles` | scale 输出 tuple → 屏幕位置                                |
 | `projectRoles`       | 无 adjustment 时的一步组合入口                             |
-| `placementBoundary`  | 循环 role、边界法向与 glyph extent 的 role 单位换算        |
+| `adjustmentBoundary` | 循环 role、边界法向与 glyph extent 的 role 单位换算        |
 
-自定义 coordinate 不使用 placement 时可以只提供 `projectRoles`。Point 声明 placement 时必须同时提供两段投影；要求自动 containment 时还必须提供 `roleScales` 与 `placementBoundary`，缺失能力会 fail-loud。
+自定义 coordinate 不使用 placement 时可以只提供 `projectRoles`。Point 声明 placement 时必须同时提供两段投影；要求自动 containment 时还必须提供 `roleScales` 与 `adjustmentBoundary`，缺失能力会 fail-loud。
 
 ## PlotViewSchema
 

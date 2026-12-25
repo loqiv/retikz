@@ -103,7 +103,7 @@ export const buildOutlinePoints = (
     }
     return frame.projectPolyline(mappedVertices, {
       closed,
-      ...(projection === undefined ? {} : { projection }),
+      ...(projection === undefined ? {} : { params: projection }),
     });
   }
 

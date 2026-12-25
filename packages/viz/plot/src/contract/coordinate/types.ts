@@ -29,7 +29,7 @@ export type CellProjectionOptions = {
   /** 默认沿坐标几何连接；straight 直接连接投影后的角点 */
   connection?: CoordinateConnection;
   /** 当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖） */
-  projection?: JsonObject;
+  params?: JsonObject;
   /** 作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费 */
   cornerRadius?: number;
 };
@@ -37,7 +37,7 @@ export type CellProjectionOptions = {
 /** 坐标线段投影选项 */
 export type SegmentProjectionOptions = {
   /** 当前坐标系接受并已校验的线段投影覆盖参数 */
-  projection?: JsonObject;
+  params?: JsonObject;
 };
 
 /** 坐标折线与轮廓投影选项 */
@@ -45,7 +45,7 @@ export type PolylineProjectionOptions = {
   /** 是否将末点回连首点闭合 */
   closed?: boolean;
   /** 当前坐标系接受并已校验的轨迹投影覆盖参数 */
-  projection?: JsonObject;
+  params?: JsonObject;
 };
 
 /** 在已有坐标帧上直接下沉坐标轴图层时提供的上下文 */
@@ -64,7 +64,7 @@ export type CoordinateAxisLoweringContext = Readonly<{
    * 可选的角色引导范围覆盖
    * @description 传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 与通用曲轴回退忽略该覆盖
    */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
+  roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 可选数据来源追踪上下文 */
   provenance?: ProvenanceContext;
 }>;
@@ -79,7 +79,7 @@ export type CoordinateGridLoweringContext = Readonly<{
    * 可选的角色引导范围覆盖
    * @description 传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖
    */
-  guideRoleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
+  roleRangeOverrides?: Partial<Record<DimensionRole, NumericRange>>;
   /** 可选数据来源追踪上下文 */
   provenance?: ProvenanceContext;
 }>;
@@ -108,8 +108,8 @@ export type CoordinateFrame = {
   mapRoles?: (values: ReadonlyArray<unknown>) => ReadonlyArray<number> | null;
   /** 已映射角色值投影为屏幕坐标；支持角色空间位置调整与默认单元采样时必须提供 */
   projectMappedRoles?: (values: ReadonlyArray<number>) => Position | null;
-  /** 角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整 */
-  placementBoundary?: {
+  /** 角色空间位置调整边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整 */
+  adjustmentBoundary?: {
     /** 判断该角色是否循环闭合；循环角色不产生首尾边界接缝 */
     isCyclic: (role: DimensionRole) => boolean;
     /** 计算指定目标上该角色正向的屏幕单位法向量 */
@@ -168,9 +168,9 @@ export type CoordinateFrame = {
     options?: PolylineProjectionOptions,
   ) => Array<Position>;
   /** 解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  parseCellProjection?: (projection: JsonObject) => JsonObject;
+  parseCellProjection?: (params: JsonObject) => JsonObject;
   /** 解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错 */
-  parseSegmentProjection?: (projection: JsonObject) => JsonObject;
+  parseSegmentProjection?: (params: JsonObject) => JsonObject;
   /** 伴生单元投影通道名到投影参数键的映射表（如 `polar2D` 为 `{ 'polar.pull': 'pull' }`） */
   cellProjectionChannels?: Readonly<Record<string, string>>;
   /**

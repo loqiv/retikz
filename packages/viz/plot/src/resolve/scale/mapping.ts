@@ -360,7 +360,7 @@ export const resolveColorMapping = (
       : mapped;
   };
   return {
-    of: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : parseScaleScalar(value)),
+    map: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : parseScaleScalar(value)),
     legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
     range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),

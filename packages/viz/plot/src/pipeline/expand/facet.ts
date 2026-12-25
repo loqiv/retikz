@@ -647,7 +647,7 @@ const lowerFacetPanelScope = (
             ...(panelLayout?.labelGap !== undefined ? { labelGap: panelLayout.labelGap } : {}),
             textMeasurer: options.textMeasurer,
             axisTicksByRole: frameResolution.axisTicksByRole,
-            ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
+            ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
             ...(provenance !== undefined ? { provenance } : {}),
           });
           const missingSlotByGuide = new Map<IRPlotAxisGuide, IRScope | null>(
@@ -675,7 +675,7 @@ const lowerFacetPanelScope = (
     {
       guides: panelGridGuides,
       axisTicksByRole: frameResolution.axisTicksByRole,
-      ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
+      ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
       ...(provenance !== undefined ? { provenance } : {}),
     },
     ...(input.shouldRejectGrid !== undefined

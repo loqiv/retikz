@@ -3,7 +3,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../channel';
+import { NodeEncodingSchema, Position2DEncodingSchema, PositionBindingSchema } from '../channel';
 import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
@@ -41,8 +41,8 @@ export const IntervalPropertiesSchema = strictObject({
 /** 单个坐标角色的区间边界或分组子带编码 */
 export const IntervalBoundEncodingSchema = union([
   strictObject({
-    from: PositionInputSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
-    to: PositionInputSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
+    from: PositionBindingSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
+    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
   }).describe(
     'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range edge start->end)',
   ),

@@ -374,13 +374,11 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     parseSegmentProjection: parsePolarSegmentProjection,
     cellProjectionChannels: POLAR_CELL_PROJECTION_CHANNELS,
     projectSegment: (from, to, options) => {
-      const interpolation =
-        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       return projectPolarSegmentWith(projectMappedRoles, input.angularSkeleton, from, to, interpolation);
     },
     projectPolyline: (vertices, options) => {
-      const interpolation =
-        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       if (interpolation !== PolarInterpolation.Polar) {
         const out: Array<Position> = [];
         for (const vertex of vertices) {
@@ -438,7 +436,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       return points;
     },
     tangentAt: (role, values) => polarTangentAt(input, role, values),
-    placementBoundary: {
+    adjustmentBoundary: {
       isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
       unitNormal: (role, mappedRoles) => {
         const theta = mappedRoles[0];
@@ -492,7 +490,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 
       let startAngle = rawStartAngle;
       let endAngle = rawEndAngle;
-      const padAngle = options?.projection?.padAngle;
+      const padAngle = options?.params?.padAngle;
       if (isFiniteNumber(padAngle) && padAngle > 0) {
         const sweep = endAngle - startAngle;
         const maxInset = Math.max(0, Math.abs(sweep) - 1e-6);
@@ -505,11 +503,10 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       }
 
       const [innerRadius, outerRadius] = r0 <= r1 ? [r0, r1] : [r1, r0];
-      const rawPull = options?.projection?.pull;
+      const rawPull = options?.params?.pull;
       const pull = isFiniteNumber(rawPull) && rawPull > 0 ? rawPull : 0;
       const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
-      const interpolation =
-        (options?.projection?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
+      const interpolation = (options?.params?.interpolation as PolarInterpolation | undefined) ?? input.interpolation;
       if (options?.connection !== 'straight' && interpolation === PolarInterpolation.Polar) {
         const [sectorStart, sectorEnd] = startAngle <= endAngle ? [startAngle, endAngle] : [endAngle, startAngle];
         const midAngle = (sectorStart + sectorEnd) / 2;
@@ -687,7 +684,7 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
       const radians = values[0] * DEG_TO_RAD;
       return [-input.radius * Math.sin(radians), input.radius * Math.cos(radians)];
     },
-    placementBoundary: {
+    adjustmentBoundary: {
       isCyclic: role => role === 'x' && isClosedPolarSweep(input.startAngle, input.endAngle),
       unitNormal: (role, mappedRoles) => {
         if (role !== 'x' || !Number.isFinite(mappedRoles[0])) return null;

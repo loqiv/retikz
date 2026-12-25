@@ -55,7 +55,7 @@ export type CartesianCoordinateFrame = CoordinateFrame & {
   mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
   projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
   supportsClosedPath: true;
   projectCell: NonNullable<CoordinateFrame['projectCell']>;
 };
@@ -72,7 +72,7 @@ export type Cartesian1DCoordinateFrame = CoordinateFrame & {
   mapRoles: NonNullable<CoordinateFrame['mapRoles']>;
   projectMappedRoles: NonNullable<CoordinateFrame['projectMappedRoles']>;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
-  placementBoundary: NonNullable<CoordinateFrame['placementBoundary']>;
+  adjustmentBoundary: NonNullable<CoordinateFrame['adjustmentBoundary']>;
 };
 
 /** 二维笛卡尔坐标轴下沉上下文（provider 内部使用） */

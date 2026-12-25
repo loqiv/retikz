@@ -73,7 +73,7 @@ export const buildSeriesPathMeta = (markType: string, markIndex: number, series:
 });
 
 /** 构造单个数据项来源元数据所需的输入 */
-export type DatumMetaInput = Readonly<{
+export type InputDatumMeta = Readonly<{
   /** 图元类型名 */
   markType: string;
   /** 图元在 `spec.marks` 中的序号 */
@@ -89,7 +89,7 @@ export type DatumMetaInput = Readonly<{
 }>;
 
 /** 构造单个数据项节点的来源元数据 */
-export const buildDatumMeta = (context: ProvenanceContext, input: DatumMetaInput): JsonObject => {
+export const buildDatumMeta = (context: ProvenanceContext, input: InputDatumMeta): JsonObject => {
   const meta: JsonObject = {
     source: PLOT_SOURCE,
     dataReference: context.dataReference,
@@ -116,7 +116,7 @@ export const formatMarkLayerId = (
 };
 
 /** 生成坐标轴或网格图层 Scope 标识的输入 */
-export type GuideLayerIdInput = Readonly<{
+export type InputGuideLayerId = Readonly<{
   /** 引导组件显式声明的标识 */
   guideId?: string;
   /** 引导图层类别（`'axis'` 或 `'grid'`） */
@@ -128,7 +128,7 @@ export type GuideLayerIdInput = Readonly<{
 }>;
 
 /** 生成坐标轴或网格图层 Scope 的稳定标识 */
-export const formatGuideLayerId = (plotId: string | undefined, input: GuideLayerIdInput): string | undefined => {
+export const formatGuideLayerId = (plotId: string | undefined, input: InputGuideLayerId): string | undefined => {
   if (plotId === undefined) return undefined;
   if (input.guideId !== undefined) {
     return input.layer === 'axis' ? `${plotId}.${input.guideId}` : `${plotId}.${input.guideId}.grid`;

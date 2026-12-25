@@ -244,7 +244,7 @@ const buildColorLegendContent = (
     const STOP_COUNT = 8;
     const stops = Array.from({ length: STOP_COUNT }, (_, index) => {
       const t = index / (STOP_COUNT - 1);
-      return { offset: t, color: resolution.of(lo + (hi - lo) * t) ?? '' };
+      return { offset: t, color: resolution.map(lo + (hi - lo) * t) ?? '' };
     });
     const ticks = ctx.showLabels ? resolveLegendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
     return buildLegendRampContent(stops, ticks, ctx);

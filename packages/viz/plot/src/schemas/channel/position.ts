@@ -15,7 +15,7 @@ export const PositionEdge = {
 export type PositionEdge = ValueOf<typeof PositionEdge>;
 
 /** 位置通道单维输入（字段、常量或范围端点） */
-export const PositionInputSchema = union([
+export const PositionBindingSchema = union([
   strictObject({ field: NonBlankStringSchema.describe('Field path in the final mark data view') }),
   strictObject({ value: union([number(), NonBlankStringSchema]).describe('Constant data-space value') }),
   strictObject({ edge: zodEnum(PositionEdge).describe('Boundary of the final coordinate role range') }),
@@ -23,23 +23,23 @@ export const PositionInputSchema = union([
 
 /** 一维位置编码（仅 x） */
 export const Position1DEncodingSchema = strictObject({
-  x: PositionInputSchema,
+  x: PositionBindingSchema,
   y: never().optional(),
   z: never().optional(),
 }).describe('One-dimensional position: x is required; y and z are not allowed');
 
 /** 二维位置编码（x、y） */
 export const Position2DEncodingSchema = strictObject({
-  x: PositionInputSchema,
-  y: PositionInputSchema,
+  x: PositionBindingSchema,
+  y: PositionBindingSchema,
   z: never().optional(),
 }).describe('Two-dimensional position: x and y are required; z is not allowed');
 
 /** 三维位置编码（x、y、z） */
 export const Position3DEncodingSchema = strictObject({
-  x: PositionInputSchema,
-  y: PositionInputSchema,
-  z: PositionInputSchema,
+  x: PositionBindingSchema,
+  y: PositionBindingSchema,
+  z: PositionBindingSchema,
 }).describe('Three-dimensional position: x, y and z are required');
 
 /** 一至三维位置编码 */
@@ -50,7 +50,7 @@ export const PositionEncodingSchema = union([
 ]).describe('Position inputs with consecutive roles: x, x/y, or x/y/z');
 
 /** 字段、数据空间常量或最终范围边缘的位置输入 */
-export type IRPlotPositionBinding = ZodInfer<typeof PositionInputSchema>;
+export type IRPlotPositionBinding = ZodInfer<typeof PositionBindingSchema>;
 
 /** 一维位置编码，x 必填，不允许提供 y、z */
 export type IRPlotPosition1DEncoding = ZodInfer<typeof Position1DEncodingSchema>;

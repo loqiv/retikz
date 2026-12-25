@@ -396,7 +396,7 @@ const isOuterTrackForGuide = (
 
   const placement = guide.placement;
   const isCyclicBand =
-    isDimensionRole(track.band.role) && scaffoldFrame.frame.placementBoundary?.isCyclic(track.band.role) === true;
+    isDimensionRole(track.band.role) && scaffoldFrame.frame.adjustmentBoundary?.isCyclic(track.band.role) === true;
   const isRadialEdgePlacement =
     placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'inner' || placement.edge === 'outer');
   if (
@@ -746,7 +746,7 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
         {
           guides: scopedGridGuides,
           axisTicksByRole: rawResolution.axisTicksByRole,
-          ...(hasRoleRangeOverrides ? { guideRoleRangeOverrides } : {}),
+          ...(hasRoleRangeOverrides ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
           ...(provenance !== undefined ? { provenance } : {}),
         },
         ...(runtime.context.shouldRejectGrid !== undefined

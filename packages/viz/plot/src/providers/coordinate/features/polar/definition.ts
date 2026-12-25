@@ -126,7 +126,7 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   domainPadding: {
     roles: ['x', 'y'],
     measure: ({ frame, role, mappedRoles, extent, clearance }) => {
-      const boundary = frame.placementBoundary!;
+      const boundary = frame.adjustmentBoundary!;
       if (boundary.isCyclic(role)) return null;
 
       const range = frame.roleScales![role]!.range();
@@ -246,14 +246,12 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       secondary: radiusScale,
     });
 
-    const guideFrameFor = (guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
-      if (guideRoleRangeOverrides === undefined) return polarFrame;
-      const guideAngleRange = guideRoleRangeOverrides.x ?? layoutAngleRange;
-      const guideRadiusRange = guideRoleRangeOverrides.y ?? layoutRadiusRange;
-      const guideStartAngle =
-        guideRoleRangeOverrides.x !== undefined ? guideRoleRangeOverrides.x[0] : coordinate.startAngle;
-      const guideEndAngle =
-        guideRoleRangeOverrides.x !== undefined ? guideRoleRangeOverrides.x[1] : coordinate.endAngle;
+    const guideFrameFor = (roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined) => {
+      if (roleRangeOverrides === undefined) return polarFrame;
+      const guideAngleRange = roleRangeOverrides.x ?? layoutAngleRange;
+      const guideRadiusRange = roleRangeOverrides.y ?? layoutRadiusRange;
+      const guideStartAngle = roleRangeOverrides.x !== undefined ? roleRangeOverrides.x[0] : coordinate.startAngle;
+      const guideEndAngle = roleRangeOverrides.x !== undefined ? roleRangeOverrides.x[1] : coordinate.endAngle;
       const activeAngleRange = angleScale.range();
       const activeRadiusRange = radiusScale.range();
       return createPolarCoordinate({
@@ -283,11 +281,11 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
         labelGap,
         textMeasurer,
         axisTicksByRole,
-        guideRoleRangeOverrides,
+        roleRangeOverrides,
         provenance,
       }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
         assertUniqueAxisPlacement(guides, axisRole);
-        const guideFrame = guideFrameFor(guideRoleRangeOverrides);
+        const guideFrame = guideFrameFor(roleRangeOverrides);
         return guides.map(guide => {
           if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
           const isAngular = guide.dimension === 'x';
@@ -312,11 +310,11 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       lowerGrid: ({
         guides,
         axisTicksByRole,
-        guideRoleRangeOverrides,
+        roleRangeOverrides,
         provenance,
       }: CoordinateGridLoweringContext): Array<IRScope> => {
         assertUniqueAxisPlacement(guides, axisRole);
-        const guideFrame = guideFrameFor(guideRoleRangeOverrides);
+        const guideFrame = guideFrameFor(roleRangeOverrides);
         const layers: Array<IRScope> = [];
         for (const guide of guides) {
           if (!guide.grid) continue;
@@ -348,7 +346,7 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
   domainPadding: {
     roles: ['x'],
     measure: ({ frame, role, mappedRoles, extent, clearance }) => {
-      const boundary = frame.placementBoundary!;
+      const boundary = frame.adjustmentBoundary!;
       if (boundary.isCyclic(role)) return null;
 
       const measure = (screenExtent: number): number => {

@@ -89,29 +89,29 @@ export const registerDiagnosticCursor = (reporter: PlotWarningReporter, cursor: 
 export const runWithDiagnosticRowIndex = <T>(
   diagnostics: PlotWarningReporter | undefined,
   rowIndex: number,
-  fn: () => T,
+  callback: () => T,
 ): T => {
-  if (diagnostics === undefined) return fn();
+  if (diagnostics === undefined) return callback();
   const cursor = reporterCursors.get(diagnostics);
-  if (cursor === undefined) return fn();
+  if (cursor === undefined) return callback();
   const previous = cursor.rowIndex;
   cursor.rowIndex = rowIndex;
   try {
-    return fn();
+    return callback();
   } finally {
     cursor.rowIndex = previous;
   }
 };
 
 /** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测复用回退值而不发出告警） */
-export const runWithDiagnosticsMuted = <T>(diagnostics: PlotWarningReporter | undefined, fn: () => T): T => {
-  if (diagnostics === undefined) return fn();
+export const runWithDiagnosticsMuted = <T>(diagnostics: PlotWarningReporter | undefined, callback: () => T): T => {
+  if (diagnostics === undefined) return callback();
   const cursor = reporterCursors.get(diagnostics);
-  if (cursor === undefined) return fn();
+  if (cursor === undefined) return callback();
   const previous = cursor.muted;
   cursor.muted = true;
   try {
-    return fn();
+    return callback();
   } finally {
     cursor.muted = previous;
   }

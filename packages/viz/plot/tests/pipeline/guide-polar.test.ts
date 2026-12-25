@@ -111,7 +111,7 @@ const fakePolarPlacementBoundary = {
   isCyclic: () => false,
   unitNormal: () => [1, 0] as const,
   glyphExtentInRoleUnits: (_role: string, _mappedRoles: ReadonlyArray<number>, screenExtent: number) => screenExtent,
-} satisfies NonNullable<CoordinateFrame['placementBoundary']>;
+} satisfies NonNullable<CoordinateFrame['adjustmentBoundary']>;
 
 const tickResolvers = { resolveGuideTicks, sampleVisibleGuideTicks };
 
@@ -184,7 +184,7 @@ const createPolarGuideContext = ({
     projectRoles: () => null,
     mapRoles: () => null,
     projectMappedRoles: projectMappedRoles ?? (() => null),
-    placementBoundary: fakePolarPlacementBoundary,
+    adjustmentBoundary: fakePolarPlacementBoundary,
     projectPolar: () => null,
     projectCell: () => ({
       position: center,

@@ -83,9 +83,9 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 5. `resolve` 用 `createCoordinateFrame` 构造 `frame`，并返回 `{ frame, plotArea }`；坐标轴与网格由管线经 `frame.lowerAxis`（缺省回退通用曲轴）与 `frame.lowerGrid` 独立下沉。
 6. mark 通过 `frame.projectRoles` 或统一的 `projectCoordinateCell` 投影；声明 placement 时则使用同源的 `mapRoles` / `projectMappedRoles` 两段能力。
 
-`resolve` 上下文中的 `roleRangeOverrides` 指定数据映射的最终范围；`lowerAxis` / `lowerGrid` 上下文中的 `guideRoleRangeOverrides` 单独指定轴线与网格的边界范围。后者传入非空局部映射时未列角色使用布局范围，空对象全部回退布局范围，省略时沿用最终映射范围。抖动留白会收窄数据映射范围，但不应同时收窄轴线边界；分轨布局则仍需使用所属轨道的边界。刻度位置始终由最终比例尺计算。
+`resolve` 上下文中的 `roleRangeOverrides` 指定数据映射的最终范围；`lowerAxis` / `lowerGrid` 上下文中的 `roleRangeOverrides` 单独指定轴线与网格的边界范围。后者传入非空局部映射时未列角色使用布局范围，空对象全部回退布局范围，省略时沿用最终映射范围。抖动留白会收窄数据映射范围，但不应同时收窄轴线边界；分轨布局则仍需使用所属轨道的边界。刻度位置始终由最终比例尺计算。
 
-`createCoordinateFrame` 可以接收 `roleScales`、`mapRoles`、`projectMappedRoles`、`placementBoundary`、`tangentAt`、`projectSegment`、`projectPolyline`、`projectCell`、`supportsCellProjection`、`plotAreaGeometry`、`lowerAxis` 和 `lowerGrid`。位置调整依赖前三项拆分 scale 映射与投影，自动 containment 再使用边界度量；`plotAreaGeometry` 可覆盖非矩形绘图区背景与边框几何；`lowerAxis` 和 `lowerGrid` 可为当前坐标帧提供专属轴与网格下沉能力，省略 `lowerAxis` 时由管线自动回退通用曲轴。
+`createCoordinateFrame` 可以接收 `roleScales`、`mapRoles`、`projectMappedRoles`、`adjustmentBoundary`、`tangentAt`、`projectSegment`、`projectPolyline`、`projectCell`、`supportsCellProjection`、`plotAreaGeometry`、`lowerAxis` 和 `lowerGrid`。位置调整依赖前三项拆分 scale 映射与投影，自动 containment 再使用边界度量；`plotAreaGeometry` 可覆盖非矩形绘图区背景与边框几何；`lowerAxis` 和 `lowerGrid` 可为当前坐标帧提供专属轴与网格下沉能力，省略 `lowerAxis` 时由管线自动回退通用曲轴。
 
 路径标注默认调用 `projectSegment(from, to)`，输入是按角色顺序排列、已完成比例尺映射的两个位置，输出是沿坐标几何的屏幕点序列。区间标注通过 `projectCoordinateCell(frame, cell, options)` 投影为开放的 Core `CellGeometry`（`position`、`anchor?`、`shape?`、`minimumSize?`、`cornerRadius?`）：二维坐标系只要提供 `projectMappedRoles` 即可自动获得沿四边多点采样的闭合 `contour` 兜底，也可通过 `projectCell` 提供闭式优化实现（返回任意 Core `IRShapeValue`，退化单元返回 `null`）。`connection` 为 `coordinate` 时沿坐标边界采样并在四个逻辑角点按屏幕弧长退让生成圆角，`straight` 时直接连接投影角点并透传 `cornerRadius`。缺少 `projectSegment` 时，路径标注只能显式使用 `connection="straight"`，不会静默降级。参见[标注](/viz/plot/mark)。
 
@@ -101,7 +101,7 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 - 示例使用 `z.strictObject`；`archHeigth` 之类未知键不会被静默剥离或回退默认值。
 - 坐标帧默认支持绘图区背景、边框和区域锚点。自定义坐标系可在 `createCoordinateFrame` 的第四个参数中设置 `supportsPlotArea: false` 关闭这些能力；直接构造坐标帧时设置同名字段。输入角色数量不影响这一默认值。
 
-- 普通点类图元只需要 `projectRoles`；Point placement 需要 `roleScales`、`mapRoles` 与 `projectMappedRoles`，要求 containment 时还需要 `placementBoundary`。
+- 普通点类图元只需要 `projectRoles`；Point placement 需要 `roleScales`、`mapRoles` 与 `projectMappedRoles`，要求 containment 时还需要 `adjustmentBoundary`。
 - 区间类图元需要匹配的 `roleScales`，以及二维 `projectMappedRoles`（走默认采样兜底）或显式 `projectCell`（闭式优化）；不需要单元投影的二维坐标系可显式设置 `supportsCellProjection: false`。
 - 自定义坐标系使用 definition 返回的 `plotArea`，不会自动继承 cartesian 的 margin 与 legend 预留逻辑。
 - `CoordinateDefinitionResolveContext.textMeasurer` 为 `@retikz/core` 公开类型 `TextBlockMeasurer`，绑定在当前 Plot 复合组件的入口作用域并返回未旋转文本块逻辑尺寸（`text` 必填，显式空串占用行高，无路径 TeX 仍贡献逻辑尺寸）。若自定义坐标系在生成的嵌套 `IRScope` 上额外覆写节点字体或文本宽度默认，须在对应节点显式同步字体与排版字段，或通过所属复合组件的 `withScope` 派生测量。

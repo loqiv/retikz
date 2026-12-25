@@ -494,7 +494,7 @@ const collectPaddingConstraints = (
         if (target.screenOffset === undefined) return [radius, radius];
         const [dx, dy] = target.screenOffset;
         const unitNormal =
-          effectiveMapped == null ? null : (paddingFrame.placementBoundary?.unitNormal(role, effectiveMapped) ?? null);
+          effectiveMapped == null ? null : (paddingFrame.adjustmentBoundary?.unitNormal(role, effectiveMapped) ?? null);
         if (unitNormal === null) {
           const isotropic = radius + Math.hypot(dx, dy);
           return [isotropic, isotropic];
@@ -861,7 +861,7 @@ export const resolveCoordinateFrame = (
             ...(labelGap !== undefined ? { labelGap } : {}),
             textMeasurer,
             axisTicksByRole,
-            ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
+            ...(guideRoleRangeOverrides !== undefined ? { roleRangeOverrides: guideRoleRangeOverrides } : {}),
             ...(provenance !== undefined ? { provenance } : {}),
           });
 

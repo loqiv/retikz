@@ -137,7 +137,7 @@ const sizeResolutionOf = (
       resolveScaleMapping: (operation, context = {}) =>
         resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
       resolveChannelScale: () => ({
-        of: () => undefined,
+        map: () => undefined,
         legendForm: 'swatch',
         domain: [],
         range: [],
@@ -371,7 +371,7 @@ describe('size channel 字段类型解析与错误输入', () => {
         resolveScaleMapping: (operation, context = {}) =>
           resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
         resolveChannelScale: () => ({
-          of: () => undefined,
+          map: () => undefined,
           legendForm: 'swatch',
           domain: [],
           range: [],

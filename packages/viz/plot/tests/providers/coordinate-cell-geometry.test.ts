@@ -194,11 +194,11 @@ describe('极坐标映射角色投影', () => {
   it('使用弦长和多边形边缘深度转换字形范围', () => {
     const frame = squarePolarFrame(PolarInterpolation.Chord);
 
-    expect(frame.placementBoundary.glyphExtentInRoleUnits('x', [67.5, 100], 10)).toBeCloseTo(
+    expect(frame.adjustmentBoundary.glyphExtentInRoleUnits('x', [67.5, 100], 10)).toBeCloseTo(
       10 / ((Math.SQRT2 * 100) / 90),
       6,
     );
-    expect(frame.placementBoundary.glyphExtentInRoleUnits('y', [67.5, 100], 10)).toBeCloseTo(10 / Math.SQRT1_2, 6);
+    expect(frame.adjustmentBoundary.glyphExtentInRoleUnits('y', [67.5, 100], 10)).toBeCloseTo(10 / Math.SQRT1_2, 6);
   });
 });
 
@@ -894,7 +894,7 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
           frame: createCoordinateFrame('lift-cell', ['x', 'y'], projectRoles, {
             roleScales: { x: xScale, y: yScale },
             projectCell: (cell, options) => {
-              const lift = typeof options?.projection?.lift === 'number' ? options.projection.lift : 0;
+              const lift = typeof options?.params?.lift === 'number' ? options.params.lift : 0;
               const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
               const position = calculateContourAabbCenter(points);
               return position === null ? null : { position, shape: { type: 'contour', params: { points } } };

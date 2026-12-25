@@ -39,9 +39,9 @@ export type PlotLocatorOptions = {
 /** Plot 定位器，将逻辑数据地址解析为场景锚点 */
 export type PlotLocator = {
   /** 按变换后行索引定位。未命中或命中多个数据项时返回 `null` */
-  datum: (transformedIndex: number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
+  datum: (transformedIndex: number, options?: PlotLocatorOptions) => PlotAnchorResolution | null;
   /** 按系列值定位，取同一布局上下文中匹配锚点的平均位置。未命中或跨视图、轨道或分面时返回 `null` */
-  series: (value: string | number, opts?: PlotLocatorOptions) => PlotAnchorResolution | null;
+  series: (value: string | number, options?: PlotLocatorOptions) => PlotAnchorResolution | null;
   /** 按点路径字符串解析锚点；一维分面键支持普通字符串及类型前缀编码（`~n:`、`~b:`、`~null`、`~s:`、`~t:`） */
   resolve: (address: string) => PlotAnchorResolution | null;
 };

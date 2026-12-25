@@ -325,7 +325,7 @@ export const createPlotLocatorFromDataArtifact = (
     {
       intervalContext: IntervalContext | undefined;
       geometryOptions: {
-        validatedStaticProjection: JsonObject | null;
+        validatedStaticParams: JsonObject | null;
         channels: PlotStructuralScope['channels'];
         projectionResolvers: ReadonlyArray<CellProjectionResolverEntry> | undefined;
       };
@@ -340,7 +340,7 @@ export const createPlotLocatorFromDataArtifact = (
     const entry = {
       intervalContext: mark.type === PlotMark.Interval ? buildIntervalContext(mark, scope.frame, rows) : undefined,
       geometryOptions: {
-        validatedStaticProjection:
+        validatedStaticParams:
           mark.type === PlotMark.Interval
             ? (parseCoordinateProjection(mark.properties?.projection, scope.frame, 'cell') ?? null)
             : null,

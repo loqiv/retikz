@@ -5,7 +5,7 @@ import type {
   AnyPositionAdjustmentDefinition,
   CoordinateFrame,
   DimensionRole,
-  MappedMarkPlacementTarget,
+  MappedMarkAdjustmentTarget,
   MarkChannels,
 } from '../../contract';
 import { isDimensionRole } from '../../contract';
@@ -70,11 +70,11 @@ export const calculateMarkPlacementRangeOverrides = (
     );
   }
 
-  if (frame.mapRoles === undefined || frame.roleScales === undefined || frame.placementBoundary === undefined) {
+  if (frame.mapRoles === undefined || frame.roleScales === undefined || frame.adjustmentBoundary === undefined) {
     throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot measure position adjustment containment`);
   }
 
-  const targets: Array<MappedMarkPlacementTarget> = capability
+  const targets: Array<MappedMarkAdjustmentTarget> = capability
     .targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame)
     .map(target => ({ ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) }));
   const envelopeByRole = new Map<DimensionRole, { lower: number; upper: number }>();
@@ -117,7 +117,7 @@ export const calculateMarkPlacementRangeOverrides = (
 
   for (const [role, adjustmentExtent] of envelopeByRole) {
     if (protectedRoles.includes(role)) continue;
-    if (frame.placementBoundary.isCyclic(role)) continue;
+    if (frame.adjustmentBoundary.isCyclic(role)) continue;
 
     const roleIndex = frame.roles.indexOf(role);
     const scale = frame.roleScales[role];
@@ -126,7 +126,7 @@ export const calculateMarkPlacementRangeOverrides = (
     }
 
     const validTargets = targets.filter(
-      (target): target is MappedMarkPlacementTarget & { mappedRoles: ReadonlyArray<number> } =>
+      (target): target is MappedMarkAdjustmentTarget & { mappedRoles: ReadonlyArray<number> } =>
         target.mappedRoles !== null,
     );
     if (validTargets.length === 0) continue;
@@ -134,7 +134,7 @@ export const calculateMarkPlacementRangeOverrides = (
     let glyphExtent = 0;
 
     for (const target of validTargets) {
-      const normal = frame.placementBoundary.unitNormal(role, target.mappedRoles);
+      const normal = frame.adjustmentBoundary.unitNormal(role, target.mappedRoles);
       if (normal === null) {
         throw new RetikzPlotError(`plot: coordinate type "${frame.type}" cannot resolve role "${role}" normal`);
       }
@@ -146,7 +146,7 @@ export const calculateMarkPlacementRangeOverrides = (
         );
       }
 
-      const roleExtent = frame.placementBoundary.glyphExtentInRoleUnits(role, target.mappedRoles, screenExtent);
+      const roleExtent = frame.adjustmentBoundary.glyphExtentInRoleUnits(role, target.mappedRoles, screenExtent);
       if (roleExtent === null || !Number.isFinite(roleExtent) || roleExtent < 0) {
         throw new RetikzPlotError(
           `plot: coordinate type "${frame.type}" cannot contain glyph extent ${screenExtent} on role "${role}" at target "${target.key}"`,

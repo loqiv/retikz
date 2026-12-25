@@ -186,8 +186,8 @@ const translations: Partial<Record<string, string>> = {
   密采样闭合轮廓投影: 'Densely sampled closed contour projection',
   '原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供':
     'Maps raw role values through their position scales; required when role-space placement adjustments are supported',
-  '角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整':
-    'Coordinate boundary metrics required for role-space containment; when omitted, adjustments requiring automatic containment are unsupported',
+  '角色空间位置调整边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整':
+    'Coordinate boundary metrics required for role-space adjustment containment; when omitted, adjustments requiring automatic containment are unsupported',
   '二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`':
     'Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable',
   '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元\n将各角色的尺度输出区间投影为可绘制单元几何':

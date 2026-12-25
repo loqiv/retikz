@@ -4,10 +4,10 @@ import type { Position } from '@retikz/math';
 import type {
   AnyPositionAdjustmentDefinition,
   CoordinateFrame,
-  MappedMarkPlacementTarget,
+  MappedMarkAdjustmentTarget,
   MarkChannels,
   MarkPositionResolution,
-  ProjectedMarkPlacementTarget,
+  ProjectedMarkAdjustmentTarget,
   RolePositionAdjustmentResultTarget,
   ScreenPositionAdjustmentResultTarget,
 } from '../../contract';
@@ -19,8 +19,8 @@ import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
 /** 构造只读 target 快照，避免外部 initializer 原地修改输入绕过输出守门 */
 const readonlyMappedTargets = (
-  targets: ReadonlyArray<MappedMarkPlacementTarget>,
-): ReadonlyArray<MappedMarkPlacementTarget> =>
+  targets: ReadonlyArray<MappedMarkAdjustmentTarget>,
+): ReadonlyArray<MappedMarkAdjustmentTarget> =>
   targets.map(target =>
     Object.freeze({
       ...target,
@@ -30,8 +30,8 @@ const readonlyMappedTargets = (
   );
 
 const readonlyProjectedTargets = (
-  targets: ReadonlyArray<ProjectedMarkPlacementTarget>,
-): ReadonlyArray<ProjectedMarkPlacementTarget> =>
+  targets: ReadonlyArray<ProjectedMarkAdjustmentTarget>,
+): ReadonlyArray<ProjectedMarkAdjustmentTarget> =>
   targets.map(target =>
     Object.freeze({
       ...target,
@@ -105,7 +105,7 @@ export const resolveMarkPlacement = (
 
   const rawTargets = capability.targets(resolution.operation as never, resolveMarkInstances(resolution, rows), frame);
   const keys = new Set<string>();
-  let mappedTargets: Array<MappedMarkPlacementTarget> = rawTargets.map(target => {
+  let mappedTargets: Array<MappedMarkAdjustmentTarget> = rawTargets.map(target => {
     if (keys.has(target.key)) {
       throw new RetikzPlotError(`plot: mark placement target key "${target.key}" is duplicated`);
     }
@@ -148,7 +148,7 @@ export const resolveMarkPlacement = (
     mappedTargets = mappedTargets.map((target, index) => ({ ...target, mappedRoles: output[index].mappedRoles }));
   }
 
-  let projectedTargets: Array<ProjectedMarkPlacementTarget> = mappedTargets.map(target => ({
+  let projectedTargets: Array<ProjectedMarkAdjustmentTarget> = mappedTargets.map(target => ({
     ...target,
     position: target.mappedRoles === null ? null : (frame.projectMappedRoles?.(target.mappedRoles) ?? null),
   }));

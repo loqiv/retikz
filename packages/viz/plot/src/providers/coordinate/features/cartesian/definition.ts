@@ -97,16 +97,14 @@ const cartesianGuideFrameOf = (
   primary: PositionScale,
   secondary: PositionScale,
   layoutRanges: Readonly<{ x: NumericRange; y: NumericRange }> | undefined,
-  guideRoleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined,
+  roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> | undefined,
 ): BoundsRect => {
   const [x0, x1] =
-    guideRoleRangeOverrides === undefined
-      ? primary.range()
-      : (guideRoleRangeOverrides.x ?? layoutRanges?.x ?? primary.range());
+    roleRangeOverrides === undefined ? primary.range() : (roleRangeOverrides.x ?? layoutRanges?.x ?? primary.range());
   const [y0, y1] =
-    guideRoleRangeOverrides === undefined
+    roleRangeOverrides === undefined
       ? secondary.range()
-      : (guideRoleRangeOverrides.y ?? layoutRanges?.y ?? secondary.range());
+      : (roleRangeOverrides.y ?? layoutRanges?.y ?? secondary.range());
   return {
     x: Math.min(x0, x1),
     y: Math.min(y0, y1),
@@ -157,7 +155,7 @@ export const createCartesianCoordinate = (
       return start && end ? [start, end] : null;
     },
     tangentAt: role => (role === 'x' ? [1, 0] : role === 'y' ? [0, 1] : null),
-    placementBoundary: {
+    adjustmentBoundary: {
       isCyclic: () => false,
       unitNormal: role => (role === 'x' ? [1, 0] : role === 'y' ? [0, 1] : null),
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
@@ -184,11 +182,11 @@ export const createCartesianCoordinate = (
             labelGap,
             textMeasurer,
             axisTicksByRole,
-            guideRoleRangeOverrides,
+            roleRangeOverrides,
             provenance,
           }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
             assertUniqueAxisPlacement(guides);
-            const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, guideRoleRangeOverrides);
+            const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, roleRangeOverrides);
             const tickLabelsByGuide: Array<ReadonlySet<string>> = [];
             const layers = guides.map(guide => {
               if (guide.dimension !== 'x' && guide.dimension !== 'y') {
@@ -228,11 +226,11 @@ export const createCartesianCoordinate = (
             lowerGrid: ({
               guides,
               axisTicksByRole,
-              guideRoleRangeOverrides,
+              roleRangeOverrides,
               provenance,
             }: CoordinateGridLoweringContext): Array<IRScope> => {
               assertUniqueAxisPlacement(guides);
-              const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, guideRoleRangeOverrides);
+              const guideFrame = cartesianGuideFrameOf(primary, secondary, layoutRanges, roleRangeOverrides);
               const layers: Array<IRScope> = [];
               for (const guide of guides) {
                 if (!guide.grid) continue;
@@ -313,7 +311,7 @@ export const createCartesian1DCoordinate = (
       return start && end ? [start, end] : null;
     },
     tangentAt: role => (role !== 'x' ? null : [directionX, directionY]),
-    placementBoundary: {
+    adjustmentBoundary: {
       isCyclic: () => false,
       unitNormal: role => (role !== 'x' ? null : [directionX, directionY]),
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => (role === 'x' ? screenExtent : null),
@@ -327,15 +325,13 @@ export const createCartesian1DCoordinate = (
             labelGap,
             textMeasurer,
             axisTicksByRole,
-            guideRoleRangeOverrides,
+            roleRangeOverrides,
             provenance,
           }: CoordinateAxisLoweringContext): Array<IRScope | null> => {
             assertUniqueAxisPlacement(guides);
             const activeRange = scale.range();
             const guideRange =
-              guideRoleRangeOverrides === undefined
-                ? activeRange
-                : (guideRoleRangeOverrides.x ?? layoutRange ?? activeRange);
+              roleRangeOverrides === undefined ? activeRange : (roleRangeOverrides.x ?? layoutRange ?? activeRange);
             const guideScale: PositionScale =
               guideRange[0] === activeRange[0] && guideRange[1] === activeRange[1]
                 ? scale

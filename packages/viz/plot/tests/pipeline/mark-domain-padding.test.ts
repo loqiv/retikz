@@ -276,7 +276,7 @@ describe('标记填充最终几何形状', () => {
 
     for (const row of data) {
       const mapped = frame.mapRoles!([row.x, row.y])!;
-      const extent = frame.placementBoundary!.glyphExtentInRoleUnits('y', mapped, radiusOf(row.r) + 3)!;
+      const extent = frame.adjustmentBoundary!.glyphExtentInRoleUnits('y', mapped, radiusOf(row.r) + 3)!;
 
       expect(radial.range()[1] - mapped[1]).toBeGreaterThanOrEqual(extent);
     }
