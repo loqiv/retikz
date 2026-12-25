@@ -1,4 +1,4 @@
-import { isWaapiAnimationStyleOwned } from '../../animation/binding';
+import { isWaapiAnimationStyleOwned } from '../../_animation/binding';
 import type { SvgNode } from '../../svg';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';

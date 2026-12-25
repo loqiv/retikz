@@ -7,8 +7,8 @@ import {
   classifyProperty,
   isTransformTrack,
   sampleAnimationTrack,
-} from '../../animation';
-import type { TransformAnimationProperty } from '../../animation';
+} from '../../_animation';
+import type { TransformAnimationProperty } from '../../_animation';
 
 /** 单帧归一化形态：offset∈[0,1] + 该通道 CSS 值（+ 可选段内 easing） */
 type ExpandedFrame = {

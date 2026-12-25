@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { evaluateTrack } from '../../../src/animation';
+import { evaluateTrack } from '../../../src/_animation';
 import { renderToSvgString } from '../../../src/svg';
 import { buildSvgFragment } from '../../../src/svg/builders';
 import type { SvgNode } from '../../../src/svg/types';

@@ -2,16 +2,16 @@ import type { ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
-import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
-import { hitTest } from '../../canvas/dom';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import {
   createClockAnimationControls,
   createContextBuilder,
   createHydrationController,
   mergeCanvasAnimationEventHandlers,
-} from '../../hydration';
-import type { HydrationController, HydrationTarget } from '../../hydration';
+} from '../../_hydration';
+import type { HydrationController, HydrationTarget } from '../../_hydration';
+import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
+import { hitTest } from '../../canvas/dom';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

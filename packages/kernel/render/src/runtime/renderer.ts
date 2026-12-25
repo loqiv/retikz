@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
-import type { AnimationControls } from '../animation';
+import type { AnimationControls } from '../_animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { InputRenderRuntimeConfig } from './config';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';

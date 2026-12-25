@@ -3,9 +3,9 @@ import { isRetikzError } from '@retikz/foundation';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { HydrationController, HydrationHandlers, HydrationTarget, Locate } from '../../src/_hydration';
+import { createHydrationController } from '../../src/_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
-import type { HydrationController, HydrationHandlers, HydrationTarget, Locate } from '../../src/hydration';
-import { createHydrationController } from '../../src/hydration';
 
 const locateSvg: Locate = event => {
   const target = event.target;

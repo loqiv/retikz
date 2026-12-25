@@ -3,7 +3,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
 
-import { evaluateTrack, isAutoplayTrigger, isTransformTrack } from '../../animation';
+import { evaluateTrack, isAutoplayTrigger, isTransformTrack } from '../../_animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';

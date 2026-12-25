@@ -3,8 +3,8 @@ import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
+import type { IdClockRegistry } from '../_animation';
 import { calculateMeetFit } from '../_shared';
-import type { IdClockRegistry } from '../animation';
 import type { RenderMode } from '../runtime';
 import type { HydrationGeometry } from './geometry';
 import { calculateHydrationGeometry, geometryAtPaths } from './geometry';

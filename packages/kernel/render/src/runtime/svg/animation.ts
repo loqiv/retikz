@@ -1,7 +1,7 @@
 import type { SceneIdentity } from '@retikz/reconciler';
 
-import type { AnimationControls } from '../../animation';
-import { bindWaapiDescriptorElements, recoverWaapiBindingSetupFailure } from '../../animation/binding';
+import type { AnimationControls } from '../../_animation';
+import { bindWaapiDescriptorElements, recoverWaapiBindingSetupFailure } from '../../_animation/binding';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import { SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

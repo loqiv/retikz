@@ -1,4 +1,4 @@
-import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../hydration';
+import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../_hydration';
 import type { InputRenderRuntimeConfig } from './config';
 
 /** 隔离 hydration handler failure，并交给宿主浏览器错误出口异步报告 */

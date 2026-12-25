@@ -1,8 +1,8 @@
 import type { IRAnimationTrack } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { calculateTransformOrigin } from '../../src/animation/channels';
-import { evaluateTrack } from '../../src/animation/evaluate';
+import { calculateTransformOrigin } from '../../src/_animation/channels';
+import { evaluateTrack } from '../../src/_animation/evaluate';
 
 describe('变换动画支点', () => {
   it('小数原点与较大尺寸共存时左上角不因中心坐标相减丢失精度', () => {

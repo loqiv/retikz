@@ -1,11 +1,11 @@
-import { hasSceneAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../_animation';
 import {
   createContextBuilder,
   createHydrationController,
   createLayoutPointProjector,
   createSvgAnimationControls,
-} from '../../hydration';
-import type { HydrationController, HydrationTarget } from '../../hydration';
+} from '../../_hydration';
+import type { HydrationController, HydrationTarget } from '../../_hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

@@ -1,9 +1,9 @@
 export { RenderTracePhase, RenderTraceUnit, calculateDisplaySize } from './_shared';
-export { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from './animation';
-export type { AnimationControls } from './animation';
+export { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from './_animation';
+export type { AnimationControls } from './_animation';
 export { RetikzRenderError, RetikzRenderErrorCode } from './error';
 export type { RetikzRenderErrorOptions } from './error';
-export { RetikzEvent, createHydrationController } from './hydration';
+export { RetikzEvent, createHydrationController } from './_hydration';
 export type {
   ElementHandlers,
   HydrationAnimationControls,
@@ -14,5 +14,5 @@ export type {
   HydrationHandlers,
   HydrationTarget,
   Locate,
-} from './hydration';
+} from './_hydration';
 export * from './runtime';

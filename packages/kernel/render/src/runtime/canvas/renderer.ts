@@ -1,9 +1,9 @@
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
-import { hasSceneAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../_animation';
+import { recoverHydrationSetupFailure } from '../../_hydration';
+import type { HydrationController } from '../../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { recoverHydrationSetupFailure } from '../../hydration';
-import type { HydrationController } from '../../hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';

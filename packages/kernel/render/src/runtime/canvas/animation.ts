@@ -3,25 +3,25 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
-import { prepareRuntimeSceneContent } from '../../_shared';
 import {
   createClock,
   createIdClockRegistry,
   hasSceneAnimations,
   hasSceneAutoplayTrigger,
   sceneAnimationDurationMs,
-} from '../../animation';
-import type { AnimationControls, IdClockRegistry } from '../../animation';
-import type { PrimitiveAnimationResolution } from '../../canvas';
-import { renderToCanvas } from '../../canvas/dom';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
+} from '../../_animation';
+import type { AnimationControls, IdClockRegistry } from '../../_animation';
 import {
   collectCanvasVisibleAnimationIds,
   createCanvasIdAnimationControls,
   createClockAnimationControls,
   isCanvasAnimationIdVisible,
-} from '../../hydration';
-import type { HydrationAnimationControls, HydrationTarget } from '../../hydration';
+} from '../../_hydration';
+import type { HydrationAnimationControls, HydrationTarget } from '../../_hydration';
+import { prepareRuntimeSceneContent } from '../../_shared';
+import type { PrimitiveAnimationResolution } from '../../canvas';
+import { renderToCanvas } from '../../canvas/dom';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '../runtime-options';

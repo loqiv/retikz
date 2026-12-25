@@ -1,10 +1,10 @@
 import type { ReconcilerPreparedCommit, SceneIdentity } from '@retikz/reconciler';
 
+import { hasSceneAnimations } from '../../_animation';
+import { recoverHydrationSetupFailure } from '../../_hydration';
+import type { HydrationController } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
-import { hasSceneAnimations } from '../../animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { recoverHydrationSetupFailure } from '../../hydration';
-import type { HydrationController } from '../../hydration';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
 import type { InputRenderRuntimeConfig } from '../config';

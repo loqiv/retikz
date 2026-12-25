@@ -2,8 +2,8 @@ import type { Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
+import type { AnimationControls } from '../_animation';
 import { RenderTracePhase, RenderTraceUnit } from '../_shared';
-import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import { createBuiltinCanvasRenderer } from './canvas';
 import { prepareRuntimeConfig } from './config';

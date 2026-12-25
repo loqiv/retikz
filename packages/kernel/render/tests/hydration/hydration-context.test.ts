@@ -2,15 +2,15 @@
 import type { Scene } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HydrationContext, HydrationHandlers, Locate } from '../../src/hydration';
-import { createHydrationController } from '../../src/hydration';
+import type { HydrationContext, HydrationHandlers, Locate } from '../../src/_hydration';
+import { createHydrationController } from '../../src/_hydration';
 import {
   createClockAnimationControls,
   createContextBuilder,
   createSvgAnimationControls,
   findSceneMeta,
-} from '../../src/hydration/context';
-import { calculateHydrationGeometry } from '../../src/hydration/geometry';
+} from '../../src/_hydration/context';
+import { calculateHydrationGeometry } from '../../src/_hydration/geometry';
 
 const findSvgElement = (event: Event): Element | null => {
   const target = event.target;

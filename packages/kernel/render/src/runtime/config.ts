@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 
+import type { HydrationHandlers } from '../_hydration';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { HydrationHandlers } from '../hydration';
 
 /** renderer layer cache 策略 */
 export const RenderCachePolicy = {

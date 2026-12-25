@@ -9,8 +9,8 @@ import {
   isAutoplayTrigger,
   isTransformTrack,
   sampleAnimationTrack,
-} from '../../animation';
-import type { TransformAnimationTrack } from '../../animation';
+} from '../../_animation';
+import type { TransformAnimationTrack } from '../../_animation';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
 import { toSafeSvgToken } from '../utils';
 import type { ExpandedTrack } from './shared';
