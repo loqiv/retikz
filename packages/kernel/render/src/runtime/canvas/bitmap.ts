@@ -1,4 +1,6 @@
-import { calculateDisplaySize } from '../../_shared';
+import { boundsRectsIntersect } from '@retikz/math';
+
+import { calculateDisplaySize, calculateMeetFit } from '../../_shared';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
@@ -7,7 +9,6 @@ import type { SceneRuntimeSnapshot } from '../scene-frame';
 import { prepareCanvasScene } from '../scene-frame';
 import type { CanvasAnimationFrame } from './animation';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
-import { doBoundsIntersect } from './display-list';
 import type { CanvasImageResolver } from './images';
 
 /** Full 与 incremental bitmap 必须继承的宿主 CSS 绘制上下文 */
@@ -121,11 +122,7 @@ export const createIncrementalBitmap = (
 ): CanvasIncrementalBitmap => {
   const ratio = getDevicePixelRatio(options);
   const layout = snapshot.scene.layout;
-  const cssWidth = host.width / ratio;
-  const cssHeight = host.height / ratio;
-  const scale = Math.min(cssWidth / layout.width, cssHeight / layout.height);
-  const offsetX = (cssWidth - layout.width * scale) / 2;
-  const offsetY = (cssHeight - layout.height * scale) / 2;
+  const { scale, offsetX, offsetY } = calculateMeetFit(layout, host.width / ratio, host.height / ratio);
   const x = Math.floor((offsetX + (update.dirty.x - layout.x) * scale) * ratio) - 2;
   const y = Math.floor((offsetY + (update.dirty.y - layout.y) * scale) * ratio) - 2;
   const maxX = Math.ceil((offsetX + (update.dirty.x + update.dirty.width - layout.x) * scale) * ratio) + 2;
@@ -158,7 +155,7 @@ export const createIncrementalBitmap = (
   };
   // 保持与全量相同的栅格化，只在复制位图到宿主时裁切
   const primitives = update.items
-    .filter(item => doBoundsIntersect(item.bounds, repaintBounds))
+    .filter(item => boundsRectsIntersect(item.bounds, repaintBounds))
     .map(item => item.primitive);
   renderToCanvas(
     bitmap,

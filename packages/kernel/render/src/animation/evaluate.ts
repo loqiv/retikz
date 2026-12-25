@@ -1,4 +1,5 @@
 import type { IRAnimationTrack, IRKeyframe } from '@retikz/core';
+import { clamp } from '@retikz/math';
 
 import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
 
@@ -76,9 +77,6 @@ const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFunction => 
   return NAMED_EASING_FN[easing];
 };
 
-/** 将受限动画进度约束到有效区间 */
-const clampProgress = (value: number): number => Math.max(0, Math.min(1, value));
-
 /** 按属性约束和段缓动计算相邻关键帧之间的值 */
 const interpolateTrackSegment = (
   track: IRAnimationTrack,
@@ -95,7 +93,7 @@ const interpolateTrackSegment = (
     case 'viewBox': {
       const from = track.keyframes[index].value;
       const to = track.keyframes[index + 1].value;
-      const t = clampProgress(eased);
+      const t = clamp(eased, 0, 1);
       return [
         from[0] + (to[0] - from[0]) * t,
         from[1] + (to[1] - from[1]) * t,
@@ -112,7 +110,7 @@ const interpolateTrackSegment = (
         case 'fillOpacity':
         case 'strokeOpacity':
         case 'pathDraw':
-          return clampProgress(value);
+          return clamp(value, 0, 1);
         case 'strokeWidth':
           return Math.max(0, value);
         default:

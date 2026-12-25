@@ -1,4 +1,4 @@
-import { calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
+import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
 import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
@@ -148,13 +148,8 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           const placement = getPathArrowPlacement(prim.commands, end);
           if (!placement) return null;
           ctx.save();
-          ctx.translate(placement.vertex[0], placement.vertex[1]);
-          ctx.rotate(placement.angle);
-          ctx.scale(
-            (spec.markerWidth * arrowStrokeWidth) / spec.baseSize,
-            (spec.markerHeight * arrowStrokeWidth) / spec.baseSize,
-          );
-          ctx.translate(-spec.refX, -spec.baseSize / 2);
+          for (const transform of calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth))
+            applyTransform(ctx, transform);
           let result: string | null = null;
           for (let index = spec.marker.length - 1; index >= 0; index--) {
             result = hitTestPrimitive(spec.marker[index], selfId, true);

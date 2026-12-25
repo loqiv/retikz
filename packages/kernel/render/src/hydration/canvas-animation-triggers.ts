@@ -1,9 +1,9 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { visitSceneAnimations } from '../_shared';
-import { calculateHydrationGeometry } from './context';
 import type { ElementHandlers, HydrationHandlers } from './events';
 import { RetikzEvent } from './events';
+import { calculateHydrationGeometry } from './geometry';
 
 const EVENT_NAMES = new Set<string>(Object.values(RetikzEvent));
 

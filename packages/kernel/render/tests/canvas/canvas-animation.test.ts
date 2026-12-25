@@ -210,6 +210,56 @@ describe('Happy：drawScene({time}) 应用通道', () => {
     expect(ctx.lineDashOffset).toBeCloseTo(5); // len*(1-0.5)
   });
 
+  it('pathDraw 中间帧：超整圈弧按规范化扫角绘制并与弧长一致，二次贝塞尔使用曲线弧长而非弦长', () => {
+    const draw: IRAnimationTrack = {
+      property: 'pathDraw',
+      keyframes: [
+        { at: 0, value: 0 },
+        { at: 1, value: 1 },
+      ],
+      duration: 400,
+    };
+
+    const overArc: PathPrimitive = {
+      type: 'path',
+      commands: [{ kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 450 }],
+      stroke: '#000',
+      animations: [draw],
+    };
+    const arcCtx = createCtx();
+    drawScene(arcCtx, scene([overArc]), { time: 200 });
+
+    const arcCall = argsOf(arcCtx, 'arc')[0];
+    expect(arcCall[3]).toBeCloseTo(0, 8);
+    expect(arcCall[4]).toBeCloseTo(Math.PI / 2, 8);
+
+    const arcDash = argsOf(arcCtx, 'setLineDash').find(
+      a => Array.isArray(a[0]) && (a[0] as Array<number>).length === 1,
+    );
+    const expectedArcLen = 5 * Math.PI;
+    expect((arcDash![0] as Array<number>)[0]).toBeCloseTo(expectedArcLen, 6);
+    expect(arcCtx.lineDashOffset).toBeCloseTo(expectedArcLen * 0.5, 6);
+
+    const quadPath: PathPrimitive = {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'quad', control: [50, 100], to: [100, 0] },
+      ],
+      stroke: '#000',
+      animations: [draw],
+    };
+    const quadCtx = createCtx();
+    drawScene(quadCtx, scene([quadPath]), { time: 200 });
+    const quadDash = argsOf(quadCtx, 'setLineDash').find(
+      a => Array.isArray(a[0]) && (a[0] as Array<number>).length === 1,
+    );
+    const quadLen = (quadDash![0] as Array<number>)[0];
+    expect(quadLen).toBeGreaterThan(140);
+    expect(quadLen).toBeLessThan(160);
+    expect(quadCtx.lineDashOffset).toBeCloseTo(quadLen * 0.5, 6);
+  });
+
   it('pathDraw v=1（settled）→ 不加 [len] dash override（避免曲线弧长低估留永久缺口）', () => {
     const path: PathPrimitive = {
       type: 'path',

@@ -1,5 +1,7 @@
 import type { BoundsRect } from '@retikz/math';
 
+import { calculateMeetFit } from '../_shared';
+
 /** Canvas 宿主没有提供有效像素比时按 1:1 绘制 */
 export const getCanvasPixelRatio = (ratio: number | undefined): number =>
   ratio !== undefined && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
@@ -11,9 +13,7 @@ export const sceneFitMatrix = (
   cssHeight: number,
   devicePixelRatio: number,
 ): [number, number, number, number, number, number] => {
-  const scale = Math.min(cssWidth / layout.width, cssHeight / layout.height);
-  const offsetX = (cssWidth - layout.width * scale) / 2;
-  const offsetY = (cssHeight - layout.height * scale) / 2;
+  const { scale, offsetX, offsetY } = calculateMeetFit(layout, cssWidth, cssHeight);
 
   return [
     devicePixelRatio * scale,

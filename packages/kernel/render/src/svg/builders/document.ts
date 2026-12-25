@@ -1,10 +1,10 @@
-import { calculateBoundsOfPrimitives, getPathArrowPlacement } from '@retikz/core';
-import type { IRDropShadow, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import { calculateArrowMarkerTransforms, calculateBoundsOfPrimitives, getPathArrowPlacement } from '@retikz/core';
+import type { CanonicalDropShadow, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
-import { RAD_TO_DEG } from '@retikz/math';
 
 import { getSceneResourceMap, countScenePrimitiveOccurrences, RenderTracePhase, RenderTraceUnit } from '../../_shared';
 import { createSvgAnimationCollector } from '../animation';
+import { buildTransform } from '../transform-builder';
 import type { SvgNode } from '../types';
 import { formatViewBox, toSafeSvgToken } from '../utils';
 import { buildClipDefinition } from './clip-defs';
@@ -66,7 +66,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
             onWarn: options.onAnimationWarn,
           });
   const definitions = new Map<string, () => SvgNode>();
-  const shadows = new Map<string, { shadow: IRDropShadow; primitives: Array<ScenePrimitive> }>();
+  const shadows = new Map<string, { shadow: CanonicalDropShadow; primitives: Array<ScenePrimitive> }>();
   const clipIdFor = (id: string): string => `retikz-clip-${safeIdPrefix}-${id}`;
   const contextFor = (
     hostId?: string,
@@ -101,7 +101,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
           children.push({
             tag: 'g',
             attrs: {
-              transform: `translate(${placement.vertex[0]} ${placement.vertex[1]}) rotate(${placement.angle * RAD_TO_DEG}) scale(${(spec.markerWidth * strokeWidth) / spec.baseSize} ${(spec.markerHeight * strokeWidth) / spec.baseSize}) translate(${-spec.refX} ${-spec.baseSize / 2})`,
+              transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, strokeWidth), n => n),
               ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
             },
             children: spec.marker.map(child => buildPrimitive(child, contextFor(hostId, true, stroke ?? 'none'))),

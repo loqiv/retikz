@@ -1,10 +1,9 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { calculatePathBounds, calculateSceneTextBounds } from '@retikz/core';
+import { calculatePathBounds, calculateSceneEllipseBounds, calculateSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import { getLocalEllipseBounds } from '../../_shared';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import type { SceneIdentityMap } from '../shared';
 import { createSceneIdentityMap } from '../shared';
@@ -67,7 +66,7 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
       break;
     case 'ellipse':
       if (primitive.rotate !== undefined && primitive.rotate !== 0) return undefined;
-      bounds = getLocalEllipseBounds(primitive);
+      bounds = calculateSceneEllipseBounds(primitive, { ignoreRotate: true });
       break;
     case 'text':
       bounds = expandBounds(calculateSceneTextBounds(primitive), primitive.fontSize);
@@ -120,12 +119,6 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
 
   return Object.freeze(items);
 };
-
-export const doBoundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
-  left.x <= right.x + right.width &&
-  left.x + left.width >= right.x &&
-  left.y <= right.y + right.height &&
-  left.y + left.height >= right.y;
 
 /** 把稳定顶层 update Patch 解释为候选 display list 与新旧 dirty union */
 export const prepareDisplayListUpdate = (

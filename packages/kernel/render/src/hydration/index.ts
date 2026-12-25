@@ -1,4 +1,5 @@
-export type { HydrationAnimationControls, HydrationContext, HydrationGeometry } from './context';
+export type { HydrationAnimationControls, HydrationContext } from './context';
+export type { HydrationGeometry } from './geometry';
 export { createHydrationController } from './controller';
 export type { HydrationController } from './controller';
 export { RetikzEvent } from './events';

@@ -1,26 +1,31 @@
-import { calculatePathBounds, getPathArrowPlacement } from '@retikz/core';
+import {
+  calculateArrowMarkerTransforms,
+  calculatePathBounds,
+  calculateSceneEllipseBounds,
+  getPathArrowPlacement,
+} from '@retikz/core';
 import type {
   BlendMode,
-  IRDropShadow,
+  CanonicalDropShadow,
   IRPaint,
   PaintValue,
   ScenePrimitive,
   CompiledArrowEnd,
   CompiledPatternTile,
+  PathArrowPlacement,
   Scene,
   SceneResource,
   TextPrimitive,
 } from '@retikz/core';
+import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD } from '@retikz/math';
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect } from '@retikz/math';
 
 import {
-  DEFAULT_SHADOW_COLOR,
-  parsePaintColor,
-  getSceneResourceMap,
   countScenePrimitiveOccurrences,
   firstLineDy,
-  getLocalEllipseBounds,
+  getScenePrimitiveLength,
+  getSceneResourceMap,
   RenderTracePhase,
   RenderTraceUnit,
 } from '../_shared';
@@ -35,6 +40,18 @@ type SceneDrawOptions = DrawOptions & {
   hostId?: string;
   isResourceContent?: boolean;
   contextStroke?: PaintValue;
+  getPrimitiveLength?: (primitive: ScenePrimitive) => number;
+};
+
+/** 路径端点箭头绘制共享的上下文与缓存 */
+type ArrowDrawContext = {
+  ctx: CanvasRenderingContext2D;
+  strokeWidth: number;
+  pathStroke: PaintValue | undefined;
+  options: SceneDrawOptions;
+  resources: ResourceMap;
+  gradientPatterns: Map<string, CanvasPattern>;
+  tilePatterns: Map<string, CanvasPattern | undefined>;
 };
 
 /** Scene 资源按 id 索引（fill resourceRef 查表） */
@@ -92,9 +109,8 @@ const applyStrokeStyle = (
 };
 
 /** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
-const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropShadow): CanvasShadowStyle => {
-  const offsetX = shadow.offsetX ?? 0;
-  const offsetY = shadow.offsetY ?? 0;
+const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: CanonicalDropShadow): CanvasShadowStyle => {
+  const { offsetX, offsetY } = shadow;
   const blur = shadow.blur ?? 0;
   const getTransform = (ctx as { getTransform?: () => DOMMatrix | undefined }).getTransform;
   if (typeof getTransform !== 'function') {
@@ -126,11 +142,11 @@ const applyColorAlpha = (
 ): string => {
   if (opacity === undefined || opacity >= 1) return color;
 
-  let parsed = parsePaintColor(color);
+  let parsed = parseStaticCssColor(color);
   if (!parsed) {
     const normalized = resolveCssColor?.(color);
     if (normalized === undefined || normalized === color) return color;
-    parsed = parsePaintColor(normalized);
+    parsed = parseStaticCssColor(normalized);
     if (!parsed) return color;
   }
 
@@ -138,10 +154,10 @@ const applyColorAlpha = (
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
 };
 
-/** 用已解析 `IRDropShadow` 包裹绘制（按 CTM 校准偏移与模糊，并将 `opacity` 乘入颜色 alpha）；无 shadow 时直接执行 `draw` */
+/** 用已解析 `CanonicalDropShadow` 包裹绘制（按 CTM 校准偏移与模糊，并将 `opacity` 乘入颜色 alpha）；无 shadow 时直接执行 `draw` */
 const withShadow = (
   ctx: CanvasRenderingContext2D,
-  shadow: IRDropShadow | undefined,
+  shadow: CanonicalDropShadow | undefined,
   resolveCssColor: ((color: string) => string) | undefined,
   draw: () => void,
 ): void => {
@@ -155,8 +171,7 @@ const withShadow = (
   ctx.shadowOffsetX = canvasShadow.offsetX;
   ctx.shadowOffsetY = canvasShadow.offsetY;
   ctx.shadowBlur = canvasShadow.blur;
-  const color = shadow.color ?? DEFAULT_SHADOW_COLOR;
-  ctx.shadowColor = applyColorAlpha(color, shadow.opacity, resolveCssColor);
+  ctx.shadowColor = applyColorAlpha(shadow.color, shadow.opacity, resolveCssColor);
   draw();
   ctx.restore();
 };
@@ -465,28 +480,15 @@ const buildPattern = (
 };
 
 /** 按 SVG `<marker>` 的 `markerUnits=strokeWidth` 与非等比拉伸语义在路径端点沿切线绘制箭头 marker，并叠加 `spec.opacity` */
-const drawArrowMarker = (
-  ctx: CanvasRenderingContext2D,
-  spec: CompiledArrowEnd,
-  vertex: Position,
-  angle: number,
-  strokeWidth: number,
-  pathStroke: PaintValue | undefined,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  gradientPatterns: Map<string, CanvasPattern>,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): void => {
+const drawArrowMarker = (spec: CompiledArrowEnd, placement: PathArrowPlacement, context: ArrowDrawContext): void => {
+  const { ctx, strokeWidth, pathStroke, options, resources, gradientPatterns, tilePatterns } = context;
   ctx.save();
   if (spec.opacity !== undefined) ctx.globalAlpha *= spec.opacity;
 
   // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
-  ctx.translate(vertex[0], vertex[1]);
-  ctx.rotate(angle);
-  ctx.scale((spec.markerWidth * strokeWidth) / spec.baseSize, (spec.markerHeight * strokeWidth) / spec.baseSize);
-  ctx.translate(-spec.refX, -spec.baseSize / 2);
+  for (const transform of calculateArrowMarkerTransforms(spec, placement, strokeWidth)) applyTransform(ctx, transform);
 
   const markerOptions: SceneDrawOptions = { ...options, isResourceContent: true, contextStroke: pathStroke };
   for (const prim of spec.marker) drawPrim(ctx, prim, markerOptions, resources, gradientPatterns, tilePatterns);
@@ -515,41 +517,23 @@ const drawPathArrows = (
 
   const strokeWidth = primitive.strokeWidth ?? 1;
   if (!(strokeWidth > 0)) return;
-  const pathStroke = primitive.stroke;
+  const arrowContext: ArrowDrawContext = {
+    ctx,
+    strokeWidth,
+    pathStroke: primitive.stroke,
+    options,
+    resources,
+    gradientPatterns,
+    tilePatterns,
+  };
   if (primitive.arrowStart) {
     const placement = getPathArrowPlacement(primitive.commands, 'start');
-    if (placement) {
-      drawArrowMarker(
-        ctx,
-        primitive.arrowStart,
-        placement.vertex,
-        placement.angle,
-        strokeWidth,
-        pathStroke,
-        options,
-        resources,
-        gradientPatterns,
-        tilePatterns,
-      );
-    }
+    if (placement) drawArrowMarker(primitive.arrowStart, placement, arrowContext);
   }
 
   if (primitive.arrowEnd) {
     const placement = getPathArrowPlacement(primitive.commands, 'end');
-    if (placement) {
-      drawArrowMarker(
-        ctx,
-        primitive.arrowEnd,
-        placement.vertex,
-        placement.angle,
-        strokeWidth,
-        pathStroke,
-        options,
-        resources,
-        gradientPatterns,
-        tilePatterns,
-      );
-    }
+    if (placement) drawArrowMarker(primitive.arrowEnd, placement, arrowContext);
   }
 };
 
@@ -589,6 +573,7 @@ const drawPrim = (
       primitive = applyPrimitiveAnimations(ctx, primitive, primTime, {
         warn: message => warnUnsupported(options, 'animation', message),
         includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
+        getPrimitiveLength: options.getPrimitiveLength,
       });
     }
   }
@@ -631,7 +616,7 @@ const drawPrim = (
       ctx.lineJoin = primitive.lineJoin ?? 'miter';
       const bbox =
         typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
-          ? getLocalEllipseBounds(primitive)
+          ? calculateSceneEllipseBounds(primitive, { ignoreRotate: true })
           : ZERO_BBOX;
       withPaintEffects(ctx, primitive, options, () => {
         const shouldRestore = primitive.rotate !== undefined && primitive.rotate !== 0;
@@ -752,8 +737,13 @@ export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, optio
     applySceneCamera(context, scene, rootAnimationTime);
   }
 
+  const drawOptions: SceneDrawOptions = {
+    ...options,
+    getPrimitiveLength: primitive => getScenePrimitiveLength(scene, primitive),
+  };
+
   for (const primitive of scene.primitives)
-    drawPrim(context, primitive, options, resources, gradientPatterns, tilePatterns);
+    drawPrim(context, primitive, drawOptions, resources, gradientPatterns, tilePatterns);
   if (hasCamera) context.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);

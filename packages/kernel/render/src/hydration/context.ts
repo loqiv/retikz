@@ -1,17 +1,16 @@
-import { allocationPointsOf, calculatePathBounds, calculateSceneTextBounds } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
-import { AFFINE_IDENTITY, applyAffine, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
-import type { AffineMatrix, BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect } from '@retikz/math';
 
+import { calculateMeetFit } from '../_shared';
 import type { IdClockRegistry } from '../animation/_internal';
 import type { RenderMode } from '../runtime';
+import type { HydrationGeometry } from './geometry';
+import { calculateHydrationGeometry, geometryAtPaths } from './geometry';
 
 /** stop 落 settled 用的 seek 时刻：远超任何有限动画时长，使 evaluateTrack fill-forward 到末态 */
 const SETTLED_SEEK_MS = Number.MAX_SAFE_INTEGER;
-
-type BBox = { minX: number; minY: number; maxX: number; maxY: number };
 
 /** scene 级时钟句柄（rAF 共享时钟） */
 type ClockHandle = { play: () => void; pause: () => void; seek: (timeMs: number) => void } | undefined;
@@ -33,23 +32,6 @@ export type HydrationAnimationControls = {
   stop: (id?: string) => void;
   /** 跳到时刻（毫秒） */
   seek: (timeMs: number, id?: string) => void;
-};
-
-/** 语义元素的聚合几何信息（场景坐标系） */
-export type HydrationGeometry = {
-  /** 同 ID 全部图元的并集轴对齐包围盒 */
-  bounds: {
-    /** 聚合包围盒左边界的场景横坐标 */
-    x: number;
-    /** 聚合包围盒上边界的场景纵坐标 */
-    y: number;
-    /** 聚合包围盒宽度，采用场景单位 */
-    width: number;
-    /** 聚合包围盒高度，采用场景单位 */
-    height: number;
-  };
-  /** 并集包围盒中心坐标 */
-  center: Position;
 };
 
 /**
@@ -122,151 +104,6 @@ export type HydrationContextBuilderOptions = {
   makeAnimation: (defaultId: string, event: Event) => HydrationAnimationControls;
 };
 
-/** group Transform 列表折成单矩阵（与 canvas applyTransform 同序：按数组顺序左乘进当前帧） */
-const transformsToMatrix = (
-  transforms: ReadonlyArray<{ kind: string; x?: number; y?: number; degrees?: number; cx?: number; cy?: number }>,
-): AffineMatrix => {
-  let matrix = AFFINE_IDENTITY;
-
-  for (const transform of transforms) {
-    switch (transform.kind) {
-      case 'translate':
-        matrix = multiplyAffine(matrix, [1, 0, 0, 1, transform.x ?? 0, transform.y ?? 0]);
-        break;
-      case 'scale':
-        matrix = multiplyAffine(matrix, [transform.x ?? 1, 0, 0, transform.y ?? transform.x ?? 1, 0, 0]);
-        break;
-      case 'rotate': {
-        const rad = (transform.degrees ?? 0) * DEG_TO_RAD;
-        const cos = Math.cos(rad);
-        const sin = Math.sin(rad);
-        const cx = transform.cx ?? 0;
-        const cy = transform.cy ?? 0;
-        matrix = multiplyAffine(matrix, [1, 0, 0, 1, cx, cy]);
-        matrix = multiplyAffine(matrix, [cos, sin, -sin, cos, 0, 0]);
-        matrix = multiplyAffine(matrix, [1, 0, 0, 1, -cx, -cy]);
-        break;
-      }
-      default:
-        break;
-    }
-  }
-
-  return matrix;
-};
-
-/** 把一组局部点经矩阵映射后并入 bbox（in-place 返回新 bbox / 初始 undefined） */
-const includePoints = (bbox: BBox | undefined, matrix: AffineMatrix, points: Array<Position>): BBox | undefined => {
-  let out = bbox;
-
-  for (const [px, py] of points) {
-    const [x, y] = applyAffine(matrix, [px, py]);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-
-    out = out
-      ? {
-          minX: Math.min(out.minX, x),
-          minY: Math.min(out.minY, y),
-          maxX: Math.max(out.maxX, x),
-          maxY: Math.max(out.maxY, y),
-        }
-      : { minX: x, minY: y, maxX: x, maxY: y };
-  }
-
-  return out;
-};
-
-/** 单个叶子图元（rect/ellipse/text/path）的局部角点 */
-const leafCorners = (prim: ScenePrimitive): Array<Position> => {
-  switch (prim.type) {
-    case 'rect':
-      return allocationPointsOf(prim);
-    case 'ellipse': {
-      const corners: Array<Position> = [
-        [prim.cx - prim.rx, prim.cy - prim.ry],
-        [prim.cx + prim.rx, prim.cy - prim.ry],
-        [prim.cx + prim.rx, prim.cy + prim.ry],
-        [prim.cx - prim.rx, prim.cy + prim.ry],
-      ];
-
-      // 旋转椭圆：角点绕中心旋转后并集 bbox 才不偏小（与 hitTest 端的 rotate 处理一致）
-      if (!prim.rotate) return corners;
-
-      const rad = prim.rotate * DEG_TO_RAD;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-
-      return corners.map(([x, y]): Position => {
-        const dx = x - prim.cx;
-        const dy = y - prim.cy;
-        return [prim.cx + dx * cos - dy * sin, prim.cy + dx * sin + dy * cos];
-      });
-    }
-    case 'text':
-      return allocationPointsOf(calculateSceneTextBounds(prim));
-    case 'path': {
-      const bounds = calculatePathBounds(prim.commands);
-      return bounds ? allocationPointsOf(bounds) : [];
-    }
-    default:
-      return [];
-  }
-};
-
-/** 把图元子树（叶子角点）经累积矩阵并入 bbox；group 复合自身 transforms 再下钻全部后代 */
-const accumulateSubtree = (prim: ScenePrimitive, matrix: AffineMatrix, bbox: BBox | undefined): BBox | undefined => {
-  if (prim.type === 'group') {
-    const childMatrix =
-      prim.transforms && prim.transforms.length > 0
-        ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
-        : matrix;
-    let out = bbox;
-
-    for (const child of prim.children) out = accumulateSubtree(child, childMatrix, out);
-
-    return out;
-  }
-
-  return includePoints(bbox, matrix, leafCorners(prim));
-};
-
-const toHydrationGeometry = (bbox: BBox | undefined): HydrationGeometry | undefined => {
-  if (bbox === undefined) return undefined;
-
-  const width = bbox.maxX - bbox.minX;
-  const height = bbox.maxY - bbox.minY;
-
-  return {
-    bounds: { x: bbox.minX, y: bbox.minY, width, height },
-    center: [bbox.minX + width / 2, bbox.minY + height / 2],
-  };
-};
-
-/** 沿 Scene primitive path 定位图元及其父级累积变换 */
-const primitiveAtPath = (
-  scene: Scene,
-  path: PropertyPath,
-): Readonly<{ primitive: ScenePrimitive; matrix: AffineMatrix }> | undefined => {
-  let primitives = scene.primitives;
-  let matrix = AFFINE_IDENTITY;
-
-  for (let depth = 1; depth < path.length; depth += 2) {
-    const candidate: unknown = Reflect.get(primitives, path[depth]);
-    if (typeof candidate !== 'object' || candidate === null) return undefined;
-
-    const primitive = candidate as ScenePrimitive;
-    if (depth === path.length - 1) return Object.freeze({ primitive, matrix });
-    if (primitive.type !== 'group') return undefined;
-    if (primitive.transforms && primitive.transforms.length > 0) {
-      matrix = multiplyAffine(matrix, transformsToMatrix(primitive.transforms));
-    }
-
-    primitives = primitive.children;
-  }
-
-  return undefined;
-};
-
 /** 按 topology 选定的 occurrence paths 读取首个 provenance */
 const metaAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): JsonObject | undefined => {
   for (const path of paths) {
@@ -276,18 +113,6 @@ const metaAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): JsonObje
   }
 
   return undefined;
-};
-
-/** 按 topology 选定的 occurrence paths 聚合语义 owner 几何 */
-const geometryAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): HydrationGeometry | undefined => {
-  let bbox: BBox | undefined;
-
-  for (const path of paths) {
-    const located = primitiveAtPath(scene, path);
-    if (located !== undefined) bbox = accumulateSubtree(located.primitive, located.matrix, bbox);
-  }
-
-  return toHydrationGeometry(bbox);
 };
 
 /** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
@@ -317,33 +142,6 @@ export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined 
   };
 
   return findMetaInPrimitives(scene.primitives);
-};
-
-/**
- * 计算同 id 全部图元的并集几何（scene user units）
- * @description 走 scene 树（累积 group transform），命中 id 的图元（叶子或 group）取其整棵子树叶子角点并集——
- *   覆盖「纯几何 Node 多平铺 shape 共享 id」与「文本 / rotate Node 单 GroupPrimitive 持 id」两种 stamp 形态。
- *   无匹配 / 无可解析几何 → undefined
- */
-export const calculateHydrationGeometry = (scene: Scene, id: string): HydrationGeometry | undefined => {
-  let bbox: BBox | undefined;
-
-  const accumulatePrimitiveGeometry = (prims: ReadonlyArray<ScenePrimitive>, matrix: AffineMatrix): void => {
-    for (const prim of prims) {
-      if (prim.id === id) bbox = accumulateSubtree(prim, matrix, bbox);
-      if (prim.type === 'group') {
-        const childMatrix =
-          prim.transforms && prim.transforms.length > 0
-            ? multiplyAffine(matrix, transformsToMatrix(prim.transforms))
-            : matrix;
-        accumulatePrimitiveGeometry(prim.children, childMatrix);
-      }
-    }
-  };
-
-  accumulatePrimitiveGeometry(scene.primitives, AFFINE_IDENTITY);
-
-  return toHydrationGeometry(bbox);
 };
 
 /**
@@ -479,11 +277,8 @@ export const createLayoutPointProjector =
     if (typeof mouse.clientX !== 'number') return null;
 
     const rect = root.getBoundingClientRect();
-    const scale = Math.min(rect.width / layout.width, rect.height / layout.height);
+    const { scale, offsetX, offsetY } = calculateMeetFit(layout, rect.width, rect.height);
     if (!Number.isFinite(scale) || scale <= 0) return null;
-
-    const offsetX = (rect.width - layout.width * scale) / 2;
-    const offsetY = (rect.height - layout.height * scale) / 2;
 
     return {
       x: (mouse.clientX - rect.left - offsetX) / scale + layout.x,

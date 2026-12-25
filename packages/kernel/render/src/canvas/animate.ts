@@ -1,7 +1,6 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { AnimationProperty, commandEndpoint } from '@retikz/core';
+import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
-import type { Position } from '@retikz/math';
 
 import {
   animationSkipReason,
@@ -16,39 +15,8 @@ type AnimateContext = {
   warn: (message: string) => void;
   /** 是否施加非自动播（manual / visible / onEvent）track（per-id 激活时为 true；缺省仅自动播） */
   includeNonAutoplay?: boolean;
-};
-
-const distance = (a: Position, b: Position): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-/** 近似路径总弧长（pathDraw 揭示用）：path 累加弦长、arc 用弧长、rect/ellipse 用周长 */
-const approximateLength = (primitive: ScenePrimitive): number => {
-  if (primitive.type === 'rect') return 2 * (Math.abs(primitive.width) + Math.abs(primitive.height));
-  if (primitive.type === 'ellipse') {
-    const a = primitive.rx;
-    const b = primitive.ry;
-    return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-  }
-
-  if (primitive.type !== 'path') return 0;
-
-  let length = 0;
-  let previous: Position | null = null;
-
-  for (const command of primitive.commands) {
-    if (command.kind === 'close') continue;
-    if (command.kind === 'arc') {
-      length += command.radius * Math.abs((command.endAngle - command.startAngle) * DEG_TO_RAD);
-      previous = commandEndpoint(command);
-      continue;
-    }
-
-    const end = commandEndpoint(command);
-    if (end === null) continue;
-    if (previous && command.kind !== 'move') length += distance(previous, end);
-    previous = end;
-  }
-
-  return length;
+  /** 可选图元轮廓长度查询回调，供稳定场景跨帧复用已算弧长 */
+  getPrimitiveLength?: (primitive: ScenePrimitive) => number;
 };
 
 /** 按时刻 `time` 将图元动画轨道应用到 `canvasContext` 并返回带覆盖值的图元（无覆盖时原样返回）；上下文变换与虚线变更须处于调用方 `save` / `restore` 作用域内 */
@@ -132,9 +100,11 @@ export const applyPrimitiveAnimations = (
       case AnimationProperty.PathDraw: {
         const v = Number(value);
 
-        // 进度达到 1 时直接按完整静态描边绘制，避免近似弧长低估导致尾部出现缺口
+        // 进度达到 1 时直接按完整静态描边绘制，避免浮点误差导致尾部出现缺口
         if (v >= 1) break;
-        const length = approximateLength(primitive);
+        const length = context.getPrimitiveLength
+          ? context.getPrimitiveLength(primitive)
+          : calculatePrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
         canvasContext.lineDashOffset = length * (1 - v);

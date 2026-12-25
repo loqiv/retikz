@@ -1,6 +1,6 @@
 import type {
   BlendMode,
-  IRDropShadow,
+  CanonicalDropShadow,
   PaintValue,
   PathPrimitive,
   CompiledArrowEnd,
@@ -39,7 +39,7 @@ export type SvgPrimitiveBuildContext = {
   /** clip 资源 id → `url(#...)` 引用（GroupPrimitive.clipRef 物化用）；缺省 `url(#id)` */
   clipRefUrl?: (id: string) => string;
   /** 按投影去重，登记使用该滤镜的局部图元 */
-  shadowIdFor?: (shadow: IRDropShadow, primitive: ShadowPrimitive) => string;
+  shadowIdFor?: (shadow: CanonicalDropShadow, primitive: ShadowPrimitive) => string;
   /** 动画装饰回调（document builder 在动画启用时注入）：给带 `animations` 的 prim 挂 CSS / WAAPI；缺省不装饰 */
   decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
 };

@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { HydrationContext, HydrationHandlers, Locate } from '../../src/hydration';
 import { createHydrationController } from '../../src/hydration';
 import {
-  calculateHydrationGeometry,
   createClockAnimationControls,
   createContextBuilder,
   createSvgAnimationControls,
   findSceneMeta,
 } from '../../src/hydration/context';
+import { calculateHydrationGeometry } from '../../src/hydration/geometry';
 
 const findSvgElement = (event: Event): Element | null => {
   const target = event.target;
@@ -171,20 +171,65 @@ describe('calculateHydrationGeometry（同 id 全部图元并集 bbox）', () =>
     expect(geometry?.center[1]).toBeCloseTo(26, 8);
   });
 
-  it('旋转椭圆 → 角点绕中心旋转后聚合 bbox（不偏小）', () => {
+  it('旋转椭圆 → 使用解析旋转外接矩形聚合 bbox', () => {
     const scene: Scene = {
       resources: { paints: [], clips: [] },
       animations: [],
       layout: { x: 0, y: 0, width: 100, height: 100 },
-      primitives: [{ type: 'ellipse', id: 'e', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 90 }],
+      primitives: [
+        { type: 'ellipse', id: 'e90', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 90 },
+        { type: 'ellipse', id: 'e45', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 45 },
+      ],
     };
-    const geometry = calculateHydrationGeometry(scene, 'e');
+    const geometry90 = calculateHydrationGeometry(scene, 'e90');
 
     // 旋转 90° 后，原本横向 rx=20 → 纵向，ry=10 → 横向：bbox 宽 20、高 40
-    expect(geometry?.bounds.x).toBeCloseTo(40, 6);
-    expect(geometry?.bounds.y).toBeCloseTo(30, 6);
-    expect(geometry?.bounds.width).toBeCloseTo(20, 6);
-    expect(geometry?.bounds.height).toBeCloseTo(40, 6);
+    expect(geometry90?.bounds.x).toBeCloseTo(40, 6);
+    expect(geometry90?.bounds.y).toBeCloseTo(30, 6);
+    expect(geometry90?.bounds.width).toBeCloseTo(20, 6);
+    expect(geometry90?.bounds.height).toBeCloseTo(40, 6);
+
+    const geometry45 = calculateHydrationGeometry(scene, 'e45');
+    const halfExtent = Math.hypot(20 * Math.SQRT1_2, 10 * Math.SQRT1_2);
+    expect(geometry45?.bounds.x).toBeCloseTo(50 - halfExtent, 6);
+    expect(geometry45?.bounds.y).toBeCloseTo(50 - halfExtent, 6);
+    expect(geometry45?.bounds.width).toBeCloseTo(halfExtent * 2, 6);
+    expect(geometry45?.bounds.height).toBeCloseTo(halfExtent * 2, 6);
+  });
+
+  it('嵌套旋转抵消的椭圆保持精确轴对齐外接盒，不因二次包络放大', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        {
+          type: 'group',
+          transforms: [{ kind: 'rotate', degrees: -45, cx: 50, cy: 50 }],
+          children: [{ type: 'ellipse', id: 'cancel', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 45 }],
+        },
+      ],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'cancel');
+    expect(geometry?.bounds.x).toBeCloseTo(30, 6);
+    expect(geometry?.bounds.y).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.width).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.height).toBeCloseTo(20, 6);
+  });
+
+  it('同号大坐标图元的中心坐标保持有限，不因 (min + max) / 2 上溢', () => {
+    const large = 1e308;
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [{ type: 'rect', id: 'far', x: large, y: large, width: 0, height: 0 }],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'far');
+    expect(geometry?.bounds).toEqual({ x: large, y: large, width: 0, height: 0 });
+    expect(geometry?.center).toEqual([large, large]);
   });
 
   it('旋转椭圆弧的聚合边界只包含实际扫过的四分之一圈', () => {

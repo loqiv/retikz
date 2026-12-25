@@ -1,6 +1,5 @@
+import { parseStaticCssColor } from '@retikz/foundation';
 import { clamp, DEG_TO_RAD, RAD_TO_DEG } from '@retikz/math';
-
-import { parsePaintColor } from '../_shared';
 
 /** 线性 sRGB 三元组（各 0..1）+ alpha（0..1） */
 type LinearRgb = { r: number; g: number; b: number; alpha: number };
@@ -34,7 +33,7 @@ const parseToLinear = (color: string): LinearRgb | null => {
   const value = color.trim();
   if (!value.startsWith('#') && !/^rgba?\(/.test(value)) return null;
 
-  const parsed = parsePaintColor(value);
+  const parsed = parseStaticCssColor(value);
   if (!parsed) return null;
   return {
     r: gammaToLinear(parsed.r),

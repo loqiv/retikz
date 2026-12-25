@@ -1,5 +1,5 @@
 import type { PathCommand, SceneClipPath, Transform } from '@retikz/core';
-import { commandArcStart } from '@retikz/core';
+import { commandArcStart, commandArcSweep } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 /** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`radius` 省略时为 0，上限取宽高绝对值的一半 */
@@ -57,28 +57,32 @@ const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void 
     case 'close':
       ctx.closePath();
       break;
-    case 'arc':
+    case 'arc': {
+      const { start, end, direction } = commandArcSweep(command);
       ctx.arc(
         command.center[0],
         command.center[1],
         command.radius,
-        command.startAngle * DEG_TO_RAD,
-        command.endAngle * DEG_TO_RAD,
-        command.counterClockwise ?? command.endAngle < command.startAngle,
+        start * DEG_TO_RAD,
+        end * DEG_TO_RAD,
+        direction === -1,
       );
       break;
-    case 'ellipseArc':
+    }
+    case 'ellipseArc': {
+      const { start, end, direction } = commandArcSweep(command);
       ctx.ellipse(
         command.center[0],
         command.center[1],
         command.radiusX,
         command.radiusY,
         (command.rotation ?? 0) * DEG_TO_RAD,
-        command.startAngle * DEG_TO_RAD,
-        command.endAngle * DEG_TO_RAD,
-        command.counterClockwise ?? command.endAngle < command.startAngle,
+        start * DEG_TO_RAD,
+        end * DEG_TO_RAD,
+        direction === -1,
       );
       break;
+    }
   }
 };
 

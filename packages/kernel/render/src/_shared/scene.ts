@@ -1,23 +1,7 @@
-import type {
-  EllipsePrimitive,
-  IRAnimationTrack,
-  Scene,
-  SceneContentVisitContext,
-  ScenePrimitive,
-  SceneResource,
-} from '@retikz/core';
-import { visitSceneContent } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
+import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
+import { calculatePrimitiveLength, visitSceneContent } from '@retikz/core';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-
-/** 椭圆尚未施加旋转时的局部外接矩形 */
-export const getLocalEllipseBounds = (primitive: EllipsePrimitive): BoundsRect => ({
-  x: primitive.cx - primitive.rx,
-  y: primitive.cy - primitive.ry,
-  width: primitive.rx * 2,
-  height: primitive.ry * 2,
-});
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
 type PreparedSceneContent = {
@@ -27,6 +11,8 @@ type PreparedSceneContent = {
   animations: Array<{ primitive: ScenePrimitive; context: SceneContentVisitContext }>;
   /** 按普通图元归集自身及所用资源的轨道，共享资源按使用处登记 */
   tracksByPrimitive: Map<ScenePrimitive, Array<IRAnimationTrack>>;
+  /** 按图元按需缓存轮廓总长度，避免稳定场景动画逐帧重复求积 */
+  primitiveLengths: Map<ScenePrimitive, number>;
 };
 
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */
@@ -65,9 +51,27 @@ const preparedSceneContent = (scene: Scene): PreparedSceneContent => {
     if (tracks === undefined) tracksByPrimitive.set(owner, [...primitive.animations]);
     else tracks.push(...primitive.animations);
   });
-  const content = { resourceMap, animations, tracksByPrimitive };
+  const content: PreparedSceneContent = {
+    resourceMap,
+    animations,
+    tracksByPrimitive,
+    primitiveLengths: new Map(),
+  };
   runtimeContentCache.set(scene, content);
   return content;
+};
+
+/** 读取图元轮廓总长度；稳定 Runtime 场景按快照懒缓存，普通可变场景实时计算 */
+export const getScenePrimitiveLength = (scene: Scene, primitive: ScenePrimitive): number => {
+  const content = runtimeContentCache.get(scene);
+  if (content === undefined) return calculatePrimitiveLength(primitive);
+
+  const cached = content.primitiveLengths.get(primitive);
+  if (cached !== undefined) return cached;
+
+  const length = calculatePrimitiveLength(primitive);
+  content.primitiveLengths.set(primitive, length);
+  return length;
 };
 
 /** 准备 Runtime 借用的稳定场景或私有副本 */

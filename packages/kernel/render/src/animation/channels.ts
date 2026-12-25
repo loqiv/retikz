@@ -1,8 +1,6 @@
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
-import { AnimationProperty, CenterAnchor, isDirectionalAnchor, rect } from '@retikz/core';
+import { AnimationProperty, CenterAnchor, calculateSceneEllipseBounds, isDirectionalAnchor, rect } from '@retikz/core';
 import type { Position } from '@retikz/math';
-
-import { getLocalEllipseBounds } from '../_shared';
 
 /** transform 类通道列表（落 transform，需支点 origin） */
 const TRANSFORM_ANIMATION_PROPERTIES = [
@@ -58,7 +56,8 @@ export const calculateTransformOrigin = (
 
   if (primitive.type !== 'rect' && primitive.type !== 'ellipse') return undefined;
 
-  const { x, y, width, height } = primitive.type === 'rect' ? primitive : getLocalEllipseBounds(primitive);
+  const { x, y, width, height } =
+    primitive.type === 'rect' ? primitive : calculateSceneEllipseBounds(primitive, { ignoreRotate: true });
   if (origin === undefined || origin === CenterAnchor.Center) return [x + width / 2, y + height / 2];
   if (!isDirectionalAnchor(origin)) return undefined;
 

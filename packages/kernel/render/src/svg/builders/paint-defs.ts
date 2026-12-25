@@ -1,8 +1,9 @@
 import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
-import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
+import { parseStaticCssColor } from '@retikz/foundation';
+import { DEFAULT_EPSILON, clamp, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
-import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
+import { gradientLineFromAngle } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from '../utils';
 import { buildPrimitive } from './prim';
@@ -25,8 +26,6 @@ const CONIC_SEGMENTS = 360;
 
 const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
-
 const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);
   if (sorted.length === 0)
@@ -42,7 +41,7 @@ const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientSto
   return last.offset < 1 ? [...out, { ...last, offset: 1 }] : out;
 };
 
-type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parsePaintColor> };
+type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
 
 const channelToHex = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
 
@@ -79,7 +78,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;
   const stops: Array<ParsedGradientStop> = padGradientStops(spec.stops).map(stop => ({
     ...stop,
-    rgb: parsePaintColor(stop.color),
+    rgb: parseStaticCssColor(stop.color),
   }));
   const startAngle = spec.angle ?? 0;
   const children: Array<SvgNode> = new Array<SvgNode>(CONIC_SEGMENTS);
@@ -90,7 +89,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     const t1 = (i + 1) / CONIC_SEGMENTS;
     const [x0, y0] = pointAtArcAngle(center, radius, startAngle + t0 * 360 - CONIC_SEGMENT_OVERLAP_DEG);
     const [x1, y1] = pointAtArcAngle(center, radius, startAngle + t1 * 360 + CONIC_SEGMENT_OVERLAP_DEG);
-    const offset = clamp01((t0 + t1) / 2);
+    const offset = clamp((t0 + t1) / 2, 0, 1);
     while (stopIndex < stops.length - 2 && offset > stops[stopIndex + 1].offset) stopIndex += 1;
     const sample = interpolateParsedStops(stops[stopIndex], stops[stopIndex + 1], offset);
     children[i] = {

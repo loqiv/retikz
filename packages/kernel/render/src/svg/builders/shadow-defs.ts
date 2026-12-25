@@ -1,8 +1,8 @@
-import type { IRDropShadow } from '@retikz/core';
+import { expandBoundsForShadow } from '@retikz/core';
+import type { CanonicalDropShadow } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
-import { mergeBoundsRects } from '@retikz/math';
+import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
-import { DEFAULT_SHADOW_COLOR } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from '../utils';
 
@@ -17,8 +17,8 @@ const hashKey = (key: string): string => {
   return (h >>> 0).toString(16).padStart(8, '0');
 };
 
-/** 按固定字段顺序将 `IRDropShadow` 序列化为稳定的去重 key，与对象属性声明顺序无关 */
-const stableShadowKey = (s: IRDropShadow): string => {
+/** 按固定字段顺序将 `CanonicalDropShadow` 序列化为稳定的去重 key，与对象属性声明顺序无关 */
+const stableShadowKey = (s: CanonicalDropShadow): string => {
   const parts: Array<string> = [];
 
   for (const field of ['offsetX', 'offsetY', 'blur', 'color', 'opacity'] as const) {
@@ -29,38 +29,20 @@ const stableShadowKey = (s: IRDropShadow): string => {
   return parts.join('|');
 };
 
-/** IRDropShadow → 短 hash（嵌入 SVG filter id 用） */
-export const shadowHash = (shadow: IRDropShadow): string => hashKey(stableShadowKey(shadow));
-
-/** 以 shadow 的位移 + 模糊半径外扩 filter region，避免大档位投影被 viewBox 边缘裁掉 */
-const shadowRegion = (s: IRDropShadow, region: BoundsRect): BoundsRect => {
-  const dx = s.offsetX ?? 0;
-  const dy = s.offsetY ?? 0;
-  const blur = s.blur ?? 0;
-  const left = blur + Math.max(0, -dx);
-  const right = blur + Math.max(0, dx);
-  const top = blur + Math.max(0, -dy);
-  const bottom = blur + Math.max(0, dy);
-
-  return {
-    x: region.x - left,
-    y: region.y - top,
-    width: region.width + left + right,
-    height: region.height + top + bottom,
-  };
-};
+/** CanonicalDropShadow → 短 hash（嵌入 SVG filter id 用） */
+export const shadowHash = (shadow: CanonicalDropShadow): string => hashKey(stableShadowKey(shadow));
 
 /** SVG feDropShadow 使用 Gaussian stdDeviation，内部保持单点映射便于后续校准 */
-const svgShadowStdDeviation = (s: IRDropShadow): number => (s.blur ?? 0) / 2;
+const svgShadowStdDeviation = (s: CanonicalDropShadow): number => (s.blur ?? 0) / 2;
 
 /** 局部绘制边界已包含描边和投影，另保留外扩的画布范围以覆盖退化直线等图元。 */
 export const buildShadowDefinition = (
-  shadow: IRDropShadow,
+  shadow: CanonicalDropShadow,
   id: string,
   region: BoundsRect,
   local: BoundsRect | undefined,
 ): SvgNode => {
-  const viewport = shadowRegion(shadow, region);
+  const viewport = boundsToRect(expandBoundsForShadow(rectToBounds(region), shadow));
   const expanded = mergeBoundsRects(viewport, local) ?? viewport;
   return {
     tag: 'filter',
@@ -79,7 +61,7 @@ export const buildShadowDefinition = (
           dx: shadow.offsetX,
           dy: shadow.offsetY,
           stdDeviation: svgShadowStdDeviation(shadow),
-          'flood-color': shadow.color ?? DEFAULT_SHADOW_COLOR,
+          'flood-color': shadow.color,
           'flood-opacity': shadow.opacity,
         }),
       },
