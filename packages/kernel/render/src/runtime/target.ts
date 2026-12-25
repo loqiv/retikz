@@ -2,6 +2,7 @@ import type { Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
+import { RenderTracePhase, RenderTraceUnit } from '../_shared';
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import { createBuiltinCanvasRenderer } from './canvas';
@@ -264,8 +265,8 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
                 try {
                   options.trace?.({
                     owner: `kernel/render/${options.backend}`,
-                    phase: mounted ? 'update' : 'commit',
-                    unit: 'scene-change',
+                    phase: mounted ? RenderTracePhase.Update : RenderTracePhase.Commit,
+                    unit: RenderTraceUnit.SceneChange,
                     outcome: incoming.kind === 'patch' ? 'incremental' : 'full',
                     visited: sameCompilation ? 0 : 1,
                     reused: 0,

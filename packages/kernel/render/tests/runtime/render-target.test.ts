@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { isRetikzRenderError } from '../../src/error';
 import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src/runtime';
 import {
+  RenderTracePhase,
+  RenderTraceUnit,
   RendererCapability,
   RetikzRenderError,
   RetikzRenderErrorCode,
@@ -363,9 +365,9 @@ describe('createRenderTarget', () => {
     expect(next).not.toBe(previous);
     expect(next.snapshot.revision).toBe(1);
     expect(next.snapshot.root).toEqual({ path: ['root'] });
-    expect(trace.mock.calls.map(([record]) => [record.owner, record.phase])).toEqual([
-      ['kernel/render/svg', 'commit'],
-      ['kernel/render/svg', 'update'],
+    expect(trace.mock.calls.map(([record]) => [record.owner, record.phase, record.unit])).toEqual([
+      ['kernel/render/svg', RenderTracePhase.Commit, RenderTraceUnit.SceneChange],
+      ['kernel/render/svg', RenderTracePhase.Update, RenderTraceUnit.SceneChange],
     ]);
     expect(renderer.prepare).toHaveBeenCalledTimes(2);
     expect(renderer.read).toHaveBeenCalledTimes(2);
