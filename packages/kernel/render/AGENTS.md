@@ -13,11 +13,14 @@
 ## 入口与模块边界
 
 - 根入口 `.`（`@retikz/render`）统一暴露跨后端公共运行时、错误类、trace 常量、hydration 与 animation 公开契约；`src/_animation/index.ts`、`src/_hydration/index.ts` 与 `src/runtime/index.ts` 为包内 owner barrel，不作为包外子路径，对外公共面在 `src/index.ts` 集中裁剪。
+- **未来后端演进约定（含 WebGPU）**：后端按两类执行模型组织——**保留模式 DOM**（SVG）与**帧驱动画布**（Canvas 2D，以及未来计划支持的 WebGPU）。划分文件归属时须考虑 WebGPU 复用与隔离：
+  - `_shared/`、`_animation/`、`_hydration/` 承载三后端通用能力及帧驱动画布（Canvas + WebGPU）共享的虚拟时钟、事件/可见性触发器与水合上下文底座，不得依赖单后端实现细节（禁止引用 SVG DOM / WAAPI、`getAnimations()` 或 Canvas 2D API）。
+  - 单后端专属机制（如 SVG WAAPI 绑定 `runtime/svg/waapi.ts`、SVG `getAnimations()` 查询、Canvas 2D 位图缓存等）留在对应 `svg/`、`canvas/` 或 `runtime/<backend>/` 目录。
 - `./svg` 只负责 Scene → SvgNode / string，不访问 React。
 - `./canvas` 使用宿主传入的 2D context 绘制 Scene 和执行命中测试，不建立平行 scene graph。`./canvas-dom` 负责 HTML 画布适配，`./canvas-node` 负责 Node 图片导出。
 - 两个适配层单向依赖 Canvas 核心，彼此不引用；核心不引用或转导出任一适配层。
-- `_hydration` 负责定位、事件绑定和 context/controller 机制，不定义产品级交互状态机。
-- `_animation` 负责时间求值、easing、property registry 与执行控制，不拥有动画 authoring DSL 或 Core animation schema。
+- `_hydration` 负责定位、事件绑定、几何聚合、帧驱动画布触发器和 context/controller 机制，不定义产品级交互状态机。
+- `_animation` 负责时间求值、easing、虚拟时钟与执行控制，不拥有动画 authoring DSL、Core animation schema 或单后端 DOM 绑定。
 - `runtime` 应用 Reconciler 生成的补丁，校验后端回执后发布完整帧；负责 renderer Definition 与单目标提交接线，不拥有 Core 编译或 adapter 宿主生命周期。
 - 各后端对同一 Scene 能力要么等价实现，要么明确诊断或记录支持边界，不能静默改写语义。
 

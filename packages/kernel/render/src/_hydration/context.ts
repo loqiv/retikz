@@ -67,8 +67,8 @@ export type HydrationContext = {
 /** 命中 id 后构造上下文：控制器恒以 `handler(event, buildContext(event, id))` 调用 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** createCanvasIdAnimationControls 的运行时选项（registry + 时钟 + 重绘） */
-export type CanvasIdAnimationControlsOptions = {
+/** createIdClockAnimationControls 的运行时选项（registry + 时钟 + 重绘） */
+export type IdClockAnimationControlsOptions = {
   /** 按 id 的虚拟时钟登记表 */
   registry: IdClockRegistry;
   /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
@@ -115,9 +115,6 @@ const metaAtPaths = (scene: Scene, paths: ReadonlyArray<PropertyPath>): JsonObje
   return undefined;
 };
 
-/** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
-const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
-
 /** 各方法皆 no-op 的动画控制（无 scene / runtime 时用） */
 export const noopAnimationControls: HydrationAnimationControls = {
   play: () => undefined,
@@ -145,60 +142,7 @@ export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined 
 };
 
 /**
- * SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()`
- * @description 覆盖元素自身的 CSS load 动画 / WAAPI 交互动画、以及承载 transform / camera 的 wrapper `<g>`（无
- *   `data-retikz-id`、但有 `data-retikz-animation-owner`）。`getAnimations` 同时返回 CSSAnimation + WAAPI，配
- *   owner 属性定位最完整。`defaultId` = 命中元素 id（`id` 省略时用它）。缺 `getAnimations` 的环境优雅退化为空
- */
-export const createSvgAnimationControls = (
-  root: Element,
-  defaultId: string,
-  resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
-): HydrationAnimationControls => {
-  const animationsFor = (id: string): Array<Animation> => {
-    const escaped = escapeAttr(id);
-    const elements = new Set<Element>(
-      root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
-    );
-
-    for (const element of resolveAdditionalElements?.(id) ?? []) elements.add(element);
-    const out: Array<Animation> = [];
-    elements.forEach(element => {
-      const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
-      if (typeof getAnimations === 'function') out.push(...getAnimations.call(element));
-    });
-
-    return out;
-  };
-
-  const forEach = (id: string | undefined, fn: (animation: Animation) => void): void => {
-    for (const animation of animationsFor(id ?? defaultId)) {
-      try {
-        fn(animation);
-      } catch {
-        // infinite track 的 finish() 等会抛 InvalidStateError——逐个 try 隔离，不连累其余动画
-      }
-    }
-  };
-
-  return {
-    play: id => forEach(id, animation => animation.play()),
-    pause: id => forEach(id, animation => animation.pause()),
-    restart: id =>
-      forEach(id, animation => {
-        animation.cancel();
-        animation.play();
-      }),
-    stop: id => forEach(id, animation => animation.finish()),
-    seek: (timeMs, id) =>
-      forEach(id, animation => {
-        animation.currentTime = timeMs;
-      }),
-  };
-};
-
-/**
- * Canvas 未提供 per-occurrence registry 时的 coarse 降级控制（仅此路径忽略 id 参数）
+ * 帧驱动画布未提供 per-occurrence registry 时的 coarse 降级控制（仅此路径忽略 id 参数）
  * @description restart 走 `seek(0)+play`。无时钟 → no-op。
  *   `stop` 落 **settled 末态**（与 SVG `finish` / per-id `stop` 一致，非定格当前帧）：scene 级时钟无 per-id
  *   skip 机制，故 seek 到远超任何有限动画时长处让各 track fill-forward 到末态，再 pause 定格。无限循环动画无
@@ -223,13 +167,12 @@ export const createClockAnimationControls = (clock: ClockHandle): HydrationAnima
 };
 
 /**
- * Canvas per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockRegistry 给每个 id 叠加独立虚拟时钟
+ * 帧驱动画布（Canvas / WebGPU）per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockRegistry 给每个 id 叠加独立虚拟时钟
  * @description `ctx.animation.restart(id)` 等作用于该 public id 聚合的全部 occurrence（缺省命中 owner）：登记表记
- *   offset / pause / active / stop，`drawScene` 经 `resolvePrimitiveAnimation` 折算各 occurrence 有效时刻。play / restart /
- *   seek 后确保时钟在跑；每次操作后重绘一帧
+ *   offset / pause / active / stop，后端按各 occurrence 有效时刻求值。play / restart / seek 后确保时钟在跑；每次操作后重绘一帧
  */
-export const createCanvasIdAnimationControls = (
-  options: CanvasIdAnimationControlsOptions,
+export const createIdClockAnimationControls = (
+  options: IdClockAnimationControlsOptions,
 ): HydrationAnimationControls => {
   const { registry, clockTime, ensurePlaying, renderFrame, defaultId, resolveIds } = options;
 

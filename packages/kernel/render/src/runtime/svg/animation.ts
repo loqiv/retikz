@@ -1,12 +1,12 @@
 import type { SceneIdentity } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../_animation';
-import { bindWaapiDescriptorElements, recoverWaapiBindingSetupFailure } from '../../_animation/binding';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import { SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import { createSceneIdentityMap, runBestEffortCleanup } from '../shared';
 import type { SceneIdentityMap } from '../shared';
+import { bindWaapiDescriptorElements, recoverWaapiBindingSetupFailure } from './waapi';
 
 /** 可在 renderer commit / rollback 间失活并恢复的 WAAPI ownership */
 export type SvgAnimationControl = Readonly<{

@@ -12,10 +12,10 @@ import {
 } from '../../_animation';
 import type { AnimationControls, IdClockRegistry } from '../../_animation';
 import {
-  collectCanvasVisibleAnimationIds,
-  createCanvasIdAnimationControls,
+  collectVisibleAnimationIds,
   createClockAnimationControls,
-  isCanvasAnimationIdVisible,
+  createIdClockAnimationControls,
+  isAnimationIdVisible,
 } from '../../_hydration';
 import type { HydrationAnimationControls, HydrationTarget } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
@@ -256,7 +256,7 @@ const createCanvasAnimationOccurrenceIndex = (
 
 /** 绑定可见性监听与 rAF 节流激活循环，支持注册期间同步重入 cleanup 的原子回收 */
 const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
-  const visibleIds = collectCanvasVisibleAnimationIds(context.scene);
+  const visibleIds = collectVisibleAnimationIds(context.scene);
   if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
 
   const activated = new Set(Array.from(visibleIds).filter(id => context.registry.isActive(id)));
@@ -271,7 +271,7 @@ const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void 
 
     let changed = false;
     for (const id of visibleIds) {
-      if (activated.has(id) || !isCanvasAnimationIdVisible(context.host, context.scene, id)) continue;
+      if (activated.has(id) || !isAnimationIdVisible(context.host, context.scene, id)) continue;
 
       context.registry.restart(id, context.getClockTime());
       activated.add(id);
@@ -635,7 +635,7 @@ export const createCanvasAnimation = (
 
   // 以 renderer-private token 与默认 public id 创建一组 per-id hydration controls
   const createHydrationControls = (defaultId: string): HydrationAnimationControls =>
-    createCanvasIdAnimationControls({
+    createIdClockAnimationControls({
       registry: committed.registry,
       clockTime: () => clock.time,
       ensurePlaying: startActiveTimelines,

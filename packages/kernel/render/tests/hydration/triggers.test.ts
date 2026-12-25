@@ -4,17 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { HydrationContext, HydrationHandlers } from '../../src/_hydration';
 import {
-  collectCanvasVisibleAnimationIds,
-  isCanvasAnimationIdVisible,
-  mergeCanvasAnimationEventHandlers,
-} from '../../src/_hydration/canvas-animation-triggers';
+  collectVisibleAnimationIds,
+  isAnimationIdVisible,
+  mergeAnimationEventHandlers,
+} from '../../src/_hydration/triggers';
 import { visitSceneAnimations } from '../../src/_shared';
 
-const withCanvasAnimationEventHandlers = (
-  sceneValue: Scene,
-  handlers: HydrationHandlers | undefined,
-): HydrationHandlers =>
-  mergeCanvasAnimationEventHandlers(handlers, visit => {
+const withAnimationEventHandlers = (sceneValue: Scene, handlers: HydrationHandlers | undefined): HydrationHandlers =>
+  mergeAnimationEventHandlers(handlers, visit => {
     visitSceneAnimations(sceneValue, (primitive, { hostId }) => {
       if (primitive.animations !== undefined) visit(hostId, primitive.animations);
     });
@@ -73,12 +70,12 @@ const context = (restart: (id?: string) => void): HydrationContext => ({
   scene,
 });
 
-describe('Canvas 动画触发助手', () => {
+describe('帧驱动画布动画触发助手', () => {
   it('从 Scene 原语收集 onEvent 和可见触发器 id', () => {
-    const handlers = withCanvasAnimationEventHandlers(scene, undefined);
+    const handlers = withAnimationEventHandlers(scene, undefined);
 
     expect(handlers.box.click).toBeTypeOf('function');
-    expect(collectCanvasVisibleAnimationIds(scene).has('box')).toBe(true);
+    expect(collectVisibleAnimationIds(scene).has('box')).toBe(true);
   });
 
   it('合成 onEvent 处理程序，在用户处理程序之前重新启动命中 ID', () => {
@@ -86,7 +83,7 @@ describe('Canvas 动画触发助手', () => {
     const restart = vi.fn(() => order.push('restart'));
     const user = vi.fn(() => order.push('user'));
     const handlers: HydrationHandlers = { box: { click: user } };
-    const merged = withCanvasAnimationEventHandlers(scene, handlers);
+    const merged = withAnimationEventHandlers(scene, handlers);
 
     merged.box.click?.(new MouseEvent('click'), context(restart));
 
@@ -97,7 +94,7 @@ describe('Canvas 动画触发助手', () => {
 
   it('即使用户未注册，也会添加内部 onEvent 处理程序', () => {
     const restart = vi.fn();
-    const merged = withCanvasAnimationEventHandlers(scene, undefined);
+    const merged = withAnimationEventHandlers(scene, undefined);
 
     merged.box.click?.(new MouseEvent('click'), context(restart));
 
@@ -115,7 +112,7 @@ describe('Canvas 动画触发助手', () => {
     const handlers: HydrationHandlers = Object.fromEntries([[specialId, { click: user }]]);
 
     try {
-      const merged = withCanvasAnimationEventHandlers(specialScene, handlers);
+      const merged = withAnimationEventHandlers(specialScene, handlers);
 
       expect(Object.hasOwn(merged, specialId)).toBe(true);
       expect(Object.hasOwn(Object.prototype, 'click')).toBe(false);
@@ -145,6 +142,6 @@ describe('Canvas 动画触发助手', () => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(80);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(80);
 
-    expect(isCanvasAnimationIdVisible(canvas, scene, 'box')).toBe(true);
+    expect(isAnimationIdVisible(canvas, scene, 'box')).toBe(true);
   });
 });

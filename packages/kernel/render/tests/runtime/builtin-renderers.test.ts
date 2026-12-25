@@ -13,7 +13,7 @@ import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPa
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AnimationControls } from '../../src/_animation';
-import { bindWaapiDescriptorElements, isWaapiAnimationStyleOwned } from '../../src/_animation/binding';
+import { bindWaapiDescriptorElements, isWaapiAnimationStyleOwned } from '../../src/runtime/svg/waapi';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
   bindWaapiDescriptorElements(

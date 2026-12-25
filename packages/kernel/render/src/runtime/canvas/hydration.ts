@@ -6,7 +6,7 @@ import {
   createClockAnimationControls,
   createContextBuilder,
   createHydrationController,
-  mergeCanvasAnimationEventHandlers,
+  mergeAnimationEventHandlers,
 } from '../../_hydration';
 import type { HydrationController, HydrationTarget } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
@@ -58,7 +58,7 @@ export const createCanvasHydration = (
   const handlers =
     tracksByPrimitive === undefined || tracksByPrimitive.size === 0
       ? userHandlers
-      : mergeCanvasAnimationEventHandlers(userHandlers, visit => {
+      : mergeAnimationEventHandlers(userHandlers, visit => {
           for (const node of snapshot.topology) {
             const primitive = primitiveAtPath(snapshot, node.primitivePath);
             if (primitive === undefined) continue;

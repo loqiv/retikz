@@ -4,13 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { HydrationContext, HydrationHandlers, Locate } from '../../src/_hydration';
 import { createHydrationController } from '../../src/_hydration';
-import {
-  createClockAnimationControls,
-  createContextBuilder,
-  createSvgAnimationControls,
-  findSceneMeta,
-} from '../../src/_hydration/context';
+import { createClockAnimationControls, createContextBuilder, findSceneMeta } from '../../src/_hydration/context';
 import { calculateHydrationGeometry } from '../../src/_hydration/geometry';
+import { createSvgAnimationControls } from '../../src/runtime/svg/hydration';
 
 const findSvgElement = (event: Event): Element | null => {
   const target = event.target;

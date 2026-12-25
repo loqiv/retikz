@@ -1,17 +1,67 @@
 import { hasSceneAnimations } from '../../_animation';
-import {
-  createContextBuilder,
-  createHydrationController,
-  createLayoutPointProjector,
-  createSvgAnimationControls,
-} from '../../_hydration';
-import type { HydrationController, HydrationTarget } from '../../_hydration';
+import { createContextBuilder, createHydrationController, createLayoutPointProjector } from '../../_hydration';
+import type { HydrationAnimationControls, HydrationController, HydrationTarget } from '../../_hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import type { SceneIdentityMap } from '../shared';
 import { createPublicIdPrimitivePathMap, createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../shared';
 import { groupSvgWaapiElements } from './animation';
+
+/** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
+const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
+
+/**
+ * SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()`
+ * @description 覆盖元素自身的 CSS load 动画 / WAAPI 交互动画、以及承载 transform / camera 的 wrapper `<g>`（无
+ *   `data-retikz-id`、但有 `data-retikz-animation-owner`）。`defaultId` = 命中元素 id（`id` 省略时用它）；缺 `getAnimations` 时优雅退化为空
+ */
+export const createSvgAnimationControls = (
+  root: Element,
+  defaultId: string,
+  resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
+): HydrationAnimationControls => {
+  const animationsFor = (id: string): Array<Animation> => {
+    const escaped = escapeAttr(id);
+    const elements = new Set<Element>(
+      root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
+    );
+
+    for (const element of resolveAdditionalElements?.(id) ?? []) elements.add(element);
+    const out: Array<Animation> = [];
+    elements.forEach(element => {
+      const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
+      if (typeof getAnimations === 'function') out.push(...getAnimations.call(element));
+    });
+
+    return out;
+  };
+
+  const forEach = (id: string | undefined, fn: (animation: Animation) => void): void => {
+    for (const animation of animationsFor(id ?? defaultId)) {
+      try {
+        fn(animation);
+      } catch {
+        // infinite track 的 finish() 等会抛 InvalidStateError——逐个 try 隔离，不连累其余动画
+      }
+    }
+  };
+
+  return {
+    play: id => forEach(id, animation => animation.play()),
+    pause: id => forEach(id, animation => animation.pause()),
+    restart: id =>
+      forEach(id, animation => {
+        animation.cancel();
+        animation.play();
+      }),
+    stop: id => forEach(id, animation => animation.finish()),
+    seek: (timeMs, id) =>
+      forEach(id, animation => {
+        animation.currentTime = timeMs;
+      }),
+  };
+};
 
 /** 创建与当前 SVG DOM、handlers 和动画控制器对应的 hydration */
 export const createSvgHydration = (
