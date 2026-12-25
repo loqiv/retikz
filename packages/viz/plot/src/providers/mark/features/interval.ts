@@ -46,7 +46,7 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-/** 构造区间图元分组子带摆放上下文供下沉与定位器共用；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `roleScales` 或无正带宽时抛出 `RetikzPlotError` */
+/** 构造区间图元分组子带摆放上下文供编译期单元投影使用（定位器直接消费下沉期正向事实）；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `roleScales` 或无正带宽时抛出 `RetikzPlotError` */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
   frame: CoordinateFrame,

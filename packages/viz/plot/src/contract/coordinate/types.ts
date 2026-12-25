@@ -52,7 +52,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 /**
  * 运行时坐标帧能力契约
- * @description 内置坐标系与自定义注册坐标系均实现此统一纯空间接口；编译阶段构造一次，供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`
+ * @description 内置坐标系与自定义注册坐标系均实现此统一纯空间接口；每轮布局收敛构造独立不可变帧，收敛后的最终帧供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`
  */
 export type CoordinateFrame = {
   /**

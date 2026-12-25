@@ -310,12 +310,12 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 | ---------------------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly bandwidth`   | `number`                                 | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)                                                       |
 | `readonly continuity?` | `PositionScaleContinuity`                | —       | Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs             |
-| `coordinate`           | `(value: unknown) => number`             | —       | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
-| `domain`               | `() => ReadonlyArray<IRDataScalarValue>` | —       | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                    |
-| `range`                | `() => NumericRange`                     | —       | Returns the effective output range `[start, end]` after applying `reverse`                                                                              |
+| `readonly coordinate`  | `(value: unknown) => number`             | —       | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
+| `readonly domain`      | `() => ReadonlyArray<IRDataScalarValue>` | —       | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                    |
+| `readonly range`       | `() => NumericRange`                     | —       | Returns the effective output range `[start, end]` after applying `reverse`                                                                              |
 | `readonly step`        | `number`                                 | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                   |
-| `tickKind?`            | `FieldMeasurementType`                   | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                     |
-| `ticks`                | `(count?: number) => TickSet`            | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
+| `readonly tickKind?`   | `FieldMeasurementType`                   | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                     |
+| `readonly ticks`       | `(count?: number) => TickSet`            | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
 
 </ApiTable>
 
@@ -324,16 +324,16 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type PositionScale = {
+export type PositionScale = Readonly<{
   coordinate: (value: unknown) => number;
   domain: () => ReadonlyArray<IRDataScalarValue>;
-  readonly bandwidth: number;
-  readonly step: number;
-  readonly continuity?: PositionScaleContinuity;
+  bandwidth: number;
+  step: number;
+  continuity?: PositionScaleContinuity;
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
   range: () => NumericRange;
-};
+}>;
 ```
 
 </DocTab>

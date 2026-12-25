@@ -88,7 +88,7 @@ export const emitCoordinateGridLayers = (
     for (const guide of context.guides) {
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
-          'plot: custom coordinate frame does not render grid lines; provide guides.projectGridLine on CoordinateResolution or disable guide.grid',
+          'plot: custom coordinate frame does not render grid lines; provide guides.projectGridLine on CoordinateDefinition or disable guide.grid',
         );
       }
     }

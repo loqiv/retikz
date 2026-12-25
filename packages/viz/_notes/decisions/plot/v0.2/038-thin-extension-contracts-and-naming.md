@@ -28,7 +28,7 @@ keywords: ChannelDefinition、ChannelBindingContext、CoordinateDefinition、Coo
 
 ### 1. Channel 契约：窄化 `bind(ChannelBindingContext)`、四阶段校验边界、单源诊断与宿主样式注入
 
-- **窄化绑定上下文**：将 `ChannelDefinition.resolve` 重构为 `bind(context: ChannelBindingContext) => ChannelResolution<T> | undefined`，`ChannelResolution.resolver` 更名为 `evaluate`，`ChannelValueResolver` 更名为 `ChannelValueEvaluator`，移除旧 `ChannelDefinitionResolveContext`、`ChannelScaleMappingContext`、`ChannelScaleResolveContext` 及过时的 `createMarkValueResolver` / `MarkValueResolution` / `MarkValueResolverOptions`。`ChannelBindingContext` 移除完整 `IRPlot`、底层解析回调与诊断上报权限，同时刻意保留当前作用域的 `dataView`（行集与字段模型）以支持需要全列统计或训练样本的自定义与内置通道。
+- **窄化绑定上下文**：将 `ChannelDefinition.resolve` 重构为 `bind(context: ChannelBindingContext) => ChannelResolution<T> | undefined`，`ChannelResolution.resolver` 更名为 `evaluate`，`ChannelValueResolver` 更名为 `ChannelValueEvaluator`，从公开 `contract/` 扩展面移除旧 `ChannelDefinitionResolveContext`、`ChannelScaleMappingContext`、`ChannelScaleResolveContext`（后两项保留为 `resolve/scale` 内部契约服务通道到比例尺解析）及过时的 `createMarkValueResolver` / `MarkValueResolution` / `MarkValueResolverOptions`。`ChannelBindingContext` 移除完整 `IRPlot`、底层解析回调与诊断上报权限，同时刻意保留当前作用域的 `dataView`（行集与字段模型）以支持需要全列统计或训练样本的自定义与内置通道。
 - **四阶段校验与映射契约**：`resolve` 层在进入 `bind` 前统一完成字段解包、已知字段类型与排序查询、具名 `scale` 查表与未知 scale fail-loud 校验，并通过 `context.mapping` 提供统一映射能力（`numeric`、`paint`、`direct`、`attribute`、`categoryDomain`、`requireColorInterpolator`、`palette`）。严格区分四个校验时机：
   1. **绑定与配置阶段**：未知 scale（标签通道须位于带 `label[index]` 位置的异常包装内）、`direct` 绑定 scale、字段测量类型冲突、`numeric` 静态 `mapping.range` 有限性与 `validateValue` 校验、`paint` 颜色值域校验、`shape` 形状名称值域校验均在绑定阶段 fail-loud。
   2. **训练值提取阶段**：默认从 `dataView.rows` 提取标量样本，`attribute` 支持显式覆盖训练值、比例尺操作、字段类型、默认范围与自定义颜色插值器表。
@@ -86,6 +86,7 @@ keywords: ChannelDefinition、ChannelBindingContext、CoordinateDefinition、Coo
 ### `@retikz/plot` 公开契约变更
 
 #### Channel（归属 `contract/channel` 与 `resolve/channel`）
+
 - **新增导出类型**：
   - `DefaultChannelScale<TScale extends IRPlotScaleOperation = IRPlotScaleOperation>`: `TScale extends IRPlotScaleOperation ? Omit<TScale, 'name'> : never`
   - `NumericChannelOptions`: `Readonly<{ range?: NumericRange; defaultScale?: DefaultChannelScale; clamp?: boolean; integer?: boolean; validateInput?: (raw: number) => boolean; validateValue?: (value: number) => boolean }>`（比例尺优先级：`ctx.scale` > `defaultScale` > `range` 合成线性比例尺；内置连续比例尺应用 `operation.clamp ?? options.clamp`；`validateValue` 同时校验静态 `mapping.range` 与逐行输出；`validateInput` 仅在映射前过滤非法原始有限数值）
@@ -105,10 +106,12 @@ keywords: ChannelDefinition、ChannelBindingContext、CoordinateDefinition、Coo
 - **归属迁移（导出签名不变）**：`resolveLabelText`、`LabelResolveOptions` 归属由 `providers` 迁至 `resolve`。
 
 #### Scale（归属 `contract/scale`）
+
 - **变更导出类型**：
   - `PositionScale`: 移除 `setRange: (range: NumericRange) => void`，仅保留只读成员 `coordinate`、`domain`、`bandwidth`、`step`、`continuity`、`ticks`、`tickKind`、`range`。
 
 #### Coordinate & Guide（归属 `contract/coordinate` 与 `contract/guide`）
+
 - **新增导出类型**：
   - `CoordinateRolePolicy`: `Readonly<{ includePathBaseline?: boolean; screenAxis?: 'x' | 'y'; rangeDirection?: 'increasing' | 'decreasing' }>`
   - `CoordinateLayout`: `Readonly<{ plotArea: BoundsRect; ranges: Readonly<Partial<Record<DimensionRole, NumericRange>>> }>`
@@ -126,6 +129,7 @@ keywords: ChannelDefinition、ChannelBindingContext、CoordinateDefinition、Coo
 - **移除导出**：`CoordinateDefinitionResolveContext`
 
 #### Position Adjustment（归属 `contract/adjustment`）
+
 - **新增导出类型**：
   - `PositionAdjustmentBindContext`: `Readonly<{ roles: ReadonlyArray<DimensionRole> }>`
   - `RoleAdjustmentMeasureContext`: `Readonly<{ roles: ReadonlyArray<DimensionRole>; roleScales: Readonly<Partial<Record<DimensionRole, PositionScale>>>; targets: ReadonlyArray<MappedMarkAdjustmentTarget>; width: number; height: number }>`

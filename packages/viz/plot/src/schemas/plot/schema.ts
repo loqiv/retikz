@@ -149,7 +149,9 @@ export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArr
   PlotBaseSchema.extend({
     marks: array(MarkSchema)
       .min(1)
-      .describe('Mark layers, drawn in array order (stable z-order): point, path, link, or interval'),
+      .describe(
+        'Mark layers (point, path, link, or interval). Drawn in array order by default; marks within a scope sort stably by per-mark zIndex, while root overlay scopes sort stably by overlay.zIndex.',
+      ),
   })
     .superRefine((spec, ctx) => {
       refinePlotScaleNames(spec.scales, ctx);

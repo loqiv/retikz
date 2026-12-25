@@ -146,15 +146,11 @@ const translations: Partial<Record<string, string>> = {
     'Normalized position scale shared by continuous, band, and point mappings for projectors and guides',
   '把「band 起点 vs 中心」「bandwidth 是否为 0」「类别 vs 数值刻度」收进一层；\n  下游（projector / guide / bar）只认 coordinate + bandwidth + ticks，不各自分支 scale 类型。\n  连续 scale 使用 bandwidth=0 + coordinate=scale(value)，与 band / point scale 对齐到同一接口':
     'Unifies band centers, bandwidth, and categorical or numeric ticks. Projectors, guides, and bars consume coordinate, bandwidth, and ticks without branching on the scale type. Continuous scales use bandwidth=0 and coordinate=scale(value).',
-  'band 宽（连续 / point = 0；band = scale.bandwidth()）；getter 反映 setRange 后的最新值':
-    'Band width: zero for continuous and point scales; the getter reflects the latest setRange call',
   '数据值 → 坐标（连续=scale(value)；band=band 中心；point=点位）；非法值返回 NaN，调用方据此跳过':
     'Maps a data value to a coordinate: continuous output, band center, or point position; invalid values return NaN for the caller to skip',
   '当前输入域；连续 scale 返回 [min, max]，分类 scale 返回类别序列':
     'Current input domain: [min, max] for continuous scales or an ordered category sequence',
   '当前 range [start, end]（屏幕坐标，y 可能倒置）': 'Current screen-coordinate range [start, end]; y may be reversed',
-  '设置 range（显式 range 的 scale 由 expand 决定是否调用）':
-    'Sets the range; expand determines whether this is called for scales with an explicit range',
   '最终 range 下的离散刻度间距（band / point 为正 step；continuous 为 0）':
     'Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales',
   'guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签':
@@ -219,8 +215,6 @@ const translations: Partial<Record<string, string>> = {
   '图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费':
     'Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed',
   运行时坐标帧能力契约: 'Capability contract for runtime coordinate frames',
-  '内置坐标系与自定义注册坐标系均满足此接口；内置帧可附带专属字段并由类型守卫收窄。\n  编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`':
-    'Satisfied by both built-in and custom registered coordinates; built-in frames may carry specialized fields narrowed by type guards. Constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs',
   '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元':
     'Optional projection from an orthogonal unit to drawable geometry; enables interval marks when provided',
   '`createCoordinateFrame` 的可选运行时能力配置':
@@ -318,7 +312,6 @@ const translations: Partial<Record<string, string>> = {
     'Optional binding between operation fields and position roles; defaults to fields with the same names as the roles',
   "完整 coordinate operation schema；必须含非空 z.literal('type') 供 registry 提取注册键":
     'Complete coordinate operation schema with a nonempty literal type field used as the registry key',
-  '坐标系 definition.resolve 的共享上下文': 'Shared context for coordinate definition.resolve',
   '这里暴露的是坐标系无关的能力：画布尺寸、数据取值、scale 解析、guide 下沉与 provenance。\n  definition 不应该绕过这些 helper 另建平行数据 / scale 语义':
     'Provides coordinate-independent capabilities: canvas dimensions, data access, scale resolution, guide lowering, and provenance. Definitions should use these helpers to preserve shared data and scale semantics.',
   '校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义）':
@@ -438,8 +431,8 @@ const translations: Partial<Record<string, string>> = {
   '按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称':
     'Reads position scale names from an already parsed coordinate operation according to its definition',
   '解析坐标系 registry': 'Resolves the coordinate registry',
-  '内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。\n  返回值是一次 lowering 使用的完整 registry，后续通过 coordinate.type 找到 definition，再由该 definition.schema parse\n  operation，并调用 definition.resolve 得到运行时 frame':
-    'Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one lowering pass: coordinate.type selects a definition, its schema parses the operation, and resolve produces the runtime frame.',
+  '内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。\n  返回值是一次编译使用的完整 registry，后续通过 coordinate.type 找到 definition，经由 definition.schema 解析\n  operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧':
+    'Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one compile pass: `coordinate.type` selects a definition, `definition.schema` parses the operation, and `resolve/coordinate` orchestrates `layout` and `createFrame` to construct the runtime coordinate frame.',
   坐标定义及其位置角色和可选绑定钩子: 'Coordinate definition with its roles and optional binding hooks',
   已按该定义解析的坐标操作: 'Coordinate operation already parsed by this definition',
   当前定义角色上的具名比例尺绑定: 'Named scale bindings for the roles of the current definition',
@@ -572,8 +565,6 @@ const translations: Partial<Record<string, string>> = {
     'Authored corner radius in user units; consumed by the projector according to the emitted geometry',
   '基于通用 `CoordinateFrame` 下沉角色坐标轴的统一入口，依赖 `frame.roleScales` 与 `frame.projectRoles`':
     'Unified entry for lowering role axes from a generic `CoordinateFrame`, using `frame.roleScales` and `frame.projectRoles`',
-  '内置坐标系与自定义注册坐标系均实现此统一接口；编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`':
-    'Unified contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs',
   '在已有坐标帧上直接下沉网格图层（可选）；未提供或返回 `undefined` 时由管线回退到完整坐标解析':
     'Optional fast path to lower grid layers directly from an existing coordinate frame; falls back to full coordinate resolution when omitted or returning `undefined`',
   '原始角色值经各角色位置比例尺映射；支持角色空间位置调整与默认单元采样时必须提供':
@@ -760,8 +751,8 @@ const translations: Partial<Record<string, string>> = {
   '将单条网格线投影为几何曲线（可选）': 'Projects a single grid line as a geometric curve (optional)',
   '返回 `null` 表示该位置无可绘网格线；省略时，若作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud':
     'Returns `null` when no drawable grid line exists at this coordinate; when omitted, an author-explicit `guide.grid` dispatched to this frame fails loudly',
-  '内置坐标系与自定义注册坐标系均实现此统一纯空间接口；编译阶段构造一次，供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`':
-    'Unified pure-spatial contract implemented by both built-in and custom registered coordinates; constructed once during compilation and shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs',
+  '内置坐标系与自定义注册坐标系均实现此统一纯空间接口；每轮布局收敛构造独立不可变帧，收敛后的最终帧供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`':
+    'Unified pure-spatial contract implemented by both built-in and custom registered coordinates; each layout convergence pass constructs an independent immutable frame, and the converged final frame is shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs',
   '通用曲轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制通用曲轴':
     'Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes',
   '`frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，可选 `guides` 提供坐标轴布局与网格曲线投影能力':

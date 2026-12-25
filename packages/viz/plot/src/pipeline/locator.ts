@@ -475,8 +475,9 @@ export const getPlotLocatorAvailability = (
 ): Readonly<{ width: number; height: number; valid: boolean }> => {
   const width = spec.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
   const height = spec.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
-  const dataset = Object.hasOwn(datasets, spec.data.reference) ? datasets[spec.data.reference] : undefined;
-  const hasDataset = preparedData !== undefined || Boolean(dataset);
+  const hasDataset =
+    preparedData !== undefined ||
+    (Object.hasOwn(datasets, spec.data.reference) && Boolean(datasets[spec.data.reference]));
   const sizeValid = Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0;
   return { width, height, valid: hasDataset && sizeValid };
 };

@@ -92,7 +92,7 @@ export type MarkChannelBindings = Readonly<{
 
 /** 图元通道完整解析结果：纯语义 `channels` 与供 pipeline 绑定执行 `deliver` 的 `bindings` */
 export type MarkChannelResolution = Readonly<{
-  /** 纯语义图元通道集合（供 placement / domainPadding / legend / locator 消费） */
+  /** 纯语义图元通道集合（供 placement / domainPadding / legend / compile 与 lower 消费） */
   channels: MarkChannels;
   /** 供 pipeline 绑定 `ChannelDefinition.deliver` 执行的待投递绑定 */
   bindings: MarkChannelBindings;

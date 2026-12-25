@@ -117,7 +117,7 @@ Plot 的位置编码使用 `x / y / z`；极坐标改变这些角色的解释方
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-阅读源码时，先从 `resolveChannelRegistry` 看 1:1 定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels` 与未绑定 `bindings` 如何产出（图例、自动留白与位置调整可直接调用 `resolveMarkChannels`）。接着阅读 `pipeline/lower/mark/delivery.ts` 的 `bindMarkChannelDeliveries` 与 `lowerCompiledPointMark` 的节点投递，最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
+阅读源码时，先从 `resolveChannelRegistry` 看 1:1 定义如何汇合，再沿 `resolveMarkChannelResolution` 看纯语义 `channels` 与未绑定 `bindings` 如何产出（图例、自动留白与位置调整复用编译计划内缓存的 `getOrCreateMarkChannelResolution` / `getMarkChannels`）。接着阅读 `pipeline/lower/mark/delivery.ts` 的 `bindMarkChannelDeliveries` 与 `lowerCompiledPointMark` 的节点投递，最后阅读 `collectChannelDescriptors`、`compileLegends` 与 `emitCompiledLegendScope` 的图例分支。位置部分单独从 `resolveCoordinateFrame` 进入；无需先读完整 Plot 下沉函数。
 
 ## 延伸阅读
 

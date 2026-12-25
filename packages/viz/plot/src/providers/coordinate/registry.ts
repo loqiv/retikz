@@ -15,8 +15,8 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
 /**
  * 解析坐标系 registry
  * @description 内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。
- *   返回值是一次 lowering 使用的完整 registry，后续通过 coordinate.type 找到 definition，再由该 definition.schema parse
- *   operation，并调用 definition.resolve 得到运行时 frame
+ *   返回值是一次编译使用的完整 registry，后续通过 coordinate.type 找到 definition，经由 definition.schema 解析
+ *   operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
  * @throws {RetikzPlotError} 位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突

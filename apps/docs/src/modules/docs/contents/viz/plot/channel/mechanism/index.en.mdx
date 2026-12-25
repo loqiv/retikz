@@ -117,7 +117,7 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments can call `resolveMarkChannels` directly). Next read `bindMarkChannelDeliveries` in `pipeline/lower/mark/delivery.ts` and node delivery in `lowerCompiledPointMark`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
+Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments reuse the cached `getOrCreateMarkChannelResolution` / `getMarkChannels` results on the compile plan). Next read `bindMarkChannelDeliveries` in `pipeline/lower/mark/delivery.ts` and node delivery in `lowerCompiledPointMark`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
 
 ## Further reading
 

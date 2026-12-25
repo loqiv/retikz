@@ -27,7 +27,7 @@ export type MarkDomainPaddingCapability<T> = (
 /** 内置图元对应的 Core IR 宿主类型 */
 export type MarkCoreHost = 'node' | 'path';
 
-/** 内置图元的纯领域行为定义，承载几何与域留白能力（字段收集归 `resolve/mark`，Core IR 下沉归 `pipeline/mark`） */
+/** 内置图元的纯领域行为定义，承载几何与域留白能力（字段收集归 `resolve/mark`，编译与 Core IR 下沉分别归 `pipeline/compile/mark` 与 `pipeline/lower/mark`） */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 该 mark 下沉到的 Core IR 宿主类型（决定图元与附属标签可消费的通道投递面） */
   host: MarkCoreHost;

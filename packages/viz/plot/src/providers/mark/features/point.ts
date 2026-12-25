@@ -27,7 +27,7 @@ const calculateMaximumAxisScale = (scale: number | IRAxisScale | undefined): num
   return Math.max(Math.abs(scale.x ?? fallback), Math.abs(scale.y ?? fallback));
 };
 
-/** 内置 point mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
+/** 内置 point mark 纯领域 definition（编译与 Core IR 下沉分别归 `pipeline/compile/mark` 与 `pipeline/lower/mark`） */
 export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
   domainPadding: (mark, instances, roles, channels) => {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)

@@ -317,12 +317,12 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 | ---------------------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
 | `readonly bandwidth`   | `number`                                 | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）                                        |
 | `readonly continuity?` | `PositionScaleContinuity`                | —      | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导     |
-| `coordinate`           | `(value: unknown) => number`             | —      | 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
-| `domain`               | `() => ReadonlyArray<IRDataScalarValue>` | —      | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列                           |
-| `range`                | `() => NumericRange`                     | —      | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                     |
+| `readonly coordinate`  | `(value: unknown) => number`             | —      | 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
+| `readonly domain`      | `() => ReadonlyArray<IRDataScalarValue>` | —      | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列                           |
+| `readonly range`       | `() => NumericRange`                     | —      | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                     |
 | `readonly step`        | `number`                                 | —      | 当前值域下的离散刻度步长；连续比例尺为 `0`                                                        |
-| `tickKind?`            | `FieldMeasurementType`                   | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
-| `ticks`                | `(count?: number) => TickSet`            | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
+| `readonly tickKind?`   | `FieldMeasurementType`                   | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
+| `readonly ticks`       | `(count?: number) => TickSet`            | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
 
 </ApiTable>
 
@@ -331,16 +331,16 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PositionScale = {
+export type PositionScale = Readonly<{
   coordinate: (value: unknown) => number;
   domain: () => ReadonlyArray<IRDataScalarValue>;
-  readonly bandwidth: number;
-  readonly step: number;
-  readonly continuity?: PositionScaleContinuity;
+  bandwidth: number;
+  step: number;
+  continuity?: PositionScaleContinuity;
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
   range: () => NumericRange;
-};
+}>;
 ```
 
 </DocTab>

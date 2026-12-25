@@ -202,7 +202,7 @@ export const resolvePositionMapping = (
   }
 };
 
-/** 读取自动留白需要的数学能力；`createScale` 接收生效范围，其返回的 `PositionScale.setRange` 接收逻辑范围并保持 `reverse` */
+/** 读取自动留白需要的数学能力；`createScale` 接收生效范围，其返回的不可变 `PositionScale` 通过内部 `rebuildPositionScale` 接收逻辑范围并保持 `reverse` */
 export const createDomainPaddingScale = (
   mapping: ScaleResolution,
   name: string,
