@@ -36,7 +36,7 @@ export const flowPriorLabelReservations = (
     otherIndex !== index &&
     output.labelBounds !== undefined &&
     (otherIndex < index || !isFlowAutomaticRouting(edges[otherIndex].routing))
-      ? [{ id: `relation:${otherIndex}`, bounds: output.labelBounds }]
+      ? [{ id: `edges[${otherIndex}]`, bounds: output.labelBounds }]
       : [],
   );
 

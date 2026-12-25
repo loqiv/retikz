@@ -23,12 +23,16 @@ export const collectBranchDiagramInput = (
   props: BranchDiagramProps,
   rejectHostProps: boolean,
 ): BranchDiagramOptions => {
-  if (rejectHostProps && laneLayoutHostPropKeys.some(key => Object.hasOwn(props, key)))
-    throw new RetikzLaneReactError({
-      code: RetikzLaneReactErrorCode.BranchHostPropsInvalid,
-      message: 'Embedded BranchDiagram host properties belong on the outer Layout.',
-      details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
-    });
+  if (rejectHostProps) {
+    const invalidHostProps = laneLayoutHostPropKeys.filter(key => Object.hasOwn(props, key));
+    if (invalidHostProps.length > 0) {
+      throw new RetikzLaneReactError({
+        code: RetikzLaneReactErrorCode.BranchHostPropsInvalid,
+        message: `Embedded BranchDiagram host properties (${invalidHostProps.join(', ')}) belong on the outer Layout.`,
+        details: { label: 'BranchDiagram', reason: 'invalid-authoring', received: invalidHostProps },
+      });
+    }
+  }
 
   const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
   void _authoring;
@@ -47,10 +51,15 @@ export const collectBranchDiagramInput = (
       return;
     }
 
+    const received = isValidElement(child)
+      ? typeof child.type === 'string'
+        ? child.type
+        : child.type.name || 'Component'
+      : typeof child;
     throw new RetikzLaneReactError({
       code: RetikzLaneReactErrorCode.BranchChildInvalid,
-      message: 'BranchDiagram only accepts flat BranchNode and Branch declarations.',
-      details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
+      message: `BranchDiagram only accepts flat BranchNode and Branch declarations (received ${received}).`,
+      details: { label: 'BranchDiagram', reason: 'invalid-authoring', received: [received] },
     });
   });
 
