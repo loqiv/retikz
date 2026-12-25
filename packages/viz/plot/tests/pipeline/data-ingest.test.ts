@@ -17,7 +17,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createPlotLocator } from '../../src/pipeline';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions, prepareRows } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import { prepareRows } from '../../src/pipeline/expand/data';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';

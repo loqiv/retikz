@@ -5,7 +5,6 @@ import type { PlotFieldCollector } from '../../../contract';
 import { expandMarkInstances, formatMarkInstanceKey } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPointMark } from '../../../schemas';
-import { PointMarkSchema } from '../../../schemas';
 import {
   collectCommonEncodingFields,
   getChannelValueResolver,
@@ -17,14 +16,6 @@ import type { MarkDefinition } from '../types';
 
 /** Point glyph 默认最终半径（user units） */
 export const POINT_DEFAULT_RADIUS = 5;
-
-/** 收集 point mark 独有的 mark-level 通道字段 */
-const collectPointChannelFields = (mark: IRPlotPointMark, fields: PlotFieldCollector): void => {
-  fields.addChannel(mark.encodings.color);
-  fields.addChannel(mark.encodings.fill);
-  fields.addChannel(mark.encodings.stroke);
-  fields.addChannel(mark.encodings.text);
-};
 
 /** 计算 Core minimumSize 在任意法向上的保守半径；旋转不会扩大其外接圆 */
 const calculateMinimumSizeRadius = (minimumSize: number | IRBoxSize): number => {
@@ -45,7 +36,6 @@ const calculateMaximumAxisScale = (scale: number | IRAxisScale | undefined): num
 
 /** 内置 point mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
 export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
-  schema: PointMarkSchema,
   domainPadding: (mark, instances, roles, channels) => {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
@@ -77,7 +67,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
   host: 'node',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
-    collectPointChannelFields(mark, fields);
+    fields.addChannel(mark.encodings.text);
   },
   placement: {
     targets: (mark, instances, frame) =>

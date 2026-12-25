@@ -1,6 +1,5 @@
 export type {
   PlotCompileEnvironment,
-  PlotDataArtifactLowerResult,
   PlotDefinitions,
   PlotImplementations,
   PlotLayoutOverrides,

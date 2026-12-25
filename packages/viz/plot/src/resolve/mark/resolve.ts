@@ -10,12 +10,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import {
-  createFieldCollector,
-  projectCellAnchor,
-  projectIntervalCellGeometry,
-  projectRoleAnchor,
-} from '../../providers';
+import { createFieldCollector, projectIntervalCellGeometry, projectRoleAnchor } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
@@ -45,14 +40,10 @@ export const resolveDatumAnchor = (
   intervalContext?: IntervalContext,
 ): Position | null => {
   const { row } = instance;
-  const { definition, operation } = resolveMarkOperation(mark, context);
+  const { operation } = resolveMarkOperation(mark, context);
   if (operation.type === PlotMark.Interval) {
     const geometry = projectIntervalCellGeometry(operation, row, frame, intervalContext);
     return geometry === null ? null : (geometry.anchor ?? geometry.position);
-  }
-
-  if (definition.buildCell !== undefined) {
-    return projectCellAnchor(definition.buildCell(operation as never, instance, frame, intervalContext), frame);
   }
 
   const anchor = projectRoleAnchor(operation, row, frame);

@@ -359,7 +359,7 @@ const buildClosureStepSegment = (
 };
 
 /** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
-export const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
+const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
   if (frame.supportsAxisMonotoneCurve === false && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
     return PathCurve.Linear;
   }

@@ -37,7 +37,7 @@ export type AxisRoleOf = (dimension: string) => string;
 export const defaultOriginAxisTickSideOf = (dimension: string): Side => (dimension === 'x' ? Side.Bottom : Side.Left);
 
 /** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
-export const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
+const formatAxisPlacementKey = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = dimension => dimension): string => {
   const role = roleOf(guide.dimension);
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;

@@ -1,6 +1,5 @@
 import type { PlotFieldCollector } from '../../../contract';
 import type { IRPlotPathMark } from '../../../schemas';
-import { PathMarkSchema } from '../../../schemas';
 import { collectCommonEncodingFields } from '../_shared';
 import type { MarkDefinition } from '../types';
 
@@ -11,7 +10,6 @@ const collectPathMarkChannelFields = (mark: IRPlotPathMark, fields: PlotFieldCol
 
 /** 内置 path mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
 export const pathMarkDefinition: MarkDefinition<IRPlotPathMark> = {
-  schema: PathMarkSchema,
   host: 'path',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);

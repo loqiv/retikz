@@ -307,7 +307,7 @@ export const resolveMarkChannelResolution = (
   assertCustomMarkChannels(
     mark,
     markHost,
-    operationResolution.definition.buildCell !== undefined,
+    operationResolution.definition.supportsCellProjection === true,
     channelRegistry,
     context.coordinateType,
   );

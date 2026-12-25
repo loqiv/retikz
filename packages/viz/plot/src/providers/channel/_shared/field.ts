@@ -5,38 +5,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type { PlotFieldCollector, LabelResolver } from '../../../contract';
 import { getChannelField } from '../../../contract';
-import type { IRPlotChannel } from '../../../schemas';
 import { createScalarFormatter } from '../../../shared';
-
-/**
- * 读取字段编码在当前行中的原始值
- * @param channel 字段绑定；省略表示未绑定
- * @param row 当前图元使用的数据行
- * @returns 字段值；绑定或字段缺失时返回 undefined
- */
-export const readChannelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
-  channel === undefined ? undefined : readFieldPath(row, getChannelField(channel));
-
-/** 按展示格式串格式化字段值（temporal 使用 d3-time-format，其余使用 d3-format）；非法格式或值回退到 String(value) */
-const applyDisplayFormat = (
-  value: unknown,
-  displayFormat: string,
-  fieldType: FieldMeasurementType | undefined,
-): string => {
-  if (!isFiniteNumber(value)) return String(value);
-  try {
-    return createScalarFormatter(displayFormat, fieldType === FieldMeasurementType.Temporal)(value);
-  } catch {
-    return String(value);
-  }
-};
-
-/** 按可选展示格式将已读取的非空字段值格式化为标签文本（避免重复读字段路径） */
-export const formatFieldLabelValue = (
-  value: unknown,
-  displayFormat: string | undefined,
-  fieldType: FieldMeasurementType | undefined,
-): string => (displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value));
 
 /** `resolveLabelText` 解析标签文本时的可选字段、格式化与运行时回调配置 */
 export type LabelResolveOptions = Readonly<{
@@ -68,7 +37,14 @@ export const resolveLabelText = (
     const value = readFieldPath(row, options.field);
     if (value === null || value === undefined) return undefined;
 
-    return formatFieldLabelValue(value, options.displayFormat, options.fieldType);
+    if (options.displayFormat !== undefined && isFiniteNumber(value)) {
+      try {
+        return createScalarFormatter(options.displayFormat, options.fieldType === FieldMeasurementType.Temporal)(value);
+      } catch {
+        return String(value);
+      }
+    }
+    return String(value);
   }
   return text;
 };

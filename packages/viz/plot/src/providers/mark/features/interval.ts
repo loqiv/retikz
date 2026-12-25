@@ -26,7 +26,7 @@ import {
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../../schemas';
-import { IntervalMarkSchema, PlotMark } from '../../../schemas';
+import { PlotMark } from '../../../schemas';
 import { collectCommonEncodingFields, getChannelValueResolver, mapRoleValue } from '../_shared';
 import type { MarkDefinition } from '../types';
 
@@ -308,12 +308,10 @@ const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFiel
 
 /** 内置 interval mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
 export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
-  schema: IntervalMarkSchema,
   host: 'node',
+  supportsCellProjection: true,
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
     collectIntervalChannelFields(mark, fields);
   },
-  buildCell: (mark, instance, frame, ctx) =>
-    buildMarkCell(mark, instance.kind === 'row' ? instance.row : undefined, frame, ctx),
 };

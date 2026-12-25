@@ -2,7 +2,6 @@ import { getPathStepSlots } from '@retikz/core';
 
 import type { PlotFieldCollector } from '../../../contract';
 import type { IRPlotLinkMark } from '../../../schemas';
-import { LinkMarkSchema } from '../../../schemas';
 import { collectCommonEncodingFields } from '../_shared';
 import type { MarkDefinition } from '../types';
 
@@ -25,7 +24,6 @@ const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollec
 
 /** 内置 link mark 纯领域 definition（Core IR 下沉归 `pipeline/mark`） */
 export const linkMarkDefinition: MarkDefinition<IRPlotLinkMark> = {
-  schema: LinkMarkSchema,
   host: 'path',
   collectFields: (mark, fields: PlotFieldCollector) => {
     collectLinkSpecificFields(mark, fields);

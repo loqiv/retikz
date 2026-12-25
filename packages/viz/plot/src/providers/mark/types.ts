@@ -1,15 +1,11 @@
 import type { Vector2 } from '@retikz/math';
-import type { ZodType } from 'zod';
 
 import type {
-  CoordinateCell,
   CoordinateFrame,
   InputMarkInstance,
-  IntervalContext,
   MarkAdjustmentTarget,
   MarkChannels,
   MarkDomainPaddingCapability,
-  MarkInstance,
   PlotFieldCollector,
 } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
@@ -19,14 +15,12 @@ export type MarkCoreHost = 'node' | 'path';
 
 /** 内置图元的纯领域行为定义，承载字段收集与几何能力（Core IR 下沉归 `pipeline/mark`） */
 export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
-  /** 完整 mark operation schema；对应内置图元的静态 schema */
-  schema: ZodType<T>;
   /** 收集该 mark 额外引用的用户源字段；通用 encoding / label 字段由 data 层统一处理 */
   collectFields?: (mark: T, fields: PlotFieldCollector) => void;
   /** 该 mark 下沉到的 Core IR 宿主类型（决定图元与附属标签可消费的通道投递面） */
   host: MarkCoreHost;
-  /** 区间类 mark：某行 → 正交 Cell（interval 用；非区间类省略） */
-  buildCell?: (mark: T, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => CoordinateCell | null;
+  /** 是否支持消费坐标系单元投影与单元投影伴生通道（如 `interval`） */
+  supportsCellProjection?: boolean;
   /** 可选 Mark Placement 能力；只有显式声明的 Mark 才能消费 `placement` */
   placement?: {
     /** 按稳定顺序枚举可调整的位置目标 */
@@ -47,19 +41,12 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
 export type AnyMarkDefinition = {
   /** 注册后按具体 operation 调用的域留白能力 */
   domainPadding?: MarkDomainPaddingCapability<never>;
-  /** 不同 definition 的 schema 泛型不同，内部行为表只消费运行时 parse */
-  schema: ZodType;
   /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
   collectFields?: (mark: never, fields: PlotFieldCollector) => void;
   /** 该 mark 下沉到的 Core IR 宿主类型 */
   host: MarkCoreHost;
-  /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
-  buildCell?: (
-    mark: never,
-    instance: MarkInstance,
-    frame: CoordinateFrame,
-    ctx?: IntervalContext,
-  ) => CoordinateCell | null;
+  /** 是否支持消费坐标系单元投影与单元投影伴生通道 */
+  supportsCellProjection?: boolean;
   /** 内部宽类型占位；语义同 MarkDefinition.placement */
   placement?: {
     /** 从有效数据行提取具有稳定键和角色值的待定位目标 */

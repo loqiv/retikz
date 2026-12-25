@@ -1,8 +1,7 @@
 import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
-import type { CoordinateCell, CoordinateFrame } from '../../../contract';
-import { canProjectCell, projectCoordinateCell } from '../../../contract';
+import type { CoordinateFrame } from '../../../contract';
 import type { IRPlotMark } from '../../../schemas';
 import { getFixedRoleValue, mapMarkRoles, readRoleValues } from './roles';
 
@@ -16,11 +15,4 @@ export const projectRoleAnchor = (
   if (!frame.roles.some(role => typeof getFixedRoleValue(mark, role) === 'object')) return frame.projectRoles(values);
   const mapped = mapMarkRoles(mark, values, frame);
   return mapped === null ? null : (frame.projectMappedRoles?.(mapped) ?? null);
-};
-
-/** 将逻辑正交单元经坐标帧投影为几何后提取锚点屏幕坐标；不支持或不可渲染时返回 `null` */
-export const projectCellAnchor = (cell: CoordinateCell | null, frame: CoordinateFrame): Position | null => {
-  if (cell === null || !canProjectCell(frame)) return null;
-  const geometry = projectCoordinateCell(frame, cell);
-  return geometry === null ? null : (geometry.anchor ?? geometry.position);
 };

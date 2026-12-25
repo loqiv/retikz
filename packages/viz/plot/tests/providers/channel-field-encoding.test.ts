@@ -9,7 +9,7 @@ import {
   readPositionValue,
 } from '../../src/contract';
 import { createMarkValueResolver, MARK_REGISTRY } from '../../src/providers';
-import { createFieldCollector, readChannelValue, resolveLabelText } from '../../src/providers/channel';
+import { createFieldCollector, resolveLabelText } from '../../src/providers/channel';
 import { collectMarkFields, isSingleMark } from '../../src/resolve/mark';
 import type { IRPlotChannel } from '../../src/schemas';
 import { PointMarkSchema } from '../../src/schemas';
@@ -18,10 +18,8 @@ const markContext = { registry: MARK_REGISTRY };
 
 describe('字段编码的消费', () => {
   it('从简写和命名比例绑定读取相同的字段路径', () => {
-    const row = { metrics: { value: 7 } };
-    expect(readChannelValue('metrics.value', row)).toBe(7);
-    expect(readChannelValue({ field: 'metrics.value', scale: 'radius' }, row)).toBe(7);
     expect(getChannelField('metrics.value')).toBe('metrics.value');
+    expect(getChannelField({ field: 'metrics.value', scale: 'radius' })).toBe('metrics.value');
     expect(getChannelScale('metrics.value')).toBeUndefined();
     expect(getChannelScale({ field: 'metrics.value', scale: 'radius' })).toBe('radius');
   });
@@ -98,7 +96,7 @@ describe('字段编码的消费', () => {
     expect(getUnencodedMarkProperty(mark, 'color')).toBeUndefined();
     expect(getUnencodedMarkProperty(mark, 'opacity')).toEqual({ fill: 0.4 });
     expect(getMarkChannelEncoding(mark, 'opacity')).toBe('alpha');
-    expect(readChannelValue(getMarkChannelEncoding(mark, 'color'), {})).toBeUndefined();
+    expect(getMarkChannelEncoding(mark, 'color')).toBe('missing');
 
     const scalarWithFillEncoding = PointMarkSchema.parse({
       type: 'point',

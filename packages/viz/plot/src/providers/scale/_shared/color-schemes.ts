@@ -29,7 +29,7 @@ import { RetikzPlotError } from '../../../error';
 import { BuiltinPlotColorScheme } from '../../../schemas';
 
 /** 内置配色方案名集合；用于内置 resolver 与自定义 resolver 分流 */
-export const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object.values(BuiltinPlotColorScheme));
+const BUILTIN_COLOR_SCHEMES: ReadonlySet<string> = new Set<string>(Object.values(BuiltinPlotColorScheme));
 
 /** 默认 Plot 分类调色板：来自 d3-scale-chromatic schemeCategory10 */
 export const DEFAULT_PLOT_COLORS: ReadonlyArray<string> = Object.freeze([...d3SchemeCategory10]);

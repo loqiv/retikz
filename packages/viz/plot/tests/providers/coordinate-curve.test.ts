@@ -18,7 +18,7 @@ import {
 import { RetikzPlotError } from '../../src/error';
 import {
   appendReturnPathSteps,
-  assertRibbonStepsCompatible,
+  assertRibbonCommandsCompatible,
   isSingleStraightLineCommands,
   materializeOpenPathCommands,
   pathCommandsToSteps,
@@ -484,7 +484,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       }
     });
 
-    it('闭合面积物化与返程反转保留隐式回连边，且 assertRibbonStepsCompatible 拒绝多子路径与 cycle', () => {
+    it('闭合面积物化与返程反转保留隐式回连边，且 assertRibbonCommandsCompatible 拒绝多子路径与 close', () => {
       const top: ReadonlyArray<PathCommand> = [
         { kind: 'move', to: [0, 10] },
         { kind: 'line', to: [50, 20] },
@@ -510,26 +510,26 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(combined.at(-1)?.kind).toBe('cycle');
       expect(combined.filter(step => step.kind === 'move' || step.kind === 'line')).toHaveLength(8);
 
-      // Ribbon 合法单开放子路径通过，多 move 或 cycle 报错
+      // Ribbon 合法单开放子路径通过，多 move 或 close 报错
       expect(() =>
-        assertRibbonStepsCompatible([
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 10] },
+        assertRibbonCommandsCompatible([
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 10] },
         ]),
       ).not.toThrow();
       expect(() =>
-        assertRibbonStepsCompatible([
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 0] },
-          { type: 'step', kind: 'move', to: [20, 0] },
-          { type: 'step', kind: 'line', to: [30, 0] },
+        assertRibbonCommandsCompatible([
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 0] },
+          { kind: 'move', to: [20, 0] },
+          { kind: 'line', to: [30, 0] },
         ]),
       ).toThrow(RetikzPlotError);
       expect(() =>
-        assertRibbonStepsCompatible([
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 0] },
-          { type: 'step', kind: 'cycle' },
+        assertRibbonCommandsCompatible([
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 0] },
+          { kind: 'close' },
         ]),
       ).toThrow(RetikzPlotError);
     });

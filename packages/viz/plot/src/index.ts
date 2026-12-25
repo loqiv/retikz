@@ -160,7 +160,6 @@ export {
   createColorChannelDefinition,
   createMarkValueResolver,
   jitterPositionAdjustmentDefinition,
-  readChannelValue,
   resolveCoordinateRegistry,
   resolveLabelText,
   resolvePlotScaleRegistry,

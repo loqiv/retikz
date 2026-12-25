@@ -788,35 +788,7 @@ export type PlotFieldCollector = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readChannelValue"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={17}>readChannelValue</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name      | Type / signature             | Description                                                 |
-| ---------- | --------- | ---------------------------- | ----------------------------------------------------------- |
-| Parameters | `channel` | `IRPlotChannel \| undefined` | Field binding; omitted when unbound                         |
-|            | `row`     | `DataRecord`                 | Data row used by the current mark                           |
-| Returns    | —         | `unknown`                    | Field value; undefined when the binding or field is missing |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const readChannelValue: (channel: IRPlotChannel | undefined, row: DataRecord) => unknown;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"LabelResolveOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={42}>LabelResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LabelResolveOptions"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={11}>LabelResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -850,7 +822,7 @@ export type LabelResolveOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={61}>resolveLabelText</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLabelText"} path={"packages/viz/plot/src/providers/channel/\_shared/field.ts"} startLine={30}>resolveLabelText</ApiSourceLink>
 
 `options.resolveLabel` takes highest precedence; when `options.field` is set, reads and formats the field value; otherwise returns static `text`
 

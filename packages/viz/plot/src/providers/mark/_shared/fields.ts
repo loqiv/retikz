@@ -39,7 +39,7 @@ export function getChannelValueResolver(channels: MarkChannels, channel: string)
 }
 
 /** 收集图元全部位置角色输入引用的数据字段 */
-export const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
+const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
   for (const position of collectMarkPositionInputs(mark)) {
     for (const input of Object.values<IRPlotPositionBinding | undefined>(position)) {
       if (input !== undefined && 'field' in input) fields.addField(input.field);
@@ -48,7 +48,7 @@ export const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCol
 };
 
 /** 收集图元编码中直接声明的内置视觉通道与自定义 `channels` 扩展通道字段 */
-export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
+const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
   const encodings = mark.encodings;
   if (encodings === undefined) return;
   for (const target of ['color', 'fill', 'stroke', 'strokeWidth', 'dashPattern', 'zIndex'] as const) {
@@ -70,7 +70,7 @@ export const collectEncodingChannelFields = (mark: IRPlotMark, fields: PlotField
 };
 
 /** 收集标签内容及已声明叶子样式编码引用的数据字段 */
-export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: PlotFieldCollector): void => {
+const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: PlotFieldCollector): void => {
   for (const entry of expandLabelEntries(label)) {
     fields.addField(entry.text);
     for (const [, binding] of collectLabelEncodingBindings(entry)) fields.addChannel(binding);
@@ -78,12 +78,12 @@ export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: Plot
 };
 
 /** 收集图元附属数据项标签引用的数据字段 */
-export const collectDatumLabelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
+const collectDatumLabelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
   collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
 /** 收集锚点 `field` 与 `template` 中 `{field:...}` 占位符引用的源字段 */
-export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
+const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
   if (anchorId === undefined) return;
   if ('field' in anchorId) {
     fields.addField(anchorId.field);

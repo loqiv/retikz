@@ -66,7 +66,7 @@ export const isPolarDirectionEqual = (left: number, right: number): boolean => {
 };
 
 /** 判断非零角向跨度的起止角度是否方向重合（形成闭合圆周） */
-export const isClosedPolarSweep = (startAngle: number, endAngle: number): boolean =>
+const isClosedPolarSweep = (startAngle: number, endAngle: number): boolean =>
   Math.abs(endAngle - startAngle) > DEFAULT_EPSILON && isPolarDirectionEqual(startAngle, endAngle);
 
 type PolarChordSegment = {

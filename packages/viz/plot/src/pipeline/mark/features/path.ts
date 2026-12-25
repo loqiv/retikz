@@ -425,7 +425,7 @@ const buildSeriesPathScopes = (
 };
 
 /** 解析路径图元的有效系列分组字段（显式 series 优先，否则隐式按 color 分组）；显式 series 与 color 并存且组内颜色不恒定时抛出错误 */
-export const resolvePathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
+const resolvePathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
   if (mark.type !== PlotMark.Path) return undefined;
 
   const colorField = mark.encodings.color === undefined ? undefined : getChannelField(mark.encodings.color);
@@ -439,7 +439,7 @@ export const resolvePathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>
 };
 
 /** 将路径图元与数据行下沉为 Core IR 图层 Scope；无可绘制路径时返回 null，坐标系不支持当前路径配置时抛出错误 */
-export const lowerPathLayer = (
+const lowerPathLayer = (
   mark: IRPlotMark,
   rows: Array<DataRecord>,
   frame: CoordinateFrame,

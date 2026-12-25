@@ -22,9 +22,6 @@ const translations: Partial<Record<string, string>> = {
   '附属标签的 Core 宿主；有标签编码时必须声明': 'Core host of attached labels; required for label style encodings',
 
   '无有效字段编码时使用的固定 paint 属性': 'Fixed paint property used when no effective field encoding exists',
-  读取字段编码在当前行中的原始值: 'Reads the raw value of a field encoding in the current row',
-  '字段绑定；省略表示未绑定': 'Field binding; omitted when unbound',
-  '字段值；绑定或字段缺失时返回 undefined': 'Field value; undefined when the binding or field is missing',
   'resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容':
     'resolveLabel takes precedence; reads the encoded field when present, otherwise uses fixed content',
   固定文本内容: 'Fixed text content',

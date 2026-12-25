@@ -4,7 +4,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { CoordinateAxisLayout, CoordinateDefinitionResolveContext, PositionScale } from '../../../contract';
+import type { CoordinateAxisLayout, PositionScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { AxisTickLabelOrientation, AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../../schemas';
@@ -49,12 +49,6 @@ export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boole
 
 /** 启用状态下的次网格配置 */
 export type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
-
-/** 坐标轴候选刻度解析与抽样能力（由 resolve 层经上下文注入，避免 providers 逆向依赖 resolve） */
-export type AxisTickResolvers = Pick<
-  CoordinateDefinitionResolveContext,
-  'resolveGuideTicks' | 'sampleVisibleGuideTicks'
->;
 
 const textStyleProps = (style: AxisTextStyle | undefined): AxisTextStyle => ({
   ...(style?.font !== undefined ? { font: style.font } : {}),

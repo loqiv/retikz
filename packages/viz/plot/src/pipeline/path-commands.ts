@@ -522,16 +522,3 @@ export const assertRibbonCommandsCompatible = (commands: ReadonlyArray<PathComma
     }
   }
 };
-
-/** 校验 `ribbon` 链接中心线步骤为单一连续开放子路径（禁止多 `move` 断点或 `cycle` 闭合） */
-export const assertRibbonStepsCompatible = (steps: ReadonlyArray<IRStep>): void => {
-  let moveCount = 0;
-  for (const step of steps) {
-    if (step.kind === 'move') moveCount += 1;
-    if (moveCount > 1 || step.kind === 'cycle') {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    }
-  }
-};
