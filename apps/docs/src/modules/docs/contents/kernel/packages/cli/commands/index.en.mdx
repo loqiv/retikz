@@ -7,12 +7,12 @@ description: Full reference for retikz subcommands, flags, the --json receipt en
 
 ## Command overview
 
-| Command                                                    | Positionals       | Specific flags                                         | Responsibility                                       |
-| ---------------------------------------------------------- | ----------------- | ------------------------------------------------------ | ---------------------------------------------------- |
-| `retikz doctor`                                            | None              | —                                                      | Report Node/package versions, measurer, and formats  |
-| `retikz schema [<package> [<name...>]]`                    | `0+`              | `--path <field.path[,...]>`, `--depth <levels>`        | Export live input-side JSON Schema (single or batch) |
-| `retikz validate <file\|->`                                | `1` (file or `-`) | `--tex`                                                | Validate IR schema and test-compile once             |
-| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` (file or `-`) | `-o` / `--output`, `--theme`, `--dpr`, `--bg`, `--tex` | Compile once and atomically write SVG/PNG outputs    |
+| Command                                                    | Positionals       | Specific flags                                                | Responsibility                                       |
+| ---------------------------------------------------------- | ----------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
+| `retikz doctor`                                            | None              | —                                                             | Report Node/package versions, measurer, and formats  |
+| `retikz schema [<package> [<name...>]]`                    | `0+`              | `--path <field.path[,...]>`, `--depth <levels>`, `--no-limit` | Export live input-side JSON Schema (single or batch) |
+| `retikz validate <file\|->`                                | `1` (file or `-`) | `--tex`                                                       | Validate IR schema and test-compile once             |
+| `retikz render <file\|-> -o <out.svg\|out.png> [-o <...>]` | `1` (file or `-`) | `-o` / `--output`, `--theme`, `--dpr`, `--bg`, `--tex`        | Compile once and atomically write SVG/PNG outputs    |
 
 Global flags accepted by every command:
 
@@ -51,16 +51,17 @@ Exports live input-side JSON Schema across three levels from installed packages:
 
 - `--path <field.path[,...]>`: Dot-separated author property names; traverses local `$ref` aliases, union branches, and array items. Pass comma-separated paths or repeat `--path` to query multiple fields of one component in a single `toJSONSchema` pass, returning `{ packageName, version, name, description, paths }`. Missing fields (`UNKNOWN_SCHEMA_PATH`), empty segments, or duplicate paths fail with exit code `2`.
 - `--depth <levels>`: Non-negative integer (default `1`) counting visible object property levels. Passing `0` returns a self-contained contract with only reachable `$defs`.
+- `--no-limit`: Explicitly lifts the 32,000-character output guard on `schema` to emit full large responses.
 
 Bounded views can also use `$ref` to share structures in local `$defs`. Branches with different descriptions can reference the same structure through `allOf`. Keep each branch's own `description`. Resolve references from `schema` (`data.schema` with `--json`) for single queries, or from each `paths[key]` / `schemas[i].schema` entry for batch queries. A reference can point inside a definition. Stop expanding when a target repeats on the current path. Definition names are local to each query.
 
-If a schema response to an interactive terminal exceeds 32,000 characters, the command returns `ARGUMENT` with exit code `2`. Narrow the field with `--path` or save the complete result with `retikz schema layout grid --depth 0 > grid.json`. The limit also applies to `--json`.
+Whether running in an interactive terminal or a non-TTY pipe (agent host), schema responses exceeding 32,000 characters default to `ARGUMENT` with exit code `2`. Narrow the query with `--path` / `--depth`, or opt into the full payload with `--no-limit` (for example `retikz schema layout grid --depth 0 --no-limit > grid.json`). The guard also applies to `--json`.
 
 ### `validate`
 
 Reads UTF-8 JSON from a file path or standard input (`-`), enforces input size and nesting limits, parses with `SceneSchema`, and runs a single `SceneReconciler` mount pass.
 
-On success, `data` contains `{ theme, measurer }` and any compilation warnings appear in `warnings`.
+On success, `data` contains `{ theme, measurer, layout }` (including compiled canvas bounds `{ x, y, width, height }`) and any compilation warnings appear in `warnings`.
 
 Pass `--tex` to check formulas with MathJax. Invalid formulas (`TEX_INVALID`) and unmatched delimiters (`TEXT_TEX_PARSE_ERROR`) return exit code `3`.
 
@@ -91,7 +92,7 @@ With `--json`, stdout emits one JSON line on both success and failure, and stder
   "errors": [],
   "warnings": [],
   "artifacts": [{ "path": "figure.svg", "format": "svg", "bytes": 1842 }],
-  "data": { "theme": "light", "measurer": "canvas" }
+  "data": { "theme": "light", "measurer": "canvas", "layout": { "x": 0, "y": 0, "width": 160, "height": 80 } }
 }
 ```
 
@@ -128,14 +129,14 @@ Each `Diagnostic` has `code`, `message`, and optional `path` and `hint`:
 
 ### Exit code contract
 
-| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                                                                                                                  |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                                                                                                                |
-| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                                                                                                                    |
-| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                                                                                                                       |
-| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core compile errors, Extension parameter or geometry errors, Layout input or placement errors, Standard input, geometry or resolution errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE` |
-| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`)                                                                                            |
-| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                                                                                                              |
+| Exit code | Meaning                        | Typical causes and receipt codes                                                                                                                                                                                                                                                                    |
+| --------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | Success                        | Command completed with no blocking errors (may include `warnings`)                                                                                                                                                                                                                                  |
+| `1`       | Internal failure               | Unexpected errors (`INTERNAL`), corrupt package manifest or missing Zod export                                                                                                                                                                                                                      |
+| `2`       | Usage or argument              | Unknown command, invalid flags, `UNKNOWN_PACKAGE`, `UNKNOWN_SCHEMA`, `UNKNOWN_SCHEMA_PATH`, invalid `--dpr`                                                                                                                                                                                         |
+| `3`       | Input or compilation           | `IR_LIMIT`, `JSON_PARSE`, `IR_TYPE`, `IR_SCHEMA`, Core/Reconciler compile errors (including composite nesting overflow), Extension parameter or geometry errors, Layout input or placement errors, Standard input, geometry or resolution errors, `TEX_INVALID`, `TEXT_TEX_PARSE_ERROR`, `PNG_SIZE` |
+| `4`       | Package or backend unavailable | Unresolvable package (`PACKAGE_UNAVAILABLE`) or unavailable `@napi-rs/canvas` (`CANVAS_UNAVAILABLE`) or TeX initialization failure (`TEX_UNAVAILABLE`)                                                                                                                                              |
+| `5`       | File I/O failure               | Missing input file, unwritable output directory, or other syscall errors (`FILE_IO`)                                                                                                                                                                                                                |
 
 ### Input and bitmap limits
 

@@ -14,13 +14,14 @@ import { inspectRuntime } from './doctor.js';
 import { loadTex } from './tex.js';
 
 const usage =
-  'Usage: retikz doctor | schema [<package> [<name...> [--path <field.path[,...]>] [--depth <levels>]]] | validate <file|-> [--tex] | render <file|-> [--tex] -o <output.svg|output.png> [-o <...>] [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. Repeat --path or comma-separate paths for one component; pass multiple names for batch component lookup. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
+  'Usage: retikz doctor | schema [<package> [<name...> [--path <field.path[,...]>] [--depth <levels>] [--no-limit]]] | validate <file|-> [--tex] | render <file|-> [--tex] -o <output.svg|output.png> [-o <...>] [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. Repeat --path or comma-separate paths for one component; pass multiple names for batch component lookup; pass --no-limit to lift the 32,000-character schema output guard. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
 
 const VALUE_OPTIONS = new Set(['-o', '--output', '--theme', '--dpr', '--bg', '--path', '--depth']);
 
 const PARSE_OPTIONS = {
   path: { type: 'string', multiple: true },
   depth: { type: 'string' },
+  'no-limit': { type: 'boolean' },
   tex: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
@@ -64,6 +65,8 @@ type ParsedCliValues = Readonly<{
   path?: Array<string>;
   /** `schema` 子命令展开嵌套结构的深度字符串 */
   depth?: string;
+  /** `schema` 子命令是否跳过 32,000 字符输出上限保护 */
+  'no-limit'?: boolean;
 }>;
 
 type RenderTarget = Readonly<{
@@ -217,6 +220,9 @@ const executeParsed = async (
   if (values.depth !== undefined && (command !== 'schema' || count < 2)) {
     throw createArgumentError('--depth requires schema <package> <name...>.');
   }
+  if (values['no-limit'] && command !== 'schema') {
+    throw createArgumentError('--no-limit requires schema.');
+  }
   if (values.tex && command !== 'validate' && command !== 'render') {
     throw createArgumentError('--tex requires validate or render.');
   }
@@ -271,7 +277,7 @@ const executeParsed = async (
       const warnings = [...prepared.warnings];
       const result: CommandResult = {
         warnings,
-        data: { theme: prepared.theme, measurer: prepared.measurer },
+        data: { theme: prepared.theme, measurer: prepared.measurer, layout: prepared.scene.layout },
       };
 
       if (targets.length > 0) {
@@ -314,6 +320,7 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   const raw = inspectRawArguments(argv);
   let json = raw.json;
   let command = raw.command;
+  let noLimit = false;
   let exitCode = 0;
   let result: CommandResult = {};
   let errors: Array<Diagnostic> = [];
@@ -331,6 +338,7 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
     }
 
     json = parsed.values.json === true;
+    noLimit = parsed.values['no-limit'] === true;
     const [parsedCommand = '', ...positionals] = parsed.positionals;
     command = parsedCommand;
     if (parsed.values.help === true) {
@@ -371,12 +379,13 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   else if (exitCode === 0 && rawText !== undefined) output = rawText + '\n';
   else if (exitCode === 0 && command !== 'render') output = JSON.stringify(data) + '\n';
 
-  if (command === 'schema' && io.stdoutIsTTY && exitCode === 0 && output.length > 32_000) {
+  if (command === 'schema' && !noLimit && exitCode === 0 && output.length > 32_000) {
     exitCode = 2;
     errors = [
       {
         code: 'ARGUMENT',
-        message: 'Schema output exceeds 32,000 characters. Narrow --path or --depth, or redirect stdout to a file.',
+        message:
+          'Schema output exceeds 32,000 characters. Narrow --path or --depth, or pass --no-limit for the full response.',
       },
     ];
     output = json ? receipt() : '';

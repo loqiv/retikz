@@ -11,6 +11,7 @@ export {
 export type {
   Diagnostic,
   PngOptions,
+  PrepareDiagramOptions,
   PreparedDiagram,
   RenderedPng,
   RenderedSvg,

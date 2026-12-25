@@ -1005,6 +1005,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'renderPrepared',
         'renderSvg',
         'renderPng',
+        'PrepareDiagramOptions',
         'PreparedDiagram',
         'RenderedSvg',
         'RenderedPng',
