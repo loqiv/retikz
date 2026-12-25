@@ -24,6 +24,8 @@ type GridPlacementResult = {
 
 /** 已被子项占用的零基半开网格区域 */
 type OccupiedRect = {
+  /** 占用该区域的子项键 */
+  key: string;
   /** 起始列索引（含） */
   columnStart: number;
   /** 结束列索引（不含） */
@@ -73,7 +75,7 @@ export const assignGridCells = (
   // 回填、乱序及跨行仍按登记顺序返回首个冲突，保持游标跳转语义
   let lastRow = -1;
   let lastColumnEnd = 0;
-  const firstOverlap = (candidate: OccupiedRect): OccupiedRect | undefined => {
+  const firstOverlap = (candidate: Omit<OccupiedRect, 'key'>): OccupiedRect | undefined => {
     if (candidate.rowStart > lastRow || (candidate.rowStart === lastRow && candidate.columnStart >= lastColumnEnd)) {
       return undefined;
     }
@@ -88,16 +90,35 @@ export const assignGridCells = (
 
   const register = (placement: CompiledGridPlacement, allowOverlap = false): void => {
     const rect: OccupiedRect = {
+      key: placement.key,
       columnStart: placement.columnStart,
       columnEnd: placement.columnStart + placement.columnSpan,
       rowStart: placement.rowStart,
       rowEnd: placement.rowStart + placement.rowSpan,
     };
-    if (!allowOverlap && firstOverlap(rect) !== undefined) {
+    const conflict = allowOverlap ? undefined : firstOverlap(rect);
+    if (conflict !== undefined) {
       throw new RetikzLayoutError({
         code: RetikzLayoutErrorCode.PlacementInvalid,
-        message: `GridLayout item '${placement.key}' overlaps an occupied explicit area`,
-        details: { key: placement.key, phase: 'explicit-placement' },
+        message: `GridLayout item '${placement.key}' (col ${rect.columnStart}..${rect.columnEnd}, row ${rect.rowStart}..${rect.rowEnd}) overlaps an occupied explicit area owned by '${conflict.key}' (col ${conflict.columnStart}..${conflict.columnEnd}, row ${conflict.rowStart}..${conflict.rowEnd})`,
+        details: {
+          key: placement.key,
+          phase: 'explicit-placement',
+          relatedIds: [placement.key, conflict.key],
+          conflictKey: conflict.key,
+          candidate: {
+            columnStart: rect.columnStart,
+            columnEnd: rect.columnEnd,
+            rowStart: rect.rowStart,
+            rowEnd: rect.rowEnd,
+          },
+          occupied: {
+            columnStart: conflict.columnStart,
+            columnEnd: conflict.columnEnd,
+            rowStart: conflict.rowStart,
+            rowEnd: conflict.rowEnd,
+          },
+        },
       });
     }
 
