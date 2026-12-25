@@ -9,7 +9,7 @@ Below we trace two concrete inputs: category observations `['item10', 'item02', 
 
 ## Category domain resolution and branching
 
-Given raw category values, <ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> first calls <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={81}>inferCategoryDomain</ApiSourceLink> to drop `null`, objects, and non-finite numbers while deduplicating strings and finite numbers in first-seen order—keeping `'2'` and `2` distinct. It then branches on `order`:
+Given raw category values, <ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> first calls <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={122}>inferCategoryDomain</ApiSourceLink> to drop `null`, objects, and non-finite numbers while deduplicating strings and finite numbers in first-seen order—keeping `'2'` and `2` distinct. It then branches on `order`:
 
 <ComponentPreview files={['category-order-flow', 'category-order-flow.i18n.ts']} mode="simple" type="flow" />
 
@@ -67,17 +67,17 @@ In the opening multi-field example, `orderRows` first places both `'A'` rows bef
   items={[
     {
       title: 'Field normalization',
-      href: '/viz/data/foundation/normalization',
+      url: '/viz/data/foundation/normalization',
       description: 'Review prepareFieldReader path semantics and how createDataView validates categorical order.',
     },
     {
       title: 'Registries and errors',
-      href: '/viz/data/foundation/registry',
+      url: '/viz/data/foundation/registry',
       description: 'See how resolveFieldOrderRegistry shares a cached readonly built-in map and rejects collisions.',
     },
     {
       title: 'Extension Mechanisms',
-      href: '/viz/data/model/extensions',
+      url: '/viz/data/model/extensions',
       description: 'Learn how to register custom category orders with defineFieldOrder.',
     },
   ]}
