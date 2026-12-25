@@ -1,6 +1,6 @@
 {/* Generated reference. Do not edit manually. */}
 
-## 定义与注册
+## 内置词表与守卫
 
 #### <ApiSourceLink label={"BuiltinDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={4}>BuiltinDataScale</ApiSourceLink>
 
@@ -25,6 +25,274 @@ export const BuiltinDataScale = {
 
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
+
+#### <ApiSourceLink label={"BUILTIN_CONTINUOUS_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={41}>BUILTIN_CONTINUOUS_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_CONTINUOUS_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Linear,
+  BuiltinDataScale.Log,
+  BuiltinDataScale.Pow,
+  BuiltinDataScale.Sqrt,
+  BuiltinDataScale.Symlog,
+  BuiltinDataScale.Radial,
+  BuiltinDataScale.Time,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinContinuousDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={52}>BuiltinContinuousDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="展开类型">
+
+```ts
+export type BuiltinContinuousDataScale = 'linear' | 'log' | 'pow' | 'radial' | 'sqrt' | 'symlog' | 'time';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type BuiltinContinuousDataScale = (typeof BUILTIN_CONTINUOUS_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_CATEGORICAL_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={55}>BUILTIN_CATEGORICAL_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_CATEGORICAL_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Band,
+  BuiltinDataScale.Point,
+  BuiltinDataScale.Ordinal,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinCategoricalDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={62}>BuiltinCategoricalDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="展开类型">
+
+```ts
+export type BuiltinCategoricalDataScale = 'band' | 'ordinal' | 'point';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type BuiltinCategoricalDataScale = (typeof BUILTIN_CATEGORICAL_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_BINNED_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={65}>BUILTIN_BINNED_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_BINNED_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Quantize,
+  BuiltinDataScale.Quantile,
+  BuiltinDataScale.Threshold,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinBinnedDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={72}>BuiltinBinnedDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="展开类型">
+
+```ts
+export type BuiltinBinnedDataScale = 'quantile' | 'quantize' | 'threshold';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type BuiltinBinnedDataScale = (typeof BUILTIN_BINNED_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_GRADIENT_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={75}>BUILTIN_GRADIENT_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_GRADIENT_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Sequential,
+  BuiltinDataScale.Diverging,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinGradientDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={81}>BuiltinGradientDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="展开类型">
+
+```ts
+export type BuiltinGradientDataScale = 'diverging' | 'sequential';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type BuiltinGradientDataScale = (typeof BUILTIN_GRADIENT_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={94}>isBuiltinDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称   | 类型 / 签名                | 说明                                            |
+| ------ | ------ | -------------------------- | ----------------------------------------------- |
+| 参数   | `kind` | `string`                   | 待判断的映射类型名                              |
+| 返回值 | —      | `kind is BuiltinDataScale` | 当 `kind` 属于 `BuiltinDataScale` 时返回 `true` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const isBuiltinDataScale: (kind: string) => kind is BuiltinDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinContinuousDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={101}>isBuiltinContinuousDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称   | 类型 / 签名                          | 说明                                                          |
+| ------ | ------ | ------------------------------------ | ------------------------------------------------------------- |
+| 参数   | `kind` | `string`                             | 待判断的映射类型名                                            |
+| 返回值 | —      | `kind is BuiltinContinuousDataScale` | 当 `kind` 属于 `BUILTIN_CONTINUOUS_DATA_SCALES` 时返回 `true` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const isBuiltinContinuousDataScale: (kind: string) => kind is BuiltinContinuousDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinCategoricalDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={109}>isBuiltinCategoricalDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称   | 类型 / 签名                           | 说明                                                           |
+| ------ | ------ | ------------------------------------- | -------------------------------------------------------------- |
+| 参数   | `kind` | `string`                              | 待判断的映射类型名                                             |
+| 返回值 | —      | `kind is BuiltinCategoricalDataScale` | 当 `kind` 属于 `BUILTIN_CATEGORICAL_DATA_SCALES` 时返回 `true` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const isBuiltinCategoricalDataScale: (kind: string) => kind is BuiltinCategoricalDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinBinnedDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={117}>isBuiltinBinnedDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称   | 类型 / 签名                      | 说明                                                      |
+| ------ | ------ | -------------------------------- | --------------------------------------------------------- |
+| 参数   | `kind` | `string`                         | 待判断的映射类型名                                        |
+| 返回值 | —      | `kind is BuiltinBinnedDataScale` | 当 `kind` 属于 `BUILTIN_BINNED_DATA_SCALES` 时返回 `true` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const isBuiltinBinnedDataScale: (kind: string) => kind is BuiltinBinnedDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinGradientDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={125}>isBuiltinGradientDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称   | 类型 / 签名                        | 说明                                                        |
+| ------ | ------ | ---------------------------------- | ----------------------------------------------------------- |
+| 参数   | `kind` | `string`                           | 待判断的映射类型名                                          |
+| 返回值 | —      | `kind is BuiltinGradientDataScale` | 当 `kind` 属于 `BUILTIN_GRADIENT_DATA_SCALES` 时返回 `true` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const isBuiltinGradientDataScale: (kind: string) => kind is BuiltinGradientDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+## 定义与注册
 
 #### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={66}>InputScaleDefinition</ApiSourceLink>
 

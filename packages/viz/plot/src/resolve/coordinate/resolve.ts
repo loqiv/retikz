@@ -1,4 +1,10 @@
-import { assertFieldOrders, BuiltinDataScale, createDataView, resolveCategoryDomain } from '@retikz/data';
+import {
+  assertFieldOrders,
+  BuiltinDataScale,
+  createDataView,
+  isBuiltinDataScale,
+  resolveCategoryDomain,
+} from '@retikz/data';
 import type { BoundsInsets } from '@retikz/math';
 
 import type {
@@ -14,7 +20,7 @@ import {
   createProjectionParser,
   getIntervalExtentBound,
   getPositionForRole,
-  isBuiltinScaleOperation,
+  isScaleOperationOf,
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -186,7 +192,7 @@ const resolveScaleForRole = (
   // order 注入：仅当字段有非默认 order 且该 scale 是内置 band/point 且 domain 未显式给（显式 domain 优先、压过 order）
   if (
     order !== undefined &&
-    isBuiltinScaleOperation(definition) &&
+    isScaleOperationOf(definition, isBuiltinDataScale) &&
     (definition.type === BuiltinDataScale.Band || definition.type === BuiltinDataScale.Point) &&
     definition.domain === undefined
   ) {

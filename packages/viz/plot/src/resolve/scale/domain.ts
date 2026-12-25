@@ -1,4 +1,4 @@
-import type { ScaleResolution } from '@retikz/data';
+import type { BuiltinContinuousDataScale, ScaleResolution } from '@retikz/data';
 import { BuiltinDataScale, parseScaleOperation, resolveScale } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
@@ -19,15 +19,12 @@ const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
 /** 位置比例尺的指数校验与值域计算使用同一个默认指数 */
 export const DEFAULT_POW_EXPONENT = readScaleNumberDefault(BuiltinDataScale.Pow, 'exponent');
 
-/** 可按连续值域规则扩展的 position scale 族 */
-type PositionDomainFamily = 'linear' | 'time' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
-
 /** 解析带弹性值域时需要的 scale 上下文 */
 type PaddedDomainResolveOptions = {
   /** scale 名称，用于报错定位 */
   scaleName: string;
   /** 连续 position scale 族 */
-  family: PositionDomainFamily;
+  family: BuiltinContinuousDataScale;
   /** 原始 domain，可能来自用户显式配置或数据推断 */
   domain: NumericRange;
   /** 当前 scale 使用的有效 range */
@@ -45,7 +42,7 @@ type PaddedDomainResolveOptions = {
 };
 
 type DomainPaddingResolution = Readonly<{
-  kind: PlotDomainPaddingKind;
+  kind: typeof PlotDomainPaddingKind.Range | typeof PlotDomainPaddingKind.Ratio;
   lower: number;
   upper: number;
 }>;
@@ -60,7 +57,7 @@ const assertFiniteDomain = (domain: NumericRange, scaleName: string): void => {
 };
 
 const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainPaddingResolution => {
-  if (typeof padding === 'object' && padding.kind === 'mark') {
+  if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark) {
     throw new RetikzPlotError('mark domainPadding requires coordinate and mark context');
   }
 
@@ -89,7 +86,7 @@ const assertStrictlyPositive = (domain: NumericRange, scaleName: string, label: 
 const assertNonNegative = (
   domain: NumericRange,
   scaleName: string,
-  family: PositionDomainFamily,
+  family: BuiltinContinuousDataScale,
   label: string,
 ): void => {
   if (domain[0] < 0 || domain[1] < 0) {

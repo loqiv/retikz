@@ -177,20 +177,33 @@ export type {
   DataValueSampleOptions,
 } from './provenance';
 export {
+  BUILTIN_BINNED_DATA_SCALES,
+  BUILTIN_CATEGORICAL_DATA_SCALES,
+  BUILTIN_CONTINUOUS_DATA_SCALES,
+  BUILTIN_GRADIENT_DATA_SCALES,
   BuiltinDataScale,
+  ScaleOperationSchema,
   defineScale,
+  isBuiltinBinnedDataScale,
+  isBuiltinCategoricalDataScale,
+  isBuiltinContinuousDataScale,
+  isBuiltinDataScale,
+  isBuiltinGradientDataScale,
   parseScaleOperation,
   resolveScale,
   resolveScaleRegistry,
-  ScaleOperationSchema,
 } from './scale';
 export type {
-  InputScaleDefinition,
+  BuiltinBinnedDataScale,
+  BuiltinCategoricalDataScale,
+  BuiltinContinuousDataScale,
+  BuiltinGradientDataScale,
   IRDataScaleOperation,
+  InputScaleDefinition,
   ScaleDefinition,
+  ScaleRebuildOptions,
   ScaleResolution,
   ScaleResolveContext,
-  ScaleRebuildOptions,
   ScaleValue,
 } from './scale';
 export {

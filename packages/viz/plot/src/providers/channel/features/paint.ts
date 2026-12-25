@@ -4,6 +4,7 @@ import {
   BuiltinDataScale,
   coerceTimestamp,
   FieldMeasurementType,
+  isBuiltinDataScale,
   readFieldPath,
 } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
@@ -14,7 +15,7 @@ import type {
   ChannelScaleResolveContext,
   ChannelWriters,
 } from '../../../contract';
-import { getChannelField, getChannelScale, defineChannel, isBuiltinScaleOperation } from '../../../contract';
+import { getChannelField, getChannelScale, defineChannel, isScaleOperationOf } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from '../_shared';
@@ -81,7 +82,7 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
 
       const rawValues = ctx.rows.map(row => readFieldPath(row, field));
       if (
-        isBuiltinScaleOperation(scaleOperation) &&
+        isScaleOperationOf(scaleOperation, isBuiltinDataScale) &&
         scaleOperation.type === BuiltinDataScale.Ordinal &&
         scaleOperation.domain === undefined
       ) {

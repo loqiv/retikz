@@ -3,7 +3,22 @@ import { number, strictObject } from 'zod';
 
 import { RetikzDataError } from '../../src/error';
 import type { ScaleResolution } from '../../src/scale';
-import { defineScale, parseScaleOperation, resolveScale, resolveScaleRegistry } from '../../src/scale';
+import {
+  BUILTIN_BINNED_DATA_SCALES,
+  BUILTIN_CATEGORICAL_DATA_SCALES,
+  BUILTIN_CONTINUOUS_DATA_SCALES,
+  BUILTIN_GRADIENT_DATA_SCALES,
+  BuiltinDataScale,
+  defineScale,
+  isBuiltinBinnedDataScale,
+  isBuiltinCategoricalDataScale,
+  isBuiltinContinuousDataScale,
+  isBuiltinDataScale,
+  isBuiltinGradientDataScale,
+  parseScaleOperation,
+  resolveScale,
+  resolveScaleRegistry,
+} from '../../src/scale';
 
 describe('宿主无关的值映射', () => {
   it('稀疏比例尺声明与入口补全后的声明具有相同的外推和分类映射行为', () => {
@@ -729,6 +744,47 @@ describe('宿主无关的值映射', () => {
       );
       expect(divClamped.map(-20)).toBe('t=1');
       expect(divClamped.map(40)).toBe('t=0');
+    });
+  });
+
+  describe('内置比例尺数学族集合与类型守卫', () => {
+    it('四组数学族集合均冻结、两两互斥，并集严格覆盖全部 BuiltinDataScale', () => {
+      const families = [
+        BUILTIN_CONTINUOUS_DATA_SCALES,
+        BUILTIN_CATEGORICAL_DATA_SCALES,
+        BUILTIN_BINNED_DATA_SCALES,
+        BUILTIN_GRADIENT_DATA_SCALES,
+      ] as const;
+
+      for (const family of families) {
+        expect(Object.isFrozen(family)).toBe(true);
+      }
+
+      const flattened = families.flat();
+      expect(new Set(flattened).size).toBe(flattened.length);
+      expect([...flattened].sort()).toEqual(Object.values(BuiltinDataScale).sort());
+    });
+
+    it('各类型守卫精确识别所属数学族并拒绝其他族与自定义标识', () => {
+      for (const kind of Object.values(BuiltinDataScale)) {
+        expect(isBuiltinDataScale(kind)).toBe(true);
+      }
+      expect(isBuiltinDataScale('custom.scale')).toBe(false);
+
+      const checks = [
+        [BUILTIN_CONTINUOUS_DATA_SCALES, isBuiltinContinuousDataScale],
+        [BUILTIN_CATEGORICAL_DATA_SCALES, isBuiltinCategoricalDataScale],
+        [BUILTIN_BINNED_DATA_SCALES, isBuiltinBinnedDataScale],
+        [BUILTIN_GRADIENT_DATA_SCALES, isBuiltinGradientDataScale],
+      ] as const;
+
+      for (const [members, guard] of checks) {
+        const memberSet = new Set<string>(members);
+        for (const kind of Object.values(BuiltinDataScale)) {
+          expect(guard(kind)).toBe(memberSet.has(kind));
+        }
+        expect(guard('custom.scale')).toBe(false);
+      }
     });
   });
 });

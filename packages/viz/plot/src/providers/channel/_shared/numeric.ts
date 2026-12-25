@@ -1,25 +1,27 @@
-import { FieldMeasurementType, readFieldPath } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType, isBuiltinContinuousDataScale, readFieldPath } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { getChannelField, getChannelScale, isBuiltinScaleOperation } from '../../../contract';
+import { getChannelField, getChannelScale, isScaleOperationOf } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotScaleOperation } from '../../../schemas';
 import { reportChannelRowFailure } from './value-resolver';
 
+/** 分布省略比例尺联合中的 `name` 字段，保留各具体比例尺分支的专有配置 */
+export type DefaultChannelScale<TScale extends IRPlotScaleOperation = IRPlotScaleOperation> =
+  TScale extends IRPlotScaleOperation ? Omit<TScale, 'name'> : never;
+
 /** 数值属性通道的默认映射和输出约束 */
 export type NumericChannelOptions = {
-  /** 默认输出区间 */
+  /** 默认输出区间（无显式比例尺且未指定 `defaultScale` 时自动合成 `linear`；显式比例尺未声明 `range` 时也作为兜底范围） */
   range?: NumericRange;
-  /** 自动映射使用的输入区间 */
-  domain?: NumericRange;
+  /** 未显式绑定命名比例尺时使用的默认比例尺配置；省略且提供 `range` 时默认使用 `linear` */
+  defaultScale?: DefaultChannelScale;
   /** 内置连续映射的默认钳位策略 */
   clamp?: boolean;
   /** 是否对输出取整 */
   integer?: boolean;
-  /** 自动映射采用的算法 */
-  type?: 'linear' | 'sqrt';
   /** 目标通道附加的有限数值输出约束，同时用于校验静态 `range` 与逐行映射输出 */
   validateValue?: (value: number) => boolean;
   /** 目标通道附加的原始输入数值约束（在比例尺映射前拦截非法原始值，如负 `size`） */
@@ -54,11 +56,15 @@ export const resolveNumericChannel = (
   if (scaleName !== undefined) {
     operation = context.plot.scales.find(item => item.name === scaleName);
     if (operation === undefined) throw new RetikzPlotError(`${channelName} references unknown scale "${scaleName}"`);
+  } else if (options.defaultScale !== undefined) {
+    operation = {
+      ...options.defaultScale,
+      name: `__${channelName}_${field}`,
+    };
   } else if (options.range !== undefined) {
     operation = {
-      type: options.type ?? 'linear',
+      type: BuiltinDataScale.Linear,
       name: `__${channelName}_${field}`,
-      domain: options.domain === undefined ? undefined : [...options.domain],
       range: [...options.range],
       clamp: options.clamp,
     };
@@ -67,16 +73,9 @@ export const resolveNumericChannel = (
   if (
     operation !== undefined &&
     options.clamp !== undefined &&
-    isBuiltinScaleOperation(operation) &&
-    (operation.type === 'linear' ||
-      operation.type === 'log' ||
-      operation.type === 'pow' ||
-      operation.type === 'sqrt' ||
-      operation.type === 'symlog' ||
-      operation.type === 'radial' ||
-      operation.type === 'time')
+    isScaleOperationOf(operation, isBuiltinContinuousDataScale)
   ) {
-    operation = { ...operation, clamp: ('clamp' in operation ? operation.clamp : undefined) ?? options.clamp };
+    operation = { ...operation, clamp: operation.clamp ?? options.clamp };
   }
 
   const mapping =

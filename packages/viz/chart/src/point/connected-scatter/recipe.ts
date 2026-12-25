@@ -1,6 +1,6 @@
 import { BuiltinDataScale } from '@retikz/data';
-import type { IRPlotGuide } from '@retikz/plot';
-import { OrdinalScaleSchema, PlotGuide, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
+import type { IRPlotGuide, IRPlotOrdinalScale, IRPlotScaleOperation } from '@retikz/plot';
+import { OrdinalScaleSchema, PlotGuide, PlotMark } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -22,6 +22,9 @@ import type { IRConnectedScatterChart } from './schema';
 import { ConnectedScatterChartSchema } from './schema';
 
 const DEFAULT_RANGE_INDEX = OrdinalScaleSchema.shape.rangeIndex.unwrap().parse({});
+
+const isOrdinalScale = (scale: IRPlotScaleOperation): scale is IRPlotOrdinalScale =>
+  scale.type === BuiltinDataScale.Ordinal;
 
 /** Connected Scatter exact schema、调度与消费检查共用的 encoding 顺序 */
 const connectedScatterChartEncodingSlots = ['x', 'y', 'order', 'series', 'row', 'column', 'facet'] as const;
@@ -94,7 +97,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     const name =
       typeof series === 'string' ? seriesScaleName : ((series as { scale?: string }).scale ?? seriesScaleName);
     const original = scales.find(scale => scale.name === name);
-    if (original === undefined || !isBuiltinScaleOperation(original) || original.type !== BuiltinDataScale.Ordinal) {
+    if (original === undefined || !isOrdinalScale(original)) {
       throw new RetikzChartError({
         code: RetikzChartErrorCode.ResolvePlotInvalid,
         message: 'Connected Scatter mark colors require an ordinal series scale',

@@ -56,9 +56,11 @@ const resolveSizeChannel = (
     throw new RetikzPlotError('size requires a continuous field');
   }
   const result = resolveNumericChannel(ctx, binding, 'size', {
-    type: 'sqrt',
-    domain: [0, maximum],
-    range: [SIZE_MIN_RADIUS, maximum === 0 ? SIZE_MIN_RADIUS : SIZE_MAX_RADIUS],
+    defaultScale: {
+      type: BuiltinDataScale.Sqrt,
+      domain: [0, maximum],
+      range: [SIZE_MIN_RADIUS, maximum === 0 ? SIZE_MIN_RADIUS : SIZE_MAX_RADIUS],
+    },
     validateInput: raw => raw >= 0,
   });
   if (result === undefined) return undefined;

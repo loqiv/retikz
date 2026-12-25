@@ -114,7 +114,6 @@ export {
   densifyCellContour,
   getChannelField,
   getChannelScale,
-  isBuiltinScaleOperation,
   projectCoordinateCell,
   projectCoordinateGridLine,
   projectCoordinatePolyline,

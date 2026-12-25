@@ -1,5 +1,5 @@
 import type { ScaleDefinition } from '@retikz/data';
-import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
+import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType, isBuiltinDataScale } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -10,7 +10,7 @@ import type {
   PositionScaleContinuity,
   PositionScalePolicy,
 } from '../../contract';
-import { isBuiltinScaleOperation, resolvePathClosure } from '../../contract';
+import { isScaleOperationOf, resolvePathClosure } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
@@ -101,7 +101,7 @@ export const resolveBuiltinPositionOperation = (
   values: Array<unknown>,
   fallbackRange: NumericRange,
 ): IRPlotScaleOperation => {
-  if (!isBuiltinScaleOperation(operation)) return operation;
+  if (!isScaleOperationOf(operation, isBuiltinDataScale)) return operation;
 
   switch (operation.type) {
     case BuiltinDataScale.Linear:
@@ -236,7 +236,7 @@ export const resolveBuiltinPositionOperation = (
 };
 
 const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean => {
-  if (!isBuiltinScaleOperation(operation) || !('domainPadding' in operation) || operation.domainPadding === undefined) {
+  if (!isBuiltinDataScale(operation.type) || !('domainPadding' in operation) || operation.domainPadding === undefined) {
     return false;
   }
   const padding = operation.domainPadding;
@@ -265,7 +265,7 @@ export const resolvePositionScale = (
   const effectiveOperation = resolveBuiltinPositionOperation(operation, values, fallbackRange);
 
   const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context);
-  if (!isBuiltinScaleOperation(operation) && operation.domainPadding !== undefined) {
+  if (!isScaleOperationOf(operation, isBuiltinDataScale) && operation.domainPadding !== undefined) {
     const [rawRangeStart, rawRangeEnd] = mapping.range;
     if (
       typeof rawRangeStart !== 'number' ||
@@ -327,7 +327,7 @@ export const resolvePositionScale = (
     }
   }
   if (
-    isBuiltinScaleOperation(operation) &&
+    isScaleOperationOf(operation, isBuiltinDataScale) &&
     (operation.type === 'band' || operation.type === 'point') &&
     operation.domainPadding !== undefined
   ) {
@@ -373,7 +373,7 @@ export const resolvePositionScale = (
     };
   }
 
-  if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
+  if (hasStaticRangeDomainPadding(operation) && isScaleOperationOf(operation, isBuiltinDataScale)) {
     const baseDomain = inferBuiltinContinuousDomain(operation, values);
     const baseOperation: IRPlotScale =
       baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);

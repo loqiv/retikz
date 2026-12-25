@@ -1,9 +1,8 @@
-import type { FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
+import type { BuiltinDataScale, FieldMeasurementType, IRDataScalarValue } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 
 import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { BUILTIN_SCALE_TYPES } from '../../schemas';
 import type { LegendForm } from '../guide/legend';
 
 /** 刻度值 + 标签集（axis 与同维 grid 复用同一份） */
@@ -101,10 +100,8 @@ export type ChannelScaleResolution = {
   scaleType: string;
 };
 
-/**
- * 判断比例尺操作是否为内置比例尺类型
- * @param operation 待判断的比例尺操作配置
- * @returns 当 `operation.type` 属于内置比例尺类型时返回 `true`
- */
-export const isBuiltinScaleOperation = (operation: IRPlotScaleOperation): operation is IRPlotScale =>
-  BUILTIN_SCALE_TYPES.has(operation.type);
+/** 判断比例尺操作的类型是否满足给定内置映射族守卫，并将操作对象窄化至对应内置分支 */
+export const isScaleOperationOf = <TType extends BuiltinDataScale>(
+  operation: IRPlotScaleOperation,
+  guard: (type: string) => type is TType,
+): operation is Extract<IRPlotScale, { type: TType }> => guard(operation.type);

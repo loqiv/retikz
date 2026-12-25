@@ -1,5 +1,14 @@
 import { CssColorSchema } from '@retikz/core';
-import { coerceTimestamp, FieldMeasurementType, inferCategoryDomain, resolveScale } from '@retikz/data';
+import {
+  BuiltinDataScale,
+  coerceTimestamp,
+  FieldMeasurementType,
+  inferCategoryDomain,
+  isBuiltinBinnedDataScale,
+  isBuiltinDataScale,
+  isBuiltinGradientDataScale,
+  resolveScale,
+} from '@retikz/data';
 import type { IRDataScaleOperation, IRDataScalarValue, ScaleResolution } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
@@ -13,7 +22,7 @@ import type {
   PositionScale,
   PositionScalePolicy,
 } from '../../contract';
-import { isBuiltinScaleOperation, LegendForm } from '../../contract';
+import { isScaleOperationOf, LegendForm } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS, formatHexColor, sampleSchemeColors } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
@@ -25,7 +34,7 @@ export const orientNumericRange = (range: NumericRange, reverse: boolean | undef
 
 /** 组装交给 Data 的比例尺数学操作配置，不包含宿主名称和布局选项 */
 export const buildDataScaleOperation = (operation: IRPlotScaleOperation): IRDataScaleOperation => {
-  if (!isBuiltinScaleOperation(operation))
+  if (!isScaleOperationOf(operation, isBuiltinDataScale))
     return {
       kind: operation.type,
       domain: operation.domain,
@@ -40,7 +49,7 @@ export const buildDataScaleOperation = (operation: IRPlotScaleOperation): IRData
   if ('exponent' in operation && operation.exponent !== undefined) params.exponent = operation.exponent;
   if ('constant' in operation && operation.constant !== undefined) params.constant = operation.constant;
   if ('count' in operation && operation.count !== undefined) params.count = operation.count;
-  if ((operation.type === 'sequential' || operation.type === 'diverging') && operation.scheme !== undefined)
+  if (isScaleOperationOf(operation, isBuiltinGradientDataScale) && operation.scheme !== undefined)
     params.scheme = operation.scheme;
   if ('breakpoints' in operation) params.breakpoints = operation.breakpoints;
   if (operation.type === 'ordinal') {
@@ -158,7 +167,7 @@ export const resolvePositionMapping = (
   context: ScaleResolveContext,
 ): ScaleResolution => {
   const mathematical = buildDataScaleOperation(operation);
-  const builtin = isBuiltinScaleOperation(operation);
+  const builtin = isBuiltinDataScale(operation.type);
   if ((operation.type === 'band' || operation.type === 'point') && mathematical.domain === undefined)
     mathematical.domain = inferCategoryDomain([...values]);
   const mappedValues =
@@ -247,7 +256,7 @@ export const resolveColorMapping = (
   scaleContext: ScaleResolveContext,
 ): ChannelScaleResolution => {
   const mathematical = buildDataScaleOperation(operation);
-  const builtin = isBuiltinScaleOperation(operation);
+  const builtin = isScaleOperationOf(operation, isBuiltinDataScale);
   const ordinal = operation.type === 'ordinal';
   const toNumber = context.fieldType === FieldMeasurementType.Temporal ? context.coerceTimestamp : context.toNumber;
   const inferredCategories = ordinal && mathematical.domain === undefined ? inferCategoryDomain(values) : undefined;
@@ -265,25 +274,24 @@ export const resolveColorMapping = (
       mathematical.range ??= [...(context.defaultColors ?? DEFAULT_PLOT_COLORS)];
     } else if (
       'scheme' in operation ||
-      ['sequential', 'diverging', 'quantize', 'quantile', 'threshold'].includes(operation.type)
+      isBuiltinGradientDataScale(operation.type) ||
+      isBuiltinBinnedDataScale(operation.type)
     ) {
       const scheme =
         ('scheme' in operation ? operation.scheme : undefined) ??
-        (operation.type === 'diverging'
+        (operation.type === BuiltinDataScale.Diverging
           ? (context.defaultDivergingScheme ?? 'rdbu')
           : (context.defaultSequentialScheme ?? 'viridis'));
-      if (operation.type === 'sequential' || operation.type === 'diverging') {
+      if (isScaleOperationOf(operation, isBuiltinGradientDataScale)) {
         if (mathematical.range === undefined) {
           mathematical.params = { ...mathematical.params, scheme };
           interpolators.set(scheme, context.resolveColorScheme(scheme));
-        } else if ('scheme' in operation && operation.scheme !== undefined) {
+        } else if (operation.scheme !== undefined) {
           interpolators.set(operation.scheme, context.resolveColorScheme(operation.scheme));
         }
-      } else if (
-        mathematical.range === undefined &&
-        (operation.type === 'quantize' || operation.type === 'quantile' || operation.type === 'threshold')
-      ) {
-        const count = operation.type === 'threshold' ? operation.breakpoints.length + 1 : (operation.count ?? 5);
+      } else if (mathematical.range === undefined && isScaleOperationOf(operation, isBuiltinBinnedDataScale)) {
+        const count =
+          operation.type === BuiltinDataScale.Threshold ? operation.breakpoints.length + 1 : (operation.count ?? 5);
         mathematical.range = sampleSchemeColors(scheme, count, context.resolveColorScheme);
       }
     }
@@ -297,7 +305,7 @@ export const resolveColorMapping = (
   const mapping = resolveScale(
     mathematical,
     {
-      values: isBuiltinScaleOperation(operation) ? samples : values.map(parseScaleScalar),
+      values: builtin ? samples : values.map(parseScaleScalar),
       interpolators,
     },
     scaleContext.registry,
@@ -322,17 +330,16 @@ export const resolveColorMapping = (
   };
 
   const legend =
-    operation.type === 'ordinal'
+    operation.type === BuiltinDataScale.Ordinal
       ? 'categories'
-      : mapping.thresholds !== undefined || ['quantize', 'quantile', 'threshold'].includes(operation.type)
+      : mapping.thresholds !== undefined || isBuiltinBinnedDataScale(operation.type)
         ? 'bins'
         : !builtin
           ? isContinuousCustomColorMapping()
             ? 'continuous'
             : 'categories'
           : mapping.ticks !== undefined ||
-              operation.type === 'sequential' ||
-              operation.type === 'diverging' ||
+              isBuiltinGradientDataScale(operation.type) ||
               context.fieldType === FieldMeasurementType.Continuous ||
               context.fieldType === FieldMeasurementType.Temporal
             ? 'continuous'
@@ -354,13 +361,12 @@ export const resolveColorMapping = (
     if (mapped === undefined) return undefined;
     if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && mapped.trim().length === 0))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
-    return (operation.type === 'sequential' || operation.type === 'diverging') &&
-      /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
+    return isBuiltinGradientDataScale(operation.type) && /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/.test(mapped)
       ? formatHexColor(mapped)
       : mapped;
   };
   return {
-    map: value => convert(isBuiltinScaleOperation(operation) && !ordinal ? toNumber(value) : parseScaleScalar(value)),
+    map: value => convert(builtin && !ordinal ? toNumber(value) : parseScaleScalar(value)),
     legendForm: legend === 'continuous' ? LegendForm.Ramp : LegendForm.Swatch,
     domain: legend === 'bins' ? [] : mapping.domain,
     range: !categories ? rangeColors : mapping.domain.map(value => convert(value) ?? ''),

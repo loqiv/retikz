@@ -194,8 +194,27 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   ],
   'viz/data/scale': [
     {
+      title: { zh: '内置词表与守卫', en: 'Built-in vocabularies and guards' },
+      members: [
+        'BuiltinDataScale',
+        'BUILTIN_CONTINUOUS_DATA_SCALES',
+        'BuiltinContinuousDataScale',
+        'BUILTIN_CATEGORICAL_DATA_SCALES',
+        'BuiltinCategoricalDataScale',
+        'BUILTIN_BINNED_DATA_SCALES',
+        'BuiltinBinnedDataScale',
+        'BUILTIN_GRADIENT_DATA_SCALES',
+        'BuiltinGradientDataScale',
+        'isBuiltinDataScale',
+        'isBuiltinContinuousDataScale',
+        'isBuiltinCategoricalDataScale',
+        'isBuiltinBinnedDataScale',
+        'isBuiltinGradientDataScale',
+      ],
+    },
+    {
       title: { zh: '定义与注册', en: 'Definitions and registration' },
-      members: ['BuiltinDataScale', 'InputScaleDefinition', 'ScaleDefinition', 'defineScale', 'resolveScaleRegistry'],
+      members: ['InputScaleDefinition', 'ScaleDefinition', 'defineScale', 'resolveScaleRegistry'],
     },
     {
       title: { zh: '解析与求值', en: 'Resolution and evaluation' },
