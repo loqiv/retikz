@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, JSDoc, documentation coverage, capability completeness, package readiness, LLM tooling suitability, or opt-in test/semantic engineering audits, including full coverage with finding-by-finding adjudication.
+description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, legacy debt and dead code, JSDoc, documentation coverage, capability completeness, package readiness, LLM tooling suitability, or opt-in test/semantic engineering audits, including full coverage with finding-by-finding adjudication.
 ---
 
 # 模块审查
@@ -21,6 +21,7 @@ description: Use for read-only reviews of a Retikz package, package group, or al
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [代码质量](focus/code-quality.md)                     | 行为是否正确，有无多余状态、重复校验或计算？                                                            |
 | [职责与公开边界](focus/ownership.md)                  | 谁定义、实现、适配与消费？公开面是否符合包使命？                                                        |
+| [历史债务与死代码](focus/legacy-debt.md)              | 有无死代码、只写不读契约、兼容双轨、退化包装或演进残留？                                                |
 | [JSDoc](focus/jsdoc.md)                               | 公开声明说明是否准确、包内注释与格式是否合规？                                                          |
 | [文档全面性](focus/docs-coverage.md)                  | 已有能力能否被用户找到、学会并正确使用？                                                                |
 | [能力完备性](focus/capability-completeness.md)        | 已承诺的能力是否真正贯通到可观察结果？                                                                  |
