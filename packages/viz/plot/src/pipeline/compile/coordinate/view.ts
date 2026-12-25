@@ -9,14 +9,14 @@ import type {
   MarkChannels,
   PositionScalePolicy,
 } from '../../../contract';
-import { PositionScaleContinuity, readCoordinateScaleNames } from '../../../contract';
+import { PositionScaleContinuity } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { AnyMarkDefinition } from '../../../providers';
 import type { MarkDataView, MarkPaddingContext } from '../../../resolve';
 import {
   isAxisGuide,
   orientNumericRange,
-  requireCoordinateDefinition,
+  readParsedCoordinateScaleNames,
   resolveMarkOperation,
   resolvePositionScaleContinuity,
 } from '../../../resolve';
@@ -196,9 +196,7 @@ const assertPlacementRangeCompatible = (
 ): void => {
   if (boundaryRange === undefined || areRangesEqual(candidateRange, boundaryRange)) return;
 
-  const definition = requireCoordinateDefinition(coordinate, coordinateRegistry);
-  const parsedCoordinate = definition.schema.parse(coordinate) as IRPlotCoordinateOperation;
-  const scaleName = readCoordinateScaleNames(definition, parsedCoordinate)[role];
+  const scaleName = readParsedCoordinateScaleNames(coordinate, coordinateRegistry)[role];
   if (scaleName === undefined) return;
 
   const scaleOperation = plot.scales.find(operation => operation.name === scaleName);
@@ -248,18 +246,13 @@ export const isBoundRoleReversed = (
   return scaleName !== undefined && scaleByName.get(scaleName)?.reverse === true;
 };
 
-/** 查询任意坐标操作在指定角色上的绑定比例尺是否启用了 `reverse` */
+/** 查询任意坐标操作在指定角色上的绑定比例尺是否启用了 `reverse`（经 Definition Schema 解析后读取绑定，确保自定义默认值一致） */
 export const isCoordinateRoleReversed = (
   coordinate: IRPlotCoordinateOperation,
   role: DimensionRole,
   coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
   scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
-): boolean =>
-  isBoundRoleReversed(
-    readCoordinateScaleNames(requireCoordinateDefinition(coordinate, coordinateRegistry), coordinate),
-    role,
-    scaleByName,
-  );
+): boolean => isBoundRoleReversed(readParsedCoordinateScaleNames(coordinate, coordinateRegistry), role, scaleByName);
 
 /** 将各角色的生效范围覆盖还原为逻辑范围（供 `roleRangeOverrides` 消费） */
 export const calculateLogicalRoleRanges = (

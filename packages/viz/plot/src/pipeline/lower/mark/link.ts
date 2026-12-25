@@ -133,6 +133,10 @@ export const lowerCompiledLinkMark = (
   ): void => {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const emitInstance = (): void => {
+      // Ribbon 无有效宽度时直接跳过，避免对未发射实例求值标签与视觉通道而泄漏诊断或副作用
+      const ribbonWidth = isRibbon ? evaluateRibbonWidth(row) : undefined;
+      if (isRibbon && ribbonWidth === null) return;
+
       const resolvedLabels = buildGeometryMarkLabels(label, {
         mark,
         row,
@@ -150,14 +154,12 @@ export const lowerCompiledLinkMark = (
 
       let child: IRPath;
       if (isRibbon) {
-        const width = evaluateRibbonWidth(row);
-        if (width === null) return;
         child = {
           type: 'path',
           kind: 'ribbon',
           kindOptions: {
             ...ribbonOptions,
-            width,
+            width: ribbonWidth!,
             ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
           },
           ...host,

@@ -827,4 +827,76 @@ describe('分面网格数据路由下沉', () => {
     expect(translateOf(panels[0])).toEqual({ x: 0, y: 0 });
     expect(translateOf(panels[1])).toEqual({ x: 220, y: 0 });
   });
+
+  it('0 面板空分面仍在编译期 fail-loud 校验 Link 未知目标引用与静态声明冲突', () => {
+    const unknownTargetSpec = parsePlotIR({
+      ...baseFacetSpec,
+      view: {
+        ...baseFacetSpec.view,
+        arrangements: [facetArrangement({ id: 'by-region', column: { field: 'region' } })],
+      },
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { mark: 'missingMark', key: { value: 'k' } },
+            to: { x: { value: 1 }, y: { value: 1 } },
+          },
+        },
+      ],
+    });
+    expect(() => expandOf(unknownTargetSpec, { width: 420, height: 220 }, { sales: [] })).toThrow(
+      /Unknown target mark.*missingMark/,
+    );
+
+    const outOfOrderTargetSpec = parsePlotIR({
+      ...baseFacetSpec,
+      view: {
+        ...baseFacetSpec.view,
+        arrangements: [facetArrangement({ id: 'by-region', column: { field: 'region' } })],
+      },
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { mark: 'late', key: { value: 'k' } },
+            to: { x: { value: 1 }, y: { value: 1 } },
+          },
+        },
+        {
+          id: 'late',
+          type: 'point',
+          anchorId: { field: 'region' },
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+        },
+      ],
+    });
+    expect(() => expandOf(outOfOrderTargetSpec, { width: 420, height: 220 }, { sales: [] })).toThrow(
+      /declared before|late/i,
+    );
+
+    const invalidStaticLinkSpec: IRPlot = {
+      ...parsePlotIR({
+        ...baseFacetSpec,
+        view: {
+          ...baseFacetSpec.view,
+          arrangements: [facetArrangement({ id: 'by-region', column: { field: 'region' } })],
+        },
+      }),
+      marks: [
+        {
+          id: 'badLink',
+          type: 'link',
+          encodings: {
+            from: { x: { value: 0 }, y: { value: 0 } },
+            to: { x: { value: 1 }, y: { value: 1 } },
+          },
+          properties: { connection: 'straight', projection: { mode: 'arc' } },
+        },
+      ],
+    };
+    expect(() => expandOf(invalidStaticLinkSpec, { width: 420, height: 220 }, { sales: [] })).toThrow(
+      /cannot use projection with straight connection/,
+    );
+  });
 });

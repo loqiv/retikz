@@ -173,8 +173,7 @@ export const lowerCompiledPathMark = (
         markLayerMeta !== undefined ? mergeDatumEffectiveMeta(markLayerMeta, seriesMeta, ctx?.scopeContext) : undefined;
 
       const paths: Array<IRPath> = [];
-      for (let index = 0; index < group.segments.length; index += 1) {
-        const segment = group.segments[index];
+      for (const segment of group.segments) {
         const steps = compiledPathCurveToSteps(segment.curve);
         if (steps === null) continue;
         const row = segment.rows[0] ?? {};
@@ -214,13 +213,18 @@ export const lowerCompiledPathMark = (
           rowIndex !== undefined && diagnostics !== undefined
             ? runWithDiagnosticRowIndex(diagnostics, rowIndex, buildSegmentPath)
             : buildSegmentPath();
-        if (baseId !== undefined && group.segments.length > 1) {
-          delivered.id = `${baseId}.segment.${index + 1}`;
-        }
         const finalPath = applyNullConnectionStyle(delivered, segment, mark);
         paths.push(finalPath);
+      }
 
-        if (locationCollector !== undefined && inheritedSeriesMeta !== undefined) {
+      if (paths.length === 0) continue;
+      if (baseId !== undefined && paths.length > 1) {
+        for (let index = 0; index < paths.length; index += 1) {
+          paths[index].id = `${baseId}.segment.${index + 1}`;
+        }
+      }
+      if (locationCollector !== undefined && inheritedSeriesMeta !== undefined) {
+        for (const finalPath of paths) {
           recordPathSeriesEndpoints(
             locationCollector,
             finalPath,
@@ -229,8 +233,6 @@ export const lowerCompiledPathMark = (
           );
         }
       }
-
-      if (paths.length === 0) continue;
       renderedSeries?.add(group.series);
 
       scopes.push({

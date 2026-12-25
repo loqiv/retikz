@@ -9,7 +9,7 @@ import type { IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationAlign, MarkOrientationKind } from '../../../schemas';
 import type { CompiledPointMark } from '../../compile';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
-import type { CoreMarkLoweringContext } from '../types';
+import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
 import { buildPointGlyphStyle } from './point-glyph';
 import {
   attachDatumLabel,
@@ -71,7 +71,7 @@ export const lowerCompiledPointMark = (
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
   const textColorConstant = getUnencodedMarkProperty(mark, 'textColor');
-  const placed: Array<{ color: string | undefined; node: IRNode }> = [];
+  const placed: Array<{ color: string | undefined; node: IRNode; datumFact?: RenderedDatumFact }> = [];
   const staticNodeApplier = createStaticNodeApplier(mark);
   const channelDeliveries = ctx?.deliveries;
   const nodeDeliveries = channelDeliveries?.nodeDeliveries ?? [];
@@ -120,7 +120,10 @@ export const lowerCompiledPointMark = (
     }
   };
 
-  const recordRenderedDatum = (node: IRNode, transformedIndex: number | undefined): void => {
+  const buildRenderedDatumFact = (
+    node: IRNode,
+    transformedIndex: number | undefined,
+  ): RenderedDatumFact | undefined => {
     if (
       locationCollector === undefined ||
       markLayerMeta === undefined ||
@@ -128,15 +131,15 @@ export const lowerCompiledPointMark = (
       markProvenance?.context.datumProvenance !== true ||
       !Array.isArray(node.position)
     ) {
-      return;
+      return undefined;
     }
-    locationCollector.recordDatumFact({
+    return {
       position: [node.position[0] + offset[0], node.position[1] + offset[1]],
       meta: mergeDatumEffectiveMeta(markLayerMeta, node.meta, ctx?.scopeContext),
       ...(node.id === undefined ? {} : { id: node.id }),
       transformedIndex,
       markIndex: compiled.markIndex,
-    });
+    };
   };
 
   for (const item of items) {
@@ -174,10 +177,11 @@ export const lowerCompiledPointMark = (
                 instance,
                 ctx,
               );
-        recordRenderedDatum(node, transformedIndex);
+        const datumFact = buildRenderedDatumFact(node, transformedIndex);
         placed.push({
           color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
           node,
+          ...(datumFact !== undefined ? { datumFact } : {}),
         });
         return;
       }
@@ -209,10 +213,11 @@ export const lowerCompiledPointMark = (
               mark,
               { row, channels, deliveries: channelDeliveries },
             );
-      recordRenderedDatum(node, transformedIndex);
+      const datumFact = buildRenderedDatumFact(node, transformedIndex);
       placed.push({
         color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
         node,
+        ...(datumFact !== undefined ? { datumFact } : {}),
       });
     };
 
@@ -248,17 +253,26 @@ export const lowerCompiledPointMark = (
           };
           return (color: string): IRNodeDefault => buildTextNodeStyle(color, textColorConstant, staticTextProperties);
         })();
+  const emitFact =
+    locationCollector === undefined
+      ? undefined
+      : (item: { datumFact?: RenderedDatumFact }) => {
+          if (item.datumFact !== undefined) locationCollector.recordDatumFact(item.datumFact);
+        };
   const layer: IRScope = !colorOf
     ? {
         type: 'scope',
-        children: placed.map(p => p.node),
+        children: placed.map(item => {
+          emitFact?.(item);
+          return item.node;
+        }),
         defaults: {
           node: buildDefaultNodeStyle(
             staticGlyphProperties === undefined && typeof fillConstant === 'string' ? fillConstant : defaultColor,
           ),
         },
       }
-    : buildColorGroupedScope(placed, buildDefaultNodeStyle);
+    : buildColorGroupedScope(placed, buildDefaultNodeStyle, emitFact);
 
   return attachMarkLayer(layer, mark, ctx);
 };

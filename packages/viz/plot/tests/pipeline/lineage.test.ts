@@ -396,9 +396,7 @@ describe('绘制血缘运行时间', () => {
       transform: [{ operation: { kind: 'missing-transform' as const, params: {} } }],
     };
 
-    expect(() => lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(
-      /not registered/,
-    );
+    expect(() => lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(/not registered/);
     expect(() => lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: {} })).toThrow(/not registered/);
   });
 
@@ -614,5 +612,95 @@ describe('绘制血缘运行时间', () => {
         validPrepared,
       ).datum(0),
     ).toBeNull();
+  });
+
+  it('自定义坐标 schema 默认比例尺绑定正确写入 scale lineage，且无法回读的 series(1.5)/含点 plotId 省略 locatorAnchor', () => {
+    const defaultedCoord = defineCoordinate({
+      type: 'lineage-default-coord',
+      schema: strictObject({
+        type: literal('lineage-default-coord'),
+        u: NonBlankStringSchema.default('su'),
+        v: NonBlankStringSchema.default('sv'),
+      }),
+      roles: ['x', 'y'],
+      scaleBinding: {
+        read: op => ({ x: op.u, y: op.v }),
+        bind: (op, names) => ({
+          ...op,
+          ...(names.x !== undefined ? { u: names.x } : {}),
+          ...(names.y !== undefined ? { v: names.y } : {}),
+        }),
+      },
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'lineage-default-coord',
+          ['x', 'y'],
+          ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+          { roleScales: ctx.scales },
+        ),
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'p',
+      data: { reference: 'd' },
+      coordinate: { type: 'lineage-default-coord' },
+      scales: [
+        { type: 'linear', name: 'su', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'sv', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { series: 's', position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const rows = [
+      { s: 1.5, x: 1, y: 2 },
+      { s: 1.5, x: 8, y: 7 },
+    ];
+    const lowered = lowerPlotWithLineage(
+      spec,
+      { d: rows },
+      {
+        layout: { width: 200, height: 100 },
+        lineage: { scaleMappings: true },
+        definitions: { coordinates: [defaultedCoord] },
+        environment: {},
+      },
+    );
+    expect(lowered.lineage.scales?.find(scale => scale.name === 'su')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.x', field: 'x' },
+    ]);
+    expect(lowered.lineage.scales?.find(scale => scale.name === 'sv')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.y', field: 'y' },
+    ]);
+
+    const locator = createPlotLineageLocator(
+      spec,
+      { d: rows },
+      {
+        layout: { width: 200, height: 100 },
+        lineage: { locatorAnchors: true },
+        definitions: { coordinates: [defaultedCoord] },
+        environment: {},
+      },
+    );
+    // 无 opts 时仍执行可回读验证：series(1.5) 的 "p.series.1.5" 无法回读，故省略 locatorAnchor
+    const dottedSeries = locator.series(1.5);
+    expect(dottedSeries).not.toBeNull();
+    expect(dottedSeries?.lineage.locatorAnchor).toBeUndefined();
+    expect(locator.resolve('p.series.1.5')).toBeNull();
+
+    // 普通整数 datum 地址仍可回读并保留 locatorAnchor
+    const datumHit = locator.datum(0);
+    expect(datumHit?.lineage.locatorAnchor?.address).toBe('p.datum.0');
+    expect(locator.resolve('p.datum.0')).not.toBeNull();
   });
 });

@@ -4,8 +4,7 @@ import type { Position } from '@retikz/math';
 
 import type { AnchorIdGenerator, MarkInstance } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { assertMarkTargetReferences } from '../../resolve';
-import type { IRPlotAnchorId, IRPlotMark, IRPlotMarkTarget } from '../../schemas';
+import type { IRPlotAnchorId, IRPlotMarkTarget } from '../../schemas';
 import { formatIdentifierSlug } from '../provenance';
 
 /** 图元下沉期间注册、解析并校验锚点引用的运行时接口 */
@@ -190,13 +189,8 @@ export const createAnchorRegistry = (options: {
   };
 };
 
-/** 校验视图内图元目标引用顺序并创建实际发射实体登记与 Core 目标解析表 */
-export const createMarkTargetRegistry = (
-  marks: ReadonlyArray<IRPlotMark>,
-  declarationOrder: ReadonlyArray<IRPlotMark> = marks,
-): MarkTargetResolution => {
-  assertMarkTargetReferences(marks, declarationOrder);
-
+/** 创建实际发射实体登记与 Core 目标解析表（声明级引用顺序与合法性已于编译期校验完毕） */
+export const createMarkTargetRegistry = (): MarkTargetResolution => {
   const targets = new Map<string, Map<string, { id: string; kind: 'node' | 'coordinate' }>>();
   const formatOwnerContext = (owner: AnchorOwner): string =>
     `mark "${owner.markId ?? owner.markIndex}" endpoint ${owner.role ?? 'target'} row ${owner.kind === 'row' ? owner.transformedIndex : 'single'}`;

@@ -14,7 +14,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { ChannelScaleResolution, PositionScalePolicy } from '../../contract';
+import type { ChannelScaleResolution, PositionScale, PositionScalePolicy } from '../../contract';
 import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
@@ -25,9 +25,28 @@ import type {
   ChannelScaleMappingContext,
   ChannelScaleResolveContext,
   DomainPaddingScale,
-  RebuildablePositionScale,
   ScaleResolveContext,
 } from './types';
+
+const positionScaleRebuilders = new WeakMap<PositionScale, (nextRange: NumericRange) => PositionScale>();
+
+/** 绑定位置比例尺的内部不可变范围重建器，避免在公开 `PositionScale` 实例上暴露内部方法 */
+export const registerPositionScaleRebuilder = (
+  scale: PositionScale,
+  rebuild: (nextRange: NumericRange) => PositionScale,
+): PositionScale => {
+  positionScaleRebuilders.set(scale, rebuild);
+  return scale;
+};
+
+/** 基于内部注册的重建器按新逻辑范围派生不可变位置比例尺，绝不原地修改旧实例 */
+export const rebuildPositionScale = (scale: PositionScale, nextRange: NumericRange): PositionScale => {
+  const rebuild = positionScaleRebuilders.get(scale);
+  if (rebuild === undefined) {
+    throw new RetikzPlotError('plot: position scale does not support internal range rebuilding');
+  }
+  return rebuild(nextRange);
+};
 
 /** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
 export const orientNumericRange = (range: NumericRange, reverse: boolean | undefined): NumericRange =>
@@ -96,13 +115,13 @@ export const resolveAttributeMapping = (
 export const parseScaleScalar = (value: unknown): IRDataScalarValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
 
-/** 将独立数学映射投影为不可变位置比例尺；`withRange` 接收逻辑布局范围并保持 `reverse` 方向，返回全新实例而不修改当前实例 */
+/** 将独立数学映射投影为不可变位置比例尺；通过内部 `rebuildPositionScale` 接收逻辑布局范围并保持 `reverse` 方向，返回全新实例而不修改当前实例 */
 export const createPositionScale = (
   initial: ScaleResolution,
   type: string,
   policy: PositionScalePolicy,
   reverse?: boolean,
-): RebuildablePositionScale => {
+): PositionScale => {
   const [rangeStart, rangeEnd] = initial.range;
   if (typeof rangeStart !== 'number' || typeof rangeEnd !== 'number') {
     throw new RetikzPlotError(`position scale "${type}" requires a numeric range`);
@@ -118,7 +137,7 @@ export const createPositionScale = (
     policy.tickKind ??
     (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous);
 
-  return {
+  const scale: PositionScale = {
     coordinate: value => {
       const result = initial.map(parseScaleScalar(value));
       if (result === undefined) return NaN;
@@ -147,9 +166,11 @@ export const createPositionScale = (
       return { values, labels: values.map(value => format(value)) };
     },
     range: (): NumericRange => [rangeStart, rangeEnd],
-    withRange: nextRange =>
-      createPositionScale(rebuild({ range: orientNumericRange(nextRange, reverse) }), type, policy, reverse),
   };
+
+  return registerPositionScaleRebuilder(scale, nextRange =>
+    createPositionScale(rebuild({ range: orientNumericRange(nextRange, reverse) }), type, policy, reverse),
+  );
 };
 
 /** 为位置角色建立唯一的 Data 数学映射 */

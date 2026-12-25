@@ -1885,4 +1885,46 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     );
     expect(noMoveLocator.datum(0, { markIndex: 0 })).toBeNull();
   });
+
+  it('Interval 按颜色分组后，locator.series 末项 meta 严格对齐最终颜色分组发射顺序', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'interval-color-order',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+        { type: 'ordinal', name: 'c', domain: ['red', 'blue'], range: ['#ff0000', '#0000ff'] },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'cat' }, y: { field: 'v' } },
+            color: { field: 'tone', scale: 'c' },
+            series: 's',
+          },
+        },
+      ],
+    });
+    // 行序为 [0(red), 1(blue), 2(red)]，按颜色分组后最终发射顺序为 [0(red), 2(red), 1(blue)]，末项身份必为 1
+    const rows = [
+      { cat: 'A', v: 4, tone: 'red', s: 'S' },
+      { cat: 'B', v: 6, tone: 'blue', s: 'S' },
+      { cat: 'C', v: 8, tone: 'red', s: 'S' },
+    ];
+    const locator = createPlotLocator(spec, { d: rows }, { layout: { width: 300, height: 200 }, environment: {} });
+    const d0 = locator.datum(0)!;
+    const d1 = locator.datum(1)!;
+    const d2 = locator.datum(2)!;
+    const seriesHit = locator.series('S')!;
+
+    expect(seriesHit.position[0]).toBeCloseTo((d0.position[0] + d1.position[0] + d2.position[0]) / 3, 9);
+    expect(seriesHit.position[1]).toBeCloseTo((d0.position[1] + d1.position[1] + d2.position[1]) / 3, 9);
+    expect(seriesHit.meta.transformedIndex).toBe(1);
+    expect(seriesHit.meta.sourceIndex).toBe(1);
+    expect(seriesHit.meta.series).toBe('S');
+  });
 });

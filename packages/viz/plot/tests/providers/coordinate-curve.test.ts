@@ -11,6 +11,7 @@ import {
   canProjectGridLine,
   canProjectPolyline,
   canProjectSegment,
+  hasDrawablePathCommands,
   isSingleStraightLineCommands,
   materializeOpenPathCommands,
   projectCoordinateCell,
@@ -854,6 +855,29 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
         ),
       ).toBeNull();
       expect(calls).toBe(0);
+    });
+
+    it('单子路径命令校验统一拒绝连续前置 move，并由 hasDrawablePathCommands 与 Ribbon 校验提前拦截空/仅 move 命令', () => {
+      const leadingDoubleMove: ReadonlyArray<PathCommand> = [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'move', to: [5, 5] },
+        { kind: 'line', to: [10, 10] },
+      ];
+      expect(materializeOpenPathCommands(leadingDoubleMove)).toBeNull();
+      expect(reversePathCommands(leadingDoubleMove)).toBeNull();
+      expect(() => assertRibbonCommandsCompatible(leadingDoubleMove)).toThrow(/single continuous open centerline/);
+
+      expect(hasDrawablePathCommands([])).toBe(false);
+      expect(hasDrawablePathCommands([{ kind: 'move', to: [0, 0] }])).toBe(false);
+      expect(
+        hasDrawablePathCommands([
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 0] },
+        ]),
+      ).toBe(true);
+
+      expect(() => assertRibbonCommandsCompatible([])).toThrow(/drawable segment/);
+      expect(() => assertRibbonCommandsCompatible([{ kind: 'move', to: [0, 0] }])).toThrow(/drawable segment/);
     });
   });
 });

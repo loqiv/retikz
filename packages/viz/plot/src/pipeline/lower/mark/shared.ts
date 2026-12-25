@@ -81,25 +81,33 @@ export const mergeDatumEffectiveMeta = (
   ...(scopeContext ?? {}),
 });
 
-/** 将已就位节点按填充颜色分组，并为每组生成共享 `defaults.node` 样式的子 Scope */
-export const buildColorGroupedScope = (
-  placed: Array<{ color: string | undefined; node: IRNode }>,
+/** 将已就位节点按填充颜色分组，并为每组生成共享 `defaults.node` 样式的子 Scope；可选回调按最终发射顺序逐项触发 */
+export const buildColorGroupedScope = <T extends { color: string | undefined; node: IRNode }>(
+  placed: ReadonlyArray<T>,
   styleFor: (fill: string) => IRNodeDefault,
+  onEmit?: (item: T) => void,
 ): IRScope => {
-  const groups = new Map<string, Array<IRNode>>();
+  const groups = new Map<string, Array<T>>();
 
-  for (const { color, node } of placed) {
-    const fill = color ?? DEFAULT_FILL;
+  for (const item of placed) {
+    const fill = item.color ?? DEFAULT_FILL;
     const bucket = groups.get(fill);
-    if (bucket) bucket.push(node);
-    else groups.set(fill, [node]);
+    if (bucket) bucket.push(item);
+    else groups.set(fill, [item]);
   }
 
-  const children: Array<IRChild> = [...groups].map(([fill, nodes]) => ({
-    type: 'scope',
-    children: nodes,
-    defaults: { node: styleFor(fill) },
-  }));
+  const children: Array<IRChild> = [...groups].map(([fill, items]) => {
+    const nodes: Array<IRNode> = [];
+    for (const item of items) {
+      onEmit?.(item);
+      nodes.push(item.node);
+    }
+    return {
+      type: 'scope',
+      children: nodes,
+      defaults: { node: styleFor(fill) },
+    };
+  });
 
   return { type: 'scope', children };
 };

@@ -8,7 +8,7 @@ import { compilePointMark } from './point';
 import type { CompiledMark, MarkCompileContext } from './types';
 
 export { compileIntervalMark } from './interval';
-export { compileLinkMark } from './link';
+export { assertLinkMarkDeclaration, compileLinkMark } from './link';
 export { compilePathMark, evaluateMarkPaint } from './path';
 export { expandStepVertices2D, pointsToCompiledPathCurve } from './path-curve';
 export { compilePointMark } from './point';

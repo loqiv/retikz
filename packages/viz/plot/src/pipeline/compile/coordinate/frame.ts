@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
 import type { AnyCoordinateDefinition } from '../../../contract';
-import { bindCoordinateScaleNames, readCoordinateScaleNames } from '../../../contract';
+import { bindCoordinateScaleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CoordinateArrangement,
@@ -29,6 +29,7 @@ import {
   mergeArrangementPolicy,
   mergeViewMargin,
   orientNumericRange,
+  readParsedCoordinateScaleNames,
   requireCoordinateDefinition,
   resolveCoordinateFrame,
   resolveViewAxisPolicy,
@@ -156,14 +157,6 @@ const buildScopeContext = (node: IRPlot, scope: CoordinateScopeRegistryEntry): J
   }
 
   return scopeMeta;
-};
-
-const readParsedScaleNames = (
-  coordinate: IRPlotCoordinateOperation,
-  coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
-): Partial<Record<DimensionRole, string>> => {
-  const definition = requireCoordinateDefinition(coordinate, coordinateRegistry);
-  return readCoordinateScaleNames(definition, definition.schema.parse(coordinate) as IRPlotCoordinateOperation);
 };
 
 const requireCoordinateRoles = (
@@ -457,7 +450,7 @@ const calculateTrackScopeOverrides = (
   const scaffoldMarkDataViews = markDataViews.filter(view =>
     scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
   );
-  const scaffoldScaleNames = readParsedScaleNames(scaffold.coordinate, coordinateRegistry);
+  const scaffoldScaleNames = readParsedCoordinateScaleNames(scaffold.coordinate, coordinateRegistry);
 
   const effectiveTrackScalePolicy = getScopePolicy(runtime, scope)?.scale;
   for (const role of Object.keys(effectiveTrackScalePolicy ?? {})) {
@@ -777,7 +770,7 @@ export const compileScopedFrames = (context: ScopedFramesCompileContext): Scoped
     scaleByName: new Map(node.scales.map(scale => [scale.name, scale] as const)),
     scaleNames: new Map(
       coordinateScopes.scopes.map(
-        scope => [scope, readParsedScaleNames(scope.coordinate, coordinateRegistry)] as const,
+        scope => [scope, readParsedCoordinateScaleNames(scope.coordinate, coordinateRegistry)] as const,
       ),
     ),
     compiledFrames: new Map(),

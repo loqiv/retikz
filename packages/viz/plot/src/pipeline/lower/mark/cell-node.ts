@@ -2,6 +2,7 @@ import type { IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core'
 
 import type { CellGeometry, ChannelValueEvaluator } from '../../../contract';
 import type { IRPlotMark } from '../../../schemas';
+import type { RenderedDatumFact } from '../types';
 import { buildColorGroupedScope, buildConstantNodeStyleOverrides, DEFAULT_FILL } from './shared';
 
 /** 将纯领域 `CellGeometry` 装配为 Core `IRNode` 几何骨架（克隆 `position` 与 `minimumSize` 副本防止 writer 原地修改污染编译期几何） */
@@ -48,11 +49,12 @@ const createCellStyleBuilder = (
   });
 };
 
-/** 已就位单元节点条目（字符串形状在图层阶段决定提升至 Scope 默认或逐节点写回，避免创建后再 delete） */
+/** 已就位单元节点条目（字符串形状在图层阶段决定提升至 Scope 默认或逐节点写回，避免创建后再 delete；可选携带正向定位事实以与最终分组顺序严格一致） */
 export type PlacedCellItem = {
   color: string | undefined;
   node: IRNode;
   deferredStringShape?: string;
+  datumFact?: RenderedDatumFact;
 };
 
 /** 将已就位单元节点列表组装为图层 Scope（按颜色分组或单层默认样式；若全层共享统一字符串形状则提升至默认） */
@@ -64,11 +66,13 @@ export const buildCellLayer = (
     colorOf,
     defaultFill = DEFAULT_FILL,
     defaultStroke,
+    onEmit,
   }: {
     sharedShape?: string;
     colorOf: ChannelValueEvaluator<string> | undefined;
     defaultFill?: IRPaintValue;
     defaultStroke?: IRPaintValue;
+    onEmit?: (item: PlacedCellItem) => void;
   },
 ): IRScope => {
   if (sharedShape === undefined) {
@@ -79,11 +83,17 @@ export const buildCellLayer = (
     }
   }
   const buildStyle = createCellStyleBuilder(sharedShape, mark);
-  return colorOf
-    ? buildColorGroupedScope(placed, fill => buildStyle(fill, defaultStroke))
-    : {
-        type: 'scope',
-        children: placed.map(p => p.node),
-        defaults: { node: buildStyle(defaultFill, defaultStroke) },
-      };
+  if (colorOf) {
+    return buildColorGroupedScope(placed, fill => buildStyle(fill, defaultStroke), onEmit);
+  }
+  const children: Array<IRNode> = [];
+  for (const item of placed) {
+    onEmit?.(item);
+    children.push(item.node);
+  }
+  return {
+    type: 'scope',
+    children,
+    defaults: { node: buildStyle(defaultFill, defaultStroke) },
+  };
 };

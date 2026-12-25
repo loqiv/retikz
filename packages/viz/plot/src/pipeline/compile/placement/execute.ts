@@ -16,11 +16,22 @@ import { mapMarkRoles } from '../../../providers';
 import { bindPositionAdjustments, resolveMarkInstances } from '../../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
 
+const assertFiniteVector = (stage: string, value: unknown, expectedLength: number): void => {
+  if (!Array.isArray(value) || value.length !== expectedLength) {
+    throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
+  }
+  for (let index = 0; index < expectedLength; index += 1) {
+    if (!Object.hasOwn(value, index) || typeof value[index] !== 'number' || !Number.isFinite(value[index])) {
+      throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
+    }
+  }
+};
+
 const assertKeysAndNulls = <T extends { key: string }>(
   stage: string,
   before: ReadonlyArray<{ key: string; value: ReadonlyArray<number> | null }>,
   after: ReadonlyArray<T>,
-  valueOf: (target: T) => ReadonlyArray<number> | null,
+  valueOf: (target: T) => ReadonlyArray<number> | null | undefined,
 ): void => {
   if (!Array.isArray(after) || after.length !== before.length) {
     throw new RetikzPlotError(`plot: ${stage} must preserve placement target count`);
@@ -38,12 +49,15 @@ const assertKeysAndNulls = <T extends { key: string }>(
     }
 
     const value = valueOf(next);
+    if (value === undefined) {
+      throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
+    }
     if ((previous.value === null) !== (value === null)) {
       throw new RetikzPlotError(`plot: ${stage} must preserve null placement targets`);
     }
 
-    if (value !== null && (value.length !== previous.value?.length || value.some(item => !Number.isFinite(item)))) {
-      throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
+    if (value !== null) {
+      assertFiniteVector(stage, value, previous.value!.length);
     }
   }
 };

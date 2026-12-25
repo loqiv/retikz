@@ -4,7 +4,6 @@ import type { DataLineageOptions, Datasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 
 import type { PreparedPlotData } from '../../contract';
-import { coordinateScopeIdOf } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../schemas';
 import type { CompiledPlotPlan, CompiledScopedFrame, PlotLayoutOptions } from '../compile';
 import { compilePlotCandidate, hasPlotArea } from '../compile';
@@ -109,7 +108,6 @@ export const lowerPlotToCore = (
     const panelScopes = panels.map((compiledPanel): IRScope => {
       const {
         panel,
-        panelMarks,
         frameResolution,
         visibleAxisGuides,
         visibleAxisLayouts,
@@ -158,7 +156,7 @@ export const lowerPlotToCore = (
       const panelContainerMeta: JsonObject = { ...rootMeta, ...panelMeta };
 
       const panelAnchors = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-      const panelTargets = createMarkTargetRegistry(panelMarks, node.marks);
+      const panelTargets = createMarkTargetRegistry();
       const markLayers: Array<IRChild> = [];
 
       // 分面面板内严格按图元声明顺序下沉与输出图层，不做根级 overlay 排序
@@ -233,15 +231,7 @@ export const lowerPlotToCore = (
 
   const anchorRegistry = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
   const { coordinateScopes } = plan.viewResolution;
-  const targetsByScope = new Map(
-    coordinateScopes.scopes.map(scope => [
-      scope.id,
-      createMarkTargetRegistry(
-        node.marks.filter(mark => coordinateScopeIdOf(mark, coordinateScopes.defaultScope) === scope.id),
-        node.marks,
-      ),
-    ]),
-  );
+  const targetsByScope = new Map(coordinateScopes.scopes.map(scope => [scope.id, createMarkTargetRegistry()]));
 
   // 根作用域按声明序注册锚点/目标并下沉图元，再按 `(scopeSortZIndex, markIndex)` 稳定排序图层
   const markLayerEntries: Array<{ layer: IRChild; markIndex: number; scopeSortZIndex: number }> = [];

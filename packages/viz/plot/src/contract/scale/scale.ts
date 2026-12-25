@@ -41,24 +41,24 @@ export type PositionScalePolicy = {
  * 归一化只读位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一不可变形态
  * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
  */
-export type PositionScale = {
+export type PositionScale = Readonly<{
   /** 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
   coordinate: (value: unknown) => number;
   /** 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 */
   domain: () => ReadonlyArray<IRDataScalarValue>;
   /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度） */
-  readonly bandwidth: number;
+  bandwidth: number;
   /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
-  readonly step: number;
+  step: number;
   /** 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导 */
-  readonly continuity?: PositionScaleContinuity;
+  continuity?: PositionScaleContinuity;
   /** 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度 */
   ticks: (count?: number) => TickSet;
   /** 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签 */
   tickKind?: FieldMeasurementType;
   /** 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
   range: () => NumericRange;
-};
+}>;
 
 /**
  * 通道比例尺解析结果，同时供图元着色与图例呈现读取，保证两者同源

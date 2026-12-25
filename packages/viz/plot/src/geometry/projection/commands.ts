@@ -19,11 +19,10 @@ const stripTrailingClose = (commands: ReadonlyArray<PathCommand>): ReadonlyArray
 export const isSingleStraightLineCommands = (commands: ReadonlyArray<PathCommand>): boolean =>
   commands.length === 2 && commands[0].kind === 'move' && commands[1].kind === 'line';
 
-/** 将单子路径 `PathCommand` 序列展开为显式开放路径：若末尾 `close` 隐含未闭合回连段，则物化为 `line(subpathStart)` 后再移除 `close` */
-export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>): Array<PathCommand> | null => {
-  if (commands.length === 0) return null;
+/** 判断 `PathCommand` 序列是否合法且包含至少一条可绘制几何命令（与下沉期 `pathCommandsToSteps` 判定同源，避免仅含 `move` 或非法命令进入编译产物） */
+export const hasDrawablePathCommands = (commands: ReadonlyArray<PathCommand>): boolean => {
+  if (commands.length === 0) return false;
 
-  const out: Array<PathCommand> = [];
   let cursor: Position | null = null;
   let subpathStart: Position | null = null;
   let drawableCount = 0;
@@ -31,12 +30,76 @@ export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>
   for (const command of commands) {
     switch (command.kind) {
       case 'move': {
-        if (!isFinitePoint(command.to)) return null;
-        if (drawableCount > 0) return null;
+        if (!isFinitePoint(command.to)) return false;
+        cursor = [command.to[0], command.to[1]];
+        subpathStart = cursor;
+        break;
+      }
+      case 'line': {
+        if (cursor === null || !isFinitePoint(command.to)) return false;
+        cursor = [command.to[0], command.to[1]];
+        drawableCount += 1;
+        break;
+      }
+      case 'quad': {
+        if (cursor === null || !isFinitePoint(command.control) || !isFinitePoint(command.to)) return false;
+        cursor = [command.to[0], command.to[1]];
+        drawableCount += 1;
+        break;
+      }
+      case 'cubic': {
+        if (
+          cursor === null ||
+          !isFinitePoint(command.control1) ||
+          !isFinitePoint(command.control2) ||
+          !isFinitePoint(command.to)
+        ) {
+          return false;
+        }
+        cursor = [command.to[0], command.to[1]];
+        drawableCount += 1;
+        break;
+      }
+      case 'arc':
+      case 'ellipseArc': {
+        const arc = calculateArcCommandGeometry(command);
+        if (arc === null) return false;
+        if (isZeroSweepArc(arc)) break;
+        if (subpathStart === null) subpathStart = arc.start;
+        cursor = arc.end;
+        drawableCount += 1;
+        break;
+      }
+      case 'close': {
+        if (cursor === null || subpathStart === null) return false;
+        cursor = subpathStart;
+        break;
+      }
+    }
+  }
+
+  return drawableCount > 0;
+};
+
+/** 将单子路径 `PathCommand` 序列展开为显式开放路径：若末尾 `close` 隐含未闭合回连段，则物化为 `line(subpathStart)` 后再移除 `close` */
+export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>): Array<PathCommand> | null => {
+  if (commands.length === 0) return null;
+
+  const out: Array<PathCommand> = [];
+  let cursor: Position | null = null;
+  let subpathStart: Position | null = null;
+  let subpathStarted = false;
+  let drawableCount = 0;
+
+  for (const command of commands) {
+    switch (command.kind) {
+      case 'move': {
+        if (!isFinitePoint(command.to) || subpathStarted) return null;
         const to: Position = [command.to[0], command.to[1]];
         out.push({ kind: 'move', to });
         cursor = to;
         subpathStart = to;
+        subpathStarted = true;
         break;
       }
       case 'line': {
@@ -81,6 +144,7 @@ export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>
         if (arc === null) return null;
         if (isZeroSweepArc(arc)) break;
         if (subpathStart === null) subpathStart = arc.start;
+        subpathStarted = true;
         out.push(command);
         cursor = arc.end;
         drawableCount += 1;
@@ -107,14 +171,15 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
   const ops: Array<DirectedOp> = [];
   let cursor: Position | null = null;
   let subpathStart: Position | null = null;
+  let subpathStarted = false;
 
   for (const command of commands) {
     switch (command.kind) {
       case 'move': {
-        if (!isFinitePoint(command.to)) return null;
-        if (ops.length > 0) return null;
+        if (!isFinitePoint(command.to) || subpathStarted) return null;
         cursor = [command.to[0], command.to[1]];
         subpathStart = cursor;
+        subpathStarted = true;
         break;
       }
       case 'line': {
@@ -159,6 +224,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
           ops.push({ kind: 'line', from: cursor, to: arc.start });
         }
         if (subpathStart === null) subpathStart = arc.start;
+        subpathStarted = true;
         ops.push({
           kind: 'arc',
           command: {
@@ -181,6 +247,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
           ops.push({ kind: 'line', from: cursor, to: arc.start });
         }
         if (subpathStart === null) subpathStart = arc.start;
+        subpathStarted = true;
         ops.push({
           kind: 'ellipseArc',
           command: {
@@ -285,26 +352,30 @@ export const appendReturnPathCommands = (
   ];
 };
 
-/** 在下沉优化前校验 `ribbon` 链接源命令为单一连续开放子路径（禁止多 `move` 断点或 `close` 闭合） */
+/** 在下沉优化前校验 `ribbon` 链接源命令为单一连续可绘开放子路径（禁止空序列、仅 `move`、多子路径或 `close` 闭合） */
 export const assertRibbonCommandsCompatible = (commands: ReadonlyArray<PathCommand>): void => {
-  let moveCount = 0;
-  let started = false;
+  let subpathStarted = false;
   for (const command of commands) {
+    if (command.kind === 'close') {
+      throw new RetikzPlotError(
+        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
+      );
+    }
     if (command.kind === 'move') {
-      moveCount += 1;
-      started = true;
-    } else if (command.kind === 'close') {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    } else if (!started && (command.kind === 'arc' || command.kind === 'ellipseArc')) {
-      moveCount += 1;
-      started = true;
+      if (subpathStarted) {
+        throw new RetikzPlotError(
+          'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
+        );
+      }
+      subpathStarted = true;
+    } else if (command.kind === 'arc' || command.kind === 'ellipseArc') {
+      const arc = calculateArcCommandGeometry(command);
+      if (arc !== null && !isZeroSweepArc(arc)) subpathStarted = true;
     }
-    if (moveCount > 1) {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    }
+  }
+  if (!hasDrawablePathCommands(commands)) {
+    throw new RetikzPlotError(
+      'plot: ribbon link requires a single continuous open centerline with at least one drawable segment',
+    );
   }
 };

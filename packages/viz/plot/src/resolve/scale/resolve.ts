@@ -3,7 +3,12 @@ import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { ChannelScaleResolution, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
+import type {
+  ChannelScaleResolution,
+  PositionScale,
+  PositionScaleContinuity,
+  PositionScalePolicy,
+} from '../../contract';
 import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
@@ -13,12 +18,13 @@ import { resolvePathClosure } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
+  registerPositionScaleRebuilder,
   resolvePositionMapping,
   createDomainPaddingScale,
   orientNumericRange,
   resolveColorMapping,
 } from './mapping';
-import type { ChannelScaleResolveContext, RebuildablePositionScale, ScaleResolveContext } from './types';
+import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
 
 /**
  * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
@@ -242,28 +248,13 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
   );
 };
 
-const withCustomRebuilder = (
-  scale: RebuildablePositionScale,
-  rebuildRange: (nextRange: NumericRange) => RebuildablePositionScale,
-): RebuildablePositionScale => ({
-  coordinate: scale.coordinate,
-  domain: scale.domain,
-  bandwidth: scale.bandwidth,
-  step: scale.step,
-  continuity: scale.continuity,
-  tickKind: scale.tickKind,
-  ticks: scale.ticks,
-  range: scale.range,
-  withRange: rebuildRange,
-});
-
 /** 根据 position scale operation 建立不可变位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   fallbackRange: NumericRange,
   context: ScaleResolveContext,
-): RebuildablePositionScale => {
+): PositionScale => {
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
@@ -293,7 +284,7 @@ export const resolvePositionScale = (
     if (lower > 0 || upper > 0) {
       const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
       const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-      const buildCustomForRange = (targetRange: NumericRange): RebuildablePositionScale => {
+      const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
         if (divisor <= 0 || lower + upper >= divisor) {
           throw new RetikzPlotError(
@@ -304,7 +295,7 @@ export const resolvePositionScale = (
           { lower: lower / divisor, upper: upper / divisor },
           orientNumericRange(targetRange, operation.reverse),
         );
-        return isRatio ? created : withCustomRebuilder(created, buildCustomForRange);
+        return isRatio ? created : registerPositionScaleRebuilder(created, buildCustomForRange);
       };
       const explicitRange =
         Array.isArray(operation.range) &&
@@ -327,7 +318,7 @@ export const resolvePositionScale = (
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
     const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-    const buildCategoricalForRange = (targetRange: NumericRange): RebuildablePositionScale => {
+    const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
         throw new RetikzPlotError('categorical domainPadding leaves no positive range');
@@ -335,7 +326,7 @@ export const resolvePositionScale = (
         { lower: lower / divisor, upper: upper / divisor },
         orientNumericRange(targetRange, operation.reverse),
       );
-      return isRatio ? created : withCustomRebuilder(created, buildCategoricalForRange);
+      return isRatio ? created : registerPositionScaleRebuilder(created, buildCategoricalForRange);
     };
     return buildCategoricalForRange(fallbackRange);
   }
@@ -346,15 +337,15 @@ export const resolvePositionScale = (
       baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);
     const rangeClearedOperation =
       'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
-    const rebuildStaticRangePadded = (nextRange: NumericRange): RebuildablePositionScale => {
+    const rebuildStaticRangePadded = (nextRange: NumericRange): PositionScale => {
       const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
       const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
-      return withCustomRebuilder(
+      return registerPositionScaleRebuilder(
         createPositionScale(nextMapping, operation.type, policy, operation.reverse),
         rebuildStaticRangePadded,
       );
     };
-    return withCustomRebuilder(
+    return registerPositionScaleRebuilder(
       createPositionScale(mapping, operation.type, policy, operation.reverse),
       rebuildStaticRangePadded,
     );

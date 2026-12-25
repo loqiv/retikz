@@ -1206,13 +1206,9 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         dataBindings: { d: { kind: 'result', result: { rows: [], model: [] } } },
       });
       const emptyPrepared = await emptyPrep.execute();
-      const emptyLowered = lowerPlotCandidate(
-        emptyCanonicalSpec,
-        {},
-        { textMeasurer: measureLabel },
-        undefined,
-        { preparedData: emptyPrepared },
-      );
+      const emptyLowered = lowerPlotCandidate(emptyCanonicalSpec, {}, { textMeasurer: measureLabel }, undefined, {
+        preparedData: emptyPrepared,
+      });
       expect(emptyLowered.warnings).toEqual([]);
 
       const droppedByTransformSpec = makeSpec(
@@ -1404,6 +1400,132 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         expect(missingOp?.count).toBe(2);
         expect(missingOp?.sampleRowIndices).toEqual([2, 4]);
       }
+    });
+
+    it('根与分面模式在 markPadding.finishLayout 收敛期静默：缺失位置且缺失 size 的跳过行零泄漏 size 告警', () => {
+      const rootSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'y', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'sz', domain: [1, 10], range: [4, 14] },
+        ],
+        marks: [
+          {
+            id: 'pts',
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              size: { field: 'r', scale: 'sz' },
+            },
+          },
+        ],
+      });
+      const rootResult = lowerOf(rootSpec, [
+        { x: 0, y: 0, r: 5 },
+        { x: null, y: 5, r: null },
+        { x: 10, y: 10, r: 8 },
+      ]);
+      expect(rootResult.warnings).toEqual([]);
+
+      const facetSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'y', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'sz', domain: [1, 10], range: [4, 14] },
+        ],
+        view: {
+          defaultView: 'root',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f',
+              view: 'root',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              column: { field: 'g' },
+            },
+          ],
+        },
+        marks: [
+          {
+            id: 'pts',
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              size: { field: 'r', scale: 'sz' },
+            },
+          },
+        ],
+      });
+      const facetResult = lowerOf(facetSpec, [
+        { g: 'A', x: 0, y: 0, r: 5 },
+        { g: 'A', x: null, y: 5, r: null },
+        { g: 'B', x: 10, y: 10, r: 8 },
+      ]);
+      expect(facetResult.warnings).toEqual([]);
+    });
+
+    it('Path 同一行对象作为多条分段代表行时按精确出现索引分别计数并上报全部代表行号', () => {
+      const sharedStart: DataRecord = { x: 0, y: 1, op: null };
+      const rows: Array<DataRecord> = [
+        sharedStart,
+        { x: 1, y: 2, op: 0.5 },
+        { x: Number.NaN, y: 3, op: 0.5 },
+        sharedStart,
+        { x: 3, y: 4, op: 0.5 },
+      ];
+      const spec = makeSpec([
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            opacity: { overall: 'op' },
+          },
+        },
+      ]);
+      const result = lowerOf(spec, rows);
+      const opacityWarning = result.warnings.find(warning => warning.channel === 'opacity');
+      expect(opacityWarning).toBeDefined();
+      expect(opacityWarning?.count).toBe(2);
+      expect(opacityWarning?.sampleRowIndices).toEqual([0, 3]);
+    });
+
+    it('Ribbon 无有效宽度时先于标签与视觉通道求值短路跳过，不触发 label/stroke 告警或 writer 副作用', () => {
+      let labelWriterCalls = 0;
+      const probeLabelChannel = defineChannel<string>({
+        channel: 'probeLabel',
+        bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
+        deliver: {
+          pathLabel: () => {
+            labelWriterCalls += 1;
+          },
+        },
+      });
+      const spec = makeSpec([
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { value: 5 }, y: { value: 5 } },
+            ribbon: { width: 'w' },
+            stroke: 'badStroke',
+            label: { text: 'badLabel', channels: { probeLabel: 'tag' } },
+          },
+          properties: { kind: 'ribbon' },
+        },
+      ]);
+      const result = lowerOf(spec, [{ x: 0, y: 0, w: null, badStroke: null, badLabel: null, tag: 'hi' }], {
+        definitions: { channels: [probeLabelChannel] },
+      });
+      expect(collectPaths(result.child)).toHaveLength(0);
+      expect(labelWriterCalls).toBe(0);
+      expect(result.warnings.map(warning => warning.channel)).toEqual(['ribbon.width']);
     });
   });
 });

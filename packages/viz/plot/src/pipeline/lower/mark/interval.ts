@@ -5,7 +5,7 @@ import type { MarkChannels } from '../../../contract';
 import { getChannelValueEvaluator, getUnencodedMarkProperty } from '../../../contract';
 import type { CompiledIntervalMark } from '../../compile';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
-import type { CoreMarkLoweringContext } from '../types';
+import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
 import type { PlacedCellItem } from './cell-node';
 import { buildCellGeometryNode, buildCellLayer } from './cell-node';
 import {
@@ -105,17 +105,18 @@ export const lowerCompiledIntervalMark = (
               { row, channels, deliveries },
             );
 
+      let datumFact: RenderedDatumFact | undefined;
       if (locationCollector !== undefined && transformedIndex !== undefined) {
         if (collectDatumProvenance && markLayerMeta !== undefined && Array.isArray(node.position)) {
           const basePosition: Position =
             locationSource === 'projectCell' ? (geometry.anchor ?? geometry.position) : node.position;
-          locationCollector.recordDatumFact({
+          datumFact = {
             position: [basePosition[0] + offset[0], basePosition[1] + offset[1]],
             meta: mergeDatumEffectiveMeta(markLayerMeta, node.meta, markContext.scopeContext),
             ...(node.id === undefined ? {} : { id: node.id }),
             transformedIndex,
             markIndex: compiled.markIndex,
-          });
+          };
         }
         if (compiledSeriesAnchors !== undefined && seriesValue != null) {
           const anchorBase = geometry.anchor ?? geometry.position;
@@ -130,6 +131,7 @@ export const lowerCompiledIntervalMark = (
         color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
         node,
         ...(deferredStringShape !== undefined ? { deferredStringShape } : {}),
+        ...(datumFact !== undefined ? { datumFact } : {}),
       });
     };
 
@@ -158,6 +160,12 @@ export const lowerCompiledIntervalMark = (
     colorOf,
     defaultFill,
     defaultStroke,
+    onEmit:
+      locationCollector === undefined
+        ? undefined
+        : item => {
+            if (item.datumFact !== undefined) locationCollector.recordDatumFact(item.datumFact);
+          },
   });
 
   return attachMarkLayer(layer, mark, markContext);

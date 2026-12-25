@@ -15,7 +15,7 @@ import {
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { runWithDiagnosticsMuted } from '../../diagnostics';
 import { formatIdentifierSlug } from '../../provenance';
-import type { CompiledPathCurveSegment } from './path-segments';
+import type { CompiledPathCurveSegment, IndexedPathRow } from './path-segments';
 import {
   buildClosureCurveSegments,
   buildLineCurveSegments,
@@ -23,13 +23,7 @@ import {
   buildPathRowSegments,
   canUseCoordinatePolyline,
 } from './path-segments';
-import type {
-  CompiledPathAnchorPoint,
-  CompiledPathMark,
-  CompiledPathSegment,
-  CompiledPathSeriesGroup,
-  MarkCompileContext,
-} from './types';
+import type { CompiledPathAnchorPoint, CompiledPathMark, CompiledPathSeriesGroup, MarkCompileContext } from './types';
 import { formatUnsupportedMarkMessage } from './types';
 
 /** 以分段首行作为代表行求值路径图元的填充或描边 paint，未绑定且无静态属性时按需计算回退值 */
@@ -85,42 +79,16 @@ export const compilePathMark = (
 
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
+  const indexedRows: Array<IndexedPathRow> = rows.map((row, index) => ({ row, occurrenceIndex: rowOffset + index }));
 
-  let occurrenceQueues: Map<DataRecord, Array<number>> | undefined;
-  let occurrenceFirst: Map<DataRecord, number> | undefined;
-  if (diagnostics !== undefined) {
-    occurrenceQueues = new Map();
-    occurrenceFirst = new Map();
-    for (let index = 0; index < rows.length; index++) {
-      const row = rows[index];
-      const occurrenceIndex = rowOffset + index;
-      const existing = occurrenceQueues.get(row);
-      if (existing === undefined) {
-        occurrenceQueues.set(row, [occurrenceIndex]);
-        occurrenceFirst.set(row, occurrenceIndex);
-      } else {
-        existing.push(occurrenceIndex);
-      }
-    }
-  }
-  const consumeRowIndex = (row: DataRecord): number | undefined => {
-    const queue = occurrenceQueues?.get(row);
-    if (queue === undefined || queue.length === 0) return occurrenceFirst?.get(row);
-    return queue.shift();
-  };
-  const peekRowIndex = (row: DataRecord): number | undefined => {
-    const queue = occurrenceQueues?.get(row);
-    return queue !== undefined && queue.length > 0 ? queue[0] : occurrenceFirst?.get(row);
-  };
-
-  const onSkippedRow = (row: DataRecord): void => {
+  const onSkippedRow = (entry: IndexedPathRow): void => {
     assertFixedRolesMapped(mark, frame);
     if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
       diagnostics.report({
         code: PlotWarningCode.SkippedPositionDatum,
         channel: 'position',
-        row,
-        rowIndex: consumeRowIndex(row),
+        row: entry.row,
+        rowIndex: entry.occurrenceIndex,
         message: 'Path position field value is missing or unmappable; datum skipped',
       });
     }
@@ -133,35 +101,39 @@ export const compilePathMark = (
     throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
   }
 
-  const isOpenSegmentFilled = (segmentRows: Array<DataRecord>): boolean => {
+  const isOpenSegmentFilled = (segmentEntries: Array<IndexedPathRow>): boolean => {
     if (hasStaticFill) return true;
     if (mark.encodings.fill === undefined) return false;
     // 仅探测首条有效分段代表行，且在静默诊断下读取，避免对被跳过行或非代表行误报 paint 告警
-    const firstValid = buildPathRowSegments(mark, segmentRows, frame, undefined).at(0);
+    const firstValid = buildPathRowSegments(mark, segmentEntries, frame, undefined).at(0);
     if (firstValid === undefined || firstValid.length === 0) return false;
-    const probeFill = runWithDiagnosticsMuted(diagnostics, () => evaluateMarkPaint(mark, channels, 'fill', firstValid));
+    const probeFill = runWithDiagnosticsMuted(diagnostics, () =>
+      evaluateMarkPaint(
+        mark,
+        channels,
+        'fill',
+        firstValid.map(entry => entry.row),
+      ),
+    );
     return probeFill !== undefined && probeFill !== 'none';
   };
 
-  const buildLineSegments = (segmentRows: Array<DataRecord>): Array<CompiledPathCurveSegment> =>
-    !closed && !closure && isOpenSegmentFilled(segmentRows)
-      ? buildPathRowSegments(mark, segmentRows, frame, undefined, onSkippedRow).flatMap(run => {
-          const curve = buildPathCurve(mark, run, frame, false, projection);
-          return curve === null ? [] : [{ rows: run, curve }];
+  const buildLineSegments = (segmentEntries: Array<IndexedPathRow>): Array<CompiledPathCurveSegment> =>
+    !closed && !closure && isOpenSegmentFilled(segmentEntries)
+      ? buildPathRowSegments(mark, segmentEntries, frame, undefined, onSkippedRow).flatMap(run => {
+          const runRows = run.map(entry => entry.row);
+          const curve = buildPathCurve(mark, runRows, frame, false, projection);
+          if (curve === null) return [];
+          const representativeRowIndex = run.at(0)?.occurrenceIndex;
+          return [
+            {
+              rows: runRows,
+              ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
+              curve,
+            },
+          ];
         })
-      : buildLineCurveSegments(mark, segmentRows, frame, { closed, projection, onSkippedRow });
-
-  const attachRepresentativeIndices = (
-    rawSegments: ReadonlyArray<CompiledPathCurveSegment>,
-  ): Array<CompiledPathSegment> =>
-    rawSegments.map(segment => {
-      const row = segment.rows.at(0);
-      const representativeRowIndex = row === undefined ? undefined : peekRowIndex(row);
-      return {
-        ...segment,
-        ...(representativeRowIndex === undefined ? {} : { representativeRowIndex }),
-      };
-    });
+      : buildLineCurveSegments(mark, segmentEntries, frame, { closed, projection, onSkippedRow });
 
   const projectAnchorPoints = (): Array<CompiledPathAnchorPoint> => {
     if (mark.anchorId === undefined) return [];
@@ -175,18 +147,18 @@ export const compilePathMark = (
 
   const seriesField = resolvePathSeriesField(mark, rows);
   if (seriesField !== undefined) {
-    const rowsBySeries = new Map<unknown, Array<DataRecord>>();
-    const rawSeriesValues = new Array<unknown>(rows.length);
-    for (let index = 0; index < rows.length; index += 1) {
-      const row = rows[index];
-      const value = readFieldPath(row, seriesField);
+    const entriesBySeries = new Map<unknown, Array<IndexedPathRow>>();
+    const rawSeriesValues = new Array<unknown>(indexedRows.length);
+    for (let index = 0; index < indexedRows.length; index += 1) {
+      const entry = indexedRows[index];
+      const value = readFieldPath(entry.row, seriesField);
       rawSeriesValues[index] = value;
-      let bucket = rowsBySeries.get(value);
+      let bucket = entriesBySeries.get(value);
       if (bucket === undefined) {
         bucket = [];
-        rowsBySeries.set(value, bucket);
+        entriesBySeries.set(value, bucket);
       }
-      bucket.push(row);
+      bucket.push(entry);
     }
 
     const seriesValues = inferCategoryDomain(rawSeriesValues);
@@ -195,10 +167,12 @@ export const compilePathMark = (
     const seriesGroups: Array<CompiledPathSeriesGroup> = [];
 
     for (const series of seriesValues) {
-      const seriesRows = rowsBySeries.get(series) ?? [];
-      const rawSegments = closure
-        ? buildClosureCurveSegments(mark, seriesRows, frame, { closure, closed, projection, onSkippedRow })
-        : buildLineSegments(seriesRows);
+      const seriesEntries = entriesBySeries.get(series) ?? [];
+      const segments = closure
+        ? buildClosureCurveSegments(mark, seriesEntries, frame, { closure, closed, projection, onSkippedRow })
+        : buildLineSegments(seriesEntries);
+
+      if (segments.length === 0) continue;
 
       const baseId = plotId === undefined ? undefined : `${plotId}.series.${formatIdentifierSlug(series)}`;
       if (baseId !== undefined && seenIds !== undefined) {
@@ -211,8 +185,7 @@ export const compilePathMark = (
         seenIds.set(baseId, series);
       }
 
-      if (rawSegments.length === 0) continue;
-      seriesGroups.push({ series, segments: attachRepresentativeIndices(rawSegments) });
+      seriesGroups.push({ series, segments });
     }
 
     if (seriesGroups.length === 0) return null;
@@ -227,17 +200,17 @@ export const compilePathMark = (
     };
   }
 
-  const rawSegments = closure
-    ? buildClosureCurveSegments(mark, rows, frame, { closure, closed, projection, onSkippedRow })
-    : buildLineSegments(rows);
-  if (rawSegments.length === 0) return null;
+  const segments = closure
+    ? buildClosureCurveSegments(mark, indexedRows, frame, { closure, closed, projection, onSkippedRow })
+    : buildLineSegments(indexedRows);
+  if (segments.length === 0) return null;
 
   return {
     kind: 'path',
     mark,
     hasConnectNullsStyle,
     mode: 'single',
-    segments: attachRepresentativeIndices(rawSegments),
+    segments,
     anchorPoints: projectAnchorPoints(),
   };
 };

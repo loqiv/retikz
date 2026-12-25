@@ -38,7 +38,7 @@ import {
   resolvePlotLineageOptions,
   resolveView,
 } from '../resolve';
-import type { IRPlot, IRPlotMark } from '../schemas';
+import type { IRPlot, IRPlotCoordinateOperation, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind, PlotMark } from '../schemas';
 import { formatFacetViewId, isDimensionRole } from '../shared';
 import type { CompiledPlotPlan } from './compile';
@@ -212,7 +212,9 @@ const buildScaleLineage = (
         : coordinateByScopeId?.get(coordinateScopeIdOf(mark, coordinateScopes.defaultScope));
     const definition = operation !== undefined ? registry.get(operation.type) : undefined;
     const scaleNames =
-      operation !== undefined && definition !== undefined ? readCoordinateScaleNames(definition, operation) : undefined;
+      operation !== undefined && definition !== undefined
+        ? readCoordinateScaleNames(definition, definition.schema.parse(operation) as IRPlotCoordinateOperation)
+        : undefined;
     for (const { channel, field, scale } of markEncodingFields(mark) ?? []) {
       const role = channel.startsWith('position.') ? channel.slice('position.'.length) : undefined;
       const name = scale ?? (role !== undefined && isDimensionRole(role) ? scaleNames?.[role] : undefined);
@@ -535,12 +537,12 @@ export const createPlotLineageLocator = (
             ? `track.${opts.track}.`
             : (facetSegment ?? '');
       const address = `${prefix}${qualifier}datum.${transformedIndex}`;
-      return wrapDatum(opts === undefined ? address : qualifiedAddress(address, anchor), anchor);
+      return wrapDatum(qualifiedAddress(address, anchor), anchor);
     },
     series: (value, opts) => {
       const anchor = locator.series(value, opts);
       const address = `${prefix}series.${String(value)}`;
-      return wrapSeries(opts === undefined ? address : qualifiedAddress(address, anchor), value, anchor);
+      return wrapSeries(qualifiedAddress(address, anchor), value, anchor);
     },
     resolve: address => {
       const seriesValue = seriesValueOfAddress(address);

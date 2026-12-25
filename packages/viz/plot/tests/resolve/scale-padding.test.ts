@@ -1,7 +1,7 @@
 import { resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { createDomainPaddingScale } from '../../src/resolve/scale/mapping';
+import { createDomainPaddingScale, rebuildPositionScale } from '../../src/resolve/scale/mapping';
 import { solveMarkPadding } from '../../src/resolve/scale/mark-padding';
 
 describe('Plot scale padding 映射适配', () => {
@@ -16,7 +16,7 @@ describe('Plot scale padding 映射适配', () => {
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(padded.coordinate(10)).toBeCloseTo(90);
     expect(mapping.map(0)).toBe(0);
-    const resized = padded.withRange([0, 200]);
+    const resized = rebuildPositionScale(padded, [0, 200]);
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(resized.coordinate(0)).toBeCloseTo(20);
   });
@@ -30,7 +30,7 @@ describe('Plot scale padding 映射适配', () => {
     expect(padded.domain()[0]).toBe(0);
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(padded.coordinate(100)).toBeCloseTo(90);
-    const resized = padded.withRange([0, 200]);
+    const resized = rebuildPositionScale(padded, [0, 200]);
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(resized.coordinate(0)).toBeCloseTo(20);
   });

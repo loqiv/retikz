@@ -7,6 +7,7 @@ import { RetikzPlotError } from '../../src';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolvePlotScaleRegistry } from '../../src/providers';
 import {
+  rebuildPositionScale,
   requireBuiltinColorSchemeInterpolator,
   resolveChannelScale,
   resolvePositionScale as resolvePositionScaleOp,
@@ -444,7 +445,7 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
     ];
     for (const op of ops) {
       const padded = resolvePositionScale(op, [], [0, 100]);
-      const resized = padded.withRange([20, 70]);
+      const resized = rebuildPositionScale(padded, [20, 70]);
       expect(padded.coordinate(0)).toBeCloseTo(10, 6);
       expect(resized.coordinate(0)).toBeCloseTo(30, 6);
       expect(resized.coordinate(100)).toBeCloseTo(60, 6);

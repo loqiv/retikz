@@ -290,7 +290,8 @@ const convergeScopedFrames = (runtime: PlotCompileRuntime, scopedFramesContext: 
     let stable = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      const paddingStable = markPadding === undefined ? true : markPadding.finishLayout();
+      const paddingStable =
+        markPadding === undefined ? true : warningCollector.runMuted(() => markPadding.finishLayout());
       if (!paddingStable && hasPlacementMark) {
         // 不可变帧刷新：用最新共享 padding 重建帧，确保本轮 placement containment 基于最新尺度测量
         markPadding!.beginLayout();
@@ -561,11 +562,11 @@ export const compilePlotCandidate = (
     ? createMarkPaddingContext({
         markRegistry,
         getMarkChannels: view => getMarkChannels(runtime, view),
-        place: (view, frame) =>
+        place: (view, frame, dimensions) =>
           executeMarkPlacement(resolveMarkOperation(view.mark, { registry: markRegistry }), view.dataView.rows, {
             frame,
             channels: getMarkChannels(runtime, view),
-            dimensions: { width, height },
+            dimensions,
             registry: positionAdjustmentRegistry,
           }),
       })

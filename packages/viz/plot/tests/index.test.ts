@@ -244,7 +244,10 @@ const inspectSourceDependencies = (
 const RESOLVE_VALUE_NAME_PATTERN = /^resolve[A-Z]/;
 const RESOLVE_REGISTRY_NAME_PATTERN = /^resolve[A-Z].*Registry$/;
 
-/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、变量与递归解构绑定声明（仅在 `providers/` 放行 `resolve*Registry`） */
+const hasExportModifier = (statement: ts.FunctionDeclaration | ts.VariableStatement): boolean =>
+  statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
+
+/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数、函数表达式、变量、参数与递归解构绑定声明（仅在 `providers/.../registry.ts` 顶层导出放行 `resolve*Registry`） */
 const inspectResolveNamingViolations = (
   sourceText: string,
   fileName = 'module.ts',
@@ -256,38 +259,57 @@ const inspectResolveNamingViolations = (
   const api = sharedApi ?? new TypeScriptAPI();
   const violations: Array<string> = [];
 
-  const checkName = (name: string, kind: string): void => {
+  const checkName = (name: string, kind: string, isExportedRegistryCandidate = false): void => {
     if (
       RESOLVE_VALUE_NAME_PATTERN.test(name) &&
-      (!allowRegistryException || !RESOLVE_REGISTRY_NAME_PATTERN.test(name))
+      !(allowRegistryException && isExportedRegistryCandidate && RESOLVE_REGISTRY_NAME_PATTERN.test(name))
     ) {
       violations.push(`${kind} ${name}`);
     }
   };
 
-  const visitBindingName = (binding: ts.BindingName, kind: string): void => {
+  const visitBindingName = (binding: ts.BindingName, kind: string, isExportedRegistryCandidate = false): void => {
     if (ts.isIdentifier(binding)) {
-      checkName(binding.text, kind);
+      checkName(binding.text, kind, isExportedRegistryCandidate);
       return;
     }
     for (const element of binding.elements) {
       if (ts.isBindingElement(element) && element.name !== undefined) {
-        visitBindingName(element.name, kind);
+        visitBindingName(element.name, kind, false);
       }
     }
   };
 
   try {
     using retained = api.createSourceFile(fileName, sourceText);
+    const { sourceFile } = retained;
+    const topLevelExportedDeclarations = new Set<ts.Node>();
+    for (const statement of sourceFile.statements) {
+      if (ts.isFunctionDeclaration(statement)) {
+        if (hasExportModifier(statement)) topLevelExportedDeclarations.add(statement);
+      } else if (ts.isVariableStatement(statement) && hasExportModifier(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          topLevelExportedDeclarations.add(declaration);
+        }
+      }
+    }
+
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
+        checkName(node.name.text, 'function', topLevelExportedDeclarations.has(node));
+      } else if (ts.isFunctionExpression(node) && node.name !== undefined) {
         checkName(node.name.text, 'function');
       } else if (ts.isVariableDeclaration(node)) {
-        visitBindingName(node.name, 'const');
+        visitBindingName(node.name, 'const', topLevelExportedDeclarations.has(node));
+      } else if (
+        ts.isParameterDeclaration(node) &&
+        (ts.isObjectBindingPattern(node.name) || ts.isArrayBindingPattern(node.name))
+      ) {
+        visitBindingName(node.name, 'param');
       }
       node.forEachChild(visit);
     };
-    retained.sourceFile.forEachChild(visit);
+    sourceFile.forEachChild(visit);
   } finally {
     if (sharedApi === undefined) api.close();
   }
@@ -297,39 +319,105 @@ const inspectResolveNamingViolations = (
 
 const resolveTsModulePath = (fromFile: string, specifier: string, knownFiles: ReadonlySet<string>): string | null => {
   const base = resolve(fromFile, '..', specifier);
-  for (const candidate of [`${base}.ts`, join(base, 'index.ts')]) {
+  const candidates: Array<string> = [base];
+  if (specifier.endsWith('.js')) {
+    candidates.push(`${base.slice(0, -3)}.ts`, `${base.slice(0, -3)}.tsx`);
+  } else if (specifier.endsWith('.mjs')) {
+    candidates.push(`${base.slice(0, -4)}.mts`);
+  } else {
+    candidates.push(`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'));
+  }
+  for (const candidate of candidates) {
     if (knownFiles.has(candidate)) return candidate;
   }
   return null;
 };
 
-const findDependencyCycles = (graph: ReadonlyMap<string, ReadonlyArray<string>>): Array<string> => {
-  const state = new Map<string, 'visiting' | 'visited'>();
+/** 基于 Tarjan 强连通分量（SCC）算法精准确认依赖图中的全部真实环路（含多环嵌套与自环），彻底避免 DFS 回边过滤漏检 */
+const findGraphCyclesTarjan = (graph: ReadonlyMap<string, ReadonlyArray<string>>): Array<Array<string>> => {
+  let nextIndex = 0;
+  const indices = new Map<string, number>();
+  const lowLink = new Map<string, number>();
+  const onStack = new Set<string>();
   const stack: Array<string> = [];
-  const cycles: Array<string> = [];
+  const cyclicComponents: Array<Array<string>> = [];
 
-  const dfs = (node: string): void => {
-    state.set(node, 'visiting');
+  const strongConnect = (node: string): void => {
+    indices.set(node, nextIndex);
+    lowLink.set(node, nextIndex);
+    nextIndex += 1;
     stack.push(node);
+    onStack.add(node);
+
     for (const next of graph.get(node) ?? []) {
-      const nextState = state.get(next);
-      if (nextState === 'visiting') {
-        const start = stack.indexOf(next);
-        cycles.push(
-          [...stack.slice(start), next].map(item => relative(SRC_ROOT, item).replace(/\\/g, '/')).join(' -> '),
-        );
-      } else if (nextState === undefined) {
-        dfs(next);
+      if (!indices.has(next)) {
+        strongConnect(next);
+        lowLink.set(node, Math.min(lowLink.get(node)!, lowLink.get(next)!));
+      } else if (onStack.has(next)) {
+        lowLink.set(node, Math.min(lowLink.get(node)!, indices.get(next)!));
       }
     }
-    stack.pop();
-    state.set(node, 'visited');
+
+    if (lowLink.get(node) === indices.get(node)) {
+      const component: Array<string> = [];
+      let member: string;
+      do {
+        member = stack.pop()!;
+        onStack.delete(member);
+        component.push(member);
+      } while (member !== node);
+
+      if (component.length > 1 || (graph.get(node)?.includes(node) ?? false)) {
+        cyclicComponents.push(component.sort());
+      }
+    }
   };
 
   for (const node of graph.keys()) {
-    if (state.get(node) === undefined) dfs(node);
+    if (!indices.has(node)) strongConnect(node);
   }
-  return cycles;
+
+  return cyclicComponents;
+};
+
+/** 检查从任意起始节点出发沿依赖图是否可传递到达任意禁用目标节点，返回最短违规路径列表 */
+const findReachableTargets = (
+  graph: ReadonlyMap<string, ReadonlyArray<string>>,
+  starts: ReadonlyArray<string>,
+  isForbidden: (node: string) => boolean,
+): Array<Array<string>> => {
+  const paths: Array<Array<string>> = [];
+  for (const start of starts) {
+    const visited = new Set<string>([start]);
+    const parent = new Map<string, string>();
+    const queue: Array<string> = [start];
+    let hit: string | undefined;
+
+    while (queue.length > 0 && hit === undefined) {
+      const current = queue.shift()!;
+      for (const next of graph.get(current) ?? []) {
+        if (visited.has(next)) continue;
+        visited.add(next);
+        parent.set(next, current);
+        if (isForbidden(next)) {
+          hit = next;
+          break;
+        }
+        queue.push(next);
+      }
+    }
+
+    if (hit !== undefined) {
+      const chain: Array<string> = [hit];
+      let cursor = parent.get(hit);
+      while (cursor !== undefined) {
+        chain.push(cursor);
+        cursor = parent.get(cursor);
+      }
+      paths.push(chain.reverse());
+    }
+  }
+  return paths;
 };
 
 describe('@retikz/plot 公开接口', () => {
@@ -458,10 +546,20 @@ describe('@retikz/plot 公开接口', () => {
     ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
 
-    // 公开 PositionScale 为只读接口，不再暴露 setRange；defineCoordinate 精准推断 TLayout 并支持异构注册
+    // 公开 PositionScale 为完全只读接口，不再暴露 setRange 且所有字段均不可重写
     const verifyReadonlyScale = (scale: PositionScale): void => {
       // @ts-expect-error PositionScale is read-only and has no setRange
       void scale.setRange;
+      // @ts-expect-error PositionScale.coordinate is readonly
+      scale.coordinate = () => 0;
+      // @ts-expect-error PositionScale.domain is readonly
+      scale.domain = () => [];
+      // @ts-expect-error PositionScale.ticks is readonly
+      scale.ticks = () => ({ values: [], labels: [] });
+      // @ts-expect-error PositionScale.tickKind is readonly
+      scale.tickKind = undefined;
+      // @ts-expect-error PositionScale.range is readonly
+      scale.range = () => [0, 1];
     };
     expect(typeof verifyReadonlyScale).toBe('function');
 
@@ -555,6 +653,8 @@ describe('@retikz/plot 公开接口', () => {
     expect(polarResolution.frame).not.toHaveProperty('parseCellProjection');
     expect(polarResolution.frame).not.toHaveProperty('parseSegmentProjection');
     expect(polarResolution.frame).not.toHaveProperty('cellProjectionChannels');
+    expect(polarResolution.frame.roleScales?.x).not.toHaveProperty('withRange');
+    expect(polarResolution.frame.roleScales?.y).not.toHaveProperty('withRange');
 
     // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
     const legacyOptions = {
@@ -646,7 +746,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(disallowedMix.relativeSpecifiers).toEqual(['../contract', './side-effect', '../lower', '../lower']);
     expect(disallowedMix.runtimeRelativeSpecifiers).toEqual(['./side-effect', '../lower']);
 
-    // 合成源码反例：非 providers 层禁止 resolve*Registry 与解构绑定，放行重命名解构与对象属性键
+    // 合成源码反例：非 providers 层禁止 resolve*Registry、解构绑定、参数解构与命名函数表达式，放行重命名解构与对象属性键
     const nonProviderViolations = inspectResolveNamingViolations(`
       export type ResolveFoo = string;
       export interface ResolveBar { value: number }
@@ -657,6 +757,11 @@ describe('@retikz/plot 公开接口', () => {
       const { resolveLeaked, nested: [resolveNested] } = { resolveLeaked: 1, nested: [2] };
       const resolveFoo = () => 1;
       export function resolveBar() { return 2; }
+      const fnExpr = function resolveExpr() { return 3; };
+      function withParam({ resolveParam }: { resolveParam: number }, [resolveTuple]: [number]) {
+        return resolveParam + resolveTuple;
+      }
+      function withRenamedParam({ resolveField: ok }: { resolveField: number }) { return ok; }
     `);
     expect(nonProviderViolations).toEqual([
       'const resolveFakeRegistry',
@@ -664,22 +769,62 @@ describe('@retikz/plot 公开接口', () => {
       'const resolveNested',
       'const resolveFoo',
       'function resolveBar',
+      'function resolveExpr',
+      'param resolveParam',
+      'param resolveTuple',
     ]);
 
-    // providers 层仅放行 resolve*Registry，仍拦截其他 resolve[A-Z] 声明与解构
+    // providers/**/registry.ts 仅放行顶层导出的 resolve*Registry，仍拦截局部 resolve*Registry、解构与命名函数表达式
     const providerViolations = inspectResolveNamingViolations(
       `
       export const resolveChannelRegistry = () => ({});
-      export const resolveCoordinateRegistry = () => ({});
+      export function resolveCoordinateRegistry() { return new Map(); }
+      const resolveLocalRegistry = () => ({});
+      const fn = function resolveHiddenRegistry() { return {}; };
       const { resolveOops } = { resolveOops: 1 };
       `,
-      'providers/sample.ts',
+      'providers/channel/registry.ts',
       { allowRegistryException: true },
     );
-    expect(providerViolations).toEqual(['const resolveOops']);
+    expect(providerViolations).toEqual([
+      'const resolveLocalRegistry',
+      'function resolveHiddenRegistry',
+      'const resolveOops',
+    ]);
+
+    // 合成依赖图反例：传递可达性检出 compile -> helper -> lower，Tarjan SCC 检出多环嵌套中的受保护节点
+    const syntheticCompileGraph = new Map<string, ReadonlyArray<string>>([
+      ['pipeline/compile/a.ts', ['pipeline/helper.ts']],
+      ['pipeline/helper.ts', ['pipeline/lower/b.ts']],
+      ['pipeline/lower/b.ts', []],
+    ]);
+    expect(
+      findReachableTargets(syntheticCompileGraph, ['pipeline/compile/a.ts'], node =>
+        node.startsWith('pipeline/lower/'),
+      ),
+    ).toEqual([['pipeline/compile/a.ts', 'pipeline/helper.ts', 'pipeline/lower/b.ts']]);
+
+    const syntheticMultiCycleGraph = new Map<string, ReadonlyArray<string>>([
+      ['pipeline/a.ts', ['pipeline/b.ts', 'pipeline/compile/c.ts']],
+      ['pipeline/b.ts', ['pipeline/a.ts']],
+      ['pipeline/compile/c.ts', ['pipeline/b.ts']],
+    ]);
+    expect(findGraphCyclesTarjan(syntheticMultiCycleGraph)).toEqual([
+      ['pipeline/a.ts', 'pipeline/b.ts', 'pipeline/compile/c.ts'],
+    ]);
+
+    // 模块路径解析覆盖 .ts、.js -> .ts 与未解析路径显式返回 null
+    const sampleKnown = new Set([resolve(SRC_ROOT, 'shared/index.ts'), resolve(SRC_ROOT, 'error.ts')]);
+    expect(resolveTsModulePath(resolve(SRC_ROOT, 'index.ts'), './error.ts', sampleKnown)).toBe(
+      resolve(SRC_ROOT, 'error.ts'),
+    );
+    expect(resolveTsModulePath(resolve(SRC_ROOT, 'index.ts'), './error.js', sampleKnown)).toBe(
+      resolve(SRC_ROOT, 'error.ts'),
+    );
+    expect(resolveTsModulePath(resolve(SRC_ROOT, 'index.ts'), './non-existent', sampleKnown)).toBeNull();
   });
 
-  it('分层边界：七层单向依赖、compile/lower 分离、Core 场景树与运行时收口、全包命名守卫与无环检查', () => {
+  it('分层边界：七层单向依赖、compile/lower 传递隔离、Core 场景树与运行时收口、全包命名守卫与 SCC 无环检查', () => {
     const allFiles = listTypeScriptFiles(SRC_ROOT);
     const knownFiles = new Set(allFiles);
     const layerOrder = ['shared', 'schemas', 'contract', 'geometry', 'providers', 'resolve', 'pipeline'] as const;
@@ -698,12 +843,11 @@ describe('@retikz/plot 公开接口', () => {
       'error.ts',
     ] as const;
     const geometryIndexPath = resolve(SRC_ROOT, 'geometry/index.ts');
-    const pipelineIndexPath = resolve(SRC_ROOT, 'pipeline/index.ts');
     const coreSceneViolations: Array<string> = [];
     const coreRuntimeViolations: Array<string> = [];
     const resolveNamingViolations: Array<string> = [];
     const reverseLayerViolations: Array<string> = [];
-    const compileToLowerViolations: Array<string> = [];
+    const unresolvedRelativeImports: Array<string> = [];
     const geometrySelfBarrelViolations: Array<string> = [];
     const runtimeGraph = new Map<string, Array<string>>();
     const allDepsGraph = new Map<string, Array<string>>();
@@ -723,11 +867,11 @@ describe('@retikz/plot 公开接口', () => {
         runtimeRelativeSpecifiers,
       } = inspectSourceDependencies(source, rel, api);
 
-      // 0. 全包（含包根 index.ts/error.ts 与 pipeline/**）除 resolve/ 与 providers/ 中的 resolve*Registry 外，禁止声明或解构绑定 resolve[A-Z]
+      // 0. 全包（含包根与 pipeline/**）除 resolve/ 与 providers/**/registry.ts 顶层导出的 resolve*Registry 外，禁止声明或解构绑定 resolve[A-Z]
       if (topLayer !== 'resolve') {
         const fileNamingViolations = inspectResolveNamingViolations(source, rel, {
           sharedApi: api,
-          allowRegistryException: topLayer === 'providers',
+          allowRegistryException: rel.startsWith('providers/') && rel.endsWith('/registry.ts'),
         });
         if (fileNamingViolations.length > 0) {
           resolveNamingViolations.push(`${rel}: ${fileNamingViolations.join(', ')}`);
@@ -763,53 +907,45 @@ describe('@retikz/plot 公开接口', () => {
       const resolvedAll: Array<string> = [];
       const resolvedRuntime: Array<string> = [];
       for (const specifier of relativeSpecifiers) {
-        const targetAbs = resolve(file, '..', specifier);
-        const targetRel = relative(SRC_ROOT, targetAbs).replace(/\\/g, '/');
-        const targetLayer = targetRel.split('/')[0];
+        const resolved = resolveTsModulePath(file, specifier, knownFiles);
+        if (resolved === null) {
+          unresolvedRelativeImports.push(`${rel} -> ${specifier}`);
+          continue;
+        }
+        const resolvedRel = relative(SRC_ROOT, resolved).replace(/\\/g, '/');
+        const targetLayer = resolvedRel.includes('/') ? resolvedRel.split('/')[0] : '__root__';
         const targetRank = layerRank.get(targetLayer);
         if (currentRank !== undefined && targetRank !== undefined && targetRank > currentRank) {
           reverseLayerViolations.push(`${rel} -> ${specifier} (${topLayer} -> ${targetLayer})`);
         }
-        const resolved = resolveTsModulePath(file, specifier, knownFiles);
-        if (resolved !== null) {
-          resolvedAll.push(resolved);
-          const resolvedRel = relative(SRC_ROOT, resolved).replace(/\\/g, '/');
-          if (topLayer === 'geometry' && file !== geometryIndexPath && resolved === geometryIndexPath) {
-            geometrySelfBarrelViolations.push(`${rel} -> ${specifier}`);
-          }
-          // 3. pipeline/compile/** 禁止直接或经 pipeline/index.ts barrel 间接依赖 pipeline/lower/**、locator 或 lineage
-          if (
-            rel.startsWith('pipeline/compile/') &&
-            (resolvedRel.startsWith('pipeline/lower/') ||
-              resolved === pipelineIndexPath ||
-              resolvedRel === 'pipeline/locator.ts' ||
-              resolvedRel === 'pipeline/lineage.ts')
-          ) {
-            compileToLowerViolations.push(`${rel} -> ${specifier} (${resolvedRel})`);
-          }
+        resolvedAll.push(resolvedRel);
+        if (topLayer === 'geometry' && file !== geometryIndexPath && resolved === geometryIndexPath) {
+          geometrySelfBarrelViolations.push(`${rel} -> ${specifier}`);
         }
       }
       for (const specifier of runtimeRelativeSpecifiers) {
         const resolved = resolveTsModulePath(file, specifier, knownFiles);
-        if (resolved !== null) resolvedRuntime.push(resolved);
+        if (resolved !== null) resolvedRuntime.push(relative(SRC_ROOT, resolved).replace(/\\/g, '/'));
       }
-      allDepsGraph.set(file, resolvedAll);
-      runtimeGraph.set(file, resolvedRuntime);
+      allDepsGraph.set(rel, resolvedAll);
+      runtimeGraph.set(rel, resolvedRuntime);
     }
 
-    const runtimeCycles = findDependencyCycles(runtimeGraph);
-    const guardedPrefixes = [
-      'shared/',
-      'schemas/',
-      'contract/',
-      'geometry/',
-      'geometry/projection/commands.ts',
-      'pipeline/compile/',
-    ];
-    const guardedTypeCycles = findDependencyCycles(allDepsGraph).filter(cycle =>
-      guardedPrefixes.some(prefix => cycle.includes(prefix)),
+    // 3. pipeline/compile/** 禁止直接或经任意中间模块/barrel 传递可达 pipeline/lower/**、locator 或 lineage
+    const compileFiles = [...allDepsGraph.keys()].filter(rel => rel.startsWith('pipeline/compile/'));
+    const compileToLowerViolations = findReachableTargets(
+      allDepsGraph,
+      compileFiles,
+      rel => rel.startsWith('pipeline/lower/') || rel === 'pipeline/locator.ts' || rel === 'pipeline/lineage.ts',
+    ).map(chain => chain.join(' -> '));
+
+    const runtimeCycles = findGraphCyclesTarjan(runtimeGraph);
+    const guardedPrefixes = ['shared/', 'schemas/', 'contract/', 'geometry/', 'resolve/', 'pipeline/compile/'];
+    const guardedTypeCycles = findGraphCyclesTarjan(allDepsGraph).filter(component =>
+      component.some(rel => guardedPrefixes.some(prefix => rel.startsWith(prefix))),
     );
 
+    expect(unresolvedRelativeImports).toEqual([]);
     expect(coreSceneViolations).toEqual([]);
     expect(coreRuntimeViolations).toEqual([]);
     expect(resolveNamingViolations).toEqual([]);

@@ -1268,4 +1268,101 @@ describe('标记放置管线', () => {
     ).toThrow(/containment did not converge for facet panel/);
     expect(facetPassCount).toBe(12);
   });
+
+  it('位置调整返回稀疏数组或缺失坐标属性时抛出 RetikzPlotError 而非透传 NaN 或原生 TypeError', () => {
+    const sparseScreenAdj: ScreenPositionAdjustmentDefinition = {
+      kind: 'sparse-screen',
+      space: 'screen',
+      schema: strictObject({ kind: literal('sparse-screen') }),
+      bind: () => ({
+        adjust: ({ targets }) =>
+          targets.map(target => ({
+            key: target.key,
+            position: target.position === null ? null : (new Array<number>(2) as [number, number]),
+          })),
+      }),
+    };
+    const missingPropRoleAdj: RolePositionAdjustmentDefinition = {
+      kind: 'missing-prop-role',
+      space: 'role',
+      schema: strictObject({ kind: literal('missing-prop-role') }),
+      bind: () => ({
+        adjust: ({ targets }) =>
+          targets.map(target => ({ key: target.key }) as unknown as { key: string; mappedRoles: Array<number> | null }),
+      }),
+    };
+
+    expect(() =>
+      loweredOf(specOf([{ kind: 'sparse-screen' }]), { definitions: { positionAdjustments: [sparseScreenAdj] } }),
+    ).toThrow(/finite values with stable dimensions/);
+
+    expect(() =>
+      loweredOf(specOf([{ kind: 'missing-prop-role' }]), {
+        definitions: { positionAdjustments: [missingPropRoleAdj] },
+      }),
+    ).toThrow(/finite values with stable dimensions/);
+  });
+
+  it('分面 markPadding 试算期向位置调整传入当前面板尺寸而非根画布尺寸', () => {
+    const observedWidths: Array<number> = [];
+    const widthObserverAdj: RolePositionAdjustmentDefinition = {
+      kind: 'observe-width',
+      space: 'role',
+      schema: strictObject({ kind: literal('observe-width') }),
+      bind: () => ({
+        adjust: ({ targets, width }) => {
+          observedWidths.push(width);
+          return targets.map(target => ({ key: target.key, mappedRoles: target.mappedRoles }));
+        },
+      }),
+    };
+    const facetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['pts'] } },
+        { type: 'linear', name: 'y', domainPadding: { kind: 'mark', marks: ['pts'] } },
+      ],
+      view: {
+        defaultView: 'root',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'root',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [
+        {
+          id: 'pts',
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { size: 8, placement: { adjustments: [{ kind: 'observe-width' }] } },
+        },
+      ],
+    });
+    lowerPlotCandidate(
+      facetSpec,
+      {
+        d: [
+          { g: 'A', x: 0, y: 0 },
+          { g: 'A', x: 10, y: 10 },
+          { g: 'B', x: 0, y: 0 },
+          { g: 'B', x: 10, y: 10 },
+        ],
+      },
+      {
+        layout: { width: 400, height: 200 },
+        definitions: { positionAdjustments: [widthObserverAdj] },
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(observedWidths.length).toBeGreaterThan(0);
+    // 2 列面板每列宽度应为 200，任何阶段均不应看到根画布宽度 400
+    expect(observedWidths.every(width => width === 200)).toBe(true);
+  });
 });

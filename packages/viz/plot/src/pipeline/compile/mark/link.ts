@@ -17,13 +17,8 @@ import type {
   MarkCompileContext,
 } from './types';
 
-/** 编译链接图元：执行静态投影/连接方式校验、坐标段投影及丝带拓扑检查，保留混合符号端点至下沉阶段解析 */
-export const compileLinkMark = (
-  mark: IRPlotLinkMark,
-  input: InputMarkInstance,
-  frame: CoordinateFrame,
-  ctx?: MarkCompileContext,
-): CompiledLinkMark | null => {
+/** 校验不依赖实例与坐标帧的 Link 静态声明冲突（空数据与 0 面板分面均在编译期触发） */
+export const assertLinkMarkDeclaration = (mark: IRPlotLinkMark, markIndex?: number): void => {
   const hasSteps = 'steps' in mark.encodings;
   const endpoints = 'steps' in mark.encodings ? undefined : mark.encodings;
   const hasMarkTargets = endpoints !== undefined && ('mark' in endpoints.from || 'mark' in endpoints.to);
@@ -32,14 +27,28 @@ export const compileLinkMark = (
       throw new RetikzPlotError('Explicit steps cannot use projection');
     }
     if (hasMarkTargets) {
-      throw new RetikzPlotError(`Link mark "${mark.id ?? ctx?.markIndex}" cannot use projection with mark targets`);
+      throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use projection with mark targets`);
     }
     if (mark.properties.connection === 'straight') {
-      throw new RetikzPlotError(
-        `Link mark "${mark.id ?? ctx?.markIndex}" cannot use projection with straight connection`,
-      );
+      throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use projection with straight connection`);
     }
   }
+  if (hasMarkTargets && mark.properties?.connection === 'coordinate') {
+    throw new RetikzPlotError(`Link mark "${mark.id ?? markIndex}" cannot use coordinate connection with mark targets`);
+  }
+};
+
+/** 编译链接图元：执行静态投影/连接方式校验、坐标段投影及丝带拓扑检查，保留混合符号端点至下沉阶段解析 */
+export const compileLinkMark = (
+  mark: IRPlotLinkMark,
+  input: InputMarkInstance,
+  frame: CoordinateFrame,
+  ctx?: MarkCompileContext,
+): CompiledLinkMark | null => {
+  assertLinkMarkDeclaration(mark, ctx?.markIndex);
+  const hasSteps = 'steps' in mark.encodings;
+  const endpoints = 'steps' in mark.encodings ? undefined : mark.encodings;
+  const hasMarkTargets = endpoints !== undefined && ('mark' in endpoints.from || 'mark' in endpoints.to);
 
   const projection = parseCoordinateProjection(
     mark.properties?.projection,
@@ -51,11 +60,6 @@ export const compileLinkMark = (
   const connection = mark.properties?.connection;
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
 
-  if (hasMarkTargets && connection === 'coordinate') {
-    throw new RetikzPlotError(
-      `Link mark "${mark.id ?? ctx?.markIndex}" cannot use coordinate connection with mark targets`,
-    );
-  }
   if (!hasSteps && !hasMarkTargets && connection !== 'straight' && !canProjectSegment(frame)) {
     throw new RetikzPlotError(
       `plot: coordinate "${frame.type}" does not support coordinate connection (enable projectMappedRoles or provide projectSegment)`,

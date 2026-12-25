@@ -9,10 +9,10 @@ import { PlotDomainPaddingKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import { resolveMarkInstances, resolveMarkOperation } from '../mark';
-import { orientNumericRange } from './mapping';
+import { orientNumericRange, registerPositionScaleRebuilder } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
-import type { DomainPaddingScale, RebuildablePositionScale } from './types';
+import type { DomainPaddingScale } from './types';
 
 const DEFAULT_CLEARANCE = 0;
 
@@ -138,7 +138,11 @@ const calculateGroupPadding = (
 export type MarkPaddingContextOptions = Readonly<{
   markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
   getMarkChannels: (view: MarkDataView) => MarkChannels;
-  place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
+  place?: (
+    view: MarkDataView,
+    frame: CoordinateFrame,
+    dimensions: Readonly<{ width: number; height: number }>,
+  ) => MarkPositionResolution | undefined;
 }>;
 
 /** 创建一次编译的尺寸缓存及共享域约束协调器 */
@@ -238,8 +242,11 @@ export const createMarkPaddingContext = ({
       const padding = groups.get(key)?.padding ?? { lower: 0, upper: 0 };
       return (parameter - padding.lower) / (1 - padding.lower - padding.upper);
     },
-    placedTargetsOf: (view: MarkDataView, frame: CoordinateFrame): MarkPositionResolution | undefined =>
-      place?.(view, frame),
+    placedTargetsOf: (
+      view: MarkDataView,
+      frame: CoordinateFrame,
+      dimensions: Readonly<{ width: number; height: number }>,
+    ): MarkPositionResolution | undefined => place?.(view, frame, dimensions),
     protects: (scale: PositionScale | undefined, mark: IRPlotMark): boolean =>
       scale !== undefined &&
       (protectedMarks
@@ -294,7 +301,7 @@ export const createMarkPaddingContext = ({
       source,
       samples,
       { mapping, initialRange, reverse, minimum = { lower: 0, upper: 0 }, participants },
-    ): RebuildablePositionScale => {
+    ): PositionScale => {
       let group = groups.get(groupKey);
       if (group === undefined) {
         group = { observations: new Map() };
@@ -305,7 +312,7 @@ export const createMarkPaddingContext = ({
       const frozenPadding = activeGroup.padding ?? { lower: 0, upper: 0 };
       const trackedMarks = participants ?? source.marks;
 
-      const buildForLogicalRange = (logicalRange: NumericRange): RebuildablePositionScale => {
+      const buildForLogicalRange = (logicalRange: NumericRange): PositionScale => {
         const effectiveRange = orientNumericRange(logicalRange, reverse);
         const length = Math.abs(effectiveRange[1] - effectiveRange[0]);
         if (!Number.isFinite(length) || length <= 0)
@@ -327,17 +334,19 @@ export const createMarkPaddingContext = ({
         });
 
         const inner = mapping.createScale(frozenPadding, effectiveRange);
-        const result: RebuildablePositionScale = {
-          coordinate: inner.coordinate,
-          domain: inner.domain,
-          range: inner.range,
-          ticks: inner.ticks,
-          tickKind: inner.tickKind,
-          bandwidth: inner.bandwidth,
-          step: inner.step,
-          continuity: inner.continuity,
-          withRange: nextRange => buildForLogicalRange(nextRange),
-        };
+        const result: PositionScale = registerPositionScaleRebuilder(
+          {
+            coordinate: inner.coordinate,
+            domain: inner.domain,
+            range: inner.range,
+            ticks: inner.ticks,
+            tickKind: inner.tickKind,
+            bandwidth: inner.bandwidth,
+            step: inner.step,
+            continuity: inner.continuity,
+          },
+          nextRange => buildForLogicalRange(nextRange),
+        );
         protectedMarks.set(result, trackedMarks);
         return result;
       };
@@ -355,7 +364,11 @@ export type MarkPaddingContext = Readonly<{
   mappingOf: (key: string, create: () => DomainPaddingScale) => DomainPaddingScale;
   groupOf: (name: string, role: string, views: Array<MarkDataView>) => string;
   positionOf: (key: string, coordinate: number, mapping: DomainPaddingScale, range: NumericRange) => number;
-  placedTargetsOf: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
+  placedTargetsOf: (
+    view: MarkDataView,
+    frame: CoordinateFrame,
+    dimensions: Readonly<{ width: number; height: number }>,
+  ) => MarkPositionResolution | undefined;
   protects: (scale: PositionScale | undefined, mark: IRPlotMark) => boolean;
   targetsOf: (view: MarkDataView, roles: ReadonlyArray<DimensionRole>) => Array<DomainPaddingTarget>;
   scaleOf: (
@@ -369,7 +382,7 @@ export type MarkPaddingContext = Readonly<{
       minimum?: MarkPaddingResolution;
       participants?: ReadonlyArray<IRPlotMark>;
     },
-  ) => RebuildablePositionScale;
+  ) => PositionScale;
 }>;
 
 /** 读取公开 mark 分支，普通 padding 不进入逐点路径 */

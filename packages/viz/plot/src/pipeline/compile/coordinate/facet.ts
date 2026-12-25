@@ -13,7 +13,6 @@ import type {
   PlotWarningReporter,
   PreparedPlotData,
 } from '../../../contract';
-import { readCoordinateScaleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -44,7 +43,7 @@ import {
   mergeArrangementLayout,
   mergeArrangementPolicy,
   mergeViewMargin,
-  requireCoordinateDefinition,
+  readParsedCoordinateScaleNames,
   resolveAxisGridApplyTo,
   resolveCoordinateAxes,
   resolveCoordinateAxisInputs,
@@ -65,7 +64,7 @@ import type {
   IRPlotMark,
   PlotPartitionScalar,
 } from '../../../schemas';
-import { AxisGridApplyTo } from '../../../schemas';
+import { AxisGridApplyTo, PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE } from '../../../shared';
 import type { PlotWarningCollector } from '../../diagnostics';
@@ -73,6 +72,7 @@ import { assertPreparedPlotDataMatchesScopes, getMarkOutputModel } from '../data
 import type { CompiledLegend } from '../legend';
 import { calculateLegendReserve } from '../legend';
 import type { CompiledMark } from '../mark';
+import { assertLinkMarkDeclaration } from '../mark';
 import type { PlotLayoutOptions, PreparedPlotRegistries } from '../types';
 import type { ScopedPlacementRanges } from './view';
 import {
@@ -140,7 +140,6 @@ export type CompiledFacetMarkEntry = Readonly<{
 /** 编译后的单个分面面板产物（含收敛坐标帧、轴布局、网格引导、面板偏移与已编译图元） */
 export type CompiledFacetPanel = Readonly<{
   panel: FacetPanel;
-  panelMarks: ReadonlyArray<IRPlotMark>;
   frameResolution: CoordinateFrameResolution;
   visibleAxisGuides: ReadonlyArray<IRPlotAxisGuide>;
   visibleAxisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
@@ -505,10 +504,7 @@ const convergeFacetFrame = (
   const panelScaleNames =
     panelNode.coordinate === undefined
       ? undefined
-      : readCoordinateScaleNames(
-          requireCoordinateDefinition(panelNode.coordinate, coordinateRegistry),
-          panelNode.coordinate,
-        );
+      : readParsedCoordinateScaleNames(panelNode.coordinate, coordinateRegistry);
   const boundaryRanges = Object.fromEntries(
     resolution.frame.roles.flatMap(role => {
       const range = resolution.frame.roleScales?.[role]?.range();
@@ -573,9 +569,8 @@ const compileFacetPanel = (
     explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
   },
 ): CompiledFacetPanel => {
-  const { node, options, viewPolicy, compileMarkEntry } = input;
-  const { panel, panelAxisGuides, panelFrameGuides, panelMarkDataViews, panelNode, panelLayout, frameResolution } =
-    prepared;
+  const { options, viewPolicy, compileMarkEntry } = input;
+  const { panel, panelAxisGuides, panelFrameGuides, panelMarkDataViews, panelLayout, frameResolution } = prepared;
   const { facetArea, rowLabelWidth, panelWidth, panelHeight, panelStrideX, panelStrideY } = metrics;
 
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
@@ -614,9 +609,6 @@ const compileFacetPanel = (
     isExplicit: guide => explicitFacetGuides.has(guide),
   });
 
-  // 声明级图元目标引用校验在空数据场景下也必须于编译期执行
-  assertMarkTargetReferences(panelNode.marks, node.marks);
-
   const facetContext: JsonObject = { id: panel.facet.id };
   if (panel.row !== undefined) facetContext.row = panel.row;
   if (panel.column !== undefined) facetContext.column = panel.column;
@@ -638,7 +630,6 @@ const compileFacetPanel = (
 
   return {
     panel,
-    panelMarks: panelNode.marks,
     frameResolution,
     visibleAxisGuides,
     visibleAxisLayouts,
@@ -675,6 +666,18 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
 
   if (!coordinateScopes.scopes.some(scope => scope.id === coordinateScopes.defaultScope)) {
     throw new RetikzPlotError(`plot: default coordinate view "${coordinateScopes.defaultScope}" is not registered`);
+  }
+
+  // 声明级图元目标引用与 Link 静态配置校验按逻辑分面执行，确保 0 面板空分面也能在编译期报错
+  for (const facet of facets) {
+    const facetMarks = node.marks.filter(mark => doesItemMatchFacet(mark, facet));
+    assertMarkTargetReferences(facetMarks, node.marks);
+    for (let markIndex = 0; markIndex < node.marks.length; markIndex += 1) {
+      const mark = node.marks[markIndex];
+      if (mark.type === PlotMark.Link && doesItemMatchFacet(mark, facet)) {
+        assertLinkMarkDeclaration(mark, markIndex);
+      }
+    }
   }
 
   const usedFacetScopeIds = new Set(coordinateScopes.scopes.map(scope => scope.id));
@@ -827,7 +830,7 @@ export const compileFacetPlot = (input: FacetCompileInput): CompiledFacetPlan =>
     let stable = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      if (markPadding.finishLayout()) {
+      if (warningCollector.runMuted(() => markPadding.finishLayout())) {
         stable = true;
         break;
       }

@@ -37,7 +37,7 @@ import type { DimensionRole } from '../../shared';
 import { assertUniqueAxisPlacement } from '../guide';
 import type { MarkDataView } from '../mark';
 import { collectMarkPositionInputs } from '../mark';
-import type { DomainPaddingScale, PointPaddingResolution, RebuildablePositionScale } from '../scale';
+import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
   assertScaleFieldCompatible,
@@ -45,6 +45,7 @@ import {
   derivePositionScale,
   markDomainPaddingOf,
   parseScaleScalar,
+  rebuildPositionScale,
   resolveBuiltinPositionOperation,
   resolvePointPadding,
   resolvePositionMapping,
@@ -70,8 +71,8 @@ type CoordinateResolveRuntime = {
   readonly markDataViews: Array<MarkDataView>;
   readonly roleAccess: RoleDataAccess;
   readonly automaticPadding: Map<string, PointPaddingResolution>;
-  readonly builtScales: Map<DimensionRole, RebuildablePositionScale>;
-  readonly paddedScales: Map<DimensionRole, RebuildablePositionScale>;
+  readonly builtScales: Map<DimensionRole, PositionScale>;
+  readonly paddedScales: Map<DimensionRole, PositionScale>;
   readonly mappingsByRole: Map<string, DomainPaddingScale>;
   readonly paddingFrameRef: { current?: CoordinateFrame };
 };
@@ -402,7 +403,10 @@ const collectPaddingConstraints = (
       );
     }
 
-    const placed = paddingContext.placedTargetsOf(view, paddingFrame);
+    const placed = paddingContext.placedTargetsOf(view, paddingFrame, {
+      width: context.width,
+      height: context.height,
+    });
     const targetClearance = participant?.clearance ?? clearance;
     const currentRange = paddingFrame.roleScales?.[role]?.range();
 
@@ -512,21 +516,21 @@ const hasExplicitNumericRange = (
 const hasExplicitContinuousRange = (operation: IRPlotScaleOperation, continuity: PositionScaleContinuity): boolean =>
   continuity === ContinuityEnum.Continuous && hasExplicitNumericRange(operation);
 
-/** 构造不可变位置比例尺；跨收敛轮次复用基底定义并通过 `withRange` 派生新实例，绝不原地修改旧实例 */
+/** 构造不可变位置比例尺；跨收敛轮次复用基底定义并通过内部 `rebuildPositionScale` 派生新实例，绝不原地修改旧实例 */
 const buildPaddedPositionScale = (
   runtime: CoordinateResolveRuntime,
   role: DimensionRole,
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   range: NumericRange,
-): RebuildablePositionScale => {
+): PositionScale => {
   const { context, builtScales, paddedScales, mappingsByRole, automaticPadding } = runtime;
   const explicitRange = hasExplicitNumericRange(operation);
   const padding = markDomainPaddingOf(operation);
   if (padding === undefined) {
     const cached = builtScales.get(role);
     if (cached !== undefined) {
-      return explicitRange ? cached : cached.withRange([range[0], range[1]]);
+      return explicitRange ? cached : rebuildPositionScale(cached, [range[0], range[1]]);
     }
 
     const created = resolvePositionScale(operation, values, range, {
@@ -539,7 +543,7 @@ const buildPaddedPositionScale = (
 
   const existing = paddedScales.get(role);
   if (existing !== undefined) {
-    return explicitRange ? existing : existing.withRange([range[0], range[1]]);
+    return explicitRange ? existing : rebuildPositionScale(existing, [range[0], range[1]]);
   }
 
   const mapping = mappingsByRole.get(role);
@@ -580,6 +584,16 @@ export const requireCoordinateDefinition = (
   }
 
   return definition;
+};
+
+/** 经对应 `CoordinateDefinition.schema.parse` 归一化后读取各角色绑定的比例尺名称（确保自定义 schema 默认值在全部消费阶段保持一致） */
+export const readParsedCoordinateScaleNames = (
+  operation: IRPlotCoordinateOperation,
+  registry: ReadonlyMap<string, AnyCoordinateDefinition>,
+): Partial<Record<DimensionRole, string>> => {
+  const definition = requireCoordinateDefinition(operation, registry);
+  const parsed = definition.schema.parse(operation) as IRPlotCoordinateOperation;
+  return readCoordinateScaleNames(definition, parsed);
 };
 
 /** 按坐标系薄契约执行两段编排（`layout -> createFrame -> guides`），产出不可变纯空间坐标帧与独立投影绑定 */
@@ -732,6 +746,8 @@ export const resolveCoordinateFrame = (
     const policy = rolePolicies[role];
     if (policy?.screenAxis === 'y') return policy.rangeDirection === 'decreasing' ? [height, 0] : [0, height];
     if (policy?.screenAxis === 'x') return policy.rangeDirection === 'decreasing' ? [width, 0] : [0, width];
+    if (role === 'x') return [0, width];
+    if (role === 'y') return [height, 0];
     return [0, Math.max(width, height)];
   };
 
@@ -752,17 +768,20 @@ export const resolveCoordinateFrame = (
     };
 
     // 第一段：预建未延迟角色的不可变比例尺（显式声明非空 initialRange 时提前应用 roleRangeOverrides 以供极坐标角向标签布局使用）
-    const provisionalBaseScales: Partial<Record<DimensionRole, RebuildablePositionScale>> = {};
+    const provisionalBaseScales: Partial<Record<DimensionRole, PositionScale>> = {};
     const provisionalDisplayScales: Partial<Record<DimensionRole, PositionScale>> = {};
     const provisionalRoles: Partial<
       Record<DimensionRole, Readonly<{ continuity: PositionScaleContinuity; scale: PositionScale }>>
     > = {};
 
     for (const role of roles) {
-      const hasDeclaredRange = declaredInitialRanges !== undefined && Object.hasOwn(declaredInitialRanges, role);
-      const declaredRange = hasDeclaredRange ? declaredInitialRanges[role] : undefined;
+      const declaredRange =
+        declaredInitialRanges !== undefined && Object.hasOwn(declaredInitialRanges, role)
+          ? declaredInitialRanges[role]
+          : undefined;
       if (declaredRange === null) continue;
 
+      const hasExplicitInitialRange = declaredRange !== undefined;
       const initialRange = declaredRange ?? defaultInitialRangeFor(role);
       const baseScale = buildPaddedPositionScale(
         runtime,
@@ -772,8 +791,8 @@ export const resolveCoordinateFrame = (
         initialRange,
       );
       provisionalBaseScales[role] = baseScale;
-      const override = hasDeclaredRange ? roleRangeOverrides?.[role] : undefined;
-      const displayScale = override !== undefined ? baseScale.withRange(override) : baseScale;
+      const override = hasExplicitInitialRange ? roleRangeOverrides?.[role] : undefined;
+      const displayScale = override !== undefined ? rebuildPositionScale(baseScale, override) : baseScale;
       provisionalDisplayScales[role] = displayScale;
       provisionalRoles[role] = { continuity: continuitiesByRole[role]!, scale: displayScale };
     }
@@ -803,9 +822,10 @@ export const resolveCoordinateFrame = (
       const baseScale = provisionalBaseScales[role];
       const keepExplicitRange = hasExplicitContinuousRange(scaleOp, continuity);
 
-      let logicalScale: RebuildablePositionScale;
+      let logicalScale: PositionScale;
       if (baseScale !== undefined) {
-        logicalScale = !keepExplicitRange && layoutRange !== undefined ? baseScale.withRange(layoutRange) : baseScale;
+        logicalScale =
+          !keepExplicitRange && layoutRange !== undefined ? rebuildPositionScale(baseScale, layoutRange) : baseScale;
       } else {
         logicalScale = buildPaddedPositionScale(
           runtime,
@@ -818,7 +838,8 @@ export const resolveCoordinateFrame = (
 
       logicalRanges[role] = logicalScale.range();
       const rangeOverride = roleRangeOverrides?.[role];
-      finalScales[role] = rangeOverride !== undefined ? logicalScale.withRange(rangeOverride) : logicalScale;
+      finalScales[role] =
+        rangeOverride !== undefined ? rebuildPositionScale(logicalScale, rangeOverride) : logicalScale;
     }
 
     const finalAxes =

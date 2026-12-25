@@ -2728,4 +2728,224 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(labelNodesOf(axes[0]).map(node => node.text)).toEqual(['0', '5', '10']);
     expect(labelNodesOf(axes[1]).map(node => node.text)).toEqual(['2', '8']);
   });
+
+  it('未声明 rolePolicies 的自定义二维坐标遵循 ADR-038 默认预布局范围且忽略 initialRanges 中的 undefined 键', () => {
+    const observed: { x?: readonly [number, number]; y?: readonly [number, number] } = {};
+    const minimalCoord = defineCoordinate({
+      type: 'minimal-2d',
+      schema: strictObject({ type: literal('minimal-2d') }),
+      roles: ['x', 'y'],
+      initialRanges: () => ({ x: undefined }),
+      layout: (_op, ctx) => {
+        observed.x = ctx.roles.x?.scale.range();
+        observed.y = ctx.roles.y?.scale.range();
+        return {
+          plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+          ranges: {},
+        };
+      },
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'minimal-2d',
+          ['x', 'y'],
+          ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+          { roleScales: ctx.scales },
+        ),
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [],
+      coordinate: { type: 'minimal-2d' },
+      marks: [
+        {
+          type: 'point',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'a' }, y: { field: 'b' } } },
+        },
+      ],
+    });
+    const resolution = resolveCoordinateFrame(spec, {
+      rows: [
+        { a: 0, b: 0 },
+        { a: 10, b: 10 },
+      ],
+      model: [
+        { name: 'a', type: 'continuous' },
+        { name: 'b', type: 'continuous' },
+      ],
+      width: 640,
+      height: 300,
+      fontSize: 11,
+      roleRangeOverrides: { x: [12, 34] },
+      textMeasurer: measureLabel,
+      registries: {
+        coordinates: resolveCoordinateRegistry([minimalCoord]),
+        scales: resolvePlotScaleRegistry(),
+      },
+    });
+    // 未声明 rolePolicies：多角色 x -> [0, 640]，y -> [300, 0]；initialRanges.x = undefined 不提前叠加 roleRangeOverrides
+    expect(observed.x).toEqual([0, 640]);
+    expect(observed.y).toEqual([300, 0]);
+    expect(resolution.frame.roleScales?.y?.range()).toEqual([300, 0]);
+    expect(resolution.frame.roleScales?.x?.range()).toEqual([12, 34]);
+  });
+
+  it('自定义坐标 Schema 默认比例尺绑定在 scaffold 反向范围与路径仅 move 段过滤中保持一致', () => {
+    let polylineCalls = 0;
+    const defaultedCoord = defineCoordinate({
+      type: 'default-bound-2d',
+      schema: strictObject({
+        type: literal('default-bound-2d'),
+        u: string().default('sx'),
+        v: string().default('sy'),
+      }),
+      roles: ['x', 'y'],
+      scaleBinding: {
+        read: op => ({ x: op.u, y: op.v }),
+        bind: (op, names) => ({
+          ...op,
+          ...(names.x !== undefined ? { u: names.x } : {}),
+          ...(names.y !== undefined ? { v: names.y } : {}),
+        }),
+      },
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'default-bound-2d',
+          ['x', 'y'],
+          ([x, y]) => {
+            const mx = ctx.scales.x!.coordinate(x);
+            const my = ctx.scales.y!.coordinate(y);
+            return Number.isFinite(mx) && Number.isFinite(my) ? [mx, my] : null;
+          },
+          {
+            roleScales: ctx.scales,
+            mapRoles: ([x, y]) => {
+              const mx = ctx.scales.x!.coordinate(x);
+              const my = ctx.scales.y!.coordinate(y);
+              return Number.isFinite(mx) && Number.isFinite(my) ? [mx, my] : null;
+            },
+            projectMappedRoles: ([mx, my]) => [mx, my],
+            projectPolyline: vertices => {
+              polylineCalls += 1;
+              // 首段退化为仅 move（不可绘），第二段正常返回线段
+              if (polylineCalls === 1) return [{ kind: 'move', to: [vertices[0][0], vertices[0][1]] }];
+              return [
+                { kind: 'move', to: [vertices[0][0], vertices[0][1]] },
+                { kind: 'line', to: [vertices[1][0], vertices[1][1]] },
+              ];
+            },
+          },
+        ),
+    });
+
+    // 1. scaffold 坐标省略显式 u/v，依赖 schema 默认绑定反向比例尺 sx(reverse: true)
+    const trackSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'sx', domain: [0, 10], domainPadding: 0, reverse: true },
+        { type: 'linear', name: 'sy', domain: [0, 10], domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'top',
+        arrangements: [
+          {
+            kind: 'track',
+            id: 'lanes',
+            coordinate: { type: 'default-bound-2d' },
+            sharedRoles: ['x'],
+            tracks: [
+              { id: 'top', view: 'top', band: { role: 'y', start: 0, end: 0.5 } },
+              { id: 'bottom', view: 'bottom', band: { role: 'y', start: 0.5, end: 1 } },
+            ],
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          coordinateView: 'top',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+        {
+          type: 'point',
+          coordinateView: 'bottom',
+          properties: { autoPadding: false },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const trackLowered = lowerPlotCandidate(
+      trackSpec,
+      {
+        d: [
+          { x: 0, y: 0 },
+          { x: 10, y: 10 },
+        ],
+      },
+      {
+        layout: { width: 400, height: 200 },
+        definitions: { coordinates: [defaultedCoord] },
+        textMeasurer: measureLabel,
+      },
+    );
+    const topFrame = frameByScopeOf(trackLowered.plan).get('top')!;
+    // scaffold 反向 x 正确还原逻辑范围后再由 track 反向，最终保持 [400, 0] 而非双重反转为 [0, 400]
+    expect(topFrame.roleScales?.x?.range()).toEqual([400, 0]);
+
+    // 2. 路径首段仅返回 move 时在编译期即被过滤，剩余唯一有效段不生成偏移的 .segment.2 ID
+    polylineCalls = 0;
+    const pathSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'p',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'sx', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'sy', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'default-bound-2d' },
+      marks: [
+        {
+          type: 'path',
+          encodings: { series: 's', position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const pathRoot = expandOf(
+      pathSpec,
+      {
+        d: [
+          { s: 'a', x: 0, y: 0 },
+          { s: 'a', x: 2, y: 2 },
+          { s: 'a', x: Number.NaN, y: 3 },
+          { s: 'a', x: 5, y: 5 },
+          { s: 'a', x: 8, y: 8 },
+        ],
+      },
+      { layout: { width: 400, height: 200 }, definitions: { coordinates: [defaultedCoord] }, provenance: true },
+    );
+    const collectPaths = (child: IRScope): Array<IRPath> =>
+      child.children.flatMap(item =>
+        'namespace' in item
+          ? []
+          : item.type === 'path' && item.children !== undefined
+            ? [item as IRPath]
+            : item.type === 'scope'
+              ? collectPaths(item)
+              : [],
+      );
+    const emittedPaths = collectPaths(pathRoot);
+    expect(emittedPaths).toHaveLength(1);
+    expect(emittedPaths[0].id).toBeUndefined();
+  });
 });
