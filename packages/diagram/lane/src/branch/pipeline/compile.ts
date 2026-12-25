@@ -55,6 +55,87 @@ const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Positi
   y: bounds.y + position[1],
 });
 
+const segmentIntersectsBounds = (
+  start: Readonly<Position>,
+  end: Readonly<Position>,
+  bounds: Readonly<BoundsRect>,
+): boolean => {
+  const epsilon = 1e-6;
+  const minX = bounds.x + epsilon;
+  const maxX = bounds.x + bounds.width - epsilon;
+  const minY = bounds.y + epsilon;
+  const maxY = bounds.y + bounds.height - epsilon;
+  if (minX >= maxX || minY >= maxY) return false;
+
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  let tMin = 0;
+  let tMax = 1;
+
+  for (const [origin, delta, lower, upper] of [
+    [start[0], dx, minX, maxX],
+    [start[1], dy, minY, maxY],
+  ] as const) {
+    if (Math.abs(delta) <= 1e-12) {
+      if (origin < lower || origin > upper) return false;
+      continue;
+    }
+    const inv = 1 / delta;
+    const t0 = (lower - origin) * inv;
+    const t1 = (upper - origin) * inv;
+    tMin = Math.max(tMin, Math.min(t0, t1));
+    tMax = Math.min(tMax, Math.max(t0, t1));
+    if (tMin > tMax) return false;
+  }
+
+  return tMax >= tMin;
+};
+
+const warnBranchSegmentOverlaps = (
+  source: IRBranchDiagram,
+  output: BranchLayoutOutput,
+  measurements: ReadonlyArray<BranchNodeMeasurement>,
+  positions: ReadonlyMap<string, BranchLayoutOutput['nodes'][number]>,
+  warn: (code: string, message: string, path?: ReadonlyArray<string | number>) => void,
+): void => {
+  const placedMarkers = measurements.map(node => ({
+    id: node.id,
+    bounds: translateBounds(node.markerBounds, positions.get(node.id)!.position),
+  }));
+
+  for (const segment of output.segments) {
+    const overlapped: Array<string> = [];
+
+    for (const marker of placedMarkers) {
+      if (marker.id === segment.source || marker.id === segment.target) continue;
+
+      let hits = false;
+
+      for (let index = 1; index < segment.points.length; index += 1) {
+        if (segmentIntersectsBounds(segment.points[index - 1], segment.points[index], marker.bounds)) {
+          hits = true;
+          break;
+        }
+      }
+
+      if (hits) overlapped.push(marker.id);
+    }
+
+    if (overlapped.length === 0) continue;
+
+    const branchIndex = source.branches.findIndex(branch =>
+      branch.nodes.some(
+        (id, index) => index > 0 && branch.nodes[index - 1] === segment.source && id === segment.target,
+      ),
+    );
+    warn(
+      'BranchSegmentNodeOverlap',
+      `Branch segment '${segment.source}' -> '${segment.target}' overlaps intermediate node(s): ${overlapped.join(', ')}.`,
+      branchIndex >= 0 ? ['branches', branchIndex, 'nodes'] : ['branches'],
+    );
+  }
+};
+
 const normalizeSegmentStyle = (style: IRPathStyle | undefined): IRPathStyle => {
   if (style === undefined) return {};
   return Object.fromEntries(Object.entries(style).filter(([, value]: [string, unknown]) => value !== undefined));
@@ -167,6 +248,7 @@ export const layoutBranchDiagram = (
         visualBounds: visualOf(context, selected),
       };
     } catch (cause) {
+      if (cause instanceof RetikzLaneError) throw cause;
       throw new RetikzLaneError({
         code: RetikzLaneErrorCode.BranchMeasurementFailed,
         message: `Cannot measure Branch node '${node.id}'.`,
@@ -237,12 +319,13 @@ export const layoutBranchDiagram = (
   }
 
   const drawing: IRScope = { type: 'scope', children };
+  const resolution = resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme });
 
   try {
     const selected = selectDiagramPart(context, 'drawing', drawing);
     const bounds = visualOf(context, selected);
     return layoutLaneFoundation({
-      resolution: resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme }),
+      resolution,
       drawing,
       selected,
       context,
@@ -251,6 +334,7 @@ export const layoutBranchDiagram = (
       normalize: bounds,
     });
   } catch (cause) {
+    if (cause instanceof RetikzLaneError) throw cause;
     throw new RetikzLaneError({
       code: RetikzLaneErrorCode.BranchMaterializationFailed,
       message: 'Branch drawing or Foundation could not be materialized.',
@@ -271,6 +355,9 @@ export const composeBranchDiagram: CompositeDefinition<
 >['compose'] = (source, { outputInput }, context) => {
   try {
     const { bounds, output, measurements, positions, definitionName } = outputInput.data;
+    warnBranchSegmentOverlaps(source, output, measurements, positions, (code, message, path) =>
+      context.warn(code, message, path),
+    );
     const foundation = buildLaneFoundation(outputInput.panel, context);
     let artifact: BranchDiagramArtifact | undefined;
     if (context.shouldCaptureArtifacts) {
@@ -334,6 +421,7 @@ export const composeBranchDiagram: CompositeDefinition<
       ...(artifact === undefined ? {} : { artifact }),
     };
   } catch (cause) {
+    if (cause instanceof RetikzLaneError) throw cause;
     throw new RetikzLaneError({
       code: RetikzLaneErrorCode.BranchMaterializationFailed,
       message: 'Branch drawing or Foundation could not be materialized.',

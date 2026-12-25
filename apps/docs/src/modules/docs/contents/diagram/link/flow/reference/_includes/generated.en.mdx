@@ -18,7 +18,7 @@ Source omits positions and routes derived by layout. Runtime Definition defaults
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={233}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={174}>FlowDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={234}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={174}>FlowDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -28,9 +28,11 @@ The remaining members are inherited from `FlowDiagramOptions`, with `'nodes'`, `
 
 <ApiTable>
 
-| Member               | Type        | Default | Description                                                                                                                      |
-| -------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —       | Root Flow declarations (`<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, `<FlowLayout>`, `<FlowEdge>`, `<FlowEdges>`, and `Fragment`) |
+| Member                 | Type        | Default | Description                                                                                                                      |
+| ---------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?`   | `ReactNode` | —       | Root Flow declarations (`<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, `<FlowLayout>`, `<FlowEdge>`, `<FlowEdges>`, and `Fragment`) |
+| `props` (Parameter)    | `P`         | —       | —                                                                                                                                |
+| `context?` (Parameter) | `any`       | —       | —                                                                                                                                |
 
 </ApiTable>
 
@@ -63,18 +65,20 @@ export type FlowDiagramProps = Omit<FlowDiagramOptions, 'nodes' | 'groups' | 'la
 
 <ApiTable>
 
-| Member          | Type                        | Default | Description                                                                   |
-| --------------- | --------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `boundary?`     | `InputFlowNode['boundary']` | —       | Default connection surface; individual path endpoints can override it.        |
-| `cornerRadius?` | `number`                    | —       | Optional corner radius; rectangle defaults to 6.                              |
-| `id`            | `string`                    | —       | Flow-wide authored Node identity.                                             |
-| `labels?`       | `InputFlowNode['labels']`   | —       | Optional outside Core Node labels.                                            |
-| `layout?`       | `InputFlowNode['layout']`   | —       | Node-local size, padding, margin, and text-layout overrides.                  |
-| `meta?`         | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.            |
-| `rank?`         | `number`                    | —       | Optional rank constraint within the nearest Flow scope.                       |
-| `shape?`        | `InputFlowNode['shape']`    | —       | Optional Core node shape; defaults to rectangle.                              |
-| `style?`        | `InputFlowNode['style']`    | —       | Node-local visual overrides.                                                  |
-| `text`          | `InputFlowNode['text']`     | —       | Required Core TextBlock with at least one non-whitespace text or TeX segment. |
+| Member                 | Type                        | Default | Description                                                                   |
+| ---------------------- | --------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `boundary?`            | `InputFlowNode['boundary']` | —       | Default connection surface; individual path endpoints can override it.        |
+| `cornerRadius?`        | `number`                    | —       | Optional corner radius; rectangle defaults to 6.                              |
+| `id`                   | `string`                    | —       | Flow-wide authored Node identity.                                             |
+| `labels?`              | `InputFlowNode['labels']`   | —       | Optional outside Core Node labels.                                            |
+| `layout?`              | `InputFlowNode['layout']`   | —       | Node-local size, padding, margin, and text-layout overrides.                  |
+| `meta?`                | `Record<string, JsonValue>` | —       | Copied unchanged to Scene primitives; does not affect compilation.            |
+| `rank?`                | `number`                    | —       | Optional rank constraint within the nearest Flow scope.                       |
+| `shape?`               | `InputFlowNode['shape']`    | —       | Optional Core node shape; defaults to rectangle.                              |
+| `style?`               | `InputFlowNode['style']`    | —       | Node-local visual overrides.                                                  |
+| `text`                 | `InputFlowNode['text']`     | —       | Required Core TextBlock with at least one non-whitespace text or TeX segment. |
+| `props` (Parameter)    | `P`                         | —       | —                                                                             |
+| `context?` (Parameter) | `any`                       | —       | —                                                                             |
 
 </ApiTable>
 
@@ -86,17 +90,128 @@ export type FlowDiagramProps = Omit<FlowDiagramOptions, 'nodes' | 'groups' | 'la
 export declare const FlowNode: {
   (
     props: {
-      boundary?:
-        | OpenString<
-            ValueOf<{
-              readonly Self: 'shape';
-              readonly Rectangle: 'rectangle';
-              readonly Circle: 'circle';
-              readonly Ellipse: 'ellipse';
-              readonly Diamond: 'diamond';
-              readonly Polygon: 'polygon';
-            }>
-          >
+      id: string;
+      text:
+        | string
+        | Array<
+            | string
+            | {
+                fill?: string | number | undefined;
+                opacity?: number | undefined;
+                font?:
+                  | {
+                      family?: string | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
+                    }
+                  | undefined;
+                segments: Array<
+                  | {
+                      text: string;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                    }
+                  | {
+                      fontSize?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      tex: string;
+                      displayMode?: boolean | undefined;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                    }
+                >;
+              }
+            | {
+                text: string;
+                fill?: string | number | undefined;
+                opacity?: number | undefined;
+                font?:
+                  | {
+                      family?: string | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
+                    }
+                  | undefined;
+              }
+          >;
+      shape?:
         | {
             type: OpenString<
               ValueOf<{
@@ -109,94 +224,111 @@ export declare const FlowNode: {
             >;
             params?: Record<string, JsonValue> | undefined;
           }
+        | OpenString<
+            ValueOf<{
+              readonly Rectangle: 'rectangle';
+              readonly Circle: 'circle';
+              readonly Ellipse: 'ellipse';
+              readonly Diamond: 'diamond';
+              readonly Polygon: 'polygon';
+            }>
+          >
+        | undefined;
+      boundary?:
+        | {
+            type: OpenString<
+              ValueOf<{
+                readonly Rectangle: 'rectangle';
+                readonly Circle: 'circle';
+                readonly Ellipse: 'ellipse';
+                readonly Diamond: 'diamond';
+                readonly Polygon: 'polygon';
+              }>
+            >;
+            params?: Record<string, JsonValue> | undefined;
+          }
+        | OpenString<
+            ValueOf<{
+              readonly Rectangle: 'rectangle';
+              readonly Circle: 'circle';
+              readonly Ellipse: 'ellipse';
+              readonly Diamond: 'diamond';
+              readonly Polygon: 'polygon';
+              readonly Self: 'shape';
+            }>
+          >
         | undefined;
       cornerRadius?: number | undefined;
-      id: string;
       labels?:
         | Array<{
-            text:
-              | string
-              | Array<
-                  | string
-                  | {
-                      text: string;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                  | {
-                      segments: Array<
-                        | {
-                            text: string;
-                            fill?: string | number | undefined;
-                            opacity?: number | undefined;
-                            font?:
-                              | {
-                                  family?: string | undefined;
-                                  size?: string | number | undefined;
-                                  weight?: number | 'normal' | 'bold' | undefined;
-                                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                                }
-                              | undefined;
-                          }
-                        | {
-                            tex: string;
-                            fontSize?: string | number | undefined;
-                            displayMode?: boolean | undefined;
-                            fill?: string | number | undefined;
-                            opacity?: number | undefined;
-                          }
-                      >;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                >;
-            align?: 'start' | 'middle' | 'end' | undefined;
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
+            lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
+            maxTextWidth?: number | undefined;
+            textColor?: string | number | undefined;
+            opacity?: number | undefined;
+            font?:
+              | {
+                  family?: string | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                }
+              | undefined;
+            align?: 'end' | 'middle' | 'start' | undefined;
             position?:
               | number
-              | 'top'
-              | 'right'
               | 'bottom'
-              | 'left'
-              | 'top-right'
-              | 'top-left'
-              | 'bottom-right'
               | 'bottom-left'
+              | 'bottom-right'
               | 'center'
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number | undefined }
+              | 'left'
+              | 'right'
+              | 'top'
+              | 'top-left'
+              | 'top-right'
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction?: number | undefined }
               | undefined;
-            placement?: 'outside' | 'inside' | undefined;
+            placement?: 'inside' | 'outside' | undefined;
             distance?: number | undefined;
             rotate?: number | 'none' | 'radial' | 'tangent' | undefined;
             keepUpright?: boolean | undefined;
             pin?:
               | boolean
               | {
-                  opacity?: number | undefined;
+                  lineCap?: 'butt' | 'round' | 'square' | undefined;
+                  lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+                  strokeWidth?: number | undefined;
+                  dashPattern?: Array<number> | undefined;
+                  dashOffset?: number | undefined;
+                  stroke?: IRPaintValue | undefined;
                   shadow?:
+                    | '2xl'
+                    | 'lg'
+                    | 'md'
                     | 'none'
                     | 'sm'
-                    | 'md'
-                    | 'lg'
                     | 'xl'
-                    | '2xl'
                     | {
-                        preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
+                        preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
                         offsetX?: number | undefined;
                         offsetY?: number | undefined;
                         blur?: number | undefined;
@@ -205,54 +337,231 @@ export declare const FlowNode: {
                       }
                     | undefined;
                   blendMode?:
-                    | 'normal'
                     | 'color'
-                    | 'multiply'
-                    | 'screen'
-                    | 'overlay'
-                    | 'darken'
-                    | 'lighten'
-                    | 'color-dodge'
                     | 'color-burn'
-                    | 'hard-light'
-                    | 'soft-light'
+                    | 'color-dodge'
+                    | 'darken'
                     | 'difference'
                     | 'exclusion'
+                    | 'hard-light'
                     | 'hue'
-                    | 'saturation'
+                    | 'lighten'
                     | 'luminosity'
+                    | 'multiply'
+                    | 'normal'
+                    | 'overlay'
+                    | 'saturation'
+                    | 'screen'
+                    | 'soft-light'
                     | undefined;
-                  strokeWidth?: number | undefined;
-                  dashPattern?: Array<number> | undefined;
-                  dashOffset?: number | undefined;
-                  stroke?: IRPaintValue | undefined;
-                  lineCap?: 'butt' | 'round' | 'square' | undefined;
-                  lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
+                  opacity?: number | undefined;
                 }
               | undefined;
+            text:
+              | string
+              | Array<
+                  | string
+                  | {
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                      segments: Array<
+                        | {
+                            text: string;
+                            fill?: string | number | undefined;
+                            opacity?: number | undefined;
+                            font?:
+                              | {
+                                  family?: string | undefined;
+                                  size?:
+                                    | number
+                                    | '2xl'
+                                    | '2xs'
+                                    | '3xl'
+                                    | '4xl'
+                                    | '5xl'
+                                    | '6xl'
+                                    | '7xl'
+                                    | '8xl'
+                                    | '9xl'
+                                    | 'base'
+                                    | 'lg'
+                                    | 'sm'
+                                    | 'xl'
+                                    | 'xs'
+                                    | RelativeFontSize
+                                    | undefined;
+                                  weight?: number | 'bold' | 'normal' | undefined;
+                                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                                }
+                              | undefined;
+                          }
+                        | {
+                            fontSize?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            tex: string;
+                            displayMode?: boolean | undefined;
+                            fill?: string | number | undefined;
+                            opacity?: number | undefined;
+                          }
+                      >;
+                    }
+                  | {
+                      text: string;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                    }
+                >;
+          }>
+        | undefined;
+      rank?: number | undefined;
+      style?:
+        | {
+            color?: string | undefined;
+            fill?: IRPaintValue | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
             textColor?: string | number | undefined;
-            opacity?: number | undefined;
             font?:
               | {
                   family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
                 }
               | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
-            lineHeight?: number | undefined;
-            textWrap?: 'wrap' | 'nowrap' | undefined;
-            textOverflow?: { mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number | undefined } | undefined;
-            maxTextWidth?: number | undefined;
-          }>
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashed?: boolean | undefined;
+            dotted?: boolean | undefined;
+          }
         | undefined;
       layout?:
         | {
-            width?: number | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
             lineHeight?: number | undefined;
             maxTextWidth?: number | undefined;
+            width?: number | undefined;
             minimumSize?:
               | number
               | { default?: number | undefined; width?: number | undefined; height?: number | undefined }
@@ -284,141 +593,6 @@ export declare const FlowNode: {
           }
         | undefined;
       meta?: Record<string, JsonValue> | undefined;
-      rank?: number | undefined;
-      shape?:
-        | OpenString<
-            ValueOf<{
-              readonly Rectangle: 'rectangle';
-              readonly Circle: 'circle';
-              readonly Ellipse: 'ellipse';
-              readonly Diamond: 'diamond';
-              readonly Polygon: 'polygon';
-            }>
-          >
-        | {
-            type: OpenString<
-              ValueOf<{
-                readonly Rectangle: 'rectangle';
-                readonly Circle: 'circle';
-                readonly Ellipse: 'ellipse';
-                readonly Diamond: 'diamond';
-                readonly Polygon: 'polygon';
-              }>
-            >;
-            params?: Record<string, JsonValue> | undefined;
-          }
-        | undefined;
-      style?:
-        | {
-            fill?: IRPaintValue | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            strokeWidth?: number | undefined;
-            color?: string | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            dashed?: boolean | undefined;
-            dotted?: boolean | undefined;
-            dashPattern?: Array<number> | undefined;
-            font?:
-              | {
-                  family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                }
-              | undefined;
-            textColor?: string | number | undefined;
-          }
-        | undefined;
-      text:
-        | string
-        | Array<
-            | string
-            | {
-                text: string;
-                fill?: string | number | undefined;
-                opacity?: number | undefined;
-                font?:
-                  | {
-                      family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
-                    }
-                  | undefined;
-              }
-            | {
-                segments: Array<
-                  | {
-                      text: string;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                  | {
-                      tex: string;
-                      fontSize?: string | number | undefined;
-                      displayMode?: boolean | undefined;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                    }
-                >;
-                fill?: string | number | undefined;
-                opacity?: number | undefined;
-                font?:
-                  | {
-                      family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
-                    }
-                  | undefined;
-              }
-          >;
     },
     context?: any,
   ): React.ReactNode;
@@ -439,10 +613,12 @@ export type FlowNodeProps = InputFlowNode;
 
 <ApiTable>
 
-| Member               | Type                          | Default | Description                                                                                                               |
-| -------------------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `readonly complete?` | `boolean`                     | —       | When `true`, this list declares all direct nodes in the current container and cannot coexist with other node declarations |
-| `readonly items`     | `ReadonlyArray<FlowNodeItem>` | —       | Ordered list of node declarations                                                                                         |
+| Member                 | Type                          | Default | Description                                                                                                               |
+| ---------------------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `readonly complete?`   | `boolean`                     | —       | When `true`, this list declares all direct nodes in the current container and cannot coexist with other node declarations |
+| `readonly items`       | `ReadonlyArray<FlowNodeItem>` | —       | Ordered list of node declarations                                                                                         |
+| `props` (Parameter)    | `P`                           | —       | —                                                                                                                         |
+| `context?` (Parameter) | `any`                         | —       | —                                                                                                                         |
 
 </ApiTable>
 
@@ -473,30 +649,32 @@ export type FlowNodesProps = Readonly<{
 
 <ApiTable>
 
-| Member               | Type                                                                                                                                                                                                               | Default | Description                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `animations?`        | `FlowGroupProps["animations"]`                                                                                                                                                                                     | —       | Animate the group without affecting layout or propagating tracks to children.                                              |
-| `background?`        | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —       | Explicit shell background override.                                                                                        |
-| `border?`            | `FlowGroupProps["border"]`                                                                                                                                                                                         | —       | Explicit shell border override.                                                                                            |
-| `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                      |
-| `caption?`           | `FlowGroupProps["caption"]`                                                                                                                                                                                        | —       | Structured caption placed inside the Group Surface.                                                                        |
-| `readonly children?` | `ReactNode`                                                                                                                                                                                                        | —       | Direct `<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, or `<FlowLayout>` children inside the group                             |
-| `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.        |
-| `cornerRadius?`      | `number`                                                                                                                                                                                                           | —       | Shell corner radius.                                                                                                       |
-| `defaults?`          | `FlowGroupProps["defaults"]`                                                                                                                                                                                       | —       | Named descendant defaults and their inheritance barrier.                                                                   |
-| `id`                 | `string`                                                                                                                                                                                                           | —       | Flow-wide authored Group identity.                                                                                         |
-| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —       | Stable sibling identity mapped to IR `key`; does not read React’s reserved `key` prop                                      |
-| `labels?`            | `FlowGroupProps["labels"]`                                                                                                                                                                                         | —       | Non-empty Core Node labels attached to the Group boundary.                                                                 |
-| `layout?`            | `{ direction?: "right" \| "left" \| "up" \| "down" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`                                                                                  | —       | Layout overrides for this Group contents.                                                                                  |
-| `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Copied unchanged to Scene primitives without affecting compilation.                                                        |
-| `overflow?`          | `"clip" \| "visible"`                                                                                                                                                                                              | —       | Surface content overflow; does not clip boundary labels.                                                                   |
-| `padding?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | Spacing around the caption and body; defaults to 10.                                                                       |
-| `paintOnly?`         | `true`                                                                                                                                                                                                             | —       | Draw without publishing names or layout contributions.                                                                     |
-| `pointerEvents?`     | `"none"`                                                                                                                                                                                                           | —       | Disable pointer targeting without changing layout.                                                                         |
-| `rank?`              | `number`                                                                                                                                                                                                           | —       | Optional rank constraint within the nearest Flow scope.                                                                    |
-| `routing?`           | `FlowGroupProps["routing"]`                                                                                                                                                                                        | —       | Routing default for Edges in this Group scope.                                                                             |
-| `theme?`             | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                 |
-| `zIndex?`            | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it. |
+| Member                 | Type                                                                                                                                                                                                               | Default | Description                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `animations?`          | `FlowGroupProps["animations"]`                                                                                                                                                                                     | —       | Animate the group without affecting layout or propagating tracks to children.                                              |
+| `background?`          | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —       | Explicit shell background override.                                                                                        |
+| `border?`              | `FlowGroupProps["border"]`                                                                                                                                                                                         | —       | Explicit shell border override.                                                                                            |
+| `boundingShape?`       | `"circle" \| "rectangle"`                                                                                                                                                                                          | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                      |
+| `caption?`             | `FlowGroupProps["caption"]`                                                                                                                                                                                        | —       | Structured caption placed inside the Group Surface.                                                                        |
+| `readonly children?`   | `ReactNode`                                                                                                                                                                                                        | —       | Direct `<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, or `<FlowLayout>` children inside the group                             |
+| `clip?`                | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.        |
+| `cornerRadius?`        | `number`                                                                                                                                                                                                           | —       | Shell corner radius.                                                                                                       |
+| `defaults?`            | `FlowGroupProps["defaults"]`                                                                                                                                                                                       | —       | Named descendant defaults and their inheritance barrier.                                                                   |
+| `id`                   | `string`                                                                                                                                                                                                           | —       | Flow-wide authored Group identity.                                                                                         |
+| `readonly itemKey?`    | `string`                                                                                                                                                                                                           | —       | —                                                                                                                          |
+| `labels?`              | `FlowGroupProps["labels"]`                                                                                                                                                                                         | —       | Non-empty Core Node labels attached to the Group boundary.                                                                 |
+| `layout?`              | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`                                                                                  | —       | Layout overrides for this Group contents.                                                                                  |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                                                                        | —       | Copied unchanged to Scene primitives without affecting compilation.                                                        |
+| `overflow?`            | `"clip" \| "visible"`                                                                                                                                                                                              | —       | Surface content overflow; does not clip boundary labels.                                                                   |
+| `padding?`             | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | Spacing around the caption and body; defaults to 10.                                                                       |
+| `paintOnly?`           | `true`                                                                                                                                                                                                             | —       | Draw without publishing names or layout contributions.                                                                     |
+| `pointerEvents?`       | `"none"`                                                                                                                                                                                                           | —       | Disable pointer targeting without changing layout.                                                                         |
+| `rank?`                | `number`                                                                                                                                                                                                           | —       | Optional rank constraint within the nearest Flow scope.                                                                    |
+| `routing?`             | `FlowGroupProps["routing"]`                                                                                                                                                                                        | —       | Routing default for Edges in this Group scope.                                                                             |
+| `theme?`               | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —       | Sparse Theme override inherited by this Scope descendants.                                                                 |
+| `zIndex?`              | `number`                                                                                                                                                                                                           | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it. |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                | —       | —                                                                                                                          |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                              | —       | —                                                                                                                          |
 
 </ApiTable>
 
@@ -525,18 +703,36 @@ export type FlowGroupProps = FlowGroupMarkerProps &
 
 <ApiTable>
 
-| Member               | Type            | Default | Description                                                                                           |
-| -------------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode`     | —       | Direct `<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, or `<FlowLayout>` children inside the container    |
-| `excludeFromBounds?` | `Array<string>` | —       | Direct child ids excluded from this Layout bounds, without removing their local placement or drawing. |
-| `id`                 | `string`        | —       | Flow-wide authored Layout identity.                                                                   |
-| `rank?`              | `number`        | —       | Optional rank constraint within the parent Flow scope.                                                |
+| Member                 | Type            | Default | Description                                                                                           |
+| ---------------------- | --------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `readonly children?`   | `ReactNode`     | —       | Direct `<FlowNode>`, `<FlowNodes>`, `<FlowGroup>`, or `<FlowLayout>` children inside the container    |
+| `excludeFromBounds?`   | `Array<string>` | —       | Direct child ids excluded from this Layout bounds, without removing their local placement or drawing. |
+| `id`                   | `string`        | —       | Flow-wide authored Layout identity.                                                                   |
+| `rank?`                | `number`        | —       | Optional rank constraint within the parent Flow scope.                                                |
+| `props` (Parameter)    | `P`             | —       | —                                                                                                     |
+| `context?` (Parameter) | `any`           | —       | —                                                                                                     |
 
 </ApiTable>
 
 Common members apply to every branch; a value must also satisfy at least one branch.
 
-<DocTabs defaultValue="horizontal">
+<DocTabs defaultValue="grid">
+
+<DocTab value="grid" label="Members · Grid placement">
+
+<ApiTable>
+
+| Member               | Type                                                                               | Default | Description                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `gap?`               | `number \| { row: number; column: number; }`                                       | —       | Grid track gaps. A number applies to both axes; omission uses inherited nodeGap or physical-axis defaults.                          |
+| `itemWidth?`         | `number \| "match-largest"`                                                        | —       | Optional direct Node visible-width strategy. Numeric values are fixed widths; match-largest uses this Layout scope natural maximum. |
+| `kind`               | `"grid"`                                                                           | —       | Shared row and column placement discriminator.                                                                                      |
+| `placements`         | `Array<Array<string \| null>> \| Record<string, { row: number; column: number; }>` | —       | Grid positions as a recommended row-major matrix or an id-keyed row and column mapping.                                             |
+| `reserveLabelSpace?` | `false \| true`                                                                    | —       | Whether measured edge labels expand their matching Grid track gap. Omission enables reservation.                                    |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="horizontal" label="Members · Horizontal placement">
 
@@ -544,10 +740,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member             | Type                                  | Default | Description                                                                                                                                                                                                         |
 | ------------------ | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `align?`           | `"center" \| "start" \| "end"`        | —       | Optional cross-axis alignment; omission resolves to center.                                                                                                                                                         |
+| `align?`           | `"center" \| "end" \| "start"`        | —       | Optional cross-axis alignment; omission resolves to center.                                                                                                                                                         |
 | `containerHeight?` | `"match-largest"`                     | —       | Equalize direct Group shell heights to their natural maximum in a left/right linear Layout. Shares spare height between children of a single vertical linear content layout while preserving Node sizes.            |
 | `containerWidth?`  | `never`                               | —       | —                                                                                                                                                                                                                   |
-| `direction`        | `"right" \| "left"`                   | —       | —                                                                                                                                                                                                                   |
+| `direction`        | `"left" \| "right"`                   | —       | —                                                                                                                                                                                                                   |
 | `gap?`             | `number`                              | —       | Optional gap between direct children in user units.                                                                                                                                                                 |
 | `itemWidth?`       | `number \| "fill" \| "match-largest"` | —       | Direct Node visible-width strategy: a number fixes width, match-largest equalizes natural widths, and fill shares positive free width over non-fixed Nodes in a horizontal row receiving containerWidth allocation. |
 | `kind`             | `"linear"`                            | —       | One-dimensional placement discriminator.                                                                                                                                                                            |
@@ -562,29 +758,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member             | Type                           | Default | Description                                                                                                        |
 | ------------------ | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `align?`           | `"center" \| "start" \| "end"` | —       | Optional cross-axis alignment; omission resolves to center.                                                        |
+| `align?`           | `"center" \| "end" \| "start"` | —       | Optional cross-axis alignment; omission resolves to center.                                                        |
 | `containerHeight?` | `never`                        | —       | —                                                                                                                  |
 | `containerWidth?`  | `"match-largest"`              | —       | Equalize direct horizontal Layout or single-row Group widths to their natural maximum in an up/down linear Layout. |
-| `direction`        | `"up" \| "down"`               | —       | —                                                                                                                  |
+| `direction`        | `"down" \| "up"`               | —       | —                                                                                                                  |
 | `gap?`             | `number`                       | —       | Optional gap between direct children in user units.                                                                |
 | `itemWidth?`       | `number \| "match-largest"`    | —       | —                                                                                                                  |
 | `kind`             | `"linear"`                     | —       | One-dimensional placement discriminator.                                                                           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="grid" label="Members · Grid placement">
-
-<ApiTable>
-
-| Member               | Type                                                                               | Default | Description                                                                                                                         |
-| -------------------- | ---------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `gap?`               | `number \| { row: number; column: number; }`                                       | —       | Grid track gaps. A number applies to both axes; omission uses inherited nodeGap or physical-axis defaults.                          |
-| `itemWidth?`         | `number \| "match-largest"`                                                        | —       | Optional direct Node visible-width strategy. Numeric values are fixed widths; match-largest uses this Layout scope natural maximum. |
-| `kind`               | `"grid"`                                                                           | —       | Shared row and column placement discriminator.                                                                                      |
-| `placements`         | `Record<string, { row: number; column: number; }> \| Array<Array<string \| null>>` | —       | Grid positions as a recommended row-major matrix or an id-keyed row and column mapping.                                             |
-| `reserveLabelSpace?` | `false \| true`                                                                    | —       | Whether measured edge labels expand their matching Grid track gap. Omission enables reservation.                                    |
 
 </ApiTable>
 
@@ -615,19 +795,21 @@ export type FlowLayoutProps = FlowLayoutMarkerProps &
 
 <ApiTable>
 
-| Member                 | Type                                                                                                                                                                                  | Default | Description                                                                                                |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                          | —       | Optional edge direction; defaults to forward.                                                              |
-| `label?`               | `InputFlowEdge['label']`                                                                                                                                                              | —       | Optional compact Core TextBlock or complete PathLabel; full objects preserve Core geometry and appearance. |
-| `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }` | —       | Edge label font.                                                                                           |
-| `labelOpacity?`        | `number`                                                                                                                                                                              | —       | Edge label opacity.                                                                                        |
-| `labelTextForeground?` | `string \| number`                                                                                                                                                                    | —       | Edge label text color.                                                                                     |
-| `routing?`             | `InputFlowEdge['routing']`                                                                                                                                                            | —       | Edge-local routing override.                                                                               |
-| `source`               | `InputFlowEdge['source']`                                                                                                                                                             | —       | Source Node or Group with optional connection constraints.                                                 |
-| `sourceMarker?`        | `InputFlowEdge['sourceMarker']`                                                                                                                                                       | —       | Source arrow marker override or false to hide.                                                             |
-| `style?`               | `InputFlowEdge['style']`                                                                                                                                                              | —       | Edge-local Core path style overrides.                                                                      |
-| `target`               | `InputFlowEdge['target']`                                                                                                                                                             | —       | Target Node or Group with optional connection constraints.                                                 |
-| `targetMarker?`        | `InputFlowEdge['targetMarker']`                                                                                                                                                       | —       | Target arrow marker override or false to hide.                                                             |
+| Member                 | Type                                                                                                                                                                                                                                                                                                                       | Default | Description                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `direction?`           | `"both" \| "forward" \| "none" \| "reverse"`                                                                                                                                                                                                                                                                               | —       | Optional edge direction; defaults to forward.                                                              |
+| `label?`               | `InputFlowEdge['label']`                                                                                                                                                                                                                                                                                                   | —       | Optional compact Core TextBlock or complete PathLabel; full objects preserve Core geometry and appearance. |
+| `labelFont?`           | `{ family?: string \| undefined; size?: number \| "2xl" \| "2xs" \| "3xl" \| "4xl" \| "5xl" \| "6xl" \| "7xl" \| "8xl" \| "9xl" \| "base" \| "lg" \| "sm" \| "xl" \| "xs" \| RelativeFontSize \| undefined; weight?: number \| "bold" \| "normal" \| undefined; style?: "italic" \| "normal" \| "oblique" \| undefined; }` | —       | Edge label font.                                                                                           |
+| `labelOpacity?`        | `number`                                                                                                                                                                                                                                                                                                                   | —       | Edge label opacity.                                                                                        |
+| `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                                                                                                         | —       | Edge label text color.                                                                                     |
+| `routing?`             | `InputFlowEdge['routing']`                                                                                                                                                                                                                                                                                                 | —       | Edge-local routing override.                                                                               |
+| `source`               | `InputFlowEdge['source']`                                                                                                                                                                                                                                                                                                  | —       | Source Node or Group with optional connection constraints.                                                 |
+| `sourceMarker?`        | `InputFlowEdge['sourceMarker']`                                                                                                                                                                                                                                                                                            | —       | Source arrow marker override or false to hide.                                                             |
+| `style?`               | `InputFlowEdge['style']`                                                                                                                                                                                                                                                                                                   | —       | Edge-local Core path style overrides.                                                                      |
+| `target`               | `InputFlowEdge['target']`                                                                                                                                                                                                                                                                                                  | —       | Target Node or Group with optional connection constraints.                                                 |
+| `targetMarker?`        | `InputFlowEdge['targetMarker']`                                                                                                                                                                                                                                                                                            | —       | Target arrow marker override or false to hide.                                                             |
+| `props` (Parameter)    | `P`                                                                                                                                                                                                                                                                                                                        | —       | —                                                                                                          |
+| `context?` (Parameter) | `any`                                                                                                                                                                                                                                                                                                                      | —       | —                                                                                                          |
 
 </ApiTable>
 
@@ -639,25 +821,96 @@ export type FlowLayoutProps = FlowLayoutMarkerProps &
 export declare const FlowEdge: {
   (
     props: {
-      direction?: 'reverse' | 'none' | 'both' | 'forward' | undefined;
+      source:
+        | string
+        | {
+            id: string;
+            anchor?: undefined;
+            side?: 'bottom' | 'left' | 'right' | 'top' | undefined;
+            overlap?: 'allow' | 'separate' | undefined;
+          }
+        | {
+            id: string;
+            side?: undefined;
+            anchor:
+              | number
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+              | OpenString<
+                  ValueOf<{
+                    readonly Center: 'center';
+                    readonly Top: 'top';
+                    readonly Right: 'right';
+                    readonly Bottom: 'bottom';
+                    readonly Left: 'left';
+                    readonly TopRight: 'top-right';
+                    readonly TopLeft: 'top-left';
+                    readonly BottomRight: 'bottom-right';
+                    readonly BottomLeft: 'bottom-left';
+                  }>
+                >;
+            overlap?: 'allow' | 'separate' | undefined;
+          };
+      target:
+        | string
+        | {
+            id: string;
+            anchor?: undefined;
+            side?: 'bottom' | 'left' | 'right' | 'top' | undefined;
+            overlap?: 'allow' | 'separate' | undefined;
+          }
+        | {
+            id: string;
+            side?: undefined;
+            anchor:
+              | number
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+              | OpenString<
+                  ValueOf<{
+                    readonly Center: 'center';
+                    readonly Top: 'top';
+                    readonly Right: 'right';
+                    readonly Bottom: 'bottom';
+                    readonly Left: 'left';
+                    readonly TopRight: 'top-right';
+                    readonly TopLeft: 'top-left';
+                    readonly BottomRight: 'bottom-right';
+                    readonly BottomLeft: 'bottom-left';
+                  }>
+                >;
+            overlap?: 'allow' | 'separate' | undefined;
+          };
       label?:
         | string
         | Array<
             | string
             | {
-                text: string;
                 fill?: string | number | undefined;
                 opacity?: number | undefined;
                 font?:
                   | {
                       family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
                     }
                   | undefined;
-              }
-            | {
                 segments: Array<
                   | {
                       text: string;
@@ -666,51 +919,169 @@ export declare const FlowEdge: {
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
                     }
                   | {
+                      fontSize?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
                       tex: string;
-                      fontSize?: string | number | undefined;
                       displayMode?: boolean | undefined;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                     }
                 >;
+              }
+            | {
+                text: string;
                 fill?: string | number | undefined;
                 opacity?: number | undefined;
                 font?:
                   | {
                       family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
                     }
                   | undefined;
               }
           >
         | {
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
+            lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
+            maxTextWidth?: number | undefined;
+            textColor?: string | number | undefined;
+            opacity?: number | undefined;
+            font?:
+              | {
+                  family?: string | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                }
+              | undefined;
+            position?:
+              | number
+              | 'at-end'
+              | 'at-start'
+              | 'midway'
+              | 'near-end'
+              | 'near-start'
+              | 'very-near-end'
+              | 'very-near-start'
+              | undefined;
+            positionMode?: 'length' | 'step' | undefined;
+            positionGeometry?: 'original' | 'rounded' | undefined;
+            side?: 'bottom' | 'center' | 'left' | 'right' | 'top' | undefined;
+            sloped?: boolean | undefined;
+            keepUpright?: boolean | undefined;
+            interrupt?: boolean | undefined;
+            gap?: number | undefined;
+            distance?: number | undefined;
             text:
               | string
               | Array<
                   | string
                   | {
-                      text: string;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
-                    }
-                  | {
                       segments: Array<
                         | {
                             text: string;
@@ -719,89 +1090,314 @@ export declare const FlowEdge: {
                             font?:
                               | {
                                   family?: string | undefined;
-                                  size?: string | number | undefined;
-                                  weight?: number | 'normal' | 'bold' | undefined;
-                                  style?: 'normal' | 'italic' | 'oblique' | undefined;
+                                  size?:
+                                    | number
+                                    | '2xl'
+                                    | '2xs'
+                                    | '3xl'
+                                    | '4xl'
+                                    | '5xl'
+                                    | '6xl'
+                                    | '7xl'
+                                    | '8xl'
+                                    | '9xl'
+                                    | 'base'
+                                    | 'lg'
+                                    | 'sm'
+                                    | 'xl'
+                                    | 'xs'
+                                    | RelativeFontSize
+                                    | undefined;
+                                  weight?: number | 'bold' | 'normal' | undefined;
+                                  style?: 'italic' | 'normal' | 'oblique' | undefined;
                                 }
                               | undefined;
                           }
                         | {
+                            fontSize?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
                             tex: string;
-                            fontSize?: string | number | undefined;
                             displayMode?: boolean | undefined;
                             fill?: string | number | undefined;
                             opacity?: number | undefined;
                           }
                       >;
+                    }
+                  | {
+                      text: string;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
                     }
                 >;
-            position?:
-              | number
-              | 'at-start'
-              | 'very-near-start'
-              | 'near-start'
-              | 'midway'
-              | 'near-end'
-              | 'very-near-end'
-              | 'at-end'
-              | undefined;
-            positionMode?: 'length' | 'step' | undefined;
-            positionGeometry?: 'original' | 'rounded' | undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | 'center' | undefined;
-            sloped?: boolean | undefined;
-            interrupt?: boolean | undefined;
-            gap?: number | undefined;
-            distance?: number | undefined;
-            textColor?: string | number | undefined;
-            opacity?: number | undefined;
-            font?:
-              | {
-                  family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                }
-              | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
-            lineHeight?: number | undefined;
-            textWrap?: 'wrap' | 'nowrap' | undefined;
-            textOverflow?: { mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number | undefined } | undefined;
-            maxTextWidth?: number | undefined;
           }
         | undefined;
+      direction?: 'both' | 'forward' | 'none' | 'reverse' | undefined;
+      style?:
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            color?: string | undefined;
+            fill?: IRPaintValue | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+          }
+        | undefined;
+      sourceMarker?:
+        | false
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+            scale?: number | undefined;
+            length?: number | undefined;
+            width?: number | undefined;
+            color?: string | number | undefined;
+            fill?: IRPaintValue | undefined;
+            params?: Record<string, JsonValue> | undefined;
+            shape?:
+              | OpenString<
+                  ValueOf<{
+                    readonly Normal: 'normal';
+                    readonly Open: 'open';
+                    readonly Stealth: 'stealth';
+                    readonly OpenStealth: 'openStealth';
+                    readonly Circle: 'circle';
+                    readonly OpenCircle: 'openCircle';
+                  }>
+                >
+              | undefined;
+          }
+        | undefined;
+      targetMarker?:
+        | false
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+            scale?: number | undefined;
+            length?: number | undefined;
+            width?: number | undefined;
+            color?: string | number | undefined;
+            fill?: IRPaintValue | undefined;
+            params?: Record<string, JsonValue> | undefined;
+            shape?:
+              | OpenString<
+                  ValueOf<{
+                    readonly Normal: 'normal';
+                    readonly Open: 'open';
+                    readonly Stealth: 'stealth';
+                    readonly OpenStealth: 'openStealth';
+                    readonly Circle: 'circle';
+                    readonly OpenCircle: 'openCircle';
+                  }>
+                >
+              | undefined;
+          }
+        | undefined;
+      labelTextForeground?: string | number | undefined;
       labelFont?:
         | {
             family?: string | undefined;
-            size?: string | number | undefined;
-            weight?: number | 'normal' | 'bold' | undefined;
-            style?: 'normal' | 'italic' | 'oblique' | undefined;
+            size?:
+              | number
+              | '2xl'
+              | '2xs'
+              | '3xl'
+              | '4xl'
+              | '5xl'
+              | '6xl'
+              | '7xl'
+              | '8xl'
+              | '9xl'
+              | 'base'
+              | 'lg'
+              | 'sm'
+              | 'xl'
+              | 'xs'
+              | RelativeFontSize
+              | undefined;
+            weight?: number | 'bold' | 'normal' | undefined;
+            style?: 'italic' | 'normal' | 'oblique' | undefined;
           }
         | undefined;
       labelOpacity?: number | undefined;
-      labelTextForeground?: string | number | undefined;
       routing?:
+        | { kind: 'straight' }
+        | { kind: 'orthogonal'; turnPosition?: 0.25 | 0.5 | 0.75 | undefined; cornerRadius?: number | undefined }
         | {
             kind: 'bend';
-            bendDirection?: 'right' | 'left' | undefined;
+            bendDirection?: 'left' | 'right' | undefined;
             bendAngle?: number | undefined;
             outAngle?: number | undefined;
             inAngle?: number | undefined;
             looseness?: number | undefined;
           }
-        | { kind: 'straight' }
-        | { kind: 'orthogonal'; turnPosition?: 0.25 | 0.5 | 0.75 | undefined; cornerRadius?: number | undefined }
-        | { kind: '-|'; cornerRadius?: number | undefined }
-        | { kind: '|-'; cornerRadius?: number | undefined }
         | { kind: 'curve' }
         | { kind: 'curve'; control: [number, number] }
         | { kind: 'cubic'; control1?: undefined; control2?: undefined }
@@ -809,39 +1405,39 @@ export declare const FlowEdge: {
         | {
             kind: 'smooth';
             points: Array<
-              | [number, number]
-              | { angle: number; radius: number; origin?: string | SharedPolarPosition | [number, number] | undefined }
+              | { origin?: string | SharedPolarPosition | [number, number] | undefined; angle: number; radius: number }
+              | {
+                  of:
+                    | string
+                    | {
+                        origin?: string | SharedPolarPosition | [number, number] | undefined;
+                        angle: number;
+                        radius: number;
+                      }
+                    | [number, number];
+                  offset: [number, number];
+                }
               | {
                   id: string;
                   anchor?:
                     | number
+                    | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
                     | OpenString<
                         ValueOf<{
-                          readonly TopRight: 'top-right';
-                          readonly TopLeft: 'top-left';
-                          readonly BottomRight: 'bottom-right';
-                          readonly BottomLeft: 'bottom-left';
+                          readonly Center: 'center';
                           readonly Top: 'top';
                           readonly Right: 'right';
                           readonly Bottom: 'bottom';
                           readonly Left: 'left';
-                          readonly Center: 'center';
+                          readonly TopRight: 'top-right';
+                          readonly TopLeft: 'top-left';
+                          readonly BottomRight: 'bottom-right';
+                          readonly BottomLeft: 'bottom-left';
                         }>
                       >
-                    | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number }
                     | undefined;
                   offset?: [number, number] | undefined;
                   boundary?:
-                    | OpenString<
-                        ValueOf<{
-                          readonly Self: 'shape';
-                          readonly Rectangle: 'rectangle';
-                          readonly Circle: 'circle';
-                          readonly Ellipse: 'ellipse';
-                          readonly Diamond: 'diamond';
-                          readonly Polygon: 'polygon';
-                        }>
-                      >
                     | {
                         type: OpenString<
                           ValueOf<{
@@ -854,270 +1450,27 @@ export declare const FlowEdge: {
                         >;
                         params?: Record<string, JsonValue> | undefined;
                       }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Rectangle: 'rectangle';
+                          readonly Circle: 'circle';
+                          readonly Ellipse: 'ellipse';
+                          readonly Diamond: 'diamond';
+                          readonly Polygon: 'polygon';
+                          readonly Self: 'shape';
+                        }>
+                      >
                     | undefined;
-                }
-              | {
-                  of:
-                    | string
-                    | [number, number]
-                    | {
-                        angle: number;
-                        radius: number;
-                        origin?: string | SharedPolarPosition | [number, number] | undefined;
-                      };
-                  offset: [number, number];
                 }
               | { between: [IRAbsoluteTarget, IRAbsoluteTarget]; fraction: number }
               | { relative: [number, number] }
               | { relativeAccumulate: [number, number] }
+              | [number, number]
             >;
             tension?: number | undefined;
           }
-        | undefined;
-      source:
-        | string
-        | {
-            id: string;
-            anchor?: undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          }
-        | {
-            id: string;
-            anchor:
-              | number
-              | OpenString<
-                  ValueOf<{
-                    readonly TopRight: 'top-right';
-                    readonly TopLeft: 'top-left';
-                    readonly BottomRight: 'bottom-right';
-                    readonly BottomLeft: 'bottom-left';
-                    readonly Top: 'top';
-                    readonly Right: 'right';
-                    readonly Bottom: 'bottom';
-                    readonly Left: 'left';
-                    readonly Center: 'center';
-                  }>
-                >
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number };
-            side?: undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          };
-      sourceMarker?:
-        | false
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            scale?: number | undefined;
-            length?: number | undefined;
-            width?: number | undefined;
-            color?: string | number | undefined;
-            fill?: IRPaintValue | undefined;
-            params?: Record<string, JsonValue> | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shape?:
-              | OpenString<
-                  ValueOf<{
-                    readonly Normal: 'normal';
-                    readonly Open: 'open';
-                    readonly Stealth: 'stealth';
-                    readonly OpenStealth: 'openStealth';
-                    readonly Circle: 'circle';
-                    readonly OpenCircle: 'openCircle';
-                  }>
-                >
-              | undefined;
-          }
-        | undefined;
-      style?:
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            fill?: IRPaintValue | undefined;
-            color?: string | undefined;
-          }
-        | undefined;
-      target:
-        | string
-        | {
-            id: string;
-            anchor?: undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          }
-        | {
-            id: string;
-            anchor:
-              | number
-              | OpenString<
-                  ValueOf<{
-                    readonly TopRight: 'top-right';
-                    readonly TopLeft: 'top-left';
-                    readonly BottomRight: 'bottom-right';
-                    readonly BottomLeft: 'bottom-left';
-                    readonly Top: 'top';
-                    readonly Right: 'right';
-                    readonly Bottom: 'bottom';
-                    readonly Left: 'left';
-                    readonly Center: 'center';
-                  }>
-                >
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number };
-            side?: undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          };
-      targetMarker?:
-        | false
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            scale?: number | undefined;
-            length?: number | undefined;
-            width?: number | undefined;
-            color?: string | number | undefined;
-            fill?: IRPaintValue | undefined;
-            params?: Record<string, JsonValue> | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shape?:
-              | OpenString<
-                  ValueOf<{
-                    readonly Normal: 'normal';
-                    readonly Open: 'open';
-                    readonly Stealth: 'stealth';
-                    readonly OpenStealth: 'openStealth';
-                    readonly Circle: 'circle';
-                    readonly OpenCircle: 'openCircle';
-                  }>
-                >
-              | undefined;
-          }
+        | { cornerRadius?: number | undefined; kind: '-|' }
+        | { cornerRadius?: number | undefined; kind: '|-' }
         | undefined;
     },
     context?: any,
@@ -1139,10 +1492,12 @@ export type FlowEdgeProps = InputFlowEdge;
 
 <ApiTable>
 
-| Member               | Type                          | Default | Description                                                                                                   |
-| -------------------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `readonly complete?` | `boolean`                     | —       | When `true`, this list declares all edges in the Flow diagram and cannot coexist with other edge declarations |
-| `readonly items`     | `ReadonlyArray<FlowEdgeItem>` | —       | Ordered list of edge declarations                                                                             |
+| Member                 | Type                          | Default | Description                                                                                                   |
+| ---------------------- | ----------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `readonly complete?`   | `boolean`                     | —       | When `true`, this list declares all edges in the Flow diagram and cannot coexist with other edge declarations |
+| `readonly items`       | `ReadonlyArray<FlowEdgeItem>` | —       | Ordered list of edge declarations                                                                             |
+| `props` (Parameter)    | `P`                           | —       | —                                                                                                             |
+| `context?` (Parameter) | `any`                         | —       | —                                                                                                             |
 
 </ApiTable>
 
@@ -1178,9 +1533,9 @@ export type FlowEdgesProps = Readonly<{
 | Member                           | Type                                                                                                                                          | Default                            | Description                                                                                                                                    |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`                    | `InputFlowDiagram['animations']`                                                                                                              | —                                  | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `boundingShape?`                 | `"rectangle" \| "circle"`                                                                                                                     | —                                  | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `boundingShape?`                 | `"circle" \| "rectangle"`                                                                                                                     | —                                  | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
 | `children`                       | `Array<string>`                                                                                                                               | —                                  | Non-empty ordered direct child references of the Flow root.                                                                                    |
-| `clip?`                          | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —                                  | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `clip?`                          | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —                                  | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 | `defaultFlow?`                   | `InputFlowDiagram['defaultFlow']`                                                                                                             | —                                  | Optional Flow Source defaults.                                                                                                                 |
 | `readonly defaultFlowLayout?`    | `string`                                                                                                                                      | `layeredFlowLayoutDefinition.name` | Registered Flow layout name selected for this compilation                                                                                      |
 | `defaultLink?`                   | `InputFlowDiagram['defaultLink']`                                                                                                             | —                                  | Optional Link Source defaults.                                                                                                                 |
@@ -1192,7 +1547,7 @@ export type FlowEdgesProps = Readonly<{
 | `groups?`                        | `InputFlowDiagram['groups']`                                                                                                                  | `[]`                               | Flat Flow Group declaration catalog; defaults to an empty array.                                                                               |
 | `id?`                            | `string`                                                                                                                                      | —                                  | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 | `key?`                           | `string`                                                                                                                                      | —                                  | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
-| `layout?`                        | `{ direction?: "right" \| "left" \| "up" \| "down" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —                                  | Root Flow layout overrides.                                                                                                                    |
+| `layout?`                        | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —                                  | Root Flow layout overrides.                                                                                                                    |
 | `layouts?`                       | `InputFlowDiagram['layouts']`                                                                                                                 | `[]`                               | Flat Flow Layout declaration catalog; defaults to an empty array.                                                                              |
 | `readonly linkThemeDefinitions?` | `ReadonlyArray<LinkThemeDefinition>`                                                                                                          | `[]`                               | Link theme definitions matched by Core Theme name; named themes require a matching definition                                                  |
 | `localNamespace?`                | `false \| true`                                                                                                                               | —                                  | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
@@ -1203,7 +1558,7 @@ export type FlowEdgesProps = Readonly<{
 | `position?`                      | `InputFlowDiagram['position']`                                                                                                                | `[0,0]`                            | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 | `presentation?`                  | `InputFlowDiagram['presentation']`                                                                                                            | —                                  | Optional complete Link Presentation.                                                                                                           |
 | `routing?`                       | `InputFlowDiagram['routing']`                                                                                                                 | —                                  | Root Flow edge routing default.                                                                                                                |
-| `theme?`                         | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —                                  | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `theme?`                         | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —                                  | Sparse Theme override inherited by this Scope descendants.                                                                                     |
 | `transforms?`                    | `InputFlowDiagram['transforms']`                                                                                                              | —                                  | Local transforms on all children; the last item acts first.                                                                                    |
 | `zIndex?`                        | `number`                                                                                                                                      | —                                  | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 | `input` (Parameter)              | `FlowDiagramOptions`                                                                                                                          | —                                  | Flow nodes, groups, layouts, edges, presentation frame, and optional extension definitions                                                     |
@@ -1498,7 +1853,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={355}>FlowEndpointTargetSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={345}>FlowEndpointTargetSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1508,7 +1863,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 | Member    | Type                                                                                                                                                                                                                 | Default | Description                                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
-| `anchor?` | `number \| "right" \| "left" \| "center" \| string & {} \| "top" \| "bottom" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| { side: "right" \| "left" \| "top" \| "bottom"; fraction: number; }` | —       | Resolved Core anchor; omission retains natural boundary clipping. |
+| `anchor?` | `number \| "bottom" \| "bottom-left" \| "bottom-right" \| "center" \| "left" \| "right" \| "top" \| "top-left" \| "top-right" \| { side: "bottom" \| "left" \| "right" \| "top"; fraction: number; } \| string & {}` | —       | Resolved Core anchor; omission retains natural boundary clipping. |
 | `id`      | `string`                                                                                                                                                                                                             | —       | Referenced Node or Group id.                                      |
 
 </ApiTable>
@@ -1701,66 +2056,6 @@ export type FlowLayoutEdgeOutput = Readonly<{
 
 </DocTab>
 
-<DocTab value="symmetric" label="Members · Symmetric bend">
-
-<ApiTable>
-
-| Member                   | Type                                                                       | Default | Description                                                           |
-| ------------------------ | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `readonly bendAngle`     | `number`                                                                   | —       | Bend angle in degrees                                                 |
-| `readonly bendDirection` | `'left' \| 'right'`                                                        | —       | Bend side relative to source-to-target direction                      |
-| `readonly kind`          | `'bend'`                                                                   | —       | Bend reference route discriminator                                    |
-| `readonly points`        | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Reference endpoints in root coordinates ordered from source to target |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="tangent" label="Members · Tangent bend">
-
-<ApiTable>
-
-| Member               | Type                                                                       | Default | Description                                                           |
-| -------------------- | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `readonly inAngle`   | `number`                                                                   | —       | Incoming tangent angle at target in degrees                           |
-| `readonly kind`      | `'bend'`                                                                   | —       | Bend reference route discriminator                                    |
-| `readonly looseness` | `number`                                                                   | —       | Control-arm multiplier governing curve looseness                      |
-| `readonly outAngle`  | `number`                                                                   | —       | Outgoing tangent angle at source in degrees                           |
-| `readonly points`    | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Reference endpoints in root coordinates ordered from source to target |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="curve" label="Members · Quadratic Bezier">
-
-<ApiTable>
-
-| Member             | Type                                                                       | Default | Description                                                         |
-| ------------------ | -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| `readonly control` | `Readonly<Position>`                                                       | —       | Resolved quadratic control point in Flow root coordinates           |
-| `readonly kind`    | `'curve'`                                                                  | —       | Quadratic Bezier reference route discriminator                      |
-| `readonly points`  | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Endpoint center reference coordinates ordered from source to target |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="cubic" label="Members · Cubic Bezier">
-
-<ApiTable>
-
-| Member              | Type                                                                       | Default | Description                                                         |
-| ------------------- | -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
-| `readonly control1` | `Readonly<Position>`                                                       | —       | Resolved source tangent control point in Flow root coordinates      |
-| `readonly control2` | `Readonly<Position>`                                                       | —       | Resolved target tangent control point in Flow root coordinates      |
-| `readonly kind`     | `'cubic'`                                                                  | —       | Cubic Bezier reference route discriminator                          |
-| `readonly points`   | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Endpoint center reference coordinates ordered from source to target |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="straight" label="Members · Straight">
 
 <ApiTable>
@@ -1798,6 +2093,66 @@ export type FlowLayoutEdgeOutput = Readonly<{
 | `readonly kind`          | `'orthogonal'`                      | —       | Multi-segment orthogonal reference route discriminator                   |
 | `readonly points`        | `ReadonlyArray<Readonly<Position>>` | —       | Root-coordinate reference points ordered from source to target           |
 | `readonly turnPosition?` | `0.25 \| 0.5 \| 0.75`               | —       | Active explicit turn fraction; omitted when selected by automatic search |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="curve" label="Members · Quadratic Bezier">
+
+<ApiTable>
+
+| Member             | Type                                                                       | Default | Description                                                         |
+| ------------------ | -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `readonly control` | `Readonly<Position>`                                                       | —       | Resolved quadratic control point in Flow root coordinates           |
+| `readonly kind`    | `'curve'`                                                                  | —       | Quadratic Bezier reference route discriminator                      |
+| `readonly points`  | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Endpoint center reference coordinates ordered from source to target |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="Members · Cubic Bezier">
+
+<ApiTable>
+
+| Member              | Type                                                                       | Default | Description                                                         |
+| ------------------- | -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `readonly control1` | `Readonly<Position>`                                                       | —       | Resolved source tangent control point in Flow root coordinates      |
+| `readonly control2` | `Readonly<Position>`                                                       | —       | Resolved target tangent control point in Flow root coordinates      |
+| `readonly kind`     | `'cubic'`                                                                  | —       | Cubic Bezier reference route discriminator                          |
+| `readonly points`   | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Endpoint center reference coordinates ordered from source to target |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="symmetric" label="Members · Symmetric bend">
+
+<ApiTable>
+
+| Member                   | Type                                                                       | Default | Description                                                           |
+| ------------------------ | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `readonly bendAngle`     | `number`                                                                   | —       | Bend angle in degrees                                                 |
+| `readonly bendDirection` | `'left' \| 'right'`                                                        | —       | Bend side relative to source-to-target direction                      |
+| `readonly kind`          | `'bend'`                                                                   | —       | Bend reference route discriminator                                    |
+| `readonly points`        | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Reference endpoints in root coordinates ordered from source to target |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent" label="Members · Tangent bend">
+
+<ApiTable>
+
+| Member               | Type                                                                       | Default | Description                                                           |
+| -------------------- | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `readonly inAngle`   | `number`                                                                   | —       | Incoming tangent angle at target in degrees                           |
+| `readonly kind`      | `'bend'`                                                                   | —       | Bend reference route discriminator                                    |
+| `readonly looseness` | `number`                                                                   | —       | Control-arm multiplier governing curve looseness                      |
+| `readonly outAngle`  | `number`                                                                   | —       | Outgoing tangent angle at source in degrees                           |
+| `readonly points`    | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —       | Reference endpoints in root coordinates ordered from source to target |
 
 </ApiTable>
 
@@ -2212,9 +2567,9 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | Member            | Type                                                                                                                                          | Default | Description                                                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`     | `IRFlowDiagram["animations"]`                                                                                                                 | —       | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
 | `children`        | `Array<string>`                                                                                                                               | —       | Non-empty ordered direct child references of the Flow root.                                                                                    |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 | `defaultFlow?`    | `IRFlowDiagram["defaultFlow"]`                                                                                                                | —       | Optional Flow Source defaults.                                                                                                                 |
 | `defaultLink?`    | `IRFlowDiagram["defaultLink"]`                                                                                                                | —       | Optional Link Source defaults.                                                                                                                 |
 | `defaults?`       | `IRFlowDiagram["defaults"]`                                                                                                                   | —       | Named descendant defaults and their inheritance barrier.                                                                                       |
@@ -2223,7 +2578,7 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | `groups?`         | `IRFlowDiagram["groups"]`                                                                                                                     | `[]`    | Flat Flow Group declaration catalog; defaults to an empty array.                                                                               |
 | `id?`             | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 | `key?`            | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
-| `layout?`         | `{ direction?: "up" \| "right" \| "down" \| "left" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —       | Root Flow layout overrides.                                                                                                                    |
+| `layout?`         | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —       | Root Flow layout overrides.                                                                                                                    |
 | `layouts?`        | `IRFlowDiagram["layouts"]`                                                                                                                    | `[]`    | Flat Flow Layout declaration catalog; defaults to an empty array.                                                                              |
 | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | Copied unchanged to Scene primitives without affecting compilation.                                                                            |
@@ -2234,7 +2589,7 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | `position?`       | `IRFlowDiagram["position"]`                                                                                                                   | `[0,0]` | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 | `presentation?`   | `IRFlowDiagram["presentation"]`                                                                                                               | —       | Optional complete Link Presentation.                                                                                                           |
 | `routing?`        | `IRFlowDiagram["routing"]`                                                                                                                    | —       | Root Flow edge routing default.                                                                                                                |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | Sparse Theme override inherited by this Scope descendants.                                                                                     |
 | `transforms?`     | `IRFlowDiagram["transforms"]`                                                                                                                 | —       | Local transforms on all children; the last item acts first.                                                                                    |
 | `type`            | `"flow"`                                                                                                                                      | —       | Flow Diagram Source discriminator.                                                                                                             |
 | `zIndex?`         | `number`                                                                                                                                      | —       | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
@@ -2255,7 +2610,7 @@ export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={361}>FlowEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={351}>FlowEndpointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -2277,19 +2632,19 @@ Edge endpoints accept an id string or object. `side` selects a side, `overlap: '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={593}>FlowDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={583}>FlowDiagramSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDiagramSchema" shallow />
 
-#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={415}>FlowNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={405}>FlowNodeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowNodeSchema" shallow />
 
-#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={429}>FlowGroupSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={419}>FlowGroupSchema</ApiSourceLink>
 
 <ZodSchema name="FlowGroupSchema" shallow />
 
-#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={545}>FlowLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={535}>FlowLayoutSchema</ApiSourceLink>
 
 A vertical linear Layout allocates the largest natural width to its direct horizontal rows or Groups with one horizontal content root. A number fixes direct Node widths; match-largest equalizes final widths; fill shares free width in an allocated horizontal row while preserving natural width differences.
 
@@ -2297,11 +2652,11 @@ A vertical linear Layout allocates the largest natural width to its direct horiz
 
 <ZodSchema name="FlowLayoutSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={576}>FlowEdgeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={566}>FlowEdgeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowEdgeSchema" shallow />
 
-#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={236}>FlowRoutingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={226}>FlowRoutingSchema</ApiSourceLink>
 
 Edge-only `smooth` requires at least one ordered intermediate Target in `points` and appends the edge target automatically. `tension` is a positive multiplier, default 1. It never searches or moves waypoints.
 
@@ -2311,6 +2666,6 @@ For orthogonal routing, `turnPosition` locks 0.25, 0.5 or 0.75 of the source-to-
 
 <ZodSchema name="FlowRoutingSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={397}>FlowDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={387}>FlowDefaultsSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDefaultsSchema" shallow />

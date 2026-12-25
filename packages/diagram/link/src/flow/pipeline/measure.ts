@@ -82,6 +82,7 @@ const applyLayoutItemWidth = (
 };
 
 const measureFailure = (element: CanonicalFlowElement | CanonicalFlowEdge, cause: unknown): never => {
+  if (cause instanceof RetikzLinkError) throw cause;
   const isElement = 'type' in element;
   const relatedIds = isElement ? [element.id] : [element.source.source.id, element.source.target.id];
   const label = isElement ? `${element.type} '${element.id}'` : `edge at ${element.path.join('.')}`;

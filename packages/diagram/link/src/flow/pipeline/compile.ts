@@ -61,6 +61,7 @@ const materializationFailure = (
   cause: unknown,
   context: Readonly<{ path: ReadonlyArray<string | number>; relatedIds?: ReadonlyArray<string> }>,
 ): never => {
+  if (cause instanceof RetikzLinkError) throw cause;
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.FlowMaterializationFailed,
     message: `Flow Diagram could not complete the ${stage} stage: ${reason}`,

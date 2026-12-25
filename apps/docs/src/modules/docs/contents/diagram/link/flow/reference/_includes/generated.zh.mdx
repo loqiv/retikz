@@ -18,7 +18,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
 
 ## 组件声明
 
-#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={233}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={174}>FlowDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagram"} path={"packages/diagram/link-react/src/flow/FlowDiagram.tsx"} startLine={234}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/diagram/link-react/src/flow/authoring.ts"} startLine={174}>FlowDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -31,6 +31,8 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
 | 成员                 | 类型        | 默认值 | 说明                                                                                                                        |
 | -------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------- |
 | `readonly children?` | `ReactNode` | —      | 流程图根级声明节点（`<FlowNode>`、`<FlowNodes>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowEdge>`、`<FlowEdges>` 及 `Fragment`） |
+| `props` (参数)       | `P`         | —      | —                                                                                                                           |
+| `context?` (参数)    | `any`       | —      | —                                                                                                                           |
 
 </ApiTable>
 
@@ -63,18 +65,20 @@ export type FlowDiagramProps = Omit<FlowDiagramOptions, 'nodes' | 'groups' | 'la
 
 <ApiTable>
 
-| 成员            | 类型                        | 默认值 | 说明                                           |
-| --------------- | --------------------------- | ------ | ---------------------------------------------- |
-| `boundary?`     | `InputFlowNode['boundary']` | —      | 连接边界契约                                   |
-| `cornerRadius?` | `number`                    | —      | 矩形圆角半径                                   |
-| `id`            | `string`                    | —      | 整张 Flow 图内唯一的作者 id                    |
-| `labels?`       | `InputFlowNode['labels']`   | —      | 可选的 Core Node 外侧标签                      |
-| `layout?`       | `InputFlowNode['layout']`   | —      | 当前节点的尺寸、padding、margin 与文字排版覆盖 |
-| `meta?`         | `Record<string, JsonValue>` | —      | 透传且不参与编译的 JSON 元信息                 |
-| `rank?`         | `number`                    | —      | 最近 Flow 作用域内的可选层级约束               |
-| `shape?`        | `InputFlowNode['shape']`    | —      | Core Node 形状，省略默认 rectangle             |
-| `style?`        | `InputFlowNode['style']`    | —      | 当前节点的外观覆盖                             |
-| `text`          | `InputFlowNode['text']`     | —      | 非空的文字或 TeX 内容块                        |
+| 成员              | 类型                        | 默认值 | 说明                                           |
+| ----------------- | --------------------------- | ------ | ---------------------------------------------- |
+| `boundary?`       | `InputFlowNode['boundary']` | —      | 连接边界契约                                   |
+| `cornerRadius?`   | `number`                    | —      | 矩形圆角半径                                   |
+| `id`              | `string`                    | —      | 整张 Flow 图内唯一的作者 id                    |
+| `labels?`         | `InputFlowNode['labels']`   | —      | 可选的 Core Node 外侧标签                      |
+| `layout?`         | `InputFlowNode['layout']`   | —      | 当前节点的尺寸、padding、margin 与文字排版覆盖 |
+| `meta?`           | `Record<string, JsonValue>` | —      | 透传且不参与编译的 JSON 元信息                 |
+| `rank?`           | `number`                    | —      | 最近 Flow 作用域内的可选层级约束               |
+| `shape?`          | `InputFlowNode['shape']`    | —      | Core Node 形状，省略默认 rectangle             |
+| `style?`          | `InputFlowNode['style']`    | —      | 当前节点的外观覆盖                             |
+| `text`            | `InputFlowNode['text']`     | —      | 非空的文字或 TeX 内容块                        |
+| `props` (参数)    | `P`                         | —      | —                                              |
+| `context?` (参数) | `any`                       | —      | —                                              |
 
 </ApiTable>
 
@@ -86,17 +90,128 @@ export type FlowDiagramProps = Omit<FlowDiagramOptions, 'nodes' | 'groups' | 'la
 export declare const FlowNode: {
   (
     props: {
-      boundary?:
-        | OpenString<
-            ValueOf<{
-              readonly Self: 'shape';
-              readonly Rectangle: 'rectangle';
-              readonly Circle: 'circle';
-              readonly Ellipse: 'ellipse';
-              readonly Diamond: 'diamond';
-              readonly Polygon: 'polygon';
-            }>
-          >
+      id: string;
+      text:
+        | string
+        | Array<
+            | string
+            | {
+                fill?: string | number | undefined;
+                opacity?: number | undefined;
+                font?:
+                  | {
+                      family?: string | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
+                    }
+                  | undefined;
+                segments: Array<
+                  | {
+                      text: string;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                    }
+                  | {
+                      fontSize?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      tex: string;
+                      displayMode?: boolean | undefined;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                    }
+                >;
+              }
+            | {
+                text: string;
+                fill?: string | number | undefined;
+                opacity?: number | undefined;
+                font?:
+                  | {
+                      family?: string | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
+                    }
+                  | undefined;
+              }
+          >;
+      shape?:
         | {
             type: OpenString<
               ValueOf<{
@@ -109,94 +224,111 @@ export declare const FlowNode: {
             >;
             params?: Record<string, JsonValue> | undefined;
           }
+        | OpenString<
+            ValueOf<{
+              readonly Rectangle: 'rectangle';
+              readonly Circle: 'circle';
+              readonly Ellipse: 'ellipse';
+              readonly Diamond: 'diamond';
+              readonly Polygon: 'polygon';
+            }>
+          >
+        | undefined;
+      boundary?:
+        | {
+            type: OpenString<
+              ValueOf<{
+                readonly Rectangle: 'rectangle';
+                readonly Circle: 'circle';
+                readonly Ellipse: 'ellipse';
+                readonly Diamond: 'diamond';
+                readonly Polygon: 'polygon';
+              }>
+            >;
+            params?: Record<string, JsonValue> | undefined;
+          }
+        | OpenString<
+            ValueOf<{
+              readonly Rectangle: 'rectangle';
+              readonly Circle: 'circle';
+              readonly Ellipse: 'ellipse';
+              readonly Diamond: 'diamond';
+              readonly Polygon: 'polygon';
+              readonly Self: 'shape';
+            }>
+          >
         | undefined;
       cornerRadius?: number | undefined;
-      id: string;
       labels?:
         | Array<{
-            text:
-              | string
-              | Array<
-                  | string
-                  | {
-                      text: string;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                  | {
-                      segments: Array<
-                        | {
-                            text: string;
-                            fill?: string | number | undefined;
-                            opacity?: number | undefined;
-                            font?:
-                              | {
-                                  family?: string | undefined;
-                                  size?: string | number | undefined;
-                                  weight?: number | 'normal' | 'bold' | undefined;
-                                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                                }
-                              | undefined;
-                          }
-                        | {
-                            tex: string;
-                            fontSize?: string | number | undefined;
-                            displayMode?: boolean | undefined;
-                            fill?: string | number | undefined;
-                            opacity?: number | undefined;
-                          }
-                      >;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                >;
-            align?: 'start' | 'middle' | 'end' | undefined;
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
+            lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
+            maxTextWidth?: number | undefined;
+            textColor?: string | number | undefined;
+            opacity?: number | undefined;
+            font?:
+              | {
+                  family?: string | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                }
+              | undefined;
+            align?: 'end' | 'middle' | 'start' | undefined;
             position?:
               | number
-              | 'top'
-              | 'right'
               | 'bottom'
-              | 'left'
-              | 'top-right'
-              | 'top-left'
-              | 'bottom-right'
               | 'bottom-left'
+              | 'bottom-right'
               | 'center'
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction?: number | undefined }
+              | 'left'
+              | 'right'
+              | 'top'
+              | 'top-left'
+              | 'top-right'
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction?: number | undefined }
               | undefined;
-            placement?: 'outside' | 'inside' | undefined;
+            placement?: 'inside' | 'outside' | undefined;
             distance?: number | undefined;
             rotate?: number | 'none' | 'radial' | 'tangent' | undefined;
             keepUpright?: boolean | undefined;
             pin?:
               | boolean
               | {
-                  opacity?: number | undefined;
+                  lineCap?: 'butt' | 'round' | 'square' | undefined;
+                  lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+                  strokeWidth?: number | undefined;
+                  dashPattern?: Array<number> | undefined;
+                  dashOffset?: number | undefined;
+                  stroke?: IRPaintValue | undefined;
                   shadow?:
+                    | '2xl'
+                    | 'lg'
+                    | 'md'
                     | 'none'
                     | 'sm'
-                    | 'md'
-                    | 'lg'
                     | 'xl'
-                    | '2xl'
                     | {
-                        preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
+                        preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
                         offsetX?: number | undefined;
                         offsetY?: number | undefined;
                         blur?: number | undefined;
@@ -205,54 +337,231 @@ export declare const FlowNode: {
                       }
                     | undefined;
                   blendMode?:
-                    | 'normal'
                     | 'color'
-                    | 'multiply'
-                    | 'screen'
-                    | 'overlay'
-                    | 'darken'
-                    | 'lighten'
-                    | 'color-dodge'
                     | 'color-burn'
-                    | 'hard-light'
-                    | 'soft-light'
+                    | 'color-dodge'
+                    | 'darken'
                     | 'difference'
                     | 'exclusion'
+                    | 'hard-light'
                     | 'hue'
-                    | 'saturation'
+                    | 'lighten'
                     | 'luminosity'
+                    | 'multiply'
+                    | 'normal'
+                    | 'overlay'
+                    | 'saturation'
+                    | 'screen'
+                    | 'soft-light'
                     | undefined;
-                  strokeWidth?: number | undefined;
-                  dashPattern?: Array<number> | undefined;
-                  dashOffset?: number | undefined;
-                  stroke?: IRPaintValue | undefined;
-                  lineCap?: 'butt' | 'round' | 'square' | undefined;
-                  lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
+                  opacity?: number | undefined;
                 }
               | undefined;
+            text:
+              | string
+              | Array<
+                  | string
+                  | {
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                      segments: Array<
+                        | {
+                            text: string;
+                            fill?: string | number | undefined;
+                            opacity?: number | undefined;
+                            font?:
+                              | {
+                                  family?: string | undefined;
+                                  size?:
+                                    | number
+                                    | '2xl'
+                                    | '2xs'
+                                    | '3xl'
+                                    | '4xl'
+                                    | '5xl'
+                                    | '6xl'
+                                    | '7xl'
+                                    | '8xl'
+                                    | '9xl'
+                                    | 'base'
+                                    | 'lg'
+                                    | 'sm'
+                                    | 'xl'
+                                    | 'xs'
+                                    | RelativeFontSize
+                                    | undefined;
+                                  weight?: number | 'bold' | 'normal' | undefined;
+                                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                                }
+                              | undefined;
+                          }
+                        | {
+                            fontSize?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            tex: string;
+                            displayMode?: boolean | undefined;
+                            fill?: string | number | undefined;
+                            opacity?: number | undefined;
+                          }
+                      >;
+                    }
+                  | {
+                      text: string;
+                      fill?: string | number | undefined;
+                      opacity?: number | undefined;
+                      font?:
+                        | {
+                            family?: string | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
+                          }
+                        | undefined;
+                    }
+                >;
+          }>
+        | undefined;
+      rank?: number | undefined;
+      style?:
+        | {
+            color?: string | undefined;
+            fill?: IRPaintValue | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
             textColor?: string | number | undefined;
-            opacity?: number | undefined;
             font?:
               | {
                   family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
                 }
               | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
-            lineHeight?: number | undefined;
-            textWrap?: 'wrap' | 'nowrap' | undefined;
-            textOverflow?: { mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number | undefined } | undefined;
-            maxTextWidth?: number | undefined;
-          }>
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashed?: boolean | undefined;
+            dotted?: boolean | undefined;
+          }
         | undefined;
       layout?:
         | {
-            width?: number | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
             lineHeight?: number | undefined;
             maxTextWidth?: number | undefined;
+            width?: number | undefined;
             minimumSize?:
               | number
               | { default?: number | undefined; width?: number | undefined; height?: number | undefined }
@@ -284,141 +593,6 @@ export declare const FlowNode: {
           }
         | undefined;
       meta?: Record<string, JsonValue> | undefined;
-      rank?: number | undefined;
-      shape?:
-        | OpenString<
-            ValueOf<{
-              readonly Rectangle: 'rectangle';
-              readonly Circle: 'circle';
-              readonly Ellipse: 'ellipse';
-              readonly Diamond: 'diamond';
-              readonly Polygon: 'polygon';
-            }>
-          >
-        | {
-            type: OpenString<
-              ValueOf<{
-                readonly Rectangle: 'rectangle';
-                readonly Circle: 'circle';
-                readonly Ellipse: 'ellipse';
-                readonly Diamond: 'diamond';
-                readonly Polygon: 'polygon';
-              }>
-            >;
-            params?: Record<string, JsonValue> | undefined;
-          }
-        | undefined;
-      style?:
-        | {
-            fill?: IRPaintValue | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            strokeWidth?: number | undefined;
-            color?: string | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            dashed?: boolean | undefined;
-            dotted?: boolean | undefined;
-            dashPattern?: Array<number> | undefined;
-            font?:
-              | {
-                  family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                }
-              | undefined;
-            textColor?: string | number | undefined;
-          }
-        | undefined;
-      text:
-        | string
-        | Array<
-            | string
-            | {
-                text: string;
-                fill?: string | number | undefined;
-                opacity?: number | undefined;
-                font?:
-                  | {
-                      family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
-                    }
-                  | undefined;
-              }
-            | {
-                segments: Array<
-                  | {
-                      text: string;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                      font?:
-                        | {
-                            family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
-                          }
-                        | undefined;
-                    }
-                  | {
-                      tex: string;
-                      fontSize?: string | number | undefined;
-                      displayMode?: boolean | undefined;
-                      fill?: string | number | undefined;
-                      opacity?: number | undefined;
-                    }
-                >;
-                fill?: string | number | undefined;
-                opacity?: number | undefined;
-                font?:
-                  | {
-                      family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
-                    }
-                  | undefined;
-              }
-          >;
     },
     context?: any,
   ): React.ReactNode;
@@ -443,6 +617,8 @@ export type FlowNodeProps = InputFlowNode;
 | -------------------- | ----------------------------- | ------ | ---------------------------------------------------------------------------------- |
 | `readonly complete?` | `boolean`                     | —      | 为 `true` 时表示本清单已声明当前容器的全部直接节点，不可与同容器内其他节点声明混用 |
 | `readonly items`     | `ReadonlyArray<FlowNodeItem>` | —      | 有序节点声明列表                                                                   |
+| `props` (参数)       | `P`                           | —      | —                                                                                  |
+| `context?` (参数)    | `any`                         | —      | —                                                                                  |
 
 </ApiTable>
 
@@ -473,30 +649,32 @@ export type FlowNodesProps = Readonly<{
 
 <ApiTable>
 
-| 成员                 | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------- |
-| `animations?`        | `FlowGroupProps["animations"]`                                                                                                                                                                                     | —      | 分组动画轨道，不参与 Flow 排布                                                                |
-| `background?`        | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | Group 外壳的背景                                                                              |
-| `border?`            | `FlowGroupProps["border"]`                                                                                                                                                                                         | —      | Group 外壳的描边                                                                              |
-| `boundingShape?`     | `"rectangle" \| "circle"`                                                                                                                                                                                          | —      | 分组引用 id 使用的合成包络形状                                                                |
-| `caption?`           | `FlowGroupProps["caption"]`                                                                                                                                                                                        | —      | 可选的可见标题及其格式                                                                        |
-| `readonly children?` | `ReactNode`                                                                                                                                                                                                        | —      | 分组内包含的 `<FlowNode>`、`<FlowNodes>`、`<FlowGroup>` 或 `<FlowLayout>` 子节点              |
-| `clip?`              | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | 分组局部坐标系中的裁剪区域                                                                    |
-| `cornerRadius?`      | `number`                                                                                                                                                                                                           | —      | Group 外壳的圆角                                                                              |
-| `defaults?`          | `FlowGroupProps["defaults"]`                                                                                                                                                                                       | —      | 后代默认样式及继承屏障                                                                        |
-| `id`                 | `string`                                                                                                                                                                                                           | —      | 整张 Flow 图内唯一的作者 id                                                                   |
-| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —      | 当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性 |
-| `labels?`            | `FlowGroupProps["labels"]`                                                                                                                                                                                         | —      | 可选的边界标签数组                                                                            |
-| `layout?`            | `{ direction?: "right" \| "left" \| "up" \| "down" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`                                                                                  | —      | Group 内容的自动布局覆盖                                                                      |
-| `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | 透传且不参与编译的 JSON 元信息                                                                |
-| `overflow?`          | `"clip" \| "visible"`                                                                                                                                                                                              | —      | Group 内容溢出策略                                                                            |
-| `padding?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | Group 外壳的内边距                                                                            |
-| `paintOnly?`         | `true`                                                                                                                                                                                                             | —      | 绘制子树但不发布名称或布局贡献                                                                |
-| `pointerEvents?`     | `"none"`                                                                                                                                                                                                           | —      | 禁用子树命中，独立于布局                                                                      |
-| `rank?`              | `number`                                                                                                                                                                                                           | —      | 最近 Flow 作用域内的可选层级约束                                                              |
-| `routing?`           | `FlowGroupProps["routing"]`                                                                                                                                                                                        | —      | Group 作用域内连线的默认路由                                                                  |
-| `theme?`             | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | 分组及后代的稀疏主题覆盖                                                                      |
-| `zIndex?`            | `number`                                                                                                                                                                                                           | —      | 分组绘制层级                                                                                  |
+| 成员                 | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------------- |
+| `animations?`        | `FlowGroupProps["animations"]`                                                                                                                                                                                     | —      | 分组动画轨道，不参与 Flow 排布                                                   |
+| `background?`        | `{ opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; fill: IRPaintValue; }`                                                           | —      | Group 外壳的背景                                                                 |
+| `border?`            | `FlowGroupProps["border"]`                                                                                                                                                                                         | —      | Group 外壳的描边                                                                 |
+| `boundingShape?`     | `"circle" \| "rectangle"`                                                                                                                                                                                          | —      | 分组引用 id 使用的合成包络形状                                                   |
+| `caption?`           | `FlowGroupProps["caption"]`                                                                                                                                                                                        | —      | 可选的可见标题及其格式                                                           |
+| `readonly children?` | `ReactNode`                                                                                                                                                                                                        | —      | 分组内包含的 `<FlowNode>`、`<FlowNodes>`、`<FlowGroup>` 或 `<FlowLayout>` 子节点 |
+| `clip?`              | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }`                                                                      | —      | 分组局部坐标系中的裁剪区域                                                       |
+| `cornerRadius?`      | `number`                                                                                                                                                                                                           | —      | Group 外壳的圆角                                                                 |
+| `defaults?`          | `FlowGroupProps["defaults"]`                                                                                                                                                                                       | —      | 后代默认样式及继承屏障                                                           |
+| `id`                 | `string`                                                                                                                                                                                                           | —      | 整张 Flow 图内唯一的作者 id                                                      |
+| `readonly itemKey?`  | `string`                                                                                                                                                                                                           | —      | —                                                                                |
+| `labels?`            | `FlowGroupProps["labels"]`                                                                                                                                                                                         | —      | 可选的边界标签数组                                                               |
+| `layout?`            | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`                                                                                  | —      | Group 内容的自动布局覆盖                                                         |
+| `meta?`              | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | 透传且不参与编译的 JSON 元信息                                                   |
+| `overflow?`          | `"clip" \| "visible"`                                                                                                                                                                                              | —      | Group 内容溢出策略                                                               |
+| `padding?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | Group 外壳的内边距                                                               |
+| `paintOnly?`         | `true`                                                                                                                                                                                                             | —      | 绘制子树但不发布名称或布局贡献                                                   |
+| `pointerEvents?`     | `"none"`                                                                                                                                                                                                           | —      | 禁用子树命中，独立于布局                                                         |
+| `rank?`              | `number`                                                                                                                                                                                                           | —      | 最近 Flow 作用域内的可选层级约束                                                 |
+| `routing?`           | `FlowGroupProps["routing"]`                                                                                                                                                                                        | —      | Group 作用域内连线的默认路由                                                     |
+| `theme?`             | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                                                                                           | —      | 分组及后代的稀疏主题覆盖                                                         |
+| `zIndex?`            | `number`                                                                                                                                                                                                           | —      | 分组绘制层级                                                                     |
+| `props` (参数)       | `P`                                                                                                                                                                                                                | —      | —                                                                                |
+| `context?` (参数)    | `any`                                                                                                                                                                                                              | —      | —                                                                                |
 
 </ApiTable>
 
@@ -531,12 +709,30 @@ export type FlowGroupProps = FlowGroupMarkerProps &
 | `excludeFromBounds?` | `Array<string>` | —      | 不计入本 Layout 对外结构边界的直接子项 id                                        |
 | `id`                 | `string`        | —      | 整张 Flow 图内唯一的作者 id                                                      |
 | `rank?`              | `number`        | —      | 父 Flow 作用域内的可选层级约束                                                   |
+| `props` (参数)       | `P`             | —      | —                                                                                |
+| `context?` (参数)    | `any`           | —      | —                                                                                |
 
 </ApiTable>
 
 公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
 
-<DocTabs defaultValue="horizontal">
+<DocTabs defaultValue="grid">
+
+<DocTab value="grid" label="属性 · 网格排列">
+
+<ApiTable>
+
+| 成员                 | 类型                                                                               | 默认值 | 说明                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `gap?`               | `number \| { row: number; column: number; }`                                       | —      | 数字同时设置行列间距；对象必须包含 row 和 column，省略时继承 nodeGap 或物理轴默认值 |
+| `itemWidth?`         | `number \| "match-largest"`                                                        | —      | 直接 Node 的固定可见宽度或 match-largest                                            |
+| `kind`               | `"grid"`                                                                           | —      | 按物理行列固定放置直接子项                                                          |
+| `placements`         | `Array<Array<string \| null>> \| Record<string, { row: number; column: number; }>` | —      | 二维数组或以直接子项 id 为键的行列映射                                              |
+| `reserveLabelSpace?` | `false \| true`                                                                    | —      | Edge 标签是否扩大对应轴的轨道间距，省略时开启                                       |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="horizontal" label="属性 · 横向排列">
 
@@ -544,10 +740,10 @@ export type FlowGroupProps = FlowGroupMarkerProps &
 
 | 成员               | 类型                                  | 默认值 | 说明                                                                                                          |
 | ------------------ | ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
-| `align?`           | `"center" \| "start" \| "end"`        | —      | 交叉轴对齐，省略时居中                                                                                        |
+| `align?`           | `"center" \| "end" \| "start"`        | —      | 交叉轴对齐，省略时居中                                                                                        |
 | `containerHeight?` | `"match-largest"`                     | —      | 横向 linear 布局按直接子 Group 的最大自然高度统一外框，节点保持自然尺寸，单一纵向线性内容的剩余高度均分到间隙 |
 | `containerWidth?`  | `never`                               | —      | —                                                                                                             |
-| `direction`        | `"right" \| "left"`                   | —      | —                                                                                                             |
+| `direction`        | `"left" \| "right"`                   | —      | —                                                                                                             |
 | `gap?`             | `number`                              | —      | 相邻直接子项的间距                                                                                            |
 | `itemWidth?`       | `number \| "fill" \| "match-largest"` | —      | 直接 Node 固定宽度、match-largest 等宽，或 fill 均分新增宽度                                                  |
 | `kind`             | `"linear"`                            | —      | 沿一个方向固定排列直接子项                                                                                    |
@@ -562,29 +758,13 @@ export type FlowGroupProps = FlowGroupMarkerProps &
 
 | 成员               | 类型                           | 默认值 | 说明                                 |
 | ------------------ | ------------------------------ | ------ | ------------------------------------ |
-| `align?`           | `"center" \| "start" \| "end"` | —      | 交叉轴对齐，省略时居中               |
+| `align?`           | `"center" \| "end" \| "start"` | —      | 交叉轴对齐，省略时居中               |
 | `containerHeight?` | `never`                        | —      | —                                    |
 | `containerWidth?`  | `"match-largest"`              | —      | 纵向容器为直接子容器分配最大自然宽度 |
-| `direction`        | `"up" \| "down"`               | —      | —                                    |
+| `direction`        | `"down" \| "up"`               | —      | —                                    |
 | `gap?`             | `number`                       | —      | 相邻直接子项的间距                   |
 | `itemWidth?`       | `number \| "match-largest"`    | —      | —                                    |
 | `kind`             | `"linear"`                     | —      | 沿一个方向固定排列直接子项           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="grid" label="属性 · 网格排列">
-
-<ApiTable>
-
-| 成员                 | 类型                                                                               | 默认值 | 说明                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| `gap?`               | `number \| { row: number; column: number; }`                                       | —      | 数字同时设置行列间距；对象必须包含 row 和 column，省略时继承 nodeGap 或物理轴默认值 |
-| `itemWidth?`         | `number \| "match-largest"`                                                        | —      | 直接 Node 的固定可见宽度或 match-largest                                            |
-| `kind`               | `"grid"`                                                                           | —      | 按物理行列固定放置直接子项                                                          |
-| `placements`         | `Record<string, { row: number; column: number; }> \| Array<Array<string \| null>>` | —      | 二维数组或以直接子项 id 为键的行列映射                                              |
-| `reserveLabelSpace?` | `false \| true`                                                                    | —      | Edge 标签是否扩大对应轴的轨道间距，省略时开启                                       |
 
 </ApiTable>
 
@@ -615,19 +795,21 @@ export type FlowLayoutProps = FlowLayoutMarkerProps &
 
 <ApiTable>
 
-| 成员                   | 类型                                                                                                                                                                                  | 默认值 | 说明                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `direction?`           | `"reverse" \| "none" \| "both" \| "forward"`                                                                                                                                          | —      | 连线箭头方向（forward / backward / both / none）                        |
-| `label?`               | `InputFlowEdge['label']`                                                                                                                                                              | —      | 非空 TextBlock，或保留 Core 全部几何与外观字段的 PathLabel              |
-| `labelFont?`           | `{ family?: string \| undefined; size?: string \| number \| undefined; weight?: number \| "normal" \| "bold" \| undefined; style?: "normal" \| "italic" \| "oblique" \| undefined; }` | —      | 标签字体                                                                |
-| `labelOpacity?`        | `number`                                                                                                                                                                              | —      | 标签不透明度                                                            |
-| `labelTextForeground?` | `string \| number`                                                                                                                                                                    | —      | 标签文字颜色                                                            |
-| `routing?`             | `InputFlowEdge['routing']`                                                                                                                                                            | —      | 当前连线的路由覆盖                                                      |
-| `source`               | `InputFlowEdge['source']`                                                                                                                                                             | —      | 起点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象 |
-| `sourceMarker?`        | `InputFlowEdge['sourceMarker']`                                                                                                                                                       | —      | 起点 marker 外观，false 表示隐藏                                        |
-| `style?`               | `InputFlowEdge['style']`                                                                                                                                                              | —      | 当前连线的路径外观覆盖                                                  |
-| `target`               | `InputFlowEdge['target']`                                                                                                                                                             | —      | 终点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象 |
-| `targetMarker?`        | `InputFlowEdge['targetMarker']`                                                                                                                                                       | —      | 终点 marker 外观，false 表示隐藏                                        |
+| 成员                   | 类型                                                                                                                                                                                                                                                                                                                       | 默认值 | 说明                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `direction?`           | `"both" \| "forward" \| "none" \| "reverse"`                                                                                                                                                                                                                                                                               | —      | 连线箭头方向（forward / backward / both / none）                        |
+| `label?`               | `InputFlowEdge['label']`                                                                                                                                                                                                                                                                                                   | —      | 非空 TextBlock，或保留 Core 全部几何与外观字段的 PathLabel              |
+| `labelFont?`           | `{ family?: string \| undefined; size?: number \| "2xl" \| "2xs" \| "3xl" \| "4xl" \| "5xl" \| "6xl" \| "7xl" \| "8xl" \| "9xl" \| "base" \| "lg" \| "sm" \| "xl" \| "xs" \| RelativeFontSize \| undefined; weight?: number \| "bold" \| "normal" \| undefined; style?: "italic" \| "normal" \| "oblique" \| undefined; }` | —      | 标签字体                                                                |
+| `labelOpacity?`        | `number`                                                                                                                                                                                                                                                                                                                   | —      | 标签不透明度                                                            |
+| `labelTextForeground?` | `string \| number`                                                                                                                                                                                                                                                                                                         | —      | 标签文字颜色                                                            |
+| `routing?`             | `InputFlowEdge['routing']`                                                                                                                                                                                                                                                                                                 | —      | 当前连线的路由覆盖                                                      |
+| `source`               | `InputFlowEdge['source']`                                                                                                                                                                                                                                                                                                  | —      | 起点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象 |
+| `sourceMarker?`        | `InputFlowEdge['sourceMarker']`                                                                                                                                                                                                                                                                                            | —      | 起点 marker 外观，false 表示隐藏                                        |
+| `style?`               | `InputFlowEdge['style']`                                                                                                                                                                                                                                                                                                   | —      | 当前连线的路径外观覆盖                                                  |
+| `target`               | `InputFlowEdge['target']`                                                                                                                                                                                                                                                                                                  | —      | 终点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象 |
+| `targetMarker?`        | `InputFlowEdge['targetMarker']`                                                                                                                                                                                                                                                                                            | —      | 终点 marker 外观，false 表示隐藏                                        |
+| `props` (参数)         | `P`                                                                                                                                                                                                                                                                                                                        | —      | —                                                                       |
+| `context?` (参数)      | `any`                                                                                                                                                                                                                                                                                                                      | —      | —                                                                       |
 
 </ApiTable>
 
@@ -639,25 +821,96 @@ export type FlowLayoutProps = FlowLayoutMarkerProps &
 export declare const FlowEdge: {
   (
     props: {
-      direction?: 'reverse' | 'none' | 'both' | 'forward' | undefined;
+      source:
+        | string
+        | {
+            id: string;
+            anchor?: undefined;
+            side?: 'bottom' | 'left' | 'right' | 'top' | undefined;
+            overlap?: 'allow' | 'separate' | undefined;
+          }
+        | {
+            id: string;
+            side?: undefined;
+            anchor:
+              | number
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+              | OpenString<
+                  ValueOf<{
+                    readonly Center: 'center';
+                    readonly Top: 'top';
+                    readonly Right: 'right';
+                    readonly Bottom: 'bottom';
+                    readonly Left: 'left';
+                    readonly TopRight: 'top-right';
+                    readonly TopLeft: 'top-left';
+                    readonly BottomRight: 'bottom-right';
+                    readonly BottomLeft: 'bottom-left';
+                  }>
+                >;
+            overlap?: 'allow' | 'separate' | undefined;
+          };
+      target:
+        | string
+        | {
+            id: string;
+            anchor?: undefined;
+            side?: 'bottom' | 'left' | 'right' | 'top' | undefined;
+            overlap?: 'allow' | 'separate' | undefined;
+          }
+        | {
+            id: string;
+            side?: undefined;
+            anchor:
+              | number
+              | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
+              | OpenString<
+                  ValueOf<{
+                    readonly Center: 'center';
+                    readonly Top: 'top';
+                    readonly Right: 'right';
+                    readonly Bottom: 'bottom';
+                    readonly Left: 'left';
+                    readonly TopRight: 'top-right';
+                    readonly TopLeft: 'top-left';
+                    readonly BottomRight: 'bottom-right';
+                    readonly BottomLeft: 'bottom-left';
+                  }>
+                >;
+            overlap?: 'allow' | 'separate' | undefined;
+          };
       label?:
         | string
         | Array<
             | string
             | {
-                text: string;
                 fill?: string | number | undefined;
                 opacity?: number | undefined;
                 font?:
                   | {
                       family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
                     }
                   | undefined;
-              }
-            | {
                 segments: Array<
                   | {
                       text: string;
@@ -666,51 +919,169 @@ export declare const FlowEdge: {
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
                     }
                   | {
+                      fontSize?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
                       tex: string;
-                      fontSize?: string | number | undefined;
                       displayMode?: boolean | undefined;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                     }
                 >;
+              }
+            | {
+                text: string;
                 fill?: string | number | undefined;
                 opacity?: number | undefined;
                 font?:
                   | {
                       family?: string | undefined;
-                      size?: string | number | undefined;
-                      weight?: number | 'normal' | 'bold' | undefined;
-                      style?: 'normal' | 'italic' | 'oblique' | undefined;
+                      size?:
+                        | number
+                        | '2xl'
+                        | '2xs'
+                        | '3xl'
+                        | '4xl'
+                        | '5xl'
+                        | '6xl'
+                        | '7xl'
+                        | '8xl'
+                        | '9xl'
+                        | 'base'
+                        | 'lg'
+                        | 'sm'
+                        | 'xl'
+                        | 'xs'
+                        | RelativeFontSize
+                        | undefined;
+                      weight?: number | 'bold' | 'normal' | undefined;
+                      style?: 'italic' | 'normal' | 'oblique' | undefined;
                     }
                   | undefined;
               }
           >
         | {
+            textAlign?: 'end' | 'middle' | 'start' | undefined;
+            lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
+            maxTextWidth?: number | undefined;
+            textColor?: string | number | undefined;
+            opacity?: number | undefined;
+            font?:
+              | {
+                  family?: string | undefined;
+                  size?:
+                    | number
+                    | '2xl'
+                    | '2xs'
+                    | '3xl'
+                    | '4xl'
+                    | '5xl'
+                    | '6xl'
+                    | '7xl'
+                    | '8xl'
+                    | '9xl'
+                    | 'base'
+                    | 'lg'
+                    | 'sm'
+                    | 'xl'
+                    | 'xs'
+                    | RelativeFontSize
+                    | undefined;
+                  weight?: number | 'bold' | 'normal' | undefined;
+                  style?: 'italic' | 'normal' | 'oblique' | undefined;
+                }
+              | undefined;
+            position?:
+              | number
+              | 'at-end'
+              | 'at-start'
+              | 'midway'
+              | 'near-end'
+              | 'near-start'
+              | 'very-near-end'
+              | 'very-near-start'
+              | undefined;
+            positionMode?: 'length' | 'step' | undefined;
+            positionGeometry?: 'original' | 'rounded' | undefined;
+            side?: 'bottom' | 'center' | 'left' | 'right' | 'top' | undefined;
+            sloped?: boolean | undefined;
+            keepUpright?: boolean | undefined;
+            interrupt?: boolean | undefined;
+            gap?: number | undefined;
+            distance?: number | undefined;
             text:
               | string
               | Array<
                   | string
                   | {
-                      text: string;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
-                    }
-                  | {
                       segments: Array<
                         | {
                             text: string;
@@ -719,89 +1090,314 @@ export declare const FlowEdge: {
                             font?:
                               | {
                                   family?: string | undefined;
-                                  size?: string | number | undefined;
-                                  weight?: number | 'normal' | 'bold' | undefined;
-                                  style?: 'normal' | 'italic' | 'oblique' | undefined;
+                                  size?:
+                                    | number
+                                    | '2xl'
+                                    | '2xs'
+                                    | '3xl'
+                                    | '4xl'
+                                    | '5xl'
+                                    | '6xl'
+                                    | '7xl'
+                                    | '8xl'
+                                    | '9xl'
+                                    | 'base'
+                                    | 'lg'
+                                    | 'sm'
+                                    | 'xl'
+                                    | 'xs'
+                                    | RelativeFontSize
+                                    | undefined;
+                                  weight?: number | 'bold' | 'normal' | undefined;
+                                  style?: 'italic' | 'normal' | 'oblique' | undefined;
                                 }
                               | undefined;
                           }
                         | {
+                            fontSize?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
                             tex: string;
-                            fontSize?: string | number | undefined;
                             displayMode?: boolean | undefined;
                             fill?: string | number | undefined;
                             opacity?: number | undefined;
                           }
                       >;
+                    }
+                  | {
+                      text: string;
                       fill?: string | number | undefined;
                       opacity?: number | undefined;
                       font?:
                         | {
                             family?: string | undefined;
-                            size?: string | number | undefined;
-                            weight?: number | 'normal' | 'bold' | undefined;
-                            style?: 'normal' | 'italic' | 'oblique' | undefined;
+                            size?:
+                              | number
+                              | '2xl'
+                              | '2xs'
+                              | '3xl'
+                              | '4xl'
+                              | '5xl'
+                              | '6xl'
+                              | '7xl'
+                              | '8xl'
+                              | '9xl'
+                              | 'base'
+                              | 'lg'
+                              | 'sm'
+                              | 'xl'
+                              | 'xs'
+                              | RelativeFontSize
+                              | undefined;
+                            weight?: number | 'bold' | 'normal' | undefined;
+                            style?: 'italic' | 'normal' | 'oblique' | undefined;
                           }
                         | undefined;
                     }
                 >;
-            position?:
-              | number
-              | 'at-start'
-              | 'very-near-start'
-              | 'near-start'
-              | 'midway'
-              | 'near-end'
-              | 'very-near-end'
-              | 'at-end'
-              | undefined;
-            positionMode?: 'length' | 'step' | undefined;
-            positionGeometry?: 'original' | 'rounded' | undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | 'center' | undefined;
-            sloped?: boolean | undefined;
-            interrupt?: boolean | undefined;
-            gap?: number | undefined;
-            distance?: number | undefined;
-            textColor?: string | number | undefined;
-            opacity?: number | undefined;
-            font?:
-              | {
-                  family?: string | undefined;
-                  size?: string | number | undefined;
-                  weight?: number | 'normal' | 'bold' | undefined;
-                  style?: 'normal' | 'italic' | 'oblique' | undefined;
-                }
-              | undefined;
-            textAlign?: 'start' | 'middle' | 'end' | undefined;
-            lineHeight?: number | undefined;
-            textWrap?: 'wrap' | 'nowrap' | undefined;
-            textOverflow?: { mode: 'clip' | 'trim' | 'ellipsis'; maxLines?: number | undefined } | undefined;
-            maxTextWidth?: number | undefined;
           }
         | undefined;
+      direction?: 'both' | 'forward' | 'none' | 'reverse' | undefined;
+      style?:
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            color?: string | undefined;
+            fill?: IRPaintValue | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+          }
+        | undefined;
+      sourceMarker?:
+        | false
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+            scale?: number | undefined;
+            length?: number | undefined;
+            width?: number | undefined;
+            color?: string | number | undefined;
+            fill?: IRPaintValue | undefined;
+            params?: Record<string, JsonValue> | undefined;
+            shape?:
+              | OpenString<
+                  ValueOf<{
+                    readonly Normal: 'normal';
+                    readonly Open: 'open';
+                    readonly Stealth: 'stealth';
+                    readonly OpenStealth: 'openStealth';
+                    readonly Circle: 'circle';
+                    readonly OpenCircle: 'openCircle';
+                  }>
+                >
+              | undefined;
+          }
+        | undefined;
+      targetMarker?:
+        | false
+        | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
+            strokeWidth?: number | undefined;
+            dashPattern?: Array<number> | undefined;
+            dashOffset?: number | undefined;
+            stroke?: IRPaintValue | undefined;
+            opacity?:
+              | number
+              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
+              | undefined;
+            shadow?:
+              | '2xl'
+              | 'lg'
+              | 'md'
+              | 'none'
+              | 'sm'
+              | 'xl'
+              | {
+                  preset?: '2xl' | 'lg' | 'md' | 'none' | 'sm' | 'xl' | undefined;
+                  offsetX?: number | undefined;
+                  offsetY?: number | undefined;
+                  blur?: number | undefined;
+                  color?: string | undefined;
+                  opacity?: number | undefined;
+                }
+              | undefined;
+            blendMode?:
+              | 'color'
+              | 'color-burn'
+              | 'color-dodge'
+              | 'darken'
+              | 'difference'
+              | 'exclusion'
+              | 'hard-light'
+              | 'hue'
+              | 'lighten'
+              | 'luminosity'
+              | 'multiply'
+              | 'normal'
+              | 'overlay'
+              | 'saturation'
+              | 'screen'
+              | 'soft-light'
+              | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
+            scale?: number | undefined;
+            length?: number | undefined;
+            width?: number | undefined;
+            color?: string | number | undefined;
+            fill?: IRPaintValue | undefined;
+            params?: Record<string, JsonValue> | undefined;
+            shape?:
+              | OpenString<
+                  ValueOf<{
+                    readonly Normal: 'normal';
+                    readonly Open: 'open';
+                    readonly Stealth: 'stealth';
+                    readonly OpenStealth: 'openStealth';
+                    readonly Circle: 'circle';
+                    readonly OpenCircle: 'openCircle';
+                  }>
+                >
+              | undefined;
+          }
+        | undefined;
+      labelTextForeground?: string | number | undefined;
       labelFont?:
         | {
             family?: string | undefined;
-            size?: string | number | undefined;
-            weight?: number | 'normal' | 'bold' | undefined;
-            style?: 'normal' | 'italic' | 'oblique' | undefined;
+            size?:
+              | number
+              | '2xl'
+              | '2xs'
+              | '3xl'
+              | '4xl'
+              | '5xl'
+              | '6xl'
+              | '7xl'
+              | '8xl'
+              | '9xl'
+              | 'base'
+              | 'lg'
+              | 'sm'
+              | 'xl'
+              | 'xs'
+              | RelativeFontSize
+              | undefined;
+            weight?: number | 'bold' | 'normal' | undefined;
+            style?: 'italic' | 'normal' | 'oblique' | undefined;
           }
         | undefined;
       labelOpacity?: number | undefined;
-      labelTextForeground?: string | number | undefined;
       routing?:
+        | { kind: 'straight' }
+        | { kind: 'orthogonal'; turnPosition?: 0.25 | 0.5 | 0.75 | undefined; cornerRadius?: number | undefined }
         | {
             kind: 'bend';
-            bendDirection?: 'right' | 'left' | undefined;
+            bendDirection?: 'left' | 'right' | undefined;
             bendAngle?: number | undefined;
             outAngle?: number | undefined;
             inAngle?: number | undefined;
             looseness?: number | undefined;
           }
-        | { kind: 'straight' }
-        | { kind: 'orthogonal'; turnPosition?: 0.25 | 0.5 | 0.75 | undefined; cornerRadius?: number | undefined }
-        | { kind: '-|'; cornerRadius?: number | undefined }
-        | { kind: '|-'; cornerRadius?: number | undefined }
         | { kind: 'curve' }
         | { kind: 'curve'; control: [number, number] }
         | { kind: 'cubic'; control1?: undefined; control2?: undefined }
@@ -809,39 +1405,39 @@ export declare const FlowEdge: {
         | {
             kind: 'smooth';
             points: Array<
-              | [number, number]
-              | { angle: number; radius: number; origin?: string | SharedPolarPosition | [number, number] | undefined }
+              | { origin?: string | SharedPolarPosition | [number, number] | undefined; angle: number; radius: number }
+              | {
+                  of:
+                    | string
+                    | {
+                        origin?: string | SharedPolarPosition | [number, number] | undefined;
+                        angle: number;
+                        radius: number;
+                      }
+                    | [number, number];
+                  offset: [number, number];
+                }
               | {
                   id: string;
                   anchor?:
                     | number
+                    | { side: 'bottom' | 'left' | 'right' | 'top'; fraction: number }
                     | OpenString<
                         ValueOf<{
-                          readonly TopRight: 'top-right';
-                          readonly TopLeft: 'top-left';
-                          readonly BottomRight: 'bottom-right';
-                          readonly BottomLeft: 'bottom-left';
+                          readonly Center: 'center';
                           readonly Top: 'top';
                           readonly Right: 'right';
                           readonly Bottom: 'bottom';
                           readonly Left: 'left';
-                          readonly Center: 'center';
+                          readonly TopRight: 'top-right';
+                          readonly TopLeft: 'top-left';
+                          readonly BottomRight: 'bottom-right';
+                          readonly BottomLeft: 'bottom-left';
                         }>
                       >
-                    | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number }
                     | undefined;
                   offset?: [number, number] | undefined;
                   boundary?:
-                    | OpenString<
-                        ValueOf<{
-                          readonly Self: 'shape';
-                          readonly Rectangle: 'rectangle';
-                          readonly Circle: 'circle';
-                          readonly Ellipse: 'ellipse';
-                          readonly Diamond: 'diamond';
-                          readonly Polygon: 'polygon';
-                        }>
-                      >
                     | {
                         type: OpenString<
                           ValueOf<{
@@ -854,270 +1450,27 @@ export declare const FlowEdge: {
                         >;
                         params?: Record<string, JsonValue> | undefined;
                       }
+                    | OpenString<
+                        ValueOf<{
+                          readonly Rectangle: 'rectangle';
+                          readonly Circle: 'circle';
+                          readonly Ellipse: 'ellipse';
+                          readonly Diamond: 'diamond';
+                          readonly Polygon: 'polygon';
+                          readonly Self: 'shape';
+                        }>
+                      >
                     | undefined;
-                }
-              | {
-                  of:
-                    | string
-                    | [number, number]
-                    | {
-                        angle: number;
-                        radius: number;
-                        origin?: string | SharedPolarPosition | [number, number] | undefined;
-                      };
-                  offset: [number, number];
                 }
               | { between: [IRAbsoluteTarget, IRAbsoluteTarget]; fraction: number }
               | { relative: [number, number] }
               | { relativeAccumulate: [number, number] }
+              | [number, number]
             >;
             tension?: number | undefined;
           }
-        | undefined;
-      source:
-        | string
-        | {
-            id: string;
-            anchor?: undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          }
-        | {
-            id: string;
-            anchor:
-              | number
-              | OpenString<
-                  ValueOf<{
-                    readonly TopRight: 'top-right';
-                    readonly TopLeft: 'top-left';
-                    readonly BottomRight: 'bottom-right';
-                    readonly BottomLeft: 'bottom-left';
-                    readonly Top: 'top';
-                    readonly Right: 'right';
-                    readonly Bottom: 'bottom';
-                    readonly Left: 'left';
-                    readonly Center: 'center';
-                  }>
-                >
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number };
-            side?: undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          };
-      sourceMarker?:
-        | false
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            scale?: number | undefined;
-            length?: number | undefined;
-            width?: number | undefined;
-            color?: string | number | undefined;
-            fill?: IRPaintValue | undefined;
-            params?: Record<string, JsonValue> | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shape?:
-              | OpenString<
-                  ValueOf<{
-                    readonly Normal: 'normal';
-                    readonly Open: 'open';
-                    readonly Stealth: 'stealth';
-                    readonly OpenStealth: 'openStealth';
-                    readonly Circle: 'circle';
-                    readonly OpenCircle: 'openCircle';
-                  }>
-                >
-              | undefined;
-          }
-        | undefined;
-      style?:
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            fill?: IRPaintValue | undefined;
-            color?: string | undefined;
-          }
-        | undefined;
-      target:
-        | string
-        | {
-            id: string;
-            anchor?: undefined;
-            side?: 'top' | 'right' | 'bottom' | 'left' | undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          }
-        | {
-            id: string;
-            anchor:
-              | number
-              | OpenString<
-                  ValueOf<{
-                    readonly TopRight: 'top-right';
-                    readonly TopLeft: 'top-left';
-                    readonly BottomRight: 'bottom-right';
-                    readonly BottomLeft: 'bottom-left';
-                    readonly Top: 'top';
-                    readonly Right: 'right';
-                    readonly Bottom: 'bottom';
-                    readonly Left: 'left';
-                    readonly Center: 'center';
-                  }>
-                >
-              | { side: 'top' | 'right' | 'bottom' | 'left'; fraction: number };
-            side?: undefined;
-            overlap?: 'allow' | 'separate' | undefined;
-          };
-      targetMarker?:
-        | false
-        | {
-            fillRule?: 'nonzero' | 'evenodd' | undefined;
-            scale?: number | undefined;
-            length?: number | undefined;
-            width?: number | undefined;
-            color?: string | number | undefined;
-            fill?: IRPaintValue | undefined;
-            params?: Record<string, JsonValue> | undefined;
-            opacity?:
-              | number
-              | { overall?: number | undefined; fill?: number | undefined; stroke?: number | undefined }
-              | undefined;
-            shadow?:
-              | 'none'
-              | 'sm'
-              | 'md'
-              | 'lg'
-              | 'xl'
-              | '2xl'
-              | {
-                  preset?: 'none' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | undefined;
-                  offsetX?: number | undefined;
-                  offsetY?: number | undefined;
-                  blur?: number | undefined;
-                  color?: string | undefined;
-                  opacity?: number | undefined;
-                }
-              | undefined;
-            blendMode?:
-              | 'normal'
-              | 'color'
-              | 'multiply'
-              | 'screen'
-              | 'overlay'
-              | 'darken'
-              | 'lighten'
-              | 'color-dodge'
-              | 'color-burn'
-              | 'hard-light'
-              | 'soft-light'
-              | 'difference'
-              | 'exclusion'
-              | 'hue'
-              | 'saturation'
-              | 'luminosity'
-              | undefined;
-            strokeWidth?: number | undefined;
-            dashPattern?: Array<number> | undefined;
-            dashOffset?: number | undefined;
-            stroke?: IRPaintValue | undefined;
-            lineCap?: 'butt' | 'round' | 'square' | undefined;
-            lineJoin?: 'round' | 'miter' | 'bevel' | undefined;
-            shape?:
-              | OpenString<
-                  ValueOf<{
-                    readonly Normal: 'normal';
-                    readonly Open: 'open';
-                    readonly Stealth: 'stealth';
-                    readonly OpenStealth: 'openStealth';
-                    readonly Circle: 'circle';
-                    readonly OpenCircle: 'openCircle';
-                  }>
-                >
-              | undefined;
-          }
+        | { cornerRadius?: number | undefined; kind: '-|' }
+        | { cornerRadius?: number | undefined; kind: '|-' }
         | undefined;
     },
     context?: any,
@@ -1143,6 +1496,8 @@ export type FlowEdgeProps = InputFlowEdge;
 | -------------------- | ----------------------------- | ------ | -------------------------------------------------------------------- |
 | `readonly complete?` | `boolean`                     | —      | 为 `true` 时表示本清单已声明整张流程图的全部边，不可与其他边声明混用 |
 | `readonly items`     | `ReadonlyArray<FlowEdgeItem>` | —      | 有序边声明列表                                                       |
+| `props` (参数)       | `P`                           | —      | —                                                                    |
+| `context?` (参数)    | `any`                         | —      | —                                                                    |
 
 </ApiTable>
 
@@ -1178,9 +1533,9 @@ export type FlowEdgesProps = Readonly<{
 | 成员                             | 类型                                                                                                                                          | 默认值                             | 说明                                                                   |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- |
 | `animations?`                    | `InputFlowDiagram['animations']`                                                                                                              | —                                  | 整张图的动画轨道，不参与 Flow 排布                                     |
-| `boundingShape?`                 | `"rectangle" \| "circle"`                                                                                                                     | —                                  | 图示引用 id 使用的合成包络形状                                         |
+| `boundingShape?`                 | `"circle" \| "rectangle"`                                                                                                                     | —                                  | 图示引用 id 使用的合成包络形状                                         |
 | `children`                       | `Array<string>`                                                                                                                               | —                                  | 根级直接子项 id 的非空有序列表                                         |
-| `clip?`                          | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —                                  | 图示局部坐标系中的裁剪区域                                             |
+| `clip?`                          | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —                                  | 图示局部坐标系中的裁剪区域                                             |
 | `defaultFlow?`                   | `InputFlowDiagram['defaultFlow']`                                                                                                             | —                                  | Flow 布局和对象外观的稀疏默认值                                        |
 | `readonly defaultFlowLayout?`    | `string`                                                                                                                                      | `layeredFlowLayoutDefinition.name` | 本次编译选用的 Flow 布局名称，须已注册                                 |
 | `defaultLink?`                   | `InputFlowDiagram['defaultLink']`                                                                                                             | —                                  | Link 层的稀疏默认值                                                    |
@@ -1192,7 +1547,7 @@ export type FlowEdgesProps = Readonly<{
 | `groups?`                        | `InputFlowDiagram['groups']`                                                                                                                  | `[]`                               | 平级 Group 声明目录，省略时解析为空数组                                |
 | `id?`                            | `string`                                                                                                                                      | —                                  | 可选的图示引用 id                                                      |
 | `key?`                           | `string`                                                                                                                                      | —                                  | 同一父级下用于协调更新的稳定键                                         |
-| `layout?`                        | `{ direction?: "right" \| "left" \| "up" \| "down" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —                                  | 根级方向与间距覆盖                                                     |
+| `layout?`                        | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —                                  | 根级方向与间距覆盖                                                     |
 | `layouts?`                       | `InputFlowDiagram['layouts']`                                                                                                                 | `[]`                               | 平级无外壳 Layout 声明目录，省略时解析为空数组                         |
 | `readonly linkThemeDefinitions?` | `ReadonlyArray<LinkThemeDefinition>`                                                                                                          | `[]`                               | 按名称与 Core Theme 关联的 Link 主题定义；使用命名主题时需提供对应定义 |
 | `localNamespace?`                | `false \| true`                                                                                                                               | —                                  | 将后代 id 留在本图的局部命名空间                                       |
@@ -1203,7 +1558,7 @@ export type FlowEdgesProps = Readonly<{
 | `position?`                      | `InputFlowDiagram['position']`                                                                                                                | `[0,0]`                            | 父坐标系中的原点位置或局部变换后的锚点对齐                             |
 | `presentation?`                  | `InputFlowDiagram['presentation']`                                                                                                            | —                                  | 标题、说明与图例等完整图示内容                                         |
 | `routing?`                       | `InputFlowDiagram['routing']`                                                                                                                 | —                                  | 根级连线路由默认值                                                     |
-| `theme?`                         | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —                                  | 本图及后代的稀疏主题覆盖                                               |
+| `theme?`                         | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —                                  | 本图及后代的稀疏主题覆盖                                               |
 | `transforms?`                    | `InputFlowDiagram['transforms']`                                                                                                              | —                                  | 应用于图示整体的局部变换                                               |
 | `zIndex?`                        | `number`                                                                                                                                      | —                                  | 整张图在同级内容中的绘制顺序                                           |
 | `input` (参数)                   | `FlowDiagramOptions`                                                                                                                          | —                                  | 流程图节点、分组、布局、边、展示外框及可选扩展定义                     |
@@ -1498,7 +1853,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={355}>FlowEndpointTargetSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={345}>FlowEndpointTargetSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1508,7 +1863,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 | 成员      | 类型                                                                                                                                                                                                                 | 默认值 | 说明                                       |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------ |
-| `anchor?` | `number \| "right" \| "left" \| "center" \| string & {} \| "top" \| "bottom" \| "top-right" \| "top-left" \| "bottom-right" \| "bottom-left" \| { side: "right" \| "left" \| "top" \| "bottom"; fraction: number; }` | —      | 已确定的 Core 锚点；省略时保留自然边界裁剪 |
+| `anchor?` | `number \| "bottom" \| "bottom-left" \| "bottom-right" \| "center" \| "left" \| "right" \| "top" \| "top-left" \| "top-right" \| { side: "bottom" \| "left" \| "right" \| "top"; fraction: number; } \| string & {}` | —      | 已确定的 Core 锚点；省略时保留自然边界裁剪 |
 | `id`      | `string`                                                                                                                                                                                                             | —      | 引用的 Node 或 Group id                    |
 
 </ApiTable>
@@ -1704,66 +2059,6 @@ export type FlowLayoutEdgeOutput = Readonly<{
 
 </DocTab>
 
-<DocTab value="symmetric" label="属性 · 对称弯曲">
-
-<ApiTable>
-
-| 成员                     | 类型                                                                       | 默认值 | 说明                               |
-| ------------------------ | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `readonly bendAngle`     | `number`                                                                   | —      | 弯曲角度，单位为度                 |
-| `readonly bendDirection` | `'left' \| 'right'`                                                        | —      | 相对起止方向的弯曲侧               |
-| `readonly kind`          | `'bend'`                                                                   | —      | 弯曲参考路线标识                   |
-| `readonly points`        | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的根坐标系参考端点 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="tangent" label="属性 · 切线弯曲">
-
-<ApiTable>
-
-| 成员                 | 类型                                                                       | 默认值 | 说明                               |
-| -------------------- | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `readonly inAngle`   | `number`                                                                   | —      | 终点接入切线角，单位为度           |
-| `readonly kind`      | `'bend'`                                                                   | —      | 弯曲参考路线标识                   |
-| `readonly looseness` | `number`                                                                   | —      | 控制曲线弯曲松紧程度的控制臂倍率   |
-| `readonly outAngle`  | `number`                                                                   | —      | 起点出发切线角，单位为度           |
-| `readonly points`    | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的根坐标系参考端点 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="curve" label="属性 · 二次贝塞尔">
-
-<ApiTable>
-
-| 成员               | 类型                                                                       | 默认值 | 说明                               |
-| ------------------ | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
-| `readonly control` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的二次控制点  |
-| `readonly kind`    | `'curve'`                                                                  | —      | 二次贝塞尔参考路线标识             |
-| `readonly points`  | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的端点中心参考坐标 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="cubic" label="属性 · 三次贝塞尔">
-
-<ApiTable>
-
-| 成员                | 类型                                                                       | 默认值 | 说明                                  |
-| ------------------- | -------------------------------------------------------------------------- | ------ | ------------------------------------- |
-| `readonly control1` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的起点切线控制点 |
-| `readonly control2` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的终点切线控制点 |
-| `readonly kind`     | `'cubic'`                                                                  | —      | 三次贝塞尔参考路线标识                |
-| `readonly points`   | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的端点中心参考坐标    |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="straight" label="属性 · 直线">
 
 <ApiTable>
@@ -1801,6 +2096,66 @@ export type FlowLayoutEdgeOutput = Readonly<{
 | `readonly kind`          | `'orthogonal'`                      | —      | 多段正交参考路线标识                     |
 | `readonly points`        | `ReadonlyArray<Readonly<Position>>` | —      | 按起点到终点排列的根坐标系参考点列       |
 | `readonly turnPosition?` | `0.25 \| 0.5 \| 0.75`               | —      | 生效的显式转折比例；自动搜索产生时不填写 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="curve" label="属性 · 二次贝塞尔">
+
+<ApiTable>
+
+| 成员               | 类型                                                                       | 默认值 | 说明                               |
+| ------------------ | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
+| `readonly control` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的二次控制点  |
+| `readonly kind`    | `'curve'`                                                                  | —      | 二次贝塞尔参考路线标识             |
+| `readonly points`  | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的端点中心参考坐标 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="属性 · 三次贝塞尔">
+
+<ApiTable>
+
+| 成员                | 类型                                                                       | 默认值 | 说明                                  |
+| ------------------- | -------------------------------------------------------------------------- | ------ | ------------------------------------- |
+| `readonly control1` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的起点切线控制点 |
+| `readonly control2` | `Readonly<Position>`                                                       | —      | Flow 根坐标系下已确定的终点切线控制点 |
+| `readonly kind`     | `'cubic'`                                                                  | —      | 三次贝塞尔参考路线标识                |
+| `readonly points`   | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的端点中心参考坐标    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="symmetric" label="属性 · 对称弯曲">
+
+<ApiTable>
+
+| 成员                     | 类型                                                                       | 默认值 | 说明                               |
+| ------------------------ | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
+| `readonly bendAngle`     | `number`                                                                   | —      | 弯曲角度，单位为度                 |
+| `readonly bendDirection` | `'left' \| 'right'`                                                        | —      | 相对起止方向的弯曲侧               |
+| `readonly kind`          | `'bend'`                                                                   | —      | 弯曲参考路线标识                   |
+| `readonly points`        | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的根坐标系参考端点 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent" label="属性 · 切线弯曲">
+
+<ApiTable>
+
+| 成员                 | 类型                                                                       | 默认值 | 说明                               |
+| -------------------- | -------------------------------------------------------------------------- | ------ | ---------------------------------- |
+| `readonly inAngle`   | `number`                                                                   | —      | 终点接入切线角，单位为度           |
+| `readonly kind`      | `'bend'`                                                                   | —      | 弯曲参考路线标识                   |
+| `readonly looseness` | `number`                                                                   | —      | 控制曲线弯曲松紧程度的控制臂倍率   |
+| `readonly outAngle`  | `number`                                                                   | —      | 起点出发切线角，单位为度           |
+| `readonly points`    | `readonly [`<br />`Readonly<Position>,`<br />`Readonly<Position>`<br />`]` | —      | 从起点到终点排列的根坐标系参考端点 |
 
 </ApiTable>
 
@@ -2215,9 +2570,9 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | 成员              | 类型                                                                                                                                          | 默认值  | 说明                                           |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
 | `animations?`     | `IRFlowDiagram["animations"]`                                                                                                                 | —       | 整张图的动画轨道，不参与 Flow 排布             |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —       | 图示引用 id 使用的合成包络形状                 |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                     | —       | 图示引用 id 使用的合成包络形状                 |
 | `children`        | `Array<string>`                                                                                                                               | —       | 根级直接子项 id 的非空有序列表                 |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | 图示局部坐标系中的裁剪区域                     |
+| `clip?`           | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —       | 图示局部坐标系中的裁剪区域                     |
 | `defaultFlow?`    | `IRFlowDiagram["defaultFlow"]`                                                                                                                | —       | Flow 布局和对象外观的稀疏默认值                |
 | `defaultLink?`    | `IRFlowDiagram["defaultLink"]`                                                                                                                | —       | Link 层的稀疏默认值                            |
 | `defaults?`       | `IRFlowDiagram["defaults"]`                                                                                                                   | —       | 后代默认样式及继承屏障                         |
@@ -2226,7 +2581,7 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | `groups?`         | `IRFlowDiagram["groups"]`                                                                                                                     | `[]`    | 平级 Group 声明目录，省略时解析为空数组        |
 | `id?`             | `string`                                                                                                                                      | —       | 可选的图示引用 id                              |
 | `key?`            | `string`                                                                                                                                      | —       | 同一父级下用于协调更新的稳定键                 |
-| `layout?`         | `{ direction?: "up" \| "right" \| "down" \| "left" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —       | 根级方向与间距覆盖                             |
+| `layout?`         | `{ direction?: "down" \| "left" \| "right" \| "up" \| undefined; nodeGap?: number \| undefined; rankGap?: number \| undefined; }`             | —       | 根级方向与间距覆盖                             |
 | `layouts?`        | `IRFlowDiagram["layouts"]`                                                                                                                    | `[]`    | 平级无外壳 Layout 声明目录，省略时解析为空数组 |
 | `localNamespace?` | `false \| true`                                                                                                                               | —       | 将后代 id 留在本图的局部命名空间               |
 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —       | 透传且不参与编译的 JSON 元信息                 |
@@ -2237,7 +2592,7 @@ export declare const defineFlowLayout: (definition: FlowLayoutDefinition) => Flo
 | `position?`       | `IRFlowDiagram["position"]`                                                                                                                   | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐     |
 | `presentation?`   | `IRFlowDiagram["presentation"]`                                                                                                               | —       | 标题、说明与图例等完整图示内容                 |
 | `routing?`        | `IRFlowDiagram["routing"]`                                                                                                                    | —       | 根级连线路由默认值                             |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 本图及后代的稀疏主题覆盖                       |
+| `theme?`          | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —       | 本图及后代的稀疏主题覆盖                       |
 | `transforms?`     | `IRFlowDiagram["transforms"]`                                                                                                                 | —       | 应用于图示整体的局部变换                       |
 | `type`            | `"flow"`                                                                                                                                      | —       | Flow Diagram Source 的判别字段                 |
 | `zIndex?`         | `number`                                                                                                                                      | —       | 整张图在同级内容中的绘制顺序                   |
@@ -2258,7 +2613,7 @@ export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={361}>FlowEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={351}>FlowEndpointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -2280,7 +2635,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={593}>FlowDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={583}>FlowDiagramSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowDiagramSchema"
@@ -2318,7 +2673,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={415}>FlowNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={405}>FlowNodeSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowNodeSchema"
@@ -2338,7 +2693,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={429}>FlowGroupSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={419}>FlowGroupSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowGroupSchema"
@@ -2371,7 +2726,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={545}>FlowLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={535}>FlowLayoutSchema</ApiSourceLink>
 
 纵向 linear 布局按直接子容器的最大自然宽度分配空间；子容器为横向行或只有一个横向内容根的 Group。数值固定直接 Node 宽度；match-largest 令其最终等宽；fill 在有父级分配的横向行内均分剩余空间，保留自然宽度差异。
 
@@ -2409,7 +2764,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={576}>FlowEdgeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={566}>FlowEdgeSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowEdgeSchema"
@@ -2430,7 +2785,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={236}>FlowRoutingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowRoutingSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={226}>FlowRoutingSchema</ApiSourceLink>
 
 `smooth` 仅用于 Edge：`points` 是至少一个有序中间 Target，自动追加 Edge 的 target；`tension` 是正数倍率，省略时使用 1。它不搜索或修改经过点。
 
@@ -2466,7 +2821,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
 }}
 />
 
-#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={397}>FlowDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={387}>FlowDefaultsSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowDefaultsSchema"

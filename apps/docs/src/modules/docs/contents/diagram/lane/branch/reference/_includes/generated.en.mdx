@@ -6,7 +6,7 @@ Defaults are applied during parsing or resolution of omitted configuration. Shap
 
 ## Component declarations
 
-#### <ApiSourceLink label={"BranchDiagram"} path={"packages/diagram/lane-react/src/branch/BranchDiagram.tsx"} startLine={228}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/diagram/lane-react/src/branch/authoring.ts"} startLine={14}>BranchDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagram"} path={"packages/diagram/lane-react/src/branch/BranchDiagram.tsx"} startLine={229}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/diagram/lane-react/src/branch/authoring.ts"} startLine={14}>BranchDiagramProps</ApiSourceLink>
 
 Declare shared nodes and branch paths via flat `<BranchNode>` and `<Branch>` children; when embedded in an outer `<Layout>`, move host props such as `width` and `renderer` to the outer `<Layout>` or `RetikzLaneReactError` is thrown
 
@@ -18,9 +18,11 @@ The remaining members are inherited from `BranchDiagramOptions`, with `'nodes'`,
 
 <ApiTable>
 
-| Member      | Type        | Default | Description                                                                    |
-| ----------- | ----------- | ------- | ------------------------------------------------------------------------------ |
-| `children?` | `ReactNode` | —       | Flat `<BranchNode>` and `<Branch>` declarations (supports `Fragment` grouping) |
+| Member                 | Type        | Default | Description                                                                    |
+| ---------------------- | ----------- | ------- | ------------------------------------------------------------------------------ |
+| `children?`            | `ReactNode` | —       | Flat `<BranchNode>` and `<Branch>` declarations (supports `Fragment` grouping) |
+| `props` (Parameter)    | `P`         | —       | —                                                                              |
+| `context?` (Parameter) | `any`       | —       | —                                                                              |
 
 </ApiTable>
 
@@ -52,16 +54,18 @@ export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'
 
 <ApiTable>
 
-| Member          | Type                                                                                                                                                                   | Default    | Description                                                                        |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
-| `boundary?`     | `InputBranchNode['boundary']`                                                                                                                                          | —          | Default connection surface; individual path endpoints can override it.             |
-| `cornerRadius?` | `number`                                                                                                                                                               | —          | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
-| `id`            | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                     |
-| `labels?`       | `InputBranchNode['labels']`                                                                                                                                            | —          | Outside labels using Core Node label semantics.                                    |
-| `layout?`       | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                             |
-| `meta?`         | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                 |
-| `shape?`        | `InputBranchNode['shape']`                                                                                                                                             | `"circle"` | Defaults to rectangle.                                                             |
-| `style?`        | `InputBranchNode['style']`                                                                                                                                             | —          | Node visual overrides; fields independently override inherited defaults.           |
+| Member                 | Type                                                                                                                                                                   | Default    | Description                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `boundary?`            | `InputBranchNode['boundary']`                                                                                                                                          | —          | Default connection surface; individual path endpoints can override it.             |
+| `cornerRadius?`        | `number`                                                                                                                                                               | —          | Rectangle corner radius in user units. shape.params.cornerRadius takes precedence. |
+| `id`                   | `string`                                                                                                                                                               | —          | Unique authored node identity.                                                     |
+| `labels?`              | `InputBranchNode['labels']`                                                                                                                                            | —          | Outside labels using Core Node label semantics.                                    |
+| `layout?`              | `{ width?: number \| undefined; minimumSize?: number \| { default?: number \| undefined; width?: number \| undefined; height?: number \| undefined; } \| undefined; }` | —          | Marker size overrides.                                                             |
+| `meta?`                | `Record<string, JsonValue>`                                                                                                                                            | —          | Copied unchanged to Scene primitives; does not affect compilation.                 |
+| `shape?`               | `InputBranchNode['shape']`                                                                                                                                             | `"circle"` | Defaults to rectangle.                                                             |
+| `style?`               | `InputBranchNode['style']`                                                                                                                                             | —          | Node visual overrides; fields independently override inherited defaults.           |
+| `props` (Parameter)    | `P`                                                                                                                                                                    | —          | —                                                                                  |
+| `context?` (Parameter) | `any`                                                                                                                                                                  | —          | —                                                                                  |
 
 </ApiTable>
 
@@ -87,11 +91,13 @@ export type BranchNodeProps = InputBranchNode;
 
 <ApiTable>
 
-| Member   | Type                   | Default | Description                                                    |
-| -------- | ---------------------- | ------- | -------------------------------------------------------------- |
-| `id`     | `string`               | —       | Authored branch path identity; independent of node identities. |
-| `nodes`  | `Array<string>`        | —       | Ordered node references; adjacent entries imply a connection.  |
-| `style?` | `InputBranch['style']` | —       | Optional Core Path style overrides for this branch.            |
+| Member                 | Type                   | Default | Description                                                    |
+| ---------------------- | ---------------------- | ------- | -------------------------------------------------------------- |
+| `id`                   | `string`               | —       | Authored branch path identity; independent of node identities. |
+| `nodes`                | `Array<string>`        | —       | Ordered node references; adjacent entries imply a connection.  |
+| `style?`               | `InputBranch['style']` | —       | Optional Core Path style overrides for this branch.            |
+| `props` (Parameter)    | `P`                    | —       | —                                                              |
+| `context?` (Parameter) | `any`                  | —       | —                                                              |
 
 </ApiTable>
 
@@ -332,10 +338,10 @@ export type BranchLayoutSegmentOutput = Readonly<{
 | Member                           | Type                                                                                                                                          | Default   | Description                                                                                                                                    |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `animations?`                    | `InputBranchDiagram['animations']`                                                                                                            | —         | Animate the group without affecting layout or propagating tracks to children.                                                                  |
-| `boundingShape?`                 | `"rectangle" \| "circle"`                                                                                                                     | —         | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
+| `boundingShape?`                 | `"circle" \| "rectangle"`                                                                                                                     | —         | Synthetic bounding envelope for this scope's id: rectangle or circle.                                                                          |
 | `branches`                       | `InputBranchDiagram['branches']`                                                                                                              | —         | Ordered branch paths.                                                                                                                          |
 | `readonly branchLayouts?`        | `ReadonlyArray<BranchLayoutDefinition>`                                                                                                       | `[]`      | Additional named Branch layout definitions; throws on duplicate names                                                                          |
-| `clip?`                          | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —         | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
+| `clip?`                          | `{ kind: "rect"; params: { x: number; y: number; width: number; height: number; }; } \| { kind: string; params: Record<string, JsonValue>; }` | —         | Clip region for this scope in scope-local coordinates. Applies to clipped children through the emitted scope group.                            |
 | `readonly defaultBranchLayout?`  | `string`                                                                                                                                      | `'lanes'` | Default Branch layout name                                                                                                                     |
 | `defaultLane?`                   | `InputBranchDiagram['defaultLane']`                                                                                                           | —         | Sparse Diagram defaults using the formal Presentation and Frame Source paths.                                                                  |
 | `defaults?`                      | `InputBranchDiagram['defaults']`                                                                                                              | —         | Named descendant defaults and their inheritance barrier.                                                                                       |
@@ -352,7 +358,7 @@ export type BranchLayoutSegmentOutput = Readonly<{
 | `pointerEvents?`                 | `"none"`                                                                                                                                      | —         | Disable pointer targeting without changing layout.                                                                                             |
 | `position?`                      | `InputBranchDiagram['position']`                                                                                                              | `[0,0]`   | Parent-frame origin position, or final anchor alignment after local transforms. Defaults to [0, 0].                                            |
 | `presentation?`                  | `InputBranchDiagram['presentation']`                                                                                                          | —         | Diagram presentation regions outside a concrete drawing core.                                                                                  |
-| `theme?`                         | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —         | Sparse Theme override inherited by this Scope descendants.                                                                                     |
+| `theme?`                         | `{ name?: string \| undefined; mode?: "dark" \| "light" \| undefined; }`                                                                      | —         | Sparse Theme override inherited by this Scope descendants.                                                                                     |
 | `transforms?`                    | `InputBranchDiagram['transforms']`                                                                                                            | —         | Local transforms on all children; the last item acts first.                                                                                    |
 | `zIndex?`                        | `number`                                                                                                                                      | —         | Stacking order of this scope among sibling IR children. Applies to the scope group as one unit, not to children inside it.                     |
 | `input` (Parameter)              | `BranchDiagramOptions`                                                                                                                        | —         | Branch nodes, paths, presentation frame, and optional extension definitions                                                                    |
@@ -595,7 +601,8 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
       ),
     );
     let cursor = 0;
-    const nodes = input.nodes.map(node => {
+    const corridorProgress: Array<number> = [];
+    const nodes = input.nodes.map((node, index) => {
       const bounds = node.visualBounds;
       const start = vertical ? bounds.y : bounds.x;
       const size = vertical ? bounds.height : bounds.width;
@@ -605,10 +612,60 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
       const progress = reverse ? -cursor : cursor;
       const lane = lanes.get(node.id)!;
       const position: Position = vertical ? [centers[lane], progress] : [progress, centers[lane]];
-      cursor += after + input.layout.nodeGap;
+      const endCursor = cursor + after;
+      if (index < input.nodes.length - 1) {
+        const corridorDistance = endCursor + input.layout.nodeGap / 2;
+        corridorProgress.push(reverse ? -corridorDistance : corridorDistance);
+      }
+      cursor = endCursor + input.layout.nodeGap;
       return { id: node.id, position, lane };
     });
-    const byId = new Map(nodes.map(node => [node.id, node]));
+    const byId = new Map(nodes.map((node, index) => [node.id, { node, index }]));
+    const progressAxis = vertical ? 1 : 0;
+    const chooseBendProgress = (fromIndex: number, toIndex: number, fromLane: number, toLane: number): number => {
+      const midpoint = (nodes[fromIndex].position[progressAxis] + nodes[toIndex].position[progressAxis]) / 2;
+      let firstFromBlocker = toIndex;
+      let lastToBlocker = fromIndex;
+      for (let index = fromIndex + 1; index < toIndex; index += 1) {
+        const lane = nodes[index].lane;
+        if (lane === fromLane && firstFromBlocker === toIndex) firstFromBlocker = index;
+        if (lane === toLane) lastToBlocker = index;
+      }
+      const pickClosest = (minIndex: number, maxIndex: number): number => {
+        let best = corridorProgress[minIndex];
+        let bestDistance = Math.abs(best - midpoint);
+        for (let index = minIndex + 1; index <= maxIndex; index += 1) {
+          const candidate = corridorProgress[index];
+          const distance = Math.abs(candidate - midpoint);
+          if (distance < bestDistance) {
+            best = candidate;
+            bestDistance = distance;
+          }
+        }
+        return best;
+      };
+      const minCorridor = lastToBlocker;
+      const maxCorridor = firstFromBlocker - 1;
+      if (minCorridor <= maxCorridor) return pickClosest(minCorridor, maxCorridor);
+      let best = corridorProgress[fromIndex];
+      let bestHits = Number.POSITIVE_INFINITY;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      for (let index = fromIndex; index < toIndex; index += 1) {
+        let hits = 0;
+        for (let nodeIndex = fromIndex + 1; nodeIndex < toIndex; nodeIndex += 1) {
+          const lane = nodes[nodeIndex].lane;
+          if ((nodeIndex <= index && lane === fromLane) || (nodeIndex > index && lane === toLane)) hits += 1;
+        }
+        const candidate = corridorProgress[index];
+        const distance = Math.abs(candidate - midpoint);
+        if (hits < bestHits || (hits === bestHits && distance < bestDistance)) {
+          best = candidate;
+          bestHits = hits;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    };
     const seen = new Set<string>();
     const segments: Array<BranchLayoutSegmentOutput> = [];
     for (const branch of input.branches)
@@ -618,20 +675,23 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
         const key = JSON.stringify([source, target]);
         if (seen.has(key)) continue;
         seen.add(key);
-        const from = byId.get(source)!;
-        const to = byId.get(target)!;
-        const middle = (from.position[vertical ? 1 : 0] + to.position[vertical ? 1 : 0]) / 2;
+        const fromEntry = byId.get(source)!;
+        const toEntry = byId.get(target)!;
+        const from = fromEntry.node;
+        const to = toEntry.node;
+        const bendProgress =
+          from.lane === to.lane ? 0 : chooseBendProgress(fromEntry.index, toEntry.index, from.lane, to.lane);
         const bends: Array<Position> =
           from.lane === to.lane
             ? []
             : vertical
               ? [
-                  [from.position[0], middle],
-                  [to.position[0], middle],
+                  [from.position[0], bendProgress],
+                  [to.position[0], bendProgress],
                 ]
               : [
-                  [middle, from.position[1]],
-                  [middle, to.position[1]],
+                  [bendProgress, from.position[1]],
+                  [bendProgress, to.position[1]],
                 ];
         segments.push({
           source,
@@ -811,7 +871,7 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
 
 | Member       | Type                                  | Default   | Description                                   |
 | ------------ | ------------------------------------- | --------- | --------------------------------------------- |
-| `direction?` | `"right" \| "left" \| "down" \| "up"` | `"right"` | Logical progression direction.                |
+| `direction?` | `"down" \| "left" \| "right" \| "up"` | `"right"` | Logical progression direction.                |
 | `laneGap?`   | `number`                              | `48`      | Net lane gap including outside labels.        |
 | `nodeGap?`   | `number`                              | `48`      | Net progression gap including outside labels. |
 

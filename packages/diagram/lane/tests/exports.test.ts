@@ -17,12 +17,14 @@ describe('@retikz/lane 封装外壳', () => {
     });
   });
 
-  it('在公共根导出 Lane 稳定命名空间与类型枚举，并隐藏内部 Foundation 契约', () => {
+  it('在公共根导出 Lane 稳定命名空间、类型枚举与错误契约，并隐藏内部 Foundation 契约', () => {
     expect({ ...laneExports }).toEqual({
       LANE_NAMESPACE: 'lane',
       LaneType: {
         Branch: 'branch',
       },
+      RetikzLaneError: expect.any(Function),
+      RetikzLaneErrorCode: expect.any(Object),
     });
   });
 

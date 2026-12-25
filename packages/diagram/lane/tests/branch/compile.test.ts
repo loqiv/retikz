@@ -2,6 +2,7 @@ import type { IRScene } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzLaneError, RetikzLaneErrorCode } from '../../src';
 import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '../../src/branch';
 import { resolveBranchDiagram } from '../../src/branch/resolve';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -139,6 +140,61 @@ describe('分支编译', () => {
         ],
       }),
     ).toThrow();
+  });
+
+  it('保留未注册主题与非法图例停靠字段的原始 RetikzLaneError 错误码与路径，不被外层物化兜底吞没', () => {
+    const findLaneError = (error: unknown): RetikzLaneError | undefined => {
+      let current = error;
+
+      while (current !== null && typeof current === 'object') {
+        if (current instanceof RetikzLaneError) return current;
+        current = 'cause' in current ? current.cause : undefined;
+      }
+
+      return undefined;
+    };
+
+    try {
+      compile({
+        nodes: [{ id: 'a' }, { id: 'b' }],
+        branches: [{ id: 'main', nodes: ['a', 'b'] }],
+        frame: { legendPosition: 'left' },
+      });
+      expect.unreachable('Expected ResolveInvalid error');
+    } catch (error) {
+      const laneError = findLaneError(error);
+      expect(laneError).toBeInstanceOf(RetikzLaneError);
+      expect(laneError?.code).toBe(RetikzLaneErrorCode.ResolveInvalid);
+      expect(laneError?.details.path).toEqual(['frame', 'legendPosition']);
+    }
+
+    try {
+      compileTestResultWithArtifacts(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            BranchDiagramSchema.parse({
+              namespace: 'lane',
+              type: 'branch',
+              theme: { name: 'unregistered-lane-theme' },
+              nodes: [{ id: 'a' }, { id: 'b' }],
+              branches: [{ id: 'main', nodes: ['a', 'b'] }],
+            }),
+          ],
+        },
+        {
+          ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+          themeDefinitions: [{ name: 'unregistered-lane-theme', resolve: () => ({}) }],
+        },
+      );
+      expect.unreachable('Expected ProviderDefinitionNotRegistered error');
+    } catch (error) {
+      const laneError = findLaneError(error);
+      expect(laneError).toBeInstanceOf(RetikzLaneError);
+      expect(laneError?.code).toBe(RetikzLaneErrorCode.ProviderDefinitionNotRegistered);
+      expect(laneError?.details.key).toBe('unregistered-lane-theme');
+    }
   });
 });
 
