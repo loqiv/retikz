@@ -1,5 +1,5 @@
 import { createDefinitionRegistryResolver } from '../_shared';
-import { RetikzDataError } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../error';
 import { BUILTIN_SCALES } from './builtins';
 import type { ScaleDefinition, ScaleResolution, ScaleResolveContext } from './contract';
 import { ScaleOperationSchema } from './schema';
@@ -81,13 +81,22 @@ export const parseScaleOperation = (
   try {
     const operation = ScaleOperationSchema.parse(input);
     const definition = registry.get(operation.kind);
-    if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
+    if (definition === undefined) {
+      throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`, {
+        code: RetikzDataErrorCode.ProviderUnknown,
+        providerKey: operation.kind,
+        available: [...registry.keys()].sort(),
+      });
+    }
     const params = definition.paramsSchema.parse(operation.params ?? {});
     parsedParams.set(params, definition.paramsSchema);
     return { ...operation, params };
   } catch (cause) {
     if (cause instanceof RetikzDataError) throw cause;
-    throw new RetikzDataError('invalid scale operation', { cause });
+    throw new RetikzDataError('invalid scale operation', {
+      code: RetikzDataErrorCode.ScaleInvalid,
+      cause,
+    });
   }
 };
 
@@ -115,7 +124,13 @@ export const resolveScale = (
   registry: ReadonlyMap<string, ScaleDefinition> = builtinRegistry,
 ): ScaleResolution => {
   const definition = registry.get(operation.kind);
-  if (definition === undefined) throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`);
+  if (definition === undefined) {
+    throw new RetikzDataError(`unregistered scale kind: ${operation.kind}`, {
+      code: RetikzDataErrorCode.ProviderUnknown,
+      providerKey: operation.kind,
+      available: [...registry.keys()].sort(),
+    });
+  }
   try {
     const params =
       operation.params !== undefined && parsedParams.get(operation.params) === definition.paramsSchema
@@ -136,6 +151,10 @@ export const resolveScale = (
     );
   } catch (cause) {
     if (cause instanceof RetikzDataError) throw cause;
-    throw new RetikzDataError(`scale resolution failed: ${operation.kind}`, { cause });
+    throw new RetikzDataError(`scale resolution failed: ${operation.kind}`, {
+      code: RetikzDataErrorCode.ScaleInvalid,
+      providerKey: operation.kind,
+      cause,
+    });
   }
 };

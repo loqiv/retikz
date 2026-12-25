@@ -158,7 +158,11 @@ describe('Table Source 默认解析结果', () => {
     });
 
     expect(() => resolveTableThemeDefaults({ ...lightTheme, name: definition.name }, [definition])).toThrowError(
-      expect.objectContaining({ code: RetikzTableErrorCode.Default, cause }),
+      expect.objectContaining({
+        code: RetikzTableErrorCode.ThemeInvalid,
+        details: expect.objectContaining({ providerKey: definition.name }),
+        cause,
+      }),
     );
   });
 });

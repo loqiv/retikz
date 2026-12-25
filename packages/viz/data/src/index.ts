@@ -1,6 +1,7 @@
 export { mergeDatasets } from './_shared';
 export type { Datasets, DataRecord } from './_shared';
 export { RetikzDataError, RetikzDataErrorCode } from './error';
+export type { RetikzDataErrorDetails, RetikzDataErrorIssue, RetikzDataErrorOptions } from './error';
 export {
   applyDataTransforms,
   assertDataTransformModel,

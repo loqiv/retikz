@@ -2,7 +2,7 @@ import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { isRecord } from '@retikz/foundation';
 
 import type { TableThemeDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 import { TableDefaultsSchema } from '../../schemas';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
@@ -112,7 +112,12 @@ export const resolveTableThemeDefaults = (
   const definitions = resolveTableThemeRegistry(tableThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
-    throw new RetikzTableError(`Table theme '${name}' is not registered.`);
+    const available = [...definitions.keys()].sort();
+    throw new RetikzTableError({
+      code: RetikzTableErrorCode.ProviderUnknown,
+      message: `Table theme '${name}' is not registered.`,
+      details: { providerKey: name, available },
+    });
   }
 
   const neutralDefaults = mergeTableDefaults(cloneTableBaselineDefaults(mode), {
@@ -131,7 +136,12 @@ export const resolveTableThemeDefaults = (
         ...(parsedDefaults === undefined ? {} : { defaults: parsedDefaults }),
       });
     } catch (cause) {
-      throw new RetikzTableError(`Table theme '${name}' resolution failed.`, { cause });
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ThemeInvalid,
+        message: `Table theme '${name}' resolution failed.`,
+        details: { providerKey: name },
+        cause,
+      });
     }
   }
 

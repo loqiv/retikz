@@ -1,6 +1,6 @@
 import { ZodError } from 'zod';
 
-import { RetikzDataError } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../error';
 import type { FieldModel } from '../model';
 import { resolveDataReducerRegistry } from '../operators/reducer';
 import { resolveDataRegressionRegistry } from '../operators/regression';
@@ -32,25 +32,51 @@ export const parseDataTransformDeclarations = (
 ): Array<ParsedDataTransformDeclaration> =>
   declarations.map((declaration, operationIndex) => {
     const definition = registry.get(declaration.operation.kind);
-    if (definition === undefined)
+    if (definition === undefined) {
+      const available = [...registry.keys()].sort();
       throw new RetikzDataError(`data: transform "${declaration.operation.kind}" is not registered`, {
+        code: RetikzDataErrorCode.ProviderUnknown,
         operationIndex,
+        providerKey: declaration.operation.kind,
+        available,
       });
+    }
 
     try {
       return { definition, declaration: { ...declaration, operation: definition.schema.parse(declaration.operation) } };
     } catch (cause) {
-      const detail =
-        cause instanceof ZodError
-          ? cause.issues[0]?.message
-          : cause instanceof RetikzDataError
-            ? cause.message
-            : undefined;
+      if (cause instanceof ZodError) {
+        const issues = cause.issues.map(issue => ({
+          path: issue.path.map(String).join('.'),
+          message: issue.message,
+        }));
+        const firstIssue = issues.at(0);
+        const detail =
+          firstIssue === undefined
+            ? undefined
+            : firstIssue.path.length > 0
+              ? `${firstIssue.path}: ${firstIssue.message}`
+              : firstIssue.message;
+        throw new RetikzDataError(
+          `data: transform at index ${operationIndex} could not be parsed${detail === undefined ? '' : `: ${detail}`}`,
+          {
+            code: RetikzDataErrorCode.TransformParseFailed,
+            cause,
+            operationIndex,
+            providerKey: declaration.operation.kind,
+            ...(firstIssue !== undefined && firstIssue.path.length > 0 ? { path: firstIssue.path } : {}),
+            issues,
+          },
+        );
+      }
+      const detail = cause instanceof RetikzDataError ? cause.message : undefined;
       throw new RetikzDataError(
         `data: transform at index ${operationIndex} could not be parsed${detail === undefined ? '' : `: ${detail}`}`,
         {
+          code: RetikzDataErrorCode.TransformParseFailed,
           cause,
           operationIndex,
+          providerKey: declaration.operation.kind,
         },
       );
     }
@@ -132,15 +158,24 @@ export const resolveDataTransformOutputModel = (input: FieldModel, output: DataT
   const seen = new Set<string>();
 
   for (const descriptor of descriptors) {
-    if (seen.has(descriptor.field)) throw new RetikzDataError(`data: duplicate output field "${descriptor.field}"`);
+    if (seen.has(descriptor.field)) {
+      throw new RetikzDataError(`data: duplicate output field "${descriptor.field}"`, {
+        code: RetikzDataErrorCode.TransformResolveFailed,
+        path: descriptor.field,
+      });
+    }
 
     seen.add(descriptor.field);
     let source: FieldModel[number] | undefined;
     if (descriptor.type !== undefined && typeof descriptor.type !== 'string') {
       const sourceName = descriptor.type.from;
       source = input.find(field => field.name === sourceName);
-      if (source === undefined)
-        throw new RetikzDataError(`data: output references unknown field "${descriptor.type.from}"`);
+      if (source === undefined) {
+        throw new RetikzDataError(`data: output references unknown field "${descriptor.type.from}"`, {
+          code: RetikzDataErrorCode.FieldMissing,
+          path: descriptor.type.from,
+        });
+      }
     }
 
     fields.set(
@@ -174,7 +209,12 @@ export const resolveParsedDataTransforms = (
       const inputFields = definition.inputFields?.(operation as never, context) ?? [];
       for (const field of inputFields) {
         if (context.model.some(candidate => candidate.name === field)) continue;
-        if (!inferMissingFields) throw new RetikzDataError(`data: missing input field "${field}"`);
+        if (!inferMissingFields) {
+          throw new RetikzDataError(`data: missing input field "${field}"`, {
+            code: RetikzDataErrorCode.FieldMissing,
+            path: field,
+          });
+        }
         if (context.model === model) context = { ...context, model: [...model] };
         context.model.push({ name: field });
       }
@@ -201,12 +241,17 @@ export const resolveParsedDataTransforms = (
           operationIndex,
           ...(cause instanceof RetikzDataError
             ? {
-                code: cause.code,
+                code:
+                  cause.code === RetikzDataErrorCode.Default ? RetikzDataErrorCode.TransformResolveFailed : cause.code,
                 ...(cause.details.regressionMethod === undefined
                   ? {}
                   : { regressionMethod: cause.details.regressionMethod }),
+                ...(cause.details.path === undefined ? {} : { path: cause.details.path }),
+                ...(cause.details.providerKey === undefined ? {} : { providerKey: cause.details.providerKey }),
+                ...(cause.details.available === undefined ? {} : { available: cause.details.available }),
+                ...(cause.details.issues === undefined ? {} : { issues: cause.details.issues }),
               }
-            : {}),
+            : { code: RetikzDataErrorCode.TransformResolveFailed }),
         },
       );
     }
@@ -248,7 +293,14 @@ export const collectDataTransformFields = (
   semantic: Partial<DataTransformSemanticContext> = {},
 ): { inputFields: Set<string>; derivedOutputs: Set<string> } => {
   const definition = registry.get(transform.kind);
-  if (definition === undefined) throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`);
+  if (definition === undefined) {
+    const available = [...registry.keys()].sort();
+    throw new RetikzDataError(`data: transform "${transform.kind}" is not registered`, {
+      code: RetikzDataErrorCode.ProviderUnknown,
+      providerKey: transform.kind,
+      available,
+    });
+  }
 
   try {
     const operation = definition.schema.parse(transform) as never;
