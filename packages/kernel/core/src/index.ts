@@ -107,6 +107,7 @@ export {
   mergeArrowDefaults,
   mergeGraphicStyle,
   mergeNodeLabelDefaults,
+  pathLabelPositionRatioOf,
   registerFatalProbeError,
   resolveAnimations,
   resolveBoxSpacing,

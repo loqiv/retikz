@@ -564,6 +564,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'WayDSL',
         'WayItem',
         'DrawWay',
+        'pathLabelPositionRatioOf',
         'resolvePathLabelPlacement',
         'samplePathRoute',
       ],

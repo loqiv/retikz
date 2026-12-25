@@ -62,6 +62,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '仅决定指定轴分量的目标，可使用目标标识字符串简写':
     'Target for the selected axis only; accepts a target reference string',
   '弯曲路径的终点，可使用目标标识字符串简写': 'Bend endpoint; accepts a target reference string',
+  '正交折线终点，可使用目标标识字符串简写': 'Orthogonal fold endpoint; accepts a target reference string',
   '三次贝塞尔曲线终点，可使用目标标识字符串简写': 'Cubic Bézier endpoint; accepts a target reference string',
   '二次贝塞尔曲线终点，可使用目标标识字符串简写': 'Quadratic Bézier endpoint; accepts a target reference string',
   '直线终点，可使用目标标识字符串简写': 'Line endpoint; accepts a target reference string',
@@ -625,6 +626,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Path configuration type after schema parsing; defaults to `IRPathBase`',
   '路径名称、schema 与编译回调': 'Path name, schema, and compile callback',
   原样返回路径定义: 'Returns the path definition unchanged',
+  将路径标签位置关键字或数值折算为沿线比例:
+    'Converts a path label position keyword or number into a ratio along the path',
+  '覆盖全部 7 种 `PathLabelPosition` 关键字；传入数值时不做校验或截断原样透传（持久化合法范围由 `PathLabelSchema` 约束），省略或传入 `undefined` 时默认返回 `0.5`':
+    'Covers all 7 `PathLabelPosition` keywords; passes numeric values through unmodified (persisted range is enforced by `PathLabelSchema`), and defaults to `0.5` when omitted or `undefined`',
+  可选路径标签位置关键字或数值比例: 'Optional path label position keyword or numeric ratio',
+  沿线位置比例: 'Position ratio along the path',
   '将路径标签位置简写换算为归一化比例，并补齐方向、距离、正立翻转和断线配置':
     'Converts path label position shorthands to normalized ratios and fills in side, distance, upright, and interruption defaults',
   '默认位置为 `0.5`，距离和断口每侧留白均为 `4`，`keepUpright` 默认 `true`；未指定 `side` 时，随线倾斜的标签居中，其余位于上方':

@@ -553,7 +553,7 @@ export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChil
 | `children?` | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children                                                |
 | `kind`      | `"fold"`                 | —       | Folded orthogonal segment from cursor to target.                                                  |
 | `label?`    | `FoldStepProps["label"]` | —       | Edge label attached to this folded segment; positioned along the corresponding leg by `position`. |
-| `to`        | `InputTarget`            | —       | —                                                                                                 |
+| `to`        | `InputTarget`            | —       | Orthogonal fold endpoint; accepts a target reference string                                       |
 
 </ApiTable>
 
@@ -952,7 +952,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@708`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@720`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1100,7 +1100,36 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={146}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={54}>pathLabelPositionRatioOf</ApiSourceLink>
+
+Covers all 7 `PathLabelPosition` keywords; passes numeric values through unmodified (persisted range is enforced by `PathLabelSchema`), and defaults to `0.5` when omitted or `undefined`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name        | Type / signature              | Description                                           |
+| ---------- | ----------- | ----------------------------- | ----------------------------------------------------- |
+| Parameters | `position?` | `PathLabelPosition \| number` | Optional path label position keyword or numeric ratio |
+| Returns    | —           | `number`                      | Position ratio along the path                         |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | number) => number;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={150}>resolvePathLabelPlacement</ApiSourceLink>
 
 Defaults position to `0.5`, distance and gap clearance to `4`, and `keepUpright` to `true`; when `side` is omitted, sloped labels default to center and others default to top
 
@@ -1169,7 +1198,7 @@ export declare const samplePathRoute: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={128}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={137}>InputPath</ApiSourceLink>
 
 **Common members**
 
@@ -1255,7 +1284,7 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={107}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={116}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
@@ -1274,7 +1303,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={88}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={97}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
