@@ -71,8 +71,10 @@ const resolve = (input = source) => {
       chartThemeDefinitions: [
         defineChartTheme({
           name: 'clean',
-          defaults: { layout: { gap: 8 } },
-          defaultPlot: { palette: { categorical: ['#0f766e'] } },
+          resolve: () => ({
+            defaults: { layout: { gap: 8 } },
+            defaultPlot: { palette: { categorical: ['#0f766e'] } },
+          }),
         }),
       ],
     },

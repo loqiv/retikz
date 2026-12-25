@@ -1,4 +1,4 @@
-import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, ThemeMode } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string, toJSONSchema, ZodError } from 'zod';
@@ -88,17 +88,24 @@ describe('活动的 Chart 提供者注册表', () => {
     ).toThrow(/chartType.*alias/i);
   });
 
-  it('通过提供者条目解析 Core 样式链、Chart 默认值和 Plot 扩展', () => {
+  it('通过提供者条目解析 Core 样式链、明暗响应 Chart 主题默认值和 Plot 扩展', () => {
     const base = defineChartTheme({
       name: 'base',
-      defaults: { background: { fill: '#101010' }, layout: { gap: 4 } },
-      defaultPlot: { palette: { sequential: 'plasma' } },
+      resolve: theme => ({
+        defaults: {
+          background: { fill: theme.mode === ThemeMode.Dark ? '#101010' : '#f4f4f5' },
+          layout: { gap: 4 },
+        },
+        defaultPlot: { palette: { sequential: 'plasma' } },
+      }),
     });
     const clean = defineChartTheme({
       name: 'clean',
       base: 'base',
-      defaults: { layout: { padding: 8 } },
-      defaultPlot: { palette: { categorical: ['#222222'] } },
+      resolve: theme => ({
+        defaults: { layout: { padding: 8 } },
+        defaultPlot: { palette: { categorical: [theme.mode === ThemeMode.Dark ? '#eeeeee' : '#222222'] } },
+      }),
     });
     const registry = resolveChartProviderRegistry([
       {
@@ -118,28 +125,103 @@ describe('活动的 Chart 提供者注册表', () => {
         plotRules: [{ select: { dimension: 'x' }, axis: { grid: false } }],
       },
     });
-    const resolution = resolveChartFromProvider(source, {
-      theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean' },
+    const lightResolution = resolveChartFromProvider(source, {
+      theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean', mode: ThemeMode.Light },
+      registry,
+    });
+    const darkResolution = resolveChartFromProvider(source, {
+      theme: { ...DEFAULT_CANONICAL_THEME, name: 'clean', mode: ThemeMode.Dark },
       registry,
     });
 
-    expect(resolution.presentation.surface).toMatchObject({
-      background: { fill: '#101010' },
+    expect(lightResolution.presentation.surface).toMatchObject({
+      background: { fill: '#f4f4f5' },
       padding: 8,
       child: {
         defaultPlot: { palette: { sequential: 'inferno', categorical: ['#222222'] } },
         plotRules: source.plotExtension?.plotRules,
       },
     });
+    expect(darkResolution.presentation.surface).toMatchObject({
+      background: { fill: '#101010' },
+      padding: 8,
+      child: {
+        defaultPlot: { palette: { sequential: 'inferno', categorical: ['#eeeeee'] } },
+      },
+    });
   });
 
-  it('在注册表边界处包装无效的 Definition 形状', () => {
-    const invalid = Object.defineProperty({ name: 'invalid' }, 'defaults', { enumerable: true, value: { recipe: {} } });
+  it('在注册表边界与解析阶段包装无效的 Definition 形状或主题回调异常', () => {
+    const invalid = Object.defineProperty({ name: 'invalid' }, 'defaults', {
+      enumerable: true,
+      value: { recipe: {} },
+    }) as never;
 
     expect(() =>
       resolveChartProviderRegistry([{ family: 'point', recipe, chartThemeDefinitions: [invalid] }]),
     ).toThrowError(
       expect.objectContaining({ code: RetikzChartErrorCode.ProviderRegistryInvalid, cause: expect.any(ZodError) }),
+    );
+
+    const cause = new Error('chart theme failed');
+    const throwingTheme = defineChartTheme({
+      name: 'throwing',
+      resolve: () => {
+        throw cause;
+      },
+    });
+    const invalidPayloadTheme = defineChartTheme({
+      name: 'bad-payload',
+      resolve: () => ({ defaults: { recipe: {} } }) as never,
+    });
+    const registry = resolveChartProviderRegistry([
+      {
+        family: 'point',
+        recipe: eraseChartRecipeDefinition(scatterChartDefinition),
+        chartThemeDefinitions: [throwingTheme, invalidPayloadTheme],
+      },
+    ]);
+    const source = registry.schema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
+    });
+
+    expect(() =>
+      resolveChartFromProvider(source, {
+        theme: { ...DEFAULT_CANONICAL_THEME, name: 'throwing' },
+        registry,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: RetikzChartErrorCode.ResolveInputInvalid,
+        details: expect.objectContaining({ theme: 'throwing' }),
+        cause,
+      }),
+    );
+    expect(() =>
+      resolveChartFromProvider(source, {
+        theme: { ...DEFAULT_CANONICAL_THEME, name: 'bad-payload' },
+        registry,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: RetikzChartErrorCode.ResolveInputInvalid,
+        details: expect.objectContaining({ theme: 'bad-payload' }),
+        cause: expect.any(ZodError),
+      }),
+    );
+    expect(() =>
+      resolveChartFromProvider(source, {
+        theme: { ...DEFAULT_CANONICAL_THEME, name: 'missing' },
+        registry,
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: RetikzChartErrorCode.ProviderDefinitionUnknown,
+        details: expect.objectContaining({ available: ['bad-payload', 'throwing'] }),
+      }),
     );
   });
 });

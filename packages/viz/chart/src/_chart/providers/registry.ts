@@ -320,7 +320,7 @@ export const resolveChartProviderRegistry = <TSource extends IRChartSource>(
   const parsedThemes = new Map<ChartThemeDefinition, ChartThemeDefinition>();
   const chartThemeDefinitions = contributions.flatMap(contribution => contribution.chartThemeDefinitions);
   for (const theme of chartThemeDefinitions) {
-    const parsedTheme = parsedThemes.get(theme) ?? parseChartThemeDefinition(theme, recipes.recipes);
+    const parsedTheme = parsedThemes.get(theme) ?? parseChartThemeDefinition(theme);
     parsedThemes.set(theme, parsedTheme);
     const existingThemeSource = themeSources.get(parsedTheme.name);
     if (existingThemeSource !== undefined && existingThemeSource !== theme) {
