@@ -1,9 +1,9 @@
-import type { IRTextBlock } from '@retikz/core';
 import {
   AnchorRefSchema,
   ArrowStyleSchema,
   BendStepSchema,
   GraphicElementOpacitySchema,
+  hasNonBlankTextBlockContent,
   NodeLabelSchema,
   NodeLayoutSchema,
   NodeSchema,
@@ -59,16 +59,6 @@ const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
 const createOverridesRequiredMessage = (label: string) => ({
   message: `${label} must contain at least one override.`,
 });
-
-const hasFlowNodeText = (text: IRTextBlock): boolean => {
-  if (typeof text === 'string') return text.trim().length > 0;
-
-  return text.some(line => {
-    if (typeof line === 'string') return line.trim().length > 0;
-    if ('text' in line) return line.text.trim().length > 0;
-    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
-  });
-};
 
 /** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
 const refineFlowGridPlacements = (
@@ -401,11 +391,11 @@ export const FlowDefaultsSchema = strictObject({
   edge: FlowDefaultsEdgeSchema.optional().describe('Optional Flow Edge defaults.'),
 }).describe('Sparse Flow defaults using the formal Flow Source paths.');
 
-const FlowNodeTextSchema = TextBlockSchema.refine(hasFlowNodeText, {
+const FlowNodeTextSchema = TextBlockSchema.refine(hasNonBlankTextBlockContent, {
   message: 'Flow Node text must contain at least one non-whitespace text or TeX segment.',
 });
 
-const FlowEdgeLabelTextSchema = TextBlockSchema.refine(hasFlowNodeText, {
+const FlowEdgeLabelTextSchema = TextBlockSchema.refine(hasNonBlankTextBlockContent, {
   message: 'Flow Edge label must contain at least one non-whitespace text or TeX segment.',
 });
 
