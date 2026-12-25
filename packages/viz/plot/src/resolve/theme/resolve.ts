@@ -2,7 +2,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { buildNeutralPlotDefaults, getNeutralAxisRules, resolvePlotThemeRegistry } from '../../providers';
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
@@ -53,7 +53,11 @@ export const resolvePlotTheme = (
   const definitions = resolvePlotThemeRegistry(plotThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
-    throw new RetikzPlotError("Plot theme '" + name + "' is not registered.");
+    const available = [...definitions.keys()].sort();
+    throw new RetikzPlotError("Plot theme '" + name + "' is not registered.", {
+      code: RetikzPlotErrorCode.ProviderUnknown,
+      details: { providerKey: name, available },
+    });
   }
 
   const layers: Array<DefaultsLayer> = [

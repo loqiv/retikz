@@ -3,7 +3,7 @@ import type {
   BoundRolePositionAdjustment,
   BoundScreenPositionAdjustment,
 } from '../contract';
-import { RetikzPlotError } from '../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
 import type { IRPlotJitterPositionAdjustment, IRPlotPositionAdjustmentOperation } from '../schemas';
 import { BuiltinPlotPositionAdjustment, JitterSpanKind, PlotRandomDistributionKind } from '../schemas';
 import type { DimensionRole } from '../shared';
@@ -50,8 +50,13 @@ export const resolvePositionAdjustmentOperation = (
 ): PositionAdjustmentOperationResolution => {
   const definition = registry.get(operation.kind);
   if (definition === undefined) {
+    const available = [...registry.keys()].sort();
     throw new RetikzPlotError(
-      `plot: position adjustment kind "${operation.kind}" is not registered; pass a PositionAdjustmentDefinition via options.definitions.positionAdjustments`,
+      `plot: position adjustment kind "${operation.kind}" is not registered; pass a PositionAdjustmentDefinition via options.definitions.positionAdjustments (available: ${available.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: operation.kind, available },
+      },
     );
   }
 

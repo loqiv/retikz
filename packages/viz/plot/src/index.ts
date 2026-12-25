@@ -117,6 +117,7 @@ export {
   getChannelScale,
   readCoordinateScaleNames,
 } from './contract';
+export type { RetikzPlotErrorDetails, RetikzPlotErrorOptions } from './error';
 export { RetikzPlotError, RetikzPlotErrorCode } from './error';
 export {
   DEFAULT_CURVE_SAMPLES,

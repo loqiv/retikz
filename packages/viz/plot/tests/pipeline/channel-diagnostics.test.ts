@@ -1527,5 +1527,71 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       expect(labelWriterCalls).toBe(0);
       expect(result.warnings.map(warning => warning.channel)).toEqual(['ribbon.width']);
     });
+
+    it('Core Composite 桥接自定义图元通道与自定义标签通道告警路径时保留完整 channels 键名', () => {
+      const customMarkChannel = defineChannel<number>({
+        channel: 'custom.dot.radius',
+        bind: ctx => ({
+          evaluate: row => {
+            const value = ctx.read(row);
+            return typeof value === 'number' && value > 0 ? value : undefined;
+          },
+        }),
+        deliver: {
+          node: (node, value) => {
+            node.cornerRadius = value;
+          },
+        },
+      });
+      const customLabelChannel = defineChannel<string>({
+        channel: 'badge.kind',
+        bind: ctx => ({
+          evaluate: row => {
+            const value = ctx.read(row);
+            return typeof value === 'string' && value.length > 0 ? value : undefined;
+          },
+        }),
+        deliver: {
+          nodeLabel: (label, value) => {
+            label.text = value;
+          },
+        },
+      });
+      const spec = makeSpec([
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { 'custom.dot.radius': 'r' },
+            label: { channels: { 'badge.kind': 'kind' } },
+          },
+          properties: { label: { text: 'T' } },
+        },
+      ]);
+      const coreWarnings: Array<CompileWarning> = [];
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions(
+            { d: [{ x: 1, y: 1, r: -1, kind: '' }] },
+            { definitions: { channels: [customMarkChannel, customLabelChannel] } },
+          ),
+          onWarn: w => coreWarnings.push(w),
+        },
+      );
+
+      expect(coreWarnings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: PlotWarningCode.InvalidChannelValue,
+            path: ['children', 0, 'marks', 0, 'encodings', 'channels', 'custom.dot.radius'],
+          }),
+          expect.objectContaining({
+            code: PlotWarningCode.InvalidChannelValue,
+            path: ['children', 0, 'marks', 0, 'encodings', 'label', 0, 'channels', 'badge.kind'],
+          }),
+        ]),
+      );
+    });
   });
 });

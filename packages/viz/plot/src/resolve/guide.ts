@@ -4,7 +4,7 @@ import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
-import { RetikzPlotError } from '../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
 import { defaultOriginAxisTickSideOf } from '../geometry';
 import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
@@ -40,6 +40,10 @@ export const assertUniqueAxisPlacement = (
     if (seen.has(key)) {
       throw new RetikzPlotError(
         `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
+        {
+          code: RetikzPlotErrorCode.GuideInvalid,
+          details: { received: key },
+        },
       );
     }
 

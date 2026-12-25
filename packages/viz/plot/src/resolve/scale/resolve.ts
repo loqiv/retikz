@@ -10,7 +10,7 @@ import type {
   PositionScalePolicy,
 } from '../../contract';
 import { isBuiltinScaleOperation } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
@@ -41,7 +41,10 @@ export const resolvePositionScalePolicy = (
   const policies = context.positionScalePolicies;
   const custom = policies !== undefined && Object.hasOwn(policies, type) ? policies[type] : undefined;
   if (custom !== undefined && builtin !== undefined) {
-    throw new RetikzPlotError(`plot: custom position scale policy "${type}" collides with a built-in scale type`);
+    throw new RetikzPlotError(`plot: custom position scale policy "${type}" collides with a built-in scale type`, {
+      code: RetikzPlotErrorCode.ProviderDuplicate,
+      details: { providerKey: type },
+    });
   }
   return custom ?? builtin;
 };
@@ -53,8 +56,13 @@ export const requireScaleDefinition = (
 ): ScaleDefinition => {
   const def = context.registry.get(operation.type);
   if (def === undefined) {
+    const available = [...context.registry.keys()].sort();
     throw new RetikzPlotError(
-      `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales`,
+      `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales (available: ${available.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: operation.type, scaleName: operation.name, available },
+      },
     );
   }
 
@@ -148,6 +156,10 @@ export const resolveBuiltinPositionOperation = (
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
           `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,
+          {
+            code: RetikzPlotErrorCode.ScaleInvalid,
+            details: { scaleName: operation.name, providerKey: operation.type, received: sourceDomain },
+          },
         );
       }
 
@@ -258,8 +270,25 @@ export const resolvePositionScale = (
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
+    if (isBuiltinScaleOperation(operation)) {
+      throw new RetikzPlotError(
+        `resolvePositionScale: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales bind the color channel only`,
+        {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type, expected: 'position scale' },
+        },
+      );
+    }
     throw new RetikzPlotError(
-      `resolvePositionScale: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales bind the color channel only`,
+      `resolvePositionScale: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          expected: 'options.definitions.positionScalePolicies',
+        },
+      },
     );
   }
 
@@ -274,11 +303,17 @@ export const resolvePositionScale = (
       typeof rawRangeEnd !== 'number' ||
       !Number.isFinite(rawRangeEnd)
     ) {
-      throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`);
+      throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`, {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     }
     const padding = operation.domainPadding;
     if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
+      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     if (lower > 0 || upper > 0) {
@@ -289,6 +324,10 @@ export const resolvePositionScale = (
         if (divisor <= 0 || lower + upper >= divisor) {
           throw new RetikzPlotError(
             `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
+            {
+              code: RetikzPlotErrorCode.ScaleInvalid,
+              details: { scaleName: operation.name, providerKey: operation.type },
+            },
           );
         }
         const created = domainPaddingScale.createScale(
@@ -313,7 +352,10 @@ export const resolvePositionScale = (
   ) {
     const padding = operation.domainPadding;
     if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
+      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
@@ -321,7 +363,10 @@ export const resolvePositionScale = (
     const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
-        throw new RetikzPlotError('categorical domainPadding leaves no positive range');
+        throw new RetikzPlotError('categorical domainPadding leaves no positive range', {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type },
+        });
       const created = domainPaddingScale.createScale(
         { lower: lower / divisor, upper: upper / divisor },
         orientNumericRange(targetRange, operation.reverse),
@@ -368,8 +413,25 @@ export const resolvePositionScaleContinuity = (
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
+    if (isBuiltinScaleOperation(operation)) {
+      throw new RetikzPlotError(
+        `resolvePositionScaleContinuity: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales do not declare position continuity`,
+        {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type, expected: 'position scale' },
+        },
+      );
+    }
     throw new RetikzPlotError(
-      `resolvePositionScaleContinuity: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales do not declare position continuity`,
+      `resolvePositionScaleContinuity: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          expected: 'options.definitions.positionScalePolicies',
+        },
+      },
     );
   }
 
@@ -387,6 +449,14 @@ export const resolveChannelScale = (
   if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
       `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
+      {
+        code: RetikzPlotErrorCode.IncompatibleFieldType,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          received: context.fieldType ?? 'untyped',
+        },
+      },
     );
   }
 
@@ -406,6 +476,10 @@ export const assertScaleFieldCompatible = (
   if (!def.isFieldCompatible(fieldType)) {
     throw new RetikzPlotError(
       `plot: coordinate.${role} scale "${scaleName}" (${scaleType}) is incompatible with ${fieldType} field`,
+      {
+        code: RetikzPlotErrorCode.IncompatibleFieldType,
+        details: { role, scaleName, providerKey: scaleType, received: fieldType },
+      },
     );
   }
 };
@@ -428,6 +502,10 @@ export const assertBaselineScaleCompatible = (
   if (hasBaselineMark) {
     throw new RetikzPlotError(
       `nonlinear continuous scale (${valueScaleType}) cannot be used with interval/area/path closure because their baseline participates in the value axis; use a linear value scale or an open point/line mark`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { providerKey: valueScaleType, expected: 'baseline-compatible scale' },
+      },
     );
   }
 };

@@ -3,6 +3,7 @@ import { BuiltinDataScale, defineScale, FieldMeasurementType, resolveScale } fro
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../src/error';
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { BUILTIN_PLOT_SCALES, resolvePlotScaleRegistry } from '../../src/providers';
@@ -12,6 +13,7 @@ import {
   rebuildPositionScale,
   resolveChannelScale,
   resolvePositionScale,
+  resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
 } from '../../src/resolve/scale';
 import type { IRPlot } from '../../src/schemas';
@@ -570,5 +572,53 @@ describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护'
         ],
       }),
     ).not.toThrow();
+  });
+
+  it('区分自定义比例尺缺失 positionScalePolicies 与内置颜色比例尺误绑位置轴，并附带细分错误码与 details', () => {
+    const customOnlyScale = defineScale({
+      kind: 'mono',
+      paramsSchema: strictObject({}),
+      isFieldCompatible: () => true,
+      resolve: () => ({ domain: [0, 1], range: ['#111111', '#999999'], map: () => '#111111' }),
+    });
+    const registry = resolvePlotScaleRegistry([customOnlyScale]);
+
+    let missingPolicyError: unknown;
+    try {
+      resolvePositionScale({ type: 'mono', name: 'x' }, [], [0, 1], { registry });
+    } catch (error) {
+      missingPolicyError = error;
+    }
+    expect(missingPolicyError).toBeInstanceOf(RetikzPlotError);
+    expect((missingPolicyError as RetikzPlotError).code).toBe(RetikzPlotErrorCode.ScaleInvalid);
+    expect((missingPolicyError as RetikzPlotError).message).toMatch(/positionScalePolicies\["mono"\]/);
+    expect((missingPolicyError as RetikzPlotError).details).toMatchObject({
+      scaleName: 'x',
+      providerKey: 'mono',
+      expected: 'options.definitions.positionScalePolicies',
+    });
+
+    let colorOnPositionError: unknown;
+    try {
+      resolvePositionScaleContinuity({ type: 'ordinal', name: 'c' }, { registry });
+    } catch (error) {
+      colorOnPositionError = error;
+    }
+    expect(colorOnPositionError).toBeInstanceOf(RetikzPlotError);
+    expect((colorOnPositionError as RetikzPlotError).code).toBe(RetikzPlotErrorCode.ScaleInvalid);
+    expect((colorOnPositionError as RetikzPlotError).message).toMatch(
+      /color scales do not declare position continuity/,
+    );
+
+    let unknownScaleError: unknown;
+    try {
+      resolvePositionScale({ type: 'missing-scale', name: 'x' }, [], [0, 1], { registry });
+    } catch (error) {
+      unknownScaleError = error;
+    }
+    expect(unknownScaleError).toBeInstanceOf(RetikzPlotError);
+    expect((unknownScaleError as RetikzPlotError).code).toBe(RetikzPlotErrorCode.ProviderUnknown);
+    expect((unknownScaleError as RetikzPlotError).details.available).toContain('linear');
+    expect((unknownScaleError as RetikzPlotError).details.available).toContain('mono');
   });
 });

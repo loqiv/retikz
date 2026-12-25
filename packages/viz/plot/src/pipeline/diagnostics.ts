@@ -4,11 +4,27 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { PlotWarning, PlotWarningCode, PlotWarningEvent, PlotWarningReporter } from '../contract';
 import { DEFAULT_PLOT_WARNINGS } from '../contract';
 import type { IRPlotMark } from '../schemas';
+import { isBuiltinChannelName } from '../schemas';
 
 /** 单条聚合告警保留的样本行索引上限 */
 const MAX_SAMPLE_ROW_INDICES = 5;
 
 const EMPTY_WARNINGS: ReadonlyArray<PlotWarning> = Object.freeze([]);
+
+/** 直接挂在图元 `encodings` 根上但不在视觉通道保留集中的内置结构键 */
+const BUILTIN_MARK_DIRECT_CHANNELS: ReadonlySet<string> = new Set(['from', 'to']);
+
+/** 直接挂在 `encodings.label[i]` 根上的内置标签通道名（其余自定义标签通道位于 `label[i].channels[target]`） */
+const BUILTIN_LABEL_CHANNELS: ReadonlySet<string> = new Set([
+  'text',
+  'font.size',
+  'font.weight',
+  'textColor',
+  'opacity',
+  'position',
+  'placement',
+  'rotate',
+]);
 
 type DiagnosticReporterCursor = {
   rowIndex: number | undefined;
@@ -170,10 +186,21 @@ export const createPlotWarningCollector = (
 export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
   if (warning.channel.startsWith('label.')) {
-    const rest = warning.channel.slice('label.'.length).split('.');
-    return [...base, 'label', ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]), ...rest];
+    const target = warning.channel.slice('label.'.length);
+    const labelBase: Array<string | number> = [
+      ...base,
+      'label',
+      ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]),
+    ];
+    return BUILTIN_LABEL_CHANNELS.has(target)
+      ? [...labelBase, ...target.split('.')]
+      : [...labelBase, 'channels', target];
   }
-  return warning.channel === 'opacity' ? [...base, 'opacity', 'overall'] : [...base, ...warning.channel.split('.')];
+  if (warning.channel === 'opacity') return [...base, 'opacity', 'overall'];
+  if (isBuiltinChannelName(warning.channel) || BUILTIN_MARK_DIRECT_CHANNELS.has(warning.channel)) {
+    return [...base, ...warning.channel.split('.')];
+  }
+  return [...base, 'channels', warning.channel];
 };
 
 /** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置（缺少诊断器或行索引时直接执行） */

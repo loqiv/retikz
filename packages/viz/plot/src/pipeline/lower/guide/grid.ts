@@ -3,7 +3,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
 import type { CoordinateFrame, CoordinateGuideCapability, PositionScale, TickSet } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../../error';
 import {
   canProjectGridLine,
   defaultGridSpanOf,
@@ -89,6 +89,10 @@ export const emitCoordinateGridLayers = (
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
           'plot: custom coordinate frame does not render grid lines; provide guides.projectGridLine on CoordinateDefinition or disable guide.grid',
+          {
+            code: RetikzPlotErrorCode.GuideInvalid,
+            details: { providerKey: frame.type },
+          },
         );
       }
     }
@@ -107,6 +111,10 @@ export const emitCoordinateGridLayers = (
       if (shouldRejectGrid(guide)) {
         throw new RetikzPlotError(
           `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without frame.roleScales.${role}`,
+          {
+            code: RetikzPlotErrorCode.GuideInvalid,
+            details: { providerKey: frame.type, role },
+          },
         );
       }
       continue;
@@ -120,6 +128,10 @@ export const emitCoordinateGridLayers = (
           const otherRole = spanResolution?.otherRole ?? (frame.roles[0] === role ? frame.roles[1] : frame.roles[0]);
           throw new RetikzPlotError(
             `plot: coordinate "${frame.type}" cannot render grid for dimension "${role}" without orthogonal span for role "${otherRole}"`,
+            {
+              code: RetikzPlotErrorCode.GuideInvalid,
+              details: { providerKey: frame.type, role },
+            },
           );
         }
         continue;

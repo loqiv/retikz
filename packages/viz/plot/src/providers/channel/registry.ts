@@ -1,5 +1,5 @@
 import type { AnyChannelDefinition, AnyCoordinateDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { isBuiltinChannelName } from '../../schemas';
 import { LABEL_CHANNELS, PAINT_CHANNELS, POINT_CHANNELS, RIBBON_CHANNELS, STYLE_CHANNELS } from './features';
 
@@ -40,11 +40,17 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
 
   const registerExtension = (def: AnyChannelDefinition, ownerCoordinateType?: string): void => {
     if (isBuiltinChannelName(def.channel)) {
-      throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`);
+      throw new RetikzPlotError(`plot: custom channel "${def.channel}" collides with a built-in channel name`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: def.channel, channel: def.channel },
+      });
     }
 
     if (registry.has(def.channel)) {
-      throw new RetikzPlotError(`plot: duplicate custom channel registration: "${def.channel}"`);
+      throw new RetikzPlotError(`plot: duplicate custom channel registration: "${def.channel}"`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: def.channel, channel: def.channel },
+      });
     }
 
     if (
@@ -56,6 +62,10 @@ export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): Ch
     ) {
       throw new RetikzPlotError(
         `plot: custom channel "${def.channel}" declared an empty deliver object; omit deliver for semantic channels or specify at least one host writer`,
+        {
+          code: RetikzPlotErrorCode.ChannelInvalid,
+          details: { providerKey: def.channel, channel: def.channel },
+        },
       );
     }
 

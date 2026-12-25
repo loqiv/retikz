@@ -14,7 +14,7 @@ import type {
   PositionScale,
   TickSet,
 } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import {
   axisTitlePlacementRatioOf,
   calculateShiftedAxisTitlePosition,
@@ -67,6 +67,10 @@ export const assertValidGuideDimensions = (
     if (!isDimensionRole(guide.dimension) || !roles.includes(guide.dimension)) {
       throw new RetikzPlotError(
         `plot: ${coordinateType} coordinate system does not support axis dimension "${guide.dimension}" (valid dimensions: ${roles.join(', ')})`,
+        {
+          code: RetikzPlotErrorCode.UnsupportedRole,
+          details: { role: guide.dimension, available: [...roles], providerKey: coordinateType },
+        },
       );
     }
   }
@@ -131,13 +135,22 @@ export const layoutGenericAxis = (
   const { guide, visibleTicks: ticks } = axis;
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
-    throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`);
+    throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`, {
+      code: RetikzPlotErrorCode.GuideInvalid,
+      details: { providerKey: frame.type, received: guide.placement.kind },
+    });
   }
   if (guide.crossing !== undefined && guide.crossing !== false) {
-    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
+    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes', {
+      code: RetikzPlotErrorCode.GuideInvalid,
+      details: { providerKey: frame.type },
+    });
   }
   if (guide.ticks?.endpoint !== undefined) {
-    throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes');
+    throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes', {
+      code: RetikzPlotErrorCode.GuideInvalid,
+      details: { providerKey: frame.type },
+    });
   }
 
   const dimension = guide.dimension;

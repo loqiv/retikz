@@ -1,5 +1,5 @@
 import type { AnyCoordinateDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
 
 /**
@@ -30,7 +30,10 @@ export const resolveCoordinateRegistry = (
 
     for (const role of roles) {
       if (seen.has(role)) {
-        throw new RetikzPlotError(`plot: coordinate "${type}" has duplicate coordinate role: "${role}"`);
+        throw new RetikzPlotError(`plot: coordinate "${type}" has duplicate coordinate role: "${role}"`, {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: type, role },
+        });
       }
 
       seen.add(role);
@@ -42,6 +45,10 @@ export const resolveCoordinateRegistry = (
     if (!Number.isInteger(maxPasses) || maxPasses < 1) {
       throw new RetikzPlotError(
         `plot: coordinate "${type}" maxAxisReservePasses must be a positive integer (got ${String(maxPasses)})`,
+        {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: type, received: maxPasses, expected: 'positive integer' },
+        },
       );
     }
   };
@@ -60,7 +67,10 @@ export const resolveCoordinateRegistry = (
     assertCoordinateRoles(type, def.roles);
     assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     if (registry.has(type)) {
-      throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
+      throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: type },
+      });
     }
 
     registry.set(type, def);

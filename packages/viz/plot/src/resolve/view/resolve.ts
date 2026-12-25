@@ -1,7 +1,7 @@
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../geometry';
 import type {
   IRPlot,
@@ -79,7 +79,12 @@ const resolveCoordinateScopeRegistry = (
     const scopes: Array<CoordinateScopeRegistryEntry> = [];
     const seen = new Set<string>();
     const registerScope = (entry: CoordinateScopeRegistryEntry): void => {
-      if (seen.has(entry.id)) throw new RetikzPlotError(`plot: coordinate view "${entry.id}" is duplicated`);
+      if (seen.has(entry.id)) {
+        throw new RetikzPlotError(`plot: coordinate view "${entry.id}" is duplicated`, {
+          code: RetikzPlotErrorCode.ProviderDuplicate,
+          details: { providerKey: entry.id },
+        });
+      }
       seen.add(entry.id);
       scopes.push(entry);
     };
@@ -89,8 +94,15 @@ const resolveCoordinateScopeRegistry = (
       if (placement?.kind === CoordinateViewPlacementKind.Slot) {
         const scaffold = scaffolds.find(item => item.id === placement.arrangement);
         const track = scaffold?.tracks.find(item => item.id === placement.slot);
-        if (!scaffold || !track)
-          throw new RetikzPlotError(`plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`);
+        if (!scaffold || !track) {
+          throw new RetikzPlotError(
+            `plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`,
+            {
+              code: RetikzPlotErrorCode.ProviderUnknown,
+              details: { providerKey: placement.slot },
+            },
+          );
+        }
         registerScope({
           id: view.id,
           coordinate: view.coordinate,
@@ -133,7 +145,9 @@ const resolveCoordinateScopeRegistry = (
   }
 
   if (node.coordinate === undefined) {
-    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or view');
+    throw new RetikzPlotError('plot: IRPlot requires either coordinate shorthand or view', {
+      code: RetikzPlotErrorCode.LayoutInvalid,
+    });
   }
 
   return {
@@ -156,26 +170,38 @@ export const resolveView = (node: IRPlot): ViewResolution => {
     else scaffolds.push(arrangement);
   }
   if (facets.length > 1) {
-    throw new RetikzPlotError('plot: view supports at most one facet arrangement in the same plot');
+    throw new RetikzPlotError('plot: view supports at most one facet arrangement in the same plot', {
+      code: RetikzPlotErrorCode.LayoutInvalid,
+    });
   }
   if (facets.length > 0 && scaffolds.length > 0) {
-    throw new RetikzPlotError('plot: view cannot mix facet and track arrangements in the same plot');
+    throw new RetikzPlotError('plot: view cannot mix facet and track arrangements in the same plot', {
+      code: RetikzPlotErrorCode.LayoutInvalid,
+    });
   }
   const coordinateScopes = resolveCoordinateScopeRegistry(node, facets, scaffolds);
   if (facets.length === 1) {
     const facetViewId = formatFacetViewId(facets[0]);
     if (coordinateScopes.scopes.some(scope => scope.id !== facetViewId)) {
-      throw new RetikzPlotError('plot: facet plot cannot register unused non-facet coordinate views');
+      throw new RetikzPlotError('plot: facet plot cannot register unused non-facet coordinate views', {
+        code: RetikzPlotErrorCode.LayoutInvalid,
+      });
     }
     if (node.marks.some(mark => mark.coordinateView !== undefined && mark.coordinateView !== facetViewId)) {
-      throw new RetikzPlotError(`plot: facet plot marks must target facet view "${facetViewId}"`);
+      throw new RetikzPlotError(`plot: facet plot marks must target facet view "${facetViewId}"`, {
+        code: RetikzPlotErrorCode.LayoutInvalid,
+        details: { expected: facetViewId },
+      });
     }
     if (
       (node.guides ?? []).some(
         guide => isAxisGuide(guide) && guide.coordinateView !== undefined && guide.coordinateView !== facetViewId,
       )
     ) {
-      throw new RetikzPlotError(`plot: facet plot axis guides must target facet view "${facetViewId}"`);
+      throw new RetikzPlotError(`plot: facet plot axis guides must target facet view "${facetViewId}"`, {
+        code: RetikzPlotErrorCode.LayoutInvalid,
+        details: { expected: facetViewId },
+      });
     }
   }
   const policyContext: ViewPolicyContext = {

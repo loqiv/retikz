@@ -23,7 +23,7 @@ import {
   PositionScaleContinuity as ContinuityEnum,
   readCoordinateScaleNames,
 } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { addMarginReserve } from '../../geometry';
 import type {
   IRPlot,
@@ -94,6 +94,10 @@ const assertKnownPositionEncodingRoles = (
       if (!roleSet.has(key)) {
         throw new RetikzPlotError(
           `plot: ${coordinateType} coordinate system does not support encoding role "${key}" on ${mark.type} marks (valid roles: ${roles.join(', ')})`,
+          {
+            code: RetikzPlotErrorCode.UnsupportedRole,
+            details: { role: key, available: [...roles], providerKey: coordinateType },
+          },
         );
       }
     }
@@ -114,6 +118,10 @@ const assertRequiredPositionChannels = (
         if (getPositionForRole(mark, channel) === undefined) {
           throw new RetikzPlotError(
             `plot: ${coordinateType} coordinate system requires the "${channel}" position channel on ${mark.type} marks, but it is missing`,
+            {
+              code: RetikzPlotErrorCode.MissingRequiredRole,
+              details: { role: channel, available: [...roles], providerKey: coordinateType },
+            },
           );
         }
       }
@@ -123,7 +131,10 @@ const assertRequiredPositionChannels = (
     for (const encoding of collectMarkPositionInputs(mark)) {
       for (const channel of roles) {
         if (encoding[channel] === undefined) {
-          throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel);
+          throw new RetikzPlotError('Coordinate ' + coordinateType + ' requires position role ' + channel, {
+            code: RetikzPlotErrorCode.MissingRequiredRole,
+            details: { role: channel, available: [...roles], providerKey: coordinateType },
+          });
         }
       }
     }
@@ -162,7 +173,13 @@ const resolveScaleForRole = (
   let definition: IRPlotScaleOperation;
   if (scaleName !== undefined) {
     const found = scaleByName.get(scaleName);
-    if (!found) throw new RetikzPlotError(`plot: coordinate.${role} references unknown scale "${scaleName}"`);
+    if (!found) {
+      const available = [...scaleByName.keys()].sort();
+      throw new RetikzPlotError(`plot: coordinate.${role} references unknown scale "${scaleName}"`, {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { role, scaleName, providerKey: scaleName, available },
+      });
+    }
     if (node.data.model !== undefined) {
       for (const type of types) {
         assertScaleFieldCompatible(role, found.type, type, scaleName, {
@@ -178,6 +195,10 @@ const resolveScaleForRole = (
     if (distinct.length > 1) {
       throw new RetikzPlotError(
         `plot: coordinate.${role} omitted but its bound fields have mixed types [${distinct.join(', ')}]; declare an explicit scale`,
+        {
+          code: RetikzPlotErrorCode.IncompatibleFieldType,
+          details: { role, received: distinct },
+        },
       );
     }
 
@@ -207,6 +228,10 @@ const resolveScaleWithPadding = (
   if (!runtime.roles.includes(role)) {
     throw new RetikzPlotError(
       `plot: ${runtime.coordinateOperation.type} coordinate system does not support encoding role "${role}" (valid roles: ${runtime.roles.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.UnsupportedRole,
+        details: { role, available: [...runtime.roles], providerKey: runtime.coordinateOperation.type },
+      },
     );
   }
 
@@ -579,8 +604,13 @@ export const requireCoordinateDefinition = (
 ): AnyCoordinateDefinition => {
   const definition = registry.get(operation.type);
   if (definition === undefined) {
+    const available = [...registry.keys()].sort();
     throw new RetikzPlotError(
-      `plot: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates`,
+      `plot: coordinate type "${operation.type}" is not registered; pass a CoordinateDefinition via options.definitions.coordinates (available: ${available.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: operation.type, available },
+      },
     );
   }
 

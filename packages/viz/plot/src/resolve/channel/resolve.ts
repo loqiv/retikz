@@ -19,7 +19,7 @@ import {
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
 } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
 import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import { isBuiltinChannelName, PlotMark } from '../../schemas';
@@ -65,24 +65,47 @@ const assertCustomMarkChannels = (
     if (isBuiltinChannelName(channel)) {
       throw new RetikzPlotError(
         `plot: built-in channel "${channel}" must be declared directly on mark.encodings, not under encodings.channels`,
+        {
+          code: RetikzPlotErrorCode.ChannelInvalid,
+          details: { channel },
+        },
       );
     }
     const definition = channelRegistry.get(channel);
-    if (!definition) throw new RetikzPlotError(`plot: channel "${channel}" is not registered`);
+    if (!definition) {
+      const available = [...channelRegistry.keys()].filter(name => !isBuiltinChannelName(name)).sort();
+      throw new RetikzPlotError(`plot: channel "${channel}" is not registered`, {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: channel, channel, available },
+      });
+    }
     const ownerCoordinate = channelRegistry.coordinateOwners.get(channel);
     if (ownerCoordinate !== undefined && coordinateType !== undefined && ownerCoordinate !== coordinateType) {
-      throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`);
+      throw new RetikzPlotError(`plot: channel "${channel}" is only supported under "${ownerCoordinate}" coordinate`, {
+        code: RetikzPlotErrorCode.ChannelInvalid,
+        details: { channel, expected: ownerCoordinate, received: coordinateType },
+      });
     }
     if (channelRegistry.cellProjectionChannels.has(channel) && !supportsCellProjection) {
-      throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`);
+      throw new RetikzPlotError(`plot: channel "${channel}" is only supported on interval marks`, {
+        code: RetikzPlotErrorCode.ChannelInvalid,
+        details: { channel, expected: 'interval' },
+      });
     }
     if (isLabelOnlyDefinition(definition)) {
       throw new RetikzPlotError(
         `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
+        {
+          code: RetikzPlotErrorCode.ChannelInvalid,
+          details: { channel },
+        },
       );
     }
     if (definition.deliver !== undefined && definition.deliver[markHost] === undefined) {
-      throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`);
+      throw new RetikzPlotError(`plot: mark "${mark.type}" does not consume channel "${channel}"`, {
+        code: RetikzPlotErrorCode.ChannelInvalid,
+        details: { channel, received: mark.type },
+      });
     }
   }
 };
@@ -191,7 +214,11 @@ const createChannelBindingContext = (
   if (scaleName !== undefined) {
     scale = scaleByName.get(scaleName);
     if (scale === undefined) {
-      throw new RetikzPlotError(`plot: ${channel} channel references unknown scale "${scaleName}"`);
+      const available = [...scaleByName.keys()].sort();
+      throw new RetikzPlotError(`plot: ${channel} channel references unknown scale "${scaleName}"`, {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { channel, scaleName, providerKey: scaleName, available },
+      });
     }
   }
 
@@ -289,6 +316,10 @@ const resolveLabelChannelBindings = (
         if (isBuiltinChannelName(target)) {
           throw new RetikzPlotError(
             `Mark "${mark.id ?? mark.type}" label[${index}].channels.${target}: built-in label channel must be declared directly on label, not under label.channels`,
+            {
+              code: RetikzPlotErrorCode.ChannelInvalid,
+              details: { channel: `label.${target}` },
+            },
           );
         }
         const ownerCoordinate = channelRegistry.coordinateOwners.get(target);
@@ -299,6 +330,10 @@ const resolveLabelChannelBindings = (
         ) {
           throw new RetikzPlotError(
             `plot: channel "${target}" is only supported under "${ownerCoordinate}" coordinate`,
+            {
+              code: RetikzPlotErrorCode.ChannelInvalid,
+              details: { channel: `label.${target}`, expected: ownerCoordinate, received: context.coordinateType },
+            },
           );
         }
       }
@@ -311,11 +346,19 @@ const resolveLabelChannelBindings = (
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
       const diagnosticChannel = `label.${target}`;
       if (definition === undefined || !hasLabelHostDelivery(definition)) {
-        throw new RetikzPlotError(`${location}: label channel is not registered`);
+        throw new RetikzPlotError(`${location}: label channel is not registered`, {
+          code: RetikzPlotErrorCode.ProviderUnknown,
+          details: { channel: diagnosticChannel, providerKey: target },
+        });
       }
       const field = getChannelField(binding);
       const hostWriter = markHost === 'node' ? definition.deliver?.nodeLabel : definition.deliver?.pathLabel;
-      if (hostWriter === undefined) throw new RetikzPlotError(`${location}: unsupported label host`);
+      if (hostWriter === undefined) {
+        throw new RetikzPlotError(`${location}: unsupported label host`, {
+          code: RetikzPlotErrorCode.ChannelInvalid,
+          details: { channel: diagnosticChannel, received: markHost },
+        });
+      }
 
       let resolution: ChannelResolution<JsonValue> | undefined;
       try {
