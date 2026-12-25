@@ -102,11 +102,46 @@ export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
   shape: TShape,
 ): shape is TShape & RequiredShapeAngles => countShapeAngles(shape) === 2;
 
+/** 校验有向弧图形恰好提供两项角度字段，并指向缺失或冗余的字段路径 */
+export const refineRequiredShapeAngles = (input: ShapeAngles, ctx: RefinementCtx): void => {
+  const count = countShapeAngles(input);
+  if (count === 2) return;
+  if (count === 3) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['sweepAngle'],
+      message: 'Supply exactly two of startAngle, endAngle, and sweepAngle (omit the redundant third field).',
+      continue: false,
+    });
+    return;
+  }
+
+  const missingField = input.startAngle === undefined ? 'startAngle' : 'endAngle';
+  ctx.addIssue({
+    code: 'custom',
+    path: [missingField],
+    message: 'Supply exactly two of startAngle, endAngle, and sweepAngle.',
+    continue: false,
+  });
+};
+
 /** 校验支持完整轮廓图形的角度组合（须为 0 项或 2 项），且未提供角度时不允许指定 `closed` */
 export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx: RefinementCtx): void => {
   const count = countShapeAngles(input);
-  if (count !== 2 && count !== 0)
-    ctx.addIssue({ code: 'custom', path: ['startAngle'], message: 'Supply exactly two angle fields.' });
+  if (count === 1) {
+    const missingField = input.startAngle === undefined ? 'startAngle' : 'endAngle';
+    ctx.addIssue({
+      code: 'custom',
+      path: [missingField],
+      message: 'Supply exactly two of startAngle, endAngle, and sweepAngle (or omit all three for a full shape).',
+    });
+  } else if (count === 3) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['sweepAngle'],
+      message: 'Supply at most two of startAngle, endAngle, and sweepAngle.',
+    });
+  }
   if (count === 0 && input.closed !== undefined)
     ctx.addIssue({ code: 'custom', path: ['closed'], message: 'Partial closure requires angles.' });
 };
@@ -120,11 +155,26 @@ export const refineShapeBox = (
   },
   ctx: RefinementCtx,
 ): void => {
-  if (input.inset !== undefined && input.outset !== undefined)
-    ctx.addIssue({ code: 'custom', path: ['inset'], message: 'Use inset or outset, not both.' });
+  if (input.inset !== undefined && input.outset !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['outset'], message: 'Use inset or outset, not both.' });
+    return;
+  }
   const width = input.box?.width ?? Math.abs((input.corner2?.[0] ?? 0) - (input.corner1?.[0] ?? 0));
   const height = input.box?.height ?? Math.abs((input.corner2?.[1] ?? 0) - (input.corner1?.[1] ?? 0));
   const delta = input.outset ?? -(input.inset ?? 0);
-  if (width + 2 * delta <= 0 || height + 2 * delta <= 0)
-    ctx.addIssue({ code: 'custom', path: ['inset'], message: 'Adjusted box must have positive dimensions.' });
+  if (width + 2 * delta <= 0 || height + 2 * delta <= 0) {
+    if (input.inset !== undefined && width > 0 && height > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['inset'],
+        message: 'Inset reduces box width or height to non-positive dimensions.',
+      });
+    } else {
+      ctx.addIssue({
+        code: 'custom',
+        path: [input.box !== undefined ? 'box' : 'corner2'],
+        message: 'Adjusted box must have positive width and height.',
+      });
+    }
+  }
 };

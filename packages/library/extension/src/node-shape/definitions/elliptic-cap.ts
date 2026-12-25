@@ -11,20 +11,16 @@ export const EllipticCapShapeParamsSchema = strictObject({
    * 两个半椭圆端盖所在的主轴方向
    * @default 'vertical'
    */
-  axis: zodEnum(['vertical', 'horizontal']).optional().describe('Main axis of the elliptic caps.'),
+  axis: zodEnum(['vertical', 'horizontal']).default('vertical').describe('Main axis of the elliptic caps.'),
   /**
    * 单个半椭圆端盖沿主轴方向的深度（用户单位），为 `0` 时退化为矩形，绘制时会钳制在对应外接半轴以内
    * @default 8
    */
-  capDepth: NonNegativeNumberSchema.optional().describe('Depth of each elliptic cap in user units.'),
+  capDepth: NonNegativeNumberSchema.default(8).describe('Depth of each elliptic cap in user units.'),
 });
 
 /** 轴向半椭圆端形状共享的参数类型 */
 export type EllipticCapShapeParams = ZodInfer<typeof EllipticCapShapeParamsSchema>;
-
-const axisOf = (params: EllipticCapShapeParams): 'vertical' | 'horizontal' => params.axis ?? 'vertical';
-
-const capDepthOf = (params: EllipticCapShapeParams): number => params.capDepth ?? 8;
 
 /** 求局部原点出发的射线与线段的最近正向交点参数，平行或无交点时返回 `undefined` */
 const rayLineParameter = (direction: Position, from: Position, to: Position): number | undefined => {
@@ -76,8 +72,8 @@ export const ellipticCapLocalBoundary = (
     if (value !== undefined && Number.isFinite(value) && value > 1e-12) candidates.push(value);
   };
 
-  if (axisOf(params) === 'vertical') {
-    const depth = Math.min(capDepthOf(params), halfHeight);
+  if (params.axis === 'vertical') {
+    const depth = Math.min(params.capDepth, halfHeight);
     if (depth === 0) {
       const scale = Math.min(
         direction[0] === 0 ? Number.POSITIVE_INFINITY : halfWidth / Math.abs(direction[0]),
@@ -97,7 +93,7 @@ export const ellipticCapLocalBoundary = (
       }
     }
   } else {
-    const depth = Math.min(capDepthOf(params), halfWidth);
+    const depth = Math.min(params.capDepth, halfWidth);
     if (depth === 0) {
       const scale = Math.min(
         direction[0] === 0 ? Number.POSITIVE_INFINITY : halfWidth / Math.abs(direction[0]),
@@ -133,8 +129,8 @@ export const ellipticCapCommands = (
   const halfWidth = bounds.width / 2;
   const halfHeight = bounds.height / 2;
   const point = ([x, y]: Position): Position => [round(bounds.x + x), round(bounds.y + y)];
-  if (axisOf(params) === 'vertical') {
-    const depth = Math.min(capDepthOf(params), halfHeight);
+  if (params.axis === 'vertical') {
+    const depth = Math.min(params.capDepth, halfHeight);
     if (depth === 0) {
       return [
         { kind: 'move', to: point([-halfWidth, -halfHeight]) },
@@ -184,7 +180,7 @@ export const ellipticCapCommands = (
     return commands;
   }
 
-  const depth = Math.min(capDepthOf(params), halfWidth);
+  const depth = Math.min(params.capDepth, halfWidth);
   if (depth === 0) {
     return [
       { kind: 'move', to: point([-halfWidth, -halfHeight]) },
@@ -243,16 +239,16 @@ export const circumscribeEllipticCaps = (
   innerHalfHeight: number,
   params: EllipticCapShapeParams,
 ): Readonly<BoundsHalfAxes> =>
-  axisOf(params) === 'vertical'
-    ? { halfWidth: innerHalfWidth, halfHeight: innerHalfHeight + capDepthOf(params) }
-    : { halfWidth: innerHalfWidth + capDepthOf(params), halfHeight: innerHalfHeight };
+  params.axis === 'vertical'
+    ? { halfWidth: innerHalfWidth, halfHeight: innerHalfHeight + params.capDepth }
+    : { halfWidth: innerHalfWidth + params.capDepth, halfHeight: innerHalfHeight };
 
-/** 按面积缩放比例调整显式提供的 `capDepth`，未指定时保持缺省状态 */
+/** 按面积缩放比例调整 `capDepth` */
 export const scaleEllipticCapParams = (
   params: EllipticCapShapeParams,
   scaleX: number,
   scaleY: number,
 ): EllipticCapShapeParams => ({
   ...params,
-  ...(params.capDepth === undefined ? {} : { capDepth: params.capDepth * Math.sqrt(scaleX * scaleY) }),
+  capDepth: params.capDepth * Math.sqrt(scaleX * scaleY),
 });

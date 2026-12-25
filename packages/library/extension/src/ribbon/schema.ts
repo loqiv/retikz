@@ -1,5 +1,5 @@
 import type { IRPolarPosition, IRStep } from '@retikz/core';
-import { BoundaryLabelSchema, PathLabelSchema, PolarPositionSchema, StepSchema, Vector2Schema } from '@retikz/core';
+import { BoundaryLabelSchema, PathLabelSchema, StepSchema, Vector2Schema } from '@retikz/core';
 import {
   createOpenStringSchema,
   JsonObjectSchema,
@@ -9,7 +9,7 @@ import {
 } from '@retikz/foundation';
 import type { Vector2 } from '@retikz/math';
 import type { infer as ZodInfer, input as ZodInput, ZodType } from 'zod';
-import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, discriminatedUnion, enum as zodEnum, lazy, literal, number, strictObject, union } from 'zod';
 
 import {
   RibbonAlignment,
@@ -113,6 +113,18 @@ export const RibbonWidthSchema = discriminatedUnion('kind', [
   ProfileRibbonWidthSchema,
 ]);
 
+/** 不允许命名原点的极坐标流带方向 */
+const RibbonPolarDirectionSchema: ZodType<RibbonPolarDirection, RibbonPolarDirection> = strictObject({
+  /** 极坐标原点，仅支持二维坐标向量或嵌套极坐标方向，省略时默认为 `[0, 0]` */
+  origin: union([Vector2Schema, lazy(() => RibbonPolarDirectionSchema)])
+    .optional()
+    .describe('Cartesian origin [x, y] or nested polar direction; defaults to [0, 0]. Named origins are not allowed.'),
+  /** 屏幕坐标系中自 +x 轴顺时针起算的角度（度） */
+  angle: number().describe('Degrees clockwise from +x in screen coordinates.'),
+  /** 极径长度（用户单位） */
+  radius: number().describe('Radius or distance in user units.'),
+}).describe('Polar direction sugar converted to a vector before normalization; named origins are disallowed.');
+
 /** 流带端面截面轴向 */
 export const RibbonDirectionSchema = union([
   number().describe('Direction angle in degrees, where 0 points to the positive x axis.'),
@@ -121,16 +133,7 @@ export const RibbonDirectionSchema = union([
   }).describe(
     'Direction vector [x, y]; Position tuples share the same shape and are treated as vectors from the origin.',
   ),
-  PolarPositionSchema.superRefine((position, context) => {
-    let origin = position.origin;
-    const path: Array<string> = ['origin'];
-    while (origin !== undefined && typeof origin !== 'string' && 'origin' in origin) {
-      origin = origin.origin;
-      path.push('origin');
-    }
-    if (typeof origin === 'string')
-      context.addIssue({ code: 'custom', path, message: 'Ribbon direction cannot use a named origin.' });
-  }).describe('PolarPosition sugar converted to a vector before normalization.'),
+  RibbonPolarDirectionSchema,
 ]).describe('Endpoint section axis as an angle, Vector2/Position tuple, or PolarPosition sugar.') as ZodType<
   IRRibbonDirection,
   IRRibbonDirection

@@ -3,7 +3,7 @@ import { Arc } from '@retikz/standard-react/shape';
 import type { FC } from 'react';
 
 /**
- * Arc 闭合方式：缺省开放弧；close="chord" 两端连弦成弓形；close="sector" 连回圆心成扇形。
+ * Arc 闭合方式：缺省开放弧；closed="chord" 两端连弦成弓形；closed="sector" 连回圆心成扇形。
  * 后两者闭合成区域，可直接 fill。
  */
 const Demo: FC = () => (
@@ -16,7 +16,7 @@ const Demo: FC = () => (
       radius={50}
       startAngle={-50}
       endAngle={50}
-      close="chord"
+      closed="chord"
       style={{ strokeWidth: 2, fill: 'dodgerblue', opacity: { fill: 0.3 } }}
     />
     {/* 扇形闭合：两端连回圆心 */}
@@ -25,7 +25,7 @@ const Demo: FC = () => (
       radius={50}
       startAngle={-50}
       endAngle={50}
-      close="sector"
+      closed="sector"
       style={{ strokeWidth: 2, fill: 'darkorange', opacity: { fill: 0.4 } }}
     />
   </Layout>

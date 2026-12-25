@@ -26,4 +26,4 @@ Use `at` for a grid, axes, legend, surface, data structure or whole card. These 
 - [Cards](references/cards.md): record → block with header, sections, aligned fields and footer.
 - [Code](references/entities.md): declarations and values → ready-made entity cards.
 
-Use the recipe's shared defaults for legibility, not per-item decoration. Render first; query only missing fields, e.g. `retikz schema standard arc --path close --json`. [Names](manifest.json) · [Non-CLI hosts](references/host.md).
+Use the recipe's shared defaults for legibility, not per-item decoration. Render first; query only missing fields, e.g. `retikz schema standard arc --path closed --json`. [Names](manifest.json) · [Non-CLI hosts](references/host.md).

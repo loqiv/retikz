@@ -669,6 +669,68 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '声明端点箭头定义，提供静态参数类型检查': 'Declares an endpoint arrow definition with static parameter type checking',
   '原样返回箭头定义（擦除为可存入注册表的 `ArrowDefinition`）':
     'Returns the arrow definition unchanged (type-erased to `ArrowDefinition` for registry storage)',
+  '圆弧与椭圆弧组件 `Arc` 的属性配置': 'Props for the circular/elliptical arc component `Arc`',
+  '合并 `@retikz/standard-vanilla/shape` 的 `InputArc` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
+    'Combines `InputArc` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  '显式指定的图形路径标识，用于锚点引用、连线定位或事件关联':
+    'Explicit path identifier for anchor references, edge targeting, or host events',
+  '绘制圆弧或椭圆弧的声明式 React 组件，对应 `@retikz/standard/shape` 的 `arc` 复合图元':
+    'Declarative React component that draws a circular or elliptical arc, corresponding to the `arc` composite in `@retikz/standard/shape`',
+  '支持单一数值半径（圆弧）或 `{ x, y }` 双半轴（椭圆弧），通过 `closed` 控制开放弧、弦闭合或扇形闭合，并支持附着路径标注与宿主交互事件':
+    'Supports a scalar radius (circular arc) or `{ x, y }` semi-axes (elliptical arc), controls open/chord/sector closure via `closed`, and supports path labels and host interaction events',
+  '扇形与环形扇区组件 `Sector` 的属性配置': 'Props for the solid or annular sector component `Sector`',
+  '合并 `@retikz/standard-vanilla/shape` 的 `InputSector` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项':
+    'Combines `InputSector` geometry and styling props from `@retikz/standard-vanilla/shape` with host interaction events from `@retikz/react`, plus an optional path `id`; supply exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  '绘制实心扇形或环形扇区的声明式 React 组件，对应 `@retikz/standard/shape` 的 `sector` 复合图元':
+    'Declarative React component that draws a solid or annular sector, corresponding to the `sector` composite in `@retikz/standard/shape`',
+  '支持圆形与椭圆轮廓；省略 `innerRadius` 或取零值时绘制实心扇形，指定正值 `innerRadius` 时绘制环形扇区（此时 `center` 须为字面笛卡尔坐标），并支持附着路径标注与宿主交互事件':
+    'Supports circular and elliptical outlines; omitting `innerRadius` or setting it to zero draws a solid sector, while a positive `innerRadius` draws an annular sector (requiring a literal Cartesian `center`), with path labels and host interaction events',
+  '在 Vanilla 场景中创建圆弧或椭圆弧的输入配置':
+    'Authoring input for creating a circular or elliptical arc in a Vanilla scene',
+  '基于 `IRArc` 省略固定的 `namespace` 与 `type` 字段，并为中心目标 `center` 与路径箭头 `arrow` 开放 Vanilla 简写，供 `arc` 与 `arcInputEmbedAdapter` 使用':
+    'Derived from `IRArc` without fixed `namespace` and `type` fields, allowing Vanilla shorthands for `center` and `arrow`, used by `arc` and `arcInputEmbedAdapter`',
+  '圆弧在 Vanilla 场景中的嵌入适配器': 'Vanilla scene embed adapter for arcs',
+  '在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准圆弧复合节点并自动附带圆弧编译所需的依赖提供器':
+    'Expands target and arrow shorthands during scene normalization, lowering input to a Standard arc composite node with its required compiler provider',
+  '创建可嵌入 Vanilla 场景的圆弧或椭圆弧图元': 'Creates an embeddable circular or elliptical arc for a Vanilla scene',
+  '若 `input.id` 已指定，会同时作为该嵌入对象与最终编译路径的标识':
+    'When `input.id` is provided, it is used as both the embed identifier and the compiled path identifier',
+  '圆弧的中心目标、半径、角度、闭合方式、样式及可选标识配置':
+    'Arc center target, radius, angles, closure mode, style, and optional identifier',
+  '可直接作为 Vanilla 场景子节点的圆弧嵌入对象': 'Embeddable arc element for Vanilla scene children',
+  '在 Vanilla 场景中创建实心扇形或环形扇区的输入配置':
+    'Authoring input for creating a solid or annular sector in a Vanilla scene',
+  '基于 `IRSector` 保留圆形、椭圆及实心与环形分支并省略固定的 `namespace` 与 `type` 字段，支持路径箭头 `arrow` 简写，并在实心扇形分支为 `center` 开放目标简写（环形分支保留字面坐标约束），供 `sector` 与 `sectorInputEmbedAdapter` 使用':
+    'Derived from `IRSector` preserving circular, elliptical, solid, and annular branches without `namespace` and `type`; supports `arrow` shorthands and `center` target shorthands on solid branches (annular branches keep literal coordinates)',
+  '扇形在 Vanilla 场景中的嵌入适配器': 'Vanilla scene embed adapter for sectors',
+  '在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准扇形复合节点并自动附带扇形编译所需的依赖提供器':
+    'Expands target and arrow shorthands during scene normalization, lowering input to a Standard sector composite node with its required compiler provider',
+  '创建可嵌入 Vanilla 场景的实心扇形或环形扇区图元':
+    'Creates an embeddable solid or annular sector for a Vanilla scene',
+  '扇形的中心、内外半径、角度、样式及可选标识配置':
+    'Sector center, outer/inner radii, angles, style, and optional identifier',
+  '可直接作为 Vanilla 场景子节点的扇形嵌入对象': 'Embeddable sector element for Vanilla scene children',
+  '圆弧或椭圆弧的持久化 IR 类型，要求在起始角、终止角与扫角中恰好指定两项':
+    'Persistent IR type for a circular or elliptical arc; requires exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  "构造带有 `standard` 命名空间与 `'arc'` 类型标记的圆弧 IR":
+    "Constructs an arc IR node with the `standard` namespace and `'arc'` type discriminator",
+  '省略 `namespace` 与 `type` 的圆弧几何与路径属性': 'Arc geometry and path properties without `namespace` and `type`',
+  '可直接用于 Core 编译的 `IRArc` 对象': '`IRArc` object ready for Core compilation',
+  '圆弧（`standard:arc`）的 Core 复合图形定义，负责按 `ArcSchema` 校验输入并编译为单一路径':
+    'Core composite definition for arcs (`standard:arc`), validating input against `ArcSchema` and lowering to a single path',
+  '圆弧复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:arc` 键延迟加载 `arcDefinition`':
+    'On-demand Core dependency provider that lazily supplies `arcDefinition` under the `standard:arc` key',
+  '实心扇形或环形扇区的持久化 IR 类型，要求在起始角、终止角与扫角中恰好指定两项':
+    'Persistent IR type for a solid or annular sector; requires exactly two of `startAngle`, `endAngle`, and `sweepAngle`',
+  "构造带有 `standard` 命名空间与 `'sector'` 类型标记的扇形 IR":
+    "Constructs a sector IR node with the `standard` namespace and `'sector'` type discriminator",
+  '省略 `namespace` 与 `type` 的扇形几何与路径属性':
+    'Sector geometry and path properties without `namespace` and `type`',
+  '可直接用于 Core 编译的 `IRSector` 对象': '`IRSector` object ready for Core compilation',
+  '扇形（`standard:sector`）的 Core 复合图形定义，负责按 `SectorSchema` 校验输入并编译为单一路径':
+    'Core composite definition for sectors (`standard:sector`), validating input against `SectorSchema` and lowering to a single path',
+  '扇形复合能力的按需依赖提供者，供 Core 编译注册表按 `standard:sector` 键延迟加载 `sectorDefinition`':
+    'On-demand Core dependency provider that lazily supplies `sectorDefinition` under the `standard:sector` key',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

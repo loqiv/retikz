@@ -528,7 +528,7 @@ it('判分能区分方向、路由和对齐策略', () => {
     ).toEqual([]);
   }
   choices(presentation.GridSchema, ['border.order'], Object.values(presentation.GridBorderOrder));
-  choices(shape.ArcSchema, ['close'], shape.ArcSchema.shape.close.unwrap().options);
+  choices(shape.ArcSchema, ['closed'], shape.ArcSchema.options[0].shape.closed.unwrap().options);
   choices(shape.CircleSchema, ['closed'], shape.CircleSchema.options[0].shape.closed.unwrap().options);
   choices(shape.CircleSchema, ['fit'], shape.CircleSchema.options[3].shape.fit.unwrap().options);
   choices(shape.EllipseSchema, ['closed'], shape.EllipseSchema.options[0].shape.closed.unwrap().options);

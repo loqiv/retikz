@@ -349,6 +349,75 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '内半径比例', en: 'Inner radius ratio' },
     },
   ],
+  '@retikz/standard-react/shape#ArcProps': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
+  '@retikz/standard-vanilla/shape#InputArc': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
+  '@retikz/standard/shape#IRArc': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
   '@retikz/standard-react/shape#SectorProps': [
     { value: 'innerRadius-0', field: 'innerRadius', type: '0', label: { zh: '圆形扇区', en: 'Circular sector' } },
     {

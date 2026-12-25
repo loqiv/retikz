@@ -1,5 +1,5 @@
 import { PositionSchema, TargetSchema, PathLabelSchema } from '@retikz/core';
-import { NonNegativeNumberSchema } from '@retikz/foundation';
+import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
@@ -9,9 +9,17 @@ import {
   ShapePathSchema,
   ShapeAnglesSchema,
   hasRequiredShapeAngles,
+  refineRequiredShapeAngles,
   ShapeRadiusAxesSchema,
 } from '../_shared';
 import type { RequiredShapeAngles } from '../_shared';
+
+const PositiveRadiusAxesSchema = strictObject({
+  /** 水平方向正半轴长度 */
+  x: PositiveNumberSchema,
+  /** 垂直方向正半轴长度 */
+  y: PositiveNumberSchema,
+});
 
 const properties = {
   ...ShapePathSchema.shape,
@@ -50,11 +58,11 @@ export const SectorSchema = union([
     ...properties,
     /** 环形圆扇区的字面笛卡尔中心坐标，用于计算内外弧端点 */
     center: PositionSchema.describe('Sector center coordinates; literal Cartesian required for annular sectors.'),
-    /** 圆形扇区外半径（用户单位），非负数 */
-    radius: NonNegativeNumberSchema.describe('Circular sector radius in user units.'),
-    /** 圆形扇区内半径（用户单位），非负数且不得超过外半径 `radius` */
-    innerRadius: NonNegativeNumberSchema.optional().describe('Inner radius; cannot exceed the outer radius.'),
-  }).refine(input => input.innerRadius === undefined || input.innerRadius <= input.radius, {
+    /** 圆形扇区外半径（用户单位），正数 */
+    radius: PositiveNumberSchema.describe('Circular sector outer radius in user units.'),
+    /** 圆形扇区内半径（用户单位），正数且不得超过外半径 `radius` */
+    innerRadius: PositiveNumberSchema.describe('Positive inner radius; cannot exceed the outer radius.'),
+  }).refine(input => input.innerRadius <= input.radius, {
     path: ['innerRadius'],
     error: 'Inner radius cannot exceed outer radius.',
   }),
@@ -62,23 +70,16 @@ export const SectorSchema = union([
     ...properties,
     /** 环形椭圆扇区的字面笛卡尔中心坐标，用于计算内外弧端点 */
     center: PositionSchema.describe('Sector center coordinates; literal Cartesian required for annular sectors.'),
-    /** 椭圆扇区水平与垂直外半轴（用户单位） */
-    radius: ShapeRadiusAxesSchema.describe('Elliptical sector horizontal and vertical radii in user units.'),
-    /** 椭圆扇区内半轴（用户单位），两轴须同为零或同为正且分别不超过对应外半轴 */
-    innerRadius: ShapeRadiusAxesSchema.optional().describe('Inner radius; cannot exceed the outer radius.'),
-  }).superRefine((input, ctx) => {
-    if (input.innerRadius === undefined) return;
-    if ((input.innerRadius.x === 0) !== (input.innerRadius.y === 0))
-      ctx.addIssue({
-        code: 'custom',
-        path: ['innerRadius'],
-        message: 'Inner axes must both be zero or both positive.',
-      });
-
-    if (input.innerRadius.x > input.radius.x || input.innerRadius.y > input.radius.y)
-      ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radii cannot exceed outer radii.' });
+    /** 椭圆扇区水平与垂直外半轴（用户单位），均为正数 */
+    radius: PositiveRadiusAxesSchema.describe('Elliptical sector horizontal and vertical outer radii in user units.'),
+    /** 椭圆扇区内半轴（用户单位），两轴均为正数且分别不超过对应外半轴 */
+    innerRadius: PositiveRadiusAxesSchema.describe('Positive inner radii; cannot exceed the outer radii.'),
+  }).refine(input => input.innerRadius.x <= input.radius.x && input.innerRadius.y <= input.radius.y, {
+    path: ['innerRadius'],
+    error: 'Inner radii cannot exceed outer radii.',
   }),
 ])
+  .superRefine(refineRequiredShapeAngles)
   .refine(hasRequiredShapeAngles, { path: ['startAngle'], message: 'Supply exactly two angle fields.' })
   .describe('Semantic filled or annular sector; lowered to a Core Stroke Path.');
 

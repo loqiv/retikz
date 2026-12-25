@@ -1,4 +1,4 @@
-import type { CoreDependencyProvider, Side } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { defineShape, sideValues } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
@@ -19,12 +19,14 @@ const TrapezoidShapeParamsSchema = strictObject({
    * 较短一侧所在的方位（`'top'`、`'right'`、`'bottom'` 或 `'left'`）
    * @default 'top'
    */
-  shortSide: zodEnum(sideValues).optional().describe('Side shorter than its opposite side; defaults to top.'),
+  shortSide: zodEnum(sideValues).default('top').describe('Side shorter than its opposite side; defaults to top.'),
   /**
    * 短边长度与对边长度之比，取值范围为大于 0 且不超过 1，为 `1` 时退化为矩形
    * @default 0.72
    */
-  shortSideRatio: PositiveNumberSchema.max(1).optional().describe('Short-side length divided by opposite-side length.'),
+  shortSideRatio: PositiveNumberSchema.max(1)
+    .default(0.72)
+    .describe('Short-side length divided by opposite-side length.'),
   /** 所有拐角的统一圆角半径（用户单位），省略或为 `0` 时保持尖角 */
   cornerRadius: NonNegativeNumberSchema.optional().describe('Uniform corner radius in user units.'),
 });
@@ -35,17 +37,13 @@ const TrapezoidShapeParamsSchema = strictObject({
  */
 export type TrapezoidShapeParams = ZodInfer<typeof TrapezoidShapeParamsSchema>;
 
-const shortSideOf = (params: TrapezoidShapeParams): Side => params.shortSide ?? 'top';
-
-const shortSideRatioOf = (params: TrapezoidShapeParams): number => params.shortSideRatio ?? 0.72;
-
 /** 构造按最终外接半轴生成 4 个顺时针梯形局部顶点的函数 */
 const trapezoidVertices =
   (params: TrapezoidShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {
-    const ratio = shortSideRatioOf(params);
+    const ratio = params.shortSideRatio;
 
-    switch (shortSideOf(params)) {
+    switch (params.shortSide) {
       case 'top':
         return [
           [-halfWidth * ratio, -halfHeight],
@@ -86,9 +84,9 @@ export const trapezoidShapeDefinition = defineShape<TrapezoidShapeParams>({
   name: BuiltinExtensionShapeName.Trapezoid,
   paramsSchema: TrapezoidShapeParamsSchema,
   computeCircumscribedGeometry: (innerHalfWidth, innerHalfHeight, params) => {
-    const ratio = shortSideRatioOf(params);
+    const ratio = params.shortSideRatio;
     const sharp =
-      shortSideOf(params) === 'top' || shortSideOf(params) === 'bottom'
+      params.shortSide === 'top' || params.shortSide === 'bottom'
         ? { halfWidth: innerHalfWidth / ratio, halfHeight: innerHalfHeight }
         : { halfWidth: innerHalfWidth, halfHeight: innerHalfHeight / ratio };
 

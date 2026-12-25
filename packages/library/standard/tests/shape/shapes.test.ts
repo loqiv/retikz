@@ -128,7 +128,7 @@ describe('Standard 形状下沉与编译契约', () => {
     expect(openArc.children[1]).toMatchObject({ kind: 'arc', startAngle: 30, endAngle: -60, label: { text: 'arc' } });
 
     const chordCircle = lowerArc(
-      createArc({ center: [0, 0], radius: 10, startAngle: 0, endAngle: 90, close: 'chord', label: { text: 'c' } }),
+      createArc({ center: [0, 0], radius: 10, startAngle: 0, endAngle: 90, closed: 'chord', label: { text: 'c' } }),
     );
     expect(chordCircle.children[1]).toMatchObject({
       kind: 'circlePath',
@@ -140,7 +140,7 @@ describe('Standard 形状下沉与编译契约', () => {
     });
 
     const sectorEllipse = lowerArc(
-      createArc({ center: [0, 0], radius: { x: 20, y: 10 }, startAngle: 0, endAngle: 120, close: 'sector' }),
+      createArc({ center: [0, 0], radius: { x: 20, y: 10 }, startAngle: 0, endAngle: 120, closed: 'sector' }),
     );
     expect(sectorEllipse.children[1]).toMatchObject({
       kind: 'ellipsePath',
@@ -272,5 +272,48 @@ describe('Circle 专属几何与边界契约', () => {
     { box: { x: 0, y: 0, width: 40, height: 20 }, inset: 10 },
   ])('拒绝 Circle 互斥或越界几何组合 %j', geometry => {
     expect(CircleSchema.safeParse({ namespace: 'standard', type: 'circle', ...geometry }).success).toBe(false);
+  });
+
+  it('拒绝跨字段非法几何输入时指向精确故障字段路径', () => {
+    const missingEnd = CircleSchema.safeParse({
+      namespace: 'standard',
+      type: 'circle',
+      center: [0, 0],
+      radius: 20,
+      startAngle: 0,
+    });
+    expect(missingEnd.success).toBe(false);
+    if (!missingEnd.success) expect(missingEnd.error.issues[0]?.path).toEqual(['endAngle']);
+
+    const redundantSweep = CircleSchema.safeParse({
+      namespace: 'standard',
+      type: 'circle',
+      center: [0, 0],
+      radius: 20,
+      startAngle: 0,
+      endAngle: 90,
+      sweepAngle: 90,
+    });
+    expect(redundantSweep.success).toBe(false);
+    if (!redundantSweep.success) expect(redundantSweep.error.issues[0]?.path).toEqual(['sweepAngle']);
+
+    const bothAdjustments = CircleSchema.safeParse({
+      namespace: 'standard',
+      type: 'circle',
+      box: { x: 0, y: 0, width: 40, height: 20 },
+      inset: 2,
+      outset: 2,
+    });
+    expect(bothAdjustments.success).toBe(false);
+    if (!bothAdjustments.success) expect(bothAdjustments.error.issues.at(-1)?.path).toEqual(['outset']);
+
+    const collapsedCorners = CircleSchema.safeParse({
+      namespace: 'standard',
+      type: 'circle',
+      corner1: [10, 10],
+      corner2: [10, 30],
+    });
+    expect(collapsedCorners.success).toBe(false);
+    if (!collapsedCorners.success) expect(collapsedCorners.error.issues.at(-1)?.path).toEqual(['corner2']);
   });
 });
