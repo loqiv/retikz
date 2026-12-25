@@ -761,5 +761,99 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     expect(labelWarning?.count).toBe(2);
     expect(labelWarning?.labelIndex).toBe(0);
     expect(labelWarning?.field).toBe('tone');
+
+    // 7. 稀疏多标签隔离回归：label[0] 缺失被跳过、label[1] 自定义 writer 改嵌套 font 后抛错时，nodeLabel 与 pathLabel 双宿主均不污染基础配置并保留精确下标 label[1]
+    const dualHostBoom = new Error('dual-host boom');
+    const dualThrowingChannel = defineChannel<string>({
+      channel: 'dualBoom',
+      resolve: (_ctx, binding) => {
+        const field = typeof binding === 'string' ? binding : binding.field;
+        return {
+          resolver: row => {
+            const raw = readFieldPath(row, field);
+            return typeof raw === 'string' ? raw : undefined;
+          },
+        };
+      },
+      deliver: {
+        nodeLabel: (label, value) => {
+          if (label.font !== undefined) label.font.family = value;
+          throw dualHostBoom;
+        },
+        pathLabel: (label, value) => {
+          if (label.font !== undefined) label.font.family = value;
+          throw dualHostBoom;
+        },
+      },
+    });
+
+    const sparseNodeFont = { weight: 'normal' as const, family: 'sans' };
+    const sparseNodeSpec = fixedDomains([
+      {
+        id: 'mSparseNode',
+        type: 'point',
+        encodings: {
+          position: { x: { value: 0 }, y: { value: 0 } },
+          label: [{ text: 'missingText' }, { channels: { dualBoom: 'tone' } }],
+        },
+        properties: { label: [{}, { text: 'second', font: sparseNodeFont }] },
+      },
+    ]);
+    let sparseNodeErr: unknown;
+    try {
+      expandOf(
+        sparseNodeSpec,
+        { d: [{ missingText: null, tone: 'mutated' }] },
+        { ...opts, definitions: { channels: [dualThrowingChannel] } },
+      );
+    } catch (error) {
+      sparseNodeErr = error;
+    }
+    expect(sparseNodeErr).toBeInstanceOf(Error);
+    expect((sparseNodeErr as Error).message).toMatch(/Mark "mSparseNode" label\[1\]\.dualBoom/);
+    expect((sparseNodeErr as Error & { cause?: unknown }).cause).toBe(dualHostBoom);
+    expect(sparseNodeFont).toEqual({ weight: 'normal', family: 'sans' });
+
+    const sparsePathFont = { weight: 'normal' as const, family: 'sans' };
+    const sparsePathSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 1] },
+        { type: 'linear', name: 'y', domain: [0, 1] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          id: 'mSparsePath',
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            label: [{ text: 'missingText' }, { channels: { dualBoom: 'tone' } }],
+          },
+          properties: { label: [{}, { text: 'second', font: sparsePathFont }] },
+        },
+      ],
+    });
+    let sparsePathErr: unknown;
+    try {
+      expandOf(
+        sparsePathSpec,
+        {
+          d: [
+            { x: 0, y: 0, missingText: null, tone: 'mutated' },
+            { x: 1, y: 1, missingText: null, tone: 'mutated' },
+          ],
+        },
+        { ...opts, definitions: { channels: [dualThrowingChannel] } },
+      );
+    } catch (error) {
+      sparsePathErr = error;
+    }
+    expect(sparsePathErr).toBeInstanceOf(Error);
+    expect((sparsePathErr as Error).message).toMatch(/Mark "mSparsePath" label\[1\]\.dualBoom/);
+    expect((sparsePathErr as Error & { cause?: unknown }).cause).toBe(dualHostBoom);
+    expect(sparsePathFont).toEqual({ weight: 'normal', family: 'sans' });
   });
 });

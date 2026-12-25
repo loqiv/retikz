@@ -2,7 +2,7 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, ScaleDefinition } from '@retikz/data';
 import { createDataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsRect, NumericRange, Position, Vector2 } from '@retikz/math';
+import type { BoundsRect, NumericRange, Position } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
@@ -14,7 +14,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { buildRootMeta, formatIdentifierSlug, isDimensionRole, readCoordinateScaleNames } from '../../contract';
+import { buildRootMeta, formatIdentifierSlug, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalPlotGuideTheme,
@@ -51,7 +51,6 @@ import {
   resolveCoordinateAxes,
   resolveCoordinateFrame,
   resolveFacetPanels,
-  resolveMarkOperation,
   resolveMarkTargets,
   resolveViewAxisPolicy,
   validateCoordinateGuideBatch,
@@ -64,32 +63,22 @@ import { createAnchorRegistry } from '../anchors';
 import type { PlotWarningCollector } from '../diagnostics';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
 import type { AnchorRegistry } from '../mark';
-import { calculateMarkPlacementRangeOverrides } from '../placement';
 import { assertPreparedPlotDataMatchesScopes, resolveMarkOutputModel } from './data-scopes';
 import { calculateLegendReserve } from './legend';
 import type { PlotLayoutOptions, PreparedPlotRegistries } from './types';
 import type { ScopedPlacementRanges } from './view';
+import type { PlotStructuralScope } from './view';
 import {
   arePlacementRangesEqual,
-  assertPlacementRangeCompatible,
-  inspectRenderedPathLayer,
-  intersectContainmentRanges,
-  resolveLogicalRoleRanges,
   buildPlotAreaBorderNode,
   buildPlotBackgroundNode,
-  withEnabledAxisGrid,
+  collectDispatchedGridGuides,
+  collectMarkPlacementRangesInto,
+  inspectRenderedPathLayer,
+  resolveLogicalRoleRanges,
   withGuideMasterColor,
   withScopeContext,
 } from './view';
-
-type FacetStructuralScope = Readonly<{
-  markDataView: MarkDataView;
-  frame: CoordinateFrame;
-  offset: Vector2;
-  channels?: MarkChannels;
-  scopeContext?: JsonObject;
-  renderedSeries?: ReadonlySet<string | number>;
-}>;
 
 /** 分面网格尺寸与标题带几何 */
 type FacetGridMetrics = Readonly<{
@@ -176,7 +165,7 @@ export type FacetLoweringOutput = Readonly<{
   markDataViews: Array<MarkDataView>;
   markLineages?: Array<DataLineageRun>;
   frameByScope: Map<string, CoordinateFrame>;
-  structuralScopes: Array<FacetStructuralScope>;
+  structuralScopes: Array<PlotStructuralScope>;
 }>;
 
 /** 把复制进 facet panel 的 guide 图层收进 panel-local identity，避免各 panel 复用同一顶层 scope id */
@@ -530,53 +519,21 @@ const resolveFacetFrameWithPlacement = (
     const nextByRole: Partial<Record<DimensionRole, NumericRange>> = {};
 
     for (const view of panelMarkDataViews) {
-      const { dataView, mark } = view;
-      const operationResolution = resolveMarkOperation(mark, { registry: markRegistry });
-      if (
-        !operationResolution.operation.properties ||
-        !('placement' in operationResolution.operation.properties) ||
-        operationResolution.operation.properties.placement === undefined
-      ) {
-        continue;
-      }
-
-      const markChannels = resolveCachedMarkChannels(view);
-      const markRanges = calculateMarkPlacementRangeOverrides(
-        operationResolution,
-        dataView.rows,
-        {
-          frame: resolution.frame,
-          channels: markChannels,
-          dimensions: panelSize,
-          registry: positionAdjustmentRegistry,
-        },
-        {
-          boundaryRanges,
-          protectedRoles: resolution.frame.roles.filter(role =>
-            markPadding?.protects(resolution.frame.roleScales?.[role], mark),
-          ),
-        },
-      );
-      if (markRanges === undefined) continue;
-
-      for (const [role, candidateRange] of Object.entries(markRanges)) {
-        if (!isDimensionRole(role)) continue;
-        if (panelNode.coordinate !== undefined) {
-          assertPlacementRangeCompatible(
-            panelNode,
-            panelNode.coordinate,
-            role,
-            { candidateRange, boundaryRange: boundaryRanges[role] },
-            { coordinateRegistry, scaleRegistry, positionScalePolicies: options.definitions?.positionScalePolicies },
-          );
-        }
-
-        const currentRange = nextByRole[role];
-        nextByRole[role] =
-          currentRange === undefined
-            ? candidateRange
-            : intersectContainmentRanges(currentRange, candidateRange, role, panel.id);
-      }
+      collectMarkPlacementRangesInto(nextByRole, view, {
+        plot: panelNode,
+        coordinate: panelNode.coordinate,
+        scopeId: panel.id,
+        frame: resolution.frame,
+        dimensions: panelSize,
+        boundaryRanges,
+        markPadding,
+        markRegistry,
+        coordinateRegistry,
+        scaleRegistry,
+        positionAdjustmentRegistry,
+        positionScalePolicies: options.definitions?.positionScalePolicies,
+        resolveChannels: resolveCachedMarkChannels,
+      });
     }
 
     const nextRanges: ScopedPlacementRanges =
@@ -612,7 +569,7 @@ const lowerFacetPanelScope = (
     facetGuides: ReadonlyArray<IRPlotGuide>;
     explicitFacetGuides: WeakSet<IRPlotAxisGuide>;
     frameByScope: Map<string, CoordinateFrame>;
-    structuralScopes: Array<FacetStructuralScope>;
+    structuralScopes: Array<PlotStructuralScope>;
   },
 ): IRScope => {
   const { node, options, viewPolicy, resolvedTheme, provenance, resolveCachedMarkChannels, lowerMarkLayer } = input;
@@ -652,14 +609,11 @@ const lowerFacetPanelScope = (
     ...(provenance !== undefined ? { provenance } : {}),
   });
 
-  const panelGridGuides: Array<IRPlotAxisGuide> = [];
-  const explicitPanelGridGuides = new Set<IRPlotAxisGuide>();
-  for (const guide of facetGuides) {
-    if (!isAxisGuide(guide) || !doesAxisGridTargetFacetPanel(guide, panel, viewPolicy)) continue;
-    const dispatched = withEnabledAxisGrid(guide, undefined);
-    panelGridGuides.push(dispatched);
-    if (explicitFacetGuides.has(guide)) explicitPanelGridGuides.add(dispatched);
-  }
+  const { gridGuides: panelGridGuides, explicitDispatchedGridGuides: explicitPanelGridGuides } =
+    collectDispatchedGridGuides(facetGuides, {
+      targets: guide => doesAxisGridTargetFacetPanel(guide, panel, viewPolicy),
+      isExplicit: guide => explicitFacetGuides.has(guide),
+    });
   const panelGridLayers = emitCoordinateGridLayers(
     frameResolution.frame,
     frameResolution.guides,
@@ -949,7 +903,7 @@ export const lowerFacetPlot = (input: FacetLoweringInput): FacetLoweringOutput =
   }
 
   const frameByScope = new Map<string, CoordinateFrame>();
-  const structuralScopes: Array<FacetStructuralScope> = [];
+  const structuralScopes: Array<PlotStructuralScope> = [];
   const panelScopes = preparedPanels.map(prepared =>
     lowerFacetPanelScope(input, prepared, {
       metrics,

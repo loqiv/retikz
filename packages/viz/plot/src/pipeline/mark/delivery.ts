@@ -1,12 +1,12 @@
 import type { IRNode, IRNodeLabel, IRPath, IRPathLabel } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 
-import type { ChannelDeliveryContext, ChannelValueResolver } from '../../contract';
+import type { ChannelDeliveryContext, ChannelValueResolver, ChannelWriters } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ResolvedLabelChannelDeliveryBinding, ResolvedMarkChannelBindings } from '../../resolve';
 
 /** pipeline 内部使用的单条已绑定 Core 宿主通道投递项 */
-type ChannelDeliveryEntry<TTarget> = Readonly<{
+export type ChannelDeliveryEntry<TTarget> = Readonly<{
   /** 通道名 */
   channel: string;
   /** 逐行求值器 */
@@ -82,67 +82,69 @@ const bindLabelDelivery = <TTarget extends IRNodeLabel | IRPathLabel>(
   },
 });
 
+const collectMarkDeliveries = <TTarget extends IRNode | IRPath>(
+  markBindings: ResolvedMarkChannelBindings['mark'],
+  pickWriter: (
+    deliver: ChannelWriters<never> | undefined,
+  ) => ((target: TTarget, value: never, context: ChannelDeliveryContext) => void) | undefined,
+): Array<ChannelDeliveryEntry<TTarget>> => {
+  const deliveries: Array<ChannelDeliveryEntry<TTarget>> = [];
+  for (const binding of markBindings) {
+    const writer = pickWriter(binding.definition.deliver);
+    if (writer === undefined) continue;
+    deliveries.push(bindMarkDelivery<TTarget>(binding.channel, binding.resolver, writer));
+  }
+  return deliveries;
+};
+
+const collectLabelDeliveriesByIndex = <TTarget extends IRNodeLabel | IRPathLabel>(
+  labelBindings: ResolvedMarkChannelBindings['labels'],
+  pickWriter: (
+    deliver: ChannelWriters<never> | undefined,
+  ) => ((target: TTarget, value: never, context: ChannelDeliveryContext) => void) | undefined,
+): Record<number, Array<ChannelDeliveryEntry<TTarget>>> | undefined => {
+  if (labelBindings === undefined) return undefined;
+  const result: Record<number, Array<ChannelDeliveryEntry<TTarget>>> = {};
+  let hasEntries = false;
+
+  for (const [indexKey, entries] of Object.entries(labelBindings)) {
+    const index = Number(indexKey);
+    const bucket: Array<ChannelDeliveryEntry<TTarget>> = [];
+    for (const binding of entries) {
+      const writer = pickWriter(binding.definition.deliver);
+      if (writer === undefined) continue;
+      bucket.push(bindLabelDelivery<TTarget>(binding, writer));
+    }
+    if (bucket.length > 0) {
+      result[index] = bucket;
+      hasEntries = true;
+    }
+  }
+
+  return hasEntries ? result : undefined;
+};
+
 /** 将 `resolve/channel` 产出的纯领域通道绑定集合绑定到对应 `ChannelDefinition.deliver[host]` 写入器 */
 export const bindMarkChannelDeliveries = (bindings: ResolvedMarkChannelBindings): MarkChannelDeliveries => {
   if (bindings.host === 'node') {
-    const nodeDeliveries: Array<ChannelDeliveryEntry<IRNode>> = [];
-    for (const binding of bindings.mark) {
-      const deliverNode = binding.definition.deliver?.node;
-      if (deliverNode === undefined) continue;
-      nodeDeliveries.push(bindMarkDelivery(binding.channel, binding.resolver, deliverNode));
-    }
-
-    const nodeLabelDeliveries: Record<number, Array<ChannelDeliveryEntry<IRNodeLabel>>> = {};
-    let hasNodeLabelDeliveries = false;
-    if (bindings.labels !== undefined) {
-      for (const [indexKey, entries] of Object.entries(bindings.labels)) {
-        const index = Number(indexKey);
-        const bucket: Array<ChannelDeliveryEntry<IRNodeLabel>> = [];
-        for (const binding of entries) {
-          const writer = binding.definition.deliver?.nodeLabel;
-          if (writer === undefined) continue;
-          bucket.push(bindLabelDelivery(binding, writer));
-        }
-        if (bucket.length > 0) {
-          nodeLabelDeliveries[index] = bucket;
-          hasNodeLabelDeliveries = true;
-        }
-      }
-    }
-
+    const nodeDeliveries = collectMarkDeliveries<IRNode>(bindings.mark, deliver => deliver?.node);
+    const nodeLabelDeliveries = collectLabelDeliveriesByIndex<IRNodeLabel>(
+      bindings.labels,
+      deliver => deliver?.nodeLabel,
+    );
     return {
       nodeDeliveries,
-      ...(hasNodeLabelDeliveries ? { nodeLabelDeliveries } : {}),
+      ...(nodeLabelDeliveries !== undefined ? { nodeLabelDeliveries } : {}),
     };
   }
 
-  const pathDeliveries: Array<ChannelDeliveryEntry<IRPath>> = [];
-  for (const binding of bindings.mark) {
-    const deliverPath = binding.definition.deliver?.path;
-    if (deliverPath === undefined) continue;
-    pathDeliveries.push(bindMarkDelivery(binding.channel, binding.resolver, deliverPath));
-  }
-
-  const pathLabelDeliveries: Record<number, Array<ChannelDeliveryEntry<IRPathLabel>>> = {};
-  let hasPathLabelDeliveries = false;
-  if (bindings.labels !== undefined) {
-    for (const [indexKey, entries] of Object.entries(bindings.labels)) {
-      const index = Number(indexKey);
-      const bucket: Array<ChannelDeliveryEntry<IRPathLabel>> = [];
-      for (const binding of entries) {
-        const writer = binding.definition.deliver?.pathLabel;
-        if (writer === undefined) continue;
-        bucket.push(bindLabelDelivery(binding, writer));
-      }
-      if (bucket.length > 0) {
-        pathLabelDeliveries[index] = bucket;
-        hasPathLabelDeliveries = true;
-      }
-    }
-  }
-
+  const pathDeliveries = collectMarkDeliveries<IRPath>(bindings.mark, deliver => deliver?.path);
+  const pathLabelDeliveries = collectLabelDeliveriesByIndex<IRPathLabel>(
+    bindings.labels,
+    deliver => deliver?.pathLabel,
+  );
   return {
     pathDeliveries,
-    ...(hasPathLabelDeliveries ? { pathLabelDeliveries } : {}),
+    ...(pathLabelDeliveries !== undefined ? { pathLabelDeliveries } : {}),
   };
 };

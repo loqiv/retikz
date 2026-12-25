@@ -14,7 +14,6 @@ import type {
   CoordinateScopeRegistryEntry,
   FacetGrid,
   MarkDataView,
-  ResolvedViewAxisMode,
   ScaffoldTrack,
   SharedScaffold,
   ViewLayout,
@@ -48,10 +47,10 @@ import { DEFAULT_FONT_SIZE } from '../../shared';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../guide';
 import type { PlotLayoutOptions } from './types';
 import {
+  collectDispatchedGridGuides,
   intersectContainmentRanges,
   isBoundRoleReversed,
   isCoordinateRoleReversed,
-  withEnabledAxisGrid,
   withScopeContext,
 } from './view';
 
@@ -113,12 +112,6 @@ type ScopedFramesResolution = {
   scopeById: Map<string, CoordinateScopeRegistryEntry>;
   /** 生成写入输出图元的坐标作用域上下文 */
   scopeContextOf: (scope: CoordinateScopeRegistryEntry) => JsonObject;
-  /** 结合显式配置与多视图种类确定指定维度的轴展示策略 */
-  axisPolicyFor: (
-    policy: ViewPolicy | undefined,
-    context: { hasFacets: boolean; hasScaffolds: boolean },
-    dimension: DimensionRole,
-  ) => ResolvedViewAxisMode;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
   /** 各作用域最终待发射的引导输入（供外层收敛稳定后直接调用发射器） */
@@ -708,17 +701,16 @@ const resolveScopedFrame = (runtime: ScopedFramesRuntime, scope: CoordinateScope
     scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap);
   const rawScopedGuideSet = new Set(rawScopedGuides);
   const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
-  const scopedGridGuides: Array<IRPlotAxisGuide> = [];
-  const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
-  for (const guide of allGuides) {
-    if (!isAxisGuide(guide) || !doesAxisGridTargetScope(runtime, guide, scope)) continue;
-    const needsScopeViewId =
-      !rawScopedGuideSet.has(guide) ||
-      (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
-    const dispatched = withEnabledAxisGrid(guide, needsScopeViewId ? scope.id : undefined);
-    scopedGridGuides.push(dispatched);
-    if (runtime.context.shouldRejectGrid?.(guide) === true) explicitDispatchedGridGuides.add(dispatched);
-  }
+  const { gridGuides: scopedGridGuides, explicitDispatchedGridGuides } = collectDispatchedGridGuides(allGuides, {
+    targets: guide => doesAxisGridTargetScope(runtime, guide, scope),
+    coordinateViewFor: guide => {
+      const needsScopeViewId =
+        !rawScopedGuideSet.has(guide) ||
+        (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
+      return needsScopeViewId ? scope.id : undefined;
+    },
+    isExplicit: guide => runtime.context.shouldRejectGrid?.(guide) === true,
+  });
 
   const scopedNode: IRPlot = {
     ...node,
@@ -836,7 +828,6 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   return {
     scopeById: runtime.scopeById,
     scopeContextOf: scope => buildScopeContext(node, scope),
-    axisPolicyFor: (policy, viewState, dimension) => resolveViewAxisPolicy(policy, viewState, dimension),
     frameByScope,
     scopedFrames,
     plotArea,

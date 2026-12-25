@@ -1,30 +1,59 @@
 import type { IRChild, IRNode, IRPaintValue, IRPathBase, IRScope } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
-import type { BoundsRect, NumericRange } from '@retikz/math';
+import type { BoundsRect, NumericRange, Vector2 } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
+  AnyPositionAdjustmentDefinition,
   CellGeometry,
   CoordinateFrame,
   DimensionRole,
+  MarkChannels,
   PositionScalePolicy,
 } from '../../contract';
 import { isDimensionRole, PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { orientNumericRange, requireCoordinateDefinition, resolvePositionScaleContinuity } from '../../resolve';
+import type { AnyMarkDefinition } from '../../providers';
+import type { MarkDataView, MarkPaddingContext } from '../../resolve';
+import {
+  isAxisGuide,
+  orientNumericRange,
+  requireCoordinateDefinition,
+  resolveMarkOperation,
+  resolvePositionScaleContinuity,
+} from '../../resolve';
 import type {
   IRPlot,
   IRPlotAreaDefaults,
   IRPlotAxisGuide,
   IRPlotCoordinateOperation,
+  IRPlotGuide,
   IRPlotScaleOperation,
+  PlotMark,
 } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
 import { buildCellGeometryNode } from '../mark';
+import { calculateMarkPlacementRangeOverrides } from '../placement';
 
 /** 各坐标作用域按角色聚合的 placement containment 范围映射 */
 export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
+
+/** 下沉阶段保留的结构化作用域视图，供无独立 datum Node 的图元执行上下文锚点定位 */
+export type PlotStructuralScope = Readonly<{
+  /** 该作用域对应图元的实际数据视图 */
+  markDataView: MarkDataView;
+  /** 该作用域对应的运行时坐标帧 */
+  frame: CoordinateFrame;
+  /** 该作用域下沉到根坐标系的平移偏移 */
+  offset: Vector2;
+  /** 该作用域已解析的图元通道（供区间定位复用伴生投影通道解析结果） */
+  channels?: MarkChannels;
+  /** 该作用域携带的布局上下文元数据 */
+  scopeContext?: JsonObject;
+  /** 对于带 series 编码的已绘制 path 图层，记录实际下沉产出的系列集合，过滤未绘出的单点系列 */
+  renderedSeries?: ReadonlySet<string | number>;
+}>;
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),
@@ -46,11 +75,112 @@ const isIRNode = (child: IRChild): child is IRNode => !('namespace' in child) &&
 const isIRPath = (child: IRChild): child is IRPathBase => !('namespace' in child) && child.type === 'path';
 
 /** 为指定 scope 启用 axis grid */
-export const withEnabledAxisGrid = (guide: IRPlotAxisGuide, coordinateView: string | undefined): IRPlotAxisGuide => ({
+const withEnabledAxisGrid = (guide: IRPlotAxisGuide, coordinateView: string | undefined): IRPlotAxisGuide => ({
   ...guide,
   ...(coordinateView !== undefined ? { coordinateView } : {}),
   grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
 });
+
+/** 统一收集投放到目标作用域或分面面板的网格引导列表及其显式开启集合 */
+export const collectDispatchedGridGuides = (
+  guides: ReadonlyArray<IRPlotGuide>,
+  {
+    targets,
+    coordinateViewFor,
+    isExplicit,
+  }: Readonly<{
+    targets: (guide: IRPlotAxisGuide) => boolean;
+    coordinateViewFor?: (guide: IRPlotAxisGuide) => string | undefined;
+    isExplicit?: (guide: IRPlotAxisGuide) => boolean;
+  }>,
+): Readonly<{
+  gridGuides: Array<IRPlotAxisGuide>;
+  explicitDispatchedGridGuides: Set<IRPlotAxisGuide>;
+}> => {
+  const gridGuides: Array<IRPlotAxisGuide> = [];
+  const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
+  for (const guide of guides) {
+    if (!isAxisGuide(guide) || !targets(guide)) continue;
+    const dispatched = withEnabledAxisGrid(guide, coordinateViewFor?.(guide));
+    gridGuides.push(dispatched);
+    if (isExplicit?.(guide) === true) explicitDispatchedGridGuides.add(dispatched);
+  }
+  return { gridGuides, explicitDispatchedGridGuides };
+};
+
+/** 对单个图元执行 placement containment 范围收集、显式连续范围兼容性校验与同作用域交集归并 */
+export const collectMarkPlacementRangesInto = (
+  targetRanges: Partial<Record<DimensionRole, NumericRange>>,
+  view: MarkDataView,
+  context: Readonly<{
+    plot: IRPlot;
+    coordinate: IRPlotCoordinateOperation | undefined;
+    scopeId: string;
+    frame: CoordinateFrame;
+    dimensions: { width: number; height: number };
+    boundaryRanges: Partial<Record<DimensionRole, NumericRange>> | undefined;
+    markPadding: MarkPaddingContext | undefined;
+    markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+    coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
+    scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
+    positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+    positionScalePolicies: Readonly<Record<string, PositionScalePolicy>> | undefined;
+    resolveChannels: (source: MarkDataView) => MarkChannels;
+  }>,
+): boolean => {
+  const operationResolution = resolveMarkOperation(view.mark, { registry: context.markRegistry });
+  if (
+    !operationResolution.operation.properties ||
+    !('placement' in operationResolution.operation.properties) ||
+    operationResolution.operation.properties.placement === undefined
+  ) {
+    return false;
+  }
+
+  const markChannels = context.resolveChannels(view);
+  const markRanges = calculateMarkPlacementRangeOverrides(
+    operationResolution,
+    view.dataView.rows,
+    {
+      frame: context.frame,
+      channels: markChannels,
+      dimensions: context.dimensions,
+      registry: context.positionAdjustmentRegistry,
+    },
+    {
+      boundaryRanges: context.boundaryRanges,
+      protectedRoles: context.frame.roles.filter(role =>
+        context.markPadding?.protects(context.frame.roleScales?.[role], view.mark),
+      ),
+    },
+  );
+  if (markRanges === undefined) return false;
+
+  for (const [role, candidateRange] of Object.entries(markRanges)) {
+    if (!isDimensionRole(role)) continue;
+    if (context.coordinate !== undefined) {
+      assertPlacementRangeCompatible(
+        context.plot,
+        context.coordinate,
+        role,
+        { candidateRange, boundaryRange: context.boundaryRanges?.[role] },
+        {
+          coordinateRegistry: context.coordinateRegistry,
+          scaleRegistry: context.scaleRegistry,
+          positionScalePolicies: context.positionScalePolicies,
+        },
+      );
+    }
+
+    const currentRange = targetRanges[role];
+    targetRanges[role] =
+      currentRange === undefined
+        ? candidateRange
+        : intersectContainmentRanges(currentRange, candidateRange, role, context.scopeId);
+  }
+
+  return true;
+};
 
 /** 比较两次 placement containment 计算出的各作用域范围映射是否已收敛相等 */
 export const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: ScopedPlacementRanges): boolean => {
@@ -77,7 +207,7 @@ export const arePlacementRangesEqual = (left: ScopedPlacementRanges, right: Scop
 };
 
 /** 显式 continuous range 不允许被 placement containment 静默收窄 */
-export const assertPlacementRangeCompatible = (
+const assertPlacementRangeCompatible = (
   plot: IRPlot,
   coordinate: IRPlotCoordinateOperation,
   role: DimensionRole,
@@ -234,19 +364,20 @@ export const inspectRenderedPathLayer = (
   renderedSeries: Set<string | number>,
   inheritedSeries?: string | number,
 ): boolean => {
-  if (child.type === 'path') {
-    const meta = (child as { meta?: JsonObject }).meta;
-    const series = typeof meta?.series === 'string' || typeof meta?.series === 'number' ? meta.series : inheritedSeries;
+  if (isIRPath(child)) {
+    const series =
+      typeof child.meta?.series === 'string' || typeof child.meta?.series === 'number'
+        ? child.meta.series
+        : inheritedSeries;
     if (series !== undefined) renderedSeries.add(series);
     return true;
   }
-  if (child.type !== 'scope') return false;
+  if (!isIRScope(child)) return false;
 
-  const scope = child as IRScope;
-  const scopeSeries = scope.meta?.series;
+  const scopeSeries = child.meta?.series;
   const nextSeries = typeof scopeSeries === 'string' || typeof scopeSeries === 'number' ? scopeSeries : inheritedSeries;
   let hasPath = false;
-  for (const item of scope.children) {
+  for (const item of child.children) {
     if (inspectRenderedPathLayer(item, renderedSeries, nextSeries)) hasPath = true;
   }
   return hasPath;

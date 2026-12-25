@@ -929,4 +929,89 @@ describe('标记放置管线', () => {
     expect(nodes).toHaveLength(3);
     expect(nodes.every(node => Array.isArray(node.position) && node.position[1] <= 200 - 6 + 1e-6)).toBe(true);
   });
+
+  it('convergeScopedFrames 组合 domainPadding 与 containment 保持收敛，且 12 轮不收敛时精确报错', () => {
+    // 1. 同时存在 domainPadding（autoPadding）与 role-space jitter containment 时稳定收敛且不越界
+    const combinedSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: {
+            size: 12,
+            autoPadding: 'point-aware',
+            placement: { adjustments: [{ kind: 'jitter', role: 'x', span: 16, seed: 5 }] },
+          },
+        },
+      ],
+    });
+    const combinedLowered = lowerPlotWithDataArtifact(
+      combinedSpec,
+      {
+        d: [
+          { x: 0, y: 0 },
+          { x: 0, y: 10 },
+          { x: 10, y: 0 },
+          { x: 10, y: 10 },
+        ],
+      },
+      { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
+    );
+    const combinedFrame = [...combinedLowered.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const combinedRange = combinedFrame.roleScales?.x?.range();
+    expect(combinedRange).toBeDefined();
+    expect(combinedRange![0]).toBeGreaterThan(0);
+    expect(combinedRange![1]).toBeLessThan(300);
+
+    // 2. 12 轮内每轮均递增边距的自定义 containment：无 markPadding 时报 containment 不收敛，含 markPadding 时报 domainPadding 共享布局不收敛
+    let passCount = 0;
+    const DivergingSchema = strictObject({ kind: literal('diverging-contain') });
+    const divergingContain: RolePositionAdjustmentDefinition<{ kind: 'diverging-contain' }> = {
+      kind: 'diverging-contain',
+      space: 'role',
+      schema: DivergingSchema,
+      containment: {
+        policy: 'contain',
+        measure: () => {
+          passCount += 1;
+          const pad = passCount * 2;
+          return { space: 'role', byRole: { y: { lower: pad, upper: pad } } };
+        },
+      },
+      initialize: (_operation, context) =>
+        context.targets.map(target => ({ key: target.key, mappedRoles: target.mappedRoles })),
+    };
+
+    const noAutoPadSpec = PlotSchema.parse({
+      ...specOf([{ kind: 'diverging-contain' }]),
+      marks: [
+        {
+          ...specOf([{ kind: 'diverging-contain' }]).marks[0],
+          properties: { autoPadding: false, placement: { adjustments: [{ kind: 'diverging-contain' }] } },
+        },
+      ],
+    });
+    expect(() =>
+      positionsOf(noAutoPadSpec, {
+        definitions: { positionAdjustments: [divergingContain] },
+      }),
+    ).toThrow(/containment did not converge/);
+    expect(passCount).toBe(12);
+
+    passCount = 0;
+    expect(() =>
+      positionsOf(specOf([{ kind: 'diverging-contain' }]), {
+        definitions: { positionAdjustments: [divergingContain] },
+      }),
+    ).toThrow(/mark domainPadding shared layout did not converge/);
+    expect(passCount).toBe(12);
+  });
 });

@@ -39,7 +39,7 @@ import type {
   IRPlotMarkPathLabel,
   IRPlotPointMark,
 } from '../../../schemas';
-import type { MarkChannelDeliveries } from '../delivery';
+import type { ChannelDeliveryEntry, MarkChannelDeliveries } from '../delivery';
 import type { MarkLoweringContext } from '../types';
 
 const PAINT_STYLE_KEYS: ReadonlySet<string> = new Set(['color', 'fill', 'stroke']);
@@ -216,80 +216,69 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
   return labels.length === 1 ? labels[0] : labels;
 };
 
-/** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
-export const buildNodeMarkLabels = (
-  labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
+const buildMarkLabels = <
+  TSource extends IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
+  TOutput extends IRNodeLabel | IRPathLabel,
+>(
+  labels: string | TSource | ReadonlyArray<string | TSource> | undefined,
+  labelDeliveriesByIndex: Readonly<Record<number, ReadonlyArray<ChannelDeliveryEntry<TOutput>>>> | undefined,
+  construct: (label: TSource, text: IRTextBlock) => TOutput,
   options?: MarkLabelBuildOptions,
-): IRNode['label'] | undefined => {
+): TOutput | Array<TOutput> | undefined => {
   const encodings = options?.encodings;
   if (labels === undefined && encodings === undefined) return undefined;
   const mark = options?.mark;
   const row = options?.row;
   const labelResolver = options?.labelResolver;
   const channels = options?.channels;
-  const deliveries = options?.deliveries;
   const bindings = expandLabelEntries(encodings);
   const hosts = expandLabelEntries(labels);
   const labelCount = Math.max(hosts.length, bindings.length);
 
-  const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
-    (label, index): Array<IRNodeLabel> => {
-      const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
-      const text = resolveLabelEntryText(label, row, resolver, bindings[index]?.text);
-      if (text === undefined) return [];
-      const output: IRNodeLabel = { ...omitDisplayFormat(label), text };
-      if (row !== undefined && mark !== undefined) {
-        const labelDeliveries = deliveries?.nodeLabelDeliveries?.[index];
-        if (labelDeliveries !== undefined) {
-          for (const entry of labelDeliveries) {
-            const value = entry.resolver(row);
-            if (value !== undefined) entry.deliver(output, value, { mark, row });
-          }
+  const resolved: Array<TOutput> = [];
+  for (let index = 0; index < labelCount; index += 1) {
+    const label = (hosts[index] ?? {}) as TSource;
+    const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
+    const text = resolveLabelEntryText(label, row, resolver, bindings[index]?.text);
+    if (text === undefined) continue;
+    const output = construct(label, text);
+    if (row !== undefined && mark !== undefined) {
+      const labelDeliveries = labelDeliveriesByIndex?.[index];
+      if (labelDeliveries !== undefined) {
+        for (const entry of labelDeliveries) {
+          const value = entry.resolver(row);
+          if (value !== undefined) entry.deliver(output, value, { mark, row });
         }
       }
-      return [output];
-    },
-  );
+    }
+    resolved.push(output);
+  }
   return collapseResolvedLabels(resolved);
 };
+
+/** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */
+export const buildNodeMarkLabels = (
+  labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
+  options?: MarkLabelBuildOptions,
+): IRNode['label'] | undefined =>
+  buildMarkLabels<IRPlotMarkNodeLabel, IRNodeLabel>(
+    labels,
+    options?.deliveries?.nodeLabelDeliveries,
+    (label, text) => ({ ...omitDisplayFormat(label), text }),
+    options,
+  );
 
 /** 将图元的路径标签配置与字段编码解析为 Core 路径标签 */
 export const buildGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
   options?: MarkLabelBuildOptions,
-): IRPath['label'] | undefined => {
-  const encodings = options?.encodings;
-  if (labels === undefined && encodings === undefined) return undefined;
-  const mark = options?.mark;
-  const row = options?.row;
-  const labelResolver = options?.labelResolver;
-  const channels = options?.channels;
-  const deliveries = options?.deliveries;
-  const bindings = expandLabelEntries(encodings);
-  const hosts = expandLabelEntries(labels);
-  const labelCount = Math.max(hosts.length, bindings.length);
-
-  const resolved = Array.from({ length: labelCount }, (_, index) => hosts[index] ?? {}).flatMap(
-    (label, index): Array<IRPathLabel> => {
-      const resolver = index === 0 && labelResolver !== undefined ? labelResolver : channels?.labelTexts?.[index];
-      const text = resolveLabelEntryText(label, row, resolver, bindings[index]?.text);
-      if (text === undefined) return [];
-      const output: IRPathLabel = { ...omitDisplayFormat(label), text };
-      if (row !== undefined && mark !== undefined) {
-        const labelDeliveries = deliveries?.pathLabelDeliveries?.[index];
-        if (labelDeliveries !== undefined) {
-          for (const entry of labelDeliveries) {
-            const value = entry.resolver(row);
-            if (value !== undefined) entry.deliver(output, value, { mark, row });
-          }
-        }
-      }
-
-      return [output];
-    },
+): IRPath['label'] | undefined =>
+  buildMarkLabels<IRPlotMarkPathLabel, IRPathLabel>(
+    labels,
+    options?.deliveries?.pathLabelDeliveries,
+    (label, text) => ({ ...omitDisplayFormat(label), text }),
+    options,
   );
-  return collapseResolvedLabels(resolved);
-};
 
 /** 位置图元附属标签挂载参数 */
 export type DatumLabelAttachOptions = Readonly<{
@@ -388,14 +377,6 @@ export const createStaticNodeApplier = (mark: IRPlotMark): StaticNodeApplier | u
         }
       : {}),
   };
-};
-
-/** 将作者声明的静态 Node 外观、排版与几何属性作为基线原地写入单个 Core 节点 */
-export const applyStaticNodeProperties = (node: IRNode, mark: IRPlotMark): void => {
-  const applier = createStaticNodeApplier(mark);
-  if (applier === undefined) return;
-  applier.applyBase(node);
-  applier.applyDeferredShape?.(node);
 };
 
 /** 按图元一次性预解析静态 Path 属性，无静态属性时返回 `undefined` */

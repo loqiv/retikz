@@ -712,4 +712,85 @@ describe('分面网格数据路由下沉', () => {
     );
     expect(allScopes(loweredLinear.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
   });
+
+  it('分面反向 y 比例尺配合 containment 保持收敛方向，且显式/主题派发网格在分面与作用域中行为等价', () => {
+    // 1. 分面内 reverse: true 比例尺配合 role-space jitter containment 不翻转目标方向
+    const reversedFacetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], reverse: true, domainPadding: 0 },
+      ],
+      view: {
+        defaultView: 'v',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            view: 'v',
+            column: { field: 'g' },
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: {
+            size: 8,
+            autoPadding: false,
+            placement: { adjustments: [{ kind: 'jitter', role: 'y', span: 12, seed: 2 }] },
+          },
+        },
+      ],
+      guides: [
+        {
+          type: 'axis',
+          dimension: 'y',
+          grid: { applyTo: 'selected', select: { facet: { arrangement: 'f', column: ['A'] } } },
+        },
+      ],
+    });
+    const lowered = lowerPlotWithDataArtifact(
+      reversedFacetSpec,
+      {
+        d: [
+          { g: 'A', x: 2, y: 0 },
+          { g: 'A', x: 8, y: 10 },
+          { g: 'B', x: 2, y: 0 },
+          { g: 'B', x: 8, y: 10 },
+        ],
+      },
+      { layout: { width: 420, height: 220 }, textMeasurer: measureLabel, provenance: true },
+    );
+    const panelFrames = [...lowered.dataArtifact.frameByCoordinateScopeId.values()];
+    expect(panelFrames).toHaveLength(2);
+    for (const frame of panelFrames) {
+      const yRange = frame.roleScales?.y?.range();
+      expect(yRange).toBeDefined();
+      // 正常 cartesian2D y range 为 [bottom, top]（递减）；reverse: true 翻转为 [top, bottom]（递增），containment 后仍保持递增方向
+      expect(yRange![0]).toBeLessThan(yRange![1]);
+    }
+    // 2. applyTo: 'selected' 仅命中的分面 A 产出 grid；且主题默认网格在未显式配置 grid 时对两个分面均自动生效
+    expect(allScopes(lowered.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(1);
+    const themeGridLowered = lowerPlotWithDataArtifact(
+      PlotSchema.parse({
+        ...reversedFacetSpec,
+        guides: [{ type: 'axis', dimension: 'y' }],
+      }),
+      {
+        d: [
+          { g: 'A', x: 2, y: 0 },
+          { g: 'A', x: 8, y: 10 },
+          { g: 'B', x: 2, y: 0 },
+          { g: 'B', x: 8, y: 10 },
+        ],
+      },
+      { layout: { width: 420, height: 220 }, textMeasurer: measureLabel, provenance: true },
+    );
+    expect(allScopes(themeGridLowered.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(2);
+  });
 });

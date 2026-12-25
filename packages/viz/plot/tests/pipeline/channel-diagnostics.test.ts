@@ -1357,5 +1357,42 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       );
       expect(linkWarnings.filter(channel => channel === 'color')).toHaveLength(0);
     });
+
+    it('同一 row 对象在多处出现且带行号偏移时，scatter 与 text 两种 PointMark 的 skipped-position-datum 与通道诊断均报告精确出现位置', () => {
+      const sharedSkippedRow: DataRecord = { x: Number.NaN, y: 2, label: 'dup', op: 0.5 };
+      const sharedDirtyChannelRow: DataRecord = { x: 3, y: 3, label: 'dup-op', op: null };
+      const rows: Array<DataRecord> = [
+        { x: 1, y: 1, label: 'a', op: 0.8 },
+        sharedSkippedRow,
+        sharedDirtyChannelRow,
+        sharedSkippedRow,
+        sharedDirtyChannelRow,
+      ];
+
+      for (const isText of [false, true]) {
+        const spec = makeSpec([
+          {
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              opacity: { overall: 'op' },
+              ...(isText ? { text: 'label' } : {}),
+            },
+          },
+        ]);
+        const result = lowerOf(spec, rows, {
+          warnings: [PlotWarningCode.SkippedPositionDatum, PlotWarningCode.MissingChannelValue],
+        });
+        const skipped = result.warnings.find(warning => warning.code === PlotWarningCode.SkippedPositionDatum);
+        expect(skipped).toBeDefined();
+        expect(skipped?.count).toBe(2);
+        expect(skipped?.sampleRowIndices).toEqual([1, 3]);
+
+        const missingOp = result.warnings.find(warning => warning.code === PlotWarningCode.MissingChannelValue);
+        expect(missingOp).toBeDefined();
+        expect(missingOp?.count).toBe(2);
+        expect(missingOp?.sampleRowIndices).toEqual([2, 4]);
+      }
+    });
   });
 });

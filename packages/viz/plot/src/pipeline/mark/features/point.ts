@@ -1,4 +1,5 @@
 import type { IRChild, IRGraphicStyle, IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core';
+import type { DataRecord } from '@retikz/data';
 import type { Position } from '@retikz/math';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
@@ -103,106 +104,53 @@ export const lowerPointLayer = (
   const diagnostics = ctx?.diagnostics;
   const rowOffset = ctx?.rowIndexOffset ?? 0;
 
+  const evaluateChannelDeliveries = (row: DataRecord | undefined) => {
+    if (row === undefined || nodeDeliveries.length === 0) return undefined;
+    return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
+  };
+
+  const applyChannelDeliveries = (
+    node: IRNode,
+    deliveries: ReturnType<typeof evaluateChannelDeliveries>,
+    row: DataRecord | undefined,
+    key: string,
+  ): void => {
+    staticNodeApplier?.applyBase(node);
+
+    if (deliveries !== undefined && row !== undefined) {
+      for (const { entry, value } of deliveries) {
+        if (value !== undefined) entry.deliver(node, value, { mark, row });
+      }
+    }
+    staticNodeApplier?.applyDeferredShape?.(node);
+    if (orientation?.kind === 'coordinate' && orientationRole !== undefined) {
+      const mapped = ctx?.positions
+        ? ctx.positions.targetFor(key)?.mappedRoles
+        : mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
+      let tangent;
+      try {
+        tangent = mapped ? frame.tangentAt?.(orientationRole, mapped) : null;
+      } catch (cause) {
+        throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" failed for target "${key}"`, {
+          cause,
+        });
+      }
+      if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
+        throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
+      }
+      const offset = node.rotate ?? getUnencodedMarkProperty<number>(mark, 'rotate') ?? 0;
+      node.rotate =
+        (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI + (orientation.align === 'normal' ? 90 : 0) + offset;
+    }
+  };
+
   for (const instance of expandMarkInstances(instances)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const occurrenceIndex = transformedIndex === undefined ? undefined : rowOffset + transformedIndex;
     const key = formatMarkInstanceKey(instance);
-    const evaluateChannelDeliveries = () => {
-      if (row === undefined || nodeDeliveries.length === 0) return undefined;
-      return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
-    };
 
-    const applyChannelDeliveries = (node: IRNode, deliveries: ReturnType<typeof evaluateChannelDeliveries>): void => {
-      staticNodeApplier?.applyBase(node);
-
-      if (deliveries !== undefined && row !== undefined) {
-        for (const { entry, value } of deliveries) {
-          if (value !== undefined) entry.deliver(node, value, { mark, row });
-        }
-      }
-      staticNodeApplier?.applyDeferredShape?.(node);
-      if (orientation?.kind === 'coordinate' && orientationRole !== undefined) {
-        const mapped = ctx?.positions
-          ? ctx.positions.targetFor(key)?.mappedRoles
-          : mapMarkRoles(mark, readRoleValues(mark, row, frame), frame);
-        let tangent;
-        try {
-          tangent = mapped ? frame.tangentAt?.(orientationRole, mapped) : null;
-        } catch (cause) {
-          throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" failed for target "${key}"`, {
-            cause,
-          });
-        }
-        if (!tangent || !tangent.every(Number.isFinite) || Math.hypot(tangent[0], tangent[1]) === 0) {
-          throw new RetikzPlotError(`PointMark orientation role "${orientationRole}" is undefined for target "${key}"`);
-        }
-        const offset = node.rotate ?? getUnencodedMarkProperty<number>(mark, 'rotate') ?? 0;
-        node.rotate =
-          (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI + (orientation.align === 'normal' ? 90 : 0) + offset;
-      }
-    };
-
-    if (isText) {
-      // 文本 glyph：投影同 point（readRoleValues + projectRoles，坐标系无关）；内容缺失跳过；dx/dy 锚点像素微调
-      const point = ctx?.positions ? ctx.positions.positionFor(key) : projectRoleAnchor(mark, row, frame);
-      if (!point) {
-        if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
-        assertFixedRolesMapped(mark, frame);
-        if (diagnostics?.isEnabled(PlotWarningCode.SkippedPositionDatum)) {
-          diagnostics.report({
-            code: PlotWarningCode.SkippedPositionDatum,
-            channel: 'position',
-            row,
-            rowIndex: occurrenceIndex,
-            message: 'Point position field value is missing or unmappable; datum skipped',
-          });
-        }
-        continue;
-      }
-
-      const lowerTextRow = (): void => {
-        const text = row === undefined ? mark.properties?.text : textOf?.(row);
-        const attachedLabel = buildNodeMarkLabels(mark.properties?.label, {
-          mark,
-          row,
-          encodings: mark.encodings.label,
-          channels,
-          deliveries: channelDeliveries,
-        });
-        if (text === undefined && attachedLabel === undefined) return;
-
-        const deliveries = evaluateChannelDeliveries();
-        const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
-        const base: IRNode = {
-          type: 'node',
-          position,
-          text,
-          ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
-        };
-        applyChannelDeliveries(base, deliveries);
-        placed.push({
-          color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
-          node:
-            row === undefined || transformedIndex === undefined
-              ? attachMarkAnchor(base, mark, instance, ctx)
-              : attachMarkAnchor(
-                  decorateDatum(base, { row, transformedIndex, markType: mark.type }, markProvenance),
-                  mark,
-                  instance,
-                  ctx,
-                ),
-        });
-      };
-      if (occurrenceIndex !== undefined && diagnostics !== undefined) {
-        runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerTextRow);
-      } else {
-        lowerTextRow();
-      }
-      continue;
-    }
-
-    // 散点 glyph：锚点与 locator 共享同一 role 投影（point → frame.projectRoles），杜绝两套投影漂移
+    // 锚点与 locator 共享同一 role 投影（point → frame.projectRoles），杜绝两套投影漂移
     const point = ctx?.positions ? ctx.positions.positionFor(key) : projectRoleAnchor(mark, row, frame);
     if (!point) {
       if (instance.kind === 'single') throw new RetikzPlotError('Point requires a valid coordinate projection');
@@ -219,17 +167,51 @@ export const lowerPointLayer = (
       continue;
     }
 
-    const lowerGlyphRow = (): void => {
-      const deliveries = evaluateChannelDeliveries();
+    const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
 
-      const position: Position = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
+    const lowerRow = (): void => {
+      if (isText) {
+        const text = row === undefined ? mark.properties?.text : textOf?.(row);
+        const attachedLabel = buildNodeMarkLabels(mark.properties?.label, {
+          mark,
+          row,
+          encodings: mark.encodings.label,
+          channels,
+          deliveries: channelDeliveries,
+        });
+        if (text === undefined && attachedLabel === undefined) return;
+
+        const deliveries = evaluateChannelDeliveries(row);
+        const base: IRNode = {
+          type: 'node',
+          position,
+          text,
+          ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
+        };
+        applyChannelDeliveries(base, deliveries, row, key);
+        placed.push({
+          color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
+          node:
+            row === undefined || transformedIndex === undefined
+              ? attachMarkAnchor(base, mark, instance, ctx)
+              : attachMarkAnchor(
+                  decorateDatum(base, { row, transformedIndex, markType: mark.type }, markProvenance),
+                  mark,
+                  instance,
+                  ctx,
+                ),
+        });
+        return;
+      }
+
+      const deliveries = evaluateChannelDeliveries(row);
       const base: IRNode = { type: 'node', position };
       const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
       if (fill !== undefined) base.style = { ...base.style, fill };
       const stroke =
         row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
       if (stroke !== undefined) base.style = { ...base.style, stroke };
-      applyChannelDeliveries(base, deliveries);
+      applyChannelDeliveries(base, deliveries, row, key);
       const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
       const node =
         row === undefined || transformedIndex === undefined
@@ -254,10 +236,11 @@ export const lowerPointLayer = (
         node,
       });
     };
+
     if (occurrenceIndex !== undefined && diagnostics !== undefined) {
-      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerGlyphRow);
+      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerRow);
     } else {
-      lowerGlyphRow();
+      lowerRow();
     }
   }
 

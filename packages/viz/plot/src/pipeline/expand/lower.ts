@@ -25,7 +25,7 @@ import type {
 import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
-import type { BoundsRect, NumericRange, Vector2 } from '@retikz/math';
+import type { BoundsRect, NumericRange } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
 import type {
@@ -41,7 +41,7 @@ import type {
   PreparedPlotData,
   ProvenanceContext,
 } from '../../contract';
-import { buildRootMeta, isDimensionRole } from '../../contract';
+import { buildRootMeta } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { createColorSchemeResolver, resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
@@ -91,7 +91,7 @@ import type { PlotWarningCollector } from '../diagnostics';
 import { createPlotWarningCollector, buildPlotWarningSubPath } from '../diagnostics';
 import type { AnchorRegistry, MarkChannelDeliveries } from '../mark';
 import { bindMarkChannelDeliveries, lowerMark } from '../mark';
-import { calculateMarkPlacementRangeOverrides, resolveMarkPlacement } from '../placement';
+import { resolveMarkPlacement } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
 import { preparePlotDataScopes } from './data-scopes';
 import { lowerFacetPlot } from './facet';
@@ -99,15 +99,14 @@ import type { ScopedFramesResolveContext } from './frame';
 import { emitScopedAxisLayers, emitScopedGridLayers, resolveScopedFrames } from './frame';
 import { buildLegendLayers, calculateLegendReserve, collectChannelDescriptors, reserveLegendBands } from './legend';
 import type { PlotLayoutOptions, PlotsLoweringOptions } from './types';
-import type { ScopedPlacementRanges } from './view';
+import type { PlotStructuralScope, ScopedPlacementRanges } from './view';
 import {
   arePlacementRangesEqual,
-  assertPlacementRangeCompatible,
-  inspectRenderedPathLayer,
-  intersectContainmentRanges,
   buildPlotAreaBorderNode,
   buildPlotBackgroundNode,
+  collectMarkPlacementRangesInto,
   hasPlotArea,
+  inspectRenderedPathLayer,
   withGuideMasterColor,
   withScopeContext,
 } from './view';
@@ -171,21 +170,7 @@ type PlotLoweringRuntime = {
   facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
 };
 
-/** 下沉阶段保留的结构化作用域视图，供无独立 datum Node 的图元执行上下文锚点定位 */
-export type PlotStructuralScope = Readonly<{
-  /** 该作用域对应图元的实际数据视图 */
-  markDataView: MarkDataView;
-  /** 该作用域对应的运行时坐标帧 */
-  frame: CoordinateFrame;
-  /** 该作用域下沉到根坐标系的平移偏移 */
-  offset: Vector2;
-  /** 该作用域已解析的图元通道（供区间定位复用伴生投影通道解析结果） */
-  channels?: MarkChannels;
-  /** 该作用域携带的布局上下文元数据 */
-  scopeContext?: JsonObject;
-  /** 对于带 series 编码的已绘制 path 图层，记录实际下沉产出的系列集合，过滤未绘出的单点系列 */
-  renderedSeries?: ReadonlySet<string | number>;
-}>;
+export type { PlotStructuralScope } from './view';
 
 /** Plot 数据阶段的一次性解析产物，供场景下沉与运行时附属结果共用 */
 export type PlotDataArtifact = {
@@ -341,64 +326,28 @@ const calculateScopedPlacementRanges = (
   const rangesByScope = new Map<string, Partial<Record<DimensionRole, NumericRange>>>();
 
   for (const view of markDataViews) {
-    const { dataView, mark } = view;
-    const scopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
+    const scopeId = coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope);
     const frame = frames.get(scopeId);
     if (frame === undefined) continue;
 
-    const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
-    if (
-      !operationResolution.operation.properties ||
-      !('placement' in operationResolution.operation.properties) ||
-      operationResolution.operation.properties.placement === undefined
-    ) {
-      continue;
-    }
-
-    const markChannels = resolveCachedMarkChannels(runtime, view);
-    const markRanges = calculateMarkPlacementRangeOverrides(
-      operationResolution,
-      dataView.rows,
-      {
-        frame,
-        channels: markChannels,
-        dimensions: { width, height },
-        registry: runtime.positionAdjustmentRegistry,
-      },
-      {
-        boundaryRanges: boundaryRangesByScope.get(scopeId),
-        protectedRoles: frame.roles.filter(role => markPadding?.protects(frame.roleScales?.[role], mark)),
-      },
-    );
-    if (markRanges === undefined) continue;
-
     const scopeRanges = rangesByScope.get(scopeId) ?? {};
     const coordinateScope = coordinateScopes.scopes.find(scope => scope.id === scopeId);
-
-    for (const [role, candidateRange] of Object.entries(markRanges)) {
-      if (!isDimensionRole(role)) continue;
-      if (coordinateScope !== undefined) {
-        assertPlacementRangeCompatible(
-          node,
-          coordinateScope.coordinate,
-          role,
-          { candidateRange, boundaryRange: boundaryRangesByScope.get(scopeId)?.[role] },
-          {
-            coordinateRegistry: runtime.coordinateRegistry,
-            scaleRegistry: runtime.scaleRegistry,
-            positionScalePolicies: options.definitions?.positionScalePolicies,
-          },
-        );
-      }
-
-      const currentRange = scopeRanges[role];
-      scopeRanges[role] =
-        currentRange === undefined
-          ? candidateRange
-          : intersectContainmentRanges(currentRange, candidateRange, role, scopeId);
-    }
-
-    rangesByScope.set(scopeId, scopeRanges);
+    const collected = collectMarkPlacementRangesInto(scopeRanges, view, {
+      plot: node,
+      coordinate: coordinateScope?.coordinate,
+      scopeId,
+      frame,
+      dimensions: { width, height },
+      boundaryRanges: boundaryRangesByScope.get(scopeId),
+      markPadding,
+      markRegistry: runtime.markRegistry,
+      coordinateRegistry: runtime.coordinateRegistry,
+      scaleRegistry: runtime.scaleRegistry,
+      positionAdjustmentRegistry: runtime.positionAdjustmentRegistry,
+      positionScalePolicies: options.definitions?.positionScalePolicies,
+      resolveChannels: source => resolveCachedMarkChannels(runtime, source),
+    });
+    if (collected) rangesByScope.set(scopeId, scopeRanges);
   }
 
   return rangesByScope;
@@ -409,13 +358,13 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
   const { warningCollector, markPadding, hasPlacementMark } = runtime;
   let resolution = warningCollector.runMuted(() => resolveScopedFrames(scopedFramesContext));
 
-  if (markPadding !== undefined) {
+  if (markPadding !== undefined || hasPlacementMark) {
     const boundaryRangesByScope = hasPlacementMark ? collectFrameRoleRanges(resolution.frameByScope) : new Map();
     let placementRangesByScope: ScopedPlacementRanges = new Map();
     let stable = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      const paddingStable = markPadding.finishLayout();
+      const paddingStable = markPadding === undefined ? true : markPadding.finishLayout();
       const nextRanges = hasPlacementMark
         ? warningCollector.runMuted(() =>
             calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
@@ -426,9 +375,10 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
         stable = true;
         break;
       }
+      if (pass === 11) break;
 
       placementRangesByScope = nextRanges;
-      markPadding.beginLayout();
+      markPadding?.beginLayout();
       resolution = warningCollector.runMuted(() =>
         resolveScopedFrames({
           ...scopedFramesContext,
@@ -437,39 +387,12 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
       );
     }
 
-    if (!stable) throw new RetikzPlotError('mark domainPadding shared layout did not converge');
-    return {
-      ...resolution,
-      axisLayers: emitScopedAxisLayers(resolution.scopedFrames),
-      gridLayers: emitScopedGridLayers(resolution.scopedFrames),
-    };
-  }
-
-  if (hasPlacementMark) {
-    const boundaryRangesByScope = collectFrameRoleRanges(resolution.frameByScope);
-    let placementRangesByScope: ScopedPlacementRanges = new Map();
-    let didPlacementConverge = false;
-
-    for (let pass = 0; pass < 12; pass += 1) {
-      const nextRanges = warningCollector.runMuted(() =>
-        calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
+    if (!stable) {
+      throw new RetikzPlotError(
+        markPadding !== undefined
+          ? 'mark domainPadding shared layout did not converge'
+          : 'plot: position adjustment containment did not converge',
       );
-      if (arePlacementRangesEqual(placementRangesByScope, nextRanges)) {
-        didPlacementConverge = true;
-        break;
-      }
-
-      placementRangesByScope = nextRanges;
-      resolution = warningCollector.runMuted(() =>
-        resolveScopedFrames({
-          ...scopedFramesContext,
-          placementRoleRangeOverridesByScope: placementRangesByScope,
-        }),
-      );
-    }
-
-    if (!didPlacementConverge) {
-      throw new RetikzPlotError('plot: position adjustment containment did not converge');
     }
   }
 
