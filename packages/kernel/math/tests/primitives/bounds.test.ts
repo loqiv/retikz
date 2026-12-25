@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   boundsOf,
+  boundsRectsIntersect,
   boundsToRect,
   centerOfBounds,
   cornersOfBounds,
   expandBounds,
   halfAxesOfBounds,
+  intersectBoundsRects,
   isFiniteBoundsRect,
   isPositiveBoundsRect,
   mergeBounds,
@@ -134,5 +136,25 @@ describe('边界几何帮助器', () => {
     expect(isFiniteBoundsRect({ x: 0, y: 1, width: Infinity, height: 3 })).toBe(false);
     expect(isPositiveBoundsRect({ x: 0, y: 1, width: 2, height: 3 })).toBe(true);
     expect(isPositiveBoundsRect({ x: 0, y: 1, width: 0, height: 3 })).toBe(false);
+  });
+
+  it('判断矩形相交并计算交集矩形（含边接触、角接触与分离）', () => {
+    const a = { x: 0, y: 0, width: 10, height: 10 };
+    const overlap = { x: 6, y: 4, width: 8, height: 10 };
+    const edgeTouching = { x: 10, y: 0, width: 5, height: 10 };
+    const cornerTouching = { x: 10, y: 10, width: 5, height: 5 };
+    const disjoint = { x: 11, y: 0, width: 5, height: 10 };
+
+    expect(boundsRectsIntersect(a, overlap)).toBe(true);
+    expect(intersectBoundsRects(a, overlap)).toEqual({ x: 6, y: 4, width: 4, height: 6 });
+
+    expect(boundsRectsIntersect(a, edgeTouching)).toBe(true);
+    expect(intersectBoundsRects(a, edgeTouching)).toEqual({ x: 10, y: 0, width: 0, height: 10 });
+
+    expect(boundsRectsIntersect(a, cornerTouching)).toBe(true);
+    expect(intersectBoundsRects(a, cornerTouching)).toEqual({ x: 10, y: 10, width: 0, height: 0 });
+
+    expect(boundsRectsIntersect(a, disjoint)).toBe(false);
+    expect(intersectBoundsRects(a, disjoint)).toBeUndefined();
   });
 });

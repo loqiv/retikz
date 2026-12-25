@@ -43,4 +43,26 @@ describe('椭圆几何助手', () => {
       expect((p[0] / 10) ** 2 + (p[1] / 5) ** 2).toBeCloseTo(1);
     }
   });
+
+  it('bounds 计算未旋转和旋转椭圆的解析轴对齐外接矩形', () => {
+    expect(ellipse.bounds({ x: 10, y: 20, rx: 6, ry: 4 })).toEqual({
+      x: 4,
+      y: 16,
+      width: 12,
+      height: 8,
+    });
+
+    const rotated90 = ellipse.bounds({ x: 10, y: 20, rx: 6, ry: 4, rotate: Math.PI / 2 });
+    expect(rotated90.x).toBeCloseTo(6);
+    expect(rotated90.y).toBeCloseTo(14);
+    expect(rotated90.width).toBeCloseTo(8);
+    expect(rotated90.height).toBeCloseTo(12);
+
+    const rotated45 = ellipse.bounds({ x: 0, y: 0, rx: 10, ry: 4, rotate: Math.PI / 4 });
+    const expectedHalf = Math.hypot(10 * Math.SQRT1_2, 4 * Math.SQRT1_2);
+    expect(rotated45.x).toBeCloseTo(-expectedHalf);
+    expect(rotated45.y).toBeCloseTo(-expectedHalf);
+    expect(rotated45.width).toBeCloseTo(expectedHalf * 2);
+    expect(rotated45.height).toBeCloseTo(expectedHalf * 2);
+  });
 });
