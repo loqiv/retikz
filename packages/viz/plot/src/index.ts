@@ -20,7 +20,6 @@ export type {
   ColorChannelScaleDescriptor,
   CoordinateAxisLoweringContext,
   CoordinateAxisReserveContext,
-  CoordinateAxisReserveStep,
   CoordinateCell,
   CoordinateDefinition,
   CoordinateDefinitionResolveContext,

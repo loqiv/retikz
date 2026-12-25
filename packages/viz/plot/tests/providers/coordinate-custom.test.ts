@@ -701,9 +701,9 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       roles: ['x', 'y'],
       maxAxisReservePasses: 3,
       refineAxisReserve: (_op, context) => {
-        events.push(`refine:${context.pass}`);
-        if (context.pass === 0) return { delta: { top: 0, right: 0, bottom: 20, left: 0 } };
-        return null;
+        const needMore = context.plotArea.height === context.height;
+        events.push(`refine:${needMore ? 0 : 1}`);
+        return needMore ? { top: 0, right: 0, bottom: 20, left: 0 } : null;
       },
       resolve: (_op, context) => {
         const bottomReserve = context.guideReserve?.bottom ?? 0;
@@ -801,7 +801,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         ...(maxAxisReservePasses !== undefined ? { maxAxisReservePasses } : {}),
         refineAxisReserve: (_op, context) => {
           observedSlots.push(context.axisLayers.map(layer => layer !== null));
-          return { delta: { top: 0, right: 0, bottom: 5, left: 0 } };
+          return { top: 0, right: 0, bottom: 5, left: 0 };
         },
         resolve: (_op, context) => {
           resolveCount += 1;

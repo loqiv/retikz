@@ -774,7 +774,6 @@ export const resolveCoordinateFrame = (
   const segmentSchema = coordinateDefinition.projectionSchemas?.segment;
 
   let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
-  let previousOverflow: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
   // 图例预留按位置在对应边让出带宽，外层仅在坐标系声明了 refineAxisReserve 时做轴溢出收敛
   for (let pass = 0; ; pass += 1) {
@@ -877,7 +876,7 @@ export const resolveCoordinateFrame = (
       return finalize();
     }
 
-    const step = coordinateDefinition.refineAxisReserve(parsedCoordinateOperation as never, {
+    const delta = coordinateDefinition.refineAxisReserve(parsedCoordinateOperation as never, {
       frame,
       plotArea: resolution.plotArea,
       guides: axisGuides,
@@ -886,20 +885,17 @@ export const resolveCoordinateFrame = (
       height,
       fontSize,
       textMeasurer,
-      pass,
-      previousOverflow,
       axisTicksByRole,
       resolveGuideTicks,
       sampleVisibleGuideTicks,
     });
-    if (step === null) return finalize();
+    if (delta === null) return finalize();
 
     guideReserve = {
-      top: guideReserve.top + step.delta.top,
-      right: guideReserve.right + step.delta.right,
-      bottom: guideReserve.bottom + step.delta.bottom,
-      left: guideReserve.left + step.delta.left,
+      top: guideReserve.top + delta.top,
+      right: guideReserve.right + delta.right,
+      bottom: guideReserve.bottom + delta.bottom,
+      left: guideReserve.left + delta.left,
     };
-    previousOverflow = step.overflow ?? step.delta;
   }
 };

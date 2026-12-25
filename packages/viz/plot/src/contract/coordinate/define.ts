@@ -21,14 +21,6 @@ export type CoordinateResolution = {
   plotArea: BoundsRect;
 };
 
-/** 轴溢出收敛单轮回算结果 */
-export type CoordinateAxisReserveStep = Readonly<{
-  /** 本轮需累加到 `guideReserve` 的四边留白增量 */
-  delta: BoundsInsets;
-  /** 本轮原始四边视觉溢出量，供下一轮收敛判断使用；省略时默认等于 `delta` */
-  overflow?: BoundsInsets;
-}>;
-
 /** 外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文 */
 export type CoordinateAxisReserveContext = Readonly<{
   /** 当前轮次已解析的坐标帧 */
@@ -47,10 +39,6 @@ export type CoordinateAxisReserveContext = Readonly<{
   fontSize: number;
   /** Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
-  /** 当前收敛轮次下标（从 `0` 开始） */
-  pass: number;
-  /** 上一轮计算得到的四边溢出量（第 `0` 轮为全零） */
-  previousOverflow: BoundsInsets;
   /** 按角色覆盖的自定义刻度 */
   axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
   /** 解析轴候选刻度 */
@@ -178,10 +166,7 @@ export type CoordinateDefinition<
   /** 外层轴溢出收敛的最大轮数（须为有限正整数）；仅提供 `refineAxisReserve` 时生效，省略时默认 `3` */
   maxAxisReservePasses?: number;
   /** 根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛 */
-  refineAxisReserve?: (
-    operation: TCoordinateOperation,
-    context: CoordinateAxisReserveContext,
-  ) => CoordinateAxisReserveStep | null;
+  refineAxisReserve?: (operation: TCoordinateOperation, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   /** 将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea` */
   resolve: (operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };
@@ -382,7 +367,7 @@ export type AnyCoordinateDefinition = Omit<
     bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;
   }>;
   /** 泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation` */
-  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => CoordinateAxisReserveStep | null;
+  refineAxisReserve?: (operation: never, context: CoordinateAxisReserveContext) => BoundsInsets | null;
   /** 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation */
   resolve: (operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution;
 };

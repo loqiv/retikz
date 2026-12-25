@@ -129,7 +129,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'CoordinateDefinitionResolveContext',
         'CoordinateResolution',
         'CoordinateAxisReserveContext',
-        'CoordinateAxisReserveStep',
       ],
     },
     {

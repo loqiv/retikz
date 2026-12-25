@@ -1,5 +1,5 @@
 import type { IRNode, IRScope, TextBlockMeasurer } from '@retikz/core';
-import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math';
+import type { AffineMatrix, AxisAlignedBounds, BoundsInsets, BoundsRect } from '@retikz/math';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
 import type { CoordinateDefinitionResolveContext } from '../../../../contract';
@@ -92,23 +92,65 @@ export const calculateGuideOverflow = (
   return overflowFromBounds(bounds, width, height);
 };
 
-/** 计算坐标轴全部文本节点（刻度标签与轴标题）相对 Plot allocation 四边的视觉溢出 */
-export const calculateAxisTextOverflow = (
+/**
+ * 按一维居中内接轴的几何灵敏度，将各溢出文本节点直接换算为四边留白增量
+ * @description 非限制边轴心仅随单边留白移动一半（灵敏度 `0.5`）；限制边按节点在 `plotArea` 中的相对位置夹紧到 `[0.5, 1]`
+ */
+export const calculateCartesian1DAxisReserveDelta = (
   axisLayers: ReadonlyArray<IRScope | null>,
   {
+    plotArea,
+    isXLimiting,
+    isYLimiting,
     width,
     height,
     fontSize,
     textMeasurer,
-  }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'>,
+  }: Pick<CoordinateDefinitionResolveContext, 'width' | 'height' | 'fontSize' | 'textMeasurer'> & {
+    plotArea: BoundsRect;
+    isXLimiting: boolean;
+    isYLimiting: boolean;
+  },
 ): BoundsInsets => {
-  let bounds: AxisAlignedBounds | undefined;
+  const delta: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  const sensitivityOf = (offsetFromOppositeEdge: number, span: number, limiting: boolean): number => {
+    if (!limiting || span <= 1e-6) return 0.5;
+    return Math.max(0.5, Math.min(1, offsetFromOppositeEdge / span));
+  };
+
   for (const axisLayer of axisLayers) {
     if (axisLayer === null) continue;
     for (const node of collectAxisTextNodes(axisLayer)) {
-      bounds = mergeBounds(bounds, measureTextNodeBounds(node, fontSize, textMeasurer));
+      const bounds = measureTextNodeBounds(node, fontSize, textMeasurer);
+      if (bounds === undefined || !Array.isArray(node.position)) continue;
+      const [nodeX, nodeY] = node.position;
+      if (typeof nodeX !== 'number' || typeof nodeY !== 'number') continue;
+
+      const topOverflow = -bounds.minY;
+      if (topOverflow > 0) {
+        const needed = topOverflow / sensitivityOf(plotArea.y + plotArea.height - nodeY, plotArea.height, isYLimiting);
+        if (needed > delta.top) delta.top = needed;
+      }
+
+      const bottomOverflow = bounds.maxY - height;
+      if (bottomOverflow > 0) {
+        const needed = bottomOverflow / sensitivityOf(nodeY - plotArea.y, plotArea.height, isYLimiting);
+        if (needed > delta.bottom) delta.bottom = needed;
+      }
+
+      const leftOverflow = -bounds.minX;
+      if (leftOverflow > 0) {
+        const needed = leftOverflow / sensitivityOf(plotArea.x + plotArea.width - nodeX, plotArea.width, isXLimiting);
+        if (needed > delta.left) delta.left = needed;
+      }
+
+      const rightOverflow = bounds.maxX - width;
+      if (rightOverflow > 0) {
+        const needed = rightOverflow / sensitivityOf(nodeX - plotArea.x, plotArea.width, isXLimiting);
+        if (needed > delta.right) delta.right = needed;
+      }
     }
   }
 
-  return overflowFromBounds(bounds, width, height);
+  return delta;
 };

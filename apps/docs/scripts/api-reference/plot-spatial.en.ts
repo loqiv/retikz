@@ -656,17 +656,10 @@ const translations: Partial<Record<string, string>> = {
   按角色覆盖的自定义刻度: 'Custom ticks overridden per role',
   当前轮次已解析的坐标帧: 'Coordinate frame resolved in the current pass',
   当前轮次参与布局的坐标轴配置列表: 'Axis guides participating in layout for the current pass',
-  '当前收敛轮次下标（从 `0` 开始）': 'Zero-based index of the current convergence pass',
   当前轮次已解析的绘图区: 'Plot area resolved in the current pass',
-  '上一轮计算得到的四边溢出量（第 `0` 轮为全零）':
-    'Four-sided visual overflow from the previous pass (all zeros on pass `0`)',
   解析轴候选刻度: 'Resolves candidate axis ticks',
   '按 guide density 从候选刻度中筛出可见刻度': 'Filters candidate ticks into visible ticks by guide density',
   'Core 文本块逻辑尺寸测量器': 'Core logical text-block size measurer',
-  轴溢出收敛单轮回算结果: 'Single-pass refinement result for axis-overflow convergence',
-  '本轮需累加到 `guideReserve` 的四边留白增量': 'Four-sided reserve delta to add to `guideReserve` in this pass',
-  '本轮原始四边视觉溢出量，供下一轮收敛判断使用；省略时默认等于 `delta`':
-    'Raw four-sided visual overflow for the next pass convergence check; defaults to `delta` when omitted',
   '根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛':
     'Computes additional four-sided reserve from the current pass’s lowered axes; returns `null` when converged',
   '将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea`':

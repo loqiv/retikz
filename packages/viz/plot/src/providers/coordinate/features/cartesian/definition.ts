@@ -31,7 +31,7 @@ import { buildGuideTextMeasurement, calculateRotatedBoxSize, calculateUnitDirect
 import type { AxisGridTickResolvers } from '../../_shared';
 import { addMarginReserve, assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { lowerCartesian1DAxis, lowerCartesianAxis, lowerCartesianGrid } from './axis';
-import { calculateAxisTextOverflow, calculateGuideOverflow } from './guide-bounds';
+import { calculateCartesian1DAxisReserveDelta, calculateGuideOverflow } from './guide-bounds';
 import { layoutPlotArea, rectFromInsets } from './layout';
 import type {
   Cartesian1DCoordinateFrame,
@@ -393,7 +393,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
             });
           })();
     const overflow = calculateGuideOverflow(context.axisLayers, tickLabelsByGuide, context);
-    return Object.values(overflow).every(value => value <= 1e-6) ? null : { delta: overflow };
+    return Object.values(overflow).every(value => value <= 1e-6) ? null : overflow;
   },
   resolve: (coordinate, ctx) => {
     const xValues = ctx.collectPositionValues('x', { axis: 'primary' });
@@ -462,9 +462,6 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
   domainPadding: { roles: ['x'] },
   maxAxisReservePasses: MAX_1D_GUIDE_LAYOUT_PASSES,
   refineAxisReserve: (coordinate, context) => {
-    const overflow = calculateAxisTextOverflow(context.axisLayers, context);
-    if (Object.values(overflow).every(value => value <= 1e-6)) return null;
-
     const angle = resolveCartesian1DDirection(coordinate.direction);
     const [directionX, directionY] = calculateUnitDirection(angle);
     const absX = Math.abs(directionX);
@@ -473,23 +470,12 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const halfAlongY = absY > 1e-12 ? context.plotArea.height / (2 * absY) : Number.POSITIVE_INFINITY;
     const isXLimiting = halfAlongX <= halfAlongY + 1e-9;
     const isYLimiting = halfAlongY <= halfAlongX + 1e-9;
-    const scaleFactor = (side: keyof BoundsInsets, limiting: boolean): number => {
-      if (!limiting) return 2;
-      return context.pass > 0 &&
-        context.previousOverflow[side] > 1e-6 &&
-        overflow[side] > context.previousOverflow[side] * 0.25
-        ? 2
-        : 1;
-    };
-    return {
-      delta: {
-        top: overflow.top * scaleFactor('top', isYLimiting),
-        right: overflow.right * scaleFactor('right', isXLimiting),
-        bottom: overflow.bottom * scaleFactor('bottom', isYLimiting),
-        left: overflow.left * scaleFactor('left', isXLimiting),
-      },
-      overflow,
-    };
+    const delta = calculateCartesian1DAxisReserveDelta(context.axisLayers, {
+      ...context,
+      isXLimiting,
+      isYLimiting,
+    });
+    return Object.values(delta).every(value => value <= 1e-6) ? null : delta;
   },
   resolve: (coordinate, ctx) => {
     const angle = resolveCartesian1DDirection(coordinate.direction);
