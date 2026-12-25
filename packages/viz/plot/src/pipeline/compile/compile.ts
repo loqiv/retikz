@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import type { DataLineageOptions, DataLineageRun, DataView, Datasets, ScaleDefinition } from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataView, Datasets } from '@retikz/data';
 import { assertFieldOrders, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
@@ -7,14 +7,12 @@ import type { BoundsRect, NumericRange } from '@retikz/math';
 import type {
   AnyChannelDefinition,
   AnyCoordinateDefinition,
-  AnyPositionAdjustmentDefinition,
   CoordinateFrame,
   MarkChannels,
   PlotWarningReporter,
   PreparedPlotData,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
 import { resolveChannelRegistry, resolveCoordinateRegistry } from '../../providers';
 import type {
   CanonicalPlotGuideTheme,
@@ -46,9 +44,8 @@ import {
   resolvePlotGuideTheme,
   resolvePlotTheme,
   resolveView,
-  withAxisGapOffsets,
 } from '../../resolve';
-import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark, PlotMark } from '../../schemas';
+import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
 import { CoordinateViewPlacementKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
@@ -67,6 +64,8 @@ import {
   collectMarkPlacementRangesInto,
   compileFacetPlot,
   compileScopedFrames,
+  extractFrameRoleRanges,
+  withAxisGapPreservingExplicitGrid,
 } from './coordinate';
 import { preparePlotDataScopes } from './data-scopes';
 import type { CompiledLegend } from './legend';
@@ -74,7 +73,7 @@ import { calculateLegendReserve, collectChannelDescriptors, compileLegends, rese
 import type { CompiledMark } from './mark';
 import { compileMark } from './mark';
 import { executeMarkPlacement } from './placement';
-import type { PlotLayoutOptions } from './types';
+import type { PlotLayoutOptions, PreparedPlotRegistries } from './types';
 
 /** 根作用域单个已编译图元条目（按声明顺序存储，`scopeSortZIndex` 仅用于最终图层排序） */
 export type CompiledRootMarkEntry = Readonly<{
@@ -124,9 +123,7 @@ type PlotCompileRuntime = {
   readonly markDataViews: Array<MarkDataView>;
   readonly provenance: ProvenanceContext | undefined;
   readonly coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>;
-  readonly scaleRegistry: ReadonlyMap<string, ScaleDefinition>;
-  readonly markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
-  readonly positionAdjustmentRegistry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  readonly registries: PreparedPlotRegistries;
   readonly coordinateRegistries: CoordinateResolveRegistries;
   readonly channelRegistry: ReadonlyMap<string, AnyChannelDefinition>;
   readonly channelCtx: ChannelResolveContext;
@@ -149,17 +146,7 @@ type PlotCompileRuntime = {
 const collectFrameRoleRanges = (
   scopedFrames: ReadonlyArray<CompiledScopedFrame>,
 ): Map<string, Partial<Record<DimensionRole, NumericRange>>> =>
-  new Map(
-    scopedFrames.map(({ scopeId, frame }) => [
-      scopeId,
-      Object.fromEntries(
-        frame.roles.flatMap(role => {
-          const range = frame.roleScales?.[role]?.range();
-          return range === undefined ? [] : [[role, range]];
-        }),
-      ),
-    ]),
-  );
+  new Map(scopedFrames.map(({ scopeId, frame }) => [scopeId, extractFrameRoleRanges(frame)]));
 
 /** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
 const assignDefaultColorPaletteIndices = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
@@ -266,10 +253,10 @@ const calculateScopedPlacementRanges = (
       dimensions: { width, height },
       boundaryRanges: boundaryRangesByScope.get(scopeId),
       markPadding,
-      markRegistry: runtime.markRegistry,
+      markRegistry: runtime.registries.marks,
       coordinateRegistry: runtime.coordinateRegistry,
-      scaleRegistry: runtime.scaleRegistry,
-      positionAdjustmentRegistry: runtime.positionAdjustmentRegistry,
+      scaleRegistry: runtime.registries.scales,
+      positionAdjustmentRegistry: runtime.registries.positionAdjustments,
       positionScalePolicies: options.definitions?.positionScalePolicies,
       getChannels: source => getMarkChannels(runtime, source),
     });
@@ -346,7 +333,7 @@ const compileMarkForView = (
   coordinateProjection?: CoordinateProjectionBinding,
 ): CompiledFacetMarkEntry | null => {
   const { dataView, mark, markIndex } = view;
-  const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
+  const operationResolution = resolveMarkOperation(mark, { registry: runtime.registries.marks });
   const channelResolution = getOrCreateMarkChannelResolution(runtime, view);
   const markChannels = channelResolution.channels;
   const diagnostics = getOrCreateMarkDiagnostics(runtime, view);
@@ -354,7 +341,7 @@ const compileMarkForView = (
     frame,
     channels: markChannels,
     dimensions,
-    registry: runtime.positionAdjustmentRegistry,
+    registry: runtime.registries.positionAdjustments,
   });
   const compiledMark = compileMark(
     operationResolution.operation,
@@ -394,7 +381,7 @@ const compileRootLegends = (
       fontSize: runtime.options.layout?.fontSize ?? DEFAULT_FONT_SIZE,
       bands: reserveLegendBands(runtime.legendGuides, runtime.width, runtime.height, area),
       channelRegistry: runtime.channelRegistry,
-      scaleRegistry: runtime.scaleRegistry,
+      scaleRegistry: runtime.registries.scales,
       resolvedTheme: runtime.resolvedTheme,
     },
   );
@@ -436,14 +423,7 @@ export const compilePlotCandidate = (
   }
 
   const viewResolution = resolveView(node);
-  const {
-    coordinateScopes,
-    layout: viewLayout,
-    policy: viewPolicy,
-    facets: viewFacets,
-    scaffolds: viewScaffolds,
-    policyContext: viewPolicyContext,
-  } = viewResolution;
+  const { coordinateScopes, layout: viewLayout, facets: viewFacets } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
@@ -472,13 +452,12 @@ export const compilePlotCandidate = (
     if (guide.grid !== undefined && guide.grid !== false) explicitGridGuides.add(merged);
     return merged;
   });
-  const allGuidesWithViewGap = withAxisGapOffsets(allGuides, viewLayout?.axisGap);
-  allGuidesWithViewGap.forEach((guide, index) => {
-    const source = allGuides[index];
-    if (isAxisGuide(guide) && isAxisGuide(source) && explicitGridGuides.has(source)) {
-      explicitGridGuides.add(guide);
-    }
-  });
+  const { guides: allGuidesWithViewGap } = withAxisGapPreservingExplicitGrid(
+    allGuides,
+    viewLayout?.axisGap,
+    guide => explicitGridGuides.has(guide),
+    explicitGridGuides,
+  );
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -536,9 +515,7 @@ export const compilePlotCandidate = (
     markDataViews: rootMarkDataViews,
     provenance,
     coordinateRegistry,
-    scaleRegistry,
-    markRegistry,
-    positionAdjustmentRegistry,
+    registries,
     coordinateRegistries,
     channelRegistry,
     channelCtx,
@@ -575,28 +552,11 @@ export const compilePlotCandidate = (
 
   if (viewFacets.length > 0) {
     const facetPlan = compileFacetPlot({
-      node,
-      width,
-      height,
-      options,
+      runtime,
       rootDataView,
-      facets: viewFacets,
-      coordinateScopes,
-      viewLayout,
-      viewPolicy,
       allGuides,
-      legendGuides: runtime.legendGuides,
-      resolvedTheme,
-      shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
       lineageOptions,
       preparedData,
-      hasPlacementMark,
-      markPadding,
-      warningCollector,
-      coordinateRegistry,
-      scaleRegistry,
-      registries,
-      positionAdjustmentRegistry,
       executeMarkTransform,
       setFacetChannelViews: views => {
         runtime.facetChannelViews = views;
@@ -641,12 +601,7 @@ export const compilePlotCandidate = (
     height,
     options,
     markDataViews: rootMarkDataViews,
-    viewLayout,
-    viewPolicy,
-    viewFacets,
-    viewScaffolds,
-    viewPolicyContext,
-    coordinateScopes,
+    viewResolution,
     allGuides,
     allGuidesWithViewGap,
     provenance,

@@ -14,6 +14,7 @@ import { isFiniteNumber } from '@retikz/math';
 import type {
   PlotAnchorResolution,
   PlotDatumLineage,
+  PlotFacetLocatorOptions,
   PlotLineageAnchorResolution,
   PlotLineageLocator,
   PlotLineageOptions,
@@ -25,7 +26,6 @@ import type {
   PlotViewLineage,
   PreparedPlotData,
 } from '../contract';
-import { readCoordinateScaleNames } from '../contract';
 import { RetikzPlotError } from '../error';
 import { resolveCoordinateRegistry } from '../providers';
 import type { ViewResolution } from '../resolve';
@@ -34,11 +34,12 @@ import {
   doesItemMatchFacet,
   forEachLinkStepSlot,
   isSingleMark,
+  readParsedCoordinateScaleNames,
   resolveFacetPanels,
   resolvePlotLineageOptions,
   resolveView,
 } from '../resolve';
-import type { IRPlot, IRPlotCoordinateOperation, IRPlotMark } from '../schemas';
+import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind, PlotMark } from '../schemas';
 import { formatFacetViewId, isDimensionRole } from '../shared';
 import type { CompiledPlotPlan } from './compile';
@@ -210,10 +211,9 @@ const buildScaleLineage = (
           ? facet.coordinate
           : undefined
         : coordinateByScopeId?.get(coordinateScopeIdOf(mark, coordinateScopes.defaultScope));
-    const definition = operation !== undefined ? registry.get(operation.type) : undefined;
     const scaleNames =
-      operation !== undefined && definition !== undefined
-        ? readCoordinateScaleNames(definition, definition.schema.parse(operation) as IRPlotCoordinateOperation)
+      operation !== undefined && registry.has(operation.type)
+        ? readParsedCoordinateScaleNames(operation, registry)
         : undefined;
     for (const { channel, field, scale } of markEncodingFields(mark) ?? []) {
       const role = channel.startsWith('position.') ? channel.slice('position.'.length) : undefined;
@@ -345,13 +345,17 @@ export const readPreparedPlotLineage = (
   const panels = isFaceted ? view.facets.flatMap(facet => resolveFacetPanels(facet, prepared.root.rows, scopeIds)) : [];
   assertPreparedPlotDataMatchesScopes(spec, prepared, isFaceted ? panels : undefined);
   const rootDataView = prepared.root;
-  const markLineages = spec.marks.map((mark, index) => {
-    if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
-    const matchedEvents = prepared.panels.flatMap((panel, panelIndex) => {
+  const matchingPanelResultsFor = (mark: IRPlotMark, markIndex: number) =>
+    prepared.panels.flatMap((panel, panelIndex) => {
       const panelInfo = panels.at(panelIndex);
       if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) return [];
-      return panel[index]?.lineage?.events ?? [];
+      const entry = panel[markIndex];
+      return entry === undefined ? [] : [entry];
     });
+
+  const markLineages = spec.marks.map((mark, index) => {
+    if (!isFaceted) return { events: prepared.marks[index]?.lineage?.events ?? [] };
+    const matchedEvents = matchingPanelResultsFor(mark, index).flatMap(entry => entry.lineage?.events ?? []);
     return {
       events: matchedEvents.length > 0 ? matchedEvents : (prepared.marks[index]?.lineage?.events ?? []),
     };
@@ -362,25 +366,17 @@ export const readPreparedPlotLineage = (
     : spec.marks.map((mark, markIndex) => {
         const fallbackResult = prepared.marks[markIndex] ?? prepared.root;
         if (!isFaceted) return { mark, markIndex, dataView: fallbackResult };
+        const matchedEntries = matchingPanelResultsFor(mark, markIndex);
+        if (matchedEntries.length === 0) return { mark, markIndex, dataView: fallbackResult };
         const rows: Array<DataRecord> = [];
-        let model = fallbackResult.model;
-        let matchedAnyPanel = false;
-        for (const [panelIndex, panel] of prepared.panels.entries()) {
-          const panelInfo = panels.at(panelIndex);
-          if (panelInfo !== undefined && !doesItemMatchFacet(mark, panelInfo.facet)) continue;
-          const entry = panel[markIndex];
-          if (entry === undefined) continue;
-          if (!matchedAnyPanel) {
-            model = entry.model;
-            matchedAnyPanel = true;
-          }
+        for (const entry of matchedEntries) {
           for (const row of entry.rows) {
             rows.push(row);
             if (rows.length >= sampling.maxRows) break;
           }
           if (rows.length >= sampling.maxRows) break;
         }
-        return { mark, markIndex, dataView: matchedAnyPanel ? { rows, model } : fallbackResult };
+        return { mark, markIndex, dataView: { rows, model: matchedEntries[0].model } };
       });
   return buildPlotLineage(spec, options, {
     rootDataView,
@@ -514,28 +510,28 @@ export const createPlotLineageLocator = (
       : undefined;
   };
 
+  const formatFacetAddressSegment = (facet: PlotFacetLocatorOptions | undefined): string => {
+    if (facet === undefined) return '';
+    const axis =
+      facet.row !== undefined && facet.column === undefined
+        ? (['row', facet.row] as const)
+        : facet.column !== undefined && facet.row === undefined
+          ? (['column', facet.column] as const)
+          : undefined;
+    if (axis === undefined) return '';
+    const encoded = encodeFacetAddressValue(axis[1]);
+    return encoded === undefined ? '' : `facet.${facet.id}.${axis[0]}.${encoded}.`;
+  };
+
   return {
     datum: (transformedIndex, opts) => {
       const anchor = locator.datum(transformedIndex, opts);
-      const facet = opts?.facet;
-      const facetSegment =
-        facet?.row !== undefined && facet.column === undefined
-          ? (() => {
-              const encoded = encodeFacetAddressValue(facet.row);
-              return encoded === undefined ? undefined : `facet.${facet.id}.row.${encoded}.`;
-            })()
-          : facet?.column !== undefined && facet.row === undefined
-            ? (() => {
-                const encoded = encodeFacetAddressValue(facet.column);
-                return encoded === undefined ? undefined : `facet.${facet.id}.column.${encoded}.`;
-              })()
-            : undefined;
       const qualifier =
         opts?.coordinateView !== undefined
           ? `view.${opts.coordinateView}.`
           : opts?.track !== undefined
             ? `track.${opts.track}.`
-            : (facetSegment ?? '');
+            : formatFacetAddressSegment(opts?.facet);
       const address = `${prefix}${qualifier}datum.${transformedIndex}`;
       return wrapDatum(qualifiedAddress(address, anchor), anchor);
     },

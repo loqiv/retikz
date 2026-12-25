@@ -81,8 +81,7 @@ const decodeAddressComponent = (encoded: string): string | undefined => {
   }
 };
 
-const isPlainFacetSegment = (value: string): boolean => {
-  if (value.length === 0 || value.startsWith('~') || /[.%,]/.test(value)) return false;
+const hasLoneSurrogate = (value: string): boolean => {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
     if (code >= 0xd800 && code <= 0xdbff) {
@@ -91,12 +90,15 @@ const isPlainFacetSegment = (value: string): boolean => {
         index += 1;
         continue;
       }
-      return false;
+      return true;
     }
-    if (code >= 0xdc00 && code <= 0xdfff) return false;
+    if (code >= 0xdc00 && code <= 0xdfff) return true;
   }
-  return true;
+  return false;
 };
+
+const isPlainFacetSegment = (value: string): boolean =>
+  value.length > 0 && !value.startsWith('~') && !/[.%,]/.test(value) && !hasLoneSurrogate(value);
 
 const encodeFacetScalarSegment = (value: FacetAddressScalar): string | undefined => {
   if (value === null) return '~null';
@@ -180,6 +182,13 @@ const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefi
   return doesFacetMatch(meta, options?.facet);
 };
 
+const matchesSeriesValue = (candidate: unknown, target: string | number): boolean =>
+  candidate != null && (candidate === target || String(candidate) === String(target));
+
+const isRenderedSeriesHit = (renderedSeries: ReadonlySet<string | number> | undefined, value: unknown): boolean =>
+  renderedSeries === undefined ||
+  ((typeof value === 'string' || typeof value === 'number') && renderedSeries.has(value));
+
 const contextKeyOf = (meta: JsonObject | undefined): string =>
   JSON.stringify({
     coordinateView: meta?.coordinateView,
@@ -249,14 +258,7 @@ export const createPlotLocatorFromCandidate = (
       const row = rows[transformedIndex];
       const seriesField = mark.encodings.series;
       const seriesValue = seriesField !== undefined ? readFieldPath(row, seriesField) : undefined;
-      if (
-        scope.renderedSeries !== undefined &&
-        (typeof seriesValue !== 'string' && typeof seriesValue !== 'number'
-          ? true
-          : !scope.renderedSeries.has(seriesValue))
-      ) {
-        continue;
-      }
+      if (!isRenderedSeriesHit(scope.renderedSeries, seriesValue)) continue;
 
       const rawPosition = projectRoleAnchor(mark, row, frame);
       if (rawPosition === null) continue;
@@ -299,14 +301,10 @@ export const createPlotLocatorFromCandidate = (
     const hasContext = hasContextOptions(opts);
     const markIndex = opts?.markIndex ?? (hasContext ? undefined : defaultMarkIndex);
     const entries: Array<RenderedDatumFact | PathSeriesEndpointFact> = [...datumFacts, ...pathSeriesFacts].filter(
-      entry => {
-        if ((markIndex !== undefined && entry.markIndex !== markIndex) || !doesContextMatch(entry.meta, opts)) {
-          return false;
-        }
-
-        const seriesValue = entry.meta.series;
-        return seriesValue != null && (seriesValue === value || String(seriesValue) === String(value));
-      },
+      entry =>
+        (markIndex === undefined || entry.markIndex === markIndex) &&
+        doesContextMatch(entry.meta, opts) &&
+        matchesSeriesValue(entry.meta.series, value),
     );
     if (entries.length > 0) {
       const contexts = new Set(entries.map(entry => contextKeyOf(entry.meta)));
@@ -316,7 +314,6 @@ export const createPlotLocatorFromCandidate = (
         entries.reduce((sum, item) => sum + item.position[0], 0) / entries.length,
         entries.reduce((sum, item) => sum + item.position[1], 0) / entries.length,
       ];
-
       return { position, meta: entries[entries.length - 1].meta };
     }
 
@@ -328,6 +325,20 @@ export const createPlotLocatorFromCandidate = (
     let count = 0;
     let matchedScopeMeta: Readonly<{ markType: PlotMark; markIndex: number; scopeContext?: JsonObject }> | undefined;
 
+    const accumulateFallback = (
+      x: number,
+      y: number,
+      scopeMeta: Readonly<{ markType: PlotMark; markIndex: number; scopeContext?: JsonObject }>,
+    ): boolean => {
+      contextKeys.add(contextKeyOf(scopeMeta.scopeContext));
+      if (contextKeys.size > 1) return false;
+      sumX += x;
+      sumY += y;
+      count += 1;
+      matchedScopeMeta = scopeMeta;
+      return true;
+    };
+
     for (const scope of seriesFallbackScopes) {
       if (scope.kind === 'interval') {
         const { fact } = scope;
@@ -337,23 +348,10 @@ export const createPlotLocatorFromCandidate = (
         ) {
           continue;
         }
+        const scopeMeta = { markType: fact.markType, markIndex: fact.markIndex, scopeContext: fact.scopeContext };
         for (const entry of fact.entries) {
-          if (
-            entry.seriesValue == null ||
-            (entry.seriesValue !== value && String(entry.seriesValue) !== String(value))
-          ) {
-            continue;
-          }
-          contextKeys.add(contextKeyOf(fact.scopeContext));
-          if (contextKeys.size > 1) return null;
-          sumX += entry.anchorPosition[0];
-          sumY += entry.anchorPosition[1];
-          count += 1;
-          matchedScopeMeta = {
-            markType: fact.markType,
-            markIndex: fact.markIndex,
-            scopeContext: fact.scopeContext,
-          };
+          if (!matchesSeriesValue(entry.seriesValue, value)) continue;
+          if (!accumulateFallback(entry.anchorPosition[0], entry.anchorPosition[1], scopeMeta)) return null;
         }
         continue;
       }
@@ -364,40 +362,20 @@ export const createPlotLocatorFromCandidate = (
       if (
         mark.type !== PlotMark.Path ||
         (markIndex !== undefined && markDataView.markIndex !== markIndex) ||
-        !doesContextMatch(scopeContext ?? {}, opts)
+        !doesContextMatch(scopeContext ?? {}, opts) ||
+        mark.encodings.series === undefined
       ) {
         continue;
       }
-
-      const seriesField = mark.encodings.series;
-      if (seriesField === undefined) continue;
+      const scopeMeta = { markType: mark.type, markIndex: markDataView.markIndex, scopeContext };
 
       for (const row of markDataView.dataView.rows) {
-        const fieldValue = readFieldPath(row, seriesField);
-        if (fieldValue == null || (fieldValue !== value && String(fieldValue) !== String(value))) continue;
-        if (
-          fact.renderedSeries !== undefined &&
-          (typeof fieldValue !== 'string' && typeof fieldValue !== 'number'
-            ? true
-            : !fact.renderedSeries.has(fieldValue))
-        ) {
-          continue;
-        }
+        const fieldValue = readFieldPath(row, mark.encodings.series);
+        if (!matchesSeriesValue(fieldValue, value) || !isRenderedSeriesHit(fact.renderedSeries, fieldValue)) continue;
 
         const rawPosition = projectRoleAnchor(mark, row, frame);
         if (rawPosition === null) continue;
-
-        contextKeys.add(contextKeyOf(scopeContext));
-        if (contextKeys.size > 1) return null;
-
-        sumX += rawPosition[0] + offset[0];
-        sumY += rawPosition[1] + offset[1];
-        count += 1;
-        matchedScopeMeta = {
-          markType: mark.type,
-          markIndex: markDataView.markIndex,
-          scopeContext,
-        };
+        if (!accumulateFallback(rawPosition[0] + offset[0], rawPosition[1] + offset[1], scopeMeta)) return null;
       }
     }
 
@@ -415,11 +393,15 @@ export const createPlotLocatorFromCandidate = (
     return { position: [sumX / count, sumY / count], meta };
   };
 
+  const lookupIndexedDatum = (token: string, opts?: PlotLocatorOptions): PlotAnchorResolution | null => {
+    const index = Number(token);
+    return Number.isInteger(index) ? datum(index, opts) : null;
+  };
+
   const resolve: PlotLocator['resolve'] = address => {
     if (typeof address !== 'string' || address.length === 0) return null;
 
     const parts = address.split('.');
-
     let rest: Array<string>;
     if (spec.id !== undefined && parts[0] === spec.id) {
       rest = parts.slice(1);
@@ -432,34 +414,22 @@ export const createPlotLocatorFromCandidate = (
     if (rest.at(-2) === 'datum' && rest.at(-1)?.trim() === '') return null;
 
     if (rest[0] === 'view' && rest.length === 4 && rest[2] === 'datum') {
-      const index = Number(rest[3]);
-      return !Number.isInteger(index) ? null : datum(index, { coordinateView: rest[1] });
+      return lookupIndexedDatum(rest[3], { coordinateView: rest[1] });
     }
-
     if (rest[0] === 'track' && rest.length === 4 && rest[2] === 'datum') {
-      const index = Number(rest[3]);
-      return !Number.isInteger(index) ? null : datum(index, { track: rest[1] });
+      return lookupIndexedDatum(rest[3], { track: rest[1] });
     }
-
     if (rest[0] === 'facet' && rest.length === 6 && rest[4] === 'datum') {
-      const index = Number(rest[5]);
-      if (!Number.isInteger(index)) return null;
       const decoded = decodeFacetAddressValue(rest[3]);
       if (decoded === undefined) return null;
-      if (rest[2] === 'row') return datum(index, { facet: { id: rest[1], row: decoded } });
-      if (rest[2] === 'column') return datum(index, { facet: { id: rest[1], column: decoded } });
-
+      if (rest[2] === 'row') return lookupIndexedDatum(rest[5], { facet: { id: rest[1], row: decoded } });
+      if (rest[2] === 'column') return lookupIndexedDatum(rest[5], { facet: { id: rest[1], column: decoded } });
       return null;
     }
 
     if (rest.length !== 2) return null;
-
     const [kind, token] = rest;
-    if (kind === 'datum') {
-      const index = Number(token);
-      return !Number.isInteger(index) ? null : datum(index);
-    }
-
+    if (kind === 'datum') return lookupIndexedDatum(token);
     return kind === 'series' ? series(token) : null;
   };
 

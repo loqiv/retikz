@@ -19,6 +19,7 @@ import {
   readParsedCoordinateScaleNames,
   resolveMarkOperation,
   resolvePositionScaleContinuity,
+  withAxisGapOffsets,
 } from '../../../resolve';
 import type {
   IRPlot,
@@ -37,6 +38,49 @@ export type ScopedPlacementRanges = ReadonlyMap<string, Partial<Record<Dimension
 
 const areRangesEqual = (left: NumericRange, right: NumericRange): boolean =>
   Math.abs(left[0] - right[0]) <= 1e-6 && Math.abs(left[1] - right[1]) <= 1e-6;
+
+/** 从坐标帧提取各位置角色当前生效的范围表 */
+export const extractFrameRoleRanges = (frame: CoordinateFrame): Partial<Record<DimensionRole, NumericRange>> =>
+  Object.fromEntries(
+    frame.roles.flatMap(role => {
+      const range = frame.roleScales?.[role]?.range();
+      return range === undefined ? [] : [[role, range]];
+    }),
+  ) as Partial<Record<DimensionRole, NumericRange>>;
+
+/** 应用多视图轴间距偏移，并将源轴引导的显式网格标记延续到新对象 */
+export const withAxisGapPreservingExplicitGrid = (
+  guides: ReadonlyArray<IRPlotGuide>,
+  axisGap: number | undefined,
+  isExplicit: (guide: IRPlotAxisGuide) => boolean,
+  targetExplicit = new WeakSet<IRPlotAxisGuide>(),
+): Readonly<{ guides: Array<IRPlotGuide>; explicitGridGuides: WeakSet<IRPlotAxisGuide> }> => {
+  const shifted = withAxisGapOffsets([...guides], axisGap);
+  shifted.forEach((guide, index) => {
+    const source = guides[index];
+    if (isAxisGuide(guide) && isAxisGuide(source) && isExplicit(source)) {
+      targetExplicit.add(guide);
+    }
+  });
+  return { guides: shifted, explicitGridGuides: targetExplicit };
+};
+
+/** 校验显式声明 `selected` 网格投放策略的坐标轴至少命中一个目标作用域或分面面板 */
+export const assertSelectedGridHasTargets = (
+  guides: ReadonlyArray<IRPlotGuide>,
+  isSelected: (guide: IRPlotAxisGuide) => boolean,
+  hasTarget: (guide: IRPlotAxisGuide) => boolean,
+  targetLabel: 'target scope' | 'target facet panel',
+): void => {
+  for (const guide of guides) {
+    if (!isAxisGuide(guide) || !isSelected(guide)) continue;
+    if (!hasTarget(guide)) {
+      throw new RetikzPlotError(
+        `plot: axis grid selector for dimension "${guide.dimension}" matches no ${targetLabel}`,
+      );
+    }
+  }
+};
 
 /** 取坐标帧对应的绘图区单元格几何；自定义坐标系可经 `frame.plotAreaGeometry` 覆盖 */
 export const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame | undefined): CellGeometry =>

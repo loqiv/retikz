@@ -212,8 +212,23 @@ const createRadiusFitter = (
     (style.symbolFit === LegendSymbolFit.Fit ? Math.min(value * fitScale, radiusLimit) : value) * style.symbolScale;
 };
 
-const buildOptionalLabel = (text: string, ctx: LegendContentContext): { label?: string } =>
-  ctx.showLabels ? { label: text } : {};
+const domainEndpointsOf = (domain: ReadonlyArray<unknown>): NumericRange => [
+  Number(domain[0]),
+  Number(domain[domain.length - 1]),
+];
+
+const createSwatchGlyph = (
+  style: CanonicalLegendGuideTokens,
+  fill: IRPaintValue,
+  opacity?: number,
+): CompiledLegendSample => ({
+  kind: 'glyph',
+  shape: 'rectangle',
+  width: style.swatchSize,
+  height: style.swatchSize,
+  fill,
+  ...(opacity === undefined ? {} : { opacity }),
+});
 
 const buildItemsContent = (items: Array<CompiledLegendItem>, ctx: LegendContentContext): CompiledLegendContent => ({
   kind: 'items',
@@ -235,6 +250,14 @@ const buildRampContent = (
   ticks: [...ticks].sort((a, b) => a.offset - b.offset),
 });
 
+const itemOf = (sample: CompiledLegendSample, label: string, ctx: LegendContentContext): CompiledLegendItem =>
+  ctx.showLabels ? { sample, label } : { sample };
+
+const entryLabelOf = (value: unknown, index: number, edges: ReadonlyArray<number> | undefined): string =>
+  edges === undefined
+    ? String(value)
+    : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
+
 const compileColorLegendContent = (
   binding: ResolvedColorBinding,
   ctx: LegendContentContext,
@@ -243,12 +266,10 @@ const compileColorLegendContent = (
   const resolution = descriptor.colorScale;
 
   if (resolution.legendForm === LegendForm.Ramp) {
-    const lo = Number(resolution.domain[0]);
-    const hi = Number(resolution.domain[resolution.domain.length - 1]);
-    const STOP_COUNT = 8;
-    const stops = Array.from({ length: STOP_COUNT }, (_, index) => {
-      const t = index / (STOP_COUNT - 1);
-      return { offset: t, color: resolution.map(lo + (hi - lo) * t) ?? '' };
+    const [lo, hi] = domainEndpointsOf(resolution.domain);
+    const stops = Array.from({ length: 8 }, (_, index) => {
+      const offset = index / 7;
+      return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? '' };
     });
     const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
     return buildRampContent(stops, ticks, ctx);
@@ -257,7 +278,7 @@ const compileColorLegendContent = (
   const side = ctx.style.swatchSize;
   const buildColorSample = (color: string, index: number): CompiledLegendSample =>
     layers === undefined
-      ? { kind: 'glyph', shape: 'rectangle', width: side, height: side, fill: color }
+      ? createSwatchGlyph(ctx.style, color)
       : {
           kind: 'overlay',
           side,
@@ -269,8 +290,7 @@ const compileColorLegendContent = (
         };
 
   if (resolution.edges !== undefined) {
-    const edges = resolution.edges;
-    const colors = resolution.range;
+    const { edges, range: colors } = resolution;
     if (resolution.scaleType === BuiltinDataScale.Quantile && colors.length === 0) return null;
     if (colors.length !== edges.length + 1) {
       throw new RetikzPlotError(
@@ -278,19 +298,25 @@ const compileColorLegendContent = (
       );
     }
     const format = d3TickFormat(edges[0] ?? 0, edges.at(-1) ?? 1, 10);
-    const items = colors.map((color, index) => ({
-      sample: buildColorSample(color, index),
-      ...buildOptionalLabel(formatBinnedIntervalLabel(index, edges, { format, separator: '–' }), ctx),
-    }));
-    return buildItemsContent(items, ctx);
+    return buildItemsContent(
+      colors.map((color, index) =>
+        itemOf(
+          buildColorSample(color, index),
+          formatBinnedIntervalLabel(index, edges, { format, separator: '–' }),
+          ctx,
+        ),
+      ),
+      ctx,
+    );
   }
 
   if (resolution.scaleType === BuiltinDataScale.Quantile && resolution.domain.length === 0) return null;
-  const items = resolution.domain.map((category, index) => ({
-    sample: buildColorSample(resolution.range[index], index),
-    ...buildOptionalLabel(String(category), ctx),
-  }));
-  return buildItemsContent(items, ctx);
+  return buildItemsContent(
+    resolution.domain.map((category, index) =>
+      itemOf(buildColorSample(resolution.range[index], index), String(category), ctx),
+    ),
+    ctx,
+  );
 };
 
 const compileChannelLegendContent = (
@@ -301,32 +327,32 @@ const compileChannelLegendContent = (
   const { style, guide, fallbackColor } = ctx;
   const defaultColor = sampleColor ?? fallbackColor;
 
+  if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
+
   if (legendForm === LegendForm.Symbol) {
-    if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
     if (descriptor.range.length === 0 || !descriptor.range.every(isValidShapeValue)) {
       throw new RetikzPlotError(`plot: channel "${guide.channel}" legend form "symbol" requires shape range values`);
     }
     const edges = descriptor.mapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
-    const items = source.map((category, index): CompiledLegendItem => ({
-      sample: {
-        kind: 'glyph',
-        shape: descriptor.range[index] as IRShapeValue,
-        width: style.symbolSize,
-        height: style.symbolSize,
-        fill: defaultColor,
-      },
-      ...buildOptionalLabel(
-        edges === undefined
-          ? String(category)
-          : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' }),
-        ctx,
+    return buildItemsContent(
+      source.map((category, index) =>
+        itemOf(
+          {
+            kind: 'glyph',
+            shape: descriptor.range[index] as IRShapeValue,
+            width: style.symbolSize,
+            height: style.symbolSize,
+            fill: defaultColor,
+          },
+          entryLabelOf(category, index, edges),
+          ctx,
+        ),
       ),
-    }));
-    return buildItemsContent(items, ctx);
+      ctx,
+    );
   }
 
-  if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
   const isColorRange = descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'string');
   const isNumericRange =
     descriptor.range.length > 0 && descriptor.range.every(item => typeof item === 'number' && Number.isFinite(item));
@@ -359,54 +385,38 @@ const compileChannelLegendContent = (
   const calculateSampleOpacity = (mapped: number): number => {
     if (isOpacityChannel) return mapped;
     if (numericRangeMax <= numericRangeMin) return 1;
-    const normalized = (mapped - numericRangeMin) / (numericRangeMax - numericRangeMin);
-    return Math.max(0.2, Math.min(1, 0.2 + normalized * 0.8));
+    return Math.max(0.2, Math.min(1, 0.2 + ((mapped - numericRangeMin) / (numericRangeMax - numericRangeMin)) * 0.8));
   };
   const fitRadius = createRadiusFitter(descriptor.range, style);
+  const createSizeGlyph = (radius: number): CompiledLegendSample => {
+    const side = fitRadius(radius) * Math.SQRT2;
+    return { kind: 'glyph', shape: 'circle', width: side, height: side, fill: defaultColor };
+  };
 
   if (isNumericRange && (numericMapping?.thresholds !== undefined || descriptor.scaleType === 'ordinal')) {
     const edges = numericMapping?.thresholds;
     const source = edges === undefined ? descriptor.domain : descriptor.range;
-    const items = source.map((value, index): CompiledLegendItem => {
-      const mapped = edges === undefined ? requireNumericLegendValue(value as string | number) : Number(value);
-      const labelText =
-        edges === undefined
-          ? String(value)
-          : formatBinnedIntervalLabel(index, edges, { separator: ' – < ', emptyLabel: 'All values' });
-      const sample: CompiledLegendSample =
-        legendForm === LegendForm.Size
-          ? {
-              kind: 'glyph',
-              shape: 'circle',
-              width: fitRadius(mapped) * Math.SQRT2,
-              height: fitRadius(mapped) * Math.SQRT2,
-              fill: defaultColor,
-            }
-          : {
-              kind: 'glyph',
-              shape: 'rectangle',
-              width: style.swatchSize,
-              height: style.swatchSize,
-              fill: opacityColor,
-              opacity: calculateSampleOpacity(mapped),
-            };
-      return { sample, ...buildOptionalLabel(labelText, ctx) };
-    });
-    return buildItemsContent(items, ctx);
+    return buildItemsContent(
+      source.map((value, index) => {
+        const mapped = edges === undefined ? requireNumericLegendValue(value as string | number) : Number(value);
+        const sample =
+          legendForm === LegendForm.Size
+            ? createSizeGlyph(mapped)
+            : createSwatchGlyph(style, opacityColor, calculateSampleOpacity(mapped));
+        return itemOf(sample, entryLabelOf(value, index, edges), ctx);
+      }),
+      ctx,
+    );
   }
 
   if (legendForm === LegendForm.Size) {
-    const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+    const [lo, hi] = domainEndpointsOf(descriptor.domain);
     const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3).filter(tick => tick.value > 0);
     const reps = ticks.length > 0 ? ticks : [{ value: hi, offset: 1, label: String(hi) }];
-    const items = reps.map((tick): CompiledLegendItem => {
-      const side = fitRadius(requireNumericLegendValue(tick.value)) * Math.SQRT2;
-      return {
-        sample: { kind: 'glyph', shape: 'circle', width: side, height: side, fill: defaultColor },
-        ...buildOptionalLabel(tick.label, ctx),
-      };
-    });
-    return buildItemsContent(items, ctx);
+    return buildItemsContent(
+      reps.map(tick => itemOf(createSizeGlyph(requireNumericLegendValue(tick.value)), tick.label, ctx)),
+      ctx,
+    );
   }
 
   if (legendForm === LegendForm.Ramp) {
@@ -415,7 +425,7 @@ const compileChannelLegendContent = (
         `plot: channel "${guide.channel}" legend form "ramp" requires color or numeric range values`,
       );
     }
-    const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
+    const [lo, hi] = domainEndpointsOf(descriptor.domain);
     const colorMapping = descriptor.mapping;
     const stops: Array<IRGradientStop> = isColorRange
       ? colorMapping !== undefined
@@ -453,17 +463,12 @@ const compileChannelLegendContent = (
   }
 
   if (isColorRange) {
-    const items = descriptor.domain.map((category, index): CompiledLegendItem => ({
-      sample: {
-        kind: 'glyph',
-        shape: 'rectangle',
-        width: style.swatchSize,
-        height: style.swatchSize,
-        fill: String(descriptor.range[index]),
-      },
-      ...buildOptionalLabel(String(category), ctx),
-    }));
-    return buildItemsContent(items, ctx);
+    return buildItemsContent(
+      descriptor.domain.map((category, index) =>
+        itemOf(createSwatchGlyph(style, String(descriptor.range[index])), String(category), ctx),
+      ),
+      ctx,
+    );
   }
 
   if (!isNumericRange) {
@@ -472,20 +477,17 @@ const compileChannelLegendContent = (
     );
   }
 
-  const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
-  const ticks = buildNiceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
-  const items = ticks.map((tick): CompiledLegendItem => ({
-    sample: {
-      kind: 'glyph',
-      shape: 'rectangle',
-      width: style.swatchSize,
-      height: style.swatchSize,
-      fill: opacityColor,
-      opacity: calculateSampleOpacity(requireNumericLegendValue(tick.value)),
-    },
-    ...buildOptionalLabel(tick.label, ctx),
-  }));
-  return buildItemsContent(items, ctx);
+  const ticks = buildNiceNumericTicks(domainEndpointsOf(descriptor.domain), guide.ticks?.count ?? 3);
+  return buildItemsContent(
+    ticks.map(tick =>
+      itemOf(
+        createSwatchGlyph(style, opacityColor, calculateSampleOpacity(requireNumericLegendValue(tick.value))),
+        tick.label,
+        ctx,
+      ),
+    ),
+    ctx,
+  );
 };
 
 /** 据 legend guide 估算各边预留带宽供 plotArea 收窄，同侧多个图例累加 */

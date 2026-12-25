@@ -24,6 +24,7 @@ import {
   readCoordinateScaleNames,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { addMarginReserve } from '../../geometry';
 import type {
   IRPlot,
   IRPlotAxisGuide,
@@ -751,21 +752,11 @@ export const resolveCoordinateFrame = (
     return [0, Math.max(width, height)];
   };
 
-  const baseReserve: BoundsInsets = {
-    top: legendReserve?.top ?? 0,
-    right: legendReserve?.right ?? 0,
-    bottom: legendReserve?.bottom ?? 0,
-    left: legendReserve?.left ?? 0,
-  };
+  const baseReserve = addMarginReserve(legendReserve, undefined);
   let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
   for (let pass = 0; ; pass += 1) {
-    const reserve: BoundsInsets = {
-      top: baseReserve.top + guideReserve.top,
-      right: baseReserve.right + guideReserve.right,
-      bottom: baseReserve.bottom + guideReserve.bottom,
-      left: baseReserve.left + guideReserve.left,
-    };
+    const reserve = addMarginReserve(baseReserve, guideReserve);
 
     // 第一段：预建未延迟角色的不可变比例尺（显式声明非空 initialRange 时提前应用 roleRangeOverrides 以供极坐标角向标签布局使用）
     const provisionalBaseScales: Partial<Record<DimensionRole, PositionScale>> = {};
@@ -929,11 +920,6 @@ export const resolveCoordinateFrame = (
     });
     if (delta === null) return finalize();
 
-    guideReserve = {
-      top: guideReserve.top + delta.top,
-      right: guideReserve.right + delta.right,
-      bottom: guideReserve.bottom + delta.bottom,
-      left: guideReserve.left + delta.left,
-    };
+    guideReserve = addMarginReserve(guideReserve, delta);
   }
 };

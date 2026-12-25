@@ -9,14 +9,13 @@ import type {
   CoordinateArrangement,
   CoordinateFrameResolution,
   CoordinateResolveContext,
-  CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
-  FacetGrid,
   MarkDataView,
   ScaffoldTrack,
   SharedScaffold,
   ViewLayout,
   ViewPolicy,
+  ViewResolution,
 } from '../../../resolve';
 import {
   resolveAxisGridApplyTo,
@@ -48,6 +47,7 @@ import { DEFAULT_FONT_SIZE, isDimensionRole } from '../../../shared';
 import type { ProvenanceContext } from '../../provenance';
 import type { PlotLayoutOptions } from '../types';
 import {
+  assertSelectedGridHasTargets,
   collectDispatchedGridGuides,
   intersectContainmentRanges,
   isBoundRoleReversed,
@@ -55,7 +55,7 @@ import {
 } from './view';
 
 /** scoped/scaffold frame 编译所需的显式上下文 */
-export type ScopedFramesCompileContext = {
+export type ScopedFramesCompileContext = Readonly<{
   /** 与根和分面共享的坐标解析依赖，按当前视图投影行与布局 */
   buildCoordinateContext: (
     source: IRPlot,
@@ -77,23 +77,8 @@ export type ScopedFramesCompileContext = {
   options: PlotLayoutOptions;
   /** 各 mark 局部变换后的有效数据视图 */
   markDataViews: Array<MarkDataView>;
-  /** 视图区域间距与外边距配置 */
-  viewLayout?: ViewLayout;
-  /** 各维度的共享尺度与坐标轴策略 */
-  viewPolicy?: ViewPolicy;
-  /** 需要展开的分面排列声明 */
-  viewFacets: Array<FacetGrid>;
-  /** 需要装配的共享轨道排列声明 */
-  viewScaffolds: Array<SharedScaffold>;
-  /** 影响多视图默认策略的排列存在性 */
-  viewPolicyContext: {
-    /** 视图结构中是否存在分面排列 */
-    hasFacets: boolean;
-    /** 视图结构中是否存在共享轨道排列 */
-    hasScaffolds: boolean;
-  };
-  /** 已确定的坐标视图及默认选择 */
-  coordinateScopes: CoordinateScopeRegistry;
+  /** 视图解析结果（布局、策略、分面、轨道与作用域） */
+  viewResolution: ViewResolution;
   /** 当前 Plot 的完整辅助图元声明 */
   allGuides: Array<IRPlotGuide>;
   /** 已应用多视图间距偏移的辅助图元声明 */
@@ -104,7 +89,7 @@ export type ScopedFramesCompileContext = {
   shouldRejectGrid: (guide: IRPlotAxisGuide) => boolean;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
   placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, NumericRange>>>;
-};
+}>;
 
 /** 单个作用域稳定后待下沉坐标轴与网格的纯领域编译结果 */
 export type CompiledScopedFrame = CoordinateFrameResolution & {
@@ -164,27 +149,13 @@ const requireCoordinateRoles = (
   coordinateRegistry: ReadonlyMap<string, AnyCoordinateDefinition>,
 ): ReadonlySet<DimensionRole> => new Set(requireCoordinateDefinition(coordinate, coordinateRegistry).roles);
 
-function assertScaffoldRole(
+function assertSupportedRole(
   role: string,
   roles: ReadonlySet<DimensionRole>,
-  scaffoldId: string,
+  subject: string,
 ): asserts role is DimensionRole {
   if (!isDimensionRole(role) || !roles.has(role)) {
-    throw new RetikzPlotError(
-      `plot: scaffold "${scaffoldId}" shared role "${role}" is not supported by its coordinate`,
-    );
-  }
-}
-
-function assertTrackRole(
-  role: string,
-  roles: ReadonlySet<DimensionRole>,
-  scopeId: string,
-): asserts role is DimensionRole {
-  if (!isDimensionRole(role) || !roles.has(role)) {
-    throw new RetikzPlotError(
-      `plot: coordinate view "${scopeId}" track band role "${role}" is not supported by its coordinate`,
-    );
+    throw new RetikzPlotError(`plot: ${subject} "${role}" is not supported by its coordinate`);
   }
 }
 
@@ -238,10 +209,10 @@ const scopeArrangementOf = (
   scope.placement?.kind === 'track' ? runtime.scaffoldById.get(scope.placement.scaffold) : undefined;
 
 const getScopeLayout = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewLayout | undefined =>
-  mergeArrangementLayout(runtime.context.viewLayout, scopeArrangementOf(runtime, scope));
+  mergeArrangementLayout(runtime.context.viewResolution.layout, scopeArrangementOf(runtime, scope));
 
 const getScopePolicy = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
-  mergeArrangementPolicy(runtime.context.viewPolicy, scopeArrangementOf(runtime, scope));
+  mergeArrangementPolicy(runtime.context.viewResolution.policy, scopeArrangementOf(runtime, scope));
 
 const coordinateScaleNameOf = (
   runtime: ScopedFramesRuntime,
@@ -279,14 +250,11 @@ const doesAxisGridTargetScope = (
   guide: IRPlotAxisGuide,
   scope: CoordinateScopeRegistryEntry,
 ): boolean => {
-  const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, runtime.context.coordinateScopes.defaultScope));
+  const { coordinateScopes, policyContext } = runtime.context.viewResolution;
+  const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
   if (sourceScope === undefined) return false;
 
-  const applyTo = resolveAxisGridApplyTo(
-    guide,
-    getScopePolicy(runtime, sourceScope),
-    runtime.context.viewPolicyContext,
-  );
+  const applyTo = resolveAxisGridApplyTo(guide, getScopePolicy(runtime, sourceScope), policyContext);
   switch (applyTo) {
     case null:
     case AxisGridApplyTo.None:
@@ -302,25 +270,21 @@ const doesAxisGridTargetScope = (
 };
 
 const assertSelectedGridTargetsScopes = (runtime: ScopedFramesRuntime): void => {
-  const { allGuides, coordinateScopes, viewPolicyContext } = runtime.context;
+  const { allGuides, viewResolution } = runtime.context;
+  const { coordinateScopes, policyContext } = viewResolution;
 
-  for (const guide of allGuides) {
-    if (!isAxisGuide(guide)) continue;
-
-    const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
-    if (sourceScope === undefined) continue;
-    if (
-      resolveAxisGridApplyTo(guide, getScopePolicy(runtime, sourceScope), viewPolicyContext) !==
-      AxisGridApplyTo.Selected
-    ) {
-      continue;
-    }
-
-    const count = coordinateScopes.scopes.filter(scope => doesAxisGridTargetScope(runtime, guide, scope)).length;
-    if (count === 0) {
-      throw new RetikzPlotError(`plot: axis grid selector for dimension "${guide.dimension}" matches no target scope`);
-    }
-  }
+  assertSelectedGridHasTargets(
+    allGuides,
+    guide => {
+      const sourceScope = runtime.scopeById.get(axisGuideScopeIdOf(guide, coordinateScopes.defaultScope));
+      return (
+        sourceScope !== undefined &&
+        resolveAxisGridApplyTo(guide, getScopePolicy(runtime, sourceScope), policyContext) === AxisGridApplyTo.Selected
+      );
+    },
+    guide => coordinateScopes.scopes.some(scope => doesAxisGridTargetScope(runtime, guide, scope)),
+    'target scope',
+  );
 };
 
 const getOrCreateScaffoldFrame = (
@@ -331,13 +295,18 @@ const getOrCreateScaffoldFrame = (
   if (cached !== undefined) return cached;
 
   const { context } = runtime;
+  const { coordinateScopes, layout: viewLayout } = context.viewResolution;
   const scaffoldRoles = requireCoordinateRoles(scaffold.coordinate, context.coordinateRegistry);
-  for (const role of scaffold.sharedRoles) assertScaffoldRole(role, scaffoldRoles, scaffold.id);
-  for (const track of scaffold.tracks) assertTrackRole(track.band.role, scaffoldRoles, scaffold.id);
+  for (const role of scaffold.sharedRoles) {
+    assertSupportedRole(role, scaffoldRoles, `scaffold "${scaffold.id}" shared role`);
+  }
+  for (const track of scaffold.tracks) {
+    assertSupportedRole(track.band.role, scaffoldRoles, `coordinate view "${scaffold.id}" track band role`);
+  }
 
   const scaffoldScopeIds = new Set((runtime.trackScopesByScaffold.get(scaffold.id) ?? []).map(scope => scope.id));
   const scaffoldMarkDataViews = context.markDataViews.filter(view =>
-    scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, context.coordinateScopes.defaultScope)),
+    scaffoldScopeIds.has(coordinateScopeIdOf(view.mark, coordinateScopes.defaultScope)),
   );
   const scaffoldNode: IRPlot = {
     ...context.node,
@@ -346,7 +315,7 @@ const getOrCreateScaffoldFrame = (
     marks: scaffoldMarkDataViews.map(view => view.mark),
     guides: [],
   };
-  const scaffoldLayout = mergeArrangementLayout(context.viewLayout, scaffold);
+  const scaffoldLayout = mergeArrangementLayout(viewLayout, scaffold);
   const resolved = resolveCoordinateFrame(
     scaffoldNode,
     context.buildCoordinateContext(scaffoldNode, context.dataView, [], {
@@ -377,7 +346,7 @@ const isOuterTrackForGuide = (
   if (!isDimensionRole(bandRole)) return false;
   const baseBandRange = requireRoleRange(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
   const bandExtents = sameBandTracks.map(candidate => {
-    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, runtime.context.viewLayout);
+    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, runtime.context.viewResolution.layout);
     return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
   });
   const current = bandExtents.find(entry => entry.id === track.id);
@@ -386,8 +355,6 @@ const isOuterTrackForGuide = (
   const placement = guide.placement;
   const isCyclicBand =
     isDimensionRole(track.band.role) && scaffoldFrame.frame.adjustmentBoundary?.isCyclic(track.band.role) === true;
-  const isRadialEdgePlacement =
-    placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'inner' || placement.edge === 'outer');
   if (
     isCyclicBand ||
     (placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'start' || placement.edge === 'end'))
@@ -400,24 +367,18 @@ const isOuterTrackForGuide = (
     return Math.abs(distanceOf(current) - minDistance) <= 1e-6;
   }
 
-  const preferMin = (() => {
-    if (isRadialEdgePlacement) {
-      return placement.edge === 'inner';
-    }
-    if (track.band.role === 'y') {
-      return (
-        (placement?.kind === AxisPlacementKind.Side && placement.side === 'top') ||
-        (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'top')
-      );
-    }
-    if (track.band.role === 'x') {
-      return !(
-        (placement?.kind === AxisPlacementKind.Side && placement.side === 'right') ||
-        (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'right')
-      );
-    }
-    return true;
-  })();
+  const preferMin =
+    placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'inner' || placement.edge === 'outer')
+      ? placement.edge === 'inner'
+      : track.band.role === 'y'
+        ? (placement?.kind === AxisPlacementKind.Side && placement.side === 'top') ||
+          (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'top')
+        : track.band.role === 'x'
+          ? !(
+              (placement?.kind === AxisPlacementKind.Side && placement.side === 'right') ||
+              (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'right')
+            )
+          : true;
 
   if (preferMin) {
     const minLo = Math.min(...bandExtents.map(entry => entry.lo));
@@ -436,7 +397,8 @@ const calculateTrackScopeOverrides = (
   scaffoldFrame: CoordinateFrameResolution,
 ): TrackScopeOverrides => {
   const { context, scaleByName } = runtime;
-  const { coordinateRegistry, markDataViews, coordinateScopes } = context;
+  const { coordinateRegistry, markDataViews, viewResolution } = context;
+  const { coordinateScopes, layout: viewLayout } = viewResolution;
 
   const roleMarkDataViews: Record<string, Array<MarkDataView>> = {};
   const roleRangeOverrides: Partial<Record<DimensionRole, NumericRange>> = {};
@@ -463,7 +425,7 @@ const calculateTrackScopeOverrides = (
 
   const sharedScaleRoles = new Set<DimensionRole>();
   for (const role of scaffold.sharedRoles) {
-    assertScaffoldRole(role, scaffoldRoles, scaffold.id);
+    assertSupportedRole(role, scaffoldRoles, `scaffold "${scaffold.id}" shared role`);
     sharedScaleRoles.add(role);
   }
   for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
@@ -505,22 +467,22 @@ const calculateTrackScopeOverrides = (
     );
   }
 
+  const assignOrientedRange = (role: DimensionRole, rawRange: NumericRange): void => {
+    const scaffoldReversed = isCoordinateRoleReversed(scaffold.coordinate, role, coordinateRegistry, scaleByName);
+    const logicalRange = orientNumericRange(rawRange, scaffoldReversed);
+    roleRangeOverrides[role] = logicalRange;
+    guideRoleRanges[role] = orientNumericRange(logicalRange, isScopeRoleReversed(runtime, scope, role));
+  };
+
   for (const role of scaffold.sharedRoles) {
     if (effectiveTrackScalePolicy?.[role] === 'independent') {
       throw new RetikzPlotError(
         `plot: track arrangement "${scaffold.id}" cannot mark shared role "${role}" as independent in policy.scale`,
       );
     }
-    assertScaffoldRole(role, scopeRoles, scaffold.id);
+    assertSupportedRole(role, scopeRoles, `scaffold "${scaffold.id}" shared role`);
     roleMarkDataViews[role] = scaffoldMarkDataViews;
-    const scaffoldReversed = isCoordinateRoleReversed(scaffold.coordinate, role, coordinateRegistry, scaleByName);
-    const scopeReversed = isScopeRoleReversed(runtime, scope, role);
-    const logicalRange = orientNumericRange(
-      requireRoleRange(scaffoldFrame, role, `scaffold "${scaffold.id}"`),
-      scaffoldReversed,
-    );
-    roleRangeOverrides[role] = logicalRange;
-    guideRoleRanges[role] = orientNumericRange(logicalRange, scopeReversed);
+    assignOrientedRange(role, requireRoleRange(scaffoldFrame, role, `scaffold "${scaffold.id}"`));
   }
 
   for (const [role, mode] of Object.entries(effectiveTrackScalePolicy ?? {})) {
@@ -530,19 +492,9 @@ const calculateTrackScopeOverrides = (
   }
 
   const trackBandRole = track.band.role;
-  assertTrackRole(trackBandRole, scopeRoles, scope.id);
-  const scaffoldBandReversed = isCoordinateRoleReversed(
-    scaffold.coordinate,
-    trackBandRole,
-    coordinateRegistry,
-    scaleByName,
-  );
-  const scopeBandReversed = isScopeRoleReversed(runtime, scope, trackBandRole);
+  assertSupportedRole(trackBandRole, scopeRoles, `coordinate view "${scope.id}" track band role`);
   const baseBandRange = requireRoleRange(scaffoldFrame, trackBandRole, `scaffold "${scaffold.id}"`);
-  const bandSlice = calculateTrackBandRange(baseBandRange, track, scaffold, context.viewLayout);
-  const logicalBandSlice = orientNumericRange(bandSlice, scaffoldBandReversed);
-  roleRangeOverrides[trackBandRole] = logicalBandSlice;
-  guideRoleRanges[trackBandRole] = orientNumericRange(logicalBandSlice, scopeBandReversed);
+  assignOrientedRange(trackBandRole, calculateTrackBandRange(baseBandRange, track, scaffold, viewLayout));
 
   return { effectiveScopeCoordinate, roleMarkDataViews, roleRangeOverrides, guideRoleRanges };
 };
@@ -558,11 +510,11 @@ const selectScopedAxisGuides = (
     scaffoldFrame: CoordinateFrameResolution;
   }>,
 ): Array<IRPlotGuide> => {
-  const { coordinateScopes, viewPolicyContext } = runtime.context;
+  const { coordinateScopes, policyContext } = runtime.context.viewResolution;
 
   return guideCandidates.filter(guide => {
     if (!isAxisGuide(guide)) return true;
-    const policy = resolveViewAxisPolicy(getScopePolicy(runtime, scope), viewPolicyContext, guide.dimension);
+    const policy = resolveViewAxisPolicy(getScopePolicy(runtime, scope), policyContext, guide.dimension);
     if (policy === 'none') return false;
 
     if (trackContext !== undefined) {
@@ -617,12 +569,13 @@ const getOrCreateScopedFrame = (
     buildCoordinateContext,
     coordinateRegistry,
     markDataViews,
-    coordinateScopes,
+    viewResolution,
     allGuides,
     allGuidesWithViewGap,
     provenance,
     placementRoleRangeOverridesByScope,
   } = context;
+  const { coordinateScopes } = viewResolution;
 
   runtime.compilingFrames.add(scope.id);
   const targetPlotArea =
@@ -752,7 +705,8 @@ const getOrCreateScopedFrame = (
 
 /** 编译多视图中 root、overlay、track 与 scaffold 的共享 frame（纯领域，零 Core IR） */
 export const compileScopedFrames = (context: ScopedFramesCompileContext): ScopedFramesCompileResult => {
-  const { node, width, height, coordinateRegistry, viewFacets, viewScaffolds, coordinateScopes } = context;
+  const { node, width, height, coordinateRegistry, viewResolution } = context;
+  const { facets: viewFacets, scaffolds: viewScaffolds, coordinateScopes } = viewResolution;
 
   const trackScopesByScaffold = new Map<string, Array<CoordinateScopeRegistryEntry>>();
   for (const scope of coordinateScopes.scopes) {
