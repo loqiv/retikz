@@ -1595,8 +1595,10 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'BranchDiagramDefinitionOptions',
+        'BranchLayoutCatalogEntry',
         'BranchLayoutDefinition',
         'branchDiagramProviderKey',
+        'buildBranchLayoutCatalog',
         'lanesBranchLayoutDefinition',
         'createBranchDiagramProvider',
         'createBranchDiagramProviderContribution',

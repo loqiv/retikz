@@ -34,12 +34,56 @@ describe('@retikz/lane 封装外壳', () => {
       expect.objectContaining({
         BranchDiagramSchema: expect.any(Object),
         BranchDiagramArtifactSchema: expect.any(Object),
+        BUILTIN_BRANCH_LAYOUT_DEFINITIONS: expect.any(Array),
         branchDiagramProviderKey: expect.any(Object),
+        buildBranchLayoutCatalog: expect.any(Function),
         createBranchDiagramProviderContribution: expect.any(Function),
         defineBranchLayout: expect.any(Function),
         lanesBranchLayoutDefinition: expect.any(Object),
       }),
     );
+  });
+
+  it('buildBranchLayoutCatalog 输出可序列化的内置与自定义布局目录并校验冲突与未注册默认', () => {
+    expect(branchExports.buildBranchLayoutCatalog()).toEqual([
+      {
+        name: branchExports.lanesBranchLayoutDefinition.name,
+        description: branchExports.lanesBranchLayoutDefinition.description,
+        isDefault: true,
+      },
+    ]);
+
+    const custom = branchExports.defineBranchLayout({
+      ...branchExports.lanesBranchLayoutDefinition,
+      name: 'compact-lanes',
+      description: 'Compact lane arrangement.',
+    });
+    expect(
+      branchExports.buildBranchLayoutCatalog({
+        branchLayouts: [custom],
+        defaultBranchLayout: 'compact-lanes',
+      }),
+    ).toEqual([
+      {
+        name: branchExports.lanesBranchLayoutDefinition.name,
+        description: branchExports.lanesBranchLayoutDefinition.description,
+        isDefault: false,
+      },
+      {
+        name: 'compact-lanes',
+        description: 'Compact lane arrangement.',
+        isDefault: true,
+      },
+    ]);
+
+    expect(() => branchExports.buildBranchLayoutCatalog({ defaultBranchLayout: 'missing' })).toThrowError(
+      expect.objectContaining({ code: laneExports.RetikzLaneErrorCode.ProviderDefinitionNotRegistered }),
+    );
+    expect(() =>
+      branchExports.buildBranchLayoutCatalog({
+        branchLayouts: [custom, { ...custom }],
+      }),
+    ).toThrowError(expect.objectContaining({ code: laneExports.RetikzLaneErrorCode.ProviderDefinitionDuplicate }));
   });
 
   it('收集内部 _lane 所属模块中共享的 Lane 功能', () => {

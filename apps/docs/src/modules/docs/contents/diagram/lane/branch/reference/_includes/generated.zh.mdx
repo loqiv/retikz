@@ -486,7 +486,7 @@ export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOpti
 
 ## 扩展定义与注册
 
-#### <ApiSourceLink label={"BranchDiagramDefinitionOptions"} path={"packages/diagram/lane/src/branch/contract.ts"} startLine={76}>BranchDiagramDefinitionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramDefinitionOptions"} path={"packages/diagram/lane/src/branch/contract.ts"} startLine={86}>BranchDiagramDefinitionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -512,6 +512,38 @@ export type BranchDiagramDefinitionOptions = LaneDefinitionOptions &
     branchLayouts?: ReadonlyArray<BranchLayoutDefinition>;
     defaultBranchLayout?: string;
   }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BranchLayoutCatalogEntry"} path={"packages/diagram/lane/src/branch/contract.ts"} startLine={76}>BranchLayoutCatalogEntry</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员                   | 类型      | 默认值 | 说明                           |
+| ---------------------- | --------- | ------ | ------------------------------ |
+| `readonly description` | `string`  | —      | 面向开发者与工具的布局用途说明 |
+| `readonly isDefault`   | `boolean` | —      | 是否为当前默认布局             |
+| `readonly name`        | `string`  | —      | 布局注册名称                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type BranchLayoutCatalogEntry = Readonly<{
+  name: string;
+  description: string;
+  isDefault: boolean;
+}>;
 ```
 
 </DocTab>
@@ -559,6 +591,36 @@ export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze(
   type: LaneType.Branch,
 });
 ```
+
+#### <ApiSourceLink label={"buildBranchLayoutCatalog"} path={"packages/diagram/lane/src/branch/providers/options.ts"} startLine={69}>buildBranchLayoutCatalog</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称       | 类型 / 签名                                                                      | 说明                                                                  |
+| ------ | ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 参数   | `options?` | `Pick<BranchDiagramDefinitionOptions, 'branchLayouts' \| 'defaultBranchLayout'>` | 自定义布局列表与默认布局名称；省略时列出内置布局并标记 `lanes` 为默认 |
+| 返回值 | —          | `ReadonlyArray<BranchLayoutCatalogEntry>`                                        | 按内置优先、自定义在后的顺序排列的布局目录条目数组                    |
+| 错误   | —          | —                                                                                | 布局名称冲突或默认布局未注册时抛出对应错误码                          |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const buildBranchLayoutCatalog: (
+  options?: Pick<BranchDiagramDefinitionOptions, 'branchLayouts' | 'defaultBranchLayout'>,
+) => ReadonlyArray<BranchLayoutCatalogEntry>;
+```
+
+</DocTab>
+
+</DocTabs>
 
 #### <ApiSourceLink label={"lanesBranchLayoutDefinition"} path={"packages/diagram/lane/src/branch/providers/lanes.ts"} startLine={7}>lanesBranchLayoutDefinition</ApiSourceLink>
 
@@ -765,7 +827,7 @@ export declare const createBranchDiagramProviderContribution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineBranchLayout"} path={"packages/diagram/lane/src/branch/contract.ts"} startLine={95}>defineBranchLayout</ApiSourceLink>
+#### <ApiSourceLink label={"defineBranchLayout"} path={"packages/diagram/lane/src/branch/contract.ts"} startLine={105}>defineBranchLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
