@@ -7,9 +7,12 @@ export {
   allocationPointsOf,
   applyScopeTransform,
   bindPathTargets,
+  calculateArrowMarkerTransforms,
   calculateBoundsOfPrimitives,
   calculateLayoutFromBounds,
   calculatePathBounds,
+  calculatePathLength,
+  calculatePrimitiveLength,
   calculateScopeEnvelopeBounds,
   calculateScopeRectangleEnvelope,
   canonicalizeBoundsRect,
@@ -27,6 +30,7 @@ export {
   evaluateAnchorReference,
   evaluatePosition,
   evaluatePositionTargetWorld,
+  expandBoundsForShadow,
   fallbackMeasurer,
   layoutNodeBody,
   layoutPath,
@@ -47,6 +51,7 @@ export {
   viewBoxToLayout,
 } from './compile';
 export type {
+  ArrowMarkerTransformOptions,
   BoundaryStore,
   ClipRegistry,
   CompileWarning,
