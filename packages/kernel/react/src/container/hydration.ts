@@ -1,4 +1,4 @@
-import type { ElementHandlers, HydrationHandler, HydrationHandlers } from '@retikz/render/hydration';
+import type { ElementHandlers, HydrationHandler, HydrationHandlers } from '@retikz/render';
 
 import type { HydrationEventPropName } from '../shared';
 import { EVENT_PROP_TO_NAME } from '../shared';

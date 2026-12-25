@@ -1,4 +1,4 @@
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 
 const downloadBlob = (blob: Blob, fileName: string): void => {
   const url = URL.createObjectURL(blob);

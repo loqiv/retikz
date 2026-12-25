@@ -5,10 +5,10 @@ import {
   animationSkipReason,
   calculateTransformOrigin,
   classifyProperty,
+  isTransformTrack,
   sampleAnimationTrack,
-} from '../../animation/_internal';
-import type { TransformAnimationProperty } from '../../animation/channels';
-import { isTransformTrack } from '../../animation/channels';
+} from '../../animation';
+import type { TransformAnimationProperty } from '../../animation';
 
 /** 单帧归一化形态：offset∈[0,1] + 该通道 CSS 值（+ 可选段内 easing） */
 type ExpandedFrame = {

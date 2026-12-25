@@ -7,7 +7,7 @@ import {
   calculateTransformOrigin,
   evaluateTrack,
   isAutoplayTrigger,
-} from '../animation/_internal';
+} from '../animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {

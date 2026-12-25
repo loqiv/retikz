@@ -7,7 +7,7 @@
     "layer": "renderer",
     "publishable": true
   },
-  "description": "retikz rendering backends and shared hydration, animation, and session runtime contracts, exposed through explicit subpaths.",
+  "description": "retikz rendering backends and shared hydration, animation, and session runtime contracts.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -32,7 +32,14 @@
     "url": "https://github.com/Pionpill/retikz/issues"
   },
   "sideEffects": false,
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
   "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
     "./svg": {
       "types": "./src/svg/index.ts",
       "default": "./src/svg/index.ts"
@@ -48,22 +55,18 @@
     "./canvas-node": {
       "types": "./src/canvas/node/index.ts",
       "default": "./src/canvas/node/index.ts"
-    },
-    "./hydration": {
-      "types": "./src/hydration/index.ts",
-      "default": "./src/hydration/index.ts"
-    },
-    "./animation": {
-      "types": "./src/animation/index.ts",
-      "default": "./src/animation/index.ts"
-    },
-    "./runtime": {
-      "types": "./src/runtime/index.ts",
-      "default": "./src/runtime/index.ts"
     }
   },
   "publishConfig": {
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/types/index.d.ts",
     "exports": {
+      ".": {
+        "types": "./dist/types/index.d.ts",
+        "import": "./dist/index.js",
+        "default": "./dist/index.js"
+      },
       "./svg": {
         "types": "./dist/types/svg/index.d.ts",
         "import": "./dist/svg/index.js",
@@ -83,21 +86,6 @@
         "types": "./dist/types/canvas/node/index.d.ts",
         "import": "./dist/canvas/node/index.js",
         "default": "./dist/canvas/node/index.js"
-      },
-      "./hydration": {
-        "types": "./dist/types/hydration/index.d.ts",
-        "import": "./dist/hydration/index.js",
-        "default": "./dist/hydration/index.js"
-      },
-      "./animation": {
-        "types": "./dist/types/animation/index.d.ts",
-        "import": "./dist/animation/index.js",
-        "default": "./dist/animation/index.js"
-      },
-      "./runtime": {
-        "types": "./dist/types/runtime/index.d.ts",
-        "import": "./dist/runtime/index.js",
-        "default": "./dist/runtime/index.js"
       }
     }
   },

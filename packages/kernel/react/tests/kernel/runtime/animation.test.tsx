@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { IRAnimationTrack, IRScene } from '@retikz/core';
 import { cameraTo, fadeIn } from '@retikz/core';
-import type { AnimationControls } from '@retikz/render/animation';
+import type { AnimationControls } from '@retikz/render';
 import { createRef } from 'react';
 import type { Root } from 'react-dom/client';
 import { createRoot } from 'react-dom/client';

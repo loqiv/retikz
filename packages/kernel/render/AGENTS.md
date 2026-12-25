@@ -10,14 +10,15 @@
 - **输入与输出**：静态入口接收已编译 Scene，运行时接收 Reconciler 的 `SceneCommit` 和宿主配置，输出 SVG descriptor / string、Canvas 绘制结果、image bytes 或 hydration / animation controller；不反向改写 IR
 - **缺口流向**：后端中立语义缺口先补 `@retikz/core`；通用纯几何下沉 `@retikz/math`；宿主生命周期与 UI 状态上移 React / Vanilla adapter；单后端优化可留本包，但不得改变 Scene 含义
 
-## 子路径边界
+## 入口与模块边界
 
+- 根入口 `.`（`@retikz/render`）统一暴露跨后端公共运行时、错误类、trace 常量、hydration 与 animation 公开契约；`src/animation/index.ts`、`src/hydration/index.ts` 与 `src/runtime/index.ts` 为包内 owner barrel，不作为包外子路径，对外公共面在 `src/index.ts` 集中裁剪。
 - `./svg` 只负责 Scene → SvgNode / string，不访问 React。
 - `./canvas` 使用宿主传入的 2D context 绘制 Scene 和执行命中测试，不建立平行 scene graph。`./canvas-dom` 负责 HTML 画布适配，`./canvas-node` 负责 Node 图片导出。
 - 两个适配层单向依赖 Canvas 核心，彼此不引用；核心不引用或转导出任一适配层。
-- `./hydration` 负责定位、事件绑定和 context/controller 机制，不定义产品级交互状态机。
-- `./animation` 负责时间求值、easing、property registry 与执行控制，不拥有动画 authoring DSL 或 Core animation schema。
-- `./runtime` 应用 Reconciler 生成的补丁，校验后端回执后发布完整帧；负责 renderer Definition 与单目标提交接线，不拥有 Core 编译或 adapter 宿主生命周期。
+- `hydration` 负责定位、事件绑定和 context/controller 机制，不定义产品级交互状态机。
+- `animation` 负责时间求值、easing、property registry 与执行控制，不拥有动画 authoring DSL 或 Core animation schema。
+- `runtime` 应用 Reconciler 生成的补丁，校验后端回执后发布完整帧；负责 renderer Definition 与单目标提交接线，不拥有 Core 编译或 adapter 宿主生命周期。
 - 各后端对同一 Scene 能力要么等价实现，要么明确诊断或记录支持边界，不能静默改写语义。
 
 ## 验证

@@ -1,4 +1,4 @@
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import type { MouseEvent as ReactMouseEvent, RefObject, TouchEvent as ReactTouchEvent } from 'react';
 import { useRef, useState } from 'react';
 

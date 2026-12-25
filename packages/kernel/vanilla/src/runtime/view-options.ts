@@ -1,5 +1,4 @@
-import type { HydrationHandlers } from '@retikz/render/hydration';
-import type { RenderMode } from '@retikz/render/runtime';
+import type { HydrationHandlers, RenderMode } from '@retikz/render';
 
 import type { ProcessOptions } from './runtime';
 

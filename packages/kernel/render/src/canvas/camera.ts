@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { evaluateTrack, isAutoplayTrigger } from '../animation/_internal';
+import { evaluateTrack, isAutoplayTrigger } from '../animation';
 
 /** 在绘制全部图元前按数组序叠加场景根的自动播放 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内）；非自动播放镜头交由 per-id 激活路径 */
 export const applySceneCamera = (ctx: CanvasRenderingContext2D, scene: Scene, time: number): void => {

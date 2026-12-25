@@ -59,18 +59,18 @@ export const visualApiSymbols = {
   ],
 } as const;
 
-/** 构建公开入口分析配置，渲染器动画扩展使用独立子入口 */
+/** 构建公开入口分析配置，渲染器动画扩展使用根入口 */
 export const createVisualApiConfig = (
   symbols: ReadonlyArray<string>,
   renderer = false,
   title?: { zh: string; en: string },
 ): ApiReferencePackageConfig => {
   const owner = renderer ? 'render' : 'core';
-  const source = path.resolve(repositoryRoot, `packages/kernel/${owner}/src/${renderer ? 'animation/' : ''}index.ts`);
+  const source = path.resolve(repositoryRoot, `packages/kernel/${owner}/src/index.ts`);
   const presets = !renderer && symbols.every(symbol => animationPresetSymbols.has(symbol));
 
   return {
-    packageName: renderer ? '@retikz/render/animation' : '@retikz/core',
+    packageName: renderer ? '@retikz/render' : '@retikz/core',
     packageDirectory: `packages/kernel/${owner}`,
     tsconfigPath: path.resolve(repositoryRoot, `packages/kernel/${owner}/tsconfig.json`),
     entries: [

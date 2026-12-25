@@ -7,10 +7,10 @@ import {
   classifyProperty,
   evaluateTrack,
   isAutoplayTrigger,
+  isTransformTrack,
   sampleAnimationTrack,
-} from '../../animation/_internal';
-import type { TransformAnimationTrack } from '../../animation/channels';
-import { isTransformTrack } from '../../animation/channels';
+} from '../../animation';
+import type { TransformAnimationTrack } from '../../animation';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
 import { toSafeSvgToken } from '../utils';
 import type { ExpandedTrack } from './shared';

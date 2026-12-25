@@ -1,5 +1,5 @@
 import { assertPositiveNumber, RetikzError } from '@retikz/foundation';
-import { RetikzRenderErrorCode } from '@retikz/render/runtime';
+import { RetikzRenderErrorCode } from '@retikz/render';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
 import type { PreparedDiagram } from './prepare.js';

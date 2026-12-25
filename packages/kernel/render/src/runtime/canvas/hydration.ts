@@ -5,13 +5,13 @@ import type { PropertyPath } from '@retikz/foundation';
 import { prepareRuntimeSceneContent, getOrCreateOccurrenceAnimationIndex } from '../../_shared';
 import { hitTest } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { HydrationController, HydrationTarget } from '../../hydration';
-import { createHydrationController } from '../../hydration';
 import {
   createClockAnimationControls,
   createContextBuilder,
+  createHydrationController,
   mergeCanvasAnimationEventHandlers,
-} from '../../hydration/_runtime';
+} from '../../hydration';
+import type { HydrationController, HydrationTarget } from '../../hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';

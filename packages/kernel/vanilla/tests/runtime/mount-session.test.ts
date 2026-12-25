@@ -2,8 +2,8 @@
 import type { IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
-import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render/runtime';
-import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render/runtime';
+import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render';
+import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { literal, string, enum as zodEnum } from 'zod';
 

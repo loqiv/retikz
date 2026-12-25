@@ -4,7 +4,7 @@ import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
 import { calculateMeetFit } from '../_shared';
-import type { IdClockRegistry } from '../animation/_internal';
+import type { IdClockRegistry } from '../animation';
 import type { RenderMode } from '../runtime';
 import type { HydrationGeometry } from './geometry';
 import { calculateHydrationGeometry, geometryAtPaths } from './geometry';

@@ -1,14 +1,30 @@
+import * as render from '@retikz/render';
 import * as canvas from '@retikz/render/canvas';
 import * as canvasDom from '@retikz/render/canvas-dom';
+import * as svg from '@retikz/render/svg';
 import { describe, expect, it } from 'vitest';
 
-import * as animation from '../src/animation';
-import * as hydration from '../src/hydration';
-import * as runtime from '../src/runtime';
-import * as svg from '../src/svg';
-
-describe('Render 公开子入口', () => {
-  it('提供帧物化与事件接线入口，不暴露局部组装助手或已删除的死函数', () => {
+describe('Render 公开入口', () => {
+  it('根入口精确聚合公共运行时、水合与动画契约，子路径聚焦各渲染后端且不暴露内部助手', () => {
+    expect(Object.keys(render).sort()).toEqual([
+      'RenderCachePolicy',
+      'RenderTracePhase',
+      'RenderTraceUnit',
+      'RendererCapability',
+      'RetikzEvent',
+      'RetikzRenderError',
+      'RetikzRenderErrorCode',
+      'calculateDisplaySize',
+      'createBuiltinRenderer',
+      'createHydrationController',
+      'createRenderTarget',
+      'defineRenderer',
+      'isRenderer',
+      'mergeRenderHandlers',
+      'prefersReducedMotion',
+      'shouldEnableAnimation',
+      'subscribeReducedMotion',
+    ]);
     expect(canvas).not.toHaveProperty('renderToCanvas');
     expect(canvas).not.toHaveProperty('renderSceneToImage');
     expect(canvasDom).toHaveProperty('renderToCanvas');
@@ -17,18 +33,9 @@ describe('Render 公开子入口', () => {
     expect(svg).not.toHaveProperty('buildArrowMarker');
     expect(svg).not.toHaveProperty('buildPrimitive');
     expect(svg).not.toHaveProperty('buildPathD');
-    expect(hydration).toHaveProperty('createHydrationController');
-    expect(hydration).toHaveProperty('RetikzEvent');
-    expect(hydration).not.toHaveProperty('withCanvasAnimationEventHandlers');
-    expect(hydration).not.toHaveProperty('locateSvg');
-    expect(hydration).not.toHaveProperty('createContextBuilder');
-    expect(hydration).not.toHaveProperty('collectCanvasAnimationEventTriggers');
-    expect(animation).toHaveProperty('prefersReducedMotion');
-    expect(animation).not.toHaveProperty('primHasStroke');
-    expect(animation).not.toHaveProperty('bindWaapiDescriptors');
-    expect(animation).not.toHaveProperty('evaluateTrack');
-    expect(runtime).toHaveProperty('createRenderTarget');
-    expect(runtime).not.toHaveProperty('prepareRuntimeConfig');
-    expect(runtime).not.toHaveProperty('isRetikzRenderError');
+  });
+
+  it.each(['runtime', 'hydration', 'animation'])('拒绝已移除的旧子路径 @retikz/render/%s', async subpath => {
+    await expect(import(/* @vite-ignore */ `@retikz/render/${subpath}`)).rejects.toThrow();
   });
 });

@@ -1,5 +1,5 @@
 import { RendererModeProvider } from '@retikz/react';
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import type { FC } from 'react';
 import { memo } from 'react';
 

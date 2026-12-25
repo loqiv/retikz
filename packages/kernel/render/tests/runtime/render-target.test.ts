@@ -5,8 +5,6 @@ import { SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
-import { isRetikzRenderError } from '../../src/error';
-import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src/runtime';
 import {
   RenderTracePhase,
   RenderTraceUnit,
@@ -15,7 +13,9 @@ import {
   RetikzRenderErrorCode,
   createRenderTarget,
   defineRenderer,
-} from '../../src/runtime';
+} from '../../src';
+import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src';
+import { isRetikzRenderError } from '../../src/error';
 import { prepareRuntimeConfig } from '../../src/runtime/config';
 
 const scene = (text: string): IRScene => ({
@@ -104,7 +104,7 @@ const createHarness = (
   return { renderer, handle, session, factory };
 };
 
-describe('@retikz/render/runtime 公共契约', () => {
+describe('@retikz/render 公共契约', () => {
   it('公开稳定错误码、具名错误和类型守卫', () => {
     const cause = new Error('invalid patch');
     const details = { source: 'test' };

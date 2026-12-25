@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { HydrationContext } from '@retikz/render/hydration';
+import type { HydrationContext } from '@retikz/render';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
