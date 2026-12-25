@@ -15,9 +15,6 @@ import { isFiniteNumber } from '@retikz/math';
 import type {
   PlotAnchorResolution,
   PlotDatumLineage,
-  PlotHostLineageMetadata,
-  PlotHostLineageMetadataOptions,
-  PlotLayoutLineage,
   PlotLineageAnchorResolution,
   PlotLineageLocator,
   PlotLineageOptions,
@@ -26,6 +23,7 @@ import type {
   PlotLineageRun,
   PlotScaleLineage,
   PlotSeriesLineage,
+  PlotViewLineage,
   PreparedPlotData,
 } from '../contract';
 import { isDimensionRole, readCoordinateScaleNames } from '../contract';
@@ -59,8 +57,6 @@ export type PlotLineageLowerResult = {
 export type PlotLineageLowerOptions = PlotStandaloneOptions & {
   /** Plot 溯源采集开关；设为 `false` 时关闭全部可选摘要，仅返回最小骨架 */
   lineage?: false | PlotLineageOptions;
-  /** 宿主传入的可序列化溯源元数据 */
-  hostLineageMetadata?: PlotHostLineageMetadata;
 };
 
 /** 把任意值裁剪成 JSON-safe metadata */
@@ -171,34 +167,12 @@ const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): A
     return out;
   });
 
-/** 按开关透传宿主 metadata */
-const hostMetadataOf = (
-  options: false | PlotHostLineageMetadataOptions,
-  metadata: PlotHostLineageMetadata | undefined,
-): PlotHostLineageMetadata | undefined => {
-  if (options === false || metadata === undefined) return undefined;
-
-  const out: PlotHostLineageMetadata = {};
-  if (options.query) {
-    if (metadata.queryId !== undefined) out.queryId = metadata.queryId;
-    if (metadata.datasetVersion !== undefined) out.datasetVersion = metadata.datasetVersion;
-  }
-
-  if (options.ai?.planReference && metadata.aiPlanId !== undefined) out.aiPlanId = metadata.aiPlanId;
-  if (options.ai?.promptReference && metadata.promptHash !== undefined) out.promptHash = metadata.promptHash;
-  if (options.permission && metadata.permissionPolicyId !== undefined)
-    out.permissionPolicyId = metadata.permissionPolicyId;
-  if (options.extra && metadata.extra !== undefined) out.extra = metadata.extra;
-
-  return Object.keys(out).length === 0 ? undefined : out;
-};
-
-/** 生成 layout lineage 摘要 */
-const buildLayoutLineage = (spec: IRPlot): PlotLayoutLineage => {
+/** 生成 view lineage 摘要 */
+const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   const viewRegistry = spec.view;
   const coordinateViews = viewRegistry?.views?.map(view => view.id);
-  const facets: NonNullable<PlotLayoutLineage['facets']> = [];
-  const tracks: NonNullable<PlotLayoutLineage['tracks']> = [];
+  const facets: NonNullable<PlotViewLineage['facets']> = [];
+  const tracks: NonNullable<PlotViewLineage['tracks']> = [];
   for (const arrangement of viewRegistry?.arrangements ?? []) {
     if (arrangement.kind === CoordinateArrangementKind.Facet) {
       facets.push({ id: arrangement.id, view: formatFacetViewId(arrangement) });
@@ -289,7 +263,7 @@ const sourceIdentityOfMeta = (meta: Record<string, unknown>): DataSourceIdentity
 /** 用 plot spec 与数据集生成 runtime-only lineage artifact */
 const buildPlotLineage = (
   source: IRPlot,
-  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'definitions'>,
   dataArtifact:
     | PlotDataArtifact
     | (Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
@@ -307,10 +281,6 @@ const buildPlotLineage = (
   const rootKinds = operationKindsOf(spec.transform);
   const markData: Array<PlotMarkDataLineage> = [];
   const marks: Array<PlotMarkLineage> = [];
-  const hostMetadata =
-    lineageOptions.hostMetadata === false
-      ? undefined
-      : hostMetadataOf(lineageOptions.hostMetadata, options.hostLineageMetadata);
 
   spec.marks.forEach((mark, markIndex) => {
     if (isSingleMark(mark, { registry: MARK_REGISTRY })) {
@@ -352,8 +322,7 @@ const buildPlotLineage = (
     ...(lineageOptions.scaleMappings
       ? { scales: buildScaleLineage(spec, options.definitions, dataArtifact.viewResolution) }
       : {}),
-    ...(lineageOptions.layoutContext ? { layout: buildLayoutLineage(spec) } : {}),
-    ...(hostMetadata !== undefined ? { hostMetadata } : {}),
+    ...(lineageOptions.viewContext ? { view: buildViewLineage(spec) } : {}),
   };
 };
 
@@ -361,14 +330,14 @@ const buildPlotLineage = (
  * 从已完成的数据准备结果中读取数据变换事件与行样本，构建 Plot 溯源产物
  * @param spec Plot IR 节点
  * @param prepared 与本次绘制共享的已准备数据结果
- * @param options 溯源采集开关与宿主元数据
+ * @param options 溯源采集开关与定义配置
  * @returns 完整的 Plot 溯源记录
  * @throws {RetikzPlotError} 当 `options.lineage.rowValues` 配置非法，或 `prepared` 与当前 `spec` 的作用域/分面/图元槽位不匹配时抛出
  */
 export const readPreparedPlotLineage = (
   spec: IRPlot,
   prepared: PreparedPlotData,
-  options: Pick<PlotLineageLowerOptions, 'lineage' | 'hostLineageMetadata' | 'definitions'>,
+  options: Pick<PlotLineageLowerOptions, 'lineage' | 'definitions'>,
 ): PlotLineageRun => {
   const view = resolveView(spec);
   const isFaceted = view.facets.length > 0;

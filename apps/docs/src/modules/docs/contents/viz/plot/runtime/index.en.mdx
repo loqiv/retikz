@@ -64,7 +64,7 @@ const panel = (
 );
 ```
 
-Put `className`, `style` and `renderer` on `Layout`. Pass theme definitions through `Layout`’s `compile.themeDefinitions`. Remove these four props and `lineage`, `hostLineageMetadata` and `onLineage` from the embedded `Plot`. Even an explicit `undefined` fails. A standalone plot delivers new lineage events before calling `onLineage` after a successful client commit. Changing only the observer delivers the lineage to the new observer without replaying events to `data.sink`. Server rendering sends no notifications.
+Put `className`, `style` and `renderer` on `Layout`. Pass theme definitions through `Layout`’s `compile.themeDefinitions`. Remove these four props, `lineage` and `onLineage` from the embedded `Plot`. Even an explicit `undefined` fails. A standalone plot delivers new lineage events before calling `onLineage` after a successful client commit. Changing only the observer delivers the lineage to the new observer without replaying events to `data.sink`. Server rendering sends no notifications.
 
 If `lineage.data.sink` throws, delivery stops for that batch. The remaining events are never retried. React keeps the committed chart, skips that `onLineage` call and logs a warning in development. In Vanilla, `renderPlot` throws a `RetikzDataError` and `renderPlotAsync` rejects with one. An existing `RetikzDataError` passes through unchanged. Other errors are available as `cause`.
 

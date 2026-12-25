@@ -294,19 +294,16 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
 
       lineage: {
         scaleMappings: true,
-        layoutContext: true,
+        viewContext: true,
         rowValues: { maxRows: 1, fields: ['revenue'] },
-        hostMetadata: { query: true },
       },
-      hostLineageMetadata: { queryId: 'q-sales', datasetVersion: 'v1' },
     });
 
     expect(result.svg).toContain('<svg');
     expect(result.lineage.dataReference).toBe('sales');
-    expect(result.lineage.hostMetadata).toEqual({ queryId: 'q-sales', datasetVersion: 'v1' });
     expect(result.lineage.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
     expect(result.lineage.scales?.map(scale => scale.name)).toEqual(['x', 'y']);
-    expect(result.lineage.layout).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(result.lineage.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
   });
 
   it('lineage=false 时保持原有 SVG 字符串返回值', () => {

@@ -9,39 +9,6 @@ import type { JsonValue } from '@retikz/foundation';
 
 import type { PlotAnchorResolution, PlotLocatorOptions } from './locator';
 
-/** 宿主传入的溯源元数据 */
-export type PlotHostLineageMetadata = {
-  /** 宿主查询标识 */
-  queryId?: string;
-  /** 数据集版本引用 */
-  datasetVersion?: string;
-  /** AI 计划标识 */
-  aiPlanId?: string;
-  /** 提示词哈希或引用摘要 */
-  promptHash?: string;
-  /** 权限策略标识 */
-  permissionPolicyId?: string;
-  /** 宿主自定义可序列化扩展元数据 */
-  extra?: Record<string, JsonValue>;
-};
-
-/** 宿主元数据透传开关配置 */
-export type PlotHostLineageMetadataOptions = {
-  /** 是否透传 `queryId` 与 `datasetVersion` */
-  query?: boolean;
-  /** 是否透传 AI 相关引用 */
-  ai?: {
-    /** 是否保留宿主提供的 `promptHash` */
-    promptReference?: boolean;
-    /** 是否保留宿主提供的 `aiPlanId` */
-    planReference?: boolean;
-  };
-  /** 是否透传 `permissionPolicyId` */
-  permission?: boolean;
-  /** 是否透传 `extra` */
-  extra?: boolean;
-};
-
 /** Plot 溯源采集的运行时开关配置 */
 export type PlotLineageOptions = {
   /** 数据层溯源选项；默认仅记录数据来源身份与变换步骤 */
@@ -67,10 +34,10 @@ export type PlotLineageOptions = {
    */
   scaleMappings?: boolean;
   /**
-   * 是否记录单坐标系简写与组合布局中的视图、分面和轨道摘要
+   * 是否记录单坐标系简写与多视图、分面和轨道摘要
    * @default false
    */
-  layoutContext?: boolean;
+  viewContext?: boolean;
   /**
    * 是否记录数据项或系列定位地址与最终锚点
    * @default false
@@ -81,11 +48,6 @@ export type PlotLineageOptions = {
    * @default false
    */
   rowValues?: false | DataValueSampleOptions;
-  /**
-   * 透传宿主提供的查询、AI 或权限元数据
-   * @default false
-   */
-  hostMetadata?: false | PlotHostLineageMetadataOptions;
 };
 
 /** 图元编码的单个字段引用摘要 */
@@ -154,8 +116,8 @@ export type PlotScaleLineage = {
   channels?: Array<PlotScaleChannelLineage>;
 };
 
-/** 绘图坐标系与组合布局的溯源摘要 */
-export type PlotLayoutLineage = {
+/** 绘图坐标系与多视图组合的溯源摘要 */
+export type PlotViewLineage = {
   /** 坐标系类型 */
   coordinateType?: string;
   /** 是否声明了多视图结构 */
@@ -195,10 +157,8 @@ export type PlotLineageRun = {
   marks: Array<PlotMarkLineage>;
   /** 各比例尺的溯源摘要 */
   scales?: Array<PlotScaleLineage>;
-  /** 坐标系与组合布局的溯源摘要 */
-  layout?: PlotLayoutLineage;
-  /** 经开关过滤后的宿主元数据 */
-  hostMetadata?: PlotHostLineageMetadata;
+  /** 坐标系与多视图组合的溯源摘要 */
+  view?: PlotViewLineage;
 };
 
 /** 定位查询命中的地址与最终锚点摘要 */

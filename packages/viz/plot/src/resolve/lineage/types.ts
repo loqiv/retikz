@@ -1,7 +1,5 @@
 import type { DataLineageOptions, DataValueSampleOptions } from '@retikz/data';
 
-import type { PlotHostLineageMetadataOptions } from '../../contract';
-
 /** 单次运行调用中已解析默认值的绘图溯源选项 */
 export type CanonicalPlotLineageOptions = {
   /** 已补齐的数据层来源追踪开关 */
@@ -14,12 +12,10 @@ export type CanonicalPlotLineageOptions = {
   transformScopes: boolean;
   /** 是否记录尺度配置及通道绑定摘要 */
   scaleMappings: boolean;
-  /** 是否记录视图、分面与轨道布局摘要 */
-  layoutContext: boolean;
+  /** 是否记录坐标系与多视图、分面和轨道摘要 */
+  viewContext: boolean;
   /** 是否记录数据目标的地址与最终锚点 */
   locatorAnchors: boolean;
   /** 禁用行值记录，或按字段白名单与行数限制采样 */
   rowValues: false | DataValueSampleOptions;
-  /** 禁用宿主信息记录，或按选择开关透传 */
-  hostMetadata: false | PlotHostLineageMetadataOptions;
 };

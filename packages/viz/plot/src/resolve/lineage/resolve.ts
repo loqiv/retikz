@@ -37,10 +37,9 @@ export const resolvePlotLineageOptions = (
       markEncoding: false,
       transformScopes: false,
       scaleMappings: false,
-      layoutContext: false,
+      viewContext: false,
       locatorAnchors: false,
       rowValues: false,
-      hostMetadata: false,
     };
   }
 
@@ -52,9 +51,8 @@ export const resolvePlotLineageOptions = (
     markEncoding: value.markEncoding ?? true,
     transformScopes: value.transformScopes ?? true,
     scaleMappings: value.scaleMappings ?? false,
-    layoutContext: value.layoutContext ?? false,
+    viewContext: value.viewContext ?? false,
     locatorAnchors: value.locatorAnchors ?? false,
     rowValues: resolvePlotRowValueOptions(value.rowValues),
-    hostMetadata: value.hostMetadata ?? false,
   };
 };

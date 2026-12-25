@@ -209,29 +209,16 @@ describe('绘制血缘运行时间', () => {
     );
   });
 
-  it('仅在启用时记录宿主元数据、比例映射、布局上下文和行值', () => {
+  it('仅在启用时记录比例映射、视图上下文和行值', () => {
     const { lineage } = lowerPlotWithLineage(pointSpec(), datasets, {
       environment: {},
       lineage: {
         scaleMappings: true,
-        layoutContext: true,
+        viewContext: true,
         rowValues: { maxRows: 1, fields: ['region', 'revenue'] },
-        hostMetadata: { query: true, ai: { promptReference: true, planReference: true } },
-      },
-      hostLineageMetadata: {
-        queryId: 'query.sales.v1',
-        datasetVersion: 'sales@2026-07-08',
-        aiPlanId: 'plan-1',
-        promptHash: 'prompt-hash',
       },
     });
 
-    expect(lineage.hostMetadata).toEqual({
-      queryId: 'query.sales.v1',
-      datasetVersion: 'sales@2026-07-08',
-      aiPlanId: 'plan-1',
-      promptHash: 'prompt-hash',
-    });
     expect(lineage.scales).toEqual([
       expect.objectContaining({
         name: 'xRegion',
@@ -247,7 +234,7 @@ describe('绘制血缘运行时间', () => {
     expect(lineage.scales?.flatMap(scale => scale.channels ?? []).some(channel => channel.channel === 'color')).toBe(
       false,
     );
-    expect(lineage.layout).toEqual(expect.objectContaining({ coordinateType: 'cartesian2D' }));
+    expect(lineage.view).toEqual(expect.objectContaining({ coordinateType: 'cartesian2D' }));
     expect(lineage.marks[0]?.rowValues).toEqual([{ region: 'East', revenue: 3 }]);
   });
 
@@ -334,16 +321,6 @@ describe('绘制血缘运行时间', () => {
     lowerPlotWithLineage(spec, datasets, { ...options, environment: {} });
 
     expect(applyCounts).toEqual({ root: 2, mark: 2 });
-  });
-
-  it('当启用的字段不存在时，忽略宿主元数据', () => {
-    const { lineage } = lowerPlotWithLineage(pointSpec(), datasets, {
-      environment: {},
-      lineage: { hostMetadata: { query: true } },
-      hostLineageMetadata: {},
-    });
-
-    expect('hostMetadata' in lineage).toBe(false);
   });
 
   it('记录扩展通道字段和声明的比例绑定', () => {
