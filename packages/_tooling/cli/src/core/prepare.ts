@@ -341,6 +341,7 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
         code,
         message,
         path: pointer(path),
+        ...(code === 'TEX_LOWERER_MISSING' ? { hint: 'Re-run with --tex to enable TeX math lowering.' } : {}),
       })),
       theme: ir.theme?.mode ?? DEFAULT_CANONICAL_THEME.mode,
       measurer,
@@ -350,6 +351,11 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
     let failure = error;
     while (isLayoutProbeRecoverableError(failure)) {
       if (failure.cause instanceof ZodError && failure.details.providerKey !== undefined) {
+        const parentPath = failure.details.irPath;
+        if (parentPath !== undefined) {
+          const diagnostics = failure.cause.issues.flatMap(issue => locateIssues(issue, ir, parentPath));
+          throw createInputError(diagnostics, error);
+        }
         throw createInputError([{ code: 'IR_SCHEMA', message: failure.message }], error);
       }
       failure = failure.cause;
@@ -385,11 +391,22 @@ export const parseSceneInput = (input: unknown): IRScene => {
 };
 
 /** 对已通过 Schema 校验的 Scene IR 执行编译，并在启用 TeX 时拒绝公式降级告警 */
-export const compileValidatedScene = (ir: IRScene, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
+export const compileValidatedScene = (
+  ir: IRScene,
+  theme?: ThemeMode,
+  lowerTex?: TexLowerer,
+  texDiagnostics?: ReadonlyArray<Readonly<{ source: string; message: string }>>,
+): PreparedDiagram => {
   const prepared = compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir, lowerTex);
   if (lowerTex) {
     const invalid = prepared.warnings.filter(({ code }) => code === 'TEX_INVALID' || code === 'TEXT_TEX_PARSE_ERROR');
-    if (invalid.length) throw createInputError(invalid);
+    if (invalid.length) {
+      const detail = texDiagnostics
+        ?.map(item => (item.source ? `${item.source}: ${item.message}` : item.message))
+        .join('; ');
+      const enriched = detail ? invalid.map(item => ({ ...item, message: `${item.message} (${detail})` })) : invalid;
+      throw createInputError(enriched);
+    }
   }
   return prepared;
 };

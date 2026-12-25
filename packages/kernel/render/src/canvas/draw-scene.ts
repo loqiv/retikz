@@ -45,9 +45,10 @@ type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
 
 const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
-  const warning: CanvasWarning = { feature, message };
-  if (options.warnUnsupported) {
-    options.warnUnsupported(warning);
+  const warning: CanvasWarning = { backend: 'canvas', feature, message };
+  const handler = options.onWarn ?? options.warnUnsupported;
+  if (handler) {
+    handler(warning);
     return;
   }
 

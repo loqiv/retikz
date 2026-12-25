@@ -139,9 +139,9 @@ test('extension provider schema, authoring, resolution and geometry errors are i
   const ribbon = { ...path, kind: 'ribbon' };
   const width = { kind: 'fixed', value: 10 };
   for (const [child, code] of [
-    [{ type: 'node', shape: 'star' }, 'IR_SCHEMA'],
+    [{ type: 'node', shape: 'star' }, 'IR_TYPE'],
     [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
-    [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_SCHEMA'],
+    [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_TYPE'],
     [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
     [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'EXTENSION_AUTHORING_INVALID'],
     [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
@@ -1199,4 +1199,71 @@ test('schema supports batch property paths and batch component queries via CLI a
     code: RetikzCliErrorCode.Argument,
     details: { exitCode: 2, receiptCode: 'ARGUMENT' },
   });
+});
+
+test('second-stage composite ZodError preserves JSON Pointer path & schema hint, non-JSON stderr prints hints, and TeX warnings advise --tex', async () => {
+  // 1. Second-stage layout composite validation returns exact JSON Pointer + retikz schema hint.
+  const badFlex = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ namespace: 'layout', type: 'flex', direction: 'diagonal', children: [] }],
+  });
+  const receipt = await cli(['validate', '-'], 3, badFlex);
+  expect(receipt.errors[0]).toMatchObject({
+    code: 'IR_SCHEMA',
+    path: '/children/0/direction',
+    hint: expect.stringContaining('retikz schema layout flex --path direction'),
+  });
+
+  // 2. Non-JSON stderr prints the actionable hint.
+  const { run: runCommand } = await import('../src/run.js');
+  let stderr = '';
+  const code = await runCommand(['validate', '-'], {
+    stdin: Readable.from([badFlex]),
+    stdout: () => {},
+    stderr: chunk => {
+      stderr += chunk;
+    },
+  });
+  expect(code).toBe(3);
+  expect(stderr).toContain('/children/0/direction');
+  expect(stderr).toContain('retikz schema layout flex --path direction');
+
+  // 3. Explicit TeX segment without --tex attaches a --tex CLI hint on TEX_LOWERER_MISSING.
+  const texScene = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ type: 'node', position: [0, 0], text: [{ segments: [{ tex: 'x^2' }] }] }],
+  });
+  const texReceipt = await cli(['validate', '-'], 0, texScene);
+  expect(texReceipt.warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        code: 'TEX_LOWERER_MISSING',
+        hint: expect.stringContaining('--tex'),
+      }),
+    ]),
+  );
+
+  // 4. renderPng collects canvas unsupported warnings without leaking to console.warn.
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const imgScene = prepareDiagram({
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          type: 'node',
+          position: [0, 0],
+          style: { fill: { kind: 'image', href: 'https://example.com/demo.png' } },
+        },
+      ],
+    });
+    const png = await renderPng(imgScene);
+    expect(png.warnings.length).toBeGreaterThan(0);
+    expect(png.warnings[0]?.code).toBe('CANVAS_PAINT_WARN');
+    expect(warnSpy).not.toHaveBeenCalled();
+  } finally {
+    warnSpy.mockRestore();
+  }
 });

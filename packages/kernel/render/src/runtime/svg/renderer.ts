@@ -58,6 +58,7 @@ const buildDescriptor = (
     idPrefix: options.idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
+    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });
 
 /** 创建内置 SVG renderer */

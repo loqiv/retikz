@@ -83,6 +83,7 @@ export const createBitmap = (
     defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
     getImage,
+    ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });
 
   return bitmap;
@@ -180,6 +181,7 @@ export const createIncrementalBitmap = (
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,
       getImage,
+      ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
     },
   );
 

@@ -265,7 +265,9 @@ const executeParsed = async (
       const input = await readInput(source === '-' ? stdin : createReadStream(source));
       const { compileValidatedScene, parseSceneInput } = await import('./core/prepare.js');
       const ir = parseSceneInput(input);
-      const prepared = compileValidatedScene(ir, theme, values.tex ? await loadTex() : undefined);
+      const texDiagnostics: Array<{ source: string; message: string }> = [];
+      const lowerTex = values.tex ? await loadTex(diagnostic => texDiagnostics.push(diagnostic)) : undefined;
+      const prepared = compileValidatedScene(ir, theme, lowerTex, texDiagnostics);
       const warnings = [...prepared.warnings];
       const result: CommandResult = {
         warnings,
@@ -285,6 +287,7 @@ const executeParsed = async (
           const { renderPng } = await import('./core/render-png.js');
           const png = await renderPng(prepared, { dpr: pixelRatio, background: bg });
           renderedByFormat.set('png', png.content);
+          warnings.push(...png.warnings);
         }
 
         const artifacts: Array<{ path: string; format: string; bytes: number }> = [];
@@ -380,7 +383,8 @@ export const run = async (argv: Array<string>, io: CommandIO): Promise<number> =
   }
   if (!json) {
     for (const item of [...errors, ...warnings]) {
-      io.stderr([item.code, item.path, item.message].filter(Boolean).join(': ') + '\n');
+      const line = [item.code, item.path, item.message].filter(Boolean).join(': ');
+      io.stderr(item.hint ? `${line} (${item.hint})\n` : `${line}\n`);
     }
   }
   if (output) io.stdout(output);

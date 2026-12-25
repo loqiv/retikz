@@ -1,5 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 
+import type { RenderWarning } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { HydrationHandlers } from '../hydration';
 
@@ -44,6 +45,8 @@ export type InputRenderRuntimeConfig = Readonly<{
   canvas?: RenderRuntimeCanvasConfig;
   /** layer cache 策略 */
   cachePolicy?: RenderCachePolicy;
+  /** 统一渲染降级告警回调（透传至 SVG / Canvas 后端） */
+  onWarn?: (warning: RenderWarning) => void;
 }>;
 
 const invalidRuntimeInput = (cause: unknown): never => {

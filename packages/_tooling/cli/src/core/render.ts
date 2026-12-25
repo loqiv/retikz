@@ -21,8 +21,8 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
   const raw = renderToSvgString(scene, {
     idPrefix: 'retikz',
     reusePaths: true,
-    onAnimationWarn: message => {
-      warnings.push({ code: 'SVG_ANIMATION_WARN', message });
+    onWarn: warning => {
+      warnings.push({ code: 'SVG_ANIMATION_WARN', message: warning.message });
     },
   });
   const content = /^<svg\b[^>]*\bxmlns=/.test(raw)

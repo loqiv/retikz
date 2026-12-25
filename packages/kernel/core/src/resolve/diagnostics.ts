@@ -1,3 +1,5 @@
+import type { PropertyPath } from '@retikz/foundation';
+
 import type { CompileOccurrenceLocator } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 
@@ -8,13 +10,15 @@ const contractViolationErrors = new WeakSet<object>();
 const additionalFatalProbeErrors = new WeakSet<object>();
 
 /** 布局候选失败的原因及来源 */
-type LayoutProbeErrorDetails = {
+export type LayoutProbeErrorDetails = {
   /** 失败原因 */
   detail: string;
   /** 触发失败的扩展定义名称 */
   providerKey?: string;
   /** 触发失败的编译实例位置 */
   occurrence?: CompileOccurrenceLocator;
+  /** 触发失败的源 IR 字段路径 */
+  irPath?: PropertyPath;
 };
 
 /** 布局试算中某个候选方案的失败，求解器可以放弃该候选并继续尝试 */
@@ -26,7 +30,12 @@ export type LayoutProbeRecoverableError = RetikzCoreError<
 /** 创建可由布局试算捕获的候选失败，并登记错误对象以供识别 */
 export const createLayoutProbeRecoverableError = (
   message: string,
-  options: ErrorOptions & { detail?: string; providerKey?: string; occurrence?: CompileOccurrenceLocator } = {},
+  options: ErrorOptions & {
+    detail?: string;
+    providerKey?: string;
+    occurrence?: CompileOccurrenceLocator;
+    irPath?: PropertyPath;
+  } = {},
 ): LayoutProbeRecoverableError => {
   const error = new RetikzCoreError({
     code: RetikzCoreErrorCode.CompileLayoutProbeRecoverable,
@@ -35,6 +44,7 @@ export const createLayoutProbeRecoverableError = (
       detail: options.detail ?? message,
       ...(options.providerKey === undefined ? {} : { providerKey: options.providerKey }),
       ...(options.occurrence === undefined ? {} : { occurrence: options.occurrence }),
+      ...(options.irPath === undefined ? {} : { irPath: options.irPath }),
     },
     cause: options.cause,
   });

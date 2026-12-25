@@ -1,18 +1,12 @@
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-/**
- * Canvas 降级告警所涉及的功能类别
- * @todo 统一渲染降级告警: 让宿主用同一契约接收 SVG 与 Canvas 的降级告警
- */
-export type CanvasFeature = 'paint' | 'clip' | 'animation';
+import type { RenderWarning, RenderWarningFeature } from '../_shared';
 
-/** Canvas renderer 降级告警 */
-export type CanvasWarning = {
-  /** 降级类别 */
-  feature: CanvasFeature;
-  /** 面向开发者的诊断信息 */
-  message: string;
-};
+/** Canvas 降级告警所涉及的功能类别 */
+export type CanvasFeature = RenderWarningFeature;
+
+/** Canvas renderer 降级告警（与 SVG 共享统一 `RenderWarning` 契约） */
+export type CanvasWarning = RenderWarning;
 
 /**
  * 单个 prim 的动画解析结果（per-id 虚拟时钟产出）
@@ -37,6 +31,8 @@ export type PrimitiveAnimationResolution =
 export type DrawOptions = {
   /** 记录完整 Canvas draw 消费的 Scene primitive occurrence */
   trace?: PerformanceTraceSink;
+  /** 接收渲染降级告警（统一契约，优先于 `warnUnsupported`）；缺省写入 `console.warn` */
+  onWarn?: (warning: RenderWarning) => void;
   /** 接收未支持能力的诊断告警；缺省写入 `console.warn` */
   warnUnsupported?: (warning: CanvasWarning) => void;
   /** 文本 primitive 未指定 fontFamily 时的默认 CSS font-family */
