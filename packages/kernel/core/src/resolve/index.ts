@@ -33,8 +33,10 @@ export {
   mergeFont,
   mergeGraphicStyle,
   mergeNodeLabelDefaults,
-  resolveGraphicOpacity,
   mergePathLabel,
+  resolveContextualColor,
+  resolveDropShadow,
+  resolveGraphicOpacity,
 } from './style';
 export type { GraphicOpacityResolution, MergedScopeDefaults } from './style';
 export {
