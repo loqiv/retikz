@@ -1,14 +1,12 @@
-import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
+import type { AnimationTransformProperty, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
 import {
   animationSkipReason,
   calculateTransformOrigin,
-  classifyProperty,
   isTransformTrack,
   sampleAnimationTrack,
 } from '../../_animation';
-import type { TransformAnimationProperty } from '../../_animation';
 
 /** 单帧归一化形态：offset∈[0,1] + 该通道 CSS 值（+ 可选段内 easing） */
 type ExpandedFrame = {
@@ -59,7 +57,7 @@ const easingToCss = (easing: IRAnimationTrack['easing']): string =>
   Array.isArray(easing) ? `cubic-bezier(${easing.join(', ')})` : (easing ?? 'linear');
 
 /** transform 通道单值 → SVG transform 函数串（绕 transform-origin 支点，故不在此带支点坐标） */
-export const transformValue = (property: TransformAnimationProperty, value: number): string => {
+export const transformValue = (property: AnimationTransformProperty, value: number): string => {
   switch (property) {
     case AnimationProperty.TranslateX:
       return `translate(${value}px, 0)`;
@@ -99,19 +97,7 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
     };
   }
 
-  const cls = classifyProperty(track.property);
-  if (cls === 'css') {
-    return {
-      cssProperty: cssPropertyName(track.property),
-      frames: sampleAnimationTrack(track).map(frame => ({
-        offset: frame.offset,
-        value: String(frame.value),
-        easing: 'linear',
-      })),
-    };
-  }
-
-  if (cls === 'pathDraw') {
+  if (track.property === AnimationProperty.PathDraw) {
     // stroke-dashoffset 1→0 揭示（value 0..1 → offset 1-value），pathLength=1 归一化弧长
     return {
       cssProperty: 'stroke-dashoffset',
@@ -124,6 +110,12 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
     };
   }
 
-  // viewBox（镜头）只在 scene 根合法，由 document 的 camera 通路处理、不经元素级 expand
-  return { skip: `property "${track.property}" cannot be expanded at element level` };
+  return {
+    cssProperty: cssPropertyName(track.property),
+    frames: sampleAnimationTrack(track).map(frame => ({
+      offset: frame.offset,
+      value: String(frame.value),
+      easing: 'linear',
+    })),
+  };
 };

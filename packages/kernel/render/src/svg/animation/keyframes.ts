@@ -4,7 +4,6 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 import {
   animationSkipReason,
   calculateTransformOrigin,
-  classifyProperty,
   evaluateTrack,
   isAutoplayTrigger,
   isTransformTrack,
@@ -134,7 +133,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
     let setupAttrs: SvgAttrs = {};
 
     for (const track of tracks) {
-      if (classifyProperty(track.property) === 'transform') continue;
+      if (isTransformTrack(track)) continue;
 
       const expanded = expandTrack(track, prim);
       if ('skip' in expanded) {
@@ -228,9 +227,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     for (const track of tracks) {
       if (!isAutoplayTrigger(track)) continue; // 仅自动播 track 参与截帧，交互触发的留 base（settled）
-
-      const cls = classifyProperty(track.property);
-      if (cls === 'transform' || cls === 'viewBox') continue;
+      if (isTransformTrack(track) || track.property === 'viewBox') continue;
 
       const reason = animationSkipReason(prim, track);
       if (reason !== undefined) {
@@ -240,33 +237,32 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
       const result = evaluateTrack(track, snapshotAt);
       if (!result) continue; // 该时刻 track 不活动 → 用 base
-      if (cls === 'css') {
-        switch (track.property) {
-          case 'fill':
-          case 'stroke':
-            staticAttrs[track.property] = String(result.value);
-            break;
-          case 'opacity':
-            staticAttrs.opacity = Number(result.value);
-            break;
-          case 'fillOpacity':
-            staticAttrs['fill-opacity'] = Number(result.value);
-            break;
-          case 'strokeOpacity':
-            staticAttrs['stroke-opacity'] = Number(result.value);
-            break;
-          case 'strokeWidth':
-            staticAttrs['stroke-width'] = Number(result.value);
-            break;
-          case 'dashOffset':
-            staticAttrs['stroke-dashoffset'] = Number(result.value);
-            break;
-        }
-      } else {
-        // pathDraw：value 0..1 → stroke-dashoffset 1−value（pathLength=1 归一化）
-        staticAttrs.pathLength = 1;
-        staticAttrs['stroke-dasharray'] = 1;
-        staticAttrs['stroke-dashoffset'] = 1 - Number(result.value);
+      switch (track.property) {
+        case 'fill':
+        case 'stroke':
+          staticAttrs[track.property] = String(result.value);
+          break;
+        case 'opacity':
+          staticAttrs.opacity = Number(result.value);
+          break;
+        case 'fillOpacity':
+          staticAttrs['fill-opacity'] = Number(result.value);
+          break;
+        case 'strokeOpacity':
+          staticAttrs['stroke-opacity'] = Number(result.value);
+          break;
+        case 'strokeWidth':
+          staticAttrs['stroke-width'] = Number(result.value);
+          break;
+        case 'dashOffset':
+          staticAttrs['stroke-dashoffset'] = Number(result.value);
+          break;
+        case 'pathDraw':
+          // pathDraw：value 0..1 → stroke-dashoffset 1−value（pathLength=1 归一化）
+          staticAttrs.pathLength = 1;
+          staticAttrs['stroke-dasharray'] = 1;
+          staticAttrs['stroke-dashoffset'] = 1 - Number(result.value);
+          break;
       }
     }
 

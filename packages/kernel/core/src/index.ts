@@ -162,6 +162,7 @@ export {
   AnimationEasing,
   AnimationFill,
   AnimationProperty,
+  AnimationTransformProperty,
   AnimationTrigger,
   ArrowDetailSchema,
   ArrowStyleSchema,

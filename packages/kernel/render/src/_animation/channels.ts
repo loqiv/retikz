@@ -1,41 +1,18 @@
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
-import { AnimationProperty, CenterAnchor, calculateSceneEllipseBounds, isDirectionalAnchor, rect } from '@retikz/core';
+import {
+  AnimationTransformProperty,
+  CenterAnchor,
+  calculateSceneEllipseBounds,
+  isDirectionalAnchor,
+  rect,
+} from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-/** transform 类通道列表（落 transform，需支点 origin） */
-const TRANSFORM_ANIMATION_PROPERTIES = [
-  AnimationProperty.TranslateX,
-  AnimationProperty.TranslateY,
-  AnimationProperty.Rotate,
-  AnimationProperty.Scale,
-  AnimationProperty.ScaleX,
-  AnimationProperty.ScaleY,
-] as const;
-
 /** transform 类通道索引 */
-const TRANSFORM_PROPERTIES = new Set<string>(TRANSFORM_ANIMATION_PROPERTIES);
-
-/** 变换通道动画属性联合 */
-export type TransformAnimationProperty = (typeof TRANSFORM_ANIMATION_PROPERTIES)[number];
+const TRANSFORM_PROPERTIES = new Set<string>(Object.values(AnimationTransformProperty));
 
 /** 仅包含变换通道的动画轨道 */
-export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: TransformAnimationProperty }>;
-
-/** 通道分类：css 直属 / transform / pathDraw 揭示 / viewBox 镜头 */
-export type PropertyClass = 'css' | 'transform' | 'pathDraw' | 'viewBox';
-
-/** 把 property 名归类 */
-export const classifyProperty = (property: AnimationProperty): PropertyClass => {
-  if (TRANSFORM_PROPERTIES.has(property)) return 'transform';
-  switch (property) {
-    case AnimationProperty.PathDraw:
-      return 'pathDraw';
-    case AnimationProperty.ViewBox:
-      return 'viewBox';
-    default:
-      return 'css';
-  }
-};
+export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: AnimationTransformProperty }>;
 
 /** 收窄轨道为变换通道，使关键帧数值与属性名保持精确类型 */
 export const isTransformTrack = (track: IRAnimationTrack): track is TransformAnimationTrack =>
@@ -90,7 +67,7 @@ export const animationSkipReason = (primitive: ScenePrimitive, track: IRAnimatio
     primitive.animations?.some(item => item.property === 'pathDraw')
   )
     return 'dashOffset conflicts with pathDraw; pathDraw takes priority';
-  if (classifyProperty(property) === 'transform' || property === 'opacity') return undefined;
+  if (TRANSFORM_PROPERTIES.has(property) || property === 'opacity') return undefined;
   if (primitive.type === 'group') return `group property "${property}" cannot be inherited by children`;
   if (primitive.type === 'text' && property !== 'fill')
     return `${property} is not supported on ${primitive.type} primitives`;

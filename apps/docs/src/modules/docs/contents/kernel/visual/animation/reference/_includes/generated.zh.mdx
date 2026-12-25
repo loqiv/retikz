@@ -447,7 +447,7 @@ export declare const stagger: (
 
 ## 动画声明
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={203}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={175}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={201}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={183}>AnimationTrackSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -588,7 +588,7 @@ export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={206}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={204}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -616,7 +616,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={65}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={73}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -629,7 +629,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={76}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={84}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -642,7 +642,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={87}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={95}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -650,7 +650,7 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 ```
 
-#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationEasing</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={61}>AnimationEasing</ApiSourceLink>
 
 ```ts
 export const AnimationEasing = {
@@ -664,7 +664,7 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={35}>AnimationProperty</ApiSourceLink>
 
 ```ts
 export const AnimationProperty = {
@@ -675,17 +675,27 @@ export const AnimationProperty = {
   Fill: 'fill',
   Stroke: 'stroke',
   StrokeWidth: 'strokeWidth',
+  ...AnimationTransformProperty,
+  PathDraw: 'pathDraw',
+  ViewBox: 'viewBox',
+} as const;
+
+export type AnimationProperty = ValueOf<typeof AnimationProperty>;
+```
+
+#### <ApiSourceLink label={"AnimationTransformProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationTransformProperty</ApiSourceLink>
+
+```ts
+export const AnimationTransformProperty = {
   TranslateX: 'translateX',
   TranslateY: 'translateY',
   Rotate: 'rotate',
   Scale: 'scale',
   ScaleX: 'scaleX',
   ScaleY: 'scaleY',
-  PathDraw: 'pathDraw',
-  ViewBox: 'viewBox',
 } as const;
 
-export type AnimationProperty = ValueOf<typeof AnimationProperty>;
+export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProperty>;
 ```
 
 ## 播放与扩展

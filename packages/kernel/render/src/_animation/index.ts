@@ -1,11 +1,5 @@
-export {
-  animationSkipReason,
-  calculateTransformOrigin,
-  classifyProperty,
-  isAutoplayTrigger,
-  isTransformTrack,
-} from './channels';
-export type { TransformAnimationProperty, TransformAnimationTrack } from './channels';
+export { animationSkipReason, calculateTransformOrigin, isAutoplayTrigger, isTransformTrack } from './channels';
+export type { TransformAnimationTrack } from './channels';
 export { evaluateTrack, sampleAnimationTrack } from './evaluate';
 export * from './id-clock';
 export {

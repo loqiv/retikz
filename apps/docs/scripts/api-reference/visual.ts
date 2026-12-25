@@ -39,6 +39,7 @@ export const visualApiSymbols = {
     'IRKeyframe',
     'AnimationPresetOptions',
     'AnimationProperty',
+    'AnimationTransformProperty',
     'AnimationEasing',
     'AnimationDirection',
     'AnimationFill',

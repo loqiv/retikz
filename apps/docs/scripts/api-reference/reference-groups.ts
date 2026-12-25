@@ -1036,6 +1036,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AnimationTrigger',
         'AnimationEasing',
         'AnimationProperty',
+        'AnimationTransformProperty',
       ],
       schemas: [],
     },
