@@ -167,11 +167,22 @@ export const ChainSchema: ZodUnion<
         return v !== undefined && (typeof v === 'string' || v.kind === 'cell');
       };
 
-      if (!isCell(i - 1) || !isCell(i + 1))
-        addChainIssue([...path, i], 'Parallel blocks require adjacent cells before and after.');
+      const hasBefore = isCell(i - 1);
+      const hasAfter = isCell(i + 1);
+      if (!hasBefore || !hasAfter) {
+        const missingSide = !hasBefore && !hasAfter ? 'before and after' : !hasBefore ? 'before' : 'after';
+        addChainIssue(
+          [...path, i],
+          `Parallel blocks require adjacent cells before and after (missing cell ${missingSide} index ${i}).`,
+        );
+      }
       const selected = item.layout?.branchAlign ?? align;
-      if (typeof selected === 'object' && selected.branch >= item.branches.length)
-        addChainIssue([...path, i, 'layout', 'branchAlign'], 'Main branch index is out of range.');
+      if (typeof selected === 'object' && selected.branch >= item.branches.length) {
+        addChainIssue(
+          [...path, i, 'layout', 'branchAlign'],
+          `Main branch index ${selected.branch} is out of range (expected 0..${item.branches.length - 1}).`,
+        );
+      }
       item.branches.forEach((branch, j) =>
         visit(branch.items, [...path, i, 'branches', j, ...(skeletonMode ? [] : ['items'])], selected, skeletonMode),
       );

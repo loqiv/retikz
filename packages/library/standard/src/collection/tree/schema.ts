@@ -123,13 +123,20 @@ export const TreeSchema = CompositeBaseSchema.extend({
     .nullable()
     .describe('Text leaf, configured recursive node, or null for an empty tree.'),
 }).superRefine((source, context) => {
-  const ids = new Set<string>();
+  const firstSeenPathById = new Map<string, string>();
   const visit = (item: IRTreeItem | null, path: Array<string | number>) => {
     if (item === null || typeof item === 'string') return;
     if (item.id !== undefined) {
-      if (ids.has(item.id))
-        context.addIssue({ code: 'custom', path: [...path, 'id'], message: 'Duplicate tree node id.' });
-      ids.add(item.id);
+      const firstPath = firstSeenPathById.get(item.id);
+      if (firstPath !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [...path, 'id'],
+          message: `Duplicate tree node id '${item.id}' (first declared at ${firstPath}).`,
+        });
+      } else {
+        firstSeenPathById.set(item.id, [...path, 'id'].join('.'));
+      }
     }
     item.children?.forEach((child, index) => visit(child, [...path, 'children', index]));
   };

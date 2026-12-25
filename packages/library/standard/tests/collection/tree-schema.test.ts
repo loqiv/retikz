@@ -22,5 +22,12 @@ describe('TreeSchema 契约', () => {
     ]) {
       expect(TreeSchema.safeParse({ ...base, ...input }).success).toBe(false);
     }
+
+    const duplicate = TreeSchema.safeParse({ ...base, root: { children: [{ id: 'dup' }, { id: 'dup' }] } });
+    expect(duplicate.success).toBe(false);
+    if (!duplicate.success) {
+      expect(duplicate.error.issues[0]?.message).toContain("'dup'");
+      expect(duplicate.error.issues[0]?.message).toContain('root.children.0.id');
+    }
   });
 });
