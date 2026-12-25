@@ -49,6 +49,86 @@ describe('分支编译', () => {
     // 显式写出与继承值相同的 dashOffset: 4 时有效外观一致
     expect(() => compilePair(undefined, { dashOffset: 4 }, inheritedDefaults)).not.toThrow();
     expect(() => compilePair({ dashOffset: 4 }, undefined, inheritedDefaults)).not.toThrow();
+
+    // 父级 Scope 继承的 path defaults 同样参与共用段外观冲突判定
+    const compileInParentScope = (
+      firstStyle: Record<string, unknown> | undefined,
+      secondStyle: Record<string, unknown> | undefined,
+    ) =>
+      compileTestResultWithArtifacts(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            {
+              type: 'scope',
+              defaults: inheritedDefaults,
+              children: [
+                BranchDiagramSchema.parse({
+                  namespace: 'lane',
+                  type: 'branch',
+                  nodes: [{ id: 'a' }, { id: 'b' }],
+                  branches: [
+                    { id: 'first', nodes: ['a', 'b'], ...(firstStyle === undefined ? {} : { style: firstStyle }) },
+                    { id: 'second', nodes: ['a', 'b'], ...(secondStyle === undefined ? {} : { style: secondStyle }) },
+                  ],
+                }),
+              ],
+            },
+          ],
+        },
+        {
+          ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+          padding: 0,
+          measureText: text => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+        },
+      );
+
+    expect(() => compileInParentScope(undefined, { dashOffset: 0 })).toThrow(/conflict/i);
+    expect(() => compileInParentScope({ dashOffset: 0 }, undefined)).toThrow(/conflict/i);
+    expect(() => compileInParentScope(undefined, { dashOffset: 4 })).not.toThrow();
+    expect(() => compileInParentScope({ dashOffset: 4 }, undefined)).not.toThrow();
+  });
+
+  it('共用段支持宿主注册的自定义 PatternDefinition 而不依赖静态内置注册表', () => {
+    const customPattern = {
+      name: 'custom-hatch',
+      emit: () => [
+        {
+          type: 'path' as const,
+          commands: [
+            { kind: 'move' as const, to: [0, 0] as [number, number] },
+            { kind: 'line' as const, to: [4, 4] as [number, number] },
+          ],
+          stroke: '#2563eb',
+        },
+      ],
+    };
+    const result = compileTestResultWithArtifacts(
+      {
+        version: 1,
+        type: 'scene',
+        children: [
+          BranchDiagramSchema.parse({
+            namespace: 'lane',
+            type: 'branch',
+            nodes: [{ id: 'a' }, { id: 'b' }],
+            branches: [
+              { id: 'first', nodes: ['a', 'b'], style: { stroke: { kind: 'pattern', shape: 'custom-hatch' } } },
+              { id: 'second', nodes: ['a', 'b'], style: { stroke: { kind: 'pattern', shape: 'custom-hatch' } } },
+            ],
+          }),
+        ],
+      },
+      {
+        ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+        patterns: [customPattern],
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+      },
+    );
+
+    expect(result.scene.primitives.length).toBeGreaterThan(0);
   });
 
   it('共用段比较真正绘制的虚线，不因次序改变外观', () => {

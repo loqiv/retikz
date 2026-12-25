@@ -495,6 +495,8 @@ export declare const FlowNode: {
       rank?: number | undefined;
       style?:
         | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
             color?: string | undefined;
             fill?: IRPaintValue | undefined;
             dashOffset?: number | undefined;
@@ -574,12 +576,15 @@ export declare const FlowNode: {
             dashPattern?: Array<number> | undefined;
             dashed?: boolean | undefined;
             dotted?: boolean | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
           }
         | undefined;
       layout?:
         | {
             textAlign?: 'end' | 'middle' | 'start' | undefined;
             lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
             maxTextWidth?: number | undefined;
             width?: number | undefined;
             minimumSize?:
@@ -2091,7 +2096,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={354}>FlowEndpointTargetSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={336}>FlowEndpointTargetSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2851,7 +2856,7 @@ export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={360}>FlowEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={342}>FlowEndpointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -2873,7 +2878,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={592}>FlowDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={574}>FlowDiagramSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowDiagramSchema"
@@ -2911,7 +2916,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={414}>FlowNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={396}>FlowNodeSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowNodeSchema"
@@ -2931,7 +2936,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={428}>FlowGroupSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={410}>FlowGroupSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowGroupSchema"
@@ -2964,7 +2969,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={544}>FlowLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={526}>FlowLayoutSchema</ApiSourceLink>
 
 纵向 linear 布局按直接子容器的最大自然宽度分配空间；子容器为横向行或只有一个横向内容根的 Group。数值固定直接 Node 宽度；match-largest 令其最终等宽；fill 在有父级分配的横向行内均分剩余空间，保留自然宽度差异。
 
@@ -3002,7 +3007,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
   }}
 />
 
-#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={575}>FlowEdgeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={557}>FlowEdgeSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowEdgeSchema"
@@ -3059,7 +3064,7 @@ Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separ
 }}
 />
 
-#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={396}>FlowDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={378}>FlowDefaultsSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlowDefaultsSchema"

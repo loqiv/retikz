@@ -116,6 +116,36 @@ describe('Flow Source 的 schema', () => {
     expect(FlowDiagramSchema.safeParse({ ...source, children: [] }).success).toBe(false);
   });
 
+  it('节点与 defaultFlow.node 完整支持 Core fillRule/lineCap/lineJoin 与 textWrap/textOverflow 原子字段', () => {
+    const parsed = FlowDiagramSchema.parse({
+      namespace: 'link',
+      type: 'flow',
+      defaultFlow: {
+        node: {
+          style: { fillRule: 'evenodd', lineCap: 'round', lineJoin: 'bevel' },
+          layout: { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+        },
+      },
+      nodes: [
+        {
+          id: 'item',
+          text: 'Atomic styling',
+          style: { fillRule: 'nonzero', lineCap: 'square', lineJoin: 'round' },
+          layout: { textWrap: 'wrap', textOverflow: { mode: 'clip', maxLines: 1 } },
+        },
+      ],
+      children: ['item'],
+    });
+
+    expect(parsed.defaultFlow?.node?.style).toEqual({ fillRule: 'evenodd', lineCap: 'round', lineJoin: 'bevel' });
+    expect(parsed.defaultFlow?.node?.layout).toEqual({
+      textWrap: 'nowrap',
+      textOverflow: { mode: 'ellipsis', maxLines: 2 },
+    });
+    expect(parsed.nodes[0].style).toEqual({ fillRule: 'nonzero', lineCap: 'square', lineJoin: 'round' });
+    expect(parsed.nodes[0].layout).toEqual({ textWrap: 'wrap', textOverflow: { mode: 'clip', maxLines: 1 } });
+  });
+
   it('拒绝已移除的 Graph 规则、角色与状态字段', () => {
     expect(
       FlowDiagramSchema.safeParse({

@@ -7,19 +7,14 @@ import type {
   IRPath,
   IRPathStyle,
   IRScope,
-  InputPaintResolution,
   MergedScopeDefaults,
 } from '@retikz/core';
 import {
   RetikzCoreError,
   mergeGraphicStyle,
-  resolveArrowRegistry,
+  resolveContextualColor,
+  resolveDropShadow,
   resolveGraphicOpacity,
-  resolvePath,
-  resolvePathRegistry,
-  resolvePatternRegistry,
-  resolveScopeInheritance,
-  resolveThemeRegistry,
 } from '@retikz/core';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
@@ -43,11 +38,6 @@ import { executeBranchLayout } from './layout';
 export type BranchCompileDefinitionOptions = Readonly<{
   laneOptions: LaneDefinitionRegistries;
 }>;
-
-const BUILTIN_PATH_REGISTRY = resolvePathRegistry();
-const BUILTIN_ARROW_REGISTRY = resolveArrowRegistry();
-const BUILTIN_PATTERN_REGISTRY = resolvePatternRegistry();
-const BUILTIN_THEME_REGISTRY = resolveThemeRegistry();
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({
   ...bounds,
@@ -141,10 +131,22 @@ const normalizeSegmentStyle = (style: IRPathStyle | undefined): IRPathStyle => {
   return Object.fromEntries(Object.entries(style).filter(([, value]: [string, unknown]) => value !== undefined));
 };
 
-const comparablePaint = (paint: InputPaintResolution | undefined): JsonValue => {
+const comparablePaint = (
+  paint: IRPathStyle['fill'] | IRPathStyle['stroke'],
+  masterColor: string | undefined,
+  mode: CompositeLayoutContext['theme']['mode'],
+  field: 'fill' | 'stroke',
+): JsonValue => {
   if (paint === undefined) return null;
-  if (typeof paint === 'string') return paint;
-  return paint.spec;
+  if (typeof paint === 'number') {
+    try {
+      return resolveContextualColor(paint, { masterColor, mode, fieldPath: ['style', field] });
+    } catch (error) {
+      if (error instanceof RetikzCoreError) return paint;
+      throw error;
+    }
+  }
+  return paint;
 };
 
 const resolveMergedSegmentAppearance = (
@@ -152,57 +154,27 @@ const resolveMergedSegmentAppearance = (
   scopeDefaults: MergedScopeDefaults | undefined,
   mode: CompositeLayoutContext['theme']['mode'],
 ): JsonObject => {
-  try {
-    const { canonicalPath } = resolvePath(
-      { type: 'path', ...(style === undefined ? {} : { style }) },
-      {
-        rootFontSize: 16,
-        isInlineMathEnabled: false,
-        scopeDefaults,
-        mode,
-        pathRegistry: BUILTIN_PATH_REGISTRY,
-        arrowRegistry: BUILTIN_ARROW_REGISTRY,
-        patternRegistry: BUILTIN_PATTERN_REGISTRY,
-        round: value => value,
-      },
-    );
-    return {
-      fill: comparablePaint(canonicalPath.fill),
-      stroke: comparablePaint(canonicalPath.stroke),
-      strokeWidth: canonicalPath.strokeWidth,
-      isStrokeEnabled: canonicalPath.isStrokeEnabled,
-      fillRule: canonicalPath.fillRule,
-      dashPattern: [...canonicalPath.dashPattern],
-      dashOffset: canonicalPath.dashOffset,
-      lineCap: canonicalPath.lineCap,
-      lineJoin: canonicalPath.lineJoin,
-      blendMode: canonicalPath.blendMode,
-      opacity: canonicalPath.opacity,
-      fillOpacity: canonicalPath.fillOpacity,
-      strokeOpacity: canonicalPath.strokeOpacity,
-      shadow: canonicalPath.shadow ?? null,
-    };
-  } catch (error) {
-    if (!(error instanceof RetikzCoreError)) throw error;
-    const merged = mergeGraphicStyle<IRPathStyle>(scopeDefaults?.path?.style, style);
-    const opacity = resolveGraphicOpacity(merged.opacity);
-    return {
-      fill: merged.fill ?? null,
-      stroke: merged.stroke ?? merged.color ?? null,
-      strokeWidth: merged.strokeWidth ?? 1,
-      isStrokeEnabled: merged.stroke !== undefined || merged.strokeWidth !== undefined,
-      fillRule: merged.fillRule ?? 'nonzero',
-      dashPattern: merged.dashPattern === undefined ? [] : [...merged.dashPattern],
-      dashOffset: merged.dashOffset ?? 0,
-      lineCap: merged.lineCap ?? 'butt',
-      lineJoin: merged.lineJoin ?? 'miter',
-      blendMode: merged.blendMode ?? 'normal',
-      opacity: opacity.opacity ?? 1,
-      fillOpacity: opacity.fillOpacity ?? 1,
-      strokeOpacity: opacity.strokeOpacity ?? 1,
-      shadow: merged.shadow ?? null,
-    };
-  }
+  const merged = mergeGraphicStyle<IRPathStyle>(scopeDefaults?.path?.style, style);
+  const opacity = resolveGraphicOpacity(merged.opacity);
+  const strokeSource = merged.stroke ?? merged.color;
+  const shadow = resolveDropShadow(merged.shadow);
+
+  return {
+    fill: comparablePaint(merged.fill, merged.color, mode, 'fill'),
+    stroke: comparablePaint(strokeSource, merged.color, mode, 'stroke'),
+    strokeWidth: merged.strokeWidth ?? 1,
+    isStrokeEnabled: strokeSource !== undefined || merged.strokeWidth !== undefined,
+    fillRule: merged.fillRule ?? 'nonzero',
+    dashPattern: merged.dashPattern === undefined ? [] : [...merged.dashPattern],
+    dashOffset: merged.dashOffset ?? 0,
+    lineCap: merged.lineCap ?? 'butt',
+    lineJoin: merged.lineJoin ?? 'miter',
+    blendMode: merged.blendMode ?? 'normal',
+    opacity: opacity.opacity ?? 1,
+    fillOpacity: opacity.fillOpacity ?? 1,
+    strokeOpacity: opacity.strokeOpacity ?? 1,
+    shadow: shadow ?? null,
+  };
 };
 
 /** 将原始 Branch 选项预解析为编译期复用的 Lane 选项 */
@@ -262,10 +234,7 @@ export const layoutBranchDiagram = (
     }
   });
 
-  const scopeDefaults =
-    source.defaults === undefined
-      ? undefined
-      : resolveScopeInheritance({ defaults: source.defaults }, BUILTIN_THEME_REGISTRY).defaults;
+  const scopeDefaults = context.defaults;
   const segmentStyles = new Map<string, { style: IRPathStyle; appearance: JsonObject }>();
 
   for (const [branchIndex, branch] of source.branches.entries())

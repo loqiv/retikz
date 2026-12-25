@@ -495,6 +495,8 @@ export declare const FlowNode: {
       rank?: number | undefined;
       style?:
         | {
+            lineCap?: 'butt' | 'round' | 'square' | undefined;
+            lineJoin?: 'bevel' | 'miter' | 'round' | undefined;
             color?: string | undefined;
             fill?: IRPaintValue | undefined;
             dashOffset?: number | undefined;
@@ -574,12 +576,15 @@ export declare const FlowNode: {
             dashPattern?: Array<number> | undefined;
             dashed?: boolean | undefined;
             dotted?: boolean | undefined;
+            fillRule?: 'evenodd' | 'nonzero' | undefined;
           }
         | undefined;
       layout?:
         | {
             textAlign?: 'end' | 'middle' | 'start' | undefined;
             lineHeight?: number | undefined;
+            textWrap?: 'nowrap' | 'wrap' | undefined;
+            textOverflow?: { mode: 'clip' | 'ellipsis' | 'trim'; maxLines?: number | undefined } | undefined;
             maxTextWidth?: number | undefined;
             width?: number | undefined;
             minimumSize?:
@@ -2091,7 +2096,7 @@ export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={354}>FlowEndpointTargetSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEndpointTarget"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={86}>FlowEndpointTarget</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointTargetSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={336}>FlowEndpointTargetSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2848,7 +2853,7 @@ export type IRFlowDiagram = Omit<ZodInfer<typeof FlowDiagramSchema>, 'groups' | 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={360}>FlowEndpointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlowEndpoint"} path={"packages/diagram/link/src/flow/schemas/types.ts"} startLine={83}>IRFlowEndpoint</ApiSourceLink> / <ApiSourceLink label={"FlowEndpointSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={342}>FlowEndpointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -2870,19 +2875,19 @@ Edge endpoints accept an id string or object. `side` selects a side, `overlap: '
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={592}>FlowDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagramSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={574}>FlowDiagramSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDiagramSchema" shallow />
 
-#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={414}>FlowNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowNodeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={396}>FlowNodeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowNodeSchema" shallow />
 
-#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={428}>FlowGroupSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowGroupSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={410}>FlowGroupSchema</ApiSourceLink>
 
 <ZodSchema name="FlowGroupSchema" shallow />
 
-#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={544}>FlowLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowLayoutSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={526}>FlowLayoutSchema</ApiSourceLink>
 
 A vertical linear Layout allocates the largest natural width to its direct horizontal rows or Groups with one horizontal content root. A number fixes direct Node widths; match-largest equalizes final widths; fill shares free width in an allocated horizontal row while preserving natural width differences.
 
@@ -2890,7 +2895,7 @@ A vertical linear Layout allocates the largest natural width to its direct horiz
 
 <ZodSchema name="FlowLayoutSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={575}>FlowEdgeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowEdgeSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={557}>FlowEdgeSchema</ApiSourceLink>
 
 <ZodSchema name="FlowEdgeSchema" shallow />
 
@@ -2904,6 +2909,6 @@ For orthogonal routing, `turnPosition` locks 0.25, 0.5 or 0.75 of the source-to-
 
 <ZodSchema name="FlowRoutingSchema" expandNested />
 
-#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={396}>FlowDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDefaultsSchema"} path={"packages/diagram/link/src/flow/schemas/schema.ts"} startLine={378}>FlowDefaultsSchema</ApiSourceLink>
 
 <ZodSchema name="FlowDefaultsSchema" shallow />

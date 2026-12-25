@@ -1,11 +1,12 @@
-import type { IRNode, IRScopeDefaults, IRTarget } from '@retikz/core';
+import type { CanonicalTheme, IRNode, IRScopeDefaults, IRTarget } from '@retikz/core';
+import { resolveTheme, resolveThemeRegistry } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeProperties } from '@retikz/foundation';
 
 import type { IRGroupCaptionText, IRLinkGroupShell } from '../../_link';
 import { LINK_GROUP_SHELL_TYPE, LINK_NAMESPACE } from '../../_link';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
-import type { FlowLayoutEndpoint } from '../contract';
+import type { FlowLayoutEndpoint, FlowThemeDefinition } from '../contract';
 import type {
   IRFlowDefaults,
   IRFlowDefaultsNode,
@@ -32,6 +33,7 @@ import type {
   CanonicalFlowLayout,
   CanonicalFlowNode,
   FlowResolveContext,
+  FlowThemeScope,
 } from './types';
 
 const DEFAULT_ENDPOINT_OVERLAP = FlowEndpointOverlapSchema.parse(undefined);
@@ -47,6 +49,10 @@ const DEFAULT_NODE_PADDING = 8;
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts' | 'children'>> & IRFlowDiagram;
 
 type FlowResolveState = Readonly<{
+  themeScope: FlowThemeScope;
+  flowThemeDefinitions: ReadonlyMap<string, FlowThemeDefinition>;
+  inlineDefaults?: IRFlowDefaults;
+  scopedNodeDefaults?: IRFlowDefaultsNode;
   defaults: IRFlowDefaults;
   ids: Map<string, PropertyPath>;
   nodes: Map<string, IRFlowNode>;
@@ -54,6 +60,11 @@ type FlowResolveState = Readonly<{
   layouts: Map<string, IRFlowLayout>;
   owners: Map<string, string | undefined>;
 }>;
+
+const createFallbackThemeScope = (theme: CanonicalTheme): FlowThemeScope => ({
+  theme,
+  withTheme: override => createFallbackThemeScope(resolveTheme(theme, override, 'theme', resolveThemeRegistry())),
+});
 
 const registerId = (state: FlowResolveState, id: string, path: PropertyPath): void => {
   if (state.ids.has(id)) {
@@ -288,7 +299,12 @@ const scopeNodeDefaultsOverride = (defaults: IRScopeDefaults): IRFlowDefaultsNod
 };
 
 const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: FlowResolveState): CanonicalFlowGroup => {
-  const groupDefaults = mergeFlowDefaults(state.defaults, groupDefaultsOverrideOf(source)).group ?? {};
+  const hasThemeOverride = source.theme !== undefined;
+  const groupThemeScope = hasThemeOverride ? state.themeScope.withTheme(source.theme!) : state.themeScope;
+  const themedDefaults = hasThemeOverride
+    ? mergeFlowDefaults(state.inlineDefaults, resolveFlowTheme(groupThemeScope.theme, state.flowThemeDefinitions))
+    : state.defaults;
+  const groupDefaults = mergeFlowDefaults(themedDefaults, groupDefaultsOverrideOf(source)).group ?? {};
   const { title, description, ...arrangement } = groupDefaults.caption ?? {};
   const sourceCaption = source.caption;
   const caption =
@@ -331,17 +347,26 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
     source.defaults?.reset === true ||
     (Array.isArray(source.defaults?.reset) && source.defaults.reset.includes('node'));
   const scopedNodeOverride = source.defaults === undefined ? undefined : scopeNodeDefaultsOverride(source.defaults);
-  const childNodeDefaults = mergeFlowNodeDefaults(
-    resetsNodeDefaults ? undefined : state.defaults.node,
+  const nextScopedNodeDefaults = mergeFlowNodeDefaults(
+    resetsNodeDefaults ? undefined : state.scopedNodeDefaults,
     scopedNodeOverride,
   );
-  const { node: _previousNodeDefaults, ...restDefaults } = state.defaults;
+  const childNodeDefaults = resetsNodeDefaults
+    ? scopedNodeOverride
+    : hasThemeOverride
+      ? mergeFlowNodeDefaults(themedDefaults.node, nextScopedNodeDefaults)
+      : mergeFlowNodeDefaults(state.defaults.node, scopedNodeOverride);
+  const { node: _previousNodeDefaults, ...restDefaults } = themedDefaults;
   void _previousNodeDefaults;
+  const { scopedNodeDefaults: _previousScopedNodeDefaults, ...baseState } = state;
+  void _previousScopedNodeDefaults;
   const childState =
-    !resetsNodeDefaults && scopedNodeOverride === undefined
+    !hasThemeOverride && !resetsNodeDefaults && scopedNodeOverride === undefined
       ? state
       : {
-          ...state,
+          ...baseState,
+          themeScope: groupThemeScope,
+          ...(nextScopedNodeDefaults === undefined ? {} : { scopedNodeDefaults: nextScopedNodeDefaults }),
           defaults: {
             ...restDefaults,
             ...(childNodeDefaults === undefined ? {} : { node: childNodeDefaults }),
@@ -478,7 +503,14 @@ const resolveEdgeRecord = (authored: IRFlowEdge, index: number, state: FlowResol
 /** 解析并校验 Flow 流程图输入：检查标识唯一性、包含树无环与完整覆盖、端点合法性，并合并主题与默认配置。`id` 重复、引用缺失、包含非法或端点指向布局容器时抛出 `RetikzLinkError` */
 export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveContext): CanonicalFlowDiagram => {
   const defaults = resolveFlowTheme(context.theme, context.flowThemeDefinitions, source.defaultFlow);
+  const themeScope: FlowThemeScope =
+    context.withTheme === undefined
+      ? createFallbackThemeScope(context.theme)
+      : { theme: context.theme, withTheme: context.withTheme };
   const state: FlowResolveState = {
+    themeScope,
+    flowThemeDefinitions: context.flowThemeDefinitions,
+    ...(source.defaultFlow === undefined ? {} : { inlineDefaults: source.defaultFlow }),
     defaults,
     ids: new Map(),
     nodes: new Map(),

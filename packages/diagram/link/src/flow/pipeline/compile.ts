@@ -243,6 +243,7 @@ export const createLayoutFlowDiagram =
     const definition = options.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
       theme: context.theme,
+      withTheme: theme => context.withTheme(theme),
       flowThemeDefinitions: options.flowThemeDefinitions,
     });
     assertFlowLayoutCapabilities(definition, diagram);

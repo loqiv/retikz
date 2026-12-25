@@ -35,8 +35,6 @@ const DEFAULT_GROUP_LABEL_POSITION: IRNodeLabelSidePosition = { side: 'bottom', 
 
 const DEFAULT_GROUP_LABEL_FONT = { size: 'xs' as const };
 
-const DEFAULT_GROUP_LABEL_TEXT_COLOR = 'gray' as const;
-
 const DEFAULT_CAPTION_GAP = 4;
 
 /** 分组标题区下沉后的子元素、相对位置与正文间距 */
@@ -54,8 +52,8 @@ export type GroupShellMetrics = Readonly<{
 
 const defaultGroupShellAppearance = (theme: CanonicalTheme) => ({
   background: {
-    fill: theme.mode === ThemeMode.Dark ? '#1e293b' : '#f8fafc',
-    opacity: { fill: theme.mode === ThemeMode.Dark ? 0.35 : 0.6 },
+    fill: theme.colors.semantic.guide,
+    opacity: { fill: theme.mode === ThemeMode.Dark ? 0.14 : 0.08 },
   },
   border: {
     stroke: theme.colors.semantic.guide,
@@ -198,7 +196,12 @@ const lowerGroupSurface = (source: IRLinkGroupShell, theme: CanonicalTheme): IRS
   });
 };
 
-const lowerGroupLabelHost = (source: IRLinkGroupShell, width: number, height: number): IRNode => ({
+const lowerGroupLabelHost = (
+  source: IRLinkGroupShell,
+  width: number,
+  height: number,
+  theme: CanonicalTheme,
+): IRNode => ({
   type: 'node',
   position: [width / 2, height / 2],
   shape: 'rectangle',
@@ -210,7 +213,7 @@ const lowerGroupLabelHost = (source: IRLinkGroupShell, width: number, height: nu
         label: source.labels.map(label => ({
           ...label,
           font: { ...label.font, size: label.font?.size ?? DEFAULT_GROUP_LABEL_FONT.size },
-          textColor: label.textColor ?? DEFAULT_GROUP_LABEL_TEXT_COLOR,
+          textColor: label.textColor ?? theme.colors.semantic.guide,
           align: label.align ?? 'start',
           position: label.position ?? DEFAULT_GROUP_LABEL_POSITION,
         })),
@@ -308,7 +311,7 @@ export const linkGroupShellDefinition: LinkGroupShellComposite = defineComposite
       children: [
         ctx.createScope(groupScopeProps(source), [
           ctx.placeChild(outputInput),
-          ctx.createScope({ defaults: { reset: ['node'] } }, [lowerGroupLabelHost(source, width, height)]),
+          ctx.createScope({ defaults: { reset: ['node'] } }, [lowerGroupLabelHost(source, width, height, ctx.theme)]),
         ]),
       ],
     };

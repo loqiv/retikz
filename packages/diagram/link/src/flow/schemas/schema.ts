@@ -254,30 +254,12 @@ export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.describe(
   'Provider-neutral layout overrides for one Flow scope.',
 );
 
-const FlowNodeStyleFieldsSchema = NodeSchema.shape.style.unwrap().pick({
-  color: true,
-  textColor: true,
-  fill: true,
-  stroke: true,
-  strokeWidth: true,
-  opacity: true,
-  shadow: true,
-  blendMode: true,
-  dashed: true,
-  dotted: true,
-  dashPattern: true,
-  dashOffset: true,
-  font: true,
+const FlowNodeStyleFieldsSchema = strictObject({
+  ...NodeSchema.shape.style.unwrap().shape,
 });
 
-const FlowNodeLayoutFieldsSchema = NodeLayoutSchema.pick({
-  textAlign: true,
-  lineHeight: true,
-  maxTextWidth: true,
-  width: true,
-  minimumSize: true,
-  padding: true,
-  margin: true,
+const FlowNodeLayoutFieldsSchema = strictObject({
+  ...NodeLayoutSchema.shape,
 });
 
 /** Flow 节点外观样式配置 */

@@ -1,5 +1,11 @@
 import type { CanonicalTheme, ScenePrimitive } from '@retikz/core';
-import { DEFAULT_CANONICAL_THEME, resolveCoreProviderDependencies, ThemeMode } from '@retikz/core';
+import {
+  DEFAULT_CANONICAL_THEME,
+  defineTheme,
+  getDefaultCoreThemeColors,
+  resolveCoreProviderDependencies,
+  ThemeMode,
+} from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
@@ -170,8 +176,8 @@ describe('Flow 主题级联', () => {
   });
 
   it.each([
-    [ThemeMode.Light, '#777777'],
-    [ThemeMode.Dark, '#888888'],
+    [ThemeMode.Light, getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide],
+    [ThemeMode.Dark, getDefaultCoreThemeColors(ThemeMode.Dark).semantic.guide],
   ] as const)('在 %s 模式下提供内置 Neutral 节点与边基线', (mode, foreground) => {
     const source = parseTestFlowDiagram({
       namespace: 'link',
@@ -186,7 +192,7 @@ describe('Flow 主题级联', () => {
       edges: [{ source: 'plain', target: 'accent', label: 'flow' }],
     });
     const resolved = resolveFlowDiagram(source, {
-      theme: themeWith({ mode }),
+      theme: themeWith({ mode, colors: getDefaultCoreThemeColors(mode) }),
       flowThemeDefinitions: registryOf(),
     });
     const plain = resolved.elements[0];
@@ -255,9 +261,143 @@ describe('Flow 主题级联', () => {
       return marker?.fill;
     };
 
-    expect(arrowFillOf('#777777')).toEqual({ kind: 'contextStroke' });
+    expect(arrowFillOf(getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide)).toEqual({ kind: 'contextStroke' });
     expect(arrowFillOf('#cf3f3f')).toEqual({ kind: 'contextStroke' });
     expect(arrowFillOf('green')).toBe('green');
+  });
+
+  it('自定义 Core Theme 的 semantic.guide 直接驱动 Neutral 默认节点主色与边描边', () => {
+    const source = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+      ],
+      groups: [],
+      layouts: [],
+      children: ['a', 'b'],
+      edges: [{ source: 'a', target: 'b' }],
+    });
+    const resolved = resolveFlowDiagram(source, {
+      theme: themeWith({
+        colors: {
+          ...DEFAULT_CANONICAL_THEME.colors,
+          semantic: { ...DEFAULT_CANONICAL_THEME.colors.semantic, guide: '#336699' },
+        },
+      }),
+      flowThemeDefinitions: registryOf(),
+    });
+    const first = resolved.elements[0];
+    if (first.type !== 'node') throw new Error('Expected Node');
+
+    expect(first.style.color).toBe('#336699');
+    expect(resolved.edges[0]?.style.stroke).toBe('#336699');
+  });
+
+  it('Group 局部 theme 覆盖渗透到子分组外壳与子节点，且切换命名主题不泄漏外层主题字段', () => {
+    const outerTheme = defineFlowTheme({
+      name: 'outer',
+      resolve: () => ({
+        node: { style: { dashed: true, color: '#2563eb' } },
+      }),
+    });
+    const innerTheme = defineFlowTheme({
+      name: 'inner',
+      resolve: theme => ({
+        group: { border: { stroke: theme.colors.semantic.guide, strokeWidth: 2 } },
+        node: { style: { color: '#059669' } },
+      }),
+    });
+    const coreOuter = defineTheme({ name: 'outer', resolve: () => ({}) });
+    const coreInner = defineTheme({
+      name: 'inner',
+      resolve: () => ({ semantic: { guide: '#0d9488' } }),
+    });
+    const source = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      theme: { name: 'outer' },
+      nodes: [
+        { id: 'outside', text: 'Outside' },
+        { id: 'inside', text: 'Inside' },
+        { id: 'darkLeaf', text: 'DarkLeaf' },
+      ],
+      groups: [
+        {
+          id: 'themed',
+          theme: { name: 'inner' },
+          children: ['inside'],
+        },
+        {
+          id: 'darkZone',
+          theme: { mode: ThemeMode.Dark },
+          children: ['darkLeaf'],
+        },
+      ],
+      layouts: [],
+      children: ['outside', 'themed', 'darkZone'],
+    });
+    const definitions = resolveCoreProviderDependencies({
+      contributions: [
+        createFlowDiagramProviderContribution({
+          linkThemeDefinitions: [
+            { name: 'outer', resolve: () => ({}) },
+            { name: 'inner', resolve: () => ({}) },
+          ],
+          flowThemeDefinitions: [outerTheme, innerTheme],
+        }),
+      ],
+    });
+    const result = compileTestResultWithArtifacts(
+      { type: 'scene', version: 1, children: [source] },
+      {
+        ...definitions,
+        themeDefinitions: [coreOuter, coreInner],
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+      },
+    );
+    const flatten = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
+      primitives.flatMap(primitive =>
+        primitive.type === 'group' ? [primitive, ...flatten(primitive.children)] : [primitive],
+      );
+    const rects = flatten(result.scene.primitives).filter(
+      (primitive): primitive is Extract<ScenePrimitive, { type: 'rect' }> => primitive.type === 'rect',
+    );
+    const paths = flatten(result.scene.primitives).filter(
+      (primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => primitive.type === 'path',
+    );
+
+    // outside 节点保持 outer 主题的虚线与蓝色主色
+    expect(rects.some(rect => rect.stroke === '#2563eb' && (rect.dashPattern?.length ?? 0) > 0)).toBe(true);
+    // inside 节点切换为 inner 主题的绿色主色，且不泄漏 outer 主题的 dashed
+    expect(rects.some(rect => rect.stroke === '#059669' && (rect.dashPattern?.length ?? 0) === 0)).toBe(true);
+    // themed 分组外壳采用 inner 主题的边框色与线宽
+    expect(paths.some(path => path.stroke === '#0d9488' && path.strokeWidth === 2)).toBe(true);
+    // darkZone 仅覆写 mode 为 dark，纯 resolveFlowDiagram 也会把子节点切到暗色 guide 基线
+    const directDark = resolveFlowDiagram(
+      parseTestFlowDiagram({
+        namespace: 'link',
+        type: 'flow',
+        nodes: [
+          { id: 'light', text: 'Light' },
+          { id: 'dark', text: 'Dark' },
+        ],
+        groups: [{ id: 'g', theme: { mode: ThemeMode.Dark }, children: ['dark'] }],
+        layouts: [],
+        children: ['light', 'g'],
+      }),
+      { theme: DEFAULT_CANONICAL_THEME, flowThemeDefinitions: registryOf() },
+    );
+    const lightNode = directDark.elements[0];
+    const darkGroup = directDark.elements[1];
+    if (lightNode.type !== 'node' || darkGroup.type !== 'group') throw new Error('Expected node and group');
+    const darkNode = darkGroup.elements[0];
+    if (darkNode.type !== 'node') throw new Error('Expected dark node');
+
+    expect(lightNode.style.color).toBe(getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide);
+    expect(darkNode.style.color).toBe(getDefaultCoreThemeColors(ThemeMode.Dark).semantic.guide);
   });
 
   it('节点仅指定 color 时，依托 Neutral 基线编译出主色描边、同色浅底与高对比文字色', () => {
