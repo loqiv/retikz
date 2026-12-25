@@ -1,4 +1,4 @@
-import { Side } from '@retikz/core';
+import type { Side } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import { vector2 } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
@@ -11,7 +11,11 @@ import type {
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
 import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
-import { axisTitlePlacementRatioOf, calculateShiftedAxisTitlePosition } from '../../../../geometry';
+import {
+  axisTitlePlacementRatioOf,
+  calculateShiftedAxisTitlePosition,
+  defaultOriginAxisTickSideOf,
+} from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisCrossingCorner,
@@ -36,12 +40,11 @@ import {
   axisTickLabelStyleOf,
   calculateAxisTickLength,
   axisTickLineStyleOf,
-  resolveAxisTitle,
-  resolveAxisTitleRotation,
-  resolveAxisTitleTextStyle,
-  defaultOriginAxisTickSideOf,
+  axisTitleOf,
+  axisTitleRotationOf,
+  axisTitleTextStyleOf,
   finalizeAxisLayout,
-  resolveFixedAxisTickLabelRotation,
+  fixedAxisTickLabelRotationOf,
   hasAxisTickShape,
   layoutTickLabels,
 } from '../../_shared';
@@ -134,7 +137,7 @@ const shouldHideEndpointTickLabel = (
 const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => vector2.normalize([vector[0], vector[1]], [0, 0]);
 
 const cartesianAxisSideFromEdge = (edge: string): Side => {
-  if (edge !== Side.Top && edge !== Side.Right && edge !== Side.Bottom && edge !== Side.Left) {
+  if (edge !== 'top' && edge !== 'right' && edge !== 'bottom' && edge !== 'left') {
     throw new RetikzPlotError(
       `plot: cartesian axis edge placement must be one of top, right, bottom, or left (got "${edge}")`,
     );
@@ -143,20 +146,20 @@ const cartesianAxisSideFromEdge = (edge: string): Side => {
   return edge;
 };
 
-const resolveCartesianAxisSide = (guide: IRPlotAxisGuide, isX: boolean): Side => {
+const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
   const assertCartesianAxisSideCompatible = (side: Side, isXAxis: boolean): void => {
-    if (isXAxis && side !== Side.Top && side !== Side.Bottom) {
+    if (isXAxis && side !== 'top' && side !== 'bottom') {
       throw new RetikzPlotError(`plot: cartesian x axis only supports top or bottom side placement (got "${side}")`);
     }
 
-    if (!isXAxis && side !== Side.Left && side !== Side.Right) {
+    if (!isXAxis && side !== 'left' && side !== 'right') {
       throw new RetikzPlotError(`plot: cartesian y axis only supports left or right side placement (got "${side}")`);
     }
   };
 
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
-    return isX ? Side.Bottom : Side.Left;
+    return isX ? 'bottom' : 'left';
   }
 
   const side =
@@ -166,11 +169,11 @@ const resolveCartesianAxisSide = (guide: IRPlotAxisGuide, isX: boolean): Side =>
         ? (placement.tickSide ?? defaultOriginAxisTickSideOf(isX ? 'x' : 'y'))
         : placement.side;
   if (placement.kind === AxisPlacementKind.Origin) {
-    if (isX && side !== Side.Top && side !== Side.Bottom) {
+    if (isX && side !== 'top' && side !== 'bottom') {
       throw new RetikzPlotError(`plot: cartesian x origin axis tickSide must be top or bottom (got "${side}")`);
     }
 
-    if (!isX && side !== Side.Left && side !== Side.Right) {
+    if (!isX && side !== 'left' && side !== 'right') {
       throw new RetikzPlotError(`plot: cartesian y origin axis tickSide must be left or right (got "${side}")`);
     }
   }
@@ -188,7 +191,7 @@ const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
     : 0;
 
 /** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
-const cartesianYAxisTitleRotateOf = (side: Side): number => (side === Side.Right ? -90 : 90);
+const cartesianYAxisTitleRotateOf = (side: Side): number => (side === 'right' ? -90 : 90);
 
 type CartesianTickEntry = {
   value: AxisGuideValue;
@@ -204,7 +207,7 @@ type Cartesian1DGeometry = Readonly<{
   pointAtScalar: (scalar: number) => Position;
 }>;
 
-const resolveCartesian1DPlacement = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
+const cartesian1DPlacementOf = (guide: IRPlotAxisGuide): { sideSign: 1 | -1; offset: number } => {
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) {
     return { sideSign: 1, offset: 0 };
@@ -260,7 +263,7 @@ const buildCartesian1DTickLabels = (
   const { fontSize } = ctx;
   const tickLength = calculateAxisTickLength(guide);
   const tickLabelGap = axisTickLabelGapOf(guide);
-  const fixedRotate = resolveFixedAxisTickLabelRotation(guide, geometry.tangent) ?? 0;
+  const fixedRotate = fixedAxisTickLabelRotationOf(guide, geometry.tangent) ?? 0;
   const cornerLabels: Array<AxisTextLayout> = [];
   const layoutLabels: Array<AxisTextLayout> = [];
 
@@ -313,7 +316,7 @@ const buildCartesian1DTitleLayout = (
   labels: ReadonlyArray<AxisTextLayout>,
   geometry: Cartesian1DGeometry,
 ): AxisTextLayout | undefined => {
-  const title = resolveAxisTitle(guide);
+  const title = axisTitleOf(guide);
   if (title === null) return undefined;
 
   const measure = ctx.textMeasurer;
@@ -325,8 +328,8 @@ const buildCartesian1DTitleLayout = (
     geometry.axisRange[1] >= geometry.axisRange[0] ? geometry.tangent : [-geometry.tangent[0], -geometry.tangent[1]];
 
   // 1D 轴省略或 auto 连续保持屏幕水平，不随角度跳变；旋转基于正立轴向，锚点与沿轴偏移跟随数据递增方向
-  const rotate = resolveAxisTitleRotation(title, undefined, geometry.tangent);
-  const titleStyle = resolveAxisTitleTextStyle(title, lineTangent);
+  const rotate = axisTitleRotationOf(title, undefined, geometry.tangent);
+  const titleStyle = axisTitleTextStyleOf(title, lineTangent);
   const titlePadding = title.padding ?? labelGap;
   const unrotatedSize = measure(buildGuideTextMeasurement(title.text, titleStyle, fontSize));
   const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
@@ -385,23 +388,23 @@ export const layoutCartesianAxis = (
   const isX = guide.dimension === 'x';
   const ticks = isX ? xTicks : yTicks;
   const project = isX ? projectX : projectY;
-  const side = resolveCartesianAxisSide(guide, isX);
+  const side = cartesianAxisSideOf(guide, isX);
   const offset = axisPlacementOffsetOf(guide);
   const originPlacement = guide.placement?.kind === AxisPlacementKind.Origin ? guide.placement : undefined;
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
     originPlacement !== undefined && isX
-      ? projectY.coordinate(originValue) + (side === Side.Top ? -offset : offset)
-      : side === Side.Top
+      ? projectY.coordinate(originValue) + (side === 'top' ? -offset : offset)
+      : side === 'top'
         ? top - offset
         : bottom + offset;
   const axisX =
     originPlacement !== undefined && !isX
-      ? projectX.coordinate(originValue) + (side === Side.Left ? -offset : offset)
-      : side === Side.Right
+      ? projectX.coordinate(originValue) + (side === 'left' ? -offset : offset)
+      : side === 'right'
         ? right + offset
         : left - offset;
-  const tickDirection = side === Side.Top || side === Side.Left ? -1 : 1;
+  const tickDirection = side === 'top' || side === 'left' ? -1 : 1;
 
   const axisLine: Segment = (() => {
     const [rangeStart, rangeEnd] = project.range();
@@ -528,15 +531,15 @@ export const layoutCartesianAxis = (
     : [];
 
   const title: AxisTextLayout | undefined = (() => {
-    const resolvedTitle = resolveAxisTitle(guide);
+    const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
-    const rotate = resolveAxisTitleRotation(
+    const rotate = axisTitleRotationOf(
       resolvedTitle,
       isX ? undefined : cartesianYAxisTitleRotateOf(side),
       uprightAxisTangent,
     );
-    const titleStyle = resolveAxisTitleTextStyle(resolvedTitle, axisTangent);
+    const titleStyle = axisTitleTextStyleOf(resolvedTitle, axisTangent);
     const titlePadding = resolvedTitle.padding ?? labelGap;
     const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
     const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
@@ -586,7 +589,7 @@ export const layoutCartesian1DAxis = (
     throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
   }
   const scale = frame.primary;
-  const { sideSign, offset } = resolveCartesian1DPlacement(guide);
+  const { sideSign, offset } = cartesian1DPlacementOf(guide);
 
   const tangent = calculateUnitDirection(frame.angle);
   const normal = calculateRightHandNormal(tangent, sideSign);

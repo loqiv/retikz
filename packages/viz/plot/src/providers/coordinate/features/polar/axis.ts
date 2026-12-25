@@ -31,9 +31,9 @@ import {
   calculateAxisTickLength,
   axisTickLineStyleOf,
   finalizeAxisLayout,
-  resolveAxisTitle,
-  resolveAxisTitleRotation,
-  resolveAxisTitleTextStyle,
+  axisTitleOf,
+  axisTitleRotationOf,
+  axisTitleTextStyleOf,
   hasAxisTickShape,
   layoutTickLabels,
 } from '../../_shared';
@@ -157,7 +157,7 @@ const layoutAngularAxis = (
     : [];
 
   const title: AxisTextLayout | undefined = (() => {
-    const resolvedTitle = resolveAxisTitle(guide);
+    const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
     const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
@@ -165,8 +165,8 @@ const layoutAngularAxis = (
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
     const axisNormal: Vector2 = [Math.cos(titleRadians) * radialSign, Math.sin(titleRadians) * radialSign];
-    const rotate = resolveAxisTitleRotation(resolvedTitle, undefined, axisTangent);
-    const titleStyle = resolveAxisTitleTextStyle(resolvedTitle, axisTangent);
+    const rotate = axisTitleRotationOf(resolvedTitle, undefined, axisTangent);
+    const titleStyle = axisTitleTextStyleOf(resolvedTitle, axisTangent);
     const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
     const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
     const labelBand = Math.max(
@@ -315,7 +315,7 @@ const layoutRadialAxis = (
     : [];
 
   const title: AxisTextLayout | undefined = (() => {
-    const resolvedTitle = resolveAxisTitle(guide);
+    const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
     const [radiusRangeStart, radiusRangeEnd] = scale.range();
@@ -329,8 +329,8 @@ const layoutRadialAxis = (
     const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
     const axisNormal: Vector2 = outwardNormal;
-    const rotate = resolveAxisTitleRotation(resolvedTitle, undefined, axisTangent);
-    const titleStyle = resolveAxisTitleTextStyle(resolvedTitle, directedAxisTangent);
+    const rotate = axisTitleRotationOf(resolvedTitle, undefined, axisTangent);
+    const titleStyle = axisTitleTextStyleOf(resolvedTitle, directedAxisTangent);
     const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
     const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
     const labelBand = Math.max(

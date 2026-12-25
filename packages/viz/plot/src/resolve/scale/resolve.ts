@@ -3,12 +3,7 @@ import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz
 import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
-import type {
-  ChannelScaleResolution,
-  PositionScale,
-  PositionScaleContinuity,
-  PositionScalePolicy,
-} from '../../contract';
+import type { ChannelScaleResolution, PositionScaleContinuity, PositionScalePolicy } from '../../contract';
 import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
@@ -23,7 +18,7 @@ import {
   orientNumericRange,
   resolveColorMapping,
 } from './mapping';
-import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
+import type { ChannelScaleResolveContext, RebuildablePositionScale, ScaleResolveContext } from './types';
 
 /**
  * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
@@ -247,13 +242,28 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
   );
 };
 
-/** 根据 position scale operation 建立位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
+const withCustomRebuilder = (
+  scale: RebuildablePositionScale,
+  rebuildRange: (nextRange: NumericRange) => RebuildablePositionScale,
+): RebuildablePositionScale => ({
+  coordinate: scale.coordinate,
+  domain: scale.domain,
+  bandwidth: scale.bandwidth,
+  step: scale.step,
+  continuity: scale.continuity,
+  tickKind: scale.tickKind,
+  ticks: scale.ticks,
+  range: scale.range,
+  withRange: rebuildRange,
+});
+
+/** 根据 position scale operation 建立不可变位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   fallbackRange: NumericRange,
   context: ScaleResolveContext,
-): PositionScale => {
+): RebuildablePositionScale => {
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
@@ -283,17 +293,18 @@ export const resolvePositionScale = (
     if (lower > 0 || upper > 0) {
       const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
       const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-      const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
+      const buildCustomForRange = (targetRange: NumericRange): RebuildablePositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
         if (divisor <= 0 || lower + upper >= divisor) {
           throw new RetikzPlotError(
             `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
           );
         }
-        return domainPaddingScale.createScale(
+        const created = domainPaddingScale.createScale(
           { lower: lower / divisor, upper: upper / divisor },
           orientNumericRange(targetRange, operation.reverse),
         );
+        return isRatio ? created : withCustomRebuilder(created, buildCustomForRange);
       };
       const explicitRange =
         Array.isArray(operation.range) &&
@@ -301,29 +312,7 @@ export const resolvePositionScale = (
         operation.range.every((value): value is number => typeof value === 'number' && Number.isFinite(value))
           ? ([operation.range[0], operation.range[1]] as const)
           : undefined;
-      let current = buildCustomForRange(explicitRange ?? fallbackRange);
-      if (isRatio) return current;
-      return {
-        coordinate: value => current.coordinate(value),
-        domain: () => current.domain(),
-        get bandwidth() {
-          return current.bandwidth;
-        },
-        get step() {
-          return current.step;
-        },
-        get continuity() {
-          return current.continuity;
-        },
-        get tickKind() {
-          return current.tickKind;
-        },
-        ticks: count => current.ticks(count),
-        range: () => current.range(),
-        setRange: nextRange => {
-          current = buildCustomForRange(nextRange);
-        },
-      };
+      return buildCustomForRange(explicitRange ?? fallbackRange);
     }
   }
   if (
@@ -338,71 +327,37 @@ export const resolvePositionScale = (
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
     const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-    const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
+    const buildCategoricalForRange = (targetRange: NumericRange): RebuildablePositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
         throw new RetikzPlotError('categorical domainPadding leaves no positive range');
-      return domainPaddingScale.createScale(
+      const created = domainPaddingScale.createScale(
         { lower: lower / divisor, upper: upper / divisor },
         orientNumericRange(targetRange, operation.reverse),
       );
+      return isRatio ? created : withCustomRebuilder(created, buildCategoricalForRange);
     };
-    let current = buildCategoricalForRange(fallbackRange);
-    if (isRatio) return current;
-
-    return {
-      coordinate: value => current.coordinate(value),
-      domain: () => current.domain(),
-      get bandwidth() {
-        return current.bandwidth;
-      },
-      get step() {
-        return current.step;
-      },
-      get continuity() {
-        return current.continuity;
-      },
-      get tickKind() {
-        return current.tickKind;
-      },
-      ticks: count => current.ticks(count),
-      range: () => current.range(),
-      setRange: nextRange => {
-        current = buildCategoricalForRange(nextRange);
-      },
-    };
+    return buildCategoricalForRange(fallbackRange);
   }
 
   if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
     const baseDomain = inferBuiltinContinuousDomain(operation, values);
     const baseOperation: IRPlotScale =
       baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);
-    let current = createPositionScale(mapping, operation.type, policy, operation.reverse);
-    return {
-      coordinate: value => current.coordinate(value),
-      domain: () => current.domain(),
-      get bandwidth() {
-        return current.bandwidth;
-      },
-      get step() {
-        return current.step;
-      },
-      get continuity() {
-        return current.continuity;
-      },
-      get tickKind() {
-        return current.tickKind;
-      },
-      ticks: count => current.ticks(count),
-      range: () => current.range(),
-      setRange: nextRange => {
-        const rangeClearedOperation =
-          'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
-        const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
-        const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
-        current = createPositionScale(nextMapping, operation.type, policy, operation.reverse);
-      },
+    const rangeClearedOperation =
+      'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
+    const rebuildStaticRangePadded = (nextRange: NumericRange): RebuildablePositionScale => {
+      const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
+      const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
+      return withCustomRebuilder(
+        createPositionScale(nextMapping, operation.type, policy, operation.reverse),
+        rebuildStaticRangePadded,
+      );
     };
+    return withCustomRebuilder(
+      createPositionScale(mapping, operation.type, policy, operation.reverse),
+      rebuildStaticRangePadded,
+    );
   }
 
   return createPositionScale(mapping, operation.type, policy, operation.reverse);

@@ -15,6 +15,7 @@ import type { IRPlotAxisGuide, IRPlotCoordinateOperation, PlotMark } from '../..
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
 import type { MarkPaddingContext } from '../scale';
+import type { CoordinateProjectionBinding } from './projection';
 
 /** 坐标帧解析所需的只读注册表集合 */
 export type CoordinateResolveRegistries = Readonly<{
@@ -72,22 +73,24 @@ export type CoordinateResolveContext = {
   markDataViews?: Array<MarkDataView>;
   /** 某 role 的共享数据视图覆盖 */
   roleMarkDataViews?: Record<string, Array<MarkDataView>>;
-  /** 解析轴 / 网格候选刻度；由 resolve 层实现，provider 通过 contract callback 消费 */
-  resolveGuideTicks: (
+  /** 解析轴 / 网格候选刻度；省略时使用内置 `resolveGuideTicks` */
+  resolveGuideTicks?: (
     scale: PositionScale,
     source?: NonNullable<IRPlotAxisGuide['ticks']>,
     labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
   ) => TickSet;
-  /** 按 guide density 从候选刻度中筛出可见刻度 */
-  sampleVisibleGuideTicks: (
+  /** 按 guide density 从候选刻度中筛出可见刻度；省略时使用内置 `sampleVisibleGuideTicks` */
+  sampleVisibleGuideTicks?: (
     ticks: TickSet,
     source: Pick<NonNullable<IRPlotAxisGuide['ticks']>, 'density'> | undefined,
     coordinate: (value: IRDataScalarValue) => number,
   ) => TickSet;
 };
 
-/** mark / guide 共用的坐标投影帧与收敛期复用的纯领域轴布局结果 */
+/** mark / guide 共用的坐标投影帧、独立投影绑定与收敛期复用的纯领域轴布局结果 */
 export type CoordinateFrameResolution = CoordinateResolution & {
+  /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定（不污染运行时 `CoordinateFrame`） */
+  projection: CoordinateProjectionBinding;
   /** 与参与布局的 `axisGuides` 一一对应的纯领域轴布局槽位（空轴为 `null`，供分面局部复用与下沉发射） */
   axisLayouts: ReadonlyArray<CoordinateAxisLayout | null>;
   /** 由区间边界等图元推导出的按角色自定义刻度（供独立 axis/grid 下沉复用） */

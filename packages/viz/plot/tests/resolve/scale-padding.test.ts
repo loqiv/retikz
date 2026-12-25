@@ -16,8 +16,9 @@ describe('Plot scale padding 映射适配', () => {
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(padded.coordinate(10)).toBeCloseTo(90);
     expect(mapping.map(0)).toBe(0);
-    padded.setRange([0, 200]);
-    expect(padded.coordinate(0)).toBeCloseTo(20);
+    const resized = padded.withRange([0, 200]);
+    expect(padded.coordinate(0)).toBeCloseTo(10);
+    expect(resized.coordinate(0)).toBeCloseTo(20);
   });
 
   it('平方根留白保留非负域和屏幕外缘', () => {
@@ -29,8 +30,9 @@ describe('Plot scale padding 映射适配', () => {
     expect(padded.domain()[0]).toBe(0);
     expect(padded.coordinate(0)).toBeCloseTo(10);
     expect(padded.coordinate(100)).toBeCloseTo(90);
-    padded.setRange([0, 200]);
-    expect(padded.coordinate(0)).toBeCloseTo(20);
+    const resized = padded.withRange([0, 200]);
+    expect(padded.coordinate(0)).toBeCloseTo(10);
+    expect(resized.coordinate(0)).toBeCloseTo(20);
   });
 
   it('径向留白在面积参数空间求解', () => {

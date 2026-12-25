@@ -185,8 +185,8 @@ export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyl
   return line === null || line === false || line.line === false ? false : line.line;
 };
 
-/** 解析轴标题配置对象，未配置标题时返回 `null` */
-export const resolveAxisTitle = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
+/** 提取轴标题配置对象，未配置标题时返回 `null` */
+export const axisTitleOf = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
   if (guide.title === undefined) return null;
   if (typeof guide.title === 'string') return { text: guide.title };
 
@@ -202,7 +202,7 @@ export const resolveAxisTitle = (guide: IRPlotAxisGuide): AxisTitleConfig | null
 };
 
 /** 计算轴标题最终旋转角度 */
-export const resolveAxisTitleRotation = (
+export const axisTitleRotationOf = (
   title: AxisTitleConfig,
   fallback: number | undefined,
   axisTangent: Readonly<Vector2> | undefined,
@@ -220,8 +220,8 @@ export const resolveAxisTitleRotation = (
   }
 };
 
-/** 结合锚点方向与切向解析轴标题文字样式 */
-export const resolveAxisTitleTextStyle = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
+/** 结合锚点方向与切向计算轴标题文字样式 */
+export const axisTitleTextStyleOf = (title: AxisTitleConfig, tangent: Readonly<Vector2>): AxisTextStyle => {
   const anchorAlign = axisTitleAlignOf(title, tangent);
   return { ...textStyleProps(title), ...(anchorAlign !== undefined ? { textAlign: anchorAlign } : {}) };
 };

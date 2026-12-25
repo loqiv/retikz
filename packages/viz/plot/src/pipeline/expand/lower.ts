@@ -44,6 +44,7 @@ import { resolveChannelRegistry, resolveCoordinateRegistry } from '../../provide
 import type {
   CanonicalPlotGuideTheme,
   ChannelResolveContext,
+  CoordinateProjectionBinding,
   CoordinateResolveContext,
   MarkChannelResolution,
   MarkDataView,
@@ -357,6 +358,16 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
 
     for (let pass = 0; pass < 12; pass += 1) {
       const paddingStable = markPadding === undefined ? true : markPadding.finishLayout();
+      if (!paddingStable && hasPlacementMark) {
+        // 不可变帧刷新：用最新共享 padding 重建帧，确保本轮 placement containment 基于最新尺度测量
+        markPadding!.beginLayout();
+        resolution = warningCollector.runMuted(() =>
+          resolveScopedFrames({
+            ...scopedFramesContext,
+            placementRoleRangeOverridesByScope: placementRangesByScope,
+          }),
+        );
+      }
       const nextRanges = hasPlacementMark
         ? warningCollector.runMuted(() =>
             calculateScopedPlacementRanges(runtime, resolution.frameByScope, boundaryRangesByScope),
@@ -370,13 +381,15 @@ const convergeScopedFrames = (runtime: PlotLoweringRuntime, scopedFramesContext:
       if (pass === 11) break;
 
       placementRangesByScope = nextRanges;
-      markPadding?.beginLayout();
-      resolution = warningCollector.runMuted(() =>
-        resolveScopedFrames({
-          ...scopedFramesContext,
-          placementRoleRangeOverridesByScope: placementRangesByScope,
-        }),
-      );
+      if (!hasPlacementMark || !placementStable) {
+        markPadding?.beginLayout();
+        resolution = warningCollector.runMuted(() =>
+          resolveScopedFrames({
+            ...scopedFramesContext,
+            placementRoleRangeOverridesByScope: placementRangesByScope,
+          }),
+        );
+      }
     }
 
     if (!stable) {
@@ -405,7 +418,13 @@ const lowerMarkLayer = (
     anchors,
     targets,
     scopeContext,
-  }: { anchors: AnchorRegistry; targets: MarkTargetResolution | undefined; scopeContext?: JsonObject },
+    coordinateProjection,
+  }: {
+    anchors: AnchorRegistry;
+    targets: MarkTargetResolution | undefined;
+    scopeContext?: JsonObject;
+    coordinateProjection?: CoordinateProjectionBinding;
+  },
 ): IRChild | null => {
   const { dataView, mark, markIndex } = view;
   const operationResolution = resolveMarkOperation(mark, { registry: runtime.markRegistry });
@@ -436,6 +455,7 @@ const lowerMarkLayer = (
       deliveries,
       diagnostics: getOrCreateMarkDiagnostics(runtime, view),
       rowIndexOffset: runtime.panelRowOffsetByView.get(view) ?? 0,
+      ...(coordinateProjection !== undefined ? { coordinateProjection } : {}),
     },
   );
   if (layer === null) return null;
@@ -721,10 +741,8 @@ export const lowerPlotWithDataArtifact = (
     shouldRejectGrid: guide => runtime.explicitGridGuides.has(guide),
   };
 
-  const { scopeById, scopeContextOf, frameByScope, gridLayers, axisLayers, plotArea } = convergeScopedFrames(
-    runtime,
-    scopedFramesContext,
-  );
+  const { scopeById, scopeContextOf, frameByScope, projectionByScope, gridLayers, axisLayers, plotArea } =
+    convergeScopedFrames(runtime, scopedFramesContext);
   const structuralScopes: Array<PlotStructuralScope> = [];
   const dataArtifact: PlotDataArtifact = {
     rootDataView,
@@ -762,6 +780,7 @@ export const lowerPlotWithDataArtifact = (
 
       const scope = scopeById.get(coordinateScopeId);
       const scopeContext = scope === undefined ? undefined : scopeContextOf(scope);
+      const coordinateProjection = projectionByScope.get(coordinateScopeId);
       const semanticLayer = lowerMarkLayer(
         runtime,
         view,
@@ -771,6 +790,7 @@ export const lowerPlotWithDataArtifact = (
           anchors: anchorRegistry,
           targets: targetsByScope.get(coordinateScopeId),
           scopeContext,
+          coordinateProjection,
         },
       );
       if (semanticLayer === null) return null;
@@ -781,6 +801,7 @@ export const lowerPlotWithDataArtifact = (
           structuralScopes.push({
             markDataView: view,
             frame,
+            ...(coordinateProjection !== undefined ? { projection: coordinateProjection } : {}),
             offset: [0, 0],
             ...(scopeContext === undefined ? {} : { scopeContext }),
             ...(provenance !== undefined && mark.encodings.series !== undefined ? { renderedSeries } : {}),
@@ -790,6 +811,7 @@ export const lowerPlotWithDataArtifact = (
         structuralScopes.push({
           markDataView: view,
           frame,
+          ...(coordinateProjection !== undefined ? { projection: coordinateProjection } : {}),
           offset: [0, 0],
           channels: resolveCachedMarkChannels(runtime, view),
           ...(scopeContext === undefined ? {} : { scopeContext }),

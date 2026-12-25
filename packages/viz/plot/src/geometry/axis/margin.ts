@@ -1,7 +1,11 @@
+import type { Side } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
+
+/** 返回原点坐标轴未显式指定 `tickSide` 时的默认刻度侧（`x` 默认 `'bottom'`，其余默认 `'left'`） */
+export const defaultOriginAxisTickSideOf = (dimension: string): Side => (dimension === 'x' ? 'bottom' : 'left');
 
 /** 合并 composition/decorations 与 guide 反馈的额外留白 */
 export const addMarginReserve = (

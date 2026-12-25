@@ -350,54 +350,48 @@ describe('Plot 使用 Core 文字测量参与布局', () => {
       type: 'customProbeCoord',
       schema: strictObject({ type: literal('customProbeCoord') }),
       roles: ['x', 'y'],
-      resolve: (_op, ctx) => {
+      layout: (_op, ctx) => {
         observed.entryWidth = ctx.textMeasurer({ text: 'ab' }).width;
         observed.syncedWidth = ctx.textMeasurer({ text: 'ab', font: { size: 30 } }).width;
-        const xScale = ctx.buildPositionScale(
-          ctx.resolveScaleForRole('x', undefined, ctx.collectRoleValues('x')),
-          ctx.collectRoleValues('x'),
-          [40, ctx.width - 20],
-        );
-        const yScale = ctx.buildPositionScale(
-          ctx.resolveScaleForRole('y', undefined, ctx.collectRoleValues('y')),
-          ctx.collectRoleValues('y'),
-          [ctx.height - 40, 20],
-        );
         const entryMeasured = ctx.textMeasurer({ text: 'custom' });
         const syncedMeasured = ctx.textMeasurer({ text: 'custom', font: { size: 30 } });
         observed.customLoweredWidth = entryMeasured.width;
-        const frame = createCoordinateFrame(
+        return {
+          plotArea: { x: 40, y: 20, width: ctx.size.width - 60, height: ctx.size.height - 60 },
+          ranges: { x: [40, ctx.size.width - 20], y: [ctx.size.height - 40, 20] },
+          syncedMeasured,
+        };
+      },
+      createFrame: (_op, _layout, ctx) => {
+        const xScale = ctx.scales.x!;
+        const yScale = ctx.scales.y!;
+        return createCoordinateFrame(
           'customProbeCoord',
           ['x', 'y'],
           values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
           { roleScales: { x: xScale, y: yScale } },
         );
-        const plotArea = { x: 40, y: 20, width: ctx.width - 60, height: ctx.height - 60 };
-        return {
-          frame,
-          plotArea,
-          guides: {
-            layoutAxes: axisCtx => {
-              const layouts = resolveCoordinateAxes(frame, undefined, axisCtx);
-              const first = layouts[0];
-              if (first !== null) {
-                layouts[0] = {
-                  ...first,
-                  tickLabels: [
-                    ...first.tickLabels,
-                    {
-                      text: 'custom',
-                      position: [syncedMeasured.width, 0],
-                      size: syncedMeasured,
-                      style: { font: { size: 30 } },
-                    },
-                  ],
-                };
-              }
-              return layouts;
-            },
-          },
-        };
+      },
+      guides: {
+        layoutAxes: (_op, frame, layout, axisCtx) => {
+          const layouts = resolveCoordinateAxes(frame, undefined, axisCtx);
+          const first = layouts[0];
+          if (first !== null) {
+            layouts[0] = {
+              ...first,
+              tickLabels: [
+                ...first.tickLabels,
+                {
+                  text: 'custom',
+                  position: [layout.syncedMeasured.width, 0],
+                  size: layout.syncedMeasured,
+                  style: { font: { size: 30 } },
+                },
+              ],
+            };
+          }
+          return layouts;
+        },
       },
     });
 

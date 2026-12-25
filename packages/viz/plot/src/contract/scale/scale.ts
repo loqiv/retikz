@@ -38,15 +38,15 @@ export type PositionScalePolicy = {
 };
 
 /**
- * 归一化位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一形态
- * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`
+ * 归一化只读位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一不可变形态
+ * @description 统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
  */
 export type PositionScale = {
   /** 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` */
   coordinate: (value: unknown) => number;
   /** 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列 */
   domain: () => ReadonlyArray<IRDataScalarValue>;
-  /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果 */
+  /** 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度） */
   readonly bandwidth: number;
   /** 当前值域下的离散刻度步长；连续比例尺为 `0` */
   readonly step: number;
@@ -58,8 +58,6 @@ export type PositionScale = {
   tickKind?: FieldMeasurementType;
   /** 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`） */
   range: () => NumericRange;
-  /** 按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转 */
-  setRange: (range: NumericRange) => void;
 };
 
 /**

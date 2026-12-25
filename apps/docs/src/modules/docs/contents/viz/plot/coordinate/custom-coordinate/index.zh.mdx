@@ -14,17 +14,21 @@ description: 用 CoordinateDefinition 声明位置 role、比例尺和投影 fra
 
 ## 定义能力
 
-`defineCoordinate<TCoordinateOperation>` 接收以下契约：
+`defineCoordinate<TCoordinateOperation, TLayout>` 接收以下薄几何声明契约：
 
-| 字段           | 作用                                                                    |
-| -------------- | ----------------------------------------------------------------------- |
-| `type`         | 自定义坐标系的唯一注册键，须与 `schema` 声明的非内置字面量 `type` 一致  |
-| `schema`       | 校验自定义 coordinate operation                                         |
-| `roles`        | 声明坐标系需要的位置通道及其顺序                                        |
-| `scaleBinding` | 可选地把统一位置 role 映射到 operation 自有的命名比例尺字段             |
-| `resolve`      | 从 operation、数据域、scales、画布和 guides 构造 `CoordinateResolution` |
+| 字段            | 作用                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `type`          | 自定义坐标系的唯一注册键，须与 `schema` 声明的非内置字面量 `type` 一致                    |
+| `schema`        | 校验自定义 coordinate operation                                                           |
+| `roles`         | 声明坐标系需要的位置通道及其顺序                                                          |
+| `rolePolicies`  | 可选声明各角色的基线归属（`includePathBaseline`）、屏幕轴（`screenAxis`）与默认范围方向   |
+| `initialRanges` | 可选声明预建阶段的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回范围后再建尺  |
+| `scaleBinding`  | 可选地把统一位置 role 映射到 operation 自有的命名比例尺字段                               |
+| `layout`        | 第一段纯几何布局：基于预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义状态 |
+| `createFrame`   | 第二段纯空间帧构造：基于最终只读不可变比例尺与 `layout` 构造 `CoordinateFrame`            |
+| `guides`        | 可选静态空间引导定义（`CoordinateGuideDefinition`），提供轴布局、网格投影与规范角色名映射 |
 
-`resolve` 返回的 `frame` 负责纯空间点、线段/折线、切向与可选 Cell 投影，`plotArea` 描述绘图区，可选 `guides`（`CoordinateGuideCapability`）提供坐标轴布局与网格线几何投影，不直接构造 Core IR。
+数据域收集、比例尺推导与不可变重建、刻度解析、外层轴溢出收敛以及 `CoordinateProjectionBinding` 投影参数校验均由引擎在 `resolve` 层统一编排，坐标定义只需关注纯几何布局与空间投影，不直接构造 Core IR。
 
 省略 `scaleBinding` 时，Plot 按 role 同名字段读取和写入比例尺，例如 `roles: ['x', 'y']` 对应 `operation.x` / `operation.y`。如果 operation 使用领域字段名，definition 通过同一 hook 完成双向映射：
 
@@ -79,13 +83,14 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 1. 宿主把内置与自定义 coordinate definitions 合并为 registry，并校验 role 名和重复 type。
 2. lowering 按 `coordinate.type` lookup；未命中时直接报错，命中后用 definition schema 校验 JSON operation。
 3. 需要跨 coordinate 保留命名比例尺时，宿主通过 `scaleBinding` 在统一 role 与 operation 字段之间读写，并再次校验 operation。
-4. `CoordinateDefinitionResolveContext` 收集各 role 的数据域，解析 position scales，并提供画布与 guide 信息。
-5. `resolve` 用 `createCoordinateFrame` 构造纯空间 `frame`，并返回 `{ frame, plotArea, guides? }`；坐标轴几何由解析层经 `guides.layoutAxes`（缺省回退通用曲轴）计算为 `CoordinateAxisLayout`，收敛后由管线统一发射轴与网格（经 `guides.projectGridLine`）Core IR。
-6. mark 通过 `frame.projectRoles` 或统一的 `projectCoordinateCell` 投影；声明 placement 时则使用同源的 `mapRoles` / `projectMappedRoles` 两段能力。
+4. 解析层根据 `roles` 与 `rolePolicies` 一次性收集数据域、推导位置比例尺，并按 `initialRanges` 预建未延迟角色的只读 `PositionScale` 与预布局刻度输入（`InputAxisLayout`）。
+5. 引擎调用 `layout(operation, context)` 计算 `plotArea`、各角色逻辑 `ranges` 及自定义泛型状态 `TLayout`；随后基于 `layout.ranges` 不可变重建逻辑比例尺并记录 `logicalRanges`，再叠加 `roleRangeOverrides` 生成最终只读比例尺，调用 `createFrame(operation, layout, context)` 构造纯空间 `frame`。
+6. 解析层将静态 `guides` 与 `(operation, frame, layout, logicalRanges)` 绑定为 `CoordinateGuideCapability`，经 `guides.layoutAxes`（缺省回退通用曲轴）计算 `CoordinateAxisLayout` 并执行可选 `refineAxisReserve` 收敛；收敛后由管线统一发射轴与网格（经 `guides.projectGridLine`）Core IR。
+7. mark 通过 `frame.projectRoles` 或统一的 `projectCoordinateCell` 投影；声明 placement 时则使用同源的 `mapRoles` / `projectMappedRoles` 两段能力。
 
-`resolve` 上下文中的 `roleRangeOverrides` 指定数据映射的最终范围；`layoutAxes` 与 `projectGridLine` 上下文中的 `roleRanges` 单独覆盖坐标轴基线与网格线的视觉跨度。显式列出的角色使用该覆盖范围，未列角色或省略 `roleRanges` 时沿用当前坐标系自身的布局范围。抖动留白会收窄数据映射范围，但不应同时收窄轴线或网格跨度；分轨布局则通过 `roleRanges` 传入所属轨道的边界。刻度位置始终由最终映射比例尺计算。
+数据映射范围覆盖（如分轨布局与抖动留白收窄）由解析层统一在 `layout` 与 `createFrame` 之间通过不可变重建应用到最终只读 `PositionScale`，自定义定义无需手动处理 `roleRangeOverrides` 或修改比例尺。`layoutAxes` 与 `projectGridLine` 上下文中的 `logicalRanges` 保留收窄前的逻辑布局跨度，`roleRanges` 单独覆盖坐标轴基线与网格线的视觉跨度。显式列出的角色使用 `roleRanges`，未列角色或省略 `roleRanges` 时沿用 `logicalRanges`；刻度位置始终由最终映射比例尺计算。
 
-`createCoordinateFrame` 只接收空间投影能力：`roleScales`、`mapRoles`、`projectMappedRoles`、`adjustmentBoundary`、`tangentAt`、`projectSegment`、`projectPolyline`、`supportsSegmentProjection`、`projectCell`、`supportsCellProjection` 和 `plotAreaGeometry`。位置调整依赖前三项拆分 scale 映射与投影，自动 containment 再使用边界度量；`plotAreaGeometry` 可覆盖非矩形绘图区背景与边框几何。坐标轴布局与网格投影通过 `CoordinateResolution.guides`（`CoordinateGuideCapability`）提供：`layoutAxes` 返回与 `context.guides` 等长的 `Array<CoordinateAxisLayout | null>`（省略时由解析层自动回退通用曲轴），`projectGridLine` 将单条网格线投影为 `ReadonlyArray<PathCommand> | null`（或设为 `null` 显式关闭网格），`axisRoleName` 可选把位置角色映射为批量判重使用的规范角色名（如极坐标的 `angular` / `radial`）。
+`createCoordinateFrame` 只接收空间投影能力：`roleScales`、`mapRoles`、`projectMappedRoles`、`adjustmentBoundary`、`tangentAt`、`projectSegment`、`projectPolyline`、`supportsSegmentProjection`、`projectCell`、`supportsCellProjection` 和 `plotAreaGeometry`。位置调整依赖前三项拆分 scale 映射与投影，自动 containment 再使用边界度量；`plotAreaGeometry` 可覆盖非矩形绘图区背景与边框几何。坐标轴布局与网格投影通过静态 `CoordinateDefinition.guides`（`CoordinateGuideDefinition`）声明：`layoutAxes(operation, frame, layout, context)` 返回与 `context.axes` 等长的 `Array<CoordinateAxisLayout | null>`（省略时由解析层自动回退通用曲轴），`projectGridLine(operation, frame, layout, context)` 将单条网格线投影为 `ReadonlyArray<PathCommand> | null`（或设为 `null` 显式关闭网格），`axisRoleName` 可选把位置角色映射为批量判重使用的规范角色名（如极坐标的 `angular` / `radial`）。
 
 所有一维坐标曲线（坐标轴基线、网格线、Link 连线、Path 折线与二维阶梯）共享同一套基于 `@retikz/core` `PathCommand` 的投影契约：`projectCoordinateSegment`、`projectCoordinatePolyline` 与 `projectCoordinateGridLine`。任意维度（1D / 2D / 3D+）坐标系只要提供 `projectMappedRoles` 且未设 `supportsSegmentProjection: false`，即可自动获得参数采样、共线单调直线折叠与向心 Catmull-Rom `cubic` 曲线拟合兜底（其中 `PathMark` 线性折线与二维阶梯还需配套提供 `mapRoles`，缺省时退回按 `projectRoles` 投影的数据顶点折线）；二维坐标系在省略 `guides.projectGridLine` 时也会自动继承 `projectSegment` 或沿唯一正交角色跨度采样拟合网格线（循环正交角色自动周期闭合）。特定坐标系只需按需注册 `projectSegment`、`projectPolyline` 或 `guides.projectGridLine` 闭式优化（可返回 `line`、`quad`、`cubic`、`arc`、`ellipseArc` 等任意 `PathCommand`），无需重复编写采样与下沉代码。缺少线段投影能力时，Link 连线只能显式使用 `connection="straight"`，不会静默降级。
 
@@ -105,9 +110,9 @@ const position = { x: { field: 'u' }, y: { field: 'v' } };
 
 - 普通点类图元只需要 `projectRoles`；Point placement 需要 `roleScales`、`mapRoles` 与 `projectMappedRoles`，要求 containment 时还需要 `adjustmentBoundary`。
 - 区间类图元需要匹配的 `roleScales`，以及二维 `projectMappedRoles`（走默认采样兜底）或显式 `projectCell`（闭式优化）；不需要单元投影的二维坐标系可显式设置 `supportsCellProjection: false`。
-- 自定义坐标系使用 definition 返回的 `plotArea`，不会自动继承 cartesian 的 margin 与 legend 预留逻辑。
-- `CoordinateDefinitionResolveContext.textMeasurer` 与 `CoordinateAxisLayoutContext.textMeasurer` 均为 `@retikz/core` 公开类型 `TextBlockMeasurer`，绑定在当前 Plot 复合组件的入口作用域并返回未旋转文本块逻辑尺寸（`text` 必填，显式空串占用行高，无路径 TeX 仍贡献逻辑尺寸）。`layoutAxes` 产出的 `AxisTextLayout` 须随布局一并携带实测 `size`（`TextBlockMetrics`），外层 `refineAxisReserve` 直接读取 `context.axisLayouts` 中的位置与 `size` 计算溢出，无需重测文本或遍历 Core IR。
-- 通用曲线轴由解析层在 `CoordinateResolution.guides?.layoutAxes` 省略且 `frame.roleScales` 可用时自动布局（优先复用 `projectCoordinateSegment`）；网格支持在 `CoordinateResolution.guides?.projectGridLine` 声明闭式投影（省略时满足 `canProjectSegment` 的二维坐标系自动启用默认正交采样拟合兜底，一维或三维及以上坐标系在作者显式启用网格时 fail-loud、主题默认网格静默跳过；设为 `null` 则显式关闭网格并在刻度解析前静默跳过）；不需要线段/折线与二维默认网格投影时可显式设置 `supportsSegmentProjection: false`；需要外围轴文本溢出二次收敛时可在定义上声明 `refineAxisReserve`。
+- 自定义坐标系使用 `layout` 返回的 `plotArea` 与 `ranges`，不会自动继承 cartesian 的 margin 与 legend 预留逻辑。
+- `CoordinateLayoutContext.textMeasurer` 与 `CoordinateAxisLayoutContext.textMeasurer` 均为 `@retikz/core` 公开类型 `TextBlockMeasurer`，绑定在当前 Plot 复合组件的入口作用域并返回未旋转文本块逻辑尺寸（`text` 必填，显式空串占用行高，无路径 TeX 仍贡献逻辑尺寸）。`layoutAxes` 产出的 `AxisTextLayout` 须随布局一并携带实测 `size`（`TextBlockMetrics`），外层 `refineAxisReserve` 直接读取 `context.axisLayouts` 中的位置与 `size` 计算溢出，无需重测文本或遍历 Core IR。
+- 通用曲线轴由解析层在 `guides?.layoutAxes` 省略且 `frame.roleScales` 可用时自动布局（优先复用 `projectCoordinateSegment`）；网格支持在 `guides?.projectGridLine` 声明闭式投影（省略时满足 `canProjectSegment` 的二维坐标系自动启用默认正交采样拟合兜底，一维或三维及以上坐标系在作者显式启用网格时 fail-loud、主题默认网格静默跳过；设为 `null` 则显式关闭网格并在刻度解析前静默跳过）；不需要线段/折线与二维默认网格投影时可显式设置 `supportsSegmentProjection: false`；需要外围轴文本溢出二次收敛时可在定义上声明 `refineAxisReserve`。
 
 下面的 operation 会因拼错配置键而失败：
 
@@ -119,21 +124,26 @@ coordinate: { type: 'bridge', archHeigth: 60 }
 
 公开导出：
 
-| 从 `@retikz/plot` 导入               | 用途                                                   |
-| ------------------------------------ | ------------------------------------------------------ |
-| `defineCoordinate`                   | 从 schema、roles 与 resolve 构造 coordinate definition |
-| `CoordinateDefinition`               | 查询 role 与 resolve 的完整运行时契约                  |
-| `CoordinateScaleBinding`             | 声明 role 与 operation 比例尺字段之间的双向映射        |
-| `CoordinateDefinitionResolveContext` | 查询数据域、scale、画布和 guide 解析入口               |
-| `CoordinateResolution`               | 描述 `resolve` 返回的 `frame`、`plotArea` 与 `guides`  |
-| `CoordinateGuideCapability`          | 声明坐标系专属的 `layoutAxes`、`projectGridLine` 能力  |
-| `createCoordinateFrame`              | 构造统一的点、曲线、切向与可选 Cell 投影 frame         |
-| `sampleCurveCommands`                | 沿参数区间采样并拟合 `PathCommand` 坐标曲线            |
-| `projectCoordinateSegment`           | 投影任意维度坐标线段（优先闭式覆写，缺省采样拟合）     |
-| `projectCoordinatePolyline`          | 投影任意维度有序顶点折线并无缝拼接子路径               |
-| `projectCoordinateGridLine`          | 按四级优先级投影单条网格线（含二维默认正交兜底）       |
-| `readCoordinateScaleNames`           | 从已精确解析的 operation 读取统一 role 的命名比例尺    |
-| `bindCoordinateScaleNames`           | 向原始 coordinate Source 写入比例尺绑定                |
+| 从 `@retikz/plot` 导入      | 用途                                                          |
+| --------------------------- | ------------------------------------------------------------- |
+| `defineCoordinate`          | 从 schema、roles、`layout` 与 `createFrame` 构造坐标系定义    |
+| `CoordinateDefinition`      | 薄坐标系声明契约（含泛型 `TLayout` 透传）                     |
+| `CoordinateRolePolicy`      | 声明位置角色的基线归属、屏幕轴语义与默认范围方向              |
+| `CoordinateLayout`          | `layout` 产出的绘图区与逻辑范围基类型                         |
+| `CoordinateLayoutContext`   | 第一段 `layout` 回调接收的画布、留白、预建比例尺与预解析轴    |
+| `CoordinateFrameContext`    | 第二段 `createFrame` 回调接收的最终只读比例尺、逻辑跨度与轴   |
+| `CoordinateGuideDefinition` | 静态声明在 `CoordinateDefinition.guides` 上的引导几何契约     |
+| `CoordinateScaleBinding`    | 声明 role 与 operation 比例尺字段之间的双向映射               |
+| `CoordinateResolution`      | 解析层产出的 `frame`、`plotArea`、`logicalRanges` 与 `guides` |
+| `CoordinateGuideCapability` | 已绑定布局状态的 `layoutAxes` 与 `projectGridLine` 引导能力   |
+| `InputAxisLayout`           | 预解析好的单条坐标轴配置、候选刻度与可见刻度输入              |
+| `createCoordinateFrame`     | 构造统一的点、曲线、切向与可选 Cell 投影 frame                |
+| `sampleCurveCommands`       | 沿参数区间采样并拟合 `PathCommand` 坐标曲线                   |
+| `projectCoordinateSegment`  | 投影任意维度坐标线段（优先闭式覆写，缺省采样拟合）            |
+| `projectCoordinatePolyline` | 投影任意维度有序顶点折线并无缝拼接子路径                      |
+| `projectCoordinateGridLine` | 按四级优先级投影单条网格线（含二维默认正交兜底）              |
+| `readCoordinateScaleNames`  | 从已精确解析的 operation 读取统一 role 的命名比例尺           |
+| `bindCoordinateScaleNames`  | 向原始 coordinate Source 写入比例尺绑定                       |
 
 宿主注入：
 

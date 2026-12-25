@@ -305,7 +305,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 #### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={44}>PositionScale</ApiSourceLink>
 
-统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`
+统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺
 
 <DocTabs defaultValue="members">
 
@@ -315,12 +315,11 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 | 成员                   | 类型                                     | 默认值 | 说明                                                                                              |
 | ---------------------- | ---------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth`   | `number`                                 | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果              |
+| `readonly bandwidth`   | `number`                                 | —      | 分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）                                        |
 | `readonly continuity?` | `PositionScaleContinuity`                | —      | 位置比例尺拓扑连续性（`discrete` 或 `continuous`）；手写自定义桩省略时按 `bandwidth > 0` 推导     |
 | `coordinate`           | `(value: unknown) => number`             | —      | 将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN` |
 | `domain`               | `() => ReadonlyArray<IRDataScalarValue>` | —      | 返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列                           |
 | `range`                | `() => NumericRange`                     | —      | 返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）                                     |
-| `setRange`             | `(range: NumericRange) => void`          | —      | 按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转           |
 | `readonly step`        | `number`                                 | —      | 当前值域下的离散刻度步长；连续比例尺为 `0`                                                        |
 | `tickKind?`            | `FieldMeasurementType`                   | —      | 供引导组件格式化标签使用的刻度测量类型；自定义比例尺可省略以保留原刻度标签                        |
 | `ticks`                | `(count?: number) => TickSet`            | —      | 生成刻度值与格式化标签；连续映射生成数值或时间刻度，分类映射为每个类别生成一个刻度                |
@@ -341,7 +340,6 @@ export type PositionScale = {
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
   range: () => NumericRange;
-  setRange: (range: NumericRange) => void;
 };
 ```
 

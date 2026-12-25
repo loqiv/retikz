@@ -46,14 +46,14 @@ const resolveMaximumPointRadius = (
   return maximum;
 };
 
-/** 按实际角色和输出方向汇总图元自动留白，领域默认不由 adapter 计算 */
+/** 按实际角色屏幕轴与输出方向汇总图元自动留白，领域默认不由 adapter 计算 */
 export const resolvePointPadding = (
   views: ReadonlyArray<MarkDataView>,
   scales: ReadonlyArray<IRPlotScaleOperation>,
-  role: string,
-  { cartesian, increasing, continuous }: { cartesian: boolean; increasing: boolean; continuous: boolean },
+  { screenAxis, increasing, continuous }: { screenAxis?: 'x' | 'y'; increasing: boolean; continuous: boolean },
   maximumRadius?: (view: MarkDataView) => number,
 ): PointPaddingResolution => {
+  const isCartesianAxis = screenAxis !== undefined;
   const result: PointPaddingResolution = { minimum: { lower: 0, upper: 0 }, points: [] };
   for (const view of views) {
     const strategy = pointAutoPaddingOf(view);
@@ -62,7 +62,7 @@ export const resolvePointPadding = (
     if (kind === PointAutoPaddingKind.MaxRadius && !continuous) continue;
     const authored = typeof strategy === 'string' ? undefined : strategy.clearance;
     if (
-      !cartesian &&
+      !isCartesianAxis &&
       typeof authored === 'object' &&
       ['left', 'right', 'top', 'bottom'].some(side => Object.hasOwn(authored, side))
     ) {
@@ -71,8 +71,8 @@ export const resolvePointPadding = (
       );
     }
     const spacing = resolveBoxSpacing(authored, 0);
-    const start = role === 'y' ? spacing.top : spacing.left;
-    const end = role === 'y' ? spacing.bottom : spacing.right;
+    const start = screenAxis === 'y' ? spacing.top : spacing.left;
+    const end = screenAxis === 'y' ? spacing.bottom : spacing.right;
     const clearance = { lower: increasing ? start : end, upper: increasing ? end : start };
     if (kind === PointAutoPaddingKind.PointAware) {
       result.points.push({ view, clearance });
@@ -92,8 +92,8 @@ export const resolvePointPadding = (
       const isTextPoint = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
       const dx = isTextPoint ? 0 : (mark.properties?.dx ?? 0);
       const dy = isTextPoint ? 0 : (mark.properties?.dy ?? 0);
-      if (cartesian) {
-        const shift = role === 'y' ? dy : dx;
+      if (isCartesianAxis) {
+        const shift = screenAxis === 'y' ? dy : dx;
         const startExtent = Math.max(0, radius - shift);
         const endExtent = Math.max(0, radius + shift);
         lowerExtent = increasing ? startExtent : endExtent;

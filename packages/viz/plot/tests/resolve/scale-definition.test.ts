@@ -77,8 +77,9 @@ describe('Plot 直接扩展数学映射定义与位置策略', () => {
     });
     expect(position.coordinate(5)).toBe(50);
     expect(position.ticks(2).values).toEqual([0, 5, 10]);
-    position.setRange([0, 200]);
-    expect(position.coordinate(5)).toBe(100);
+    const resized = position.withRange([0, 200]);
+    expect(position.coordinate(5)).toBe(50);
+    expect(resized.coordinate(5)).toBe(100);
     expect(mathematical.resolve({ values: [], range: [0, 1] }, { maximum: 10 }).map(5)).toBe(0.5);
   });
 

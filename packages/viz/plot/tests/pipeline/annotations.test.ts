@@ -207,7 +207,6 @@ describe('独立注释', () => {
       bandwidth: 0,
       step: 0,
       range: () => [100, -20],
-      setRange: () => undefined,
       ticks: () => ({ values: [], labels: [] }),
     };
     const base = createCartesianCoordinate(scale, scale);

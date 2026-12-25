@@ -141,19 +141,16 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
     type: 'sine',
     schema: object({ type: literal('sine') }),
     roles: ['x'],
-    resolve: (_operation, context) => {
-      const values = context.collectRoleValues('x');
-      const scale = context.buildPositionScale(context.resolveScaleForRole('x', undefined, values), values, [
-        0,
-        context.width,
-      ]);
-      return {
-        frame: createCoordinateFrame('sine', ['x'], ([v]) => {
-          const sx = scale.coordinate(v);
-          return Number.isFinite(sx) ? [sx, 0] : null;
-        }),
-        plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      };
+    layout: (_operation, context) => ({
+      plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+      ranges: { x: [0, context.size.width] },
+    }),
+    createFrame: (_operation, _layout, context) => {
+      const scale = context.scales.x!;
+      return createCoordinateFrame('sine', ['x'], ([v]) => {
+        const sx = scale.coordinate(v);
+        return Number.isFinite(sx) ? [sx, 0] : null;
+      });
     },
   });
 
@@ -161,10 +158,11 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
     type: 'bridge',
     schema: object({ type: literal('bridge') }),
     roles: ['x', 'y'],
-    resolve: (_operation, context) => ({
-      frame: createCoordinateFrame('bridge', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
-      plotArea: { x: 0, y: 0, width: context.width, height: context.height },
+    layout: (_operation, context) => ({
+      plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+      ranges: {},
     }),
+    createFrame: () => createCoordinateFrame('bridge', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
   });
 
   it('cartesian2D 与 polar2D 缺少必填位置角色或未知比例尺时 fail-loud', () => {
@@ -236,10 +234,7 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
 
     const badType = defineCoordinate({
       ...custom1D,
-      resolve: (op, ctx) => {
-        const res = custom1D.resolve(op, ctx);
-        return { ...res, frame: { ...res.frame, type: 'other' } };
-      },
+      createFrame: (op, layout, ctx) => ({ ...custom1D.createFrame(op, layout, ctx), type: 'other' }),
     });
     expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [badType] } })).toThrow(
       /sine.*frame type/,
@@ -247,10 +242,7 @@ describe('resolveCoordinateFrame — 必填角色、维度与定义一致性校�
 
     const badRoles = defineCoordinate({
       ...custom1D,
-      resolve: (op, ctx) => {
-        const res = custom1D.resolve(op, ctx);
-        return { ...res, frame: { ...res.frame, roles: ['y'] } };
-      },
+      createFrame: (op, layout, ctx) => ({ ...custom1D.createFrame(op, layout, ctx), roles: ['y'] }),
     });
     expect(() => expandOf(spec, { d: [{ v: 1 }] }, { definitions: { coordinates: [badRoles] } })).toThrow(
       /frame roles.*x/,

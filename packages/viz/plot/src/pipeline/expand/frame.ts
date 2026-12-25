@@ -9,6 +9,7 @@ import { RetikzPlotError } from '../../error';
 import type {
   CoordinateArrangement,
   CoordinateFrameResolution,
+  CoordinateProjectionBinding,
   CoordinateResolveContext,
   CoordinateScopeRegistry,
   CoordinateScopeRegistryEntry,
@@ -117,6 +118,8 @@ type ScopedFramesResolution = {
   scopeContextOf: (scope: CoordinateScopeRegistryEntry) => JsonObject;
   /** 按坐标视图身份索引的有效坐标帧 */
   frameByScope: Map<string, CoordinateFrame>;
+  /** 按坐标视图身份索引的独立投影校验与伴生通道绑定 */
+  projectionByScope: Map<string, CoordinateProjectionBinding>;
   /** 各作用域最终待发射的引导输入（供外层收敛稳定后直接调用发射器） */
   scopedFrames: ReadonlyArray<ResolvedScopedFrame>;
   /** 布局计算得到的绘图区矩形 */
@@ -826,12 +829,16 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
   const scopedFrames = coordinateScopes.scopes.map(scope => resolveScopedFrame(runtime, scope));
   const frameByScope = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.frame] as const));
+  const projectionByScope = new Map(
+    scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame.projection] as const),
+  );
   const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
 
   return {
     scopeById: runtime.scopeById,
     scopeContextOf: scope => buildScopeContext(node, scope),
     frameByScope,
+    projectionByScope,
     scopedFrames,
     plotArea,
   };

@@ -39,8 +39,8 @@ type TickLabelLayoutOptions = {
 const axisTickLabelsTokenOf = (guide: IRPlotAxisGuide): AxisTickLabelsToken | undefined =>
   guide.tickLabels !== undefined && guide.tickLabels !== false ? guide.tickLabels : undefined;
 
-/** 解析坐标轴刻度标签的显式固定旋转角（度）；未显式配置 `rotate` 或 `orientation` 时返回 `undefined` */
-export const resolveFixedAxisTickLabelRotation = (
+/** 提取坐标轴刻度标签的显式固定旋转角（度）；未显式配置 `rotate` 或 `orientation` 时返回 `undefined` */
+export const fixedAxisTickLabelRotationOf = (
   guide: IRPlotAxisGuide,
   axisTangent: Readonly<Vector2>,
 ): number | undefined => {
@@ -101,7 +101,7 @@ const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: nu
 const defaultTickLabelAutoAnglesOf = (mode: TickLabelLayoutMode): Array<number> =>
   mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0];
 
-const resolveAutoTickLabelRotation = (
+const selectAutoTickLabelRotation = (
   guide: IRPlotAxisGuide,
   labels: ReadonlyArray<AxisTextLayout>,
   layout: AxisTickLabelLayoutConfig | undefined,
@@ -330,7 +330,7 @@ export const layoutTickLabels = (
   const rotated = hasFixedTickLabelRotation(token)
     ? labels.map(applyFixedRotation)
     : (() => {
-        const autoRotate = resolveAutoTickLabelRotation(guide, labels, layout, options);
+        const autoRotate = selectAutoTickLabelRotation(guide, labels, layout, options);
         return labels
           .map(label => (autoRotate !== 0 ? { ...label, rotate: autoRotate } : label))
           .map(label => alignRotatedTickLabelEndpoint(label, options.sideNormal))

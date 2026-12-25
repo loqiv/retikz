@@ -236,8 +236,9 @@ describe('PointMark 坐标方向与偏移', () => {
       type: 'skew',
       schema: strictObject({ type: literal('skew') }),
       roles: ['x', 'y'],
-      resolve: () => ({
-        frame: createCoordinateFrame(
+      layout: () => ({ plotArea: { x: 0, y: 0, width: 300, height: 300 }, ranges: {} }),
+      createFrame: () =>
+        createCoordinateFrame(
           'skew',
           ['x', 'y'],
           values => [Number(values[0]) + Number(values[1]), Number(values[1])],
@@ -247,8 +248,6 @@ describe('PointMark 坐标方向与偏移', () => {
             tangentAt,
           },
         ),
-        plotArea: { x: 0, y: 0, width: 300, height: 300 },
-      }),
     });
 
   it('自定义斜交坐标的正法向不等于另一角色切向', () => {

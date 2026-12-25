@@ -28,7 +28,6 @@ const fakeScale = (
   step: 0,
   ticks: () => ({ values: [], labels: [] }),
   range: () => [scaleRange[0], scaleRange[1]],
-  setRange: () => {},
 });
 
 const fakeTickScale = (coordinate: (value: number) => number, values: Array<number>): PositionScale => ({
@@ -38,7 +37,6 @@ const fakeTickScale = (coordinate: (value: number) => number, values: Array<numb
   step: 0,
   ticks: () => ({ values, labels: values.map(value => String(value)) }),
   range: () => [coordinate(values[0]), coordinate(values[values.length - 1])],
-  setRange: () => {},
 });
 
 const fakeBandScale = (
@@ -56,7 +54,6 @@ const fakeBandScale = (
   ticks: () => ({ values: Object.keys(coordinates), labels: Object.keys(coordinates) }),
   tickKind: 'categorical',
   range: () => [scaleRange[0], scaleRange[1]],
-  setRange: () => {},
 });
 
 const lowerGuide = (guide: IRPlotAxisGuide, guideContext: CartesianGuideContext) => {
@@ -274,10 +271,17 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
       { roleScales: { x: scale } },
     );
     const axisGuide: IRPlotAxisGuide = { type: 'axis', dimension: 'x', title: { text: 'u', placement: 'at-end' } };
+    const ticks = scale.ticks();
     const axisLayer =
       emitCoordinateAxisLayers(
         [axisGuide],
-        [layoutGenericAxis(frame, axisGuide, { fontSize: 11, textMeasurer: measureLabel })],
+        [
+          layoutGenericAxis(
+            frame,
+            { guide: axisGuide, candidateTicks: ticks, visibleTicks: ticks },
+            { logicalRanges: { x: scale.range() }, fontSize: 11, textMeasurer: measureLabel },
+          ),
+        ],
         { fontSize: 11 },
       )[0] ?? null;
     const title = nodeByText(axisLayer, 'u');
@@ -917,24 +921,23 @@ describe('管线导轨编排与自定义坐标轴', () => {
         x: NonBlankStringSchema.optional(),
         y: string().optional(),
       }),
-      resolve: (coord, coordCtx) => {
-        const xValues = coordCtx.collectRoleValues('x');
-        const yValues = coordCtx.collectRoleValues('y');
-        const xScale = coordCtx.buildPositionScale(coordCtx.resolveScaleForRole('x', coord.x, xValues), xValues, [
-          40,
-          coordCtx.width - 20,
-        ]);
-        const yScale = coordCtx.buildPositionScale(coordCtx.resolveScaleForRole('y', coord.y, yValues), yValues, [
-          coordCtx.height - 40,
-          20,
-        ]);
+      layout: (_coord, coordCtx) => ({
+        plotArea: { x: 40, y: 20, width: coordCtx.size.width - 60, height: coordCtx.size.height - 60 },
+        ranges: {
+          x: [40, coordCtx.size.width - 20],
+          y: [coordCtx.size.height - 40, 20],
+        },
+      }),
+      createFrame: (_coord, _layout, coordCtx) => {
+        const xScale = coordCtx.scales.x!;
+        const yScale = coordCtx.scales.y!;
         const mapRoles = ([x, y]: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
           const px = xScale.coordinate(x);
           const py = yScale.coordinate(y);
           return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
         };
         const projectMappedRoles = ([px, py]: ReadonlyArray<number>): [number, number] => [px, py];
-        const frame = createCoordinateFrame(
+        return createCoordinateFrame(
           'custom-axis-band',
           ['x', 'y'],
           values => {
@@ -943,10 +946,6 @@ describe('管线导轨编排与自定义坐标轴', () => {
           },
           { roleScales: { x: xScale, y: yScale }, mapRoles, projectMappedRoles },
         );
-        return {
-          frame,
-          plotArea: { x: 40, y: 20, width: coordCtx.width - 60, height: coordCtx.height - 60 },
-        };
       },
     });
 
@@ -1040,13 +1039,12 @@ describe('管线导轨编排与自定义坐标轴', () => {
         x: NonBlankStringSchema.optional(),
         y: string().optional(),
       }),
-      resolve: (coord, coordCtx) => {
-        const resolved = customCoord.resolve({ ...coord, type: 'custom-axis-band' }, coordCtx);
-        return {
-          ...resolved,
-          frame: { ...resolved.frame, type: 'custom-axis-no-grid', supportsSegmentProjection: false },
-        };
-      },
+      layout: (coord, coordCtx) => customCoord.layout({ ...coord, type: 'custom-axis-band' }, coordCtx),
+      createFrame: (coord, layout, coordCtx) => ({
+        ...customCoord.createFrame({ ...coord, type: 'custom-axis-band' }, layout, coordCtx),
+        type: 'custom-axis-no-grid',
+        supportsSegmentProjection: false,
+      }),
     });
     expect(() =>
       lowerPlotWithDataArtifact(

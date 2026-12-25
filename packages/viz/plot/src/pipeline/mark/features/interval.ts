@@ -18,8 +18,8 @@ import {
   buildMarkCell,
   collectCellProjectionResolvers,
   mergeRowCellProjection,
-  parseCoordinateProjection,
 } from '../../../providers';
+import { parseCoordinateProjection } from '../../../resolve';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
@@ -53,7 +53,13 @@ const lowerCells = (
   markContext: MarkLoweringContext | undefined,
 ): IRScope | null => {
   if (!canProjectCell(frame)) return null;
-  const staticProjection = parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
+  const coordinateProjection = markContext?.coordinateProjection;
+  const staticProjection = parseCoordinateProjection(
+    mark.properties?.projection,
+    coordinateProjection,
+    frame.type,
+    'cell',
+  );
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
   const colorOf = getChannelValueEvaluator(channels, 'color');
@@ -69,7 +75,11 @@ const lowerCells = (
     mark.encodings?.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined;
   const strokeOf = mark.encodings?.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined;
   const staticCellApplier = createStaticNodeApplier(mark);
-  const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
+  const projectionResolvers = collectCellProjectionResolvers(
+    mark,
+    coordinateProjection?.cellProjectionChannels,
+    channels,
+  );
   const deliveries = markContext?.deliveries;
 
   const connection = mark.properties?.connection;

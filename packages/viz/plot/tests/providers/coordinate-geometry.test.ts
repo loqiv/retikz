@@ -23,7 +23,6 @@ const stubScale: PositionScale = {
   bandwidth: 60,
   step: 60,
   range: () => [0, 360],
-  setRange: () => undefined,
   ticks: () => ({ values: [], labels: [] }),
 };
 

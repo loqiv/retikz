@@ -21,7 +21,6 @@ const scaleOf = (
   },
   tickKind,
   range: () => [0, 100],
-  setRange: () => {},
 });
 
 describe('resolveGuideTicks 间隔和密度', () => {

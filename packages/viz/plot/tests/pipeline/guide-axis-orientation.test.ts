@@ -262,9 +262,13 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
       type: 'arc1d',
       schema: strictObject({ type: literal('arc1d') }),
       roles: ['x'],
-      resolve: (_coord, ctx) => {
-        const scale = ctx.buildPositionScale({ type: 'linear', name: 'x', domain: [0, 1] }, [0, 1], [0, Math.PI / 2]);
-        const frame = createCoordinateFrame(
+      layout: (_coord, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, Math.PI / 2] },
+      }),
+      createFrame: (_coord, _layout, ctx) => {
+        const scale = ctx.scales.x!;
+        return createCoordinateFrame(
           'arc1d',
           ['x'],
           values => {
@@ -278,10 +282,6 @@ describe('坐标轴刻度标签与标题方向契约 (C14–C16)', () => {
             tangentAt: (_role, mapped) => [-Math.sin(mapped[0]), Math.cos(mapped[0])],
           },
         );
-        return {
-          frame,
-          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-        };
       },
     });
     const customSpec = PlotSchema.parse({

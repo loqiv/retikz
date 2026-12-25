@@ -8,9 +8,11 @@ import * as ts from 'typescript/ast';
 import { API as TypeScriptAPI } from 'typescript/sync';
 import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
+import { literal, strictObject } from 'zod';
 
 import * as plot from '../src';
 import type {
+  AnyCoordinateDefinition,
   AxisBaselineLayout,
   AxisTextLayout,
   AxisTickShapePlacement,
@@ -20,12 +22,17 @@ import type {
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  CoordinateLayout,
   DensifyCellContourOptions,
   MarkChannels,
   PlotLineageLowerResult,
+  PositionScale,
   SampleCurveCommandsOptions,
 } from '../src';
-import { BuiltinPlotColorScheme, ColorSchemeNameSchema, PlotScaleTypeSchema } from '../src/schemas';
+import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../src/providers';
+import { resolveCoordinateFrame } from '../src/resolve';
+import { BuiltinPlotColorScheme, ColorSchemeNameSchema, PlotScaleTypeSchema, PlotSchema } from '../src/schemas';
+import { measureLabel } from './helpers/text-measurement';
 
 const SRC_ROOT = resolve(import.meta.dirname, '../src');
 
@@ -193,6 +200,42 @@ const inspectSourceDependencies = (
   return { coreSceneViolations, coreRuntimeImports, relativeSpecifiers, runtimeRelativeSpecifiers };
 };
 
+const RESOLVE_VALUE_NAME_PATTERN = /^resolve[A-Z]/;
+const RESOLVE_REGISTRY_NAME_PATTERN = /^resolve[A-Z].*Registry$/;
+
+/** 基于 TypeScript AST 扫描非 resolve 层中的 `resolve[A-Z]` 函数或变量声明（放行 `resolve*Registry` 与类型别名） */
+const inspectResolveNamingViolations = (
+  sourceText: string,
+  fileName = 'module.ts',
+  sharedApi?: TypeScriptAPI,
+): Array<string> => {
+  const api = sharedApi ?? new TypeScriptAPI();
+  const violations: Array<string> = [];
+
+  try {
+    using retained = api.createSourceFile(fileName, sourceText);
+    const visit = (node: ts.Node): void => {
+      if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
+        const name = node.name.text;
+        if (RESOLVE_VALUE_NAME_PATTERN.test(name) && !RESOLVE_REGISTRY_NAME_PATTERN.test(name)) {
+          violations.push(`function ${name}`);
+        }
+      } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+        const name = node.name.text;
+        if (RESOLVE_VALUE_NAME_PATTERN.test(name) && !RESOLVE_REGISTRY_NAME_PATTERN.test(name)) {
+          violations.push(`const ${name}`);
+        }
+      }
+      node.forEachChild(visit);
+    };
+    retained.sourceFile.forEachChild(visit);
+  } finally {
+    if (sharedApi === undefined) api.close();
+  }
+
+  return violations;
+};
+
 const resolveTsModulePath = (fromFile: string, specifier: string, knownFiles: ReadonlySet<string>): string | null => {
   const base = resolve(fromFile, '..', specifier);
   for (const candidate of [`${base}.ts`, join(base, 'index.ts')]) {
@@ -335,6 +378,7 @@ describe('@retikz/plot 公开接口', () => {
       'textAlign' extends keyof NonNullable<AxisTextLayout['style']> ? true : false,
       false
     >;
+    type NoScaleSetRange = AssertEqual<'setRange' extends keyof PositionScale ? true : false, false>;
     const negativeTypeChecks: readonly [
       NoFrameProject,
       NoFrameParseCell,
@@ -351,8 +395,108 @@ describe('@retikz/plot 公开接口', () => {
       NoNodeLabelDeliveries,
       NoPathLabelDeliveries,
       NoStyleTextAlign,
-    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+      NoScaleSetRange,
+    ] = [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
     expect(negativeTypeChecks.every(Boolean)).toBe(true);
+
+    // 公开 PositionScale 为只读接口，不再暴露 setRange；defineCoordinate 精准推断 TLayout 并支持异构注册
+    const verifyReadonlyScale = (scale: PositionScale): void => {
+      // @ts-expect-error PositionScale is read-only and has no setRange
+      void scale.setRange;
+    };
+    expect(typeof verifyReadonlyScale).toBe('function');
+
+    const customLayoutCoord = plot.defineCoordinate({
+      type: 'custom-typed-layout',
+      schema: strictObject({ type: literal('custom-typed-layout') }),
+      roles: ['x'],
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width] as [number, number] },
+        ringRadius: 42,
+      }),
+      createFrame: (_op, layout, ctx) => {
+        const radius: number = layout.ringRadius;
+        return plot.createCoordinateFrame('custom-typed-layout', ['x'], () => [radius, 0], {
+          roleScales: ctx.scales,
+        });
+      },
+      guides: {
+        projectGridLine: (_op, _frame, layout) => [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [layout.ringRadius, 0] },
+        ],
+      },
+    });
+    const heterogeneousRegistry: ReadonlyArray<AnyCoordinateDefinition> = [
+      ...plot.BUILTIN_COORDINATES,
+      customLayoutCoord,
+    ];
+    expect(heterogeneousRegistry.length).toBeGreaterThan(1);
+
+    const invalidTypeChecks = (): void => {
+      plot.defineCoordinate({
+        type: 'wrong-discriminator',
+        // @ts-expect-error type must match schema literal discriminator
+        schema: strictObject({ type: literal('expected-discriminator') }),
+        roles: ['x'],
+        layout: (_op, ctx): CoordinateLayout => ({
+          plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+          ranges: {},
+        }),
+        createFrame: () => plot.createCoordinateFrame('expected-discriminator', ['x'], () => [0, 0]),
+      });
+
+      plot.defineCoordinate({
+        type: 'missing-layout-fields',
+        schema: strictObject({ type: literal('missing-layout-fields') }),
+        roles: ['x'],
+        // @ts-expect-error layout return value must satisfy CoordinateLayout (plotArea + ranges)
+        layout: () => ({ extra: 1 }),
+        createFrame: () => plot.createCoordinateFrame('missing-layout-fields', ['x'], () => [0, 0]),
+      });
+    };
+    expect(typeof invalidTypeChecks).toBe('function');
+
+    // 运行期负向断言：真实解析的 polar2D CoordinateFrame 不携带独立投影元数据属性
+    const polarResolution = resolveCoordinateFrame(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [],
+        coordinate: { type: 'polar2D' },
+        marks: [
+          {
+            type: 'point',
+            properties: { autoPadding: false },
+            encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
+          },
+        ],
+      }),
+      {
+        rows: [
+          { a: 0, r: 1 },
+          { a: 1, r: 2 },
+        ],
+        model: [
+          { name: 'a', type: 'continuous' },
+          { name: 'r', type: 'continuous' },
+        ],
+        width: 300,
+        height: 300,
+        fontSize: 11,
+        textMeasurer: measureLabel,
+        registries: {
+          coordinates: resolveCoordinateRegistry(),
+          scales: resolvePlotScaleRegistry(),
+          marks: MARK_REGISTRY,
+        },
+      },
+    );
+    expect(polarResolution.frame).not.toHaveProperty('parseCellProjection');
+    expect(polarResolution.frame).not.toHaveProperty('parseSegmentProjection');
+    expect(polarResolution.frame).not.toHaveProperty('cellProjectionChannels');
 
     // 运行期负向断言：createCoordinateFrame 忽略历史 lowerAxis / lowerGrid 选项，保留 supportsSegmentProjection
     const legacyOptions = {
@@ -434,26 +578,31 @@ describe('@retikz/plot 公开接口', () => {
     ]);
     expect(disallowedMix.relativeSpecifiers).toEqual(['../contract', './side-effect']);
     expect(disallowedMix.runtimeRelativeSpecifiers).toEqual(['./side-effect']);
+
+    // 合成源码单测：命名守卫捕获非 registry 的 resolve[A-Z] 函数/变量声明，放行 resolve*Registry 与类型声明
+    const namingViolations = inspectResolveNamingViolations(`
+      export type ResolveFoo = string;
+      export interface ResolveBar { value: number }
+      export const resolveChannelRegistry = () => ({});
+      export const resolveCoordinateRegistry = () => ({});
+      const resolvedValue = 1;
+      const resolveFoo = () => 1;
+      export function resolveBar() { return 2; }
+    `);
+    expect(namingViolations).toEqual(['const resolveFoo', 'function resolveBar']);
   });
 
-  it('分层边界：七层严格单向依赖、Core 场景树与运行时依赖收口、零运行时环与受保护层零类型环', () => {
+  it('分层边界：七层严格单向依赖、Core 场景树与运行时依赖收口、命名守卫、零运行时环与受保护层零类型环', () => {
     const allFiles = listTypeScriptFiles(SRC_ROOT);
     const knownFiles = new Set(allFiles);
     const layerOrder = ['shared', 'schemas', 'contract', 'geometry', 'providers', 'resolve', 'pipeline'] as const;
     const layerRank = new Map<string, number>(layerOrder.map((layer, index) => [layer, index]));
-    const zeroCoreRuntimePrefixes = [
-      'shared/',
-      'contract/coordinate/',
-      'contract/channel/',
-      'contract/mark/',
-      'providers/channel/',
-      'providers/mark/',
-      'providers/theme/',
-      'providers/position-adjustment/',
-    ] as const;
+    const zeroCoreRuntimePrefixes = ['shared/', 'contract/', 'providers/'] as const;
+    const resolveNamingGuardedLayers = new Set(['shared', 'schemas', 'contract', 'geometry', 'providers']);
     const geometryIndexPath = resolve(SRC_ROOT, 'geometry/index.ts');
     const coreSceneViolations: Array<string> = [];
     const coreRuntimeViolations: Array<string> = [];
+    const resolveNamingViolations: Array<string> = [];
     const reverseLayerViolations: Array<string> = [];
     const geometrySelfBarrelViolations: Array<string> = [];
     const runtimeGraph = new Map<string, Array<string>>();
@@ -473,6 +622,14 @@ describe('@retikz/plot 公开接口', () => {
         relativeSpecifiers,
         runtimeRelativeSpecifiers,
       } = inspectSourceDependencies(source, rel, api);
+
+      // 0. shared/schemas/contract/geometry/providers 除 resolve*Registry 外禁止声明 resolve[A-Z] 函数或变量
+      if (resolveNamingGuardedLayers.has(topLayer)) {
+        const fileNamingViolations = inspectResolveNamingViolations(source, rel, api);
+        if (fileNamingViolations.length > 0) {
+          resolveNamingViolations.push(`${rel}: ${fileNamingViolations.join(', ')}`);
+        }
+      }
 
       // 1. pipeline 之下的全部层禁止导入或重导出 Core 场景树 IR（仅 contract/channel/define.ts 保留 ChannelWriters 类型写入面）
       if (topLayer !== 'pipeline' && rel !== 'contract/channel/define.ts' && fileCoreScene.length > 0) {
@@ -526,6 +683,7 @@ describe('@retikz/plot 公开接口', () => {
 
     expect(coreSceneViolations).toEqual([]);
     expect(coreRuntimeViolations).toEqual([]);
+    expect(resolveNamingViolations).toEqual([]);
     expect(reverseLayerViolations).toEqual([]);
     expect(geometrySelfBarrelViolations).toEqual([]);
     expect(runtimeCycles).toEqual([]);

@@ -5,8 +5,8 @@ import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, PlotWarningReporter } from '../../../contract';
 import { getChannelField, getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertFixedRolesMapped, parseCoordinateProjection, projectRoleAnchor } from '../../../providers';
-import { resolvePathClosure } from '../../../resolve';
+import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
+import { parseCoordinateProjection, resolvePathClosure } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import { runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../diagnostics';
@@ -85,10 +85,18 @@ const lowerPath = (
   rows: Array<DataRecord>,
   frame: CoordinateFrame,
   channels: MarkChannels,
-  markContext?: Pick<MarkLoweringContext, 'provenance' | 'diagnostics' | 'rowIndexOffset' | 'deliveries'>,
+  markContext?: Pick<
+    MarkLoweringContext,
+    'provenance' | 'diagnostics' | 'rowIndexOffset' | 'deliveries' | 'coordinateProjection'
+  >,
 ): IRScope | null => {
   if (mark.type !== PlotMark.Path) return null;
-  const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  const projection = parseCoordinateProjection(
+    mark.properties?.projection,
+    markContext?.coordinateProjection,
+    frame.type,
+    'segment',
+  );
   if (projection !== undefined) {
     const effectiveCurve = resolvePathCurve(mark.properties?.curve, frame);
     if (!canUseCoordinatePolyline(frame, effectiveCurve)) {
@@ -471,7 +479,7 @@ export const lowerPathMark = (
   context?: MarkLoweringContext,
 ): IRChild | null => {
   if (input.kind === 'single') {
-    parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
+    parseCoordinateProjection(mark.properties?.projection, context?.coordinateProjection, frame.type, 'segment');
     return null;
   }
   return lowerPathLayer(mark, input.rows, frame, channels, context);

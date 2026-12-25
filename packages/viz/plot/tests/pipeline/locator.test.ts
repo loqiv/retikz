@@ -1442,18 +1442,14 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       type: 'custom-anchor',
       schema: object({ type: literal('custom-anchor') }),
       roles: ['x', 'y'],
-      resolve: (_op, ctx) => {
-        const xScale = ctx.buildPositionScale(
-          ctx.resolveScaleForRole('x', undefined, ctx.collectRoleValues('x')),
-          ctx.collectRoleValues('x'),
-          [0, ctx.width],
-        );
-        const yScale = ctx.buildPositionScale(
-          ctx.resolveScaleForRole('y', undefined, ctx.collectRoleValues('y')),
-          ctx.collectRoleValues('y'),
-          [ctx.height, 0],
-        );
-        const frame = createCoordinateFrame(
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
+      }),
+      createFrame: (_op, _layout, ctx) => {
+        const xScale = ctx.scales.x!;
+        const yScale = ctx.scales.y!;
+        return createCoordinateFrame(
           'custom-anchor',
           ['x', 'y'],
           values => [xScale.coordinate(values[0]), yScale.coordinate(values[1])],
@@ -1473,10 +1469,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
             },
           },
         );
-        return {
-          frame,
-          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-        };
       },
     });
 

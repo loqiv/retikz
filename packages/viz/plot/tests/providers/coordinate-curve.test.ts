@@ -48,7 +48,6 @@ const stubScale = (range: [number, number]): PositionScale => ({
   step: 0,
   domain: () => [0, 10],
   range: () => [...range],
-  setRange: () => {},
   ticks: () => ({ values: [0, 5, 10], labels: ['0', '5', '10'] }),
 });
 

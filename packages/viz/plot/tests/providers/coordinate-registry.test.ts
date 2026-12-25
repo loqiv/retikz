@@ -18,18 +18,16 @@ const archDefinition = defineCoordinate({
     archHeight: number().positive().describe('Arch height in user units'),
   }).describe('Arch coordinate operation'),
   roles: ['x'],
-  resolve: (operation, ctx) => {
-    const values = ctx.collectRoleValues('x');
-    const scaleDef = ctx.resolveScaleForRole('x', undefined, values);
-    const scale = ctx.buildPositionScale(scaleDef, values, [0, ctx.width]);
-
-    return {
-      frame: createCoordinateFrame('arch', ['x'], ([value]) => {
-        const x = scale.coordinate(value);
-        return Number.isFinite(x) ? [x, ctx.height - operation.archHeight] : null;
-      }),
-      plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-    };
+  layout: (_operation, ctx) => ({
+    plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+    ranges: { x: [0, ctx.size.width] },
+  }),
+  createFrame: (operation, layout, ctx) => {
+    const scale = ctx.scales.x!;
+    return createCoordinateFrame('arch', ['x'], ([value]) => {
+      const x = scale.coordinate(value);
+      return Number.isFinite(x) ? [x, layout.plotArea.height - operation.archHeight] : null;
+    });
   },
 });
 
@@ -98,7 +96,10 @@ describe('坐标注册与比例尺绑定契约', () => {
           ...(scaleNames.x === undefined ? {} : { horizontalScale: scaleNames.x }),
         }),
       },
-      resolve: () => {
+      layout: () => {
+        throw new Error('Scale binding contract test does not resolve coordinate geometry');
+      },
+      createFrame: () => {
         throw new Error('Scale binding contract test does not resolve coordinate geometry');
       },
     });
@@ -133,7 +134,8 @@ describe('坐标注册与比例尺绑定契约', () => {
         type: literal(BuiltinPlotCoordinate.Cartesian2D).describe('Collides with a built-in coordinate'),
       }),
       roles: ['x'],
-      resolve: archDefinition.resolve,
+      layout: archDefinition.layout,
+      createFrame: archDefinition.createFrame,
     };
 
     expect(() => resolveCoordinateRegistry([malformed])).toThrow(/duplicate coordinate registration: "cartesian2D"/);

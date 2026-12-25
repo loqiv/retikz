@@ -101,7 +101,6 @@ const fakeScale = (
   step: 0,
   ticks: () => ({ values: [], labels: [] }),
   range: () => [scaleRange[0], scaleRange[1]],
-  setRange: () => {},
 });
 
 const fakePolarPlacementBoundary = {

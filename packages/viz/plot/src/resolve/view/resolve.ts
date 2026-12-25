@@ -2,7 +2,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzPlotError } from '../../error';
-import { defaultOriginAxisTickSideOf } from '../../providers';
+import { defaultOriginAxisTickSideOf } from '../../geometry';
 import type {
   IRPlot,
   IRPlotAxisGuide,

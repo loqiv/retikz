@@ -1,4 +1,5 @@
 import type { MarkPositionResolution, PlotWarningReporter } from '../../contract';
+import type { CoordinateProjectionBinding } from '../../resolve';
 import type { AnchorRegistry, MarkTargetResolution } from '../anchors';
 import type { MarkProvenance } from '../provenance';
 import type { MarkChannelDeliveries } from './delivery';
@@ -23,4 +24,6 @@ export type MarkLoweringContext = {
   diagnostics?: PlotWarningReporter;
   /** 当前图元视图在按分面展平行序列中的起始 0-based 偏移量 */
   rowIndexOffset?: number;
+  /** 由 `CoordinateDefinition` 单源派生的独立投影校验与伴生通道绑定 */
+  coordinateProjection?: CoordinateProjectionBinding;
 };

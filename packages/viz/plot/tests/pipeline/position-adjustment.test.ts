@@ -115,7 +115,6 @@ describe('标记放置管线', () => {
       step: 100,
       ticks: () => ({ values: [0, 1, 2], labels: ['0', '1', '2'] }),
       range: () => [0, 300],
-      setRange: () => scale,
     };
     const context: RoleAdjustmentExecutionContext = {
       width: 300,
@@ -714,40 +713,36 @@ describe('标记放置管线', () => {
       type: 'placement-line',
       schema: strictObject({ type: literal('placement-line') }),
       roles: ['x'],
-      resolve: (_operation, context) => {
-        const values = context.collectRoleValues('x');
-        const scaleOperation = context.resolveScaleForRole('x', undefined, values);
-        const scale = context.buildPositionScale(scaleOperation, values, [0, context.width]);
-
+      layout: (_operation, context) => ({
+        plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+        ranges: { x: [0, context.size.width] },
+      }),
+      createFrame: (_operation, _layout, context) => {
+        const scale = context.scales.x!;
         const mapRoles = (roleValues: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
           const x = scale.coordinate(roleValues[0]);
           return Number.isFinite(x) ? [x] : null;
         };
-
         const projectMappedRoles = (mappedRoles: ReadonlyArray<number>): [number, number] | null =>
           Number.isFinite(mappedRoles[0]) ? [mappedRoles[0], 20] : null;
-
-        return {
-          frame: createCoordinateFrame(
-            'placement-line',
-            ['x'],
-            roleValues => {
-              const mappedRoles = mapRoles(roleValues);
-              return mappedRoles === null ? null : projectMappedRoles(mappedRoles);
+        return createCoordinateFrame(
+          'placement-line',
+          ['x'],
+          roleValues => {
+            const mappedRoles = mapRoles(roleValues);
+            return mappedRoles === null ? null : projectMappedRoles(mappedRoles);
+          },
+          {
+            roleScales: { x: scale },
+            mapRoles,
+            projectMappedRoles,
+            adjustmentBoundary: {
+              isCyclic: () => false,
+              unitNormal: role => (role === 'x' ? [1, 0] : null),
+              glyphExtentInRoleUnits: (role, _mappedRoles, extent) => (role === 'x' ? extent : null),
             },
-            {
-              roleScales: { x: scale },
-              mapRoles,
-              projectMappedRoles,
-              adjustmentBoundary: {
-                isCyclic: () => false,
-                unitNormal: role => (role === 'x' ? [1, 0] : null),
-                glyphExtentInRoleUnits: (role, _mappedRoles, extent) => (role === 'x' ? extent : null),
-              },
-            },
-          ),
-          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-        };
+          },
+        );
       },
     });
     const customSpec = PlotSchema.parse({
@@ -814,23 +809,21 @@ describe('标记放置管线', () => {
       type: 'legacy-projection',
       schema: LegacyCoordinateSchema,
       roles: ['x'],
-      resolve: (_operation, context) => {
-        const values = context.collectRoleValues('x');
-        const scaleOperation = context.resolveScaleForRole('x', undefined, values);
-        const scale = context.buildPositionScale(scaleOperation, values, [0, context.width]);
-
-        return {
-          frame: createCoordinateFrame(
-            'legacy-projection',
-            ['x'],
-            roleValues => {
-              const x = scale.coordinate(roleValues[0]);
-              return Number.isFinite(x) ? [x, 10] : null;
-            },
-            { roleScales: { x: scale } },
-          ),
-          plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-        };
+      layout: (_operation, context) => ({
+        plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+        ranges: { x: [0, context.size.width] },
+      }),
+      createFrame: (_operation, _layout, context) => {
+        const scale = context.scales.x!;
+        return createCoordinateFrame(
+          'legacy-projection',
+          ['x'],
+          roleValues => {
+            const x = scale.coordinate(roleValues[0]);
+            return Number.isFinite(x) ? [x, 10] : null;
+          },
+          { roleScales: { x: scale } },
+        );
       },
     });
     const NoopSchema = strictObject({ kind: literal('screen-noop') });
@@ -1107,7 +1100,6 @@ describe('标记放置管线', () => {
       step,
       ticks: () => ({ values: [0, 1], labels: ['0', '1'] }),
       range: () => [0, 200],
-      setRange: () => undefined,
     });
     const targets = [{ key: '0', instance: { kind: 'single' as const }, roleValues: [0, 0], mappedRoles: [100, 50] }];
     const bound = jitterPositionAdjustmentDefinition.bind(

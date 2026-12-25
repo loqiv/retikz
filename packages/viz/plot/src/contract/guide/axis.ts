@@ -12,6 +12,16 @@ import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { TickSet } from '../scale';
 
+/** 单条坐标轴经 `resolve` 层预解析后的候选与可见刻度输入 */
+export type InputAxisLayout = Readonly<{
+  /** 当前坐标轴引导配置 */
+  guide: IRPlotAxisGuide;
+  /** 经显式刻度、区间居中刻度或比例尺刻度解析得到的完整候选刻度集（未经 density 抽样） */
+  candidateTicks: TickSet;
+  /** 按 `guide.ticks.density` 抽样后的可见刻度集 */
+  visibleTicks: TickSet;
+}>;
+
 /** 坐标轴基线布局 */
 export type AxisBaselineLayout = Readonly<{
   /** 轴基线二维几何路径命令（复用 Core `PathCommand` 纯几何原语） */
@@ -60,21 +70,21 @@ export type CoordinateAxisLayout = Readonly<{
   title?: AxisTextLayout;
 }>;
 
-/** 坐标轴几何布局上下文（不含溯源等下沉期字段） */
+/** 坐标轴几何布局上下文（不含溯源等下沉期字段；逐轴刻度与逻辑跨度已由 `resolve` 层预解析） */
 export type CoordinateAxisLayoutContext = Readonly<{
-  /** 待布局的坐标轴引导配置列表 */
-  guides: ReadonlyArray<IRPlotAxisGuide>;
+  /** 已预解析候选与可见刻度的待布局坐标轴列表 */
+  axes: ReadonlyArray<InputAxisLayout>;
+  /** 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
+  logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   /** 引导标签与标题使用的基础字号 */
   fontSize: number;
   /** 坐标轴标题与刻度标签之间的固定间距 */
   labelGap?: number;
   /** Core 文本块逻辑尺寸测量器 */
   textMeasurer: TextBlockMeasurer;
-  /** 按角色覆盖的自定义刻度（如区间边界推导出的刻度） */
-  axisTicksByRole?: Partial<Record<DimensionRole, TickSet>>;
   /**
    * 可选的角色视觉跨度范围覆盖
-   * @description 显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围；刻度位置仍由当前映射比例尺决定
+   * @description 显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用 `logicalRanges`；刻度位置仍由当前映射比例尺决定
    */
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;
@@ -92,6 +102,13 @@ export type CoordinateGridLineContext = Readonly<{
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 
+/** 传给 `CoordinateGuideDefinition.projectGridLine` 的扩展网格投影上下文（附带逻辑跨度基线） */
+export type CoordinateGridProjectionContext = CoordinateGridLineContext &
+  Readonly<{
+    /** 坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向） */
+    logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
+  }>;
+
 /** 坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格路径命令，不产出 Core 场景树 IR） */
 export type CoordinateGuideCapability = Readonly<{
   /**
@@ -103,9 +120,9 @@ export type CoordinateGuideCapability = Readonly<{
   axisRoleName?: (role: DimensionRole) => string;
   /**
    * 按当前坐标系几何计算坐标轴布局（可选）
-   * @description 须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局
-   * @param context 坐标轴几何布局上下文（含轴配置列表、字号、测量器与可选跨度覆盖）
-   * @returns 与 `context.guides` 等长且一一对应的轴布局数组，空轴位置为 `null`
+   * @description 须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局
+   * @param context 坐标轴几何布局上下文（含预解析逐轴输入、逻辑跨度、字号、测量器与可选跨度覆盖）
+   * @returns 与 `context.axes` 等长且一一对应的轴布局数组，空轴位置为 `null`
    */
   layoutAxes?: (context: CoordinateAxisLayoutContext) => Array<CoordinateAxisLayout | null>;
   /**

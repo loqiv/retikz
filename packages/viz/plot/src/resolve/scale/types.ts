@@ -7,6 +7,13 @@ import type { NumericRange } from '@retikz/math';
 
 import type { CoordinateDomainPaddingExtents, PositionScale, PositionScalePolicy } from '../../contract';
 
+/** 包内支持不可变范围重建的位置比例尺（不暴露给公开 `PositionScale` 契约） */
+export type RebuildablePositionScale = PositionScale &
+  Readonly<{
+    /** 按逻辑布局范围 `[start, end]` 重建新的不可变位置比例尺，绝不修改当前实例 */
+    withRange: (range: NumericRange) => RebuildablePositionScale;
+  }>;
+
 /** 通道提交给数学映射的输入与字段语义（包内 `resolve` 共享） */
 export type ChannelScaleMappingContext = Partial<DataScaleResolveContext> & {
   /** 消费方已确定的字段语义 */
@@ -37,8 +44,8 @@ export type DomainPaddingScale = {
   normalize: (value: unknown) => number;
   /** 输出位置到归一化参数；省略表示对 range 仿射，径向面积映射使用平方参数 */
   parameter?: (position: number, range: NumericRange) => number;
-  /** 两端留白以归一化参数空间的比例表示，创建最终位置 scale */
-  createScale: (padding: CoordinateDomainPaddingExtents, range: NumericRange) => PositionScale;
+  /** 两端留白以归一化参数空间的比例表示，创建最终不可变位置 scale */
+  createScale: (padding: CoordinateDomainPaddingExtents, range: NumericRange) => RebuildablePositionScale;
 };
 
 /** Scale 解析所需的注册表与位置策略上下文 */

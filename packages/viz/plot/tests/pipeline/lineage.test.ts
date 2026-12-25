@@ -564,10 +564,11 @@ describe('绘制血缘运行时间', () => {
           ...(names.y !== undefined ? { v: names.y } : {}),
         }),
       },
-      resolve: (_coord, ctx) => ({
-        frame: createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
-        plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
+      layout: (_coord, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: {},
       }),
+      createFrame: () => createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
     });
     const coordSpec = PlotSchema.parse({
       namespace: 'plot',

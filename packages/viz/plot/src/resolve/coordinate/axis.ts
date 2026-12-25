@@ -10,12 +10,16 @@ import type {
   CoordinateAxisLayoutContext,
   CoordinateFrame,
   CoordinateGuideCapability,
+  InputAxisLayout,
+  PositionScale,
+  TickSet,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   axisTitlePlacementRatioOf,
   calculateShiftedAxisTitlePosition,
   canProjectSegment,
+  createEmptyTicks,
   pointsToLineCommands,
   projectCoordinateSegment,
   sampleCurveCommands,
@@ -23,29 +27,34 @@ import {
 import type { Segment } from '../../providers';
 import {
   assertNoCartesianOnlyAxisLineGeometry,
-  assertUniqueAxisPlacement,
   axisLineStyleOf,
   axisTickLabelGapOf,
   axisTickLabelStyleOf,
   axisTickLineStyleOf,
+  axisTitleOf,
+  axisTitleRotationOf,
+  axisTitleTextStyleOf,
   calculateAxisTickLength,
   finalizeAxisLayout,
   hasAxisTickShape,
   layoutTickLabels,
-  resolveAxisTitle,
-  resolveAxisTitleRotation,
-  resolveAxisTitleTextStyle,
 } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import { isDimensionRole } from '../../shared';
-import { buildGuideTextMeasurement, calculateRotatedBoxSize, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
+import {
+  buildGuideTextMeasurement,
+  calculateRotatedBoxSize,
+  DEFAULT_AXIS_LABEL_GAP,
+  isDimensionRole,
+} from '../../shared';
+import { assertUniqueAxisPlacement, resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
+
+const EMPTY_TICKS = createEmptyTicks();
 
 type GenericAxisLayoutOptions = Pick<
   CoordinateAxisLayoutContext,
-  'fontSize' | 'labelGap' | 'textMeasurer' | 'axisTicksByRole' | 'roleRanges'
+  'logicalRanges' | 'fontSize' | 'labelGap' | 'textMeasurer' | 'roleRanges'
 >;
 
 /** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
@@ -80,18 +89,52 @@ export const validateCoordinateGuideBatch = (
   );
 };
 
+/** 为指定坐标轴配置按当轮比例尺按需预解析逐轴候选与可见刻度输入；缺失比例尺（如延迟角色）时返回空刻度而不报错 */
+export const resolveCoordinateAxisInputs = (
+  scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>,
+  guides: ReadonlyArray<IRPlotAxisGuide>,
+  axisTicksByRole: Readonly<Partial<Record<DimensionRole, TickSet>>> | undefined,
+  options: {
+    resolveTicks?: typeof resolveGuideTicks;
+    sampleTicks?: typeof sampleVisibleGuideTicks;
+  } = {},
+): Array<InputAxisLayout> => {
+  if (guides.length === 0) return [];
+  const resolveTicks = options.resolveTicks ?? resolveGuideTicks;
+  const sampleTicks = options.sampleTicks ?? sampleVisibleGuideTicks;
+
+  return guides.map(guide => {
+    const dimension = guide.dimension;
+    if (!isDimensionRole(dimension)) {
+      return { guide, candidateTicks: EMPTY_TICKS, visibleTicks: EMPTY_TICKS };
+    }
+    const scale = scales[dimension];
+    if (scale === undefined) {
+      return { guide, candidateTicks: EMPTY_TICKS, visibleTicks: EMPTY_TICKS };
+    }
+    const collected = axisTicksByRole?.[dimension];
+    const candidateTicks =
+      !hasExplicitGuideTickSource(guide.ticks) && collected !== undefined
+        ? collected
+        : resolveTicks(scale, guide.ticks, guide.tickLabels || undefined);
+    const visibleTicks = sampleTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+    return { guide, candidateTicks, visibleTicks };
+  });
+};
+
 /** 基于通用 `CoordinateFrame` 计算单条角色坐标轴的纯领域几何布局；缺少对应 `roleScale` 或无可绘内容时返回 `null` */
 export const layoutGenericAxis = (
   frame: CoordinateFrame,
-  guide: IRPlotAxisGuide,
+  axis: InputAxisLayout,
   {
+    logicalRanges,
     fontSize,
     labelGap: configuredLabelGap,
     textMeasurer: measure,
-    axisTicksByRole,
     roleRanges,
   }: GenericAxisLayoutOptions,
 ): CoordinateAxisLayout | null => {
+  const { guide, visibleTicks: ticks } = axis;
   assertNoCartesianOnlyAxisLineGeometry(guide);
   if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
     throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`);
@@ -108,12 +151,6 @@ export const layoutGenericAxis = (
   const scale = frame.roleScales?.[dimension];
   if (!scale) return null;
 
-  const collectedTicks = axisTicksByRole?.[dimension];
-  const candidateTicks =
-    !hasExplicitGuideTickSource(guide.ticks) && collectedTicks !== undefined
-      ? collectedTicks
-      : resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-  const ticks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
   const tickEntries = ticks.values
     .map((raw, index) => ({ raw, mapped: scale.coordinate(raw), label: ticks.labels[index] ?? String(raw) }))
     .filter(entry => Number.isFinite(entry.mapped));
@@ -154,7 +191,7 @@ export const layoutGenericAxis = (
   const lo = useContinuousRawDomain ? numericTicks[0] : 0;
   const hi = useContinuousRawDomain ? numericTicks[numericTicks.length - 1] : 0;
   const span = hi - lo;
-  const [rangeStart, rangeEnd] = roleRanges?.[dimension] ?? scale.range();
+  const [rangeStart, rangeEnd] = roleRanges?.[dimension] ?? logicalRanges[dimension] ?? scale.range();
   const hasMappedRange = Number.isFinite(rangeStart) && Number.isFinite(rangeEnd);
   const mappedSpan = hasMappedRange ? rangeEnd - rangeStart : 0;
   const [activeRangeStart, activeRangeEnd] = scale.range();
@@ -318,7 +355,7 @@ export const layoutGenericAxis = (
   });
 
   const title: AxisTextLayout | undefined = (() => {
-    const resolvedTitle = resolveAxisTitle(guide);
+    const resolvedTitle = axisTitleOf(guide);
     if (resolvedTitle === null) return undefined;
 
     const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
@@ -328,8 +365,8 @@ export const layoutGenericAxis = (
     const [point, tangent] = resolved;
     const unitTangent = vector2.normalize(tangent, [0, 0]);
     const normal = vector2.normal(unitTangent);
-    const rotate = resolveAxisTitleRotation(resolvedTitle, undefined, unitTangent);
-    const titleStyle = resolveAxisTitleTextStyle(resolvedTitle, unitTangent);
+    const rotate = axisTitleRotationOf(resolvedTitle, undefined, unitTangent);
+    const titleStyle = axisTitleTextStyleOf(resolvedTitle, unitTangent);
     const unrotatedSize = measure(buildGuideTextMeasurement(resolvedTitle.text, titleStyle, fontSize));
     const titleSize = calculateRotatedBoxSize(unrotatedSize, rotate ?? 0);
     const labelBand = Math.max(
@@ -371,8 +408,12 @@ export const resolveCoordinateAxes = (
   guidesCapability: CoordinateGuideCapability | undefined,
   context: CoordinateAxisLayoutContext,
 ): Array<CoordinateAxisLayout | null> => {
-  if (context.guides.length === 0) return [];
-  validateCoordinateGuideBatch(frame, guidesCapability, context.guides);
+  if (context.axes.length === 0) return [];
+  validateCoordinateGuideBatch(
+    frame,
+    guidesCapability,
+    context.axes.map(axis => axis.guide),
+  );
 
   if (guidesCapability?.layoutAxes !== undefined) {
     let layouts: Array<CoordinateAxisLayout | null>;
@@ -382,13 +423,13 @@ export const resolveCoordinateAxes = (
       if (cause instanceof RetikzPlotError) throw cause;
       throw new RetikzPlotError(`plot: coordinate "${frame.type}" guides.layoutAxes failed`, { cause });
     }
-    if (layouts.length !== context.guides.length) {
+    if (layouts.length !== context.axes.length) {
       throw new RetikzPlotError(
-        `plot: coordinate "${frame.type}" guides.layoutAxes returned ${layouts.length} layout(s) for ${context.guides.length} guide(s)`,
+        `plot: coordinate "${frame.type}" guides.layoutAxes returned ${layouts.length} layout(s) for ${context.axes.length} guide(s)`,
       );
     }
     return layouts;
   }
 
-  return context.guides.map(guide => layoutGenericAxis(frame, guide, context));
+  return context.axes.map(axis => layoutGenericAxis(frame, axis, context));
 };

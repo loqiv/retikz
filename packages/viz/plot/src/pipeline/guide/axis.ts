@@ -9,8 +9,8 @@ import {
   axisShapeTickMarkOf,
   axisTickLabelStyleOf,
   axisTickLineStyleOf,
+  axisTitleOf,
   guideLineStyleProps,
-  resolveAxisTitle,
   shapeTickMarkSizeOf,
 } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
@@ -176,7 +176,7 @@ const emitAxisLayer = (
   }
 
   if (layout.title !== undefined) {
-    const resolvedTitle = resolveAxisTitle(guide);
+    const resolvedTitle = axisTitleOf(guide);
     const titleBaseStyle = resolvedTitle === null ? {} : guideTextStyleWithoutAlign(resolvedTitle);
     axisChildren.push(emitAxisTextNode(layout.title, titleBaseStyle, options.fontSize));
   }

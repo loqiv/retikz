@@ -298,7 +298,7 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 #### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale/scale.ts"} startLine={44}>PositionScale</ApiSourceLink>
 
-Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales
+Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales. Range updates rebuild a new instance internally and never mutate published scales in place
 
 <DocTabs defaultValue="members">
 
@@ -308,12 +308,11 @@ Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is alway
 
 | Member                 | Type                                     | Default | Description                                                                                                                                             |
 | ---------------------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth`   | `number`                                 | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call                  |
+| `readonly bandwidth`   | `number`                                 | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)                                                       |
 | `readonly continuity?` | `PositionScaleContinuity`                | —       | Topological continuity of the position scale (`discrete` or `continuous`); inferred from `bandwidth > 0` when omitted on hand-written stubs             |
 | `coordinate`           | `(value: unknown) => number`             | —       | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
 | `domain`               | `() => ReadonlyArray<IRDataScalarValue>` | —       | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                    |
 | `range`                | `() => NumericRange`                     | —       | Returns the effective output range `[start, end]` after applying `reverse`                                                                              |
-| `setRange`             | `(range: NumericRange) => void`          | —       | Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled                          |
 | `readonly step`        | `number`                                 | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                   |
 | `tickKind?`            | `FieldMeasurementType`                   | —       | Tick measurement type used by guide formatters; custom scales may omit this to keep raw tick labels                                                     |
 | `ticks`                | `(count?: number) => TickSet`            | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
@@ -334,7 +333,6 @@ export type PositionScale = {
   ticks: (count?: number) => TickSet;
   tickKind?: FieldMeasurementType;
   range: () => NumericRange;
-  setRange: (range: NumericRange) => void;
 };
 ```
 

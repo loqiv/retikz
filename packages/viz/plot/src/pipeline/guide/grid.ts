@@ -6,9 +6,9 @@ import type { CoordinateFrame, CoordinateGuideCapability, PositionScale, TickSet
 import { RetikzPlotError } from '../../error';
 import {
   canProjectGridLine,
+  defaultGridSpanOf,
   projectCoordinateGridLine,
   projectDefaultCoordinateGridLine,
-  resolveDefaultGridSpan,
 } from '../../geometry';
 import type { AxisGridConfig } from '../../providers';
 import {
@@ -113,7 +113,7 @@ export const emitCoordinateGridLayers = (
 
     let defaultGridSpan: Readonly<{ otherRole: DimensionRole; otherRange: NumericRange }> | undefined;
     if (!hasCustomGridProjector) {
-      const spanResolution = resolveDefaultGridSpan(frame, role, context.roleRanges);
+      const spanResolution = defaultGridSpanOf(frame, role, context.roleRanges);
       if (spanResolution === null || spanResolution.otherRange === null) {
         if (shouldRejectGrid(guide)) {
           const otherRole = spanResolution?.otherRole ?? (frame.roles[0] === role ? frame.roles[1] : frame.roles[0]);

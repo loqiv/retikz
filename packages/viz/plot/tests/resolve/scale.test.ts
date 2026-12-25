@@ -427,7 +427,7 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
         ? (child as IRScope).children.flatMap(collectNodes)
         : [];
 
-  it('静态 range 留白（含显式 range）随 setRange 重算', () => {
+  it('静态 range 留白（含显式 range）随 withRange 不可变重算', () => {
     const ops: Array<IRPlotScaleOperation> = [
       { type: 'linear', name: 'x', domain: [0, 100], domainPadding: { kind: 'range', lower: 10, upper: 10 } },
       {
@@ -440,9 +440,10 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
     ];
     for (const op of ops) {
       const padded = resolvePositionScale(op, [], [0, 100]);
-      padded.setRange([20, 70]);
-      expect(padded.coordinate(0)).toBeCloseTo(30, 6);
-      expect(padded.coordinate(100)).toBeCloseTo(60, 6);
+      const resized = padded.withRange([20, 70]);
+      expect(padded.coordinate(0)).toBeCloseTo(10, 6);
+      expect(resized.coordinate(0)).toBeCloseTo(30, 6);
+      expect(resized.coordinate(100)).toBeCloseTo(60, 6);
     }
   });
 

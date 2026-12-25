@@ -87,7 +87,6 @@ const bandStub = (categories: Array<string>, range: [number, number]): PositionS
     },
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: () => [r0, r1],
-    setRange: () => undefined,
   };
 };
 
@@ -107,7 +106,6 @@ const linearStub = (domain: [number, number], range: [number, number]): Position
     },
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: () => [r0, r1],
-    setRange: () => undefined,
   };
 };
 

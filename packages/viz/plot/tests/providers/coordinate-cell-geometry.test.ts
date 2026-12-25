@@ -79,7 +79,6 @@ const linearStub = (domain: [number, number], range: [number, number], bandwidth
     },
     ticks: () => ({ ticks: [], labels: [] }) as unknown as ReturnType<PositionScale['ticks']>,
     range: () => [r0, r1],
-    setRange: () => undefined,
   };
 };
 
@@ -747,26 +746,18 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
               type: literal('noproj').describe('Discriminator: no-project-cell custom coordinate operation'),
             }),
             roles: ['x', 'y'],
-            resolve: (_operation, ctx) => {
-              const xValues = ctx.collectRoleValues('x');
-              const yValues = ctx.collectRoleValues('y');
-              const xScale = ctx.buildPositionScale(ctx.resolveScaleForRole('x', undefined, xValues), xValues, [
-                0,
-                ctx.width,
-              ]);
-              const yScale = ctx.buildPositionScale(ctx.resolveScaleForRole('y', undefined, yValues), yValues, [
-                ctx.height,
-                0,
-              ]);
-
-              return {
-                frame: createCoordinateFrame('noproj', ['x', 'y'], values => {
-                  const x = xScale.coordinate(values[0]);
-                  const y = yScale.coordinate(values[1]);
-                  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-                }),
-                plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-              };
+            layout: (_operation, ctx) => ({
+              plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+              ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
+            }),
+            createFrame: (_operation, _layout, ctx) => {
+              const xScale = ctx.scales.x!;
+              const yScale = ctx.scales.y!;
+              return createCoordinateFrame('noproj', ['x', 'y'], values => {
+                const x = xScale.coordinate(values[0]);
+                const y = yScale.coordinate(values[1]);
+                return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+              });
             },
           }),
         ],
@@ -783,37 +774,31 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         type: literal('curved-cell').describe('Discriminator: project-cell custom coordinate operation'),
       }),
       roles: ['x', 'y'],
-      resolve: (_operation, ctx) => {
-        const xValues = ctx.collectRoleValues('x');
-        const yValues = ctx.collectRoleValues('y');
-        const xScale = ctx.buildPositionScale(ctx.resolveScaleForRole('x', undefined, xValues), xValues, [
-          0,
-          ctx.width,
-        ]);
-        const yScale = ctx.buildPositionScale(ctx.resolveScaleForRole('y', undefined, yValues), yValues, [
-          ctx.height,
-          0,
-        ]);
+      layout: (_operation, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
+      }),
+      createFrame: (_operation, layout, ctx) => {
+        const xScale = ctx.scales.x!;
+        const yScale = ctx.scales.y!;
+        const width = layout.plotArea.width;
 
         const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
           const x = xScale.coordinate(values[0]);
           const y = yScale.coordinate(values[1]);
-          return Number.isFinite(x) && Number.isFinite(y) ? [x, y + 16 * Math.sin((x / ctx.width) * Math.PI)] : null;
+          return Number.isFinite(x) && Number.isFinite(y) ? [x, y + 16 * Math.sin((x / width) * Math.PI)] : null;
         };
 
-        return {
-          frame: createCoordinateFrame('curved-cell', ['x', 'y'], projectRoles, {
-            roleScales: { x: xScale, y: yScale },
-            projectCell: cell => {
-              const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / ctx.width) * Math.PI)], {
-                curvedPrimary: true,
-              });
-              const position = calculateContourAabbCenter(points);
-              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
-            },
-          }),
-          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-        };
+        return createCoordinateFrame('curved-cell', ['x', 'y'], projectRoles, {
+          roleScales: { x: xScale, y: yScale },
+          projectCell: cell => {
+            const points = densifyCellContour(cell, (x, y) => [x, y + 16 * Math.sin((x / width) * Math.PI)], {
+              curvedPrimary: true,
+            });
+            const position = calculateContourAabbCenter(points);
+            return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+          },
+        });
       },
     });
     const options: PlotsLoweringOptions = {
@@ -891,35 +876,28 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
         }),
       ],
       cellProjectionChannels: { 'lift.amount': 'lift' },
-      resolve: (_operation, ctx) => {
-        const xValues = ctx.collectRoleValues('x');
-        const yValues = ctx.collectRoleValues('y');
-        const xScale = ctx.buildPositionScale(ctx.resolveScaleForRole('x', undefined, xValues), xValues, [
-          0,
-          ctx.width,
-        ]);
-        const yScale = ctx.buildPositionScale(ctx.resolveScaleForRole('y', undefined, yValues), yValues, [
-          ctx.height,
-          0,
-        ]);
+      layout: (_operation, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
+      }),
+      createFrame: (_operation, _layout, ctx) => {
+        const xScale = ctx.scales.x!;
+        const yScale = ctx.scales.y!;
         const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
           const x = xScale.coordinate(values[0]);
           const y = yScale.coordinate(values[1]);
           return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
         };
 
-        return {
-          frame: createCoordinateFrame('lift-cell', ['x', 'y'], projectRoles, {
-            roleScales: { x: xScale, y: yScale },
-            projectCell: (cell, options) => {
-              const lift = typeof options?.params?.lift === 'number' ? options.params.lift : 0;
-              const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
-              const position = calculateContourAabbCenter(points);
-              return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
-            },
-          }),
-          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-        };
+        return createCoordinateFrame('lift-cell', ['x', 'y'], projectRoles, {
+          roleScales: { x: xScale, y: yScale },
+          projectCell: (cell, options) => {
+            const lift = typeof options?.params?.lift === 'number' ? options.params.lift : 0;
+            const points = densifyCellContour(cell, (x, y) => [x, y - lift]);
+            const position = calculateContourAabbCenter(points);
+            return position === null ? null : { position, shape: { type: 'contour', params: { points } } };
+          },
+        });
       },
     });
 

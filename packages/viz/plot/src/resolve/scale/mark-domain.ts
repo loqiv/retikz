@@ -14,7 +14,7 @@ import { resolveMarkInstances, resolveMarkOperation } from '../mark';
 import { orientNumericRange } from './mapping';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
-import type { DomainPaddingScale } from './types';
+import type { DomainPaddingScale, RebuildablePositionScale } from './types';
 
 const DEFAULT_CLEARANCE = 0;
 
@@ -198,10 +198,20 @@ export const createMarkPaddingContext = (
     // 布局完成后统一求解共享域，返回本轮是否已稳定
     finishLayout: (): boolean => {
       const previousRevision = revision;
+      const dirtyScopes = new Set<string>();
 
-      // 径向等后置角色先更新；角向边界可消费其最新映射
+      // 径向等后置角色先更新；同 scope 内若有后置角色变更，则延后前置角色至下一轮消费不可变新帧
       for (const [groupKey, group] of [...groups].reverse()) {
         if (group.observations.size === 0) continue;
+
+        let dependsOnUpdatedScope = false;
+        for (const scopeKey of group.observations.keys()) {
+          if (dirtyScopes.has(scopeKey)) {
+            dependsOnUpdatedScope = true;
+            break;
+          }
+        }
+        if (dependsOnUpdatedScope) continue;
 
         const padding = calculateGroupPadding(groupKey, group);
         if (
@@ -211,6 +221,7 @@ export const createMarkPaddingContext = (
         ) {
           group.padding = padding;
           revision++;
+          for (const scopeKey of group.observations.keys()) dirtyScopes.add(scopeKey);
         }
       }
 
@@ -289,7 +300,7 @@ export const createMarkPaddingContext = (
       source,
       samples,
       { mapping, initialRange, reverse, minimum = { lower: 0, upper: 0 }, participants },
-    ): PositionScale => {
+    ): RebuildablePositionScale => {
       let group = groups.get(groupKey);
       if (group === undefined) {
         group = { observations: new Map() };
@@ -297,16 +308,19 @@ export const createMarkPaddingContext = (
       }
 
       const activeGroup = group;
+      const frozenPadding = activeGroup.padding ?? { lower: 0, upper: 0 };
+      const trackedMarks = participants ?? source.marks;
 
-      const observeRangeScale = (range: NumericRange): PositionScale => {
-        const length = Math.abs(range[1] - range[0]);
+      const buildForLogicalRange = (logicalRange: NumericRange): RebuildablePositionScale => {
+        const effectiveRange = orientNumericRange(logicalRange, reverse);
+        const length = Math.abs(effectiveRange[1] - effectiveRange[0]);
         if (!Number.isFinite(length) || length <= 0)
           throw new RetikzPlotError(`scale ${groupKey} domainPadding requires positive range`);
 
         activeGroup.observations.set(scopeKey, {
           samples,
           mapping,
-          range,
+          range: effectiveRange,
           length,
           clearance: {
             lower:
@@ -318,46 +332,23 @@ export const createMarkPaddingContext = (
           minimum,
         });
 
-        return mapping.createScale(activeGroup.padding ?? { lower: 0, upper: 0 }, range);
+        const inner = mapping.createScale(frozenPadding, effectiveRange);
+        const result: RebuildablePositionScale = {
+          coordinate: inner.coordinate,
+          domain: inner.domain,
+          range: inner.range,
+          ticks: inner.ticks,
+          tickKind: inner.tickKind,
+          bandwidth: inner.bandwidth,
+          step: inner.step,
+          continuity: inner.continuity,
+          withRange: nextRange => buildForLogicalRange(nextRange),
+        };
+        protectedMarks.set(result, trackedMarks);
+        return result;
       };
 
-      let activeRange: NumericRange = orientNumericRange(initialRange, reverse);
-      let activePadding = activeGroup.padding;
-      let current = observeRangeScale(activeRange);
-
-      const scale = (): PositionScale => {
-        if (activePadding !== activeGroup.padding) {
-          activePadding = activeGroup.padding;
-          current = mapping.createScale(activePadding ?? { lower: 0, upper: 0 }, activeRange);
-        }
-
-        return current;
-      };
-
-      const result: PositionScale = {
-        coordinate: value => scale().coordinate(value),
-        domain: () => scale().domain(),
-        range: () => scale().range(),
-        ticks: count => scale().ticks(count),
-        tickKind: current.tickKind,
-        get bandwidth() {
-          return scale().bandwidth;
-        },
-        get step() {
-          return scale().step;
-        },
-        get continuity() {
-          return scale().continuity;
-        },
-        setRange: range => {
-          activeRange = orientNumericRange(range, reverse);
-          activePadding = activeGroup.padding;
-          current = observeRangeScale(activeRange);
-        },
-      };
-      protectedMarks.set(result, participants ?? source.marks);
-
-      return result;
+      return buildForLogicalRange(initialRange);
     },
   };
 };
@@ -385,7 +376,7 @@ export type MarkPaddingContext = Readonly<{
       minimum?: MarkPaddingResolution;
       participants?: ReadonlyArray<IRPlotMark>;
     },
-  ) => PositionScale;
+  ) => RebuildablePositionScale;
 }>;
 
 /** 读取公开 mark 分支，普通 padding 不进入逐点路径 */

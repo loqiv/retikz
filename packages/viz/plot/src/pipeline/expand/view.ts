@@ -14,7 +14,7 @@ import type {
 import { PositionScaleContinuity, readCoordinateScaleNames } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import type { MarkDataView, MarkPaddingContext } from '../../resolve';
+import type { CoordinateProjectionBinding, MarkDataView, MarkPaddingContext } from '../../resolve';
 import {
   isAxisGuide,
   orientNumericRange,
@@ -46,6 +46,8 @@ export type PlotStructuralScope = Readonly<{
   markDataView: MarkDataView;
   /** 该作用域对应的运行时坐标帧 */
   frame: CoordinateFrame;
+  /** 该作用域对应的独立投影校验与伴生通道绑定 */
+  projection?: CoordinateProjectionBinding;
   /** 该作用域下沉到根坐标系的平移偏移 */
   offset: Vector2;
   /** 该作用域已解析的图元通道（供区间定位复用伴生投影通道解析结果） */

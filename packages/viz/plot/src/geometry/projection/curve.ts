@@ -434,8 +434,8 @@ export const stitchPathCommands = (
   return result;
 };
 
-/** 解析二维默认网格所依赖的正交角色及其有效跨度（供公共网格投影与管线发射共用单一事实源） */
-export const resolveDefaultGridSpan = (
+/** 计算二维默认网格所依赖的正交角色及其有效跨度（供公共网格投影与管线发射共用单一事实源） */
+export const defaultGridSpanOf = (
   frame: CoordinateFrame,
   role: DimensionRole,
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>,
@@ -674,7 +674,7 @@ export const projectCoordinateGridLine = (
   }
   if (!isFiniteNumber(context.coordinate)) return null;
 
-  const spanResolution = resolveDefaultGridSpan(frame, context.role, context.roleRanges);
+  const spanResolution = defaultGridSpanOf(frame, context.role, context.roleRanges);
   if (spanResolution === null || spanResolution.otherRange === null) return null;
 
   return projectDefaultCoordinateGridLine(

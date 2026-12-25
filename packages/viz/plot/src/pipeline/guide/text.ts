@@ -2,7 +2,7 @@ import type { IRNode } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
 import type { InputGuideTextVisual } from '../../shared';
-import { resolveGuideFontWithFallback } from '../../shared';
+import { guideFontWithFallbackOf } from '../../shared';
 
 const GUIDE_LAYOUT_KEYS = ['textAlign', 'lineHeight', 'maxTextWidth', 'textWrap', 'textOverflow'] as const;
 const GUIDE_STYLE_KEYS = ['textColor', 'opacity'] as const;
@@ -12,7 +12,7 @@ export const buildGuideTextSourceProps = (
   value: InputGuideTextVisual,
   fontSize?: number,
 ): Pick<IRNode, 'style' | 'layout' | 'rotate'> => {
-  const font = resolveGuideFontWithFallback(value.font, fontSize);
+  const font = guideFontWithFallbackOf(value.font, fontSize);
   return {
     style: {
       ...pickDefined(value, GUIDE_STYLE_KEYS),

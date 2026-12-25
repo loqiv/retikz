@@ -7,6 +7,7 @@ import type { AnyMarkDefinition } from '../../providers';
 import { projectIntervalCellGeometry, projectRoleAnchor } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import type { CoordinateProjectionBinding } from '../coordinate';
 import { collectMarkFields, createFieldCollector } from './fields';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
 
@@ -27,11 +28,23 @@ export const resolveDatumAnchor = (
   frame: CoordinateFrame,
   context: MarkResolveContext,
   intervalContext?: IntervalContext,
+  projection?: CoordinateProjectionBinding,
 ): Position | null => {
   const { row } = instance;
   const { operation } = resolveMarkOperation(mark, context);
   if (operation.type === PlotMark.Interval) {
-    const geometry = projectIntervalCellGeometry(operation, row, frame, intervalContext);
+    const geometry = projectIntervalCellGeometry(
+      operation,
+      row,
+      frame,
+      intervalContext,
+      projection === undefined
+        ? undefined
+        : {
+            parseCell: projection.parseCell,
+            cellProjectionChannels: projection.cellProjectionChannels,
+          },
+    );
     return geometry === null ? null : (geometry.anchor ?? geometry.position);
   }
 

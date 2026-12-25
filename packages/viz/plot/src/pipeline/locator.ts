@@ -18,10 +18,9 @@ import {
   buildIntervalContext,
   collectCellProjectionResolvers,
   MARK_REGISTRY,
-  parseCoordinateProjection,
   projectIntervalCellGeometry,
 } from '../providers';
-import { doesFacetValueMatch, resolveDatumAnchor } from '../resolve';
+import { doesFacetValueMatch, parseCoordinateProjection, resolveDatumAnchor } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
@@ -327,6 +326,8 @@ export const createPlotLocatorFromDataArtifact = (
       intervalContext: IntervalContext | undefined;
       geometryOptions: {
         validatedStaticParams: JsonObject | null;
+        parseCell?: (params: JsonObject) => JsonObject;
+        cellProjectionChannels?: Readonly<Record<string, string>>;
         channels: PlotStructuralScope['channels'];
         projectionResolvers: ReadonlyArray<CellProjectionResolverEntry> | undefined;
       };
@@ -343,12 +344,15 @@ export const createPlotLocatorFromDataArtifact = (
       geometryOptions: {
         validatedStaticParams:
           mark.type === PlotMark.Interval
-            ? (parseCoordinateProjection(mark.properties?.projection, scope.frame, 'cell') ?? null)
+            ? (parseCoordinateProjection(mark.properties?.projection, scope.projection, scope.frame.type, 'cell') ??
+              null)
             : null,
+        parseCell: scope.projection?.parseCell,
+        cellProjectionChannels: scope.projection?.cellProjectionChannels,
         channels: scope.channels,
         projectionResolvers:
           mark.type === PlotMark.Interval && scope.channels !== undefined
-            ? collectCellProjectionResolvers(mark, scope.frame, scope.channels)
+            ? collectCellProjectionResolvers(mark, scope.projection?.cellProjectionChannels, scope.channels)
             : undefined,
       },
     };
@@ -433,9 +437,14 @@ export const createPlotLocatorFromDataArtifact = (
       ) {
         continue;
       }
-      const rawPosition = resolveDatumAnchor(markDataView.mark, { kind: 'row', row, transformedIndex }, frame, {
-        registry: markRegistry,
-      });
+      const rawPosition = resolveDatumAnchor(
+        markDataView.mark,
+        { kind: 'row', row, transformedIndex },
+        frame,
+        { registry: markRegistry },
+        undefined,
+        scope.projection,
+      );
       if (rawPosition === null) continue;
 
       const meta: JsonObject = {

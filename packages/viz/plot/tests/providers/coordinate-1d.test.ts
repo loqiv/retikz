@@ -7,9 +7,8 @@ import { strictObject } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { CARTESIAN_COORDINATES, resolvePlotScaleRegistry } from '../../src/providers';
-import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../src/resolve';
-import { resolvePositionScale } from '../../src/resolve/scale';
+import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
+import { resolveCoordinateAxisInputs, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel, measureNodeText } from '../helpers/text-measurement';
@@ -470,34 +469,45 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
   });
 
   it('cartesian1D 消费 roleRangeOverrides.x 与 guides.layoutAxes 的二态 roleRanges', () => {
-    const definition = CARTESIAN_COORDINATES.find(item => item.type === 'cartesian1D')!;
-    const scaleRegistry = resolvePlotScaleRegistry();
     const axisGuide = { type: 'axis' as const, dimension: 'x', ticks: { values: [0, 10] } };
-    const resolution = definition.resolve({ type: 'cartesian1D', x: 'xs', direction: 0 } as never, {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [{ type: 'linear', name: 'xs', domain: [0, 10], domainPadding: 0 }],
+      coordinate: { type: 'cartesian1D', x: 'xs', direction: 0 },
+      marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'x' } } } }],
+      guides: [axisGuide],
+    });
+    const resolution = resolveCoordinateFrame(spec, {
+      rows: [{ x: 0 }, { x: 10 }],
+      model: [{ name: 'x', type: 'continuous' }],
       width: 480,
       height: 200,
       fontSize: 11,
-      reserve: { top: 0, right: 0, bottom: 0, left: 0 },
       textMeasurer: measureLabel,
-      axisGuides: [axisGuide],
-      collectRoleValues: () => [0, 10],
-      resolveScaleForRole: () => ({ type: 'linear', name: 'xs', domain: [0, 10] }),
-      resolvePositionScaleContinuity: () => 'continuous',
-      assertBaselineScaleCompatible: () => {},
-      buildPositionScale: (scaleDef, values, range) =>
-        resolvePositionScale(scaleDef, values, range, { registry: scaleRegistry }),
-      resolveGuideTicks,
-      sampleVisibleGuideTicks,
       roleRangeOverrides: { x: [40, 200] },
+      registries: {
+        coordinates: resolveCoordinateRegistry(),
+        scales: resolvePlotScaleRegistry(),
+        marks: MARK_REGISTRY,
+      },
     });
 
     const p0 = resolution.frame.projectRoles([0])!;
     const p10 = resolution.frame.projectRoles([10])!;
     expect(p10[0] - p0[0]).toBeCloseTo(160, 5);
 
+    const axisInputs = resolveCoordinateAxisInputs(
+      resolution.frame.roleScales ?? {},
+      [axisGuide],
+      resolution.axisTicksByRole,
+    );
+
     // 显式 roleRanges.x 覆盖轴线视觉跨度
     const explicitLayout = resolution.guides!.layoutAxes!({
-      guides: [axisGuide],
+      axes: axisInputs,
+      logicalRanges: resolution.logicalRanges,
       fontSize: 11,
       textMeasurer: measureLabel,
       roleRanges: { x: [10, 300] },
@@ -511,12 +521,14 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
 
     // 省略 roleRanges 与传入 {} 等价，均沿用布局范围而非 containment 收窄后的 [40, 200]
     const omittedLayout = resolution.guides!.layoutAxes!({
-      guides: [axisGuide],
+      axes: axisInputs,
+      logicalRanges: resolution.logicalRanges,
       fontSize: 11,
       textMeasurer: measureLabel,
     })[0]!;
     const emptyLayout = resolution.guides!.layoutAxes!({
-      guides: [axisGuide],
+      axes: axisInputs,
+      logicalRanges: resolution.logicalRanges,
       fontSize: 11,
       textMeasurer: measureLabel,
       roleRanges: {},

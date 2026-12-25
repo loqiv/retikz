@@ -14,7 +14,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { ChannelScaleResolution, PositionScale, PositionScalePolicy } from '../../contract';
+import type { ChannelScaleResolution, PositionScalePolicy } from '../../contract';
 import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
@@ -25,6 +25,7 @@ import type {
   ChannelScaleMappingContext,
   ChannelScaleResolveContext,
   DomainPaddingScale,
+  RebuildablePositionScale,
   ScaleResolveContext,
 } from './types';
 
@@ -95,52 +96,46 @@ export const resolveAttributeMapping = (
 export const parseScaleScalar = (value: unknown): IRDataScalarValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
 
-/** 将独立数学映射投影为坐标消费者；`setRange` 接收逻辑布局范围并保持 `reverse` 方向，更新不改变其他视图 */
+/** 将独立数学映射投影为不可变位置比例尺；`withRange` 接收逻辑布局范围并保持 `reverse` 方向，返回全新实例而不修改当前实例 */
 export const createPositionScale = (
   initial: ScaleResolution,
   type: string,
   policy: PositionScalePolicy,
   reverse?: boolean,
-): PositionScale => {
-  let current = initial;
-  const numericRange = (): NumericRange => {
-    const [start, end] = current.range;
-    if (typeof start !== 'number' || typeof end !== 'number')
-      throw new RetikzPlotError(`position scale "${type}" requires a numeric range`);
-    return [start, end];
-  };
-  numericRange();
-  if (current.rebuild === undefined)
+): RebuildablePositionScale => {
+  const [rangeStart, rangeEnd] = initial.range;
+  if (typeof rangeStart !== 'number' || typeof rangeEnd !== 'number') {
+    throw new RetikzPlotError(`position scale "${type}" requires a numeric range`);
+  }
+  const rebuild = initial.rebuild;
+  if (rebuild === undefined) {
     throw new RetikzPlotError(`position scale "${type}" requires independent range rebuilding`);
+  }
+  const bandwidth = initial.bandwidth ?? 0;
+  const step = initial.step ?? 0;
+  const continuity = policy.continuity;
+  const tickKind =
+    policy.tickKind ??
+    (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous);
+
   return {
     coordinate: value => {
-      const result = current.map(parseScaleScalar(value));
+      const result = initial.map(parseScaleScalar(value));
       if (result === undefined) return NaN;
       if (typeof result !== 'number' || !Number.isFinite(result))
         throw new RetikzPlotError(`position scale "${type}" must produce finite numbers`);
       return result;
     },
-    domain: () => current.domain,
-    get bandwidth() {
-      return current.bandwidth ?? 0;
-    },
-    get step() {
-      return current.step ?? 0;
-    },
-    get continuity() {
-      return policy.continuity;
-    },
-    get tickKind() {
-      return (
-        policy.tickKind ??
-        (policy.continuity === 'discrete' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous)
-      );
-    },
+    domain: () => initial.domain,
+    bandwidth,
+    step,
+    continuity,
+    tickKind,
     ticks: count => {
-      if (policy.continuity === 'discrete') return { values: [...current.domain], labels: current.domain.map(String) };
-      if (current.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
-      const values = [...current.ticks(count)];
-      const [low, high] = current.domain.map(Number);
+      if (policy.continuity === 'discrete') return { values: [...initial.domain], labels: initial.domain.map(String) };
+      if (initial.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
+      const values = [...initial.ticks(count)];
+      const [low, high] = initial.domain.map(Number);
       const timeFormatter =
         policy.tickKind === FieldMeasurementType.Temporal
           ? d3ScaleUtc().domain([low, high]).tickFormat(count)
@@ -151,11 +146,9 @@ export const createPositionScale = (
           : d3TickFormat(low, high, count ?? 5);
       return { values, labels: values.map(value => format(value)) };
     },
-    range: numericRange,
-    setRange: range => {
-      if (current.rebuild === undefined) throw new RetikzPlotError(`scale "${type}" does not support range rebuilding`);
-      current = current.rebuild({ range: orientNumericRange(range, reverse) });
-    },
+    range: (): NumericRange => [rangeStart, rangeEnd],
+    withRange: nextRange =>
+      createPositionScale(rebuild({ range: orientNumericRange(nextRange, reverse) }), type, policy, reverse),
   };
 };
 

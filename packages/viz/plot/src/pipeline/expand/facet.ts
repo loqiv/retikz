@@ -17,6 +17,7 @@ import { RetikzPlotError } from '../../error';
 import type {
   CanonicalPlotGuideTheme,
   CoordinateFrameResolution,
+  CoordinateProjectionBinding,
   CoordinateResolveContext,
   CoordinateScopeRegistry,
   FacetGrid,
@@ -43,6 +44,7 @@ import {
   requireCoordinateDefinition,
   resolveAxisGridApplyTo,
   resolveCoordinateAxes,
+  resolveCoordinateAxisInputs,
   resolveCoordinateFrame,
   resolveFacetHeaderLabelRotation,
   resolveFacetLabelText,
@@ -160,7 +162,12 @@ export type FacetLoweringInput = Readonly<{
     view: MarkDataView,
     frame: CoordinateFrame,
     dimensions: { width: number; height: number },
-    target: { anchors: AnchorRegistry; targets: MarkTargetResolution | undefined; scopeContext?: JsonObject },
+    target: {
+      anchors: AnchorRegistry;
+      targets: MarkTargetResolution | undefined;
+      scopeContext?: JsonObject;
+      coordinateProjection?: CoordinateProjectionBinding;
+    },
   ) => IRChild | null;
   lowerRootLegends: (area: BoundsRect, views: Array<MarkDataView>) => Array<IRScope>;
 }>;
@@ -598,11 +605,15 @@ const lowerFacetPanelScope = (
       ? undefined
       : new Map<IRPlotAxisGuide, CoordinateAxisLayout | null>(
           resolveCoordinateAxes(frameResolution.frame, frameResolution.guides, {
-            guides: missingAxisGuides,
+            axes: resolveCoordinateAxisInputs(
+              frameResolution.frame.roleScales ?? {},
+              missingAxisGuides,
+              frameResolution.axisTicksByRole,
+            ),
+            logicalRanges: frameResolution.logicalRanges,
             fontSize: axisFontSize,
             ...(panelLayout?.labelGap !== undefined ? { labelGap: panelLayout.labelGap } : {}),
             textMeasurer: options.textMeasurer,
-            axisTicksByRole: frameResolution.axisTicksByRole,
           }).map((layout, index) => [missingAxisGuides[index], layout] as const),
         );
   const visibleAxisLayouts = visibleAxisGuides.map(guide =>
@@ -665,7 +676,12 @@ const lowerFacetPanelScope = (
       view,
       frameResolution.frame,
       { width: panelWidth, height: panelHeight },
-      { anchors: panelAnchors, targets: panelTargets, scopeContext: panelContext },
+      {
+        anchors: panelAnchors,
+        targets: panelTargets,
+        scopeContext: panelContext,
+        coordinateProjection: frameResolution.projection,
+      },
     );
     if (layer === null) continue;
     markLayers.push(layer);
@@ -675,6 +691,7 @@ const lowerFacetPanelScope = (
       structuralScopes.push({
         markDataView: view,
         frame: frameResolution.frame,
+        projection: frameResolution.projection,
         offset: [translateX, translateY],
         scopeContext: panelContext,
         ...(provenance !== undefined && view.mark.encodings.series !== undefined ? { renderedSeries } : {}),
@@ -683,6 +700,7 @@ const lowerFacetPanelScope = (
       structuralScopes.push({
         markDataView: view,
         frame: frameResolution.frame,
+        projection: frameResolution.projection,
         offset: [translateX, translateY],
         ...(view.mark.type === PlotMark.Interval ? { channels: resolveCachedMarkChannels(view) } : {}),
         scopeContext: panelContext,

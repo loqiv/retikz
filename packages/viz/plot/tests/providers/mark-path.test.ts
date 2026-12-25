@@ -1215,32 +1215,31 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
         read: operation => ({ x: operation.x, y: operation.y }),
         bind: (source, scaleNames) => ({ ...source, ...scaleNames }),
       },
-      resolve: (operation, ctx) => {
-        const xScale = ctx.resolveScaleForRole('x', operation.x, ctx.collectRoleValues('x'));
-        const yScale = ctx.resolveScaleForRole('y', operation.y, ctx.collectRoleValues('y'));
-        const xPos = ctx.buildPositionScale(xScale, ctx.collectRoleValues('x'), [0, ctx.width]);
-        const yPos = ctx.buildPositionScale(yScale, ctx.collectRoleValues('y'), [ctx.height, 0]);
-        return {
-          plotArea: { x: 0, y: 0, width: ctx.width, height: ctx.height },
-          frame: createCoordinateFrame(
-            operation.type,
-            ['x', 'y'],
-            ([x, y]) => {
+      layout: (_operation, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width], y: [ctx.size.height, 0] },
+      }),
+      createFrame: (operation, _layout, ctx) => {
+        const xPos = ctx.scales.x!;
+        const yPos = ctx.scales.y!;
+        return createCoordinateFrame(
+          operation.type,
+          ['x', 'y'],
+          ([x, y]) => {
+            const px = xPos.coordinate(x);
+            const py = yPos.coordinate(y);
+            return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
+          },
+          {
+            roleScales: { x: xPos, y: yPos },
+            mapRoles: ([x, y]) => {
               const px = xPos.coordinate(x);
               const py = yPos.coordinate(y);
               return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
             },
-            {
-              roleScales: { x: xPos, y: yPos },
-              mapRoles: ([x, y]) => {
-                const px = xPos.coordinate(x);
-                const py = yPos.coordinate(y);
-                return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
-              },
-              projectMappedRoles: ([px, py]) => [px, py],
-            },
-          ),
-        };
+            projectMappedRoles: ([px, py]) => [px, py],
+          },
+        );
       },
     });
     const customOpts: PlotsLoweringOptions = {

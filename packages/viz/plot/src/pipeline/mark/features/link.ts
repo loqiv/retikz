@@ -6,7 +6,7 @@ import type { CoordinateFrame, InputMarkInstance, MarkChannels, MarkInstance } f
 import { expandMarkInstances, getChannelValueEvaluator, mapPositionInput, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectSegment, projectCoordinateSegment } from '../../../geometry';
-import { parseCoordinateProjection } from '../../../providers';
+import { parseCoordinateProjection } from '../../../resolve';
 import type { CoordinateConnection, IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
@@ -78,7 +78,12 @@ export const lowerLinkInstances = (
       );
     }
   }
-  const projection = parseCoordinateProjection(mark.properties?.projection, frame, 'segment');
+  const projection = parseCoordinateProjection(
+    mark.properties?.projection,
+    context?.coordinateProjection,
+    frame.type,
+    'segment',
+  );
   const segmentOptions = projection === undefined ? undefined : { params: projection };
   const children: Array<IRChild> = [];
   const deliveries = context?.deliveries;

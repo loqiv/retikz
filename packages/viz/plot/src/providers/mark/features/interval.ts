@@ -7,6 +7,7 @@ import type {
   CellGeometry,
   CellProjectionOptions,
   CoordinateCell,
+  CoordinateFrame,
   IntervalContext,
   MarkChannels,
   PositionScale,
@@ -24,8 +25,6 @@ import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import type { ResolvedCoordinateFrame } from '../../coordinate';
-import { parseCoordinateProjection } from '../../coordinate';
 import { mapRoleValue } from '../_shared';
 import type { MarkDefinition } from '../types';
 
@@ -52,7 +51,7 @@ const buildBandContext = (
 /** 构造区间图元分组子带摆放上下文供下沉与定位器共用；仅在声明 `bounds.<role>.group` 的角色上构建，缺少 `roleScales` 或无正带宽时抛出 `RetikzPlotError` */
 export const buildIntervalContext = (
   mark: IRPlotIntervalMark,
-  frame: ResolvedCoordinateFrame,
+  frame: CoordinateFrame,
   rows: Array<DataRecord>,
 ): IntervalContext | undefined => {
   const byRole: IntervalContext['byRole'] = {};
@@ -86,12 +85,12 @@ const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): 
 };
 
 type RoleOutputIntervalOptions = Readonly<{
-  frame: ResolvedCoordinateFrame;
+  frame: CoordinateFrame;
   ctx?: IntervalContext;
 }>;
 
-/** 将单轴区间编码与比例尺解析为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
-const resolveRoleOutputInterval = (
+/** 将单轴区间编码与比例尺计算为输出空间区间 `[lo, hi]`；非有限时返回 `null` */
+const roleOutputIntervalOf = (
   role: DimensionRole,
   scale: PositionScale,
   mark: IRPlotIntervalMark,
@@ -138,7 +137,7 @@ const resolveRoleOutputInterval = (
 export const buildMarkCell = (
   mark: IRPlotMark,
   row: DataRecord | undefined,
-  frame: ResolvedCoordinateFrame,
+  frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): CoordinateCell | null => {
   if (mark.type !== PlotMark.Interval || !canProjectCell(frame)) return null;
@@ -153,7 +152,7 @@ export const buildMarkCell = (
       );
     }
 
-    const interval = resolveRoleOutputInterval(role, scale, mark, row, roleOptions);
+    const interval = roleOutputIntervalOf(role, scale, mark, row, roleOptions);
     if (interval === null) return null;
     cell[role] = interval;
   }
@@ -164,21 +163,22 @@ export const buildMarkCell = (
 /** 单条伴生单元投影通道的 `[投影参数键, 行取值函数]` 解析条目 */
 export type CellProjectionResolverEntry = readonly [string, (row: DataRecord) => JsonValue | undefined];
 
-/** 预解析当前区间图元在目标坐标帧上生效的伴生单元投影通道解析器列表 */
+/** 预解析当前区间图元在目标坐标系上生效的伴生单元投影通道求值器列表 */
 export const collectCellProjectionResolvers = (
   mark: IRPlotIntervalMark,
-  frame: ResolvedCoordinateFrame,
+  cellProjectionChannels: Readonly<Record<string, string>> | undefined,
   channels: MarkChannels | undefined,
 ): Array<CellProjectionResolverEntry> => {
   const projectionResolvers: Array<CellProjectionResolverEntry> = [];
-  const channelMap = frame.cellProjectionChannels;
   const customChannels = mark.encodings?.channels;
-  if (channelMap === undefined || customChannels === undefined || channels === undefined) return projectionResolvers;
+  if (cellProjectionChannels === undefined || customChannels === undefined || channels === undefined) {
+    return projectionResolvers;
+  }
 
-  for (const channelName in channelMap) {
-    if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
+  for (const channelName in cellProjectionChannels) {
+    if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
     const resolver = getChannelValueEvaluator(channels, channelName);
-    if (resolver !== undefined) projectionResolvers.push([channelMap[channelName], resolver]);
+    if (resolver !== undefined) projectionResolvers.push([cellProjectionChannels[channelName], resolver]);
   }
   return projectionResolvers;
 };
@@ -201,28 +201,29 @@ export const mergeRowCellProjection = (
   return dynamic ?? staticProjection;
 };
 
-const resolveFallbackCellProjection = (
+const fallbackCellProjectionOf = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  frame: ResolvedCoordinateFrame,
+  cellProjectionChannels: Readonly<Record<string, string>> | undefined,
+  parseCell: ((params: JsonObject) => JsonObject) | undefined,
   staticProjection: JsonObject | undefined,
 ): JsonObject | undefined => {
-  const channelMap = frame.cellProjectionChannels;
   const customChannels = mark.encodings?.channels;
-  if (channelMap === undefined || customChannels === undefined || row === undefined) return staticProjection;
+  if (cellProjectionChannels === undefined || customChannels === undefined || row === undefined) {
+    return staticProjection;
+  }
 
   let merged: JsonObject | undefined;
-  const parseProjection = frame.parseCellProjection;
-  for (const channelName in channelMap) {
-    if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const optionKey = channelMap[channelName];
+  for (const channelName in cellProjectionChannels) {
+    if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
+    const optionKey = cellProjectionChannels[channelName];
     const binding = customChannels[channelName];
     const raw = readFieldPath(row, getChannelField(binding));
     if (raw === undefined || raw === null) continue;
     const candidate: JsonObject = { ...(merged ?? staticProjection ?? {}), [optionKey]: raw as JsonValue };
-    if (parseProjection !== undefined) {
+    if (parseCell !== undefined) {
       try {
-        merged = parseProjection(candidate);
+        merged = parseCell(candidate);
       } catch {
         continue;
       }
@@ -252,6 +253,10 @@ export const buildCellProjectionOptions = (
 export type IntervalCellGeometryOptions = Readonly<{
   /** 已通过当前坐标系校验的静态投影参数，传入后跳过重复校验 */
   validatedStaticParams?: JsonObject | null;
+  /** 当前坐标系的单元投影参数校验函数（未提供 `validatedStaticParams` 且图元声明 `properties.projection` 时消费） */
+  parseCell?: (params: JsonObject) => JsonObject;
+  /** 当前坐标系的伴生单元投影通道映射表 */
+  cellProjectionChannels?: Readonly<Record<string, string>>;
   /** 已解析的图元通道；提供时优先按比例尺与自定义解析器读取伴生投影通道 */
   channels?: MarkChannels;
   /** 已预解析的伴生单元投影通道解析器列表（传入后跳过按行重复收集） */
@@ -260,21 +265,25 @@ export type IntervalCellGeometryOptions = Readonly<{
   paramsOverride?: JsonObject;
 }>;
 
-/** 解析单行区间图元在当前坐标帧中投影得到的单元几何形态；`properties.projection` 不被当前坐标系支持或校验失败时抛出 `RetikzPlotError` */
+/** 计算单行区间图元在当前坐标帧中投影得到的单元几何形态；`properties.projection` 不被当前坐标系支持或校验失败时抛出 `RetikzPlotError` */
 export const projectIntervalCellGeometry = (
   mark: IRPlotIntervalMark,
   row: DataRecord | undefined,
-  frame: ResolvedCoordinateFrame,
+  frame: CoordinateFrame,
   ctx: IntervalContext | undefined,
   options?: IntervalCellGeometryOptions,
 ): CellGeometry | null => {
   if (!canProjectCell(frame)) return null;
-  const staticProjection =
-    options?.paramsOverride !== undefined
-      ? undefined
-      : options?.validatedStaticParams !== undefined
-        ? (options.validatedStaticParams ?? undefined)
-        : parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
+  const staticProjection = ((): JsonObject | undefined => {
+    if (options?.paramsOverride !== undefined) return undefined;
+    if (options?.validatedStaticParams !== undefined) return options.validatedStaticParams ?? undefined;
+    const rawProjection = mark.properties?.projection;
+    if (rawProjection === undefined) return undefined;
+    if (options?.parseCell === undefined) {
+      throw new RetikzPlotError(`plot: cell projection options are not supported under "${frame.type}" coordinate`);
+    }
+    return options.parseCell(rawProjection);
+  })();
   const cell = buildMarkCell(mark, row, frame, ctx);
   if (!cell) return null;
   const projection =
@@ -282,8 +291,12 @@ export const projectIntervalCellGeometry = (
     (options?.projectionResolvers !== undefined
       ? mergeRowCellProjection(staticProjection, options.projectionResolvers, row)
       : options?.channels !== undefined
-        ? mergeRowCellProjection(staticProjection, collectCellProjectionResolvers(mark, frame, options.channels), row)
-        : resolveFallbackCellProjection(mark, row, frame, staticProjection));
+        ? mergeRowCellProjection(
+            staticProjection,
+            collectCellProjectionResolvers(mark, options.cellProjectionChannels, options.channels),
+            row,
+          )
+        : fallbackCellProjectionOf(mark, row, options?.cellProjectionChannels, options?.parseCell, staticProjection));
   const connection = mark.properties?.connection;
   const cornerRadius = mark.properties?.cornerRadius;
   return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));
