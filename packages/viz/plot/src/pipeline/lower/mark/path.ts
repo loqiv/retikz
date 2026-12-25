@@ -1,5 +1,6 @@
 import type { IRChild, IRCoordinate, IRPaintValue, IRPath, IRScope, IRStep } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
+import type { DataRecord } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
@@ -23,10 +24,10 @@ import {
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
   mergeDatumEffectiveMeta,
+  ZERO_OFFSET,
 } from './shared';
 
 const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_DASH_PATTERN] };
-const ZERO_OFFSET: Vector2 = [0, 0];
 
 const buildPathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => ({
   ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
@@ -153,6 +154,40 @@ export const lowerCompiledPathMark = (
     }
   };
 
+  const lowerPathSegment = (
+    segment: CompiledPathSegment,
+    strokeFallback: (row: DataRecord) => IRPaintValue | undefined,
+    ensureStroke: boolean,
+  ): IRPath | null => {
+    const steps = compiledPathCurveToSteps(segment.curve);
+    if (steps === null) return null;
+    const row = segment.rows[0] ?? {};
+    const delivered = runWithDiagnosticRowIndex(diagnostics, segment.representativeRowIndex, () => {
+      const fill = evaluateMarkPaint(mark, channels, 'fill', segment.rows);
+      assertConnectNullsUnfilled(fill);
+      const label = buildGeometryMarkLabels(mark.properties?.label, {
+        mark,
+        row,
+        encodings: mark.encodings.label,
+        channels,
+        deliveries,
+      });
+      const evaluatedStroke = evaluateMarkPaint(mark, channels, 'stroke', segment.rows, () => strokeFallback(row));
+      const stroke = ensureStroke ? (evaluatedStroke ?? DEFAULT_FILL) : evaluatedStroke;
+      const path: IRPath = {
+        type: 'path',
+        ...buildPathMarkOptions(mark),
+        style: { ...(fill === undefined ? {} : { fill }), stroke },
+        ...(label !== undefined ? { label } : {}),
+        children: steps,
+      };
+      staticPathApplier?.(path);
+      applyPathChannelDeliveries(path, mark, row, deliveries);
+      return path;
+    });
+    return applyNullConnectionStyle(delivered, segment, mark);
+  };
+
   let layer: IRScope | null = null;
   const renderedSeries =
     locationCollector !== undefined && markProvenance !== undefined && mark.encodings.series !== undefined
@@ -174,47 +209,12 @@ export const lowerCompiledPathMark = (
 
       const paths: Array<IRPath> = [];
       for (const segment of group.segments) {
-        const steps = compiledPathCurveToSteps(segment.curve);
-        if (steps === null) continue;
-        const row = segment.rows[0] ?? {};
-        const rowIndex = segment.representativeRowIndex;
-
-        const buildSegmentPath = (): IRPath => {
-          const label = buildGeometryMarkLabels(mark.properties?.label, {
-            mark,
-            row,
-            encodings: mark.encodings.label,
-            channels,
-            deliveries,
-          });
-          const fill = evaluateMarkPaint(mark, channels, 'fill', segment.rows, undefined);
-          assertConnectNullsUnfilled(fill);
-          const stroke =
-            evaluateMarkPaint(
-              mark,
-              channels,
-              'stroke',
-              segment.rows,
-              () => colorOf?.(segment.rows[0]) ?? authoredColor ?? DEFAULT_FILL,
-            ) ?? DEFAULT_FILL;
-          const path: IRPath = {
-            type: 'path',
-            ...buildPathMarkOptions(mark),
-            style: { stroke, ...(fill !== undefined ? { fill } : {}) },
-            ...(label !== undefined ? { label } : {}),
-            children: steps,
-          };
-          staticPathApplier?.(path);
-          applyPathChannelDeliveries(path, mark, row, deliveries);
-          return path;
-        };
-
-        const delivered =
-          rowIndex !== undefined && diagnostics !== undefined
-            ? runWithDiagnosticRowIndex(diagnostics, rowIndex, buildSegmentPath)
-            : buildSegmentPath();
-        const finalPath = applyNullConnectionStyle(delivered, segment, mark);
-        paths.push(finalPath);
+        const finalPath = lowerPathSegment(
+          segment,
+          () => colorOf?.(segment.rows[0]) ?? authoredColor ?? DEFAULT_FILL,
+          true,
+        );
+        if (finalPath !== null) paths.push(finalPath);
       }
 
       if (paths.length === 0) continue;
@@ -247,57 +247,14 @@ export const lowerCompiledPathMark = (
       layer = {
         type: 'scope',
         children: scopes,
-        defaults: {
-          path: {
-            style: { strokeWidth: LINE_STROKE_WIDTH },
-          },
-        },
+        defaults: { path: { style: { strokeWidth: LINE_STROKE_WIDTH } } },
       };
     }
   } else {
     const deliveredPaths: Array<IRPath> = [];
     for (const segment of compiled.segments) {
-      const steps = compiledPathCurveToSteps(segment.curve);
-      if (steps === null) continue;
-      const row = segment.rows[0] ?? {};
-      const rowIndex = segment.representativeRowIndex;
-
-      const buildDelivered = (): IRPath => {
-        const fill = evaluateMarkPaint(mark, channels, 'fill', segment.rows);
-        assertConnectNullsUnfilled(fill);
-        const label = buildGeometryMarkLabels(mark.properties?.label, {
-          mark,
-          row,
-          encodings: mark.encodings.label,
-          channels,
-          deliveries,
-        });
-        const path: IRPath = {
-          type: 'path',
-          ...buildPathMarkOptions(mark),
-          style: {
-            ...(fill === undefined ? {} : { fill }),
-            stroke: evaluateMarkPaint(
-              mark,
-              channels,
-              'stroke',
-              segment.rows,
-              () => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL,
-            ),
-          },
-          ...(label !== undefined ? { label } : {}),
-          children: steps,
-        };
-        staticPathApplier?.(path);
-        applyPathChannelDeliveries(path, mark, row, deliveries);
-        return path;
-      };
-
-      const delivered =
-        rowIndex !== undefined && diagnostics !== undefined
-          ? runWithDiagnosticRowIndex(diagnostics, rowIndex, buildDelivered)
-          : buildDelivered();
-      const finalPath = applyNullConnectionStyle(delivered, segment, mark);
+      const finalPath = lowerPathSegment(segment, row => colorOf?.(row) ?? defaultColor ?? DEFAULT_FILL, false);
+      if (finalPath === null) continue;
       deliveredPaths.push(finalPath);
 
       if (locationCollector !== undefined && markLayerMeta !== undefined) {

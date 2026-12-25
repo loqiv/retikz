@@ -98,11 +98,7 @@ export const compileIntervalMark = (
       });
     };
 
-    if (occurrenceIndex !== undefined && diagnostics !== undefined) {
-      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, compileRow);
-    } else {
-      compileRow();
-    }
+    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, compileRow);
   }
 
   if (items.length === 0) return null;

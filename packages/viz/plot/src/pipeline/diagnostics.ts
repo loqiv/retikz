@@ -176,13 +176,13 @@ export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
   return warning.channel === 'opacity' ? [...base, 'opacity', 'overall'] : [...base, ...warning.channel.split('.')];
 };
 
-/** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置 */
+/** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置（缺少诊断器或行索引时直接执行） */
 export const runWithDiagnosticRowIndex = <T>(
   diagnostics: PlotWarningReporter | undefined,
-  rowIndex: number,
+  rowIndex: number | undefined,
   callback: () => T,
 ): T => {
-  if (diagnostics === undefined) return callback();
+  if (diagnostics === undefined || rowIndex === undefined) return callback();
   const cursor = reporterCursors.get(diagnostics);
   if (cursor === undefined) return callback();
   const previous = cursor.rowIndex;

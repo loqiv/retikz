@@ -3,6 +3,7 @@ import type {
   IRNode,
   IRNodeDefault,
   IRNodeLabel,
+  IRPaintValue,
   IRPath,
   IRPathLabel,
   IRScope,
@@ -12,8 +13,9 @@ import type {
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
+import type { Position, Vector2 } from '@retikz/math';
 
-import type { ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
+import type { CellGeometry, ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
 import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../contract';
 import type { MarkLabelFieldSource } from '../../../resolve';
 import { resolveLabelText } from '../../../resolve';
@@ -36,7 +38,7 @@ import {
 import type { MarkProvenance } from '../../provenance';
 import { buildDatumMeta, buildMarkLayerMeta, formatMarkLayerId } from '../../provenance';
 import type { AnchorOwner } from '../anchors';
-import type { CoreMarkLoweringContext } from '../types';
+import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
 import type { ChannelDeliveryEntry, MarkChannelDeliveries } from './delivery';
 
 /** 折线默认描边宽度（user units） */
@@ -44,6 +46,32 @@ export const LINE_STROKE_WIDTH = 2;
 
 /** 无 color 编码时的回退填充 */
 export const DEFAULT_FILL = 'currentColor';
+
+/** 零平移偏移常量 */
+export const ZERO_OFFSET: Vector2 = [0, 0];
+
+/** 将纯领域 `CellGeometry` 装配为 Core `IRNode` 几何骨架（克隆 `position` 与 `minimumSize` 副本防止 writer 原地修改污染编译期几何） */
+export const buildCellGeometryNode = (
+  geometry: CellGeometry,
+  options?: Readonly<{ omitStringShape?: boolean }>,
+): IRNode => {
+  const node: IRNode = {
+    type: 'node',
+    position: [geometry.position[0], geometry.position[1]],
+  };
+  if (geometry.shape !== undefined && !(options?.omitStringShape === true && typeof geometry.shape === 'string')) {
+    node.shape = geometry.shape;
+  }
+  if (geometry.minimumSize !== undefined) {
+    node.layout = {
+      minimumSize: typeof geometry.minimumSize === 'number' ? geometry.minimumSize : { ...geometry.minimumSize },
+    };
+  }
+  if (geometry.cornerRadius !== undefined) {
+    node.cornerRadius = geometry.cornerRadius;
+  }
+  return node;
+};
 
 const pickDefinedProperties = <T extends Record<string, unknown>>(
   source: Record<string, unknown> | undefined,
@@ -81,14 +109,127 @@ export const mergeDatumEffectiveMeta = (
   ...(scopeContext ?? {}),
 });
 
-/** 将已就位节点按填充颜色分组，并为每组生成共享 `defaults.node` 样式的子 Scope；可选回调按最终发射顺序逐项触发 */
-export const buildColorGroupedScope = <T extends { color: string | undefined; node: IRNode }>(
-  placed: ReadonlyArray<T>,
-  styleFor: (fill: string) => IRNodeDefault,
-  onEmit?: (item: T) => void,
-): IRScope => {
-  const groups = new Map<string, Array<T>>();
+/** 构造已下沉单条数据项的正向定位事实；未启用定位收集或数据项溯源时返回 `undefined` */
+export const buildRenderedDatumFact = (
+  basePosition: Position,
+  entity: Pick<IRNode | IRPath, 'meta' | 'id'>,
+  transformedIndex: number | undefined,
+  markIndex: number,
+  markLayerMeta: JsonObject | undefined,
+  ctx: CoreMarkLoweringContext | undefined,
+): RenderedDatumFact | undefined => {
+  if (
+    ctx?.locationCollector === undefined ||
+    markLayerMeta === undefined ||
+    transformedIndex === undefined ||
+    ctx.provenance?.context.datumProvenance !== true
+  ) {
+    return undefined;
+  }
+  const offset = ctx.offset ?? ZERO_OFFSET;
+  return {
+    position: [basePosition[0] + offset[0], basePosition[1] + offset[1]],
+    meta: mergeDatumEffectiveMeta(markLayerMeta, entity.meta, ctx.scopeContext),
+    ...(entity.id === undefined ? {} : { id: entity.id }),
+    transformedIndex,
+    markIndex,
+  };
+};
 
+/** 按逐行 fill / stroke 通道（及编码缺值回退常量）更新节点样式 */
+export const applyRowFillStroke = (
+  node: IRNode,
+  row: DataRecord | undefined,
+  {
+    fillOf,
+    authoredFill,
+    strokeOf,
+    authoredStroke,
+  }: Readonly<{
+    fillOf?: ChannelValueEvaluator<IRPaintValue>;
+    authoredFill?: IRPaintValue;
+    strokeOf?: ChannelValueEvaluator<IRPaintValue>;
+    authoredStroke?: IRPaintValue;
+  }>,
+): void => {
+  if (row === undefined) return;
+  const fill = fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined);
+  if (fill !== undefined) node.style = { ...node.style, fill };
+  const stroke = strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined);
+  if (stroke !== undefined) node.style = { ...node.style, stroke };
+};
+
+/** 统一为独立实例或数据行节点完成来源装饰、锚点挂载与附属标签装配 */
+export const finalizeDatumNode = (
+  base: IRNode,
+  mark: IRPlotPointMark | IRPlotIntervalMark,
+  instance: MarkInstance,
+  ctx: CoreMarkLoweringContext | undefined,
+  {
+    channels,
+    deliveries,
+    seriesValue,
+  }: Readonly<{
+    channels: MarkChannels;
+    deliveries?: MarkChannelDeliveries;
+    seriesValue?: unknown;
+  }>,
+): IRNode => {
+  if (instance.kind !== 'row') {
+    const fixedLabels = buildNodeMarkLabels(mark.properties?.label);
+    return attachMarkAnchor(
+      { ...base, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
+      mark,
+      instance,
+      ctx,
+    );
+  }
+  const decorated = decorateDatum(
+    base,
+    {
+      row: instance.row,
+      transformedIndex: instance.transformedIndex,
+      markType: mark.type,
+      ...(seriesValue === undefined ? {} : { seriesValue }),
+    },
+    ctx?.provenance,
+  );
+  return attachDatumLabel(attachMarkAnchor(decorated, mark, instance, ctx), mark, {
+    row: instance.row,
+    channels,
+    deliveries,
+  });
+};
+
+/** 将已就位节点组装为按颜色分组或单层默认样式的图层 Scope，并按最终发射顺序逐项触发回调 */
+export const buildNodeMarkScope = <T extends { color: string | undefined; node: IRNode }>(
+  placed: ReadonlyArray<T>,
+  {
+    colorOf,
+    styleFor,
+    defaultColor = DEFAULT_FILL,
+    onEmit,
+  }: Readonly<{
+    colorOf: ChannelValueEvaluator<string> | undefined;
+    styleFor: (color: IRPaintValue) => IRNodeDefault;
+    defaultColor?: IRPaintValue;
+    onEmit?: (item: T) => void;
+  }>,
+): IRScope => {
+  if (!colorOf) {
+    const children: Array<IRNode> = [];
+    for (const item of placed) {
+      onEmit?.(item);
+      children.push(item.node);
+    }
+    return {
+      type: 'scope',
+      children,
+      defaults: { node: styleFor(defaultColor) },
+    };
+  }
+
+  const groups = new Map<string, Array<T>>();
   for (const item of placed) {
     const fill = item.color ?? DEFAULT_FILL;
     const bucket = groups.get(fill);

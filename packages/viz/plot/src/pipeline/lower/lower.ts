@@ -2,14 +2,16 @@ import type { CanonicalTheme, IRChild, IRScope } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { DataLineageOptions, Datasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
+import type { BoundsRect, Vector2 } from '@retikz/math';
 
-import type { PreparedPlotData } from '../../contract';
+import type { CoordinateFrame, PreparedPlotData } from '../../contract';
 import type { IRPlot, IRPlotAxisGuide } from '../../schemas';
-import type { CompiledPlotPlan, CompiledScopedFrame, PlotLayoutOptions } from '../compile';
+import type { CompiledFacetMarkEntry, CompiledPlotPlan, CompiledScopedFrame, PlotLayoutOptions } from '../compile';
 import { compilePlotCandidate, hasPlotArea } from '../compile';
 import { PlotLayerZIndex } from '../layer';
 import type { DatumIdRegistrar } from '../provenance';
 import { buildRootMeta, createDatumIdRegistrar } from '../provenance';
+import type { AnchorRegistry, MarkTargetResolution } from './anchors';
 import { createAnchorRegistry, createMarkTargetRegistry } from './anchors';
 import { emitCompiledLegendScope, emitCoordinateAxisLayers, emitCoordinateGridLayers } from './guide';
 import type { MarkChannelDeliveries } from './mark';
@@ -89,12 +91,79 @@ export const lowerPlotToCore = (
     withGuideMasterColor(emitCompiledLegendScope(compiled), guideMasterColor),
   );
 
-  const finalize = (child: IRChild): LoweredPlotCandidate => {
+  const lowerMarkLayer = (
+    entry: CompiledFacetMarkEntry,
+    anchors: AnchorRegistry,
+    targets: MarkTargetResolution | undefined,
+    containerMeta: JsonObject,
+    scopeContext: JsonObject | undefined,
+    offset: Vector2,
+    frame: CoordinateFrame,
+  ): IRChild | null => {
+    const { view, compiledMark, channelResolution, diagnostics } = entry;
+    const layer = lowerCompiledMark(compiledMark, channelResolution.channels, {
+      markIndex: view.markIndex,
+      plotId: node.id,
+      ...(provenance !== undefined
+        ? { provenance: { context: provenance, markIndex: view.markIndex, registerDatumId } }
+        : {}),
+      anchors,
+      targets,
+      deliveries: getDeliveries(view.markIndex, channelResolution.bindings),
+      diagnostics,
+      containerMeta,
+      scopeContext,
+      offset,
+      markDataView: view,
+      frame,
+      locationCollector,
+    });
+    if (layer === null) return null;
+    const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
+    return withLayerZIndex(scopedLayer, view.mark.zIndex ?? PlotLayerZIndex.Mark);
+  };
+
+  const composePlotSurfaceChildren = (
+    plotArea: BoundsRect,
+    frame: CoordinateFrame | undefined,
+    gridLayers: ReadonlyArray<IRScope>,
+    markLayers: ReadonlyArray<IRChild>,
+    axisLayers: ReadonlyArray<IRScope>,
+    extraLayers: ReadonlyArray<IRChild> = [],
+    decorateGuide: (layer: IRScope) => IRScope = layer => withGuideMasterColor(layer, guideMasterColor),
+  ): Array<IRChild> => {
+    const backgroundNode = buildPlotBackgroundNode(plotArea, frame, resolvedTheme.plotArea?.fill, guideMasterColor);
+    const borderNode = buildPlotAreaBorderNode(plotArea, frame, resolvedTheme.plotArea?.border, guideMasterColor);
+    return [
+      ...(backgroundNode ? [backgroundNode] : []),
+      ...gridLayers.map(decorateGuide),
+      ...markLayers,
+      ...(borderNode ? [borderNode] : []),
+      ...axisLayers.map(decorateGuide),
+      ...extraLayers,
+    ];
+  };
+
+  const finalize = (children: Array<IRChild>, carrierRect?: BoundsRect): LoweredPlotCandidate => {
     warningCollector.seal();
     const warnings = warningCollector.flush();
     if (emitWarnings && options.onWarning !== undefined) {
       for (const warning of warnings) options.onWarning(warning);
     }
+    const inner: IRScope = {
+      type: 'scope',
+      localNamespace: true,
+      children,
+      ...(provenance !== undefined ? { meta: rootMeta } : {}),
+    };
+    const child: IRChild =
+      node.id === undefined
+        ? inner
+        : {
+            type: 'scope',
+            id: node.id,
+            children: carrierRect === undefined ? [inner] : [inner, buildPlotAreaCarrier(node.id, carrierRect)],
+          };
     return {
       child,
       plan,
@@ -127,27 +196,11 @@ export const lowerPlotToCore = (
       const panelGridLayers = emitCoordinateGridLayers(
         frameResolution.frame,
         frameResolution.guides,
-        {
-          guides: gridGuides,
-          axisTicksByRole: frameResolution.axisTicksByRole,
-        },
+        { guides: gridGuides, axisTicksByRole: frameResolution.axisTicksByRole },
         {
           ...(provenance !== undefined ? { provenance } : {}),
           shouldRejectGrid: (guide: IRPlotAxisGuide) => explicitGridGuides.has(guide),
         },
-      );
-
-      const backgroundNode = buildPlotBackgroundNode(
-        frameResolution.plotArea,
-        frameResolution.frame,
-        resolvedTheme.plotArea?.fill,
-        guideMasterColor,
-      );
-      const borderNode = buildPlotAreaBorderNode(
-        frameResolution.plotArea,
-        frameResolution.frame,
-        resolvedTheme.plotArea?.border,
-        guideMasterColor,
       );
 
       const panelMeta: JsonObject = { source: 'plot', layer: 'facetPanel', facet: panel.facet.id };
@@ -161,27 +214,16 @@ export const lowerPlotToCore = (
 
       // 分面面板内严格按图元声明顺序下沉与输出图层，不做根级 overlay 排序
       for (const entry of marks) {
-        const { view, compiledMark, channelResolution, diagnostics } = entry;
-        const layer = lowerCompiledMark(compiledMark, channelResolution.channels, {
-          markIndex: view.markIndex,
-          plotId: node.id,
-          ...(provenance !== undefined
-            ? { provenance: { context: provenance, markIndex: view.markIndex, registerDatumId } }
-            : {}),
-          anchors: panelAnchors,
-          targets: panelTargets,
-          deliveries: getDeliveries(view.markIndex, channelResolution.bindings),
-          diagnostics,
-          containerMeta: panelContainerMeta,
-          scopeContext: panelContext,
-          offset: [translateX, translateY],
-          markDataView: view,
-          frame: frameResolution.frame,
-          locationCollector,
-        });
-        if (layer === null) continue;
-        const scopedLayer = withScopeContext(layer, panelContext);
-        markLayers.push(withLayerZIndex(scopedLayer, view.mark.zIndex ?? PlotLayerZIndex.Mark));
+        const layer = lowerMarkLayer(
+          entry,
+          panelAnchors,
+          panelTargets,
+          panelContainerMeta,
+          panelContext,
+          [translateX, translateY],
+          frameResolution.frame,
+        );
+        if (layer !== null) markLayers.push(layer);
       }
 
       const base: IRScope = {
@@ -189,112 +231,69 @@ export const lowerPlotToCore = (
         id: panel.id,
         localNamespace: true,
         meta: panelMeta,
-        children: [
-          ...(backgroundNode ? [backgroundNode] : []),
-          ...panelGridLayers.map(layer =>
+        children: composePlotSurfaceChildren(
+          frameResolution.plotArea,
+          frameResolution.frame,
+          panelGridLayers,
+          markLayers,
+          panelAxisLayers,
+          [],
+          layer =>
             withGuideMasterColor(withFacetGuideContext(layer, panelContext, node.id, panel.id), guideMasterColor),
-          ),
-          ...markLayers,
-          ...(borderNode ? [borderNode] : []),
-          ...panelAxisLayers.map(layer =>
-            withGuideMasterColor(withFacetGuideContext(layer, panelContext, node.id, panel.id), guideMasterColor),
-          ),
-        ],
+        ),
       };
 
-      if (translateX === 0 && translateY === 0) return base;
-      return {
-        ...base,
-        transforms: [{ kind: 'translate', x: translateX, y: translateY }],
-      };
+      return translateX === 0 && translateY === 0
+        ? base
+        : { ...base, transforms: [{ kind: 'translate', x: translateX, y: translateY }] };
     });
 
-    const facetLabelScopes = headers.map(buildFacetHeaderScope);
-    const children: Array<IRChild> = [...panelScopes, ...facetLabelScopes, ...legendLayers];
-    const inner: IRScope = { type: 'scope', localNamespace: true, children };
-    const innerContent: IRScope = provenance !== undefined ? { ...inner, meta: rootMeta } : inner;
-
-    if (node.id === undefined) return finalize(innerContent);
-
-    const plotAreaCarrier = buildPlotAreaCarrier(node.id, {
+    return finalize([...panelScopes, ...headers.map(buildFacetHeaderScope), ...legendLayers], {
       x: facetArea.x,
       y: facetArea.y,
       width: contentSize.width,
       height: contentSize.height,
     });
-    return finalize({ type: 'scope', id: node.id, children: [innerContent, plotAreaCarrier] });
   }
 
   const { scopedFrames, plotArea, defaultFrame, marks } = plan.mode.root;
-  const axisLayers = emitScopedAxisLayers(scopedFrames);
-  const gridLayers = emitScopedGridLayers(scopedFrames);
-
   const anchorRegistry = createAnchorRegistry({ plotId: node.id, generators: options.anchorIdGenerators });
-  const { coordinateScopes } = plan.viewResolution;
-  const targetsByScope = new Map(coordinateScopes.scopes.map(scope => [scope.id, createMarkTargetRegistry()]));
+  const targetsByScope = new Map(
+    plan.viewResolution.coordinateScopes.scopes.map(scope => [scope.id, createMarkTargetRegistry()]),
+  );
 
   // 根作用域按声明序注册锚点/目标并下沉图元，再按 `(scopeSortZIndex, markIndex)` 稳定排序图层
   const markLayerEntries: Array<{ layer: IRChild; markIndex: number; scopeSortZIndex: number }> = [];
   for (const entry of marks) {
-    const { view, coordinateScopeId, frame, scopeContext, compiledMark, channelResolution, diagnostics } = entry;
-    const layer = lowerCompiledMark(compiledMark, channelResolution.channels, {
-      markIndex: view.markIndex,
-      plotId: node.id,
-      ...(provenance !== undefined
-        ? { provenance: { context: provenance, markIndex: view.markIndex, registerDatumId } }
-        : {}),
-      anchors: anchorRegistry,
-      targets: targetsByScope.get(coordinateScopeId),
-      deliveries: getDeliveries(view.markIndex, channelResolution.bindings),
-      diagnostics,
-      containerMeta: rootMeta,
-      scopeContext,
-      offset: [0, 0],
-      markDataView: view,
-      frame,
-      locationCollector,
-    });
-    if (layer === null) continue;
-
-    const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
-    markLayerEntries.push({
-      layer: withLayerZIndex(scopedLayer, view.mark.zIndex ?? PlotLayerZIndex.Mark),
-      markIndex: view.markIndex,
-      scopeSortZIndex: entry.scopeSortZIndex,
-    });
+    const layer = lowerMarkLayer(
+      entry,
+      anchorRegistry,
+      targetsByScope.get(entry.coordinateScopeId),
+      rootMeta,
+      entry.scopeContext,
+      [0, 0],
+      entry.frame,
+    );
+    if (layer !== null) {
+      markLayerEntries.push({ layer, markIndex: entry.view.markIndex, scopeSortZIndex: entry.scopeSortZIndex });
+    }
   }
 
-  const markLayers: Array<IRChild> = markLayerEntries
+  const markLayers = markLayerEntries
     .sort((a, b) => a.scopeSortZIndex - b.scopeSortZIndex || a.markIndex - b.markIndex)
     .map(entry => entry.layer);
 
   // z-order：背景 → 网格层 → marks → 边框 → 轴层 → legend
-  const backgroundNode = buildPlotBackgroundNode(
+  const children = composePlotSurfaceChildren(
     plotArea,
     defaultFrame,
-    resolvedTheme.plotArea?.fill,
-    guideMasterColor,
+    emitScopedGridLayers(scopedFrames),
+    markLayers,
+    emitScopedAxisLayers(scopedFrames),
+    legendLayers,
   );
-  const borderNode = buildPlotAreaBorderNode(plotArea, defaultFrame, resolvedTheme.plotArea?.border, guideMasterColor);
-  const children: Array<IRChild> = [
-    ...(backgroundNode ? [backgroundNode] : []),
-    ...gridLayers.map(layer => withGuideMasterColor(layer, guideMasterColor)),
-    ...markLayers,
-    ...(borderNode ? [borderNode] : []),
-    ...axisLayers.map(layer => withGuideMasterColor(layer, guideMasterColor)),
-    ...legendLayers,
-  ];
 
-  const inner: IRScope = { type: 'scope', localNamespace: true, children };
-  const innerContent: IRScope = provenance !== undefined ? { ...inner, meta: rootMeta } : inner;
-  if (node.id === undefined) return finalize(innerContent);
-  if (!hasPlotArea(defaultFrame)) return finalize({ type: 'scope', id: node.id, children: [innerContent] });
-
-  return finalize({
-    type: 'scope',
-    id: node.id,
-    children: [innerContent, buildPlotAreaCarrier(node.id, plotArea)],
-  });
+  return finalize(children, hasPlotArea(defaultFrame) ? plotArea : undefined);
 };
 
 /** 完整执行单个 Plot 候选尺寸的「领域编译 → Core IR 下沉」管线 */

@@ -1,7 +1,6 @@
 import type { IRChild, IRPath, IRStep, IRTarget } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
-import type { Vector2 } from '@retikz/math';
 
 import type { MarkChannels, MarkInstance } from '../../../contract';
 import { getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
@@ -19,15 +18,13 @@ import {
   attachMarkLayer,
   buildGeometryMarkLabels,
   buildMarkInheritedMeta,
+  buildRenderedDatumFact,
   decorateDatum,
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
-  mergeDatumEffectiveMeta,
   pickPathHostProperties,
   pickPathStyleProperties,
 } from './shared';
-
-const ZERO_OFFSET: Vector2 = [0, 0];
 
 type SplitLinkInstanceProperties = {
   host: Partial<IRPath>;
@@ -67,7 +64,6 @@ export const lowerCompiledLinkMark = (
   const deliveries = context?.deliveries;
   const diagnostics = context?.diagnostics;
   const locationCollector = context?.locationCollector;
-  const offset = context?.offset ?? ZERO_OFFSET;
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, context) : undefined;
   const { host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
@@ -152,31 +148,29 @@ export const lowerCompiledLinkMark = (
         colorDefault ??
         DEFAULT_FILL;
 
-      let child: IRPath;
-      if (isRibbon) {
-        child = {
-          type: 'path',
-          kind: 'ribbon',
-          kindOptions: {
-            ...ribbonOptions,
-            width: ribbonWidth!,
+      const pathStyle = { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) };
+      let child: IRPath = isRibbon
+        ? {
+            type: 'path',
+            kind: 'ribbon',
+            kindOptions: {
+              ...ribbonOptions,
+              width: ribbonWidth!,
+              ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
+            },
+            ...host,
+            style: pathStyle,
+            children: steps,
+          }
+        : {
+            type: 'path',
+            ...host,
+            ...(marks === undefined ? {} : { marks }),
+            ...(arrow === undefined ? {} : { arrow }),
             ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
-          },
-          ...host,
-          style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
-          children: steps,
-        };
-      } else {
-        child = {
-          type: 'path',
-          ...host,
-          ...(marks === undefined ? {} : { marks }),
-          ...(arrow === undefined ? {} : { arrow }),
-          ...(resolvedLabels === undefined ? {} : { label: resolvedLabels }),
-          style: { strokeWidth: LINE_STROKE_WIDTH, ...style, stroke, ...(fill === undefined ? {} : { fill }) },
-          children: steps,
-        };
-      }
+            style: pathStyle,
+            children: steps,
+          };
       applyPathChannelDeliveries(child, mark, row, deliveries);
       if (instance.kind === 'row') {
         child = decorateDatum(
@@ -187,33 +181,26 @@ export const lowerCompiledLinkMark = (
       }
       const anchored = attachMarkAnchor(child, mark, instance, context);
 
-      if (
-        locationCollector !== undefined &&
-        markLayerMeta !== undefined &&
-        instance.kind === 'row' &&
-        context?.provenance?.context.datumProvenance === true
-      ) {
+      if (locationCollector !== undefined && instance.kind === 'row') {
         // 仅检查最终路径首条 `move` 是否为数组坐标（符号目标首 `move` 不跳查后续数组 `move`）
         const firstMove = anchored.children.find(step => step.kind === 'move');
         if (firstMove !== undefined && Array.isArray(firstMove.to)) {
-          locationCollector.recordDatumFact({
-            position: [firstMove.to[0] + offset[0], firstMove.to[1] + offset[1]],
-            meta: mergeDatumEffectiveMeta(markLayerMeta, anchored.meta, context.scopeContext),
-            ...(anchored.id === undefined ? {} : { id: anchored.id }),
-            transformedIndex: instance.transformedIndex,
-            markIndex: compiled.markIndex,
-          });
+          const fact = buildRenderedDatumFact(
+            firstMove.to,
+            anchored,
+            instance.transformedIndex,
+            compiled.markIndex,
+            markLayerMeta,
+            context,
+          );
+          if (fact !== undefined) locationCollector.recordDatumFact(fact);
         }
       }
 
       children.push(anchored);
     };
 
-    if (occurrenceIndex !== undefined && diagnostics !== undefined) {
-      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, emitInstance);
-    } else {
-      emitInstance();
-    }
+    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, emitInstance);
   };
 
   if (compiled.mode === 'steps') {

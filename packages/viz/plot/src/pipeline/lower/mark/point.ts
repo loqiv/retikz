@@ -1,56 +1,76 @@
-import type { IRChild, IRContextualColor, IRNode, IRNodeDefault, IRScope } from '@retikz/core';
+import type { IRChild, IRContextualColor, IRNode, IRNodeDefault, IRPaintValue } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import type { Position, Vector2 } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import type { MarkChannels } from '../../../contract';
 import { getChannelValueEvaluator, getUnencodedMarkProperty } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { POINT_DEFAULT_RADIUS } from '../../../providers';
 import type { IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationAlign, MarkOrientationKind } from '../../../schemas';
 import type { CompiledPointMark } from '../../compile';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
 import type { CoreMarkLoweringContext, RenderedDatumFact } from '../types';
-import { buildPointGlyphStyle } from './point-glyph';
 import {
-  attachDatumLabel,
+  applyRowFillStroke,
   attachMarkAnchor,
   attachMarkLayer,
-  buildColorGroupedScope,
   buildMarkInheritedMeta,
   buildNodeMarkLabels,
+  buildNodeMarkScope,
+  buildRenderedDatumFact,
   createStaticNodeApplier,
   decorateDatum,
   DEFAULT_FILL,
-  mergeDatumEffectiveMeta,
+  finalizeDatumNode,
 } from './shared';
+
+type PointGlyphStyleSource = Pick<
+  NonNullable<IRPlotPointMark['properties']>,
+  'padding' | 'minimumSize' | 'size' | 'stroke' | 'strokeWidth' | 'opacity' | 'rotate'
+>;
 
 type TextNodeStaticProperties = Pick<NonNullable<IRPlotPointMark['properties']>, 'padding' | 'opacity' | 'rotate'>;
 
-const ZERO_OFFSET: Vector2 = [0, 0];
-
-/** 组装自由文本节点默认样式（无 shape 边框、零内边距且文字色上提到子 Scope） */
-const buildTextNodeStyle = (
-  baseColor: string,
-  textColor: IRContextualColor | undefined,
-  staticProperties: TextNodeStaticProperties,
-): IRNodeDefault => {
-  const { padding, opacity, rotate } = staticProperties;
-
+const buildPointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): Omit<IRNodeDefault, 'label'> => {
+  const minimumSize = mark.size === undefined ? mark.minimumSize : mark.size * Math.SQRT2;
   return {
-    ...(rotate !== undefined ? { rotate } : {}),
+    shape: 'circle',
+    ...(mark.rotate !== undefined ? { rotate: mark.rotate } : {}),
     style: {
-      fill: 'none',
-      stroke: 'none',
-      strokeWidth: 0,
-      color: typeof textColor === 'string' ? textColor : baseColor,
-      textColor: textColor ?? baseColor,
-      ...(opacity === undefined ? {} : { opacity }),
+      ...(typeof fill === 'string' ? { color: fill } : {}),
+      fill,
+      ...(mark.stroke !== undefined ? { stroke: mark.stroke } : {}),
+      ...(mark.strokeWidth !== undefined ? { strokeWidth: mark.strokeWidth } : {}),
+      ...(mark.opacity !== undefined ? { opacity: mark.opacity } : {}),
     },
     layout: {
-      padding: padding ?? 0,
+      padding: mark.padding ?? 0,
+      minimumSize: minimumSize ?? (POINT_DEFAULT_RADIUS * 2) / Math.SQRT2,
     },
   };
 };
+
+const buildTextNodeStyle = (
+  baseColor: IRPaintValue,
+  textColor: IRContextualColor | undefined,
+  { padding, opacity, rotate }: TextNodeStaticProperties,
+): IRNodeDefault => ({
+  ...(rotate !== undefined ? { rotate } : {}),
+  style: {
+    fill: 'none',
+    stroke: 'none',
+    strokeWidth: 0,
+    ...(typeof textColor === 'string'
+      ? { color: textColor }
+      : typeof baseColor === 'string'
+        ? { color: baseColor }
+        : {}),
+    textColor: textColor ?? (typeof baseColor === 'string' ? baseColor : DEFAULT_FILL),
+    ...(opacity === undefined ? {} : { opacity }),
+  },
+  layout: { padding: padding ?? 0 },
+});
 
 /** 将已编译的点图元下沉为 Core IR 图层 Scope，并正向推送最终定位事实（惰性求切向，缺失文本跳过不触发切向或 writer） */
 export const lowerCompiledPointMark = (
@@ -65,8 +85,12 @@ export const lowerCompiledPointMark = (
   const fillOf = mark.encodings.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined;
   const strokeOf = mark.encodings.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined;
   const authoredColor = mark.properties?.color;
-  const authoredFill = mark.properties?.fill;
-  const authoredStroke = mark.properties?.stroke;
+  const paintFallback = {
+    fillOf,
+    authoredFill: mark.properties?.fill,
+    strokeOf,
+    authoredStroke: mark.properties?.stroke,
+  };
   const defaultColor = authoredColor ?? channels.defaultColor ?? DEFAULT_FILL;
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channels.text : undefined;
@@ -77,13 +101,12 @@ export const lowerCompiledPointMark = (
   const nodeDeliveries = channelDeliveries?.nodeDeliveries ?? [];
   const diagnostics = ctx?.diagnostics;
   const locationCollector = ctx?.locationCollector;
-  const offset = ctx?.offset ?? ZERO_OFFSET;
   const markLayerMeta = locationCollector !== undefined ? buildMarkInheritedMeta(mark, ctx) : undefined;
 
-  const evaluateChannelDeliveries = (row: DataRecord | undefined) => {
-    if (row === undefined || nodeDeliveries.length === 0) return undefined;
-    return nodeDeliveries.map(entry => ({ entry, value: entry.evaluate(row) }));
-  };
+  const evaluateChannelDeliveries = (row: DataRecord | undefined) =>
+    row === undefined || nodeDeliveries.length === 0
+      ? undefined
+      : nodeDeliveries.map(entry => ({ entry, value: entry.evaluate(row) }));
 
   const applyChannelDeliveries = (
     node: IRNode,
@@ -93,7 +116,6 @@ export const lowerCompiledPointMark = (
     mappedRoles: ReadonlyArray<number> | null | undefined,
   ): void => {
     staticNodeApplier?.applyBase(node);
-
     if (deliveries !== undefined && row !== undefined) {
       for (const { entry, value } of deliveries) {
         if (value !== undefined) entry.deliver(node, value, { mark, row });
@@ -120,35 +142,14 @@ export const lowerCompiledPointMark = (
     }
   };
 
-  const buildRenderedDatumFact = (
-    node: IRNode,
-    transformedIndex: number | undefined,
-  ): RenderedDatumFact | undefined => {
-    if (
-      locationCollector === undefined ||
-      markLayerMeta === undefined ||
-      transformedIndex === undefined ||
-      markProvenance?.context.datumProvenance !== true ||
-      !Array.isArray(node.position)
-    ) {
-      return undefined;
-    }
-    return {
-      position: [node.position[0] + offset[0], node.position[1] + offset[1]],
-      meta: mergeDatumEffectiveMeta(markLayerMeta, node.meta, ctx?.scopeContext),
-      ...(node.id === undefined ? {} : { id: node.id }),
-      transformedIndex,
-      markIndex: compiled.markIndex,
-    };
-  };
-
   for (const item of items) {
     const { instance, key, occurrenceIndex, mappedRoles } = item;
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const position: Position = [item.position[0], item.position[1]];
 
-    const lowerRow = (): void => {
+    runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, () => {
+      let node: IRNode;
       if (isText) {
         const text = row === undefined ? mark.properties?.text : textOf?.(row);
         const attachedLabel = buildNodeMarkLabels(mark.properties?.label, {
@@ -168,7 +169,7 @@ export const lowerCompiledPointMark = (
           ...(attachedLabel === undefined ? {} : { label: attachedLabel }),
         };
         applyChannelDeliveries(base, deliveries, row, key, mappedRoles);
-        const node =
+        node =
           row === undefined || transformedIndex === undefined
             ? attachMarkAnchor(base, mark, instance, ctx)
             : attachMarkAnchor(
@@ -177,102 +178,57 @@ export const lowerCompiledPointMark = (
                 instance,
                 ctx,
               );
-        const datumFact = buildRenderedDatumFact(node, transformedIndex);
-        placed.push({
-          color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
-          node,
-          ...(datumFact !== undefined ? { datumFact } : {}),
-        });
-        return;
+      } else {
+        const deliveries = evaluateChannelDeliveries(row);
+        const base: IRNode = { type: 'node', position };
+        applyRowFillStroke(base, row, paintFallback);
+        applyChannelDeliveries(base, deliveries, row, key, mappedRoles);
+        node = finalizeDatumNode(base, mark, instance, ctx, { channels, deliveries: channelDeliveries });
       }
 
-      const deliveries = evaluateChannelDeliveries(row);
-      const base: IRNode = { type: 'node', position };
-      const fill = row === undefined ? undefined : (fillOf?.(row) ?? (fillOf !== undefined ? authoredFill : undefined));
-      if (fill !== undefined) base.style = { ...base.style, fill };
-      const stroke =
-        row === undefined ? undefined : (strokeOf?.(row) ?? (strokeOf !== undefined ? authoredStroke : undefined));
-      if (stroke !== undefined) base.style = { ...base.style, stroke };
-      applyChannelDeliveries(base, deliveries, row, key, mappedRoles);
-      const fixedLabels = row === undefined ? buildNodeMarkLabels(mark.properties?.label) : undefined;
-      const node =
-        row === undefined || transformedIndex === undefined
-          ? attachMarkAnchor(
-              { ...base, ...(fixedLabels === undefined ? {} : { label: fixedLabels }) },
-              mark,
-              instance,
-              ctx,
-            )
-          : attachDatumLabel(
-              attachMarkAnchor(
-                decorateDatum(base, { row, transformedIndex, markType: mark.type }, markProvenance),
-                mark,
-                instance,
-                ctx,
-              ),
-              mark,
-              { row, channels, deliveries: channelDeliveries },
-            );
-      const datumFact = buildRenderedDatumFact(node, transformedIndex);
+      const datumFact = Array.isArray(node.position)
+        ? buildRenderedDatumFact(node.position, node, transformedIndex, compiled.markIndex, markLayerMeta, ctx)
+        : undefined;
       placed.push({
         color: row === undefined ? undefined : (colorOf?.(row) ?? (colorOf ? authoredColor : undefined)),
         node,
         ...(datumFact !== undefined ? { datumFact } : {}),
       });
-    };
-
-    if (occurrenceIndex !== undefined && diagnostics !== undefined) {
-      runWithDiagnosticRowIndex(diagnostics, occurrenceIndex, lowerRow);
-    } else {
-      lowerRow();
-    }
+    });
   }
 
   if (placed.length === 0) return null;
 
   const fillConstant = getUnencodedMarkProperty(mark, 'fill');
-  const staticGlyphProperties = isText
-    ? undefined
-    : {
-        padding: getUnencodedMarkProperty(mark, 'padding'),
-        minimumSize: getUnencodedMarkProperty(mark, 'minimumSize'),
-        size: getUnencodedMarkProperty(mark, 'size'),
-        stroke: getUnencodedMarkProperty(mark, 'stroke'),
-        strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
-        opacity: getUnencodedMarkProperty(mark, 'opacity'),
-        rotate: getUnencodedMarkProperty(mark, 'rotate'),
-      };
-  const buildDefaultNodeStyle =
-    staticGlyphProperties !== undefined
-      ? (color: string): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProperties)
-      : ((): ((color: string) => IRNodeDefault) => {
-          const staticTextProperties: TextNodeStaticProperties = {
-            padding: getUnencodedMarkProperty(mark, 'padding'),
-            opacity: getUnencodedMarkProperty(mark, 'opacity'),
-            rotate: getUnencodedMarkProperty(mark, 'rotate'),
-          };
-          return (color: string): IRNodeDefault => buildTextNodeStyle(color, textColorConstant, staticTextProperties);
-        })();
-  const emitFact =
-    locationCollector === undefined
-      ? undefined
-      : (item: { datumFact?: RenderedDatumFact }) => {
-          if (item.datumFact !== undefined) locationCollector.recordDatumFact(item.datumFact);
+  const sharedTextProps: TextNodeStaticProperties = {
+    padding: getUnencodedMarkProperty(mark, 'padding'),
+    opacity: getUnencodedMarkProperty(mark, 'opacity'),
+    rotate: getUnencodedMarkProperty(mark, 'rotate'),
+  };
+  const styleFor: (color: IRPaintValue) => IRNodeDefault = isText
+    ? color => buildTextNodeStyle(color, textColorConstant, sharedTextProps)
+    : (() => {
+        const staticGlyphProps: PointGlyphStyleSource = {
+          ...sharedTextProps,
+          minimumSize: getUnencodedMarkProperty(mark, 'minimumSize'),
+          size: getUnencodedMarkProperty(mark, 'size'),
+          stroke: getUnencodedMarkProperty(mark, 'stroke'),
+          strokeWidth: getUnencodedMarkProperty(mark, 'strokeWidth'),
         };
-  const layer: IRScope = !colorOf
-    ? {
-        type: 'scope',
-        children: placed.map(item => {
-          emitFact?.(item);
-          return item.node;
-        }),
-        defaults: {
-          node: buildDefaultNodeStyle(
-            staticGlyphProperties === undefined && typeof fillConstant === 'string' ? fillConstant : defaultColor,
-          ),
-        },
-      }
-    : buildColorGroupedScope(placed, buildDefaultNodeStyle, emitFact);
+        return (color: IRPaintValue): IRNodeDefault => buildPointGlyphStyle(fillConstant ?? color, staticGlyphProps);
+      })();
+
+  const layer = buildNodeMarkScope(placed, {
+    colorOf,
+    styleFor,
+    defaultColor: isText && typeof fillConstant === 'string' ? fillConstant : defaultColor,
+    onEmit:
+      locationCollector === undefined
+        ? undefined
+        : item => {
+            if (item.datumFact !== undefined) locationCollector.recordDatumFact(item.datumFact);
+          },
+  });
 
   return attachMarkLayer(layer, mark, ctx);
 };

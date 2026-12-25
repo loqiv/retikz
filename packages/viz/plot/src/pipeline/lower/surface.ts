@@ -8,7 +8,7 @@ import type { CompiledFacetHeader } from '../compile';
 import { hasPlotArea, plotAreaGeometryOf } from '../compile';
 import { PlotLayerZIndex } from '../layer';
 import { formatIdentifierSlug } from '../provenance';
-import { buildCellGeometryNode } from './mark/cell-node';
+import { buildCellGeometryNode } from './mark';
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),

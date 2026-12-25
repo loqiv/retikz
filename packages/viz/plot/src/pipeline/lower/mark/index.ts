@@ -9,10 +9,10 @@ import { lowerCompiledLinkMark } from './link';
 import { lowerCompiledPathMark } from './path';
 import { lowerCompiledPointMark } from './point';
 
-export { buildCellGeometryNode } from './cell-node';
 export type { ChannelDeliveryEntry, MarkChannelDeliveries, MarkDeliveryInput } from './delivery';
 export { bindMarkChannelDeliveries } from './delivery';
 export { compiledPathCurveToSteps } from './path';
+export { buildCellGeometryNode } from './shared';
 
 const isScopeLayer = (layer: IRChild | null): layer is IRScope =>
   layer !== null && layer.type === 'scope' && 'children' in layer;
