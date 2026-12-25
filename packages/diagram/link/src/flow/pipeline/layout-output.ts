@@ -12,6 +12,7 @@ import type { ZodType } from 'zod';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
+  CanonicalFlowLayoutOptions,
   InputFlowLayoutContainer,
   FlowLayoutDefinition,
   InputFlowLayoutElement,
@@ -27,7 +28,6 @@ import type {
 import {
   areFlowEndpointsCoincident,
   resolveFlowEndpointPosition,
-  createFlowOrthogonalCandidates,
   flowBendGeometryFailure,
   flowRouteLabelBounds,
 } from '../providers';
@@ -92,6 +92,107 @@ export const flattenElements = (
 /** 按带尺度的浮点容差判断 `left <= right` */
 const isLayoutLessThanOrEqual = (left: number, right: number): boolean =>
   left <= right + Math.max(1, Math.abs(left), Math.abs(right)) * Number.EPSILON * 64;
+
+/** 按带尺度的浮点容差判断两布局标量是否相等 */
+const isLayoutEqual = (left: number, right: number): boolean =>
+  isLayoutLessThanOrEqual(left, right) && isLayoutLessThanOrEqual(right, left);
+
+/** 查找一对元素所在的最近公共布局作用域配置 */
+const resolveCommonFlowLayoutOptions = (
+  input: InputFlowLayoutComputation,
+  sourceId: string,
+  targetId: string,
+): CanonicalFlowLayoutOptions => {
+  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutOptions>>();
+  const visit = (
+    items: ReadonlyArray<InputFlowLayoutElement>,
+    ancestors: ReadonlyArray<CanonicalFlowLayoutOptions>,
+  ): void => {
+    for (const item of items) {
+      paths.set(item.id, ancestors);
+      if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);
+    }
+  };
+  visit(input.elements, []);
+
+  let layout = input.layout;
+  const sourcePath = paths.get(sourceId) ?? [];
+  const targetPath = paths.get(targetId) ?? [];
+  for (
+    let index = 0;
+    index < Math.min(sourcePath.length, targetPath.length) && sourcePath[index] === targetPath[index];
+    index += 1
+  ) {
+    layout = sourcePath[index];
+  }
+
+  return layout;
+};
+
+/** 校验显式 `turnPosition` 正交路由的通用几何不变量，不绑定内置 `layered` 候选实现 */
+const assertOrthogonalTurnPositionInvariant = (
+  definition: FlowLayoutDefinition,
+  input: InputFlowLayoutComputation,
+  boundsById: ReadonlyMap<string, Readonly<BoundsRect>>,
+  edgeIndex: number,
+  route: Extract<FlowLayoutRoute, { kind: 'orthogonal' }>,
+): void => {
+  const expected = input.edges[edgeIndex];
+  if (expected.routing.kind !== 'orthogonal' || expected.routing.turnPosition === undefined) return;
+
+  const points = route.points;
+  const source = points[0];
+  const target = points.at(-1)!;
+  if (isLayoutEqual(source[0], target[0]) || isLayoutEqual(source[1], target[1])) return;
+
+  const layout = resolveCommonFlowLayoutOptions(input, expected.source.id, expected.target.id);
+  const horizontal = layout.direction === 'right' || layout.direction === 'left';
+  const axis = horizontal ? 0 : 1;
+  const sign = layout.direction === 'right' || layout.direction === 'down' ? 1 : -1;
+  const order = expected.direction === 'reverse' ? -1 : 1;
+  const isFeedback =
+    expected.direction !== 'none' && expected.direction !== 'both' && (target[axis] - source[axis]) * sign * order <= 0;
+  if (isFeedback) return;
+
+  // 仅校验主轴单折（4 点 Z 形）正交路由的转折位置；允许多折绕障自定义正交路由器输出合法轴对齐折线
+  if (points.length !== 4 || !isLayoutEqual(points[1][axis], points[2][axis])) return;
+
+  const sourceBounds = boundsById.get(expected.source.id);
+  const targetBounds = boundsById.get(expected.target.id);
+  if (sourceBounds === undefined || targetBounds === undefined) return;
+
+  const authoredSign = target[axis] > source[axis] ? 1 : -1;
+  const sourceSize = horizontal ? sourceBounds.width : sourceBounds.height;
+  const targetSize = horizontal ? targetBounds.width : targetBounds.height;
+  let start = source[axis] + (authoredSign * sourceSize) / 2;
+  let end = target[axis] - (authoredSign * targetSize) / 2;
+  if ((end - start) * authoredSign < 0) {
+    start = source[axis];
+    end = target[axis];
+  }
+
+  const lower = Math.min(start, end);
+  const upper = Math.max(start, end);
+  const turnCoord = points[1][axis];
+  const parallelCount = input.edges.filter(
+    other =>
+      (other.source.id === expected.source.id && other.target.id === expected.target.id) ||
+      (other.source.id === expected.target.id && other.target.id === expected.source.id),
+  ).length;
+  const expectedTurn = start + (end - start) * expected.routing.turnPosition;
+  const isValid =
+    parallelCount === 1
+      ? Math.abs(turnCoord - expectedTurn) <= 1e-6
+      : isLayoutLessThanOrEqual(lower, turnCoord) && isLayoutLessThanOrEqual(turnCoord, upper);
+  if (!isValid) {
+    invalidOutput(
+      definition,
+      ['edges', edgeIndex, 'route', 'points'],
+      'orthogonal points must respect the requested turnPosition along the primary axis span.',
+      [expected.source.id, expected.target.id],
+    );
+  }
+};
 
 const doesBoundsContain = (container: Readonly<BoundsRect>, child: Readonly<BoundsRect>): boolean =>
   isLayoutLessThanOrEqual(container.x, child.x) &&
@@ -325,7 +426,10 @@ export const assertRecordedPlacements = (
     }
 
     const layoutBounds = boundsById.get(layout.id)!;
-    if (layoutBounds.width !== record.output.bounds.width || layoutBounds.height !== record.output.bounds.height) {
+    if (
+      !isLayoutEqual(layoutBounds.width, record.output.bounds.width) ||
+      !isLayoutEqual(layoutBounds.height, record.output.bounds.height)
+    ) {
       invalidOutput(definition, ['elements'], 'Layout bounds must match placeLayout output.', [layout.id]);
     }
 
@@ -334,10 +438,10 @@ export const assertRecordedPlacements = (
       const expectedX = layoutBounds.x + child.bounds.x - record.output.bounds.x;
       const expectedY = layoutBounds.y + child.bounds.y - record.output.bounds.y;
       if (
-        childBounds.x !== expectedX ||
-        childBounds.y !== expectedY ||
-        childBounds.width !== child.bounds.width ||
-        childBounds.height !== child.bounds.height
+        !isLayoutEqual(childBounds.x, expectedX) ||
+        !isLayoutEqual(childBounds.y, expectedY) ||
+        !isLayoutEqual(childBounds.width, child.bounds.width) ||
+        !isLayoutEqual(childBounds.height, child.bounds.height)
       ) {
         invalidOutput(definition, ['elements'], 'Layout direct child bounds must preserve placeLayout output.', [
           layout.id,
@@ -403,7 +507,7 @@ const assertRoute = (
   if ('cornerRadius' in relation.routing) {
     points.slice(1).forEach((point, index) => {
       const previous = points[index];
-      if (point[0] !== previous[0] && point[1] !== previous[1]) {
+      if (!isLayoutEqual(point[0], previous[0]) && !isLayoutEqual(point[1], previous[1])) {
         invalidOutput(
           definition,
           [...path, 'points', index + 1],
@@ -636,27 +740,8 @@ export const canonicalizeFlowLayoutOutput = (
         ? undefined
         : canonicalizeLayoutBounds(relationValue.labelBounds, definition, [...path, 'labelBounds']);
     assertRoute(expected, route, labelBounds, boundsById, definition, index, endpoints, elements, context);
-    if (
-      route.kind === 'orthogonal' &&
-      expected.routing.kind === 'orthogonal' &&
-      expected.routing.turnPosition !== undefined
-    ) {
-      const candidates = createFlowOrthogonalCandidates(input, elements, index, endpoints, context);
-      if (
-        !candidates.some(
-          candidate =>
-            candidate.points.length === route.points.length &&
-            candidate.points.every((point, pointIndex) =>
-              point.every((coordinate, axis) => Math.abs(coordinate - route.points[pointIndex][axis]) <= 1e-6),
-            ),
-        )
-      )
-        invalidOutput(
-          definition,
-          [...path, 'route', 'points'],
-          'orthogonal points must preserve gap fractions, aligned endpoints and feedback lanes.',
-          [expected.source.id, expected.target.id],
-        );
+    if (route.kind === 'orthogonal') {
+      assertOrthogonalTurnPositionInvariant(definition, input, boundsById, index, route);
     }
 
     return { ...endpoints, route, ...(labelBounds === undefined ? {} : { labelBounds }) };
