@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, PositiveIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, discriminatedUnion, literal, number, strictObject, tuple } from 'zod';
+import { array, boolean, discriminatedUnion, literal, number, strictObject, tuple, union } from 'zod';
 
 import { ReducerMetricsSchema } from '../../operators/reducer';
 import { BuiltinDataTransform } from '../constants';
@@ -19,51 +19,44 @@ export const DensityBandwidthKind = {
 /** 核密度估计带宽策略取值 */
 export type DensityBandwidthKind = ValueOf<typeof DensityBandwidthKind>;
 
-/** 分箱变换参数 */
-export const BinParamsSchema = strictObject({
+const binSharedShape = {
   groupBy: GroupBySchema,
   field: NonBlankStringSchema.describe(
     'Continuous source field to bin; its value range is the binning domain unless extent is set',
   ),
-  count: PositiveIntegerSchema.optional().describe(
-    'Target number of bins; mutually exclusive with step / thresholds; default 10 when no strategy is set',
-  ),
-  step: PositiveNumberSchema.optional().describe(
-    'Fixed bin width in data units; bins tile the domain from the lower bound; mutually exclusive with count / thresholds',
-  ),
-  thresholds: array(number())
-    .min(1)
-    .optional()
-    .describe(
-      'Explicit interior boundaries (sorted ascending); K thresholds yield K+1 edges (extent endpoints fill the ends) and K+1 bins; mutually exclusive with count / step',
-    ),
   extent: tuple([number(), number()])
     .optional()
     .describe(
       'Override binning domain [min, max] for every group; default = observed min/max of field within each group',
     ),
-  nice: boolean()
-    .optional()
-    .describe('Round bin boundaries to human-friendly values (count strategy only); default true'),
   startField: NonBlankStringSchema.optional().describe('Output field for each bin lower edge; default "binStart"'),
   endField: NonBlankStringSchema.optional().describe('Output field for each bin upper edge; default "binEnd"'),
   metrics: ReducerMetricsSchema.optional().describe(
     'Per-bin reducer metrics using shared reducer operations; default count as "binCount"',
   ),
-})
+} as const;
+
+/** 分箱变换参数 */
+export const BinParamsSchema = union([
+  strictObject({
+    ...binSharedShape,
+    count: PositiveIntegerSchema.optional().describe('Target number of bins; default 10 when omitted'),
+    nice: boolean().optional().describe('Round derived bin boundaries to human-friendly values; default true'),
+  }).describe('Bin by target count (default strategy, optional nice domain rounding)'),
+  strictObject({
+    ...binSharedShape,
+    step: PositiveNumberSchema.describe('Fixed bin width in data units; bins tile the domain from the lower bound'),
+  }).describe('Bin by fixed step width in data units'),
+  strictObject({
+    ...binSharedShape,
+    thresholds: array(number())
+      .min(1)
+      .describe(
+        'Explicit interior boundaries (sorted ascending); K thresholds yield K+1 edges (extent endpoints fill the ends) and K+1 bins',
+      ),
+  }).describe('Bin by explicit interior threshold boundaries'),
+])
   .superRefine((params, ctx) => {
-    const strategies = [
-      ['count', params.count],
-      ['step', params.step],
-      ['thresholds', params.thresholds],
-    ].filter(([, value]) => value !== undefined);
-    if (strategies.length > 1) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [strategies[1][0] as string],
-        message: 'bin strategies count / step / thresholds are mutually exclusive; set at most one',
-      });
-    }
     if (params.extent !== undefined && params.extent[0] >= params.extent[1]) {
       ctx.addIssue({
         code: 'custom',

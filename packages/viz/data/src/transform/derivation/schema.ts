@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
-import { array, number, strictObject, enum as zodEnum } from 'zod';
+import { array, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 
 import { BuiltinDataTransform } from '../constants';
 import { createTransformSchema } from '../contract';
@@ -99,69 +99,36 @@ export const NormalizeTransformSchema = createTransformSchema(
   NormalizeParamsSchema,
 ).describe('NormalizeTransform operation');
 
-/** 区间派生变换参数 */
-export const DeriveIntervalParamsSchema = strictObject({
-  from: NonBlankStringSchema.optional().describe(
-    'Value field driving a baseline-to-value interval (start = baseline, end = field value); omit only when using explicit startFrom / endFrom',
-  ),
-  baseline: number()
-    .optional()
-    .describe('Baseline the from-value interval starts at; default 0. Finite-only to keep the IR JSON round-trippable'),
-  startFrom: NonBlankStringSchema.optional().describe(
-    'Explicit two-field mode: field giving the interval start (pairs with endFrom; mutually exclusive with from / baseline)',
-  ),
-  endFrom: NonBlankStringSchema.optional().describe(
-    'Explicit two-field mode: field giving the interval end (pairs with startFrom; mutually exclusive with from / baseline)',
-  ),
+const deriveIntervalOutputShape = {
   startField: NonBlankStringSchema.optional().describe(
     'Output column receiving the start value; startFrom names its source. Omit for "y0".',
   ),
   endField: NonBlankStringSchema.optional().describe(
     'Output column receiving the end value; endFrom names its source. Omit for "y1".',
   ),
-})
-  .superRefine((params, ctx) => {
-    const hasFrom = params.from !== undefined;
-    const hasStart = params.startFrom !== undefined;
-    const hasEnd = params.endFrom !== undefined;
+} as const;
 
-    if (hasStart !== hasEnd) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [hasStart ? 'endFrom' : 'startFrom'],
-        message: 'derive-interval requires both startFrom and endFrom when using two-field mode',
-      });
-      return;
-    }
-
-    if (!hasFrom && !hasStart) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['from'],
-        message: 'derive-interval requires either from or both startFrom and endFrom',
-      });
-      return;
-    }
-
-    if (hasFrom && hasStart) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['from'],
-        message: 'derive-interval cannot combine from with startFrom / endFrom',
-      });
-    }
-
-    if (params.baseline !== undefined && !hasFrom) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['baseline'],
-        message: 'derive-interval baseline is only valid when using from',
-      });
-    }
-  })
-  .describe(
-    'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
-  );
+/** 区间派生变换参数 */
+export const DeriveIntervalParamsSchema = union([
+  strictObject({
+    from: NonBlankStringSchema.describe(
+      'Value field driving a baseline-to-value interval (start = baseline, end = field value)',
+    ),
+    baseline: number()
+      .optional()
+      .describe(
+        'Baseline the from-value interval starts at; default 0. Finite-only to keep the IR JSON round-trippable',
+      ),
+    ...deriveIntervalOutputShape,
+  }).describe('Baseline-to-value interval derived from one numeric field and an optional baseline'),
+  strictObject({
+    startFrom: NonBlankStringSchema.describe('Explicit two-field mode: field giving the interval start'),
+    endFrom: NonBlankStringSchema.describe('Explicit two-field mode: field giving the interval end'),
+    ...deriveIntervalOutputShape,
+  }).describe('Two-field interval derived from explicit startFrom and endFrom fields'),
+]).describe(
+  'Derive-interval transform: per-row [start, end] from one value field (baseline-to-value) or two explicit fields; row-preserving. Distinct from stack (which accumulates across rows into a cumulative chain)',
+);
 
 /** 区间派生变换配置 */
 export const DeriveIntervalTransformSchema = createTransformSchema(
@@ -171,19 +138,7 @@ export const DeriveIntervalTransformSchema = createTransformSchema(
   'Create an interval on each row. Read endpoints from from/baseline or startFrom/endFrom; write them to startField/endField (otherwise y0/y1).',
 );
 
-/** 抖动变换参数 */
-export const JitterParamsSchema = strictObject({
-  axis: zodEnum(JitterAxis)
-    .optional()
-    .describe(
-      "Which positional field(s) to perturb; default 'x'. The jittered field MUST be a continuous numeric field (v1 jitter is a pre-scale offset in data units)",
-    ),
-  xField: NonBlankStringSchema.optional().describe(
-    'Continuous numeric field jittered on the x axis; default "x". Read when axis is "x" or "both"',
-  ),
-  yField: NonBlankStringSchema.optional().describe(
-    'Continuous numeric field jittered on the y axis; default "y". Read when axis is "y" or "both"',
-  ),
+const jitterSharedShape = {
   amount: NonNegativeNumberSchema.optional().describe(
     'Maximum absolute offset in DATA units added to each value pre-scale; offsets are drawn uniformly from [-amount, +amount]. Default 1. Data-space only',
   ),
@@ -193,7 +148,29 @@ export const JitterParamsSchema = strictObject({
     .describe(
       'Integer seed for the deterministic PRNG (mulberry32); the SAME seed reproduces identical offsets across SSR and hydration. Default 0',
     ),
-}).describe(
+} as const;
+
+/** 抖动变换参数 */
+export const JitterParamsSchema = union([
+  strictObject({
+    axis: literal(JitterAxis.X)
+      .optional()
+      .describe("Perturb only the x field; default 'x'. Field must be continuous numeric"),
+    xField: NonBlankStringSchema.optional().describe('Continuous numeric field jittered on the x axis; default "x"'),
+    ...jitterSharedShape,
+  }).describe('Jitter along the x axis only'),
+  strictObject({
+    axis: literal(JitterAxis.Y).describe('Perturb only the y field; field must be continuous numeric'),
+    yField: NonBlankStringSchema.optional().describe('Continuous numeric field jittered on the y axis; default "y"'),
+    ...jitterSharedShape,
+  }).describe('Jitter along the y axis only'),
+  strictObject({
+    axis: literal(JitterAxis.Both).describe('Perturb both x and y fields; both fields must be continuous numeric'),
+    xField: NonBlankStringSchema.optional().describe('Continuous numeric field jittered on the x axis; default "x"'),
+    yField: NonBlankStringSchema.optional().describe('Continuous numeric field jittered on the y axis; default "y"'),
+    ...jitterSharedShape,
+  }).describe('Jitter along both x and y axes'),
+]).describe(
   'Jitter transform: add a deterministic pseudo-random offset in data units to a continuous numeric positional field; row-preserving and JSON-serializable',
 );
 

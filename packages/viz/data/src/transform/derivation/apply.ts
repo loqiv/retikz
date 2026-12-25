@@ -184,35 +184,28 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
   }));
 };
 
-/** `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变。同时提供 `startFrom` 和 `endFrom` 时优先按双端点读取，否则生成 `[baseline, from]` */
+/** `derive-interval` 变换实现：逐行派生 `[startField, endField]` 区间，保持行数不变。同时提供 `startFrom` 和 `endFrom` 时按双端点读取，否则生成 `[baseline, from]` */
 export const applyDeriveInterval = (
   rows: Array<DataRecord>,
   operation: IRDataDeriveIntervalTransform,
 ): Array<DataRecord> => {
   const startField = operation.params.startField ?? DEFAULT_DERIVE_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_DERIVE_END_FIELD;
-  const baseline = operation.params.baseline ?? 0;
-  const twoField = operation.params.startFrom !== undefined && operation.params.endFrom !== undefined;
-  if (!twoField && operation.params.from === undefined) {
-    throw new RetikzDataError(
-      'data: derive-interval transform requires either `from` (baseline->value) or both `startFrom` and `endFrom`',
-    );
-  }
-
   const finiteOr = (value: unknown, fallback: number): number =>
     typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-  if (twoField) {
-    const readStart = prepareFieldReader(operation.params.startFrom as string);
-    const readEnd = prepareFieldReader(operation.params.endFrom as string);
+  if ('startFrom' in operation.params) {
+    const readStart = prepareFieldReader(operation.params.startFrom);
+    const readEnd = prepareFieldReader(operation.params.endFrom);
     return rows.map(row => ({
       ...row,
-      [startField]: finiteOr(readStart(row), baseline),
-      [endField]: finiteOr(readEnd(row), baseline),
+      [startField]: finiteOr(readStart(row), 0),
+      [endField]: finiteOr(readEnd(row), 0),
     }));
   }
 
-  const readFrom = prepareFieldReader(operation.params.from as string);
+  const baseline = operation.params.baseline ?? 0;
+  const readFrom = prepareFieldReader(operation.params.from);
   return rows.map(row => ({
     ...row,
     [startField]: baseline,
@@ -234,11 +227,12 @@ const mulberry32 = (seed: number): (() => number) => {
 
 /** `jitter` 变换实现：在原始数据空间中为连续数值字段添加确定性伪随机偏移，保持行数不变。非有限值保留原值但仍消耗一次随机数以保证后续行偏移确定性 */
 export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTransform): Array<DataRecord> => {
-  const axis = operation.params.axis ?? JitterAxis.X;
-  const amount = operation.params.amount ?? 1;
-  const seed = operation.params.seed ?? 0;
-  const xField = operation.params.xField ?? DEFAULT_JITTER_X_FIELD;
-  const yField = operation.params.yField ?? DEFAULT_JITTER_Y_FIELD;
+  const { params } = operation;
+  const axis = params.axis ?? JitterAxis.X;
+  const amount = params.amount ?? 1;
+  const seed = params.seed ?? 0;
+  const xField = 'xField' in params && params.xField !== undefined ? params.xField : DEFAULT_JITTER_X_FIELD;
+  const yField = 'yField' in params && params.yField !== undefined ? params.yField : DEFAULT_JITTER_Y_FIELD;
   const jitterX = axis === JitterAxis.X || axis === JitterAxis.Both;
   const jitterY = axis === JitterAxis.Y || axis === JitterAxis.Both;
   const rng = mulberry32(seed);
