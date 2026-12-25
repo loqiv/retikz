@@ -1,9 +1,9 @@
 import type { TextBlockMeasurer, TextBlockMetrics } from '@retikz/core';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale, TickSet } from '../../../../contract';
-import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../../schemas';
-import type { DimensionRole } from '../../../../shared';
+import type { CoordinateFrame, PositionScale, TickSet } from '../../../contract';
+import type { BuiltinPlotCoordinate, IRPlotGuideTextStyle, PolarInterpolation } from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
 
 /** 极坐标角向标签的布局输入 */
 export type PolarAngularLabel = {

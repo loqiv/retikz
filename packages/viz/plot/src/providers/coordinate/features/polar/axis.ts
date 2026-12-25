@@ -8,6 +8,12 @@ import type {
   CoordinateAxisLayout,
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
+import type { PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
+import {
+  axisTitlePlacementRatioOf,
+  buildPolarFixedRadiusCurve,
+  calculateShiftedAxisTitlePosition,
+} from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
 import {
@@ -26,16 +32,12 @@ import {
   axisTickLineStyleOf,
   finalizeAxisLayout,
   resolveAxisTitle,
-  resolveAxisTitlePlacementRatio,
   resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
   hasAxisTickShape,
   layoutTickLabels,
-  calculateShiftedAxisTitlePosition,
 } from '../../_shared';
-import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
-import type { PolarCoordinateFrame, PolarGuideContext } from './types';
 
 /** 极坐标点投影的窄返回值 helper；角度或半径非有限时返回 [NaN, NaN] 使上游契约破坏显性暴露 */
 const finitePolarPoint = (center: Position, angleDeg: number, radius: number): Position =>
@@ -158,7 +160,7 @@ const layoutAngularAxis = (
     const resolvedTitle = resolveAxisTitle(guide);
     if (resolvedTitle === null) return undefined;
 
-    const placementRatio = resolveAxisTitlePlacementRatio(resolvedTitle.placement);
+    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
     const titleAngle = angleStart + (angleEnd - angleStart) * placementRatio;
     const titleRadians = titleAngle * DEG_TO_RAD;
     const axisTangent: Vector2 = [-Math.sin(titleRadians) * tangentSign, Math.cos(titleRadians) * tangentSign];
@@ -323,7 +325,7 @@ const layoutRadialAxis = (
       : [frame.innerRadius, frame.outerRadius];
     const radialDirectionSign = isRadialReversed ? -1 : 1;
     const directedAxisTangent: Vector2 = [axisTangent[0] * radialDirectionSign, axisTangent[1] * radialDirectionSign];
-    const placementRatio = resolveAxisTitlePlacementRatio(resolvedTitle.placement);
+    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
     const titleRadius = radiusStart + (radiusEnd - radiusStart) * placementRatio;
     const titlePoint = projectRadius(titleRadius);
     const axisNormal: Vector2 = outwardNormal;

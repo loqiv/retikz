@@ -3,13 +3,13 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
 import type { CoordinateFrame, CoordinateGuideCapability, PositionScale, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
 import {
   canProjectGridLine,
   projectCoordinateGridLine,
   projectDefaultCoordinateGridLine,
   resolveDefaultGridSpan,
-} from '../../contract';
-import { RetikzPlotError } from '../../error';
+} from '../../geometry';
 import type { AxisGridConfig } from '../../providers';
 import {
   appendMissingScaleRangeBoundaries,

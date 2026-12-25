@@ -14,6 +14,14 @@ import type {
 } from '../../../../contract';
 import { defineChannel, PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
+import type { PolarCoordinateFrame, PolarGuideContext } from '../../../../geometry';
+import {
+  buildPolarFixedRadiusCurve,
+  createEmptyTicks,
+  createPolar1DCoordinate,
+  createPolarCoordinate,
+  isPolarDirectionEqual,
+} from '../../../../geometry';
 import type { IRPlotAxisGuide, IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
 import {
   AxisPlacementKind,
@@ -29,17 +37,12 @@ import {
 import type { DimensionRole } from '../../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 import { resolveNumericChannel } from '../../../channel';
-import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
+import { assertUniqueAxisPlacement } from '../../_shared';
 import { layoutPolarAxis } from './axis';
-import {
-  buildPolarFixedRadiusCurve,
-  createPolar1DCoordinate,
-  createPolarCoordinate,
-  isPolarDirectionEqual,
-  POLAR_CELL_PROJECTION_CHANNELS,
-} from './frame';
 import { layoutPolarCoordinate } from './layout';
-import type { PolarCoordinateFrame, PolarGuideContext } from './types';
+
+/** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
+const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
 
 const EMPTY_TICKS = createEmptyTicks();
 

@@ -972,7 +972,7 @@ export declare const bindCoordinateScaleNames: (
 
 ## 位置投影
 
-#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={38}>CoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={57}>CoordinateFrame</ApiSourceLink>
 
 内置坐标系与自定义注册坐标系均实现此统一纯空间接口；编译阶段构造一次，供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`
 
@@ -1490,7 +1490,7 @@ export type CoordinateGridLineContext = Readonly<{
 
 ## 曲线投影
 
-#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={19}>SampleCurveCommandsOptions</ApiSourceLink>
+#### <ApiSourceLink label={"SampleCurveCommandsOptions"} path={"packages/viz/plot/src/contract/coordinate/types.ts"} startLine={35}>SampleCurveCommandsOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1522,7 +1522,7 @@ export type SampleCurveCommandsOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={341}>sampleCurveCommands</ApiSourceLink>
+#### <ApiSourceLink label={"sampleCurveCommands"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={328}>sampleCurveCommands</ApiSourceLink>
 
 遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链
 
@@ -1556,7 +1556,7 @@ export declare const sampleCurveCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={472}>canProjectSegment</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={459}>canProjectSegment</ApiSourceLink>
 
 坐标帧显式提供 `projectSegment` 时返回 `true`；否则在未显式禁用 `supportsSegmentProjection: false` 且具备 `projectMappedRoles` 时启用默认参数采样与曲线拟合兜底
 
@@ -1585,7 +1585,7 @@ export declare const canProjectSegment: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={486}>projectCoordinateSegment</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateSegment"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={473}>projectCoordinateSegment</ApiSourceLink>
 
 优先调用坐标帧自带的闭式或自定义 `projectSegment`；未提供时对满足 `canProjectSegment` 的坐标帧执行线性参数插值采样，共线时自动折叠为单段 `line`，非共线时以向心 Catmull-Rom 拟合为平滑 `cubic` 链
 
@@ -1623,7 +1623,7 @@ export declare const projectCoordinateSegment: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={522}>canProjectPolyline</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectPolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={509}>canProjectPolyline</ApiSourceLink>
 
 坐标帧显式提供 `projectPolyline` 或满足 `canProjectSegment` 时返回 `true`
 
@@ -1652,7 +1652,7 @@ export declare const canProjectPolyline: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={534}>projectCoordinatePolyline</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinatePolyline"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={521}>projectCoordinatePolyline</ApiSourceLink>
 
 优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`
 
@@ -1688,7 +1688,7 @@ export declare const projectCoordinatePolyline: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={618}>canProjectGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={605}>canProjectGridLine</ApiSourceLink>
 
 `guides.projectGridLine === null` 返回 `false`；提供函数时返回 `true`；省略时对满足 `canProjectSegment` 的二维坐标帧返回 `true`
 
@@ -1721,7 +1721,7 @@ export declare const canProjectGridLine: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/contract/coordinate/curve.ts"} startLine={674}>projectCoordinateGridLine</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateGridLine"} path={"packages/viz/plot/src/geometry/projection/curve.ts"} startLine={661}>projectCoordinateGridLine</ApiSourceLink>
 
 按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`
 
@@ -1759,13 +1759,13 @@ export declare const projectCoordinateGridLine: (
 
 ## 单元投影
 
-#### <ApiSourceLink label={"DEFAULT_CURVE_SAMPLES"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={9}>DEFAULT_CURVE_SAMPLES</ApiSourceLink>
+#### <ApiSourceLink label={"DEFAULT_CURVE_SAMPLES"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={17}>DEFAULT_CURVE_SAMPLES</ApiSourceLink>
 
 ```ts
 export const DEFAULT_CURVE_SAMPLES = 16;
 ```
 
-#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={24}>CoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={13}>CoordinateCell</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1793,7 +1793,7 @@ export type CoordinateCell = Partial<Record<DimensionRole, NumericRange>>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={27}>CellGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"CellGeometry"} path={"packages/viz/plot/src/contract/coordinate/cell.ts"} startLine={16}>CellGeometry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1861,7 +1861,7 @@ export type CellProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/contract/coordinate/utils.ts"} startLine={20}>canProjectCell</ApiSourceLink>
+#### <ApiSourceLink label={"canProjectCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={273}>canProjectCell</ApiSourceLink>
 
 坐标帧显式提供 `projectCell` 时返回 `true`；否则在未显式禁用 `supportsCellProjection: false` 且为具备 `projectMappedRoles` 的二维坐标帧时，启用默认多点采样多边形兜底
 
@@ -1890,7 +1890,7 @@ export declare const canProjectCell: (frame: CoordinateFrame) => boolean;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/contract/coordinate/utils.ts"} startLine={33}>projectCoordinateCell</ApiSourceLink>
+#### <ApiSourceLink label={"projectCoordinateCell"} path={"packages/viz/plot/src/geometry/projection/cell.ts"} startLine={286}>projectCoordinateCell</ApiSourceLink>
 
 优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）
 

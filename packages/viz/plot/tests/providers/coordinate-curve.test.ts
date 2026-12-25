@@ -4,19 +4,19 @@ import { DEG_TO_RAD } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateFrame, CoordinateGuideCapability, PositionScale } from '../../src/contract';
+import { createCoordinateFrame } from '../../src/contract';
+import { RetikzPlotError } from '../../src/error';
 import {
   canProjectGridLine,
   canProjectPolyline,
   canProjectSegment,
-  createCoordinateFrame,
   projectCoordinateCell,
   projectCoordinateGridLine,
   projectCoordinatePolyline,
   projectCoordinateSegment,
   sampleCurveCommands,
   stitchPathCommands,
-} from '../../src/contract';
-import { RetikzPlotError } from '../../src/error';
+} from '../../src/geometry';
 import {
   appendReturnPathSteps,
   assertRibbonCommandsCompatible,

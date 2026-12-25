@@ -3,12 +3,12 @@ import { pointAtArcAngle } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
+import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/geometry';
+import { buildPolarFixedRadiusCurve } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/guide';
 import { layoutPolarAxis } from '../../src/providers/coordinate/features/polar/axis';
-import { buildPolarFixedRadiusCurve } from '../../src/providers/coordinate/features/polar/frame';
-import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/providers/coordinate/features/polar/types';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';

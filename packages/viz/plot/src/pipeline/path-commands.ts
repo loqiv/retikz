@@ -2,9 +2,9 @@ import type { IRStep, PathCommand } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFinitePoint, point } from '@retikz/math';
 
-import type { ResolvedArcCommandGeometry } from '../contract';
-import { isZeroSweepArc, resolveArcCommandGeometry } from '../contract';
 import { RetikzPlotError } from '../error';
+import type { ArcCommandGeometry } from '../geometry';
+import { calculateArcCommandGeometry, isZeroSweepArc } from '../geometry';
 
 /** `pathCommandsToSteps` 下沉选项 */
 export type PathCommandsToStepsOptions = Readonly<{
@@ -48,7 +48,7 @@ const tryStandaloneFullArcSteps = (commands: ReadonlyArray<PathCommand>): Array<
   if (target.kind !== 'arc' && target.kind !== 'ellipseArc') return undefined;
   if (target.counterClockwise === true) return undefined;
 
-  const arc = resolveArcCommandGeometry(target);
+  const arc = calculateArcCommandGeometry(target);
   if (arc === null) return undefined;
 
   const sweep = arc.endAngle - arc.startAngle;
@@ -72,7 +72,7 @@ const tryStandaloneFullArcSteps = (commands: ReadonlyArray<PathCommand>): Array<
 };
 
 /** 将旋转椭圆弧按每段扫角 ≤ 90° 解析分解为三次贝塞尔步骤（归一化径向误差 `< 3e-4 × max(rx, ry)`） */
-const emitRotatedEllipseArcSteps = (arc: ResolvedArcCommandGeometry, steps: Array<IRStep>): void => {
+const emitRotatedEllipseArcSteps = (arc: ArcCommandGeometry, steps: Array<IRStep>): void => {
   const totalSweepDeg = arc.endAngle - arc.startAngle;
   const segmentCount = Math.max(1, Math.ceil(Math.abs(totalSweepDeg) / 90));
   const deltaRad = (totalSweepDeg / segmentCount) * DEG_TO_RAD;
@@ -183,7 +183,7 @@ export const pathCommandsToSteps = (
       }
       case 'arc':
       case 'ellipseArc': {
-        const arc = resolveArcCommandGeometry(command);
+        const arc = calculateArcCommandGeometry(command);
         if (arc === null) return null;
         if (isZeroSweepArc(arc)) break;
         const span = Math.abs(arc.endAngle - arc.startAngle);
@@ -310,7 +310,7 @@ export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>
       }
       case 'arc':
       case 'ellipseArc': {
-        const arc = resolveArcCommandGeometry(command);
+        const arc = calculateArcCommandGeometry(command);
         if (arc === null) return null;
         if (isZeroSweepArc(arc)) break;
         if (subpathStart === null) subpathStart = arc.start;
@@ -385,7 +385,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
         break;
       }
       case 'arc': {
-        const arc = resolveArcCommandGeometry(command);
+        const arc = calculateArcCommandGeometry(command);
         if (arc === null) return null;
         if (isZeroSweepArc(arc)) break;
         if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
@@ -407,7 +407,7 @@ export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array
         break;
       }
       case 'ellipseArc': {
-        const arc = resolveArcCommandGeometry(command);
+        const arc = calculateArcCommandGeometry(command);
         if (arc === null) return null;
         if (isZeroSweepArc(arc)) break;
         if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {

@@ -1,12 +1,11 @@
 import type { IRPathArrow, IRTextBlock, NodeTextAlign } from '@retikz/core';
-import { resolvePathLabelPlacement } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
-import { RAD_TO_DEG } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type { CoordinateAxisLayout, PositionScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { AxisTickLabelOrientation, AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
+import { vectorAngleDegrees } from '../../../geometry';
+import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
 
@@ -61,9 +60,6 @@ const textStyleProps = (style: AxisTextStyle | undefined): AxisTextStyle => ({
   ...(style?.maxTextWidth !== undefined ? { maxTextWidth: style.maxTextWidth } : {}),
   ...(style?.rotate !== undefined ? { rotate: style.rotate } : {}),
 });
-
-/** 计算二维向量的屏幕角度（度，`0° = +x`，顺时针向 `+y`） */
-export const vectorAngleDegrees = (vector: Readonly<Vector2>): number => Math.atan2(vector[1], vector[0]) * RAD_TO_DEG;
 
 /** 若轴布局存在任一可绘内容则返回自身，否则收口为空轴 `null` */
 export const finalizeAxisLayout = (layout: CoordinateAxisLayout): CoordinateAxisLayout | null => {
@@ -189,10 +185,6 @@ export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyl
   return line === null || line === false || line.line === false ? false : line.line;
 };
 
-/** 将轴标题位置关键字或数值折算为 `[0, 1]` 沿轴比例（复用 Core 路径标签位置语义） */
-export const resolveAxisTitlePlacementRatio = (placement: AxisTitlePlacementValue | undefined): number =>
-  resolvePathLabelPlacement({ position: placement }, false).position;
-
 /** 解析轴标题配置对象，未配置标题时返回 `null` */
 export const resolveAxisTitle = (guide: IRPlotAxisGuide): AxisTitleConfig | null => {
   if (guide.title === undefined) return null;
@@ -207,21 +199,6 @@ export const resolveAxisTitle = (guide: IRPlotAxisGuide): AxisTitleConfig | null
     shift: guide.title.shift,
     ...textStyleProps(guide.title),
   };
-};
-
-/** 按刻度标签显式方向策略与当前位置轴切向计算旋转角度（度） */
-export const calculateAxisTickLabelOrientationAngle = (
-  orientation: AxisTickLabelOrientation,
-  axisTangent: Readonly<Vector2>,
-): number => {
-  switch (orientation) {
-    case AxisTickLabelOrientation.Horizontal:
-      return 0;
-    case AxisTickLabelOrientation.Vertical:
-      return -90;
-    case AxisTickLabelOrientation.Axis:
-      return vectorAngleDegrees(axisTangent);
-  }
 };
 
 /** 计算轴标题最终旋转角度 */
@@ -241,22 +218,6 @@ export const resolveAxisTitleRotation = (
     default:
       return fallback;
   }
-};
-
-/** 按切向与法向偏移计算轴标题最终锚点坐标 */
-export const calculateShiftedAxisTitlePosition = (
-  position: Readonly<Position>,
-  tangent: Readonly<Vector2>,
-  normal: Readonly<Vector2>,
-  shift: AxisTitleShiftValue | undefined,
-): Position => {
-  const along = shift?.along ?? 0;
-  const outward = shift?.normal ?? 0;
-
-  return [
-    position[0] + tangent[0] * along + normal[0] * outward,
-    position[1] + tangent[1] * along + normal[1] * outward,
-  ];
 };
 
 /** 结合锚点方向与切向解析轴标题文字样式 */

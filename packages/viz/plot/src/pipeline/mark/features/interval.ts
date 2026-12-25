@@ -3,14 +3,9 @@ import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
-import {
-  canProjectCell,
-  expandMarkInstances,
-  getUnencodedMarkProperty,
-  PlotWarningCode,
-  projectCoordinateCell,
-} from '../../../contract';
+import { expandMarkInstances, getUnencodedMarkProperty, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import {
   assertFixedRolesMapped,
   buildCellProjectionOptions,

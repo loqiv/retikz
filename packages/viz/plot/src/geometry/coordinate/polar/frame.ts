@@ -2,16 +2,16 @@ import type { PathCommand } from '@retikz/core';
 import type { NumericRange, Position, Vector2 } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFiniteNumber, lerp, point, pointAtArcAngle, vector2 } from '@retikz/math';
 
-import type { PositionScale } from '../../../../contract';
+import type { PositionScale } from '../../../contract';
+import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../schemas';
+import type { DimensionRole } from '../../../shared';
 import {
   buildContourCellGeometry,
   pointsToLineCommands,
   requireCellInterval,
   sampleCurveCommands,
   stitchPathCommands,
-} from '../../../../contract';
-import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
-import type { DimensionRole } from '../../../../shared';
+} from '../../projection';
 import type { Polar1DCoordinateFrame, PolarCoordinateFrame } from './types';
 
 /** 将极坐标输出空间点转为屏幕点；角度或半径非有限时返回 null 供 mark lowering 跳过 */
@@ -412,9 +412,6 @@ const projectPolarSegmentWith = (
     t === 0 ? start : t === 1 ? end : polarPoint(input.center, theta0 + (theta1 - theta0) * t, r0 + (r1 - r0) * t),
   );
 };
-
-/** Polar2D 伴生单元投影通道到 `projectCell` 参数键的映射表 */
-export const POLAR_CELL_PROJECTION_CHANNELS: Readonly<Record<string, string>> = { 'polar.pull': 'pull' };
 
 /** 创建二维极坐标运行时坐标帧；按屏幕 y 向下、`0°` 指向 `+x`、`90°` 指向 `+y` 投影，并支持 `sector` 与直弦 `contour` 单元投影 */
 export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordinateFrame => {

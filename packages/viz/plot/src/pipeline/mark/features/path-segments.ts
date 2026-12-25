@@ -7,7 +7,8 @@ import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
 import type { CoordinateFrame } from '../../../contract';
-import { canProjectPolyline, getPositionForRole, projectCoordinatePolyline } from '../../../contract';
+import { getPositionForRole } from '../../../contract';
+import { canProjectPolyline, projectCoordinatePolyline } from '../../../geometry';
 import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
 import type { CanonicalPathClosure } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';

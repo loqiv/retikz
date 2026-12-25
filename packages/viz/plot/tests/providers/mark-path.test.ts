@@ -2,7 +2,8 @@ import type { IRPath, IRScope, IRStep } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
-import { createCoordinateFrame, DEFAULT_CURVE_SAMPLES, defineCoordinate } from '../../src/contract';
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { DEFAULT_CURVE_SAMPLES } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';

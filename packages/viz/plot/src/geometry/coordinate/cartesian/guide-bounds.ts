@@ -1,10 +1,10 @@
 import type { AxisAlignedBounds, BoundsInsets, BoundsRect } from '@retikz/math';
 import { mergeBounds } from '@retikz/math';
 
-import type { AxisTextLayout, CoordinateAxisLayout } from '../../../../contract';
-import type { IRPlotAxisGuide } from '../../../../schemas';
-import { AxisPlacementKind } from '../../../../schemas';
-import { calculateAxisTextBounds } from '../../_shared';
+import type { AxisTextLayout, CoordinateAxisLayout } from '../../../contract';
+import type { IRPlotAxisGuide } from '../../../schemas';
+import { AxisPlacementKind } from '../../../schemas';
+import { calculateAxisTextBounds } from '../../axis';
 
 const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number, height: number): BoundsInsets => {
   if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };

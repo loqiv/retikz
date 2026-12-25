@@ -4,6 +4,8 @@ import { join, relative, resolve } from 'node:path';
 import type { PathCommand } from '@retikz/core';
 import { BuiltinDataScale } from '@retikz/data';
 import type { AssertEqual } from '@retikz/foundation';
+import * as ts from 'typescript/ast';
+import { API as TypeScriptAPI } from 'typescript/sync';
 import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
 
@@ -18,6 +20,7 @@ import type {
   CoordinateFrameOptions,
   CoordinateGridLineContext,
   CoordinateGuideCapability,
+  DensifyCellContourOptions,
   MarkChannels,
   PlotLineageLowerResult,
   SampleCurveCommandsOptions,
@@ -50,112 +53,144 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
   'IRPathLabel',
 ]);
 
+const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set([
+  'commandArcPointAt',
+  'commandArcSweep',
+  'pathLabelPositionRatioOf',
+]);
+
 type ParsedModuleDependencies = Readonly<{
-  coreViolations: ReadonlyArray<string>;
+  coreSceneViolations: ReadonlyArray<string>;
+  coreRuntimeImports: ReadonlyArray<string>;
   relativeSpecifiers: ReadonlyArray<string>;
   runtimeRelativeSpecifiers: ReadonlyArray<string>;
 }>;
 
-/** 剥离 TS 单行/多行注释（保留字符串字面量，避免误判注释或字符串中的伪导入） */
-const stripComments = (source: string): string => {
-  let result = '';
-  let index = 0;
-  while (index < source.length) {
-    const ch = source[index];
-    const next = source[index + 1];
-    if (ch === "'" || ch === '"' || ch === '`') {
-      const quote = ch;
-      result += ch;
-      index += 1;
-      while (index < source.length) {
-        const cur = source[index];
-        result += cur;
-        index += 1;
-        if (cur === '\\' && index < source.length) {
-          result += source[index];
-          index += 1;
-        } else if (cur === quote) {
-          break;
-        }
-      }
-      continue;
-    }
-    if (ch === '/' && next === '/') {
-      index += 2;
-      while (index < source.length && source[index] !== '\n') index += 1;
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      index += 2;
-      while (index + 1 < source.length && !(source[index] === '*' && source[index + 1] === '/')) index += 1;
-      index += 2;
-      result += ' ';
-      continue;
-    }
-    result += ch;
-    index += 1;
-  }
-  return result;
-};
-
-const inspectCoreClause = (kind: 'import' | 'export', clauseText: string, violations: Array<string>): void => {
-  const trimmed = clauseText
-    .trim()
-    .replace(/^type\s+/, '')
-    .trim();
-  if (trimmed === '*') {
-    violations.push(`${kind} * from @retikz/core`);
-    return;
-  }
-  const nsMatch = /^\*\s+as\s+([A-Za-z_$][\w$]*)$/.exec(trimmed);
-  if (nsMatch !== null) {
-    violations.push(`${kind} * as ${nsMatch[1]} from @retikz/core`);
-    return;
-  }
-  const braceStart = trimmed.indexOf('{');
-  const braceEnd = trimmed.lastIndexOf('}');
-  if (braceStart === -1 || braceEnd === -1) {
-    if (trimmed.length > 0) violations.push(`default ${kind} "${trimmed}" from @retikz/core`);
-    return;
-  }
-  const beforeBrace = trimmed.slice(0, braceStart).replace(/,\s*$/, '').trim();
-  if (beforeBrace.length > 0) violations.push(`default ${kind} "${beforeBrace}" from @retikz/core`);
-  const inside = trimmed.slice(braceStart + 1, braceEnd);
-  for (const part of inside.split(',')) {
-    const cleaned = part
-      .trim()
-      .replace(/^type\s+/, '')
-      .trim();
-    if (cleaned.length === 0) continue;
-    const original = cleaned.split(/\s+as\s+/)[0]?.trim();
-    if (original && CORE_SCENE_TREE_SYMBOLS.has(original)) {
-      violations.push(kind === 'export' ? `re-export ${original}` : original);
-    }
-  }
-};
-
-const inspectSourceDependencies = (sourceText: string): ParsedModuleDependencies => {
-  const cleaned = stripComments(sourceText);
-  const coreViolations: Array<string> = [];
+/** 基于 TypeScript AST 精准扫描顶层 import / export ... from 依赖（区分 import type、内联 type、别名、重导出与副作用导入） */
+const inspectSourceDependencies = (
+  sourceText: string,
+  fileName = 'module.ts',
+  sharedApi?: TypeScriptAPI,
+): ParsedModuleDependencies => {
+  const api = sharedApi ?? new TypeScriptAPI();
+  const coreSceneViolations: Array<string> = [];
+  const coreRuntimeImports: Array<string> = [];
   const relativeSpecifiers: Array<string> = [];
   const runtimeRelativeSpecifiers: Array<string> = [];
 
-  // 匹配顶层 import / export ... from '...'（含具名、默认、命名空间、星号重导出）
-  const statementPattern = /(?:^|[\r\n;])\s*(import|export)\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
-  for (const match of cleaned.matchAll(statementPattern)) {
-    const kind = match[1] as 'import' | 'export';
-    const clause = match[2];
-    const specifier = match[3];
-    const isTypeOnly = /^type\s+/.test(clause.trim());
-    if (specifier.startsWith('.')) {
-      relativeSpecifiers.push(specifier);
-      if (!isTypeOnly) runtimeRelativeSpecifiers.push(specifier);
-    } else if (specifier === '@retikz/core') {
-      inspectCoreClause(kind, clause, coreViolations);
+  try {
+    using retained = api.createSourceFile(fileName, sourceText);
+    const { sourceFile } = retained;
+
+    for (const statement of sourceFile.statements) {
+      if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+        const specifier = statement.moduleSpecifier.text;
+        const clause = statement.importClause;
+
+        const isClauseTypeOnly = clause?.phaseModifier === ts.SyntaxKind.TypeKeyword;
+
+        if (specifier.startsWith('.')) {
+          relativeSpecifiers.push(specifier);
+          if (clause === undefined) {
+            runtimeRelativeSpecifiers.push(specifier);
+          } else if (!isClauseTypeOnly) {
+            const hasRuntimeDefault = clause.name !== undefined;
+            const bindings = clause.namedBindings;
+            const hasRuntimeBinding =
+              bindings === undefined
+                ? false
+                : ts.isNamespaceImport(bindings)
+                  ? true
+                  : bindings.elements.some(element => !element.isTypeOnly);
+            if (hasRuntimeDefault || hasRuntimeBinding) {
+              runtimeRelativeSpecifiers.push(specifier);
+            }
+          }
+          continue;
+        }
+
+        if (specifier !== '@retikz/core') continue;
+
+        if (clause === undefined) {
+          coreRuntimeImports.push('side-effect import');
+          continue;
+        }
+
+        if (clause.name !== undefined) {
+          coreSceneViolations.push(`default import "${clause.name.text}" from @retikz/core`);
+          if (!isClauseTypeOnly) coreRuntimeImports.push('default');
+        }
+
+        const bindings = clause.namedBindings;
+        if (bindings === undefined) continue;
+        if (ts.isNamespaceImport(bindings)) {
+          coreSceneViolations.push(`import * as ${bindings.name.text} from @retikz/core`);
+          if (!isClauseTypeOnly) coreRuntimeImports.push('*');
+          continue;
+        }
+
+        for (const element of bindings.elements) {
+          const original = (element.propertyName ?? element.name).text;
+          if (CORE_SCENE_TREE_SYMBOLS.has(original)) {
+            coreSceneViolations.push(original);
+          }
+          if (!isClauseTypeOnly && !element.isTypeOnly) {
+            coreRuntimeImports.push(original);
+          }
+        }
+        continue;
+      }
+
+      if (
+        ts.isExportDeclaration(statement) &&
+        statement.moduleSpecifier !== undefined &&
+        ts.isStringLiteral(statement.moduleSpecifier)
+      ) {
+        const specifier = statement.moduleSpecifier.text;
+        const clause = statement.exportClause;
+
+        if (specifier.startsWith('.')) {
+          relativeSpecifiers.push(specifier);
+          if (!statement.isTypeOnly) {
+            const hasRuntimeExport =
+              clause === undefined ||
+              ts.isNamespaceExport(clause) ||
+              clause.elements.some(element => !element.isTypeOnly);
+            if (hasRuntimeExport) runtimeRelativeSpecifiers.push(specifier);
+          }
+          continue;
+        }
+
+        if (specifier !== '@retikz/core') continue;
+
+        if (clause === undefined) {
+          coreSceneViolations.push('export * from @retikz/core');
+          if (!statement.isTypeOnly) coreRuntimeImports.push('*');
+          continue;
+        }
+
+        if (ts.isNamespaceExport(clause)) {
+          coreSceneViolations.push(`export * as ${clause.name.text} from @retikz/core`);
+          if (!statement.isTypeOnly) coreRuntimeImports.push('*');
+          continue;
+        }
+
+        for (const element of clause.elements) {
+          const original = (element.propertyName ?? element.name).text;
+          if (CORE_SCENE_TREE_SYMBOLS.has(original)) {
+            coreSceneViolations.push(`re-export ${original}`);
+          }
+          if (!statement.isTypeOnly && !element.isTypeOnly) {
+            coreRuntimeImports.push(original);
+          }
+        }
+      }
     }
+  } finally {
+    if (sharedApi === undefined) api.close();
   }
 
-  return { coreViolations, relativeSpecifiers, runtimeRelativeSpecifiers };
+  return { coreSceneViolations, coreRuntimeImports, relativeSpecifiers, runtimeRelativeSpecifiers };
 };
 
 const resolveTsModulePath = (fromFile: string, specifier: string, knownFiles: ReadonlySet<string>): string | null => {
@@ -224,6 +259,17 @@ describe('@retikz/plot 公开接口', () => {
     'pointsToLineCommands',
     'stitchPathCommands',
     'resolveArcCommandGeometry',
+    'calculateArcCommandGeometry',
+    'createDeterministicRandom',
+    'sampleTruncatedNormal',
+    'DRAWABLE_HOST_PROPERTY_KEYS',
+    'NODE_HOST_PROPERTY_KEYS',
+    'NODE_STATIC_STYLE_KEYS',
+    'NODE_STATIC_LAYOUT_KEYS',
+    'PATH_RIBBON_HOST_PROPERTY_KEYS',
+    'PATH_HOST_PROPERTY_KEYS',
+    'PATH_STYLE_KEYS',
+    'PATH_STATIC_STYLE_KEYS',
     'PlotLayerZIndex',
     'PlotLinkStepTargetSchema',
     'PlotLinkStepControlSchema',
@@ -247,6 +293,7 @@ describe('@retikz/plot 公开接口', () => {
     expect(plot.DEFAULT_CURVE_SAMPLES).toBe(16);
     expect(Object.isFrozen(plot.DEFAULT_PLOT_WARNINGS)).toBe(true);
     expect(typeof plot.canProjectCell).toBe('function');
+    expect(typeof plot.densifyCellContour).toBe('function');
     expect(typeof plot.projectCoordinateCell).toBe('function');
     expect(typeof plot.sampleCurveCommands).toBe('function');
     expect(typeof plot.canProjectSegment).toBe('function');
@@ -315,8 +362,14 @@ describe('@retikz/plot 公开接口', () => {
     expect(frame).not.toHaveProperty('lowerGrid');
     expect(frame.supportsSegmentProjection).toBe(false);
 
-    // 编译期类型存在性断言：新曲线契约、空间引导契约与 PlotLineageLowerResult 均经包根导出
+    // 编译期类型存在性断言：新曲线/单元契约、空间引导契约与 PlotLineageLowerResult 均经包根导出
     const sampleOptions: SampleCurveCommandsOptions = { samples: 8, fit: 'smooth', closed: false };
+    const densifyOptions: DensifyCellContourOptions = {
+      curvedPrimary: true,
+      curvedSecondary: false,
+      cornerRadius: 4,
+      roles: ['x', 'y'],
+    };
     const commands: ReadonlyArray<PathCommand> = [
       { kind: 'move', to: [0, 0] },
       { kind: 'line', to: [10, 0] },
@@ -334,21 +387,72 @@ describe('@retikz/plot 公开接口', () => {
     };
     const lineageResult: PlotLineageLowerResult | undefined = undefined;
     expect(sampleOptions.samples).toBe(8);
+    expect(densifyOptions.cornerRadius).toBe(4);
     expect(capability.projectGridLine?.({ role: 'x', coordinate: 0 })).toEqual(commands);
     expect(noOpGridCapability.projectGridLine).toBeNull();
     expect(lineageResult).toBeUndefined();
   });
 
-  it('分层边界：shared / schemas / contract / providers / resolve 零 Core 场景树导入、严格单向依赖、零运行时环与新模块零类型环', () => {
+  it('AST 依赖扫描器精准识别 type-only、内联 type、别名、重导出与副作用导入', () => {
+    const pureType = inspectSourceDependencies(`
+      import type { Side, PathCommand } from '@retikz/core';
+      import { type TextBlockMetrics as Metrics } from '@retikz/core';
+      export type { Side } from '@retikz/core';
+      // import { Side } from '@retikz/core';
+      const literal = "import '@retikz/core'";
+    `);
+    expect(pureType.coreSceneViolations).toEqual([]);
+    expect(pureType.coreRuntimeImports).toEqual([]);
+
+    const allowedGeometryValues = inspectSourceDependencies(`
+      import { commandArcPointAt, commandArcSweep, pathLabelPositionRatioOf } from '@retikz/core';
+      import type { PathCommand } from '@retikz/core';
+    `);
+    expect(allowedGeometryValues.coreSceneViolations).toEqual([]);
+    expect(allowedGeometryValues.coreRuntimeImports).toEqual([
+      'commandArcPointAt',
+      'commandArcSweep',
+      'pathLabelPositionRatioOf',
+    ]);
+
+    const disallowedMix = inspectSourceDependencies(`
+      import '@retikz/core';
+      import { type IRScope, Side as CoreSide, resolvePathLabelPlacement } from '@retikz/core';
+      export { Side } from '@retikz/core';
+      import { type CoordinateFrame } from '../contract';
+      import './side-effect';
+    `);
+    expect(disallowedMix.coreSceneViolations).toEqual(['IRScope']);
+    expect(disallowedMix.coreRuntimeImports).toEqual([
+      'side-effect import',
+      'Side',
+      'resolvePathLabelPlacement',
+      'Side',
+    ]);
+    expect(disallowedMix.relativeSpecifiers).toEqual(['../contract', './side-effect']);
+    expect(disallowedMix.runtimeRelativeSpecifiers).toEqual(['./side-effect']);
+  });
+
+  it('分层边界：七层严格单向依赖、Core 场景树与运行时依赖收口、零运行时环与受保护层零类型环', () => {
     const allFiles = listTypeScriptFiles(SRC_ROOT);
     const knownFiles = new Set(allFiles);
-    const layerOrder = ['shared', 'schemas', 'contract', 'providers', 'resolve', 'pipeline'] as const;
+    const layerOrder = ['shared', 'schemas', 'contract', 'geometry', 'providers', 'resolve', 'pipeline'] as const;
     const layerRank = new Map<string, number>(layerOrder.map((layer, index) => [layer, index]));
+    const zeroCoreRuntimePrefixes = [
+      'shared/',
+      'contract/coordinate/',
+      'providers/theme/',
+      'providers/position-adjustment/',
+    ] as const;
+    const geometryIndexPath = resolve(SRC_ROOT, 'geometry/index.ts');
     const coreSceneViolations: Array<string> = [];
+    const coreRuntimeViolations: Array<string> = [];
     const reverseLayerViolations: Array<string> = [];
+    const geometrySelfBarrelViolations: Array<string> = [];
     const runtimeGraph = new Map<string, Array<string>>();
     const allDepsGraph = new Map<string, Array<string>>();
 
+    using api = new TypeScriptAPI();
     for (const file of allFiles) {
       const rel = relative(SRC_ROOT, file).replace(/\\/g, '/');
       const topLayer = rel.split('/')[0];
@@ -356,11 +460,29 @@ describe('@retikz/plot 公开接口', () => {
       if (currentRank === undefined) continue;
 
       const source = readFileSync(file, 'utf8');
-      const { coreViolations, relativeSpecifiers, runtimeRelativeSpecifiers } = inspectSourceDependencies(source);
+      const {
+        coreSceneViolations: fileCoreScene,
+        coreRuntimeImports,
+        relativeSpecifiers,
+        runtimeRelativeSpecifiers,
+      } = inspectSourceDependencies(source, rel, api);
 
-      // 1. pipeline 之下的全部层禁止导入或重导出 Core 场景树 IR（仅 contract/channel/define.ts 保留 ChannelWriters 开放写入面）
-      if (topLayer !== 'pipeline' && rel !== 'contract/channel/define.ts' && coreViolations.length > 0) {
-        coreSceneViolations.push(`${rel}: ${coreViolations.join(', ')}`);
+      // 1. pipeline 之下的全部层禁止导入或重导出 Core 场景树 IR（仅 contract/channel/define.ts 保留 ChannelWriters 类型写入面）
+      if (topLayer !== 'pipeline' && rel !== 'contract/channel/define.ts' && fileCoreScene.length > 0) {
+        coreSceneViolations.push(`${rel}: ${fileCoreScene.join(', ')}`);
+      }
+      if (rel === 'contract/channel/define.ts' && coreRuntimeImports.length > 0) {
+        coreRuntimeViolations.push(`${rel}: ${coreRuntimeImports.join(', ')}`);
+      }
+
+      // 2. geometry/ 仅允许 3 个 Core 纯值几何原语；零 Core 运行时区域禁止任何直接 Core 运行时导入
+      if (topLayer === 'geometry') {
+        const disallowed = coreRuntimeImports.filter(symbol => !GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
+        if (disallowed.length > 0) {
+          coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
+        }
+      } else if (zeroCoreRuntimePrefixes.some(prefix => rel.startsWith(prefix)) && coreRuntimeImports.length > 0) {
+        coreRuntimeViolations.push(`${rel}: ${coreRuntimeImports.join(', ')}`);
       }
 
       const resolvedAll: Array<string> = [];
@@ -374,7 +496,12 @@ describe('@retikz/plot 公开接口', () => {
           reverseLayerViolations.push(`${rel} -> ${specifier} (${topLayer} -> ${targetLayer})`);
         }
         const resolved = resolveTsModulePath(file, specifier, knownFiles);
-        if (resolved !== null) resolvedAll.push(resolved);
+        if (resolved !== null) {
+          resolvedAll.push(resolved);
+          if (topLayer === 'geometry' && file !== geometryIndexPath && resolved === geometryIndexPath) {
+            geometrySelfBarrelViolations.push(`${rel} -> ${specifier}`);
+          }
+        }
       }
       for (const specifier of runtimeRelativeSpecifiers) {
         const resolved = resolveTsModulePath(file, specifier, knownFiles);
@@ -385,13 +512,15 @@ describe('@retikz/plot 公开接口', () => {
     }
 
     const runtimeCycles = findDependencyCycles(runtimeGraph);
-    const guardedPrefixes = ['shared/', 'schemas/', 'contract/', 'pipeline/path-commands.ts'];
+    const guardedPrefixes = ['shared/', 'schemas/', 'contract/', 'geometry/', 'pipeline/path-commands.ts'];
     const guardedTypeCycles = findDependencyCycles(allDepsGraph).filter(cycle =>
       guardedPrefixes.some(prefix => cycle.includes(prefix)),
     );
 
     expect(coreSceneViolations).toEqual([]);
+    expect(coreRuntimeViolations).toEqual([]);
     expect(reverseLayerViolations).toEqual([]);
+    expect(geometrySelfBarrelViolations).toEqual([]);
     expect(runtimeCycles).toEqual([]);
     expect(guardedTypeCycles).toEqual([]);
   });

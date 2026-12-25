@@ -90,31 +90,33 @@ export type {
 } from './contract';
 export {
   ChannelTarget,
-  DEFAULT_CURVE_SAMPLES,
   DEFAULT_PLOT_WARNINGS,
   PlotWarningCode,
   PositionScaleContinuity,
   bindCoordinateScaleNames,
-  canProjectCell,
-  canProjectGridLine,
-  canProjectPolyline,
-  canProjectSegment,
   createCoordinateFrame,
   defineChannel,
   defineCoordinate,
   definePlotTheme,
   definePositionAdjustment,
-  densifyCellContour,
   getChannelField,
   getChannelScale,
+  readCoordinateScaleNames,
+} from './contract';
+export { RetikzPlotError, RetikzPlotErrorCode } from './error';
+export {
+  DEFAULT_CURVE_SAMPLES,
+  canProjectCell,
+  canProjectGridLine,
+  canProjectPolyline,
+  canProjectSegment,
+  densifyCellContour,
   projectCoordinateCell,
   projectCoordinateGridLine,
   projectCoordinatePolyline,
   projectCoordinateSegment,
-  readCoordinateScaleNames,
   sampleCurveCommands,
-} from './contract';
-export { RetikzPlotError, RetikzPlotErrorCode } from './error';
+} from './geometry';
 export type {
   PlotCompileEnvironment,
   PlotDefinitions,

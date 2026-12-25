@@ -11,8 +11,15 @@ import type {
   CoordinateFrame,
   CoordinateGuideCapability,
 } from '../../contract';
-import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import {
+  axisTitlePlacementRatioOf,
+  calculateShiftedAxisTitlePosition,
+  canProjectSegment,
+  pointsToLineCommands,
+  projectCoordinateSegment,
+  sampleCurveCommands,
+} from '../../geometry';
 import type { Segment } from '../../providers';
 import {
   assertNoCartesianOnlyAxisLineGeometry,
@@ -22,12 +29,10 @@ import {
   axisTickLabelStyleOf,
   axisTickLineStyleOf,
   calculateAxisTickLength,
-  calculateShiftedAxisTitlePosition,
   finalizeAxisLayout,
   hasAxisTickShape,
   layoutTickLabels,
   resolveAxisTitle,
-  resolveAxisTitlePlacementRatio,
   resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
 } from '../../providers';
@@ -316,7 +321,7 @@ export const layoutGenericAxis = (
     const resolvedTitle = resolveAxisTitle(guide);
     if (resolvedTitle === null) return undefined;
 
-    const placementRatio = resolveAxisTitlePlacementRatio(resolvedTitle.placement);
+    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
     const resolved = titlePointAndTangent(placementRatio);
     if (!resolved) return undefined;
 

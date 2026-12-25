@@ -4,10 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
 import { createPlotLocator } from '../../src';
-import type { RolePositionAdjustmentDefinition, ScreenPositionAdjustmentDefinition } from '../../src/contract';
+import type {
+  PositionScale,
+  RolePositionAdjustmentContext,
+  RolePositionAdjustmentDefinition,
+  ScreenPositionAdjustmentDefinition,
+} from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import type { IRPlot } from '../../src/schemas';
+import { jitterPositionAdjustmentDefinition } from '../../src/providers';
+import type { IRPlot, IRPlotJitterPositionAdjustment } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -99,6 +105,66 @@ describe('标记放置管线', () => {
       expect(Math.abs(first[index][0] - base[index][0])).toBeLessThan(80);
       expect(first[index][1]).toBe(base[index][1]);
     }
+  });
+
+  it('抖动随机采样与迁移前逐比特等价（含 uniform、normal、null 槽位顺序与 2 ** 32 环绕）', () => {
+    const scale: PositionScale = {
+      coordinate: value => Number(value),
+      domain: () => [0, 1, 2],
+      bandwidth: 0,
+      step: 100,
+      ticks: () => ({ values: [0, 1, 2], labels: ['0', '1', '2'] }),
+      range: () => [0, 300],
+      setRange: () => scale,
+    };
+    const context: RolePositionAdjustmentContext = {
+      space: 'role',
+      width: 300,
+      height: 100,
+      roles: ['x', 'y'],
+      roleScales: { x: scale, y: scale },
+      targets: [
+        { key: '0', instance: { kind: 'single' }, roleValues: [0, 10], mappedRoles: [50, 10] },
+        { key: '1', instance: { kind: 'single' }, roleValues: [null, 10], mappedRoles: null },
+        { key: '2', instance: { kind: 'single' }, roleValues: [1, 20], mappedRoles: [150, 20] },
+        { key: '3', instance: { kind: 'single' }, roleValues: [2, 30], mappedRoles: [250, 30] },
+      ],
+    };
+    const run = (operation: IRPlotJitterPositionAdjustment) =>
+      jitterPositionAdjustmentDefinition.initialize(operation, context).map(result => result.mappedRoles);
+
+    const uniformSeed0 = run({ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 0 });
+    expect(uniformSeed0).toEqual([[31.314336694777012, 10], null, [127.86176219582558, 20], [221.6961718350649, 30]]);
+    expect(run({ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 2 ** 32 })).toEqual(
+      uniformSeed0,
+    );
+
+    expect(run({ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 42 })).toEqual([
+      [58.08830015361309, 10],
+      null,
+      [178.1972634792328, 20],
+      [263.57872331514955, 30],
+    ]);
+
+    expect(
+      run({
+        kind: 'jitter',
+        role: 'x',
+        span: { kind: 'ratio', value: 0.8 },
+        distribution: { kind: 'normal', sigma: 0.5 },
+        seed: 11,
+      }),
+    ).toEqual([[50.55452645756304, 10], null, [155.2327332366258, 20], [254.34819514863193, 30]]);
+
+    expect(
+      run({
+        kind: 'jitter',
+        role: 'x',
+        span: { kind: 'ratio', value: 0.8 },
+        distribution: { kind: 'normal', sigma: 0.25 },
+        seed: 23,
+      }),
+    ).toEqual([[36.759812692180276, 10], null, [153.37430312298238, 20], [244.91302174516022, 30]]);
   });
 
   it('对离散角色中心周围的有界法向抖动进行采样', () => {

@@ -3,9 +3,9 @@ import { defineScale, FieldMeasurementType, resolveScale } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
+import type { PolarCoordinateFrame } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import type { PolarCoordinateFrame } from '../../src/providers/coordinate/features/polar/types';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';

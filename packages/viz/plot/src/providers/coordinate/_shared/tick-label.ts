@@ -1,11 +1,11 @@
 import { DEG_TO_RAD } from '@retikz/math';
-import type { AxisAlignedBounds, Position, Vector2 } from '@retikz/math';
+import type { Position, Vector2 } from '@retikz/math';
 
 import type { AxisTextLayout } from '../../../contract';
+import { calculateAxisTextBounds, calculateAxisTickLabelOrientationAngle } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
 import { calculateRotatedBoxSize, snapTrigZero } from '../../../shared';
-import { calculateAxisTickLabelOrientationAngle } from './axis-shared';
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
 
@@ -52,19 +52,6 @@ export const resolveFixedAxisTickLabelRotation = (
   }
 
   return undefined;
-};
-
-/** 计算以 `item.position` 为中心的已旋转坐标轴文本块包围盒（与 Core 节点居中正文几何一致） */
-export const calculateAxisTextBounds = (item: AxisTextLayout): AxisAlignedBounds => {
-  const [x, y] = item.position;
-  const size = calculateRotatedBoxSize(item.size, item.rotate ?? 0);
-
-  return {
-    minX: x - size.width / 2,
-    maxX: x + size.width / 2,
-    minY: y - size.height / 2,
-    maxY: y + size.height / 2,
-  };
 };
 
 const tickLabelBoxOf = (label: AxisTextLayout, index: number): TickLabelBox => {

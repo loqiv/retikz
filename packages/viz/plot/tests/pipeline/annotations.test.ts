@@ -5,11 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { defineChannel } from '../../src/contract';
+import { createCartesianCoordinate } from '../../src/geometry';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { preparePlotData } from '../../src/pipeline/expand/preparation';
 import { createPlotLineageLocator, lowerPlotWithLineage } from '../../src/pipeline/lineage';
 import { lowerMark } from '../../src/pipeline/mark';
-import { createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
+import { MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
 import { MarkSchema, PlotSchema, PointMarkSchema } from '../../src/schemas';

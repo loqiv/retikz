@@ -2,6 +2,7 @@ import type { IRNode, IRNodeLayout, IRNodeStyle, IRPath, IRScope, IRStep } from 
 import type { JsonObject } from '@retikz/foundation';
 
 import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout } from '../../contract';
+import { vectorAngleDegrees } from '../../geometry';
 import type { AxisShapeTickMarkToken, Segment } from '../../providers';
 import {
   axisLineStyleOf,
@@ -11,7 +12,6 @@ import {
   guideLineStyleProps,
   resolveAxisTitle,
   shapeTickMarkSizeOf,
-  vectorAngleDegrees,
 } from '../../providers';
 import type { IRPlotAxisGuide, IRPlotGuideLineStyle, IRPlotGuideTextStyle } from '../../schemas';
 import { AxisTickShapeOrientation } from '../../schemas';

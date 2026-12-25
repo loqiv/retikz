@@ -13,15 +13,14 @@ import type {
   PositionScale,
 } from '../../../contract';
 import {
-  canProjectCell,
   getChannelField,
   getIntervalExtentBound,
   getIntervalGroupField,
   mapPositionInput,
   PositionScaleContinuity,
-  projectCoordinateCell,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';

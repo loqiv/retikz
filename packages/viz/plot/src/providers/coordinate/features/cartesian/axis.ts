@@ -10,6 +10,8 @@ import type {
   CoordinateAxisLayout,
 } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
+import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from '../../../../geometry';
+import { axisTitlePlacementRatioOf, calculateShiftedAxisTitlePosition } from '../../../../geometry';
 import type { IRPlotAxisGuide } from '../../../../schemas';
 import {
   AxisCrossingCorner,
@@ -35,7 +37,6 @@ import {
   calculateAxisTickLength,
   axisTickLineStyleOf,
   resolveAxisTitle,
-  resolveAxisTitlePlacementRatio,
   resolveAxisTitleRotation,
   resolveAxisTitleTextStyle,
   defaultOriginAxisTickSideOf,
@@ -43,9 +44,7 @@ import {
   resolveFixedAxisTickLabelRotation,
   hasAxisTickShape,
   layoutTickLabels,
-  calculateShiftedAxisTitlePosition,
 } from '../../_shared';
-import type { Cartesian1DCoordinateFrame, Cartesian1DGuideContext, CartesianGuideContext } from './types';
 
 type AxisCrossingToken = Exclude<NonNullable<IRPlotAxisGuide['crossing']>, false>;
 
@@ -347,7 +346,7 @@ const buildCartesian1DTitleLayout = (
   const titleSupport =
     (Math.abs(geometry.normal[0]) * titleSize.width + Math.abs(geometry.normal[1]) * titleSize.height) / 2;
   const labelOffset = Math.max(tickLength, labelBand) + titlePadding + titleSupport;
-  const placementRatio = resolveAxisTitlePlacementRatio(title.placement);
+  const placementRatio = axisTitlePlacementRatioOf(title.placement);
   const baseScalar = geometry.axisRange[0] + (geometry.axisRange[1] - geometry.axisRange[0]) * placementRatio;
   const basePoint = geometry.pointAtScalar(baseScalar);
   const basePosition: Position = [
@@ -550,7 +549,7 @@ export const layoutCartesianAxis = (
       }),
     );
     const labelOffset = Math.max(tickLength, labelBand) + titlePadding + (isX ? titleSize.height : titleSize.width) / 2;
-    const placementRatio = resolveAxisTitlePlacementRatio(resolvedTitle.placement);
+    const placementRatio = axisTitlePlacementRatioOf(resolvedTitle.placement);
     const baseX = axisLine[0][0] + (axisLine[1][0] - axisLine[0][0]) * placementRatio;
     const baseY = axisLine[0][1] + (axisLine[1][1] - axisLine[0][1]) * placementRatio;
     const axisNormal: Vector2 = isX ? [0, tickDirection] : [tickDirection, 0];

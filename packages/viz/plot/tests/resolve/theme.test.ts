@@ -183,6 +183,23 @@ describe('Plot 主题解析与层级合并', () => {
     expect(PlotThemeResolutionSchema.shape.defaults.safeParse(resolution.defaults).success).toBe(true);
   });
 
+  it('neutral defaults 直接消费注入的 CanonicalTheme.colors.categorical 而非 Core 隐式默认色板', () => {
+    const customCategorical = ['#112233', '#445566'] as const;
+    const customTheme: CanonicalTheme = {
+      mode: ThemeMode.Light,
+      colors: {
+        semantic: { error: '#dc2626', success: '#16a34a', warning: '#d97706', guide: '#6b7280' },
+        categorical: customCategorical,
+      },
+    };
+    const resolution = resolvePlotTheme(customTheme, {});
+
+    expect(resolution.layers.find(layer => layer.kind === 'neutral')?.defaults?.palette?.categorical).toEqual(
+      customCategorical,
+    );
+    expect(resolution.defaults.palette.categorical).toEqual(customCategorical);
+  });
+
   it('未知 style、重复 definition 与 callback cause 均 fail loud', () => {
     expect(() => resolvePlotTheme(themeOf('missing', ThemeMode.Light))).toThrow(
       /Plot theme 'missing' is not registered/,

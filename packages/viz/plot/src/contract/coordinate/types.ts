@@ -31,6 +31,25 @@ export type PolylineProjectionOptions = {
   params?: JsonObject;
 };
 
+/** 坐标曲线采样与拟合选项 */
+export type SampleCurveCommandsOptions = Readonly<{
+  /**
+   * 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）
+   * @default 16
+   */
+  samples?: number;
+  /**
+   * 采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列
+   * @default 'smooth'
+   */
+  fit?: 'smooth' | 'polyline';
+  /**
+   * 是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）
+   * @default false
+   */
+  closed?: boolean;
+}>;
+
 /**
  * 运行时坐标帧能力契约
  * @description 内置坐标系与自定义注册坐标系均实现此统一纯空间接口；编译阶段构造一次，供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`

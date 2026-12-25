@@ -3,10 +3,11 @@ import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
+import { createCartesianCoordinate } from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/mark';
-import { buildIntervalContext, buildMarkCell, createCartesianCoordinate, MARK_REGISTRY } from '../../src/providers';
+import { buildIntervalContext, buildMarkCell, MARK_REGISTRY } from '../../src/providers';
 import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';

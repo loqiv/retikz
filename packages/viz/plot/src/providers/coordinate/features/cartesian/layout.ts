@@ -2,11 +2,11 @@ import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
+import type { PlotAreaLayout, PlotAreaLayoutContext } from '../../../../geometry';
+import { assertNonNegativeMargins } from '../../../../geometry';
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
-import { assertNonNegativeMargins } from '../../_shared';
-import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 
 /** 按四边留白从整图尺寸扣出可用矩形；任一边非法或扣减后宽高非正时抛出错误 */
 export const rectFromInsets = (width: number, height: number, margins: BoundsInsets): BoundsRect => {

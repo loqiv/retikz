@@ -3,11 +3,17 @@ import { commandArcPointAt, commandArcSweep } from '@retikz/core';
 import type { NumericRange, Position } from '@retikz/math';
 import { curve, DEFAULT_EPSILON, isFiniteNumber, isFinitePoint, point } from '@retikz/math';
 
+import type {
+  CoordinateFrame,
+  CoordinateGridLineContext,
+  CoordinateGuideCapability,
+  PolylineProjectionOptions,
+  SampleCurveCommandsOptions,
+  SegmentProjectionOptions,
+} from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { DimensionRole } from '../../shared';
-import type { CoordinateGridLineContext, CoordinateGuideCapability } from '../guide';
 import { DEFAULT_CURVE_SAMPLES } from './cell';
-import type { CoordinateFrame, PolylineProjectionOptions, SegmentProjectionOptions } from './types';
 
 /** 采样点列折叠为单段直线允许的最大垂距误差（user units） */
 const COLLINEAR_TOLERANCE = 1e-3;
@@ -15,27 +21,8 @@ const COLLINEAR_TOLERANCE = 1e-3;
 /** 单条曲线段允许的最大内部采样点数，防止极大安全整数触发非终止循环或同步卡死 */
 const MAX_CURVE_SAMPLES = 4096;
 
-/** 坐标曲线采样与拟合选项 */
-export type SampleCurveCommandsOptions = Readonly<{
-  /**
-   * 起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）
-   * @default 16
-   */
-  samples?: number;
-  /**
-   * 采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列
-   * @default 'smooth'
-   */
-  fit?: 'smooth' | 'polyline';
-  /**
-   * 是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）
-   * @default false
-   */
-  closed?: boolean;
-}>;
-
 /** 校验并解析 `arc` / `ellipseArc` 命令的规范化几何参数与起止端点；非法参数时返回 `null` */
-export type ResolvedArcCommandGeometry = Readonly<{
+export type ArcCommandGeometry = Readonly<{
   center: Position;
   radiusX: number;
   radiusY: number;
@@ -278,9 +265,9 @@ const collectPolylineSegments = (
 };
 
 /** 校验 `arc` 或 `ellipseArc` 路径命令并委托 Core 弧原语计算对齐扫角与精确起止点；参数非法时返回 `null` */
-export const resolveArcCommandGeometry = (
+export const calculateArcCommandGeometry = (
   command: Extract<PathCommand, { kind: 'arc' | 'ellipseArc' }>,
-): ResolvedArcCommandGeometry | null => {
+): ArcCommandGeometry | null => {
   if (!isFinitePoint(command.center) || !isFiniteNumber(command.startAngle) || !isFiniteNumber(command.endAngle)) {
     return null;
   }
@@ -324,7 +311,7 @@ export const resolveArcCommandGeometry = (
 };
 
 /** 判断已解析弧段是否属于零扫角退化弧（跨拼接、开放化、反转与发射统一跳过） */
-export const isZeroSweepArc = (arc: ResolvedArcCommandGeometry): boolean =>
+export const isZeroSweepArc = (arc: ArcCommandGeometry): boolean =>
   Math.abs(arc.endAngle - arc.startAngle) <= DEFAULT_EPSILON;
 
 /** 将有序屏幕顶点列表直接组装为 `move` + `line` (+ 可选 `close`) 命令序列；不足 2 点返回 `null` */
@@ -417,7 +404,7 @@ export const stitchPathCommands = (
         }
         case 'arc':
         case 'ellipseArc': {
-          const arc = resolveArcCommandGeometry(command);
+          const arc = calculateArcCommandGeometry(command);
           if (arc === null) return null;
           if (isZeroSweepArc(arc)) break;
           if (cursor === null || (atSegmentBoundary && point.distance(cursor, arc.start) > DEFAULT_EPSILON)) {

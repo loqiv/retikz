@@ -9,13 +9,6 @@ import type {
   IRShapeValue,
   IRTextBlock,
 } from '@retikz/core';
-import {
-  DrawableInstanceSchema,
-  NodeLayoutSchema,
-  NodeStyleSchema,
-  PathStyleSchema,
-  PathTransformSchema,
-} from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 
@@ -30,47 +23,20 @@ import type {
   IRPlotMarkPathLabel,
   IRPlotPointMark,
 } from '../../../schemas';
+import {
+  NODE_HOST_PROPERTY_KEYS,
+  NODE_STATIC_LAYOUT_KEYS,
+  NODE_STATIC_STYLE_KEYS,
+  PATH_HOST_PROPERTY_KEYS,
+  PATH_RIBBON_HOST_PROPERTY_KEYS,
+  PATH_STATIC_STYLE_KEYS,
+  PATH_STYLE_KEYS,
+} from '../../../schemas';
 import type { AnchorOwner } from '../../anchors';
 import type { MarkProvenance } from '../../provenance';
 import { buildDatumMeta, buildMarkLayerMeta, formatMarkLayerId } from '../../provenance';
 import type { ChannelDeliveryEntry, MarkChannelDeliveries } from '../delivery';
 import type { MarkLoweringContext } from '../types';
-
-const PAINT_STYLE_KEYS: ReadonlySet<string> = new Set(['color', 'fill', 'stroke']);
-
-const DRAWABLE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.keys(
-  DrawableInstanceSchema.pick({
-    animations: true,
-    zIndex: true,
-    paintOnly: true,
-    pointerEvents: true,
-  }).shape,
-);
-
-const NODE_HOST_PROPERTY_KEYS: ReadonlyArray<string> = [
-  'cornerRadius',
-  'scale',
-  'boundary',
-  'rotate',
-  ...DRAWABLE_HOST_PROPERTY_KEYS,
-];
-
-const PATH_RIBBON_HOST_PROPERTY_KEYS: ReadonlyArray<string> = [
-  ...Object.keys(PathTransformSchema.shape),
-  ...DRAWABLE_HOST_PROPERTY_KEYS,
-];
-
-const PATH_HOST_PROPERTY_KEYS: ReadonlyArray<string> = ['cornerRadius', ...PATH_RIBBON_HOST_PROPERTY_KEYS];
-
-const NODE_STATIC_STYLE_KEYS: ReadonlyArray<string> = Object.keys(NodeStyleSchema.shape).filter(
-  key => !PAINT_STYLE_KEYS.has(key),
-);
-
-const NODE_STATIC_LAYOUT_KEYS: ReadonlyArray<string> = Object.keys(NodeLayoutSchema.shape);
-
-const PATH_STYLE_KEYS: ReadonlyArray<string> = Object.keys(PathStyleSchema.shape);
-
-const PATH_STATIC_STYLE_KEYS: ReadonlyArray<string> = PATH_STYLE_KEYS.filter(key => !PAINT_STYLE_KEYS.has(key));
 
 /** 折线默认描边宽度（user units） */
 export const LINE_STROKE_WIDTH = 2;

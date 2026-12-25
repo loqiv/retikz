@@ -3,14 +3,9 @@ import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, MarkInstance } from '../../../contract';
-import {
-  canProjectSegment,
-  expandMarkInstances,
-  mapPositionInput,
-  PlotWarningCode,
-  projectCoordinateSegment,
-} from '../../../contract';
+import { expandMarkInstances, mapPositionInput, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
+import { canProjectSegment, projectCoordinateSegment } from '../../../geometry';
 import { getChannelValueResolver, parseCoordinateProjection } from '../../../providers';
 import type { CoordinateConnection, IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';

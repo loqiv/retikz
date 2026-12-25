@@ -7,26 +7,20 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
+import { createCoordinateFrame, defineChannel, defineCoordinate, getChannelField } from '../../src/contract';
+import type { CartesianCoordinateFrame } from '../../src/geometry';
 import {
   canProjectCell,
-  createCoordinateFrame,
+  createCartesianCoordinate,
+  createPolarCoordinate,
   DEFAULT_CURVE_SAMPLES,
-  defineChannel,
-  defineCoordinate,
   densifyCellContour,
-  getChannelField,
   projectCoordinateCell,
-} from '../../src/contract';
+} from '../../src/geometry';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/mark';
-import {
-  buildIntervalContext,
-  createCartesianCoordinate,
-  createPolarCoordinate,
-  MARK_REGISTRY,
-} from '../../src/providers';
-import type { CartesianCoordinateFrame } from '../../src/providers/coordinate/features/cartesian/types';
+import { buildIntervalContext, MARK_REGISTRY } from '../../src/providers';
 import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
