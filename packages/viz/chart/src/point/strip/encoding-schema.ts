@@ -1,8 +1,15 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
+import { PlotFacetOptionsSchema } from '@retikz/plot';
 import { strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { ChartPositionScaleBindingSchema, createChartDirectMappingSchema } from '../../_chart/schemas';
+import {
+  chartFacetError,
+  ChartPartitionEncodingSchema,
+  ChartPositionScaleBindingSchema,
+  createChartDirectMappingSchema,
+  hasValidChartFacet,
+} from '../../_chart/schemas';
 import { PointColorScaleBindingSchema, PointOpacityScaleBindingSchema, PointSizeScaleBindingSchema } from '../_shared';
 
 /** 条带图位置通道比例尺绑定 */
@@ -54,7 +61,12 @@ export const StripChartEncodingsSchema = strictObject({
   size: StripSizeEncodingSchema.optional(),
   opacity: StripOpacityEncodingSchema.optional(),
   shape: StripShapeEncodingSchema.optional(),
-}).describe('Strip Chart exact direct field mapping plan');
+  row: ChartPartitionEncodingSchema.optional(),
+  column: ChartPartitionEncodingSchema.optional(),
+  facet: PlotFacetOptionsSchema.optional(),
+})
+  .refine(hasValidChartFacet, chartFacetError('Strip'))
+  .describe('Strip Chart exact direct field mapping plan');
 
 /** 条带图位置轴比例尺绑定 */
 export type IRStripPositionScaleBinding = ZodInfer<typeof StripPositionScaleBindingSchema>;

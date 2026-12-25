@@ -8,7 +8,7 @@ React 中，同一项配置不能同时通过根属性与子组件声明；不�
 
 **图形配置**
 
-#### <ApiSourceLink label={"StripEncodings"} path={"packages/viz/chart-react/src/point/strip/StripEncodings.tsx"} startLine={10}>StripEncodings</ApiSourceLink> / <ApiSourceLink label={"IRStripChartEncodings"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={60}>IRStripChartEncodings</ApiSourceLink> / <ApiSourceLink label={"StripChartEncodingsSchema"} path={"packages/viz/chart/src/point/strip/encoding-schema.ts"} startLine={50}>StripChartEncodingsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StripEncodings"} path={"packages/viz/chart-react/src/point/strip/StripEncodings.tsx"} startLine={10}>StripEncodings</ApiSourceLink> / <ApiSourceLink label={"IRStripChartEncodings"} path={"packages/viz/chart/src/point/strip/schema.ts"} startLine={60}>IRStripChartEncodings</ApiSourceLink> / <ApiSourceLink label={"StripChartEncodingsSchema"} path={"packages/viz/chart/src/point/strip/encoding-schema.ts"} startLine={57}>StripChartEncodingsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -16,13 +16,15 @@ React 中，同一项配置不能同时通过根属性与子组件声明；不�
 
 对应 `StripEncodings`、Vanilla `encodings` 和 IR `recipe.encodings`。
 
-| 通道      | 输入形式         | 说明                                                                                                      |
-| --------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `x / y`   | 字段名、直接映射 | 必需；只接受直接映射，省略 `scale` 时默认 `x` 为 `point`、`y` 为 `linear`，最终尺度恰好一个离散、一个连续 |
-| `color`   | 字段名、直接映射 | 直接颜色字段，可绑定兼容颜色尺度                                                                          |
-| `size`    | 字段名、直接映射 | 直接数值字段，尺寸使用 sqrt 尺度                                                                          |
-| `opacity` | 字段名、直接映射 | 直接数值字段，透明度使用 linear 尺度                                                                      |
-| `shape`   | 字段名、直接映射 | 直接分类形状字段                                                                                          |
+| 通道             | 输入形式             | 说明                                                                                                      |
+| ---------------- | -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `x / y`          | 字段名、直接映射     | 必需；只接受直接映射，省略 `scale` 时默认 `x` 为 `point`、`y` 为 `linear`，最终尺度恰好一个离散、一个连续 |
+| `color`          | 字段名、直接映射     | 直接颜色字段，可绑定兼容颜色尺度                                                                          |
+| `size`           | 字段名、直接映射     | 直接数值字段，尺寸使用 sqrt 尺度                                                                          |
+| `opacity`        | 字段名、直接映射     | 直接数值字段，透明度使用 linear 尺度                                                                      |
+| `shape`          | 字段名、直接映射     | 直接分类形状字段                                                                                          |
+| `row` / `column` | 字段名、分面维度     | 按行列分面，支持有序层级                                                                                  |
+| `facet`          | `IRPlotFacetOptions` | 配置分面；须配合 `row`、`column` 中至少一项                                                               |
 
 公共映射参数不在这里展开；精确输入结构见 [映射 Schema](#stripencodings--irstripchartencodings--stripchartencodingsschema)。
 
@@ -49,6 +51,9 @@ export type IRStripChartEncodings = ZodInfer<typeof StripChartEncodingsSchema>;
     size: '半径映射',
     opacity: '不透明度映射',
     shape: '形状映射',
+    row: '行分面维度',
+    column: '列分面维度',
+    facet: '分面配置，须配合 row 或 column 使用',
   }}
 />
 

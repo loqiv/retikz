@@ -1,6 +1,12 @@
 import { BuiltinDataScale } from '@retikz/data';
-import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames, resolvePositionScalePolicy } from '@retikz/plot';
-import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
+import {
+  PlotGuide,
+  PositionScaleContinuity,
+  readCoordinateScaleNames,
+  resolvePlotViewCoordinates,
+  resolvePositionScalePolicy,
+} from '@retikz/plot';
+import type { IRPlotCoordinateOperation, IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -15,6 +21,7 @@ import {
   chartCartesian2DOf,
   chartRecipeId,
   chartSlotsOf,
+  chartSpatialResolutionOf,
   resolveChartGuideDefaults,
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
@@ -27,7 +34,7 @@ import type { IRStripChart, IRStripChartProperties } from './schema';
 import { StripChartSchema } from './schema';
 
 /** Strip exact schema、调度与消费检查共用的 encoding 顺序 */
-const stripChartEncodingSlots = ['x', 'y', 'color', 'size', 'opacity', 'shape'] as const;
+const stripChartEncodingSlots = ['x', 'y', 'color', 'size', 'opacity', 'shape', 'row', 'column', 'facet'] as const;
 
 const stripPropertySlots = [...pointPropertySlots, 'jitter', 'domainPadding'] as const;
 
@@ -76,21 +83,17 @@ const resolveScaleContinuity = (
   return policy.continuity;
 };
 
-const resolveStripContinuityByRole = (
+const resolveCoordinateContinuity = (
+  coordinate: IRPlotCoordinateOperation,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
   context: ChartGuideDefaultsResolveContext,
 ): Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>> => {
-  if (context.spatial.coordinate === undefined) {
-    throw invalidStripTopology('Strip requires a coordinate with x and y scale bindings', ['plotExtension', 'view']);
-  }
-
-  const coordinate = context.spatial.coordinate;
   const coordinateDefinition = context.runtime.coordinates.get(coordinate.type);
   if (coordinateDefinition === undefined) {
     throw invalidStripTopology(`Strip coordinate type "${coordinate.type}" is not registered`, ['coordinate']);
   }
 
   const scaleNames = readCoordinateScaleNames(coordinateDefinition, coordinate);
-  const scaleByName = new Map(context.scales.map(scale => [scale.name, scale]));
   const continuityByRole: Partial<Record<'x' | 'y', 'continuous' | 'discrete'>> = {};
 
   for (const role of ['x', 'y'] as const) {
@@ -109,6 +112,31 @@ const resolveStripContinuityByRole = (
   }
 
   return continuityByRole as Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>>;
+};
+
+const resolveStripContinuityByRole = (
+  context: ChartGuideDefaultsResolveContext,
+): Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>> => {
+  const coordinates =
+    context.spatial.coordinate !== undefined
+      ? [context.spatial.coordinate]
+      : context.spatial.view !== undefined
+        ? resolvePlotViewCoordinates(context.spatial.view).map(entry => entry.coordinate)
+        : [];
+  if (coordinates.length === 0) {
+    throw invalidStripTopology('Strip requires a coordinate with x and y scale bindings', ['plotExtension', 'view']);
+  }
+
+  const scaleByName = new Map(context.scales.map(scale => [scale.name, scale]));
+  const [first, ...rest] = coordinates.map(coordinate => resolveCoordinateContinuity(coordinate, scaleByName, context));
+  if (rest.some(item => item.x !== first.x || item.y !== first.y)) {
+    throw invalidStripTopology('Strip view coordinates must share the same discrete and continuous roles', [
+      'plotExtension',
+      'view',
+    ]);
+  }
+
+  return first;
 };
 
 /** 验证 Strip scale topology，并让默认 grid 只跟随 continuous role */
@@ -164,7 +192,12 @@ export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineC
       },
     },
   ],
-  resolveEncodings: context => resolveChartEncodingMappings(context, stripChartEncodingSlots, stripFieldConsumers),
+  resolveEncodings: context => {
+    const resolution = resolveChartEncodingMappings(context, stripChartEncodingSlots, stripFieldConsumers);
+    const spatial = chartSpatialResolutionOf(PointChartType.Strip, context.encodings);
+
+    return spatial === undefined ? resolution : { ...resolution, spatial };
+  },
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const properties = slots.properties as IRStripChartProperties;

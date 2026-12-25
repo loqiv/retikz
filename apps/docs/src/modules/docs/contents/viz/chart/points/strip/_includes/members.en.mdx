@@ -6,13 +6,15 @@ In React, each configuration field must be supplied through either root props or
 
 Corresponds to `StripEncodings`, Vanilla `encodings` and IR `recipe.encodings`.
 
-| Channel   | Input form                 | Description                                                                                                                                                            |
-| --------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `x / y`   | Field name, direct mapping | Required direct mappings; `x` defaults to `point` and `y` defaults to `linear` when `scale` is omitted; exactly one resolved scale must be discrete and one continuous |
-| `color`   | Field name, direct mapping | Direct color field with a compatible optional scale                                                                                                                    |
-| `size`    | Field name, direct mapping | Direct numeric size field using a sqrt scale                                                                                                                           |
-| `opacity` | Field name, direct mapping | Direct numeric opacity field using a linear scale                                                                                                                      |
-| `shape`   | Field name, direct mapping | Direct categorical shape field                                                                                                                                         |
+| Channel          | Input form                  | Description                                                                                                                                                            |
+| ---------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x / y`          | Field name, direct mapping  | Required direct mappings; `x` defaults to `point` and `y` defaults to `linear` when `scale` is omitted; exactly one resolved scale must be discrete and one continuous |
+| `color`          | Field name, direct mapping  | Direct color field with a compatible optional scale                                                                                                                    |
+| `size`           | Field name, direct mapping  | Direct numeric size field using a sqrt scale                                                                                                                           |
+| `opacity`        | Field name, direct mapping  | Direct numeric opacity field using a linear scale                                                                                                                      |
+| `shape`          | Field name, direct mapping  | Direct categorical shape field                                                                                                                                         |
+| `row` / `column` | Field name, facet dimension | Creates row or column facets, including ordered hierarchies                                                                                                            |
+| `facet`          | `IRPlotFacetOptions`        | Configures facets; requires `row` or `column`                                                                                                                          |
 
 Shared mapping parameters are not expanded here; see the [encoding schema](#stripencodings--irstripchartencodings--stripchartencodingsschema) for exact inputs.
 

@@ -372,7 +372,7 @@ Compare inner and outer points with the same angular offset: arc length equals r
 ## Errors and limitations
 
 - Exactly one resolved position scale must be discrete and one continuous; use Scatter for two continuous variables.
-- Only direct mappings are supported; Strip does not support `row`, `column`, or `facet`. Use Plot for other compositions.
+- Only direct mappings are supported; faceting is supported via `row`, `column`, and `facet`. Use Plot for other view compositions.
 - Jitter does not modify rows. Reproducibility also requires identical row order, scales and placement settings.
 - Insufficient discrete-role space fails explicitly rather than silently shrinking or clipping points.
 
