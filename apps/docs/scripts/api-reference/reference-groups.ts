@@ -1802,6 +1802,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'codeEntityProviderContribution',
         'CodeBlockDefinition',
         'CodeBlockComposeContext',
+        'CodeBlockComposeResult',
         'CodeBlockTokens',
         'defineCodeBlock',
         'createCodeBlockProviderContribution',
