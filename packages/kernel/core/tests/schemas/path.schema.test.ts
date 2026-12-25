@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PathLabelSchema, PathSchema, SceneSchema } from '../../src';
+import { BendStepSchema, PathLabelSchema, PathSchema, PolygonShapeParamsSchema, SceneSchema } from '../../src';
 import { PathGeometrySchema, StrokePathSchema } from '../../src/schemas/path/path';
 
 describe('路径能力输入边界', () => {
@@ -67,5 +67,43 @@ describe('路径能力输入边界', () => {
     const path = scope.children[0] as { type?: string; label?: unknown };
     if (path.type !== 'path') throw new Error('expected path');
     expect(path.label).toEqual({ text: 'mid', position: 0.5 });
+  });
+
+  it('BendStepSchema 结构互斥区分对称弯曲与切线弯曲，拒绝混写或裸 looseness', () => {
+    expect(BendStepSchema.parse({ type: 'step', kind: 'bend', to: [10, 0] })).toEqual({
+      type: 'step',
+      kind: 'bend',
+      to: [10, 0],
+    });
+    expect(
+      BendStepSchema.parse({ type: 'step', kind: 'bend', to: [10, 0], bendDirection: 'right', bendAngle: 45 }),
+    ).toEqual({ type: 'step', kind: 'bend', to: [10, 0], bendDirection: 'right', bendAngle: 45 });
+    expect(
+      BendStepSchema.parse({ type: 'step', kind: 'bend', to: [10, 0], outAngle: 30, inAngle: 150, looseness: 1.5 }),
+    ).toEqual({ type: 'step', kind: 'bend', to: [10, 0], outAngle: 30, inAngle: 150, looseness: 1.5 });
+    expect(BendStepSchema.parse({ type: 'step', kind: 'bend', to: [10, 0], inAngle: 120 })).toEqual({
+      type: 'step',
+      kind: 'bend',
+      to: [10, 0],
+      inAngle: 120,
+    });
+    expect(
+      BendStepSchema.safeParse({ type: 'step', kind: 'bend', to: [10, 0], bendDirection: 'left', outAngle: 30 })
+        .success,
+    ).toBe(false);
+    expect(BendStepSchema.safeParse({ type: 'step', kind: 'bend', to: [10, 0], looseness: 2 }).success).toBe(false);
+  });
+
+  it('PolygonShapeParamsSchema 结构互斥区分正多边形与四边扁菱形', () => {
+    expect(PolygonShapeParamsSchema.parse({})).toEqual({ sides: 6 });
+    expect(PolygonShapeParamsSchema.parse({ sides: 5, rotate: 18 })).toEqual({ sides: 5, rotate: 18 });
+    expect(PolygonShapeParamsSchema.parse({ sides: 4, aspectRatio: 1.5 })).toEqual({ sides: 4, aspectRatio: 1.5 });
+    expect(PolygonShapeParamsSchema.parse({ sides: 4, aspectRatio: 1.5, rotate: 0 })).toEqual({
+      sides: 4,
+      aspectRatio: 1.5,
+      rotate: 0,
+    });
+    expect(PolygonShapeParamsSchema.safeParse({ sides: 5, aspectRatio: 1.5 }).success).toBe(false);
+    expect(PolygonShapeParamsSchema.safeParse({ sides: 4, aspectRatio: 1.5, rotate: 45 }).success).toBe(false);
   });
 });

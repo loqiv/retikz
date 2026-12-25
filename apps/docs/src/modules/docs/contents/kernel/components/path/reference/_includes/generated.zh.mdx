@@ -350,23 +350,58 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 
 支持对称弯与非对称弯/自环两种模式；提供 `outAngle` 或 `inAngle` 时按出射/入射角优先计算，两者均省略时进入对称模式（`bendDirection` 默认 `'left'`、`bendAngle` 默认 `30`）；起点与终点重合时配合 `outAngle` / `inAngle` 可绘制自环
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员             | 类型                     | 默认值 | 说明                                                                                                                                                       |
-| ---------------- | ------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bendAngle?`     | `number`                 | —      | 弯曲角度（°），默认 30；限 (-180, 180)                                                                                                                     |
-| `bendDirection?` | `"left" \| "right"`      | —      | 弧形偏转方向（相对 from→to 弦的视觉左 / 右），可选；给 bendDirection/bendAngle 出对称弧，或给 outAngle/inAngle 出非对称曲线 / 自环（同时给时 out/in 优先） |
-| `children?`      | `ReactNode`              | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                                                                                      |
-| `inAngle?`       | `number`                 | —      | 屏幕绝对入射角（°）；任一 out/in 触发切线模式，缺省入射角为 180                                                                                            |
-| `kind`           | `"bend"`                 | —      | —                                                                                                                                                          |
-| `label?`         | `BendStepProps["label"]` | —      | 边标注：附在本段上的文字标签                                                                                                                               |
-| `looseness?`     | `number`                 | —      | 切线模式的正数控制点距离倍率，默认 1；越大曲线越松，也缩放自环尺寸；对称模式忽略                                                                           |
-| `outAngle?`      | `number`                 | —      | 屏幕绝对出射角（°）；任一 out/in 触发切线模式，缺省出射角为 0，优先于对称参数                                                                              |
-| `to`             | `InputTarget`            | —      | 弯曲路径的终点，可使用目标标识字符串简写                                                                                                                   |
+| 成员        | 类型                     | 默认值 | 说明                                     |
+| ----------- | ------------------------ | ------ | ---------------------------------------- |
+| `children?` | `ReactNode`              | —      | 通过 `<StepLabel>` 子元素声明步骤标注    |
+| `kind`      | `"bend"`                 | —      | —                                        |
+| `label?`    | `BendStepProps["label"]` | —      | 边标注：附在本段上的文字标签             |
+| `to`        | `InputTarget`            | —      | 弯曲路径的终点，可使用目标标识字符串简写 |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="symmetric">
+
+<DocTab value="symmetric" label="属性 · 对称弯曲">
+
+<ApiTable>
+
+| 成员             | 类型                | 默认值 | 说明                                                                                                                                                       |
+| ---------------- | ------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bendAngle?`     | `number`            | —      | 弯曲角度（°），默认 30；限 (-180, 180)                                                                                                                     |
+| `bendDirection?` | `"left" \| "right"` | —      | 弧形偏转方向（相对 from→to 弦的视觉左 / 右），可选；给 bendDirection/bendAngle 出对称弧，或给 outAngle/inAngle 出非对称曲线 / 自环（同时给时 out/in 优先） |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-out" label="属性 · 出射切线弯曲">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明                                                                             |
+| ------------ | -------- | ------ | -------------------------------------------------------------------------------- |
+| `inAngle?`   | `number` | —      | 屏幕绝对入射角（°）；任一 out/in 触发切线模式，缺省入射角为 180                  |
+| `looseness?` | `number` | —      | 切线模式的正数控制点距离倍率，默认 1；越大曲线越松，也缩放自环尺寸；对称模式忽略 |
+| `outAngle`   | `number` | —      | 屏幕绝对出射角（°）；任一 out/in 触发切线模式，缺省出射角为 0，优先于对称参数    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-in" label="属性 · 入射切线弯曲">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明                                                                             |
+| ------------ | -------- | ------ | -------------------------------------------------------------------------------- |
+| `inAngle`    | `number` | —      | 屏幕绝对入射角（°）；任一 out/in 触发切线模式，缺省入射角为 180                  |
+| `looseness?` | `number` | —      | 切线模式的正数控制点距离倍率，默认 1；越大曲线越松，也缩放自环尺寸；对称模式忽略 |
 
 </ApiTable>
 
@@ -384,21 +419,44 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 #### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={67}>CirclePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员          | 类型                                        | 默认值 | 说明                                                                                    |
-| ------------- | ------------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                   |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —      | 闭合模式：整圆只允许 closed；部分圆允许 chord（弦，默认）/ open（纯弧）/ sector（扇形） |
-| `endAngle?`   | `number`                                    | —      | 部分圆终止角（°）                                                                       |
-| `kind`        | `"circlePath"`                              | —      | 动作种类：`circlePath` —— 无角度时整圆（笔回圆心）；带 startAngle+endAngle 时部分圆     |
-| `label?`      | `CirclePathStepProps["label"]`              | —      | 边标注：附在本段上的文字标签                                                            |
-| `radius`      | `number`                                    | —      | 圆半径（用户单位）                                                                      |
-| `startAngle?` | `number`                                    | —      | 部分圆起始角（°）；与 endAngle 同给才生效                                               |
+| 成员        | 类型                           | 默认值 | 说明                                                                                |
+| ----------- | ------------------------------ | ------ | ----------------------------------------------------------------------------------- |
+| `children?` | `ReactNode`                    | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                               |
+| `kind`      | `"circlePath"`                 | —      | 动作种类：`circlePath` —— 无角度时整圆（笔回圆心）；带 startAngle+endAngle 时部分圆 |
+| `label?`    | `CirclePathStepProps["label"]` | —      | 边标注：附在本段上的文字标签                                                        |
+| `radius`    | `number`                       | —      | 圆半径（用户单位）                                                                  |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="属性 · 整圆">
+
+<ApiTable>
+
+| 成员      | 类型       | 默认值 | 说明                                                                                    |
+| --------- | ---------- | ------ | --------------------------------------------------------------------------------------- |
+| `closed?` | `"closed"` | —      | 闭合模式：整圆只允许 closed；部分圆允许 chord（弦，默认）/ open（纯弧）/ sector（扇形） |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="属性 · 局部圆弧">
+
+<ApiTable>
+
+| 成员         | 类型                            | 默认值 | 说明                                                                                    |
+| ------------ | ------------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —      | 闭合模式：整圆只允许 closed；部分圆允许 chord（弦，默认）/ open（纯弧）/ sector（扇形） |
+| `endAngle`   | `number`                        | —      | 部分圆终止角（°）                                                                       |
+| `startAngle` | `number`                        | —      | 部分圆起始角（°）；与 endAngle 同给才生效                                               |
 
 </ApiTable>
 
@@ -510,21 +568,44 @@ export type CycleStepProps = StepFields<
 
 #### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={70}>EllipsePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员          | 类型                                        | 默认值 | 说明                                                                                     |
-| ------------- | ------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                    |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —      | 闭合模式：整椭圆只允许 closed；部分椭圆允许 chord（默认）/ open / sector                 |
-| `endAngle?`   | `number`                                    | —      | 部分椭圆终止角（°）                                                                      |
-| `kind`        | `"ellipsePath"`                             | —      | 动作种类：`ellipsePath` —— 无角度时整椭圆（笔回中心）；带 startAngle+endAngle 时部分椭圆 |
-| `label?`      | `EllipsePathStepProps["label"]`             | —      | 边标注：附在本段上的文字标签                                                             |
-| `radius`      | `{ x: number; y: number; }`                 | —      | 椭圆半径对象 `{ x, y }`（半长轴 / 半短轴）                                               |
-| `startAngle?` | `number`                                    | —      | 部分椭圆起始角（°）；与 endAngle 同给才生效                                              |
+| 成员        | 类型                            | 默认值 | 说明                                                                                     |
+| ----------- | ------------------------------- | ------ | ---------------------------------------------------------------------------------------- |
+| `children?` | `ReactNode`                     | —      | 通过 `<StepLabel>` 子元素声明步骤标注                                                    |
+| `kind`      | `"ellipsePath"`                 | —      | 动作种类：`ellipsePath` —— 无角度时整椭圆（笔回中心）；带 startAngle+endAngle 时部分椭圆 |
+| `label?`    | `EllipsePathStepProps["label"]` | —      | 边标注：附在本段上的文字标签                                                             |
+| `radius`    | `{ x: number; y: number; }`     | —      | 椭圆半径对象 `{ x, y }`（半长轴 / 半短轴）                                               |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="属性 · 整椭圆">
+
+<ApiTable>
+
+| 成员      | 类型       | 默认值 | 说明                                                                     |
+| --------- | ---------- | ------ | ------------------------------------------------------------------------ |
+| `closed?` | `"closed"` | —      | 闭合模式：整椭圆只允许 closed；部分椭圆允许 chord（默认）/ open / sector |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="属性 · 局部椭圆弧">
+
+<ApiTable>
+
+| 成员         | 类型                            | 默认值 | 说明                                                                     |
+| ------------ | ------------------------------- | ------ | ------------------------------------------------------------------------ |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —      | 闭合模式：整椭圆只允许 closed；部分椭圆允许 chord（默认）/ open / sector |
+| `endAngle`   | `number`                        | —      | 部分椭圆终止角（°）                                                      |
+| `startAngle` | `number`                        | —      | 部分椭圆起始角（°）；与 endAngle 同给才生效                              |
 
 </ApiTable>
 
@@ -715,7 +796,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={47}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -766,7 +847,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={42}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -1198,7 +1279,7 @@ export declare const samplePathRoute: (
 
 ## 直接调用
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={137}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={139}>InputPath</ApiSourceLink>
 
 **公共属性**
 
@@ -1284,7 +1365,7 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={116}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
@@ -1303,7 +1384,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={97}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={99}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1624,11 +1705,11 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={311}>StepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={343}>StepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StepSchema" description="单个路径动作；通过 kind 字段选择具体 step 变体。" />
 
-#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={82}>MoveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={65}>MoveStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1641,7 +1722,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={89}>LineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={72}>LineStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1655,7 +1736,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={100}>AxisLineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={83}>AxisLineStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1670,7 +1751,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={138}>FoldStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={121}>FoldStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1686,7 +1767,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={143}>CycleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={126}>CycleStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1698,7 +1779,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={149}>CurveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={132}>CurveStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1713,7 +1794,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={158}>CubicStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={141}>CubicStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1729,7 +1810,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={194}>BendStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={212}>BendStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1749,7 +1830,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={215}>ArcStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={227}>ArcStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1766,7 +1847,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={251}>CirclePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={273}>CirclePathStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1783,7 +1864,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={277}>EllipsePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={307}>EllipsePathStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1800,7 +1881,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={280}>RectangleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={312}>RectangleStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow
@@ -1815,7 +1896,7 @@ export declare const defineMark: <TParams extends Record<string, unknown> = Json
   }}
 />
 
-#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={296}>SmoothStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={328}>SmoothStepSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

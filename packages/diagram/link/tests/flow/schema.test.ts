@@ -3,12 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { FlowDiagramSchema, FlowRoutingSchema } from '../../src/flow';
 
 describe('Flow 折弯编写', () => {
-  it('通过 JSON 保留省略的方向和不活动的编写字段', () => {
+  it('结构互斥区分对称弯曲与切线弯曲并拒绝混写参数族', () => {
     expect(FlowRoutingSchema.parse({ kind: 'bend' })).toEqual({ kind: 'bend' });
 
-    const authored = { kind: 'bend', bendDirection: 'right', bendAngle: 0, outAngle: 45, looseness: 2 };
+    const symmetric = { kind: 'bend', bendDirection: 'right', bendAngle: 0 };
+    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(symmetric)))).toEqual(symmetric);
 
-    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(authored)))).toEqual(authored);
+    const tangent = { kind: 'bend', outAngle: 45, looseness: 2 };
+    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(tangent)))).toEqual(tangent);
+
+    const mixed = { kind: 'bend', bendDirection: 'right', bendAngle: 0, outAngle: 45, looseness: 2 };
+    expect(FlowRoutingSchema.safeParse(mixed).success).toBe(false);
+    expect(FlowRoutingSchema.safeParse({ kind: 'bend', looseness: 2 }).success).toBe(false);
   });
 
   it.each([-180, 180, Infinity])('拒绝其场内无效的弯曲角度 %s', bendAngle => {

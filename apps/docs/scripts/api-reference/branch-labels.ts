@@ -968,4 +968,73 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'minmax', field: 'kind', type: '"minmax"', label: { zh: '上下界', en: 'Minmax' } },
     { value: 'object', field: 'justify', required: false, label: { zh: '轨道配置对象', en: 'Track object' } },
   ],
+  '@retikz/react#BendStepProps': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/vanilla#InputBendStep': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/core#IRBendStep': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/react#CirclePathStepProps': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整圆', en: 'Full circle' } },
+  ],
+  '@retikz/core#IRCirclePathStep': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整圆', en: 'Full circle' } },
+  ],
+  '@retikz/react#EllipsePathStepProps': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部椭圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整椭圆', en: 'Full ellipse' } },
+  ],
+  '@retikz/core#IREllipsePathStep': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部椭圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整椭圆', en: 'Full ellipse' } },
+  ],
+  '@retikz/core#IRDropShadow': [
+    { value: 'preset', field: 'preset', required: true, label: { zh: '预设投影', en: 'Preset shadow' } },
+    { value: 'custom', field: 'offsetX', required: true, label: { zh: '自定义偏移', en: 'Custom offsets' } },
+  ],
+  '@retikz/core#PolygonShapeParams': [
+    { value: 'regular', field: 'sides', type: 'number', label: { zh: '正多边形', en: 'Regular polygon' } },
+    { value: 'diamond', field: 'aspectRatio', required: true, label: { zh: '扁菱形', en: 'Aspect-ratio diamond' } },
+  ],
 };

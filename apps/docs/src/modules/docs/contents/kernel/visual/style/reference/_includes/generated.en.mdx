@@ -16,20 +16,20 @@ blendMode uses the string values of the public `BlendMode` constant and has no s
 
 <ApiTable>
 
-| Member         | Type                                                                                                                                                                                                                                                                                  | Default | Description |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —       | —           |
-| `color?`       | `string`                                                                                                                                                                                                                                                                              | —       | —           |
-| `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —       | —           |
-| `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —       | —           |
-| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —       | —           |
-| `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —       | —           |
-| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —       | —           |
-| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —       | —           |
-| `opacity?`     | `number`                                                                                                                                                                                                                                                                              | —       | —           |
-| `shadow?`      | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —       | —           |
-| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                                                                        | —       | —           |
-| `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —       | —           |
+| Member         | Type                                                                                                                                                                                                                           | Default | Description |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------- |
+| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"` | —       | —           |
+| `color?`       | `string`                                                                                                                                                                                                                       | —       | —           |
+| `dashed?`      | `false \| true`                                                                                                                                                                                                                | —       | —           |
+| `dashOffset?`  | `number`                                                                                                                                                                                                                       | —       | —           |
+| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                | —       | —           |
+| `dotted?`      | `false \| true`                                                                                                                                                                                                                | —       | —           |
+| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                | —       | —           |
+| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                | —       | —           |
+| `opacity?`     | `number`                                                                                                                                                                                                                       | —       | —           |
+| `shadow?`      | `IRPatternLineStyle["shadow"]`                                                                                                                                                                                                 | —       | —           |
+| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                 | —       | —           |
+| `strokeWidth?` | `number`                                                                                                                                                                                                                       | —       | —           |
 
 </ApiTable>
 
@@ -53,26 +53,26 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 <ApiTable>
 
-| Member         | Type                                                                                                                                                                                                                                                                                  | Default | Description |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------- |
-| `background?`  | `string`                                                                                                                                                                                                                                                                              | —       | —           |
-| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —       | —           |
-| `color?`       | `string`                                                                                                                                                                                                                                                                              | —       | —           |
-| `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —       | —           |
-| `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —       | —           |
-| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —       | —           |
-| `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —       | —           |
-| `fill?`        | `IRPaintValue`                                                                                                                                                                                                                                                                        | —       | —           |
-| `fillRule?`    | `"evenodd" \| "nonzero"`                                                                                                                                                                                                                                                              | —       | —           |
-| `kind`         | `"pattern"`                                                                                                                                                                                                                                                                           | —       | —           |
-| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —       | —           |
-| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —       | —           |
-| `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —       | —           |
-| `rotation?`    | `number`                                                                                                                                                                                                                                                                              | —       | —           |
-| `shadow?`      | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —       | —           |
-| `size?`        | `number`                                                                                                                                                                                                                                                                              | —       | —           |
-| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                                                                        | —       | —           |
-| `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —       | —           |
+| Member         | Type                                                                                                                                                                                                                           | Default | Description |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------- |
+| `background?`  | `string`                                                                                                                                                                                                                       | —       | —           |
+| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"` | —       | —           |
+| `color?`       | `string`                                                                                                                                                                                                                       | —       | —           |
+| `dashed?`      | `false \| true`                                                                                                                                                                                                                | —       | —           |
+| `dashOffset?`  | `number`                                                                                                                                                                                                                       | —       | —           |
+| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                | —       | —           |
+| `dotted?`      | `false \| true`                                                                                                                                                                                                                | —       | —           |
+| `fill?`        | `IRPaintValue`                                                                                                                                                                                                                 | —       | —           |
+| `fillRule?`    | `"evenodd" \| "nonzero"`                                                                                                                                                                                                       | —       | —           |
+| `kind`         | `"pattern"`                                                                                                                                                                                                                    | —       | —           |
+| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                | —       | —           |
+| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                | —       | —           |
+| `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                       | —       | —           |
+| `rotation?`    | `number`                                                                                                                                                                                                                       | —       | —           |
+| `shadow?`      | `IRLinesPatternPaint['shadow']`                                                                                                                                                                                                | —       | —           |
+| `size?`        | `number`                                                                                                                                                                                                                       | —       | —           |
+| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                 | —       | —           |
+| `strokeWidth?` | `number`                                                                                                                                                                                                                       | —       | —           |
 
 </ApiTable>
 
@@ -318,22 +318,46 @@ export declare const definePattern: <TParams extends Record<string, unknown> = J
 
 ## Shadows
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={83}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={95}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={90}>DropShadowSchema</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+**Common members**
 
-<DocTab value="members" label="Members">
+<ApiTable>
+
+| Member     | Type     | Default | Description |
+| ---------- | -------- | ------- | ----------- |
+| `blur?`    | `number` | —       | —           |
+| `color?`   | `string` | —       | —           |
+| `opacity?` | `number` | —       | —           |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="preset">
+
+<DocTab value="preset" label="Members · Preset shadow">
 
 <ApiTable>
 
 | Member     | Type                                              | Default | Description |
 | ---------- | ------------------------------------------------- | ------- | ----------- |
-| `blur?`    | `number`                                          | —       | —           |
-| `color?`   | `string`                                          | —       | —           |
 | `offsetX?` | `number`                                          | —       | —           |
 | `offsetY?` | `number`                                          | —       | —           |
-| `opacity?` | `number`                                          | —       | —           |
-| `preset?`  | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —       | —           |
+| `preset`   | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —       | —           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="Members · Custom offsets">
+
+<ApiTable>
+
+| Member    | Type     | Default | Description |
+| --------- | -------- | ------- | ----------- |
+| `offsetX` | `number` | —       | —           |
+| `offsetY` | `number` | —       | —           |
 
 </ApiTable>
 

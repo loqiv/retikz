@@ -354,11 +354,14 @@ test('label variants share the field structure but retain their own descriptions
     const receipt = await cli(['schema', 'core', name, '--path', 'children.children.label']);
     expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(8_000);
     const view = receipt.data.schema;
-    const variants = [0, 2, 10].map(index => {
-      const branch = view.anyOf[index];
-      return branch.$ref ? view.$defs[branch.$ref.slice('#/$defs/'.length)] : branch;
-    });
-    expect(variants.map(variant => variant.description)).toEqual([
+    const resolvedBranches = view.anyOf.map(
+      (branch: { $ref?: string; description?: string; allOf?: Array<{ $ref?: string }> }) =>
+        branch.$ref ? view.$defs[branch.$ref.slice('#/$defs/'.length)] : branch,
+    );
+    const variants = ['host centerline', 'folded segment', 'generated curve'].map(keyword =>
+      resolvedBranches.find((variant: { description?: string }) => variant.description?.includes(keyword)),
+    );
+    expect(variants.map(variant => variant?.description)).toEqual([
       expect.stringContaining('host centerline'),
       expect.stringContaining('folded segment'),
       expect.stringContaining('generated curve'),

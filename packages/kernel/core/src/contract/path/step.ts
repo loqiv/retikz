@@ -16,9 +16,12 @@ import type {
 } from '../../schemas';
 import { FoldStepVia } from '../../schemas';
 
-type TemplateVariant<TStep extends { type: 'step' }, TReplaced extends Record<string, unknown>> =
-  | (Omit<TStep, keyof TReplaced> & TReplaced)
-  | (Omit<TStep, 'type' | keyof TReplaced> & { type?: undefined } & TReplaced);
+type TemplateVariant<TStep extends { type: 'step' }, TReplaced extends Record<string, unknown>> = TStep extends {
+  type: 'step';
+}
+  ? | (Omit<TStep, keyof TReplaced> & TReplaced)
+    | (Omit<TStep, 'type' | keyof TReplaced> & { type?: undefined } & TReplaced)
+  : never;
 
 type FieldOf<TStep, TKey extends PropertyKey> = TStep extends Record<TKey, infer TValue> ? TValue : never;
 

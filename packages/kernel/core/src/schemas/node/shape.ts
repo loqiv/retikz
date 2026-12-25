@@ -61,45 +61,35 @@ export const DiamondShapeParamsSchema = strictObject({
   ),
 }).describe('Parameters for the built-in diamond node shape preset.');
 
-/** 内置正多边形节点形状参数 */
-export const PolygonShapeParamsSchema = strictObject({
-  sides: number()
-    .int()
-    .min(3)
-    .max(MAX_POLYGON_SIDES)
-    .default(6)
-    .describe(
-      `Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}); defaults to 6 (hexagon) when omitted. Null, empty, non-integer, or values < 3 are rejected.`,
+/** 内置正多边形节点形状参数（正多边形与带长宽比的四边扁菱形互斥） */
+export const PolygonShapeParamsSchema = union([
+  strictObject({
+    sides: number()
+      .int()
+      .min(3)
+      .max(MAX_POLYGON_SIDES)
+      .default(6)
+      .describe(
+        `Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}); defaults to 6 (hexagon) when omitted. Null, empty, non-integer, or values < 3 are rejected.`,
+      ),
+    rotate: number()
+      .optional()
+      .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),
+    cornerRadius: NonNegativeNumberSchema.optional().describe(
+      'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
     ),
-  rotate: number()
-    .optional()
-    .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
-  ),
-  aspectRatio: PositiveNumberSchema.optional().describe(
-    'Width-to-height ratio for a four-sided diamond; omitted for regular polygon geometry.',
-  ),
-})
-  .superRefine((params, context) => {
-    if (params.aspectRatio === undefined) return;
-    if (params.sides !== 4) {
-      context.addIssue({
-        code: 'custom',
-        path: ['aspectRatio'],
-        message: 'aspectRatio is only supported for four-sided diamonds.',
-      });
-    }
-
-    if (params.rotate !== undefined && params.rotate !== 0) {
-      context.addIssue({
-        code: 'custom',
-        path: ['aspectRatio'],
-        message: 'aspectRatio diamonds do not support a non-zero rotate parameter.',
-      });
-    }
-  })
-  .describe('Parameters for the built-in polygon node shape.');
+  }).describe('Regular polygon parameters.'),
+  strictObject({
+    sides: literal(4).describe('Aspect-ratio diamond requires exactly 4 sides.'),
+    aspectRatio: PositiveNumberSchema.describe('Width-to-height ratio for a four-sided diamond.'),
+    rotate: literal(0)
+      .optional()
+      .describe('Aspect-ratio diamonds only allow rotate: 0 (or omitted); use Node.rotate to rotate the node.'),
+    cornerRadius: NonNegativeNumberSchema.optional().describe(
+      'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
+    ),
+  }).describe('Four-sided aspect-ratio diamond parameters.'),
+]).describe('Parameters for the built-in polygon node shape.');
 
 /** 内置矩形形状引用 */
 export const RectangleShapeRefSchema = strictObject({

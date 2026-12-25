@@ -207,7 +207,7 @@ const stepsToWay = (steps: ReadonlyArray<IRStep>, ctx: Ctx, indent: number): Arr
         frags.push({ text: formatValue(step.to, indent) });
         break;
       case 'bend':
-        if (step.bendDirection !== undefined) {
+        if ('bendDirection' in step && step.bendDirection !== undefined) {
           const angle = step.bendAngle !== undefined ? `, angle: ${step.bendAngle}` : '';
           frags.push({ text: `{ bend: ${formatString(step.bendDirection)}${angle} }` });
           frags.push({ text: formatValue(step.to, indent) });
@@ -261,17 +261,11 @@ const coordinateCode = (coord: IRCoordinate, indent: number, ctx: Ctx): string =
 
 const isWayArcStep = (step: IRArcStep): boolean => step.center === undefined;
 
-const isWayCirclePathStep = (step: IRCirclePathStep): boolean =>
-  step.startAngle === undefined && step.endAngle === undefined && step.closed === undefined;
+const isWayCirclePathStep = (step: IRCirclePathStep): boolean => !('startAngle' in step) && step.closed === undefined;
 
-const isWayEllipsePathStep = (step: IREllipsePathStep): boolean =>
-  step.startAngle === undefined && step.endAngle === undefined && step.closed === undefined;
+const isWayEllipsePathStep = (step: IREllipsePathStep): boolean => !('startAngle' in step) && step.closed === undefined;
 
-const isWayBendStep = (step: IRBendStep): boolean =>
-  step.bendDirection !== undefined &&
-  step.outAngle === undefined &&
-  step.inAngle === undefined &&
-  step.looseness === undefined;
+const isWayBendStep = (step: IRBendStep): boolean => 'bendDirection' in step && step.bendDirection !== undefined;
 
 const isWayRepresentableStep = (step: IRStep): boolean => {
   switch (step.kind) {

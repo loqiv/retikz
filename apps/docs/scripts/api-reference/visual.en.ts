@@ -326,6 +326,8 @@ const translations: Partial<Record<string, string>> = {
   '相邻轨道之间的延迟间隔（毫秒）': 'Delay step between consecutive tracks in milliseconds',
   '第一条轨道的起始延迟（毫秒），默认 `0`': 'Initial delay for the first track in milliseconds; defaults to `0`',
   设置好延迟的新动画轨道数组: 'New array of animation tracks with staggered delays applied',
+  'IR shadow 对象分支（预设投影或显式双轴偏移投影）':
+    'IR shadow object branch (preset shadow or explicit dual-axis offsets)',
 };
 
 /** 缺少审阅后的中文说明翻译时阻止生成 */

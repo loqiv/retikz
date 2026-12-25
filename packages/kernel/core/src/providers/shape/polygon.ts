@@ -52,8 +52,9 @@ const diamondHalfAxesFor = (hw: number, hh: number, aspectRatio: number): { half
 };
 
 /** 判断 polygon 参数是否使用扁菱形几何 */
-const isAspectRatioDiamond = (params: PolygonShapeParams): params is PolygonShapeParams & { aspectRatio: number } =>
-  params.sides === 4 && params.aspectRatio !== undefined;
+const isAspectRatioDiamond = (
+  params: PolygonShapeParams,
+): params is Extract<PolygonShapeParams, { aspectRatio: number }> => 'aspectRatio' in params;
 
 /** 计算正多边形顶点的局部坐标，顶点均布在外接圆上并按 `params.rotate` 自旋 */
 const polygonLocalVertices = (radius: number, params: PolygonShapeParams): Array<Position> => {

@@ -67,8 +67,10 @@ export type InputCubicStep = Omit<Extract<IRStep, { kind: 'cubic' }>, 'to'> & {
   to: InputTarget;
 };
 
+type DistributeOmit<TValue, TKey extends PropertyKey> = TValue extends unknown ? Omit<TValue, TKey> : never;
+
 /** 以作者侧 target 组装的 bend 步骤 */
-export type InputBendStep = Omit<Extract<IRStep, { kind: 'bend' }>, 'to'> & {
+export type InputBendStep = DistributeOmit<Extract<IRStep, { kind: 'bend' }>, 'to'> & {
   /** 弯曲路径的终点，可使用目标标识字符串简写 */
   to: InputTarget;
 };

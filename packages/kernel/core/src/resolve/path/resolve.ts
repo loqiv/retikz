@@ -202,6 +202,7 @@ const canonicalizeStep = (
 
   if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
   if (step.kind === 'bend') {
+    if ('outAngle' in step || 'inAngle' in step) return { ...step, label };
     return {
       ...step,
       label,
@@ -211,7 +212,8 @@ const canonicalizeStep = (
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
-    return { ...step, label, closed: step.closed ?? 'chord' };
+    if ('startAngle' in step) return { ...step, label, closed: step.closed ?? 'chord' };
+    return { ...step, label, closed: step.closed ?? 'closed' };
   }
 
   return { ...step, label };

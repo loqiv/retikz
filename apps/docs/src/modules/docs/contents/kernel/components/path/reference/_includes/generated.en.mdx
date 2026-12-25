@@ -350,23 +350,58 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 
 Supports symmetric bends and asymmetric bends or self-loops. Supplying `outAngle` or `inAngle` computes control points from exit/entry angles; omitting both enters symmetric mode (`bendDirection` defaults to `'left'`, `bendAngle` defaults to `30`). Coincident endpoints with `outAngle` / `inAngle` draw a self-loop
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member           | Type                     | Default | Description                                                                                                                                                                     |
-| ---------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bendAngle?`     | `number`                 | —       | Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30.                                                                                              |
-| `bendDirection?` | `"left" \| "right"`      | —       | Bend side relative to the from-to direction. Ignored when either outAngle or inAngle is provided.                                                                               |
-| `children?`      | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children                                                                                                                              |
-| `inAngle?`       | `number`                 | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Either tangent angle activates tangent mode. Defaults to 180.       |
-| `kind`           | `"bend"`                 | —       | —                                                                                                                                                                               |
-| `label?`         | `BendStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                                                                           |
-| `looseness?`     | `number`                 | —       | Control-point distance multiplier used only in tangent mode; does not activate tangent mode by itself. Defaults to 1.                                                           |
-| `outAngle?`      | `number`                 | —       | Absolute outgoing tangent angle in screen coordinates (positive toward +y). Either tangent angle activates tangent mode and overrides symmetric bend parameters. Defaults to 0. |
-| `to`             | `InputTarget`            | —       | Bend endpoint; accepts a target reference string                                                                                                                                |
+| Member      | Type                     | Default | Description                                           |
+| ----------- | ------------------------ | ------- | ----------------------------------------------------- |
+| `children?` | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children    |
+| `kind`      | `"bend"`                 | —       | —                                                     |
+| `label?`    | `BendStepProps["label"]` | —       | Text positioned from a sample on the host centerline. |
+| `to`        | `InputTarget`            | —       | Bend endpoint; accepts a target reference string      |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="symmetric">
+
+<DocTab value="symmetric" label="Members · Symmetric bend">
+
+<ApiTable>
+
+| Member           | Type                | Default | Description                                                                        |
+| ---------------- | ------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `bendAngle?`     | `number`            | —       | Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30. |
+| `bendDirection?` | `"left" \| "right"` | —       | Bend side relative to the from-to direction; defaults to "left".                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-out" label="Members · Outgoing tangent bend">
+
+<ApiTable>
+
+| Member       | Type     | Default | Description                                                                                                                                                                                               |
+| ------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inAngle?`   | `number` | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 180. |
+| `looseness?` | `number` | —       | Control-point distance multiplier used only in tangent bend mode (with outAngle or inAngle). Defaults to 1.                                                                                               |
+| `outAngle`   | `number` | —       | Absolute outgoing tangent angle in screen coordinates (positive toward +y). Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 0.                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-in" label="Members · Incoming tangent bend">
+
+<ApiTable>
+
+| Member       | Type     | Default | Description                                                                                                                                                                                               |
+| ------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inAngle`    | `number` | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 180. |
+| `looseness?` | `number` | —       | Control-point distance multiplier used only in tangent bend mode (with outAngle or inAngle). Defaults to 1.                                                                                               |
 
 </ApiTable>
 
@@ -384,21 +419,44 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 #### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={67}>CirclePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member        | Type                                        | Default | Description                                                                                                                                                                      |
-| ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                               |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for a circle path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                                           |
-| `endAngle?`   | `number`                                    | —       | Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle.                                                                                       |
-| `kind`        | `"circlePath"`                              | —       | Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`.                                                         |
-| `label?`      | `CirclePathStepProps["label"]`              | —       | Text positioned from a sample on the host centerline.                                                                                                                            |
-| `radius`      | `number`                                    | —       | Circle radius in user units                                                                                                                                                      |
-| `startAngle?` | `number`                                    | —       | Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down). Give both startAngle and endAngle for a partial circle, or neither for a full circle. |
+| Member      | Type                           | Default | Description                                                                                                              |
+| ----------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `children?` | `ReactNode`                    | —       | Declare step labels through `<StepLabel>` children                                                                       |
+| `kind`      | `"circlePath"`                 | —       | Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`. |
+| `label?`    | `CirclePathStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                    |
+| `radius`    | `number`                       | —       | Circle radius in user units                                                                                              |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="Members · Full circle">
+
+<ApiTable>
+
+| Member    | Type       | Default | Description                                                 |
+| --------- | ---------- | ------- | ----------------------------------------------------------- |
+| `closed?` | `"closed"` | —       | Closing mode for a full circle; omitted defaults to closed. |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="Members · Partial arc">
+
+<ApiTable>
+
+| Member       | Type                            | Default | Description                                                                                |
+| ------------ | ------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —       | Closing mode for a partial circle arc: chord, sector, or open. Defaults to chord.          |
+| `endAngle`   | `number`                        | —       | Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle. |
+| `startAngle` | `number`                        | —       | Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down). |
 
 </ApiTable>
 
@@ -510,21 +568,44 @@ export type CycleStepProps = StepFields<
 
 #### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={70}>EllipsePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member        | Type                                        | Default | Description                                                                                                                                                          |
-| ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                   |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for an ellipse path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                             |
-| `endAngle?`   | `number`                                    | —       | Partial-ellipse end angle in degrees.                                                                                                                                |
-| `kind`        | `"ellipsePath"`                             | —       | Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center.                           |
-| `label?`      | `EllipsePathStepProps["label"]`             | —       | Text positioned from a sample on the host centerline.                                                                                                                |
-| `radius`      | `{ x: number; y: number; }`                 | —       | Ellipse radius object `{ x, y }` in user units.                                                                                                                      |
-| `startAngle?` | `number`                                    | —       | Partial-ellipse start angle in degrees (parametric, same convention as arc). Give both startAngle and endAngle for a partial ellipse, or neither for a full ellipse. |
+| Member      | Type                            | Default | Description                                                                                                                                |
+| ----------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children?` | `ReactNode`                     | —       | Declare step labels through `<StepLabel>` children                                                                                         |
+| `kind`      | `"ellipsePath"`                 | —       | Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center. |
+| `label?`    | `EllipsePathStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                                      |
+| `radius`    | `{ x: number; y: number; }`     | —       | Ellipse radius object `{ x, y }` in user units.                                                                                            |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="Members · Full ellipse">
+
+<ApiTable>
+
+| Member    | Type       | Default | Description                                                  |
+| --------- | ---------- | ------- | ------------------------------------------------------------ |
+| `closed?` | `"closed"` | —       | Closing mode for a full ellipse; omitted defaults to closed. |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="Members · Partial arc">
+
+<ApiTable>
+
+| Member       | Type                            | Default | Description                                                                        |
+| ------------ | ------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —       | Closing mode for a partial ellipse arc: chord, sector, or open. Defaults to chord. |
+| `endAngle`   | `number`                        | —       | Partial-ellipse end angle in degrees.                                              |
+| `startAngle` | `number`                        | —       | Partial-ellipse start angle in degrees (parametric, same convention as arc).       |
 
 </ApiTable>
 
@@ -715,7 +796,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={47}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -766,7 +847,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={42}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -1198,7 +1279,7 @@ export declare const samplePathRoute: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={137}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={139}>InputPath</ApiSourceLink>
 
 **Common members**
 
@@ -1284,7 +1365,7 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={116}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
@@ -1303,7 +1384,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={97}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={99}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1586,61 +1667,61 @@ A paint-only path can draw from existing anchors without publishing a name or af
 
 <ZodSchema shallow name="PathSchema" />
 
-#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={311}>StepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={343}>StepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StepSchema" />
 
-#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={82}>MoveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={65}>MoveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MoveStepSchema" />
 
-#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={89}>LineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={72}>LineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="LineStepSchema" />
 
-#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={100}>AxisLineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={83}>AxisLineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="AxisLineStepSchema" />
 
-#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={138}>FoldStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={121}>FoldStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="FoldStepSchema" />
 
-#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={143}>CycleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={126}>CycleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CycleStepSchema" />
 
-#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={149}>CurveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={132}>CurveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CurveStepSchema" />
 
-#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={158}>CubicStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={141}>CubicStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CubicStepSchema" />
 
 Either tangent angle selects tangent mode; the omitted outgoing/incoming angle defaults to 0/180. Angles are absolute screen angles (0 right, 90 down). Looseness defaults to 1 and affects only tangent mode.
 
-#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={194}>BendStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={212}>BendStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="BendStepSchema" />
 
-#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={215}>ArcStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={227}>ArcStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArcStepSchema" />
 
-#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={251}>CirclePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={273}>CirclePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CirclePathStepSchema" />
 
-#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={277}>EllipsePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={307}>EllipsePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="EllipsePathStepSchema" />
 
-#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={280}>RectangleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={312}>RectangleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RectangleStepSchema" />
 
-#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={296}>SmoothStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={328}>SmoothStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="SmoothStepSchema" />
 

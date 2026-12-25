@@ -229,12 +229,12 @@ describe('shape channel 类别映射', () => {
     );
     const isolatedNodes = collectNodes(isolatedLowered.child as IRScope);
     expect(
-      typeof isolatedNodes[0].shape === 'object' && 'params' in isolatedNodes[0].shape
+      typeof isolatedNodes[0].shape === 'object' && isolatedNodes[0].shape.type === 'polygon'
         ? isolatedNodes[0].shape.params?.sides
         : undefined,
     ).toBe(3);
     expect(
-      typeof isolatedNodes[1].shape === 'object' && 'params' in isolatedNodes[1].shape
+      typeof isolatedNodes[1].shape === 'object' && isolatedNodes[1].shape.type === 'polygon'
         ? isolatedNodes[1].shape.params?.sides
         : undefined,
     ).toBe(7);

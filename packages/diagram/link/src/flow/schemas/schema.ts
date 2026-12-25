@@ -1,7 +1,11 @@
 import {
   AnchorRefSchema,
   ArrowStyleSchema,
-  BendStepSchema,
+  BendAngleSchema,
+  BendDirection,
+  BendInAngleSchema,
+  BendLoosenessSchema,
+  BendOutAngleSchema,
   GraphicElementOpacitySchema,
   hasNonBlankTextBlockContent,
   NodeLabelSchema,
@@ -168,22 +172,38 @@ const FlowVerticalThenHorizontalRoutingSchema = FlowOrthogonalRoutingSchema.omit
   ),
 });
 
-/** Flow 作用域常规路由配置（弯曲、直线、正交） */
-export const FlowScopeRoutingSchema = discriminatedUnion('kind', [
-  strictObject({
-    kind: literal(FlowRoutingKind.Bend).describe(
-      'Regular bend routing alongside straight and axis-aligned routes. Prefer this over manual curve controls; omitted side and angle search up to six candidates (left/right at 30, 45, 60 degrees) after inheritance.',
-    ),
-    bendDirection: BendStepSchema.shape.bendDirection.describe(
-      'Explicit side relative to source-to-target; omission asks the layout to choose. Ignored when either tangent angle is present.',
-    ),
-    bendAngle: BendStepSchema.shape.bendAngle.describe(
+const FlowSymmetricBendRoutingSchema = strictObject({
+  kind: literal(FlowRoutingKind.Bend).describe(
+    'Regular bend routing alongside straight and axis-aligned routes. Prefer this over manual curve controls; omitted side and angle search up to six candidates (left/right at 30, 45, 60 degrees) after inheritance.',
+  ),
+  bendDirection: zodEnum(BendDirection)
+    .optional()
+    .describe('Explicit side relative to source-to-target; omission asks the layout to choose.'),
+  bendAngle: BendAngleSchema.unwrap()
+    .optional()
+    .describe(
       'Symmetric bend angle in (-180, 180). Explicit or inherited values are fixed, including zero and negative values; omission searches 30, 45 and 60 degrees.',
     ),
-    outAngle: BendStepSchema.shape.outAngle,
-    inAngle: BendStepSchema.shape.inAngle,
-    looseness: BendStepSchema.shape.looseness,
-  }),
+});
+
+const FlowTangentOutBendRoutingSchema = strictObject({
+  kind: literal(FlowRoutingKind.Bend),
+  outAngle: BendOutAngleSchema.unwrap(),
+  inAngle: BendInAngleSchema.unwrap().optional(),
+  looseness: BendLoosenessSchema.unwrap().optional(),
+});
+
+const FlowTangentInBendRoutingSchema = strictObject({
+  kind: literal(FlowRoutingKind.Bend),
+  inAngle: BendInAngleSchema.unwrap(),
+  looseness: BendLoosenessSchema.unwrap().optional(),
+});
+
+/** Flow 作用域常规路由配置（弯曲、直线、正交） */
+export const FlowScopeRoutingSchema = union([
+  FlowSymmetricBendRoutingSchema,
+  FlowTangentOutBendRoutingSchema,
+  FlowTangentInBendRoutingSchema,
   FlowStraightRoutingSchema,
   FlowOrthogonalRoutingSchema,
   FlowHorizontalThenVerticalRoutingSchema,
