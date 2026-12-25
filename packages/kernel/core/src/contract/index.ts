@@ -7,5 +7,5 @@ export * from './provider';
 export * from './scene';
 export * from './clip';
 export * from './pattern';
-export type * from './text';
+export * from './text';
 export * from './theme';

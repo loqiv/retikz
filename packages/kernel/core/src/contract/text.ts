@@ -118,3 +118,18 @@ export type TextBlockContent = Readonly<
     lines: Array<TextContentLine>;
   }
 >;
+
+/**
+ * 判断文本块是否包含至少一个非空白文本或 TeX 公式片段
+ * @param value 待检查的纯文本、多行文本或图文公式混排块
+ * @returns 当任意文本段或 TeX 段去除首尾空白后非空时返回 `true`
+ */
+export const hasNonBlankTextBlockContent = (value: IRTextBlock): boolean => {
+  if (typeof value === 'string') return value.trim().length > 0;
+
+  return value.some(line => {
+    if (typeof line === 'string') return line.trim().length > 0;
+    if ('text' in line) return line.text.trim().length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
+  });
+};
