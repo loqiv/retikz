@@ -4,10 +4,23 @@ import { readFieldPath } from '@retikz/data';
 import type { CoordinateFrame } from '../../contract';
 import { getChannelField } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { IRPlotMark } from '../../schemas';
+import type { IRPlotMark, IRPlotPathClosure, IRPlotPathMark } from '../../schemas';
 import { PathCurve, PlotMark } from '../../schemas';
 
 const ZERO_BASELINE = 0;
+
+/** 解析后的路径闭合策略：静态闭合（`cycle` / `baseline`）或数据驱动的逐行堆叠基线 */
+export type CanonicalPathClosure = IRPlotPathClosure | { kind: 'stack'; baselineField: string };
+
+/** 解析路径图元的闭合策略，并在静态与编码闭合冲突时抛出错误 */
+export const resolvePathClosure = (mark: IRPlotPathMark): CanonicalPathClosure | undefined => {
+  const staticClosure = mark.properties?.closure;
+  const baselineField = mark.encodings.closure?.baseline;
+  if (staticClosure !== undefined && baselineField !== undefined) {
+    throw new RetikzPlotError('plot: static properties.closure cannot be combined with encodings.closure.baseline');
+  }
+  return baselineField !== undefined ? { kind: 'stack', baselineField } : staticClosure;
+};
 
 /** 显式 series + color 字段并存时，校验 color 在每个 series 组内恒定（否则 fail-loud） */
 const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: string, colorField: string): void => {

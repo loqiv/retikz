@@ -23,7 +23,7 @@ import { canProjectCell } from '../../../geometry';
 import type { IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import { mapRoleValue } from '../_shared';
+import { mapRoleValue } from '../roles';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;

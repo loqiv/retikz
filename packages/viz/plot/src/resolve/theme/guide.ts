@@ -9,8 +9,12 @@ import type {
   IRPlotTypographyDefaults,
 } from '../../schemas';
 import { AxisTickMarkKind, LegendSymbolFit } from '../../schemas';
-import { mergeGuideTextStyle, mergeOpacityValue, stripConflictingAxisTextRotation } from './mapping';
-import { resolvePlotAxisDefaults } from './token-rule';
+import {
+  mergeGuideTextStyle,
+  mergeOpacityValue,
+  resolvePlotAxisDefaults,
+  stripConflictingAxisTextRotation,
+} from './mapping';
 import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, LegendStyle } from './types';
 
 const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');

@@ -4,7 +4,7 @@ import type { Vector2 } from '@retikz/math';
 import { expandMarkInstances, formatMarkInstanceKey, getChannelValueEvaluator } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPointMark } from '../../../schemas';
-import { getFixedRoleValue, readRoleValue, readRoleValues } from '../_shared';
+import { getFixedRoleValue, readRoleValue, readRoleValues } from '../roles';
 import type { MarkDefinition } from '../types';
 
 /** Point glyph 默认最终半径（user units） */

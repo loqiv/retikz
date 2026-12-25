@@ -1,11 +1,12 @@
 import type { DataRecord } from '@retikz/data';
+import type { Position } from '@retikz/math';
 
-import type { CoordinateFrame, PositionScale } from '../../../contract';
-import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import type { IRPlotMark } from '../../../schemas';
-import { PlotMark, PositionEdge } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
+import type { CoordinateFrame, PositionScale } from '../../contract';
+import { getIntervalExtentBound, getPositionForRole, mapPositionInput, readPositionValue } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import type { IRPlotMark } from '../../schemas';
+import { PlotMark, PositionEdge } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 
 /** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
@@ -80,4 +81,16 @@ export const mapRoleValue = (
 ): number => {
   const input = getPositionForRole(mark, role);
   return input === undefined ? NaN : mapPositionInput(input, scale, row);
+};
+
+/** 按坐标系位置角色将单行图元位置投影为屏幕锚点坐标；无法投影时返回 `null` */
+export const projectRoleAnchor = (
+  mark: IRPlotMark,
+  row: DataRecord | undefined,
+  frame: CoordinateFrame,
+): Position | null => {
+  const values = readRoleValues(mark, row, frame);
+  if (!frame.roles.some(role => typeof getFixedRoleValue(mark, role) === 'object')) return frame.projectRoles(values);
+  const mapped = mapMarkRoles(mark, values, frame);
+  return mapped === null ? null : (frame.projectMappedRoles?.(mapped) ?? null);
 };

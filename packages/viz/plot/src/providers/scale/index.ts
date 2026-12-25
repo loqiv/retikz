@@ -1,3 +1,2 @@
-export * from './_shared';
-export * from './policy';
+export * from './color-schemes';
 export * from './registry';

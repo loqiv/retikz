@@ -1,21 +1,40 @@
-import type { DataRecord } from '@retikz/data';
+import type { DataRecord, DataView } from '@retikz/data';
 
 import type { InputMarkInstance } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import type { IRPlotMark } from '../../schemas';
+import type { IRPlotMark, PlotMark } from '../../schemas';
 import { collectMarkFields, createFieldCollector } from './fields';
-import type { MarkOperationResolution, MarkResolveContext } from './types';
 
-/** 返回内置图元对应的行为定义 */
-const getMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMarkDefinition =>
-  context.registry[mark.type];
+/** 单个图元及其当前可见数据行的 lowering 视图 */
+export type MarkDataView = {
+  /** Source marks 数组中的稳定序号 */
+  markIndex: number;
+  /** 当前 scope 消费的 mark operation */
+  mark: IRPlotMark;
+  /** 当前作用域的完整数据行与字段模型 */
+  dataView: DataView;
+};
+
+/** 图元领域解析器使用的内置行为定义表上下文 */
+export type MarkResolveContext = {
+  /** provider 层的内置图元行为定义 */
+  registry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+};
+
+/** 已与行为定义配对的图元操作 */
+export type MarkOperationResolution = {
+  /** 与 operation type 对应的 lowering definition */
+  definition: AnyMarkDefinition;
+  /** 已类型化的 JSON 图元操作 */
+  operation: IRPlotMark;
+};
 
 /** 将已类型化的 Mark 与当前注册的行为定义配对 */
-export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => {
-  const definition = getMarkDefinition(mark, context);
-  return { definition, operation: mark };
-};
+export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => ({
+  definition: context.registry[mark.type],
+  operation: mark,
+});
 
 /** 按图元有效字段消费者确定实例来源 */
 export const resolveMarkInstances = (mark: IRPlotMark, rows: Array<DataRecord>): InputMarkInstance => {
