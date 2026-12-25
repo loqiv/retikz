@@ -23,7 +23,10 @@ const polygonParamsSchema = strictObject({
     .int()
     .min(3)
     .max(MAX_POLYGON_SIDES)
-    .describe(`Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}).`),
+    .default(6)
+    .describe(
+      `Number of sides of the regular polygon (3..${MAX_POLYGON_SIDES}); defaults to 6 (hexagon) when omitted. Null, empty, non-integer, or values < 3 are rejected.`,
+    ),
   rotate: number()
     .optional()
     .describe('Shape self-rotation in degrees (vertex start direction); default 0. Composes with Node.rotate.'),

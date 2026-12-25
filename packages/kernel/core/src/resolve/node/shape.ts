@@ -33,7 +33,7 @@ type NodeShapePresetResolution = {
 };
 
 /** 将节点形状简写展开为定义名称与参数，缺省形状为矩形；若注册表中存在自定义同名定义则优先命中自定义注册项 */
-const resolveNodeShapePreset = (
+export const resolveNodeShapePreset = (
   shape: IRNode['shape'],
   shapeRegistry: ProviderRegistry<ShapeDefinition>,
 ): NodeShapePresetResolution => {
@@ -63,15 +63,15 @@ const resolveNodeShapePreset = (
 
   if (ref.type === BuiltinShape.Diamond) {
     const rawParams = ref.params ?? {};
-    const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio');
+    const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio' && key !== 'cornerRadius');
     if (unsupported.length > 0) {
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Resolve,
-        `Diamond shape only accepts aspectRatio; received ${unsupported.join(', ')}`,
+        `Diamond shape only accepts aspectRatio and cornerRadius; received ${unsupported.join(', ')}`,
       );
     }
 
-    return { type: 'polygon', params: { sides: 4, rotate: 0, ...rawParams } };
+    return { type: BuiltinShape.Polygon, params: { sides: 4, rotate: 0, ...rawParams } };
   }
 
   return { type: ref.type, params: ref.params ?? {} };

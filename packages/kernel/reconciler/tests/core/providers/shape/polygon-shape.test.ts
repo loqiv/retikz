@@ -273,4 +273,30 @@ describe('多边形 — 往返/schema', () => {
 
     expect(ShapeRefSchema.parse(ref)).toEqual(ref);
   });
+
+  it('裸字符串 polygon 与省略 sides 的对象默认 6 边，空值或非法边数仍拒绝；diamond 支持 cornerRadius', () => {
+    expect(polygonShape.paramsSchema.parse({})).toEqual({ sides: 6 });
+    expect(() => polygonShape.paramsSchema.parse({ sides: null })).toThrow();
+    expect(() => polygonShape.paramsSchema.parse({ sides: '' })).toThrow();
+
+    const byBareString = compileTestResult(
+      scene([{ type: 'node', id: 'poly', position: [0, 0], shape: 'polygon' }]),
+    ).scene;
+    const byExplicitSix = compileTestResult(scene([polyNode({ sides: 6 })])).scene;
+    expect(byBareString).toEqual(byExplicitSix);
+
+    const roundedDiamond = compileTestResult(
+      scene([
+        {
+          type: 'node',
+          id: 'd',
+          position: [0, 0],
+          shape: { type: 'diamond', params: { aspectRatio: 1.5, cornerRadius: 4 } },
+          text: 'D',
+        },
+      ]),
+    ).scene;
+    const diamondPath = findByType(roundedDiamond.primitives, 'path');
+    expect(diamondPath?.commands.some(command => command.kind === 'arc')).toBe(true);
+  });
 });

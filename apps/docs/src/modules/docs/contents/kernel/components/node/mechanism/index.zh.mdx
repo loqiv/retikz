@@ -169,7 +169,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 <ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-文字与 `padding` 先形成内框；<ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={136}>`polygonShape`</ApiSourceLink> 形状实现再根据 `sides` 与 `rotate` 求出能完整外接这个内框的最小外接圆半径。所有顶点仍落在同一个圆上，所以长文本只会把正多边形整体放大，不会把它拉伸成不规则多边形。
+文字与 `padding` 先形成内框；<ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygonShape`</ApiSourceLink> 形状实现再根据 `sides` 与 `rotate` 求出能完整外接这个内框的最小外接圆半径。所有顶点仍落在同一个圆上，所以长文本只会把正多边形整体放大，不会把它拉伸成不规则多边形。
 
 `cornerRadius` 不改变外接尺寸，而是在顶点环生成后应用倒角。同一套顶点与倒角规则既输出 Scene path，也用于从节点中心朝目标方向求边界交点，因此自动连接会落在圆角弧上。标准方位 anchor（`top`、`bottom` 等）仍取外接矩形；它们不等同于任意方向上的真实轮廓交点。
 

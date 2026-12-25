@@ -17,7 +17,7 @@ export type BuiltinShape = ValueOf<typeof BuiltinShape>;
 
 /** 内置或自定义节点形状名称 */
 export const ShapeNameSchema = createOpenStringSchema(BuiltinShape).describe(
-  'Built-in shape or custom name registered via CompileOptions.shapes. Unknown names fail at compile time.',
+  'Built-in shape or custom name registered via CompileOptions.shapes. Built-in "polygon" defaults to 6 sides (hexagon) when sides is omitted (null or invalid values are rejected). Unknown names fail at compile time.',
 );
 
 /** 带参数的节点形状引用 */
