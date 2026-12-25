@@ -194,8 +194,8 @@ const subset = pickDefined({ fill: 'blue', stroke: undefined, opacity: 0 }, ['fi
 
 In server builds, Node benchmarks, or pure compilation passes, there is no browser DOM or computed style engine. When you need deterministic color parsing or want to pre-composite a translucent foreground onto an opaque backdrop, use these static color primitives:
 
-- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={344}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
-- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={378}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
+- **Parse channels** (<ApiSourceLink label="parseStaticCssColor" path="packages/kernel/foundation/src/color.ts" startLine={342}>`parseStaticCssColor(input)`</ApiSourceLink>): Parses a static CSS color into a normalized <ApiSourceLink label="ParsedCssColor" path="packages/kernel/foundation/src/color.ts" startLine={4}>`ParsedCssColor`</ApiSourceLink> (`{ r, g, b, a }` in `0..1`), returning `null` for invalid or unsupported inputs.
+- **Pre-composite onto opaque backdrop** (<ApiSourceLink label="compositeOpaqueColor" path="packages/kernel/foundation/src/color.ts" startLine={376}>`compositeOpaqueColor(foreground, backdrop, weight)`</ApiSourceLink>): Pre-composites a static foreground color onto a **fully opaque** static backdrop using a `[0, 1]` weight, returning lowercase six-digit `#rrggbb`.
 
 ### Supported syntax subset
 
@@ -203,8 +203,8 @@ In server builds, Node benchmarks, or pure compilation passes, there is no brows
 
 - Standard CSS named colors (listed in the catalog below) and `transparent`
 - Hexadecimal notation: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`
-- Legacy comma-separated functions: `rgb(r, g, b)`, `rgba(r, g, b, a)`, `hsl(h, s%, l%)`, `hsla(h, s%, l%, a)` (all three RGB channels must use either numbers or percentages consistently)
-- Modern space-separated functions: `rgb(r g b / a)`, `hsl(h s% l% / a)` (hue supports unitless degrees, `deg`, `grad`, `rad`, and `turn`)
+- Legacy comma-separated functions: `rgb`/`rgba(r, g, b[, a])`, `hsl`/`hsla(h, s%, l%[, a])` (CSS Color 4 aliases; all three RGB channels must use either numbers or percentages consistently)
+- Modern space-separated functions: `rgb`/`rgba(r g b [/ a])`, `hsl`/`hsla(h s% l% [/ a])` (hue supports unitless degrees, `deg`, `grad`, `rad`, and `turn`)
 
 Host-dependent colors—`currentColor`, `var(--token)`, system colors, and wide-gamut `color(display-p3 ...)`—are **never guessed or approximated**: `parseStaticCssColor` returns `null`, and `compositeOpaqueColor` throws `RetikzFoundationError` (`FOUNDATION_COLOR_ERROR`, with `details` identifying whether `foreground`, `backdrop`, or `weight` failed).
 
