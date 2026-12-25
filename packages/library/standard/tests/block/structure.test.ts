@@ -7,13 +7,21 @@ import type {
   LayoutChildHandle,
   LayoutProposal,
 } from '@retikz/core';
-import { CompositeBaseSchema, defineComposite, resolveCoreProviderDependencies } from '@retikz/core';
+import {
+  categoricalColorAt,
+  CompositeBaseSchema,
+  defineComposite,
+  getDefaultCoreThemeColors,
+  resolveCoreProviderDependencies,
+  ThemeMode,
+} from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
 import { createFlexLayout, flexLayoutDefinition, gridLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import {
+  BlockPartSchema,
   blockFieldShape,
   blockDefinitions,
   blockProviderContribution,
@@ -438,7 +446,7 @@ describe('Block 内部结构编译', () => {
     const allTexts = textsOf(withFootnote.output.scene.primitives);
     const footnoteText = allTexts.find(item => item.lines.some(line => line.text === 'Note: helper'));
     expect(footnoteText).toBeDefined();
-    expect(footnoteText!.fill).toBe('gray');
+    expect(footnoteText!.fill).toBe(getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide);
     expect(footnoteText!.fontSize).toBe(12);
     expect(allTexts.at(-1)).toBe(footnoteText);
     expect(withFootnote.observed.slotSize.height).toBeGreaterThan(plain.observed.slotSize.height);
@@ -517,7 +525,7 @@ describe('Block 内部结构编译', () => {
     );
     const allTexts = textsOf(result.output.scene.primitives);
     const titleText = allTexts.find(item => item.fontWeight === 600);
-    const noteText = allTexts.find(item => item.fill === 'gray');
+    const noteText = allTexts.find(item => item.fill === getDefaultCoreThemeColors(ThemeMode.Light).semantic.guide);
     const descText = allTexts.find(item => item.opacity === 0.7);
     expect(titleText).toBeDefined();
     expect(titleText!.align).toBe('start');
@@ -630,5 +638,85 @@ describe('Block 内部结构编译', () => {
     );
     expect(resolved.clips?.map(item => item.kind)).toContain('path');
     expect(resolved.shapes?.map(item => item.name)).toContain('standard.blockField');
+  });
+
+  it('通过 Core CompositeContextKey 向自定义包装容器传播 block.color，并在暗色模式下从 CanonicalTheme 派生默认色', () => {
+    const customWrapper = defineComposite({
+      namespace: 'third',
+      type: 'wrapper',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('third'),
+        type: literal('wrapper'),
+        inner: BlockPartSchema,
+      }),
+      prepare: (source, ctx) => ctx.getOrCreateChild('inner', () => source.inner),
+      layout: (child, request, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        if (request.kind === 'contribution') {
+          const measured = ctx.tryMeasureChild(child, request.proposal, request.axis);
+          if (measured.kind === 'failed') return ctx.raise(measured.failure);
+          return { kind: 'contribution', contribution: measured.result };
+        }
+        const laid = ctx.tryLayoutChild(child, request.proposal);
+        if (laid.kind === 'failed') return ctx.raise(laid.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(laid.result),
+            placements: [{ layout: laid.result }],
+            outputInput: laid.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
+    });
+
+    const wrappedResult = compile(
+      createBlock({
+        color: '#0d9488',
+        children: [
+          {
+            namespace: 'third',
+            type: 'wrapper',
+            inner: createBlockHeader({ prefix: { type: 'node', text: 'W' } }),
+          },
+          createBlock({
+            children: [
+              {
+                namespace: 'third',
+                type: 'wrapper',
+                inner: createBlockHeader({ prefix: { type: 'node', text: 'N' } }),
+              },
+            ],
+          }),
+        ],
+      }),
+      undefined,
+      [customWrapper],
+    );
+    const wrappedTexts = textsOf(wrappedResult.output.scene.primitives);
+    const lightDefaultAccent = categoricalColorAt(getDefaultCoreThemeColors(ThemeMode.Light).categorical, 0);
+    expect(wrappedTexts.find(item => item.lines[0]?.text === 'W')?.fill).toBe('#0d9488');
+    expect(wrappedTexts.find(item => item.lines[0]?.text === 'N')?.fill).toBe(lightDefaultAccent);
+
+    const darkResult = compile(
+      createBlock({
+        theme: { mode: ThemeMode.Dark },
+        children: [
+          createBlockHeader({ prefix: { type: 'node', text: 'D' } }),
+          createBlockSection({
+            title: 'Meta',
+            footnote: 'Dark note',
+            children: [createBlockField({ label: 'k', value: 'v' })],
+          }),
+        ],
+      }),
+    );
+    const darkColors = getDefaultCoreThemeColors(ThemeMode.Dark);
+    const darkTexts = textsOf(darkResult.output.scene.primitives);
+    expect(darkTexts.find(item => item.lines[0]?.text === 'D')?.fill).toBe(
+      categoricalColorAt(darkColors.categorical, 0),
+    );
+    expect(darkTexts.find(item => item.lines[0]?.text === 'Dark note')?.fill).toBe(darkColors.semantic.guide);
+    expect(darkTexts.find(item => item.lines[0]?.text === 'k')?.fill).toBe(darkColors.semantic.guide);
   });
 });

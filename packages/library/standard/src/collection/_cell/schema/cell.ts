@@ -53,7 +53,7 @@ export const CellDefaultSchema = CellSchema.pick({ style: true, layout: true }).
 
 /** 普通单元格基础视觉默认值 */
 export const CellDefaultsSchema = CellStyleSchema.extend({
-  fill: CellStyleSchema.shape.fill.default('gray'),
+  fill: CellStyleSchema.shape.fill.default('currentColor'),
   opacity: CellStyleSchema.shape.opacity.default({ fill: 0.14 }),
   stroke: CellStyleSchema.shape.stroke.default('none'),
   cornerRadius: CellStyleSchema.shape.cornerRadius.default(0),

@@ -1,4 +1,9 @@
-import { resolveCoreProviderDependencies } from '@retikz/core';
+import {
+  categoricalColorAt,
+  getDefaultCoreThemeColors,
+  resolveCoreProviderDependencies,
+  ThemeMode,
+} from '@retikz/core';
 import { convertReactToInputScene, Draw, Node } from '@retikz/react';
 import * as vanilla from '@retikz/standard-vanilla/block';
 import * as standard from '@retikz/standard/block';
@@ -17,47 +22,52 @@ import {
 } from '../../src/block';
 
 describe('Standard-backed code entities', () => {
+  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+  const blue = categoricalColorAt(lightCategorical, 0);
+  const orange = categoricalColorAt(lightCategorical, 1);
+  const green = categoricalColorAt(lightCategorical, 2);
+  const purple = categoricalColorAt(lightCategorical, 7);
   const examples = [
     [
       standard.createObjectBlock({ name: 'defaults', attributes: [{ name: 'enabled', value: false }] }),
       vanilla.objectBlock({ name: 'defaults', attributes: [{ name: 'enabled', value: false }] }),
       <ObjectBlock name="defaults" attributes={[{ name: 'enabled', value: false }]} />,
-      '#2563eb',
+      blue,
       'false',
     ],
     [
       standard.createTypeBlock({ name: 'Status', definition: 'ok | error' }),
       vanilla.typeBlock({ name: 'Status', definition: 'ok | error' }),
       <TypeBlock name="Status" definition="ok | error" />,
-      '#2563eb',
+      blue,
       'ok | error',
     ],
     [
       standard.createClassBlock({ name: 'Cache', templates: ['T'] }),
       vanilla.classBlock({ name: 'Cache', templates: ['T'] }),
       <ClassBlock name="Cache" templates={['T']} />,
-      '#15803d',
+      green,
       '>T</tspan>',
     ],
     [
       standard.createInstanceBlock({ name: 'cache', className: 'Cache', constructors: [{ params: ['size'] }] }),
       vanilla.instanceBlock({ name: 'cache', className: 'Cache', constructors: [{ params: ['size'] }] }),
       <InstanceBlock name="cache" className="Cache" constructors={[{ params: ['size'] }]} />,
-      '#15803d',
+      green,
       '(size)',
     ],
     [
       standard.createFunctionBlock({ name: 'parse', returns: 'Result', body: 'return result' }),
       vanilla.functionBlock({ name: 'parse', returns: 'Result', body: 'return result' }),
       <FunctionBlock name="parse" returns="Result" body="return result" />,
-      '#c2410c',
+      orange,
       'return result',
     ],
     [
       standard.createLogicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
       vanilla.logicBlock({ name: 'phase', body: [{ label: 'commit()', value: 'swap current' }] }),
       <LogicBlock name="phase" body={[{ label: 'commit()', value: 'swap current' }]} />,
-      '#7c3aed',
+      purple,
       'swap current',
     ],
     [
@@ -70,7 +80,7 @@ describe('Standard-backed code entities', () => {
         entries: [{ name: '.', value: 'extensionContribution' }],
       }),
       <PackageBlock name="@retikz/extension" entries={[{ name: '.', value: 'extensionContribution' }]} />,
-      '#7c3aed',
+      purple,
       'extensionContribution',
     ],
     [
@@ -83,7 +93,7 @@ describe('Standard-backed code entities', () => {
         exports: [{ name: 'fn', value: 'defineRibbonWidthProfile' }],
       }),
       <ModuleBlock name="ribbon" exports={[{ name: 'fn', value: 'defineRibbonWidthProfile' }]} />,
-      '#7c3aed',
+      purple,
       'defineRibbonWidthProfile',
     ],
   ] as const;
@@ -710,7 +720,7 @@ describe('Standard-backed code entities', () => {
       '>defineRibbonWidthProfile</tspan>',
       '>(def) =&gt; Definition</tspan>',
       '>sampleCenterline</tspan>',
-      '#7c3aed',
+      purple,
     ]) {
       expect(svg).toContain(text);
     }

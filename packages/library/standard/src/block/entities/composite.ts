@@ -1,3 +1,4 @@
+import { categoricalColorAt } from '@retikz/core';
 import type {
   CompositeChildHandle,
   CompositeDefinition,
@@ -36,15 +37,16 @@ import type {
   IRCodeEntity,
 } from './schema';
 
+/** 各代码实体在 Core 分类调色板中的默认强调色索引（蓝 0 / 橙 1 / 绿 2 / 紫 7） */
 const ENTITY_THEMES = {
-  objectBlock: ['Object', '#2563eb'],
-  typeBlock: ['Type', '#2563eb'],
-  classBlock: ['Class', '#15803d'],
-  instanceBlock: ['Instance', '#15803d'],
-  functionBlock: ['Function', '#c2410c'],
-  logicBlock: ['Logic', '#7c3aed'],
-  packageBlock: ['Package', '#7c3aed'],
-  moduleBlock: ['Module', '#7c3aed'],
+  objectBlock: ['Object', 0],
+  typeBlock: ['Type', 0],
+  classBlock: ['Class', 2],
+  instanceBlock: ['Instance', 2],
+  functionBlock: ['Function', 1],
+  logicBlock: ['Logic', 7],
+  packageBlock: ['Package', 7],
+  moduleBlock: ['Module', 7],
 } as const;
 
 const VISIBILITY_MARKER = { private: '- ', protected: '# ', public: '+ ' } as const;
@@ -417,13 +419,13 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 const definitions: ReadonlyArray<CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>> =
   CodeEntitySchema.options.map(schema => {
     const entityType = ('options' in schema ? schema.options[0] : schema).shape.type.value;
-    const [, defaultColor] = ENTITY_THEMES[entityType];
+    const [, colorIndex] = ENTITY_THEMES[entityType];
     return createCodeBlockDefinition(
       defineCodeBlock({
         namespace: STANDARD_NAMESPACE,
         type: entityType,
         schema: schema as ZodType<IRCodeEntity & IRCodeBlock>,
-        resolveTokens: () => ({ accentColor: defaultColor }),
+        resolveTokens: theme => ({ accentColor: categoricalColorAt(theme.colors.categorical, colorIndex) }),
         compose: source => {
           const { children, slots } = expandCodeEntity(source);
           return slots.length > 0 ? { children, slots } : children;

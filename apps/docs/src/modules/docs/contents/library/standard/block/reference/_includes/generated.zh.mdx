@@ -1237,7 +1237,7 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
     .optional()
     .describe('Hide the heading text while retaining the titled section surface and padding.'),
   summary: union([string(), BlockDrawingSchema]).optional(),
-  footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
+  footnote: string().optional().describe('Secondary muted 12px note shown at the bottom of the section.'),
 }).describe(
   'Section with optional heading and inline summary. No heading means omitting title, not hiding one. A plain drawn summary is a positioned Core node without a Standard namespace.',
 );
