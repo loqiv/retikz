@@ -4,14 +4,19 @@ import { literal, strictObject } from 'zod';
 
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { DEFAULT_CURVE_SAMPLES } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { pointsToCurveSteps } from '../../src/pipeline/mark/features/path-curve';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { pointsToCompiledPathCurve } from '../../src/pipeline/compile';
+import { compiledPathCurveToSteps, lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot, IRPlotPathMark } from '../../src/schemas';
 import { PathCurve, PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
+
+const pointsToCurveSteps = (points: ReadonlyArray<[number, number]>, closed: boolean, curve?: PathCurve) => {
+  const compiled = pointsToCompiledPathCurve(points, closed, curve);
+  return compiled === null ? null : compiledPathCurveToSteps(compiled);
+};
 
 const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
@@ -21,7 +26,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
@@ -1292,6 +1297,57 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
     });
     expect(() => firstLayer(customMonotone, rows, customOpts)).toThrow(
       /path projection override is not supported with effective curve "monotoneX"/,
+    );
+  });
+
+  it('T03: connectNulls: true 允许配合闭合/填充，对象型 connectNulls 在动态填充下同样 fail-loud', () => {
+    const baseData = {
+      d: [
+        { x: 0, y: 1, f: 'fillA' },
+        { x: 1, y: null, f: 'fillA' },
+        { x: 2, y: 3, f: 'fillA' },
+      ],
+    };
+
+    const closedBoolConnect = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 2], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 4], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { closed: true, fill: '#336699', connectNulls: true },
+        },
+      ],
+    });
+    expect(collectPaths(firstLayer(closedBoolConnect, baseData, cartOpts))).toHaveLength(1);
+
+    const dynamicFillObjectConnect = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 2], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 4], domainPadding: 0 },
+        { type: 'ordinal', name: 'fc', domain: ['fillA'], range: ['#336699'] },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, fill: { field: 'f', scale: 'fc' } },
+          properties: { connectNulls: { dashPattern: [3, 3] } },
+        },
+      ],
+    });
+    expect(() => firstLayer(dynamicFillObjectConnect, baseData, cartOpts)).toThrow(
+      /connectNulls stroke configuration requires an open unfilled path/,
     );
   });
 });

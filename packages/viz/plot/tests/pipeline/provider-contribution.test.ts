@@ -3,8 +3,8 @@ import { CURRENT_IR_VERSION, resolveCoreProviderDependencies, RetikzCoreErrorCod
 import { BuiltinRibbonWidthProfile, ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotDefinitions, PlotImplementations, PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotProviderContribution } from '../../src/pipeline/expand';
+import type { PlotDefinitions, PlotImplementations, PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotProviderContribution } from '../../src/pipeline';
 import { compileTestResult } from '../helpers/compilation';
 
 describe('Plot Provider Contribution 稳定面', () => {

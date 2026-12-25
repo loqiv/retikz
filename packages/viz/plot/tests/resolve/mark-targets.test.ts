@@ -1,16 +1,16 @@
 import type { CompileWarning, IRChild, IRPath, IRScope, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
 const lower = (
-  source: Parameters<typeof lowerPlotWithDataArtifact>[0],
-  datasets: Parameters<typeof lowerPlotWithDataArtifact>[1],
-  options: Partial<Parameters<typeof lowerPlotWithDataArtifact>[2]> = {},
-) => lowerPlotWithDataArtifact(source, datasets, { textMeasurer: measureLabel, ...options }).child;
+  source: Parameters<typeof lowerPlotCandidate>[0],
+  datasets: Parameters<typeof lowerPlotCandidate>[1],
+  options: Partial<Parameters<typeof lowerPlotCandidate>[2]> = {},
+) => lowerPlotCandidate(source, datasets, { textMeasurer: measureLabel, ...options }).child;
 
 const rows = [
   { id: 'a', x: 2, y: 3, source: 'a', target: 'b' },

@@ -1,8 +1,8 @@
 import type { IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -14,7 +14,7 @@ const expandOf = (
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions = {},
 ): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { textMeasurer: measureLabel, ...cartOpts, ...options }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel, ...cartOpts, ...options }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,

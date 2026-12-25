@@ -3,8 +3,8 @@ import { BuiltinDataScale, defineScale, FieldMeasurementType, resolveScale } fro
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { BUILTIN_PLOT_SCALES, resolvePlotScaleRegistry } from '../../src/providers';
 import type { ChannelScaleResolveContext } from '../../src/resolve/scale';
 import {
@@ -23,7 +23,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions = cartOpts,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const collectNodes = (layer: IRScope): Array<IRNode> => {
   const out: Array<IRNode> = [];

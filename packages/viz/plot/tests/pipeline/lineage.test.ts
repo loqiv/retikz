@@ -10,7 +10,7 @@ import type { IRPlot } from '../../src';
 import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { preparePlotLineageData, readPreparedPlotLineage } from '../../src/pipeline';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { measureLabel } from '../helpers/text-measurement';
 
 const SALES = [
@@ -396,7 +396,7 @@ describe('绘制血缘运行时间', () => {
       transform: [{ operation: { kind: 'missing-transform' as const, params: {} } }],
     };
 
-    expect(() => lowerPlotWithDataArtifact(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(
+    expect(() => lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(
       /not registered/,
     );
     expect(() => lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: {} })).toThrow(/not registered/);

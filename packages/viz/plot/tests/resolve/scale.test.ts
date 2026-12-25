@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import { RetikzPlotError } from '../../src';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolvePlotScaleRegistry } from '../../src/providers';
 import {
   requireBuiltinColorSchemeInterpolator,
@@ -551,7 +551,7 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
       ],
     });
     const rangeNodes = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         rangeSpec,
         { d: rows },
         { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
@@ -579,14 +579,14 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
         ],
       });
     const padNodes = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         padSpecOf(20),
         { d: rows },
         { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
       ).child,
     );
     const unpadNodes = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         padSpecOf(0),
         { d: rows },
         { layout: { width: 400, height: 200 }, definitions, textMeasurer: measureLabel },
@@ -614,7 +614,7 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
       });
     const clampedXs = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         ratioSpec('clamped-invert'),
         { d: rows },
         { layout: { width: 200, height: 150 }, definitions, textMeasurer: measureLabel },
@@ -624,7 +624,7 @@ describe('resolvePositionScale — 留白重算与自定义连续比例尺边界
     expect(Math.max(...clampedXs)).toBeLessThan(200);
 
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         ratioSpec('bad-range'),
         { d: rows },
         { layout: { width: 200, height: 150 }, definitions, textMeasurer: measureLabel },

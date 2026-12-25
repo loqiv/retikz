@@ -1,8 +1,9 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { defineChannel } from '../../src/contract';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -17,7 +18,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } },
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const nodesOf = (layer: IRScope): Array<IRNode> => {
   const out: Array<IRNode> = [];
@@ -225,5 +226,51 @@ describe('PointMark 自由文本模式', () => {
       }),
     );
     expect(nodes.map(node => node.style?.textColor)).toEqual(['#112233', '#cc3344']);
+  });
+
+  it('T06: 文本点缺失主文本但存在附属标签时仍发射节点，且附属标签在节点 writer 之前构造', () => {
+    const observedLabelsInWriter: Array<unknown> = [];
+    const inspectLabelChannel = defineChannel<number>({
+      channel: 'inspectLabel',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
+      deliver: {
+        node: node => {
+          observedLabelsInWriter.push(node.label);
+        },
+      },
+    });
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            text: 'main',
+            label: { text: 'sub' },
+            channels: { inspectLabel: 'flag' },
+          },
+          properties: { autoPadding: false },
+        },
+      ],
+    });
+    const nodes = nodesOf(
+      expandOf(
+        spec,
+        { d: [{ x: 5, y: 5, main: null, sub: 'attached', flag: 1 }] },
+        { layout: { width: WIDTH, height: HEIGHT }, definitions: { channels: [inspectLabelChannel] } },
+      ),
+    );
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].text).toBeUndefined();
+    expect(nodes[0].label).toEqual({ text: 'attached' });
+    expect(observedLabelsInWriter).toEqual([{ text: 'attached' }]);
   });
 });

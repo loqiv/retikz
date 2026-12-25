@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import type { CoordinateFrame, PositionScale } from '../../src/contract';
 import type { PolarCoordinateFrame, PolarGuideContext } from '../../src/geometry';
 import { buildPolarFixedRadiusCurve } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/guide';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
 import { layoutPolarAxis } from '../../src/providers/coordinate/features/polar/axis';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -16,7 +16,7 @@ import { measureLabel } from '../helpers/text-measurement';
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
@@ -518,7 +518,7 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
       guides: [{ type: 'axis', dimension: 'x', title: 'InnerTitle', placement: { kind: 'edge', edge: 'inner' } }],
     });
-    const innerLowered = lowerPlotWithDataArtifact(
+    const innerLowered = lowerPlotCandidate(
       innerSpec,
       {
         d: [
@@ -561,7 +561,7 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
       guides: [{ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'end', offset: 12 } }],
     });
     const radialLabels = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         radialEndSpec,
         { d: [{ a: 5, r: 5 }] },
         { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },
@@ -584,7 +584,7 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
       marks: [{ type: 'point' as const, encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
     };
     const run = (guides: Array<Record<string, unknown>>) =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({ ...polarBase, guides }),
         { d: [{ a: 45, r: 5 }] },
         { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },

@@ -4,8 +4,8 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { number, strictObject, string, union } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveChannelRegistry, resolvePlotScaleRegistry, SIZE_MAX_RADIUS } from '../../src/providers';
 import { resolveMarkChannelResolution } from '../../src/resolve/channel';
 import { resolveAttributeMapping } from '../../src/resolve/scale';
@@ -37,7 +37,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,

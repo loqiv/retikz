@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import type { PolarCoordinateFrame } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema, PolarInterpolation } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -13,7 +13,7 @@ import { measureLabel } from '../helpers/text-measurement';
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
@@ -32,13 +32,13 @@ const resolvedInterpolationOf = (
   datasets: Datasets,
   options?: PlotsLoweringOptions,
 ): string | undefined => {
-  const { dataArtifact } = lowerPlotWithDataArtifact(spec, datasets, {
+  const { plan } = lowerPlotCandidate(spec, datasets, {
     ...opts,
     ...options,
     layout: { ...opts.layout, ...options?.layout },
     textMeasurer: measureLabel,
   });
-  const frame = [...dataArtifact.frameByCoordinateScopeId.values()][0];
+  const frame = [...plan.frameByScope.values()][0];
   return frame.type === 'polar2D' ? (frame as PolarCoordinateFrame).interpolation : undefined;
 };
 
@@ -360,7 +360,7 @@ describe('polar2D 投影与插值几何', () => {
       ],
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         zeroSweepSpec,
         { d: [{ a: 5, r: 0 }] },
         { layout: { width: 300, height: 300 }, textMeasurer: measureLabel },

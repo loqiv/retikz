@@ -1,8 +1,8 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { OPACITY_MIN } from '../../src/providers';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -11,7 +11,7 @@ import { measureLabel } from '../helpers/text-measurement';
 const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   expandOf(spec, datasets).children[0] as IRScope;

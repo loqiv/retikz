@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { AxisGridApplyTo, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -167,7 +167,7 @@ const lanesSpec = {
 };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, {
+  lowerPlotCandidate(spec, datasets, {
     layout: { width: 480, height: 300 },
     textMeasurer: measureLabel,
     provenance: true,

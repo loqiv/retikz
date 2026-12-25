@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { resolvePlotScaleRegistry } from '../../src/providers';
 import {
   assertScaleFieldCompatible as assertScaleFieldCompatibleOp,

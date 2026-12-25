@@ -7,24 +7,21 @@ import type { CoordinateFrame, CoordinateGuideCapability, PositionScale } from '
 import { createCoordinateFrame } from '../../src/contract';
 import { RetikzPlotError } from '../../src/error';
 import {
+  assertRibbonCommandsCompatible,
   canProjectGridLine,
   canProjectPolyline,
   canProjectSegment,
+  isSingleStraightLineCommands,
+  materializeOpenPathCommands,
   projectCoordinateCell,
   projectCoordinateGridLine,
   projectCoordinatePolyline,
   projectCoordinateSegment,
+  reversePathCommands,
   sampleCurveCommands,
   stitchPathCommands,
 } from '../../src/geometry';
-import {
-  appendReturnPathSteps,
-  assertRibbonCommandsCompatible,
-  isSingleStraightLineCommands,
-  materializeOpenPathCommands,
-  pathCommandsToSteps,
-  reversePathCommands,
-} from '../../src/pipeline/path-commands';
+import { appendReturnPathSteps, pathCommandsToSteps } from '../../src/pipeline/lower';
 import { compileTestResult } from '../helpers/compilation';
 
 const unitVector = (dx: number, dy: number): Position => {

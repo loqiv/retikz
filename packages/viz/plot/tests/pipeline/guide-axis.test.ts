@@ -7,9 +7,9 @@ import type { PositionScale } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import type { CartesianGuideContext } from '../../src/geometry';
 import { createCartesianCoordinate } from '../../src/geometry';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/guide';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { emitCoordinateAxisLayers, emitCoordinateGridLayers } from '../../src/pipeline/lower';
 import { layoutCartesianAxis } from '../../src/providers/coordinate/features/cartesian/axis';
 import { layoutGenericAxis } from '../../src/resolve';
 import type { IRPlot, IRPlotAxisGuide } from '../../src/schemas';
@@ -134,7 +134,7 @@ const SALES = [
 ];
 
 const expandOf = (spec: IRPlot): IRScope =>
-  lowerPlotWithDataArtifact(spec, { sales: SALES }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
+  lowerPlotCandidate(spec, { sales: SALES }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
     .child as IRScope;
 
 describe('lowerGuide 笛卡尔轴与标题', () => {
@@ -886,7 +886,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
         },
       ],
     });
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       twoLabelSpec,
       { d: [{ x: 0, y: 5 }] },
       {
@@ -967,7 +967,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       ],
       guides: [{ type: 'axis', dimension: 'x' }],
     });
-    const stringBandLowered = lowerPlotWithDataArtifact(
+    const stringBandLowered = lowerPlotCandidate(
       stringBandSpec,
       {
         d: [
@@ -1002,7 +1002,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       { x: 10, y: 3 },
       { x: 20, y: 7 },
     ];
-    const numericLowered = lowerPlotWithDataArtifact(
+    const numericLowered = lowerPlotCandidate(
       numericBandSpec,
       { d: numericRows },
       { layout: { width: 300, height: 220 }, definitions: { coordinates: [customCoord] }, textMeasurer: measureLabel },
@@ -1017,7 +1017,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       }
     }
 
-    const defaultGridLowered = lowerPlotWithDataArtifact(
+    const defaultGridLowered = lowerPlotCandidate(
       PlotSchema.parse({ ...numericBandSpec, guides: [{ type: 'axis', dimension: 'x', grid: true }] }),
       { d: numericRows },
       {
@@ -1047,7 +1047,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       }),
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({
           ...numericBandSpec,
           coordinate: { type: 'custom-axis-no-grid', x: 'x', y: 'y' },
@@ -1062,7 +1062,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       ),
     ).toThrow(/does not render grid lines/);
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({
           ...numericBandSpec,
           guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }],
@@ -1122,18 +1122,18 @@ describe('管线导轨编排与自定义坐标轴', () => {
         { x: 10, y: 10 },
       ],
     };
-    const withoutTitle = lowerPlotWithDataArtifact(baseSpec(false), data, {
+    const withoutTitle = lowerPlotCandidate(baseSpec(false), data, {
       layout: { width: 240, height: 180 },
       textMeasurer: measureLabel,
     });
-    const withTitle = lowerPlotWithDataArtifact(baseSpec(true), data, {
+    const withTitle = lowerPlotCandidate(baseSpec(true), data, {
       layout: { width: 240, height: 180 },
       textMeasurer: measureLabel,
     });
 
     // 与刻度标签同文 ("10") 的轴标题即使被向右 shift 120px 超出画布，也不应收缩 plotArea（严格仅检测 tickLabels）
-    const rangeWithout = withoutTitle.dataArtifact.frameByCoordinateScopeId.get('root')?.roleScales?.x?.range();
-    const rangeWith = withTitle.dataArtifact.frameByCoordinateScopeId.get('root')?.roleScales?.x?.range();
+    const rangeWithout = withoutTitle.plan.frameByScope.get('root')?.roleScales?.x?.range();
+    const rangeWith = withTitle.plan.frameByScope.get('root')?.roleScales?.x?.range();
     expect(rangeWith).toEqual(rangeWithout);
 
     // 验证 cartesian2D refineAxisReserve 直接消费 AxisTextLayout.size，不额外调用 textMeasurer
@@ -1165,7 +1165,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
         { type: 'axis', dimension: 'y', ticks: { values: [0, 10] } },
       ],
     });
-    lowerPlotWithDataArtifact(singlePassSpec, data, {
+    lowerPlotCandidate(singlePassSpec, data, {
       layout: { width: 320, height: 220 },
       textMeasurer: countingMeasurer,
     });

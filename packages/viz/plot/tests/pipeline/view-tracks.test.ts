@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -101,7 +101,7 @@ const polarTrackSpec = {
 const parsePlotIR = (spec: unknown) => PlotSchema.parse(spec);
 
 const expandOf = (spec: unknown, provenance = false): IRScope =>
-  lowerPlotWithDataArtifact(
+  lowerPlotCandidate(
     parsePlotIR(spec),
     { d: rows },
     { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, provenance },
@@ -305,12 +305,12 @@ describe('轨道策略路由与比例尺冲突校验', () => {
       { x: 0, y1: 0, y2: 0 },
       { x: 10, y1: 10, y2: 100 },
     ];
-    const outerLowered = lowerPlotWithDataArtifact(
+    const outerLowered = lowerPlotCandidate(
       makeTrackSpec('outer', 'shared'),
       { d: sampleRows },
       { layout: { width: 320, height: 240 }, textMeasurer: measureLabel, provenance: true },
     );
-    const localLowered = lowerPlotWithDataArtifact(
+    const localLowered = lowerPlotCandidate(
       makeTrackSpec('local', 'independent'),
       { d: sampleRows },
       { layout: { width: 320, height: 240 }, textMeasurer: measureLabel, provenance: true },
@@ -324,8 +324,8 @@ describe('轨道策略路由与比例尺冲突校验', () => {
     expect(outerXAxes).toHaveLength(1);
     expect(outerXAxes[0].meta?.track).toBe('t1');
     expect(localXAxes).toHaveLength(2);
-    expect(outerLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 100]);
-    expect(localLowered.dataArtifact.frameByCoordinateScopeId.get('t1')?.roleScales?.y?.domain()).toEqual([0, 10]);
+    expect(outerLowered.plan.frameByScope.get('t1')?.roleScales?.y?.domain()).toEqual([0, 100]);
+    expect(localLowered.plan.frameByScope.get('t1')?.roleScales?.y?.domain()).toEqual([0, 10]);
 
     const topAxisSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -373,7 +373,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
         { type: 'axis', coordinateView: 'bottomTrack', dimension: 'x', placement: { kind: 'side', side: 'top' } },
       ],
     });
-    const topLowered = lowerPlotWithDataArtifact(
+    const topLowered = lowerPlotCandidate(
       topAxisSpec,
       {
         d: [
@@ -431,7 +431,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
           { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'end' } },
         ],
       });
-      const polarLowered = lowerPlotWithDataArtifact(
+      const polarLowered = lowerPlotCandidate(
         polarSpec,
         { d: [{ a: 5, r: 5 }] },
         { layout: { width: 320, height: 240 }, textMeasurer: measureLabel },
@@ -493,7 +493,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
       ],
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         conflictSpec,
         { d: [{ x: 1, y: 5 }] },
         { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
@@ -523,7 +523,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
       ],
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         unknownRoleSpec,
         { d: [{ x: 1, y: 5 }] },
         { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },

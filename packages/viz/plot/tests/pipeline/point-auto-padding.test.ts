@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlotPointMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -29,11 +29,11 @@ const resolveFrame = (autoPadding?: unknown, domainPadding?: unknown) => {
     ],
   });
   return [
-    ...lowerPlotWithDataArtifact(
+    ...lowerPlotCandidate(
       plot,
       { rows },
       { textMeasurer: measureLabel },
-    ).dataArtifact.frameByCoordinateScopeId.values(),
+    ).plan.frameByScope.values(),
   ][0];
 };
 
@@ -54,11 +54,11 @@ describe('Point 自动留白', () => {
       ...extra,
     });
     return [
-      ...lowerPlotWithDataArtifact(
+      ...lowerPlotCandidate(
         plot,
         { rows: data },
         { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
+      ).plan.frameByScope.values(),
     ];
   };
   const point = (size: number, autoPadding: unknown = 'max-radius', extra: Partial<IRPlotPointMark> = {}) => ({
@@ -251,7 +251,7 @@ describe('Point 自动留白', () => {
       ],
     });
     const points = collectNodes(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         defaultSpec,
         {
           d: [
@@ -283,7 +283,7 @@ describe('Point 自动留白', () => {
       ],
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         narrowSpec,
         {
           d: [

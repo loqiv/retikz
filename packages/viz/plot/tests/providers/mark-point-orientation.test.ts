@@ -1,13 +1,13 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import type { CoordinateFrame, ScreenPositionAdjustmentDefinition } from '../../src/contract';
-import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLocator } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlotPointMark } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -45,7 +45,7 @@ const render = (
     guides: [],
   });
   return nodesOf(
-    lowerPlotWithDataArtifact(
+    lowerPlotCandidate(
       spec,
       { d: rows },
       {
@@ -119,18 +119,12 @@ describe('PointMark 坐标方向与偏移', () => {
     });
     const rows = [{ x: 5, y: 5 }];
     const baseNode = nodesOf(
-      lowerPlotWithDataArtifact(
-        baseSpec,
-        { d: rows },
-        { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
-      ).child,
+      lowerPlotCandidate(baseSpec, { d: rows }, { layout: { width: 300, height: 200 }, textMeasurer: measureLabel })
+        .child,
     )[0];
     const shiftedNode = nodesOf(
-      lowerPlotWithDataArtifact(
-        shiftedSpec,
-        { d: rows },
-        { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
-      ).child,
+      lowerPlotCandidate(shiftedSpec, { d: rows }, { layout: { width: 300, height: 200 }, textMeasurer: measureLabel })
+        .child,
     )[0];
     const [bx, by] = baseNode.position as [number, number];
     const [sx, sy] = shiftedNode.position as [number, number];
@@ -364,5 +358,160 @@ describe('PointMark 坐标方向与偏移', () => {
       ).scene;
     };
     expect(compile(true)).toEqual(compile(false));
+  });
+
+  it('T05: 文本点缺失主文本且无附属标签时跳过奇点行，不调用 tangentAt 也不调用节点 writer', () => {
+    const tangentSpy = vi.fn((_role: string, mapped: ReadonlyArray<number>): [number, number] => {
+      if (mapped[1] === 0) throw new Error('polar origin singularity');
+      return [1, 0];
+    });
+    const writerSpy = vi.fn();
+    const customChannel = defineChannel<number>({
+      channel: 'customRotate',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
+      deliver: {
+        node: (node, value) => {
+          writerSpy(value);
+          node.rotate = value;
+        },
+      },
+    });
+    const spec = PlotSchema.parse({
+      type: 'plot',
+      namespace: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 'skew' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            text: 'txt',
+            channels: { customRotate: 'rot' },
+          },
+          properties: {
+            autoPadding: false,
+            orientation: { kind: 'coordinate', role: 'x', align: 'tangent' },
+          },
+        },
+      ],
+    });
+    const lowered = lowerPlotCandidate(
+      spec,
+      {
+        d: [
+          { x: 0, y: 0, txt: null, rot: 15 },
+          { x: 5, y: 5, txt: 'ok', rot: 20 },
+        ],
+      },
+      {
+        layout: { width: 200, height: 200 },
+        definitions: { coordinates: [custom(tangentSpy)], channels: [customChannel] },
+        textMeasurer: measureLabel,
+      },
+    );
+    const nodes = nodesOf(lowered.child);
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].text).toBe('ok');
+    expect(nodes[0].rotate).toBe(20);
+    expect(tangentSpy).toHaveBeenCalledTimes(1);
+    expect(writerSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('T07: placement + dx/dy + 自定义 writer 改写 position 与 rotate 时，dx/dy 不叠加且定向基于映射参数叠加至 writerRotate', () => {
+    const shiftAdjustment: ScreenPositionAdjustmentDefinition = {
+      kind: 'shift-x',
+      space: 'screen',
+      schema: strictObject({ kind: literal('shift-x') }),
+      bind: () => ({
+        adjust: ({ targets }) =>
+          targets.map(target => ({
+            key: target.key,
+            position: target.position === null ? null : [target.position[0] + 5, target.position[1]],
+          })),
+      }),
+    };
+    const mutatePosAndRotate = defineChannel<number>({
+      channel: 'mutateNode',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
+      deliver: {
+        node: (node, value) => {
+          if (Array.isArray(node.position)) {
+            node.position = [node.position[0] + 100, node.position[1]];
+          }
+          node.rotate = value;
+        },
+      },
+    });
+    const observedMapped: Array<ReadonlyArray<number>> = [];
+    const tangentCoord = defineCoordinate({
+      type: 't07-plane',
+      schema: strictObject({ type: literal('t07-plane') }),
+      roles: ['x', 'y'],
+      layout: () => ({
+        plotArea: { x: 0, y: 0, width: 200, height: 200 },
+        ranges: { x: [0, 100] as [number, number], y: [0, 100] as [number, number] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame('t07-plane', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
+          roleScales: ctx.scales,
+          mapRoles: values => (values.every(value => Number.isFinite(Number(value))) ? values.map(Number) : null),
+          projectMappedRoles: ([x, y]) => [x, y],
+          tangentAt: (_role, mapped) => {
+            observedMapped.push([...mapped]);
+            return [0, 1]; // 90 deg
+          },
+        }),
+    });
+    const spec = PlotSchema.parse({
+      type: 'plot',
+      namespace: 'plot',
+      data: { reference: 'd' },
+      coordinate: { type: 't07-plane' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 100], range: [0, 100], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 100], range: [0, 100], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { mutateNode: 'rot' },
+          },
+          properties: {
+            autoPadding: false,
+            dx: 3,
+            dy: 4,
+            placement: { adjustments: [{ kind: 'shift-x' }] },
+            orientation: { kind: 'coordinate', role: 'x', align: 'normal' }, // 90 + 90 = 180
+          },
+        },
+      ],
+    });
+    const lowered = lowerPlotCandidate(
+      spec,
+      { d: [{ x: 10, y: 20, rot: 25 }] },
+      {
+        layout: { width: 200, height: 200 },
+        definitions: {
+          coordinates: [tangentCoord],
+          channels: [mutatePosAndRotate],
+          positionAdjustments: [shiftAdjustment],
+        },
+        textMeasurer: measureLabel,
+      },
+    );
+    const node = nodesOf(lowered.child)[0];
+    // mapped (10, 20) -> placement (+5, 0) = (15, 20) -> dx/dy (+3, +4) = (18, 24) -> writer (+100, 0) = (118, 24)
+    expect(node.position).toEqual([118, 24]);
+    // tangentAt 读取原始映射参数 (10, 20) 而非 writer 改写后位置
+    expect(observedMapped).toEqual([[10, 20]]);
+    // normal(90 + 90 = 180) + writerRotate(25) = 205
+    expect(node.rotate).toBe(205);
   });
 });

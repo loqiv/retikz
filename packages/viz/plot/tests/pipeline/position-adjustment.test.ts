@@ -11,7 +11,7 @@ import type {
   ScreenPositionAdjustmentDefinition,
 } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { jitterPositionAdjustmentDefinition } from '../../src/providers';
 import type { IRPlot, IRPlotJitterPositionAdjustment } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -44,10 +44,10 @@ const specOf = (adjustments?: Array<Record<string, unknown>>): IRPlot =>
 
 const loweredOf = (
   spec: IRPlot,
-  options: Omit<Parameters<typeof lowerPlotWithDataArtifact>[2], 'textMeasurer'> = {},
+  options: Omit<Parameters<typeof lowerPlotCandidate>[2], 'textMeasurer'> = {},
   data: Array<DataRecord> = rows,
 ) =>
-  lowerPlotWithDataArtifact(
+  lowerPlotCandidate(
     spec,
     { d: data },
     { ...options, layout: { width: 200, height: 100, ...options.layout }, textMeasurer: measureLabel },
@@ -55,7 +55,7 @@ const loweredOf = (
 
 const positionsOf = (
   spec: IRPlot,
-  options: Omit<Parameters<typeof lowerPlotWithDataArtifact>[2], 'textMeasurer'> = {},
+  options: Omit<Parameters<typeof lowerPlotCandidate>[2], 'textMeasurer'> = {},
   data: Array<DataRecord> = rows,
 ): Array<[number, number]> => {
   const root = loweredOf(spec, options, data).child as IRScope;
@@ -75,7 +75,7 @@ const positionsOf = (
 };
 
 const defaultFrameOf = (spec: IRPlot, data: Array<DataRecord> = rows) =>
-  [...loweredOf(spec, {}, data).dataArtifact.frameByCoordinateScopeId.values()][0];
+  [...loweredOf(spec, {}, data).plan.frameByScope.values()][0];
 
 describe('标记放置管线', () => {
   it('当省略抖动默认值时，使用比率 0.3 和种子 0', () => {
@@ -409,7 +409,7 @@ describe('标记放置管线', () => {
     const baselineAxes = axisLinesOf(baseline.child as IRScope);
     expect(baselineAxes).toHaveLength(2);
     expect(axisLinesOf(jittered.child as IRScope)).toEqual(baselineAxes);
-    const boundary = [...baseline.dataArtifact.frameByCoordinateScopeId.values()][0].roleScales?.x?.range();
+    const boundary = [...baseline.plan.frameByScope.values()][0].roleScales?.x?.range();
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
@@ -998,7 +998,7 @@ describe('标记放置管线', () => {
         },
       ],
     });
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       spec,
       { d: [{ cat: 'A' }, { cat: 'A' }, { cat: 'B' }] },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
@@ -1032,7 +1032,7 @@ describe('标记放置管线', () => {
         },
       ],
     });
-    const combinedLowered = lowerPlotWithDataArtifact(
+    const combinedLowered = lowerPlotCandidate(
       combinedSpec,
       {
         d: [
@@ -1044,7 +1044,7 @@ describe('标记放置管线', () => {
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const combinedFrame = [...combinedLowered.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const combinedFrame = [...combinedLowered.plan.frameByScope.values()][0];
     const combinedRange = combinedFrame.roleScales?.x?.range();
     expect(combinedRange).toBeDefined();
     expect(combinedRange![0]).toBeGreaterThan(0);
@@ -1181,5 +1181,91 @@ describe('标记放置管线', () => {
     expect(() =>
       explicitMissing.adjust({ roles: ['x', 'y'], roleScales: { y: makeScale(40) }, targets, width: 200, height: 100 }),
     ).toThrow(/does not expose a position scale/);
+  });
+
+  it('T21: Facet 外层 markPadding 与内层 placement containment 嵌套收敛及超限报错', () => {
+    const facetSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      view: {
+        defaultView: 'main',
+        arrangements: [
+          {
+            kind: 'facet',
+            id: 'f',
+            view: 'main',
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+            column: { field: 'panel', order: ['P1', 'P2'] },
+          },
+        ],
+      },
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } },
+          properties: {
+            size: 6,
+            placement: { adjustments: [{ kind: 'jitter', seed: 11, span: { kind: 'ratio', value: 0.4 } }] },
+          },
+        },
+      ],
+    });
+    const facetRows = [
+      { panel: 'P1', cat: 'A', v: 0 },
+      { panel: 'P1', cat: 'A', v: 10 },
+      { panel: 'P2', cat: 'A', v: 2 },
+      { panel: 'P2', cat: 'B', v: 9 },
+    ];
+    const converged = lowerPlotCandidate(
+      facetSpec,
+      { d: facetRows },
+      { layout: { width: 420, height: 220 }, textMeasurer: measureLabel },
+    );
+    expect(converged.plan.frameByScope.size).toBe(2);
+
+    // 内层 placement 永不收敛时严格遵循单面板 12 轮预算并 fail-loud
+    let facetPassCount = 0;
+    const divergingFacetContain: RolePositionAdjustmentDefinition = {
+      kind: 'diverging-facet',
+      space: 'role',
+      schema: strictObject({ kind: literal('diverging-facet') }),
+      bind: () => ({
+        measure: () => {
+          facetPassCount += 1;
+          return { space: 'role', byRole: { y: { lower: facetPassCount, upper: facetPassCount } } };
+        },
+        adjust: ({ targets }) => targets.map(t => ({ key: t.key, mappedRoles: t.mappedRoles })),
+      }),
+    };
+    const divergingFacetSpec = PlotSchema.parse({
+      ...facetSpec,
+      marks: [
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } },
+          properties: {
+            autoPadding: false,
+            placement: { adjustments: [{ kind: 'diverging-facet' }] },
+          },
+        },
+      ],
+    });
+    expect(() =>
+      lowerPlotCandidate(
+        divergingFacetSpec,
+        { d: facetRows },
+        {
+          layout: { width: 420, height: 220 },
+          definitions: { positionAdjustments: [divergingFacetContain] },
+          textMeasurer: measureLabel,
+        },
+      ),
+    ).toThrow(/containment did not converge for facet panel/);
+    expect(facetPassCount).toBe(12);
   });
 });

@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -99,7 +99,7 @@ const sharedYOverlaySpec = {
 const parsePlotIR = (spec: unknown): IRPlot => PlotSchema.parse(spec);
 
 const expandOf = (spec: IRPlot): IRScope =>
-  lowerPlotWithDataArtifact(
+  lowerPlotCandidate(
     spec,
     { weather: rows },
     { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, provenance: true },
@@ -226,8 +226,8 @@ describe('同面板多轴叠加下沉', () => {
         })),
       },
     });
-    const { dataArtifact } = lowerPlotWithDataArtifact(spec, { weather: rows }, { textMeasurer: measureLabel });
-    const [first, second] = [...dataArtifact.frameByCoordinateScopeId.values()];
+    const { plan } = lowerPlotCandidate(spec, { weather: rows }, { textMeasurer: measureLabel });
+    const [first, second] = [...plan.frameByScope.values()];
     expect(first.roleScales!.y!.domain()).toEqual(second.roleScales!.y!.domain());
     expect(first.roleScales!.x!.domain()).not.toEqual(second.roleScales!.x!.domain());
   });
@@ -305,5 +305,29 @@ describe('同面板多轴叠加下沉', () => {
       ['line', 'x'],
       ['plane', 'y'],
     ]);
+  });
+
+  it('T16: 根作用域图层按 overlay placement.zIndex 而非 mark.zIndex 排序，同时将 mark.zIndex 透传至 IRChild.zIndex', () => {
+    const spec = PlotSchema.parse({
+      ...dualAxisSpec,
+      view: {
+        ...dualAxisSpec.view,
+        views: [
+          dualAxisSpec.view.views[0],
+          {
+            ...dualAxisSpec.view.views[1],
+            placement: { kind: 'overlay', target: 'temp', zIndex: -5 },
+          },
+        ],
+      },
+      marks: [
+        { ...dualAxisSpec.marks[0], zIndex: 99 },
+        { ...dualAxisSpec.marks[1], zIndex: 1 },
+      ],
+    });
+
+    const marks = markLayersOf(expandOf(spec));
+    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['rain', 'temp']);
+    expect(marks.map(mark => mark.zIndex)).toEqual([1, 99]);
   });
 });

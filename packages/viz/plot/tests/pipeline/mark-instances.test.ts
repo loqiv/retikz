@@ -1,8 +1,8 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -30,7 +30,7 @@ const render = (
     ],
     marks: [mark],
   });
-  return geometry(lowerPlotWithDataArtifact(source, { rows }, { textMeasurer: measureLabel, ...options }).child);
+  return geometry(lowerPlotCandidate(source, { rows }, { textMeasurer: measureLabel, ...options }).child);
 };
 
 describe('标记实例源与混合编码下沉', () => {
@@ -187,7 +187,7 @@ describe('标记实例源与混合编码下沉', () => {
       ],
     });
     const [ribbon] = geometry(
-      lowerPlotWithDataArtifact(ribbonSpec, { rows: [{ amount: 5 }] }, { textMeasurer: measureLabel }).child,
+      lowerPlotCandidate(ribbonSpec, { rows: [{ amount: 5 }] }, { textMeasurer: measureLabel }).child,
     );
     expect(ribbon).toMatchObject({ kind: 'ribbon', kindOptions: { width: { kind: 'fixed', value: 7 } } });
 

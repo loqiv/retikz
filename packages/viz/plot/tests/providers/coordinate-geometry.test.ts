@@ -10,7 +10,7 @@ import {
   createPolar1DCoordinate,
   createPolarCoordinate,
 } from '../../src/geometry';
-import { lowerMark } from '../../src/pipeline/mark';
+import { lowerMark } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import { resolvePositionScale } from '../../src/resolve/scale';

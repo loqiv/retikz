@@ -5,8 +5,8 @@ import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD } from '@retikz/math
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveCoordinateRegistry, resolvePlotScaleRegistry } from '../../src/providers';
 import { resolveCoordinateAxisInputs, resolveCoordinateFrame } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
@@ -16,7 +16,7 @@ import { measureLabel, measureNodeText } from '../helpers/text-measurement';
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;

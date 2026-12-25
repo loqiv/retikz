@@ -1,0 +1,165 @@
+import type { DataRecord } from '@retikz/data';
+
+import type {
+  AnyPositionAdjustmentDefinition,
+  CoordinateFrame,
+  MappedMarkAdjustmentTarget,
+  MarkChannels,
+  MarkPositionResolution,
+  ProjectedMarkAdjustmentTarget,
+  RolePositionAdjustmentResultTarget,
+  ScreenPositionAdjustmentResultTarget,
+} from '../../../contract';
+import { RetikzPlotError } from '../../../error';
+import type { AnyMarkDefinition } from '../../../providers';
+import { mapMarkRoles } from '../../../providers';
+import { bindPositionAdjustments, resolveMarkInstances } from '../../../resolve';
+import type { IRPlotMark, IRPlotMarkPlacement } from '../../../schemas';
+
+const assertKeysAndNulls = <T extends { key: string }>(
+  stage: string,
+  before: ReadonlyArray<{ key: string; value: ReadonlyArray<number> | null }>,
+  after: ReadonlyArray<T>,
+  valueOf: (target: T) => ReadonlyArray<number> | null,
+): void => {
+  if (!Array.isArray(after) || after.length !== before.length) {
+    throw new RetikzPlotError(`plot: ${stage} must preserve placement target count`);
+  }
+
+  for (let index = 0; index < before.length; index += 1) {
+    const previous = before[index];
+    if (!Object.hasOwn(after, index)) {
+      throw new RetikzPlotError(`plot: ${stage} must preserve placement target order and keys`);
+    }
+
+    const next = after[index];
+    if (typeof next !== 'object' || next === null || next.key !== previous.key) {
+      throw new RetikzPlotError(`plot: ${stage} must preserve placement target order and keys`);
+    }
+
+    const value = valueOf(next);
+    if ((previous.value === null) !== (value === null)) {
+      throw new RetikzPlotError(`plot: ${stage} must preserve null placement targets`);
+    }
+
+    if (value !== null && (value.length !== previous.value?.length || value.some(item => !Number.isFinite(item)))) {
+      throw new RetikzPlotError(`plot: ${stage} must return finite values with stable dimensions`);
+    }
+  }
+};
+
+/** 执行单个 Mark 的完整 Placement 管线 */
+export const executeMarkPlacement = (
+  resolution: { definition: AnyMarkDefinition; operation: IRPlotMark },
+  rows: Array<DataRecord>,
+  {
+    frame,
+    channels,
+    dimensions,
+    registry,
+  }: {
+    frame: CoordinateFrame;
+    channels: MarkChannels;
+    dimensions: { width: number; height: number };
+    registry: ReadonlyMap<string, AnyPositionAdjustmentDefinition>;
+  },
+): MarkPositionResolution | undefined => {
+  const placement = (resolution.operation.properties as { placement?: IRPlotMarkPlacement } | undefined)?.placement;
+  if (placement === undefined) return undefined;
+
+  const capability = resolution.definition.placement;
+  if (capability === undefined) {
+    throw new RetikzPlotError(`plot: mark type "${resolution.operation.type}" does not support position adjustments`);
+  }
+
+  if (frame.mapRoles === undefined || frame.projectMappedRoles === undefined || frame.roleScales === undefined) {
+    throw new RetikzPlotError(
+      `plot: coordinate type "${frame.type}" does not expose mapped-role projection for position adjustments`,
+    );
+  }
+
+  const rawTargets = capability.targets(
+    resolution.operation as never,
+    resolveMarkInstances(resolution.operation, rows),
+    frame,
+  );
+  const keys = new Set<string>();
+  let mappedTargets: Array<MappedMarkAdjustmentTarget> = rawTargets.map(target => {
+    if (keys.has(target.key)) {
+      throw new RetikzPlotError(`plot: mark placement target key "${target.key}" is duplicated`);
+    }
+
+    keys.add(target.key);
+    if (target.roleValues.length !== frame.roles.length) {
+      throw new RetikzPlotError('plot: mark placement target role count must match coordinate frame roles');
+    }
+
+    return { ...target, mappedRoles: mapMarkRoles(resolution.operation, target.roleValues, frame) };
+  });
+  const boundEntries = bindPositionAdjustments(placement.adjustments, frame.roles, registry);
+
+  for (const entry of boundEntries) {
+    if (entry.space !== 'role') continue;
+
+    let output: ReadonlyArray<RolePositionAdjustmentResultTarget>;
+
+    try {
+      output = entry.bound.adjust({
+        roles: frame.roles,
+        roleScales: frame.roleScales,
+        targets: mappedTargets,
+        ...dimensions,
+      });
+    } catch (cause) {
+      if (cause instanceof RetikzPlotError) throw cause;
+      throw new RetikzPlotError(`plot: role-space position adjustment "${entry.kind}" failed`, { cause });
+    }
+
+    assertKeysAndNulls(
+      `role-space position adjustment "${entry.kind}"`,
+      mappedTargets.map(target => ({ key: target.key, value: target.mappedRoles })),
+      output,
+      target => target.mappedRoles,
+    );
+    mappedTargets = mappedTargets.map((target, index) => ({ ...target, mappedRoles: output[index].mappedRoles }));
+  }
+
+  let projectedTargets: Array<ProjectedMarkAdjustmentTarget> = mappedTargets.map(target => ({
+    ...target,
+    position: target.mappedRoles === null ? null : (frame.projectMappedRoles?.(target.mappedRoles) ?? null),
+  }));
+
+  for (const entry of boundEntries) {
+    if (entry.space !== 'screen') continue;
+
+    let output: ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
+
+    try {
+      output = entry.bound.adjust({
+        roles: frame.roles,
+        targets: projectedTargets,
+        channels,
+        ...dimensions,
+      });
+    } catch (cause) {
+      if (cause instanceof RetikzPlotError) throw cause;
+      throw new RetikzPlotError(`plot: screen-space position adjustment "${entry.kind}" failed`, { cause });
+    }
+
+    assertKeysAndNulls(
+      `screen-space position adjustment "${entry.kind}"`,
+      projectedTargets.map(target => ({ key: target.key, value: target.position })),
+      output,
+      target => target.position,
+    );
+    projectedTargets = projectedTargets.map((target, index) => ({ ...target, position: output[index].position }));
+  }
+
+  const targetByKey = new Map(projectedTargets.map(target => [target.key, target] as const));
+
+  return {
+    targets: projectedTargets,
+    positionFor: key => targetByKey.get(key)?.position ?? null,
+    targetFor: key => targetByKey.get(key),
+  };
+};

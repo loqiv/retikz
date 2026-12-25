@@ -1,7 +1,7 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotLayerZIndex } from '../../src/pipeline/layer';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -56,7 +56,7 @@ const expandOf = (
   options: { width?: number; height?: number } = {},
   datasets: { sales: Array<Record<string, string | number>> } = { sales: salesRows },
 ): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, {
+  lowerPlotCandidate(spec, datasets, {
     layout: { width: options.width ?? 480, height: options.height ?? 300 },
     textMeasurer: measureLabel,
   }).child as IRScope;
@@ -612,7 +612,7 @@ describe('分面网格数据路由下沉', () => {
       },
       marks: [{ type: 'interval', encodings: { position: { x: { field: 'k' }, y: { field: 'v' } } } }],
     });
-    const intervalResult = lowerPlotWithDataArtifact(
+    const intervalResult = lowerPlotCandidate(
       intervalFacetSpec,
       {
         d: [
@@ -622,7 +622,7 @@ describe('分面网格数据路由下沉', () => {
       },
       { layout: { width: 400, height: 240 }, textMeasurer: measureLabel },
     );
-    expect(intervalResult.dataArtifact.frameByCoordinateScopeId.size).toBe(2);
+    expect(intervalResult.plan.frameByScope.size).toBe(2);
 
     const collectPaths = (child: IRChild): Array<IRPath> =>
       child.type === 'path'
@@ -651,7 +651,7 @@ describe('分面网格数据路由下沉', () => {
       marks: [{ type: 'point', coordinateView: 'panel', encodings: { position: { x: { field: 'cat' } } } }],
       guides: [{ type: 'axis', coordinateView: 'panel', dimension: 'x', grid: { applyTo: 'all' } }],
     });
-    const loweredBand = lowerPlotWithDataArtifact(
+    const loweredBand = lowerPlotCandidate(
       polarBandSpec,
       {
         d: [
@@ -701,7 +701,7 @@ describe('分面网格数据路由下沉', () => {
       marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
       guides: [{ type: 'axis', dimension: 'x', grid: { applyTo: 'all' } }],
     });
-    const loweredLinear = lowerPlotWithDataArtifact(
+    const loweredLinear = lowerPlotCandidate(
       polarLinearSpec,
       {
         d: [
@@ -755,7 +755,7 @@ describe('分面网格数据路由下沉', () => {
         },
       ],
     });
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       reversedFacetSpec,
       {
         d: [
@@ -767,7 +767,7 @@ describe('分面网格数据路由下沉', () => {
       },
       { layout: { width: 420, height: 220 }, textMeasurer: measureLabel, provenance: true },
     );
-    const panelFrames = [...lowered.dataArtifact.frameByCoordinateScopeId.values()];
+    const panelFrames = [...lowered.plan.frameByScope.values()];
     expect(panelFrames).toHaveLength(2);
     for (const frame of panelFrames) {
       const yRange = frame.roleScales?.y?.range();
@@ -777,7 +777,7 @@ describe('分面网格数据路由下沉', () => {
     }
     // 2. applyTo: 'selected' 仅命中的分面 A 产出 grid；且主题默认网格在未显式配置 grid 时对两个分面均自动生效
     expect(allScopes(lowered.child).filter(scope => scope.meta?.layer === 'grid')).toHaveLength(1);
-    const themeGridLowered = lowerPlotWithDataArtifact(
+    const themeGridLowered = lowerPlotCandidate(
       PlotSchema.parse({
         ...reversedFacetSpec,
         guides: [{ type: 'axis', dimension: 'y' }],

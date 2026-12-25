@@ -16,10 +16,10 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLocator } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { prepareRows } from '../../src/pipeline/expand/data';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { prepareRows } from '../../src/pipeline/compile';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -42,7 +42,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions = opts,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (
   spec: IRPlot,
@@ -323,7 +323,7 @@ describe('Plot 数据接入 — 恒归一化、bigint、invalid 策略与 coerce
         },
       ],
     });
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       stackSpec,
       {
         d: [
@@ -333,7 +333,7 @@ describe('Plot 数据接入 — 恒归一化、bigint、invalid 策略与 coerce
       },
       { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
     );
-    const yScale = lowered.dataArtifact.frameByCoordinateScopeId.get('default')?.roleScales?.y;
+    const yScale = lowered.plan.frameByScope.get('default')?.roleScales?.y;
     expect(yScale?.domain()).toEqual([0, 8]);
   });
 });

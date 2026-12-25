@@ -15,8 +15,8 @@ import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import { createPlotCompositeDefinitions, MarkSchema, PlotSchema, preparePlotData } from '../../src';
-import { preparePlotLineageData } from '../../src/pipeline/expand/data-scopes';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { preparePlotLineageData } from '../../src/pipeline/compile';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { readPreparedPlotLineage } from '../../src/pipeline/lineage';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
@@ -411,7 +411,7 @@ describe('Plot 全范围数据准备', () => {
     expect(calls).toBe(2);
     expect(preparedData.marks[0]).toBeUndefined();
 
-    lowerPlotWithDataArtifact(
+    lowerPlotCandidate(
       facetSpec,
       { d: twoPanelRows },
       { ...sharedOpts, textMeasurer: measureLabel },
@@ -428,7 +428,7 @@ describe('Plot 全范围数据准备', () => {
     expect(syncPrepared.marks[0]).toBeUndefined();
 
     calls = 0;
-    lowerPlotWithDataArtifact(facetSpec, { d: twoPanelRows }, { ...sharedOpts, textMeasurer: measureLabel });
+    lowerPlotCandidate(facetSpec, { d: twoPanelRows }, { ...sharedOpts, textMeasurer: measureLabel });
     expect(calls).toBe(2);
 
     // 零面板分面在异步/同步/下沉三条路径上均零执行
@@ -437,7 +437,7 @@ describe('Plot 全范围数据准备', () => {
       await preparePlotData(facetSpec, { dataBindings: { d: { kind: 'rows', rows: [] } } }, sharedOpts)
     ).execute();
     expect(calls).toBe(0);
-    lowerPlotWithDataArtifact(facetSpec, { d: [] }, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
+    lowerPlotCandidate(facetSpec, { d: [] }, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
       preparedData: emptyPrepared,
     });
     expect(calls).toBe(0);
@@ -448,7 +448,7 @@ describe('Plot 全范围数据准备', () => {
     const validPrepared = preparePlotLineageData(facetSpec, { d: [{ g: 'A', x: 1, y: 2 }] }, sharedOpts, {});
     const missingSlot = { ...validPrepared, panels: [[undefined]] };
     expect(() =>
-      lowerPlotWithDataArtifact(facetSpec, {}, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
+      lowerPlotCandidate(facetSpec, {}, { ...sharedOpts, textMeasurer: measureLabel }, undefined, {
         preparedData: missingSlot,
       }),
     ).toThrow(/prepared facet scopes/);

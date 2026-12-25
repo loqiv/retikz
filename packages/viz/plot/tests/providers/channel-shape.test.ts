@@ -2,9 +2,9 @@ import type { IRNode, IRScope, IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineChannel } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PLOT_SHAPE_PALETTE } from '../../src/providers';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -14,7 +14,7 @@ import { measureLabel } from '../helpers/text-measurement';
 const cartOpts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...cartOpts, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   expandOf(spec, datasets).children[0] as IRScope;
@@ -213,7 +213,7 @@ describe('shape channel 类别映射', () => {
         },
       ],
     };
-    const isolatedLowered = lowerPlotWithDataArtifact(
+    const isolatedLowered = lowerPlotCandidate(
       isolatedPlot,
       {
         d: [

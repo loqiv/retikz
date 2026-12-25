@@ -2,9 +2,9 @@ import type { IRNode, IRNodeLabel, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineChannel, PlotWarningCode } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { bindMarkChannelDeliveries } from '../../src/pipeline/mark';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { bindMarkChannelDeliveries } from '../../src/pipeline/lower';
 import { MARK_REGISTRY, resolveChannelRegistry } from '../../src/providers';
 import { resolveMarkChannelResolution } from '../../src/resolve';
 import type { IRPlot } from '../../src/schemas';
@@ -18,7 +18,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions = opts,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const markLayer = (root: IRScope, index: number): IRScope => root.children[index] as IRScope;
 
@@ -756,7 +756,7 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
         properties: { label: { text: 'fixed' } },
       },
     ]);
-    const diagResult = lowerPlotWithDataArtifact(
+    const diagResult = lowerPlotCandidate(
       diagSpec,
       { d: [{ tone: '#111' }, { tone: null }, { tone: undefined }] },
       {

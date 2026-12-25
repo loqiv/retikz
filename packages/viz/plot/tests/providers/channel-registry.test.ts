@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineChannel } from '../../src/contract';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { BUILTIN_CHANNELS, resolveChannelRegistry } from '../../src/providers';
 import { isBuiltinChannelName, PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -154,7 +154,7 @@ describe('统一视觉通道行为契约矩阵', () => {
       ],
     });
 
-    const root = lowerPlotWithDataArtifact(
+    const root = lowerPlotCandidate(
       nodeAndPathSpec,
       {
         d: [
@@ -191,7 +191,7 @@ describe('统一视觉通道行为契约矩阵', () => {
       ],
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         misplacedSpec,
         { d: [{ x: 1, y: 2, a: 1 }] },
         { layout: { width: 200, height: 100 }, definitions: { channels: [labelOnly] }, textMeasurer: measureLabel },
@@ -225,7 +225,7 @@ describe('统一视觉通道行为契约矩阵', () => {
       ],
     });
 
-    const root = lowerPlotWithDataArtifact(
+    const root = lowerPlotCandidate(
       spec,
       {
         d: [
@@ -283,7 +283,7 @@ describe('统一视觉通道行为契约矩阵', () => {
       ],
     });
 
-    const root = lowerPlotWithDataArtifact(
+    const root = lowerPlotCandidate(
       spec,
       { d: [{ x: 5, y: 5, first: 'A', second: 'B', clear: true }] },
       {

@@ -10,11 +10,11 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
 
-import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import { createPlotLineageLocator, createPlotLocator, preparePlotData } from '../../src/pipeline';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { decodeFacetAddressValue, encodeFacetAddressValue } from '../../src/pipeline/locator';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -81,7 +81,7 @@ const SALES = [
 ];
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
@@ -1197,7 +1197,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { layout: { width: 300, height: 200 }, environment: {} },
     );
     const mvPaths = collectPathVertices(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         multiViewSpec,
         { d: mvRows },
         { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
@@ -1248,7 +1248,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { layout: { width: 320, height: 240 }, environment: {} },
     );
     const trackPaths = collectPathVertices(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         trackSpec,
         { d: trackRows },
         { layout: { width: 320, height: 240 }, textMeasurer: measureLabel },
@@ -1292,7 +1292,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
       { layout: { width: 400, height: 200 }, environment: {} },
     );
     const facetPaths = collectPathVertices(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         facetSpec,
         { d: facetRows },
         { layout: { width: 400, height: 200 }, textMeasurer: measureLabel },
@@ -1516,5 +1516,373 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     expect(left!.position[0]).toBeGreaterThan(7);
     expect(right!.position[0]).toBeGreaterThan(left!.position[0] + 100);
     expect(right!.position[1]).toBeCloseTo(left!.position[1], 6);
+  });
+
+  it('T08: Interval 显式 projectCell 与默认轮廓在 writer 原地改写或替换 node.position 时定位语义精准且 projectCell 仅调用 1 次', () => {
+    let projectCellCalls = 0;
+    const customNoAnchorCoord = defineCoordinate({
+      type: 'custom-cell-no-anchor',
+      schema: object({ type: literal('custom-cell-no-anchor') }),
+      roles: ['x', 'y'],
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: {
+          x: [0, ctx.size.width] as [number, number],
+          y: [ctx.size.height, 0] as [number, number],
+        },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame('custom-cell-no-anchor', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
+          roleScales: ctx.scales,
+          projectCell: () => {
+            projectCellCalls += 1;
+            return { position: [50, 60], shape: 'rectangle', minimumSize: { width: 20, height: 30 } };
+          },
+        }),
+    });
+
+    const inPlaceMutateChannel = defineChannel<number>({
+      channel: 'inPlaceShift',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
+      deliver: {
+        node: (node, value) => {
+          if (Array.isArray(node.position)) {
+            node.position[0] += value;
+          }
+        },
+      },
+    });
+
+    const explicitSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't08-explicit',
+      data: { reference: 'd' },
+      coordinate: { type: 'custom-cell-no-anchor' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'c' }, y: { field: 'v' } },
+            series: 'c',
+            channels: { inPlaceShift: 'dx' },
+          },
+        },
+      ],
+    });
+    const explicitLocator = createPlotLocator(
+      explicitSpec,
+      { d: [{ c: 'A', v: 5, dx: 200 }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { coordinates: [customNoAnchorCoord], channels: [inPlaceMutateChannel] },
+        environment: {},
+      },
+    );
+    // 显式 projectCell：即使无 anchor 且 writer 原地修改了 node.position[0]，locator 仍读未污染的编译期 [50, 60]
+    expect(explicitLocator.datum(0)?.position).toEqual([50, 60]);
+    expect(explicitLocator.series('A')?.position).toEqual([50, 60]);
+    expect(explicitLocator.datum(0)?.position).toEqual([50, 60]);
+    // projectCell 全程（含多次 datum/series 查询）仅调用 1 次
+    expect(projectCellCalls).toBe(1);
+
+    // 默认轮廓采样坐标（无 projectCell）：读取 post-writer 修改后的 node.position
+    const defaultContourCoord = defineCoordinate({
+      type: 'default-contour-cell',
+      schema: object({ type: literal('default-contour-cell') }),
+      roles: ['x', 'y'],
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: {
+          x: [0, ctx.size.width] as [number, number],
+          y: [ctx.size.height, 0] as [number, number],
+        },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame('default-contour-cell', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
+          roleScales: ctx.scales,
+          projectMappedRoles: ([x, y]) => [x, y],
+        }),
+    });
+    const defaultSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't08-default',
+      data: { reference: 'd' },
+      coordinate: { type: 'default-contour-cell' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: { position: { x: { field: 'c' }, y: { field: 'v' } }, channels: { inPlaceShift: 'dx' } },
+        },
+      ],
+    });
+    const baseLocator = createPlotLocator(
+      defaultSpec,
+      { d: [{ c: 'A', v: 5, dx: 0 }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { coordinates: [defaultContourCoord], channels: [inPlaceMutateChannel] },
+        environment: {},
+      },
+    );
+    const shiftedLocator = createPlotLocator(
+      defaultSpec,
+      { d: [{ c: 'A', v: 5, dx: 75 }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { coordinates: [defaultContourCoord], channels: [inPlaceMutateChannel] },
+        environment: {},
+      },
+    );
+    expect(shiftedLocator.datum(0)!.position[0]).toBeCloseTo(baseLocator.datum(0)!.position[0] + 75, 6);
+  });
+
+  it('T09: Interval 无 series 不生成系列，writer 写非数组符号 position 时 datum 返回 null 但显式 series 经编译期几何零重投影回退', () => {
+    let projectCellCalls = 0;
+    const countingCoord = defineCoordinate({
+      type: 't09-counting-coord',
+      schema: object({ type: literal('t09-counting-coord') }),
+      roles: ['x', 'y'],
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame('t09-counting-coord', ['x', 'y'], ([x, y]) => [Number(x), Number(y)], {
+          roleScales: ctx.scales,
+          projectCell: () => {
+            projectCellCalls += 1;
+            return { position: [40, 30], anchor: [45, 35], shape: 'rectangle', minimumSize: { width: 10, height: 10 } };
+          },
+        }),
+    });
+    const symbolicPosChannel = defineChannel<string>({
+      channel: 'symbolicPos',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
+      deliver: {
+        node: (node, value) => {
+          node.position = { of: value, offset: [0, 0] };
+        },
+      },
+    });
+
+    const withSeriesSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't09-series',
+      data: { reference: 'd' },
+      coordinate: { type: 't09-counting-coord' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'c' }, y: { field: 'v' } },
+            series: 's',
+            channels: { symbolicPos: 'target' },
+          },
+        },
+      ],
+    });
+    const withSeriesLocator = createPlotLocator(
+      withSeriesSpec,
+      { d: [{ c: 'A', v: 5, s: 'S1', target: 'anchor-1' }] },
+      {
+        layout: { width: 200, height: 100 },
+        definitions: { coordinates: [countingCoord], channels: [symbolicPosChannel] },
+        environment: {},
+      },
+    );
+    expect(withSeriesLocator.datum(0)).toBeNull();
+    expect(withSeriesLocator.series('S1')?.position).toEqual([45, 35]);
+    expect(projectCellCalls).toBe(1);
+
+    // 无显式 encodings.series 时不生成任何系列
+    const withoutSeriesSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't09-no-series',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'band', name: 'x' },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'interval',
+          encodings: {
+            position: { x: { field: 'c' }, y: { field: 'v' } },
+            bounds: { x: { group: 'g' } },
+          },
+        },
+      ],
+    });
+    const noSeriesLocator = createPlotLocator(
+      withoutSeriesSpec,
+      { d: [{ c: 'A', g: 'G1', v: 5 }] },
+      { layout: { width: 200, height: 100 }, environment: {} },
+    );
+    expect(noSeriesLocator.series('G1')).toBeNull();
+  });
+
+  it('T11: Path 仅按 color 分组不误触显式 renderedSeries 过滤，且数值型 series 支持数字与字符串地址匹配', () => {
+    const colorOnlySpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't11-color',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            color: 'grp',
+          },
+        },
+      ],
+    });
+    const colorOnlyLocator = createPlotLocator(
+      colorOnlySpec,
+      {
+        d: [
+          { x: 1, y: 2, grp: 'valid' },
+          { x: 5, y: 8, grp: 'valid' },
+          { x: 8, y: 4, grp: 'single-point' },
+        ],
+      },
+      { layout: { width: 200, height: 100 }, environment: {} },
+    );
+    // 仅 color 分组（无显式 series）下，非空路径图层对可投影行不套用 renderedSeries 过滤
+    expect(colorOnlyLocator.datum(2)).not.toBeNull();
+
+    const numericSeriesSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't11-num',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            series: 'year',
+          },
+        },
+      ],
+    });
+    const numericLocator = createPlotLocator(
+      numericSeriesSpec,
+      {
+        d: [
+          { x: 0, y: 2, year: 2025 },
+          { x: 10, y: 8, year: 2025 },
+        ],
+      },
+      { layout: { width: 200, height: 100 }, environment: {} },
+    );
+    expect(numericLocator.series(2025)).not.toBeNull();
+    expect(numericLocator.resolve('t11-num.series.2025')).toEqual(numericLocator.series(2025));
+  });
+
+  it('T13: Link 定位仅检查最终路径首条 move，首 move 为符号目标且后续有数组 move 或无 move 时均返回 null', () => {
+    const symbolicFirstMoveSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't13-sym',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'point',
+          id: 'pts',
+          anchorId: { field: 'id' },
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+          properties: { autoPadding: false },
+        },
+        {
+          type: 'link',
+          encodings: {
+            steps: [
+              { kind: 'move', to: { mark: 'pts', key: { field: 'id' } } },
+              { kind: 'line', to: { x: { field: 'x2' }, y: { field: 'y2' } } },
+              { kind: 'move', to: { x: { field: 'x2' }, y: { field: 'y2' } } },
+              { kind: 'line', to: { x: { field: 'x' }, y: { field: 'y' } } },
+            ],
+          },
+        },
+      ],
+    });
+    const symLocator = createPlotLocator(
+      symbolicFirstMoveSpec,
+      { d: [{ id: 'p0', x: 1, y: 1, x2: 8, y2: 8 }] },
+      { layout: { width: 200, height: 100 }, environment: {} },
+    );
+    // 首条 move 是符号目标，后续 move 是数组坐标 -> 绝不跳查后续 move，返回 null
+    expect(symLocator.datum(0, { markIndex: 1 })).toBeNull();
+
+    // writer 清空 move 后无 move -> 返回 null
+    const stripMoveChannel = defineChannel<number>({
+      channel: 'stripMove',
+      bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'number' ? (ctx.read(row) as number) : undefined) }),
+      deliver: {
+        path: path => {
+          path.children = path.children.filter(step => step.kind !== 'move');
+        },
+      },
+    });
+    const noMoveSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 't13-nomove',
+      data: { reference: 'd' },
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { field: 'x2' }, y: { field: 'y2' } },
+            channels: { stripMove: 'flag' },
+          },
+        },
+      ],
+    });
+    const noMoveLocator = createPlotLocator(
+      noMoveSpec,
+      { d: [{ x: 1, y: 1, x2: 8, y2: 8, flag: 1 }] },
+      { layout: { width: 200, height: 100 }, definitions: { channels: [stripMoveChannel] }, environment: {} },
+    );
+    expect(noMoveLocator.datum(0, { markIndex: 0 })).toBeNull();
   });
 });

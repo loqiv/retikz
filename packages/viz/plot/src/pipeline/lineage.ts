@@ -40,11 +40,12 @@ import {
 } from '../resolve';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind, PlotMark } from '../schemas';
-import { isDimensionRole } from '../shared';
-import { formatFacetViewId } from '../shared';
-import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
-import { assertPreparedPlotDataMatchesScopes, lowerStandalonePlot } from './expand';
-import { createPlotLocatorFromDataArtifact, encodeFacetAddressValue, resolvePlotLocatorAvailability } from './locator';
+import { formatFacetViewId, isDimensionRole } from '../shared';
+import type { CompiledPlotPlan } from './compile';
+import { assertPreparedPlotDataMatchesScopes } from './compile';
+import { createPlotLocatorFromCandidate, encodeFacetAddressValue, getPlotLocatorAvailability } from './locator';
+import type { PlotStandaloneOptions } from './lower';
+import { lowerStandalonePlot } from './lower';
 
 /** `lowerPlotWithLineage` 的返回结果，同时包含 Core IR 子节点与溯源记录 */
 export type PlotLineageLowerResult = {
@@ -257,21 +258,21 @@ const sourceIdentityOfMeta = (meta: Record<string, unknown>): DataSourceIdentity
     : undefined;
 };
 
-/** 用 plot spec 与数据集生成 runtime-only lineage artifact */
+/** 用 plot spec 与编译计划生成 runtime-only lineage artifact */
 const buildPlotLineage = (
   source: IRPlot,
   options: Pick<PlotLineageLowerOptions, 'lineage' | 'definitions'>,
-  dataArtifact:
-    | PlotDataArtifact
-    | (Pick<PlotDataArtifact, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
+  plan:
+    | CompiledPlotPlan
+    | (Pick<CompiledPlotPlan, 'rootLineage' | 'markLineages' | 'markDataViews' | 'rootDataView'> & {
         viewResolution?: ViewResolution;
       }),
 ): PlotLineageRun => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
-  const rootLineage = dataArtifact.rootLineage;
-  const markLineages = dataArtifact.markLineages;
+  const rootLineage = plan.rootLineage;
+  const markLineages = plan.markLineages;
   if (rootLineage === undefined || markLineages === undefined) {
-    throw new RetikzPlotError('plot lineage: lowering data artifact is missing lineage events');
+    throw new RetikzPlotError('plot lineage: compiled plan is missing lineage events');
   }
 
   const spec = source;
@@ -303,8 +304,8 @@ const buildPlotLineage = (
 
     if (lineageOptions.rowValues !== false) {
       const markRows =
-        dataArtifact.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
-        dataArtifact.rootDataView.rows;
+        plan.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
+        plan.rootDataView.rows;
       markLineage.rowValues = sampleRows(markRows, lineageOptions.rowValues);
     }
 
@@ -317,7 +318,7 @@ const buildPlotLineage = (
     data: { root: rootLineage, marks: markData },
     marks,
     ...(lineageOptions.scaleMappings
-      ? { scales: buildScaleLineage(spec, options.definitions, dataArtifact.viewResolution) }
+      ? { scales: buildScaleLineage(spec, options.definitions, plan.viewResolution) }
       : {}),
     ...(lineageOptions.viewContext ? { view: buildViewLineage(spec) } : {}),
   };
@@ -405,7 +406,7 @@ export const lowerPlotWithLineage = (
 ): PlotLineageLowerResult => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);
   const lowered = lowerStandalonePlot(spec, datasets, options, lineageOptions.data, preparedData);
-  return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.dataArtifact) };
+  return { children: [lowered.child], lineage: buildPlotLineage(spec, options, lowered.plan) };
 };
 
 /**
@@ -424,7 +425,7 @@ export const createPlotLineageLocator = (
   options: PlotLineageLowerOptions,
   preparedData?: PreparedPlotData,
 ): PlotLineageLocator => {
-  const { width, height, valid } = resolvePlotLocatorAvailability(spec, datasets, options, preparedData);
+  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options, preparedData);
   if (!valid) {
     return {
       datum: () => null,
@@ -439,9 +440,10 @@ export const createPlotLineageLocator = (
     { ...options, layout: { ...options.layout, width, height }, provenance: true, datumProvenance: true },
     lineageOptions.data,
     preparedData,
+    { collectFacts: true },
   );
-  const locator = createPlotLocatorFromDataArtifact(spec, options, lowered);
-  const lineage = buildPlotLineage(spec, options, lowered.dataArtifact);
+  const locator = createPlotLocatorFromCandidate(spec, options, lowered);
+  const lineage = buildPlotLineage(spec, options, lowered.plan);
 
   const withLocatorAnchor = <T extends PlotDatumLineage | PlotSeriesLineage>(
     value: T,

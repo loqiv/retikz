@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
 import { createCartesianCoordinate } from '../../src/geometry';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/mark';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { lowerMark as lowerMarkDefinition } from '../../src/pipeline/lower';
 import { buildIntervalContext, buildMarkCell, MARK_REGISTRY } from '../../src/providers';
 import { resolveDatumAnchor, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlot, IRPlotIntervalMark } from '../../src/schemas';
@@ -35,7 +35,7 @@ const HEIGHT = 400;
 const cartOpts: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } };
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;

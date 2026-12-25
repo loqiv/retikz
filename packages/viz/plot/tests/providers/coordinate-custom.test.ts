@@ -6,8 +6,8 @@ import { literal, number, object, strictObject, string } from 'zod';
 
 import type { AnyCoordinateDefinition } from '../../src/contract';
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import {
   MARK_REGISTRY,
   resolveChannelRegistry,
@@ -30,7 +30,7 @@ import { measureLabel } from '../helpers/text-measurement';
 type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options?: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;
@@ -1407,7 +1407,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       ],
     });
 
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       spec,
       {
         d: [
@@ -1420,8 +1420,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       { layout: { width: 400, height: 300 }, textMeasurer: measureLabel, provenance: true },
     );
 
-    const topFrame = lowered.dataArtifact.frameByCoordinateScopeId.get('top')!;
-    const bottomFrame = lowered.dataArtifact.frameByCoordinateScopeId.get('bottom')!;
+    const topFrame = lowered.plan.frameByScope.get('top')!;
+    const bottomFrame = lowered.plan.frameByScope.get('bottom')!;
     const activeTopXRange = topFrame.roleScales!.x!.range();
     const unnarrowedXRange = bottomFrame.roleScales!.x!.range();
     // 1. containment 收窄了 top 的活跃 x 映射范围，且反转方向保持 [high, low]
@@ -1586,7 +1586,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       guides: [{ type: 'axis', coordinateView: 'top', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
     });
 
-    const lowered = lowerPlotWithDataArtifact(
+    const lowered = lowerPlotCandidate(
       spec,
       {
         d: [
@@ -1603,8 +1603,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         provenance: true,
       },
     );
-    const topFrame = lowered.dataArtifact.frameByCoordinateScopeId.get('top')!;
-    const bottomFrame = lowered.dataArtifact.frameByCoordinateScopeId.get('bottom')!;
+    const topFrame = lowered.plan.frameByScope.get('top')!;
+    const bottomFrame = lowered.plan.frameByScope.get('bottom')!;
     const activeTopX = topFrame.roleScales!.x!.range();
     const sharedX = bottomFrame.roleScales!.x!.range();
     expect(Math.abs(activeTopX[1] - activeTopX[0])).toBeLessThan(Math.abs(sharedX[1] - sharedX[0]));
@@ -2489,7 +2489,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [{ type: 'point', properties: { autoPadding: false }, encodings: { position: { x: { field: 'a' } } } }],
       guides: [{ type: 'axis', dimension: 'x', ticks: { values: [0, 90, 180, 270] } }],
     });
-    const narrowResult = lowerPlotWithDataArtifact(
+    const narrowResult = lowerPlotCandidate(
       polar1DSpec,
       { d: [{ a: 0 }, { a: 180 }] },
       {
@@ -2497,7 +2497,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         textMeasurer: () => ({ width: 8, height: 11, ascent: 9, descent: 2 }),
       },
     );
-    const wideResult = lowerPlotWithDataArtifact(
+    const wideResult = lowerPlotCandidate(
       polar1DSpec,
       { d: [{ a: 0 }, { a: 180 }] },
       {
@@ -2505,8 +2505,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         textMeasurer: () => ({ width: 52, height: 11, ascent: 9, descent: 2 }),
       },
     );
-    const narrowFrame = [...narrowResult.dataArtifact.frameByCoordinateScopeId.values()][0];
-    const wideFrame = [...wideResult.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const narrowFrame = [...narrowResult.plan.frameByScope.values()][0];
+    const wideFrame = [...wideResult.plan.frameByScope.values()][0];
     const narrowDist = Math.hypot(
       narrowFrame.projectRoles([0])![0] - narrowFrame.projectRoles([180])![0],
       narrowFrame.projectRoles([0])![1] - narrowFrame.projectRoles([180])![1],

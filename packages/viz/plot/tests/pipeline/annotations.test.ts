@@ -6,10 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CoordinateFrame, MarkChannels, PositionScale } from '../../src/contract';
 import { defineChannel } from '../../src/contract';
 import { createCartesianCoordinate } from '../../src/geometry';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { preparePlotData } from '../../src/pipeline/expand/preparation';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { preparePlotData } from '../../src/pipeline/compile';
 import { createPlotLineageLocator, lowerPlotWithLineage } from '../../src/pipeline/lineage';
-import { lowerMark } from '../../src/pipeline/mark';
+import { lowerMark } from '../../src/pipeline/lower';
 import { MARK_REGISTRY } from '../../src/providers';
 import { resolveMarkInstances, resolveMarkOperation } from '../../src/resolve/mark';
 import type { IRPlotMark } from '../../src/schemas';
@@ -107,7 +107,7 @@ describe('独立注释', () => {
       },
     });
     const options = { textMeasurer: measureLabel, definitions: { channels: [custom] } };
-    const output = nodes(lowerPlotWithDataArtifact(source, { data: [] }, options).child);
+    const output = nodes(lowerPlotCandidate(source, { data: [] }, options).child);
 
     expect(output).toHaveLength(2);
     expect(output[0]).toMatchObject({ shape: 'rectangle', style: { strokeWidth: 2 } });
@@ -115,7 +115,7 @@ describe('独立注释', () => {
     expect(evaluate).not.toHaveBeenCalled();
 
     const row = { shape: 'square' };
-    const withData = nodes(lowerPlotWithDataArtifact(source, { data: [row] }, options).child);
+    const withData = nodes(lowerPlotCandidate(source, { data: [row] }, options).child);
     expect(withData).toHaveLength(3);
     expect(withData[2].style?.strokeWidth).toBe(4);
     expect(evaluate.mock.calls).toEqual([[row]]);
@@ -145,7 +145,7 @@ describe('独立注释', () => {
       },
     ]);
     const output = nodes(
-      lowerPlotWithDataArtifact(source, { data: [{ title: 'Bound body', missing: null }] }, lowerOpts).child,
+      lowerPlotCandidate(source, { data: [{ title: 'Bound body', missing: null }] }, lowerOpts).child,
     );
     expect(output).toHaveLength(1);
     expect(output[0].text).toBe(expected);
@@ -182,7 +182,7 @@ describe('独立注释', () => {
       paddingInner: 0,
       paddingOuter: 0,
     };
-    const output = lowerPlotWithDataArtifact(PlotSchema.parse(source), { data: [] }, lowerOpts).child;
+    const output = lowerPlotCandidate(PlotSchema.parse(source), { data: [] }, lowerOpts).child;
     const steps = paths(output)[0].children;
     expect(steps).toHaveLength(3);
     expect(steps[1]).toMatchObject({ kind: 'line', to: nodes(output)[0].position });
@@ -196,7 +196,7 @@ describe('独立注释', () => {
       properties: { ...source.marks[0].properties, connection: 'straight' },
     });
     expect(
-      paths(lowerPlotWithDataArtifact(PlotSchema.parse(source), { data: [] }, lowerOpts).child)[0].children,
+      paths(lowerPlotCandidate(PlotSchema.parse(source), { data: [] }, lowerOpts).child)[0].children,
     ).toHaveLength(2);
   });
 
@@ -246,14 +246,14 @@ describe('独立注释', () => {
         { x: 10, y: 10, limit: 100 },
       ],
     };
-    const withoutConst = nodes(lowerPlotWithDataArtifact(constantSource, data, lowerOpts).child);
+    const withoutConst = nodes(lowerPlotCandidate(constantSource, data, lowerOpts).child);
     constantSource.marks[1] = PointMarkSchema.parse({
       ...point,
       contributeToDomain: true,
       encodings: { position: { x: { value: 5 }, y: { value: 100 } } },
       properties: { ...point.properties },
     });
-    const withConst = nodes(lowerPlotWithDataArtifact(constantSource, data, lowerOpts).child);
+    const withConst = nodes(lowerPlotCandidate(constantSource, data, lowerOpts).child);
     expect(withoutConst[1].position).not.toEqual(withConst[1].position);
 
     const fieldSource = dataPlot([
@@ -268,9 +268,9 @@ describe('独立注释', () => {
       { type: 'linear', name: 'x', domainPadding: 0 },
       { type: 'linear', name: 'y', domainPadding: 0 },
     ];
-    const withoutField = leaves(lowerPlotWithDataArtifact(fieldSource, { rows: data.data }, lowerOpts).child);
+    const withoutField = leaves(lowerPlotCandidate(fieldSource, { rows: data.data }, lowerOpts).child);
     fieldSource.marks[1] = MarkSchema.parse({ ...fieldSource.marks[1], contributeToDomain: true });
-    const withField = leaves(lowerPlotWithDataArtifact(fieldSource, { rows: data.data }, lowerOpts).child);
+    const withField = leaves(lowerPlotCandidate(fieldSource, { rows: data.data }, lowerOpts).child);
     expect(withoutField[1]).not.toEqual(withField[1]);
     expect(withField).toHaveLength(4);
 
@@ -279,7 +279,7 @@ describe('独立注释', () => {
       { type: 'linear', name: 'x', domainPadding: 0 },
       { type: 'linear', name: 'y', domainPadding: 0 },
     ];
-    expect(nodes(lowerPlotWithDataArtifact(literalOnly, { data: [] }, lowerOpts).child)).toHaveLength(1);
+    expect(nodes(lowerPlotCandidate(literalOnly, { data: [] }, lowerOpts).child)).toHaveLength(1);
   });
 
   it('保留声明标识而不声明行值或转换血缘，且仅注释图只执行一次根数据准备', async () => {
@@ -324,7 +324,7 @@ describe('独立注释', () => {
         },
       ],
     };
-    const output = lowerPlotWithDataArtifact(
+    const output = lowerPlotCandidate(
       source,
       { data: [{ group: 'a' }, { group: 'a' }, { group: 'b' }] },
       lowerOpts,
@@ -350,7 +350,7 @@ describe('独立注释', () => {
         contributeToDomain: false,
       },
     ]);
-    const cartesianOut = lowerPlotWithDataArtifact(cartesian, { data: [] }, lowerOpts).child;
+    const cartesianOut = lowerPlotCandidate(cartesian, { data: [] }, lowerOpts).child;
     expect(paths(cartesianOut)).toHaveLength(1);
     expect(paths(cartesianOut)[0].children).toHaveLength(2);
     expect(paths(cartesianOut)[0].style?.stroke).toBe('red');
@@ -373,7 +373,7 @@ describe('独立注释', () => {
       },
     ]);
     constantPolar.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
-    const constantPolarOut = lowerPlotWithDataArtifact(constantPolar, { data: [] }, lowerOpts).child;
+    const constantPolarOut = lowerPlotCandidate(constantPolar, { data: [] }, lowerOpts).child;
     expect(paths(constantPolarOut)[0].children.map(step => step.kind)).toEqual(['move', 'arc']);
     expect(nodes(constantPolarOut)[0].shape).toMatchObject({ type: 'sector' });
 
@@ -391,7 +391,7 @@ describe('独立注释', () => {
       },
     ]);
     fieldPolar.coordinate = { type: 'polar2D', x: 'x', y: 'y' };
-    const fieldPolarOut = leaves(lowerPlotWithDataArtifact(fieldPolar, { rows: [{ y: 5 }] }, lowerOpts).child);
+    const fieldPolarOut = leaves(lowerPlotCandidate(fieldPolar, { rows: [{ y: 5 }] }, lowerOpts).child);
     expect(fieldPolarOut[0].type === 'path' ? fieldPolarOut[0].children.map(step => step.kind) : []).toEqual([
       'move',
       'arc',
@@ -400,11 +400,11 @@ describe('独立注释', () => {
   });
 
   it('拒绝同步和异步入口点中缺失的根绑定，且点常量与数据标记经同一坐标系投影', async () => {
-    expect(() => lowerPlotWithDataArtifact(plot(), {}, lowerOpts).child).toThrow(/data|binding|reference/i);
+    expect(() => lowerPlotCandidate(plot(), {}, lowerOpts).child).toThrow(/data|binding|reference/i);
     await expect(preparePlotData(plot(), { dataBindings: {} })).rejects.toThrow(/binding/i);
 
-    const annotation = lowerPlotWithDataArtifact(plot(), { data: [] }, lowerOpts).child;
-    const data = lowerPlotWithDataArtifact(
+    const annotation = lowerPlotCandidate(plot(), { data: [] }, lowerOpts).child;
+    const data = lowerPlotCandidate(
       plot([
         {
           type: 'point',
@@ -421,7 +421,7 @@ describe('独立注释', () => {
 
 describe('数据绑定注释与局部聚合', () => {
   it.each([6, 14, 24])('常量位置在没有数据行时保留固定半径 %s', size => {
-    const output = lowerPlotWithDataArtifact(
+    const output = lowerPlotCandidate(
       dataPlot([{ ...dataPoint, properties: { ...dataPoint.properties, size, minimumSize: 2 } }]),
       { rows: [] },
       lowerOpts,
@@ -430,7 +430,7 @@ describe('数据绑定注释与局部聚合', () => {
     const flatten = (items: Array<ScenePrimitive>): Array<ScenePrimitive> =>
       items.flatMap(item => (item.type === 'group' ? flatten(item.children) : [item]));
     const ellipses = flatten(scene.primitives).filter(item => item.type === 'ellipse');
-    const dataOutput = lowerPlotWithDataArtifact(
+    const dataOutput = lowerPlotCandidate(
       dataPlot([
         {
           ...dataPoint,
@@ -469,7 +469,7 @@ describe('数据绑定注释与局部聚合', () => {
         contributeToDomain: false,
       },
     ]);
-    const output = lowerPlotWithDataArtifact(data, { rows: sampleRows }, lowerOpts).child;
+    const output = lowerPlotCandidate(data, { rows: sampleRows }, lowerOpts).child;
     const constant = dataPlot([
       ...sampleRows.map(row => ({
         ...dataPoint,
@@ -485,13 +485,13 @@ describe('数据绑定注释与局部聚合', () => {
       })),
     ]);
     expect(leaves(output).map(({ id: _id, ...geometry }) => geometry)).toEqual(
-      leaves(lowerPlotWithDataArtifact(constant, { rows: [] }, lowerOpts).child),
+      leaves(lowerPlotCandidate(constant, { rows: [] }, lowerOpts).child),
     );
     expect(() => compileTestResult({ type: 'scene', version: 1, children: [output] })).not.toThrow();
   });
 
   it('计算局部平均值而不改变同级数据视图', () => {
-    const output = lowerPlotWithDataArtifact(
+    const output = lowerPlotCandidate(
       dataPlot([
         { ...meanLink, transforms: summarize },
         {
@@ -503,7 +503,7 @@ describe('数据绑定注释与局部聚合', () => {
       { rows: sampleRows },
       lowerOpts,
     ).child;
-    const expected = lowerPlotWithDataArtifact(
+    const expected = lowerPlotCandidate(
       dataPlot([
         {
           ...meanLink,
@@ -523,11 +523,11 @@ describe('数据绑定注释与局部聚合', () => {
       await preparePlotData(source, { dataBindings: { rows: { kind: 'rows', rows: sampleRows } } })
     ).execute();
     expect(prepared.marks[0]?.rows).toMatchObject([{ mean: 5 }]);
-    const asyncOutput = lowerPlotWithDataArtifact(source, { rows: sampleRows }, lowerOpts, undefined, {
+    const asyncOutput = lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts, undefined, {
       preparedData: prepared,
     }).child;
     expect(leaves(asyncOutput)).toEqual(
-      leaves(lowerPlotWithDataArtifact(source, { rows: sampleRows }, lowerOpts).child),
+      leaves(lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child),
     );
     const result = lowerPlotWithLineage(
       source,
@@ -545,7 +545,7 @@ describe('数据绑定注释与局部聚合', () => {
   it('拒绝通过聚合删除的字段并跳过缺失的点值', () => {
     expect(
       () =>
-        lowerPlotWithDataArtifact(
+        lowerPlotCandidate(
           dataPlot([
             {
               ...dataPoint,
@@ -559,7 +559,7 @@ describe('数据绑定注释与局部聚合', () => {
     ).toThrow(/field|map|x/i);
     expect(
       leaves(
-        lowerPlotWithDataArtifact(
+        lowerPlotCandidate(
           dataPlot([{ ...dataPoint, encodings: { position: { x: { field: 'x' }, y: { value: 2 } } } }]),
           { rows: [{ x: null }] },
           lowerOpts,
@@ -602,7 +602,7 @@ describe('数据绑定注释与局部聚合', () => {
         { group: 'b', x: 9, y: 9 },
       ],
     };
-    const result = leaves(lowerPlotWithDataArtifact(source, data, lowerOpts).child);
+    const result = leaves(lowerPlotCandidate(source, data, lowerOpts).child);
     expect(result).toHaveLength(2);
     expect(result.map(child => (child.type === 'path' ? child.children : []))).toMatchObject([
       [{ to: [48, 210] }, { to: [192, 210] }],
@@ -641,8 +641,8 @@ describe('数据绑定注释与局部聚合', () => {
     ).execute();
     expect(prepared.panels.map(panel => panel[0]?.rows)).toMatchObject([[{ mean: 3 }], [{ mean: 8 }]]);
     expect(
-      leaves(lowerPlotWithDataArtifact(source, data, lowerOpts, undefined, { preparedData: prepared }).child),
-    ).toEqual(leaves(lowerPlotWithDataArtifact(source, data, lowerOpts).child));
+      leaves(lowerPlotCandidate(source, data, lowerOpts, undefined, { preparedData: prepared }).child),
+    ).toEqual(leaves(lowerPlotCandidate(source, data, lowerOpts).child));
     const locator = createPlotLineageLocator(source, data, { ...lowerOpts, environment: {} });
     const a = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'a' } });
     const b = locator.datum(0, { markIndex: 0, facet: { id: 'groups', column: 'b' } });
@@ -654,7 +654,7 @@ describe('数据绑定注释与局部聚合', () => {
   it('将标记执行策略和声明覆盖应用于注释转换', () => {
     const source = dataPlot([{ ...meanLink, transforms: summarize }]);
     source.dataExecution = { root: { mode: 'builtin' }, marks: { mode: 'external', external: 'fixture' } };
-    expect(() => lowerPlotWithDataArtifact(source, { rows: sampleRows }, lowerOpts).child).toThrow(
+    expect(() => lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child).toThrow(
       /async preparation/i,
     );
     source.marks[0] = MarkSchema.parse({
@@ -664,6 +664,6 @@ describe('数据绑定注释与局部聚合', () => {
         dataExecution: { mode: 'builtin' },
       })),
     });
-    expect(leaves(lowerPlotWithDataArtifact(source, { rows: sampleRows }, lowerOpts).child)).toHaveLength(1);
+    expect(leaves(lowerPlotCandidate(source, { rows: sampleRows }, lowerOpts).child)).toHaveLength(1);
   });
 });

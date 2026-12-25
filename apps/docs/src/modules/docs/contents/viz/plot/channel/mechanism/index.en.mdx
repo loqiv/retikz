@@ -27,7 +27,7 @@ The registry indexes every channel uniquely by name and serves both legends and 
 
 A legend configured with `channel: 'size'` already knows which channel it describes. It looks up `size` by name and reads `legend: 'size'` to choose differently sized symbols. Values and radius ranges come from the descriptor produced during resolution; the legend does not need to execute node writers.
 
-A point can bind `size`, `shape`, and `opacity` at the same time, requiring several definitions. Resolution traverses the registry, matches definitions against the mark's Core host (`node` or `path`), extracts each binding, and resolves only the bound channels into pure semantic `MarkChannels` (`values`, `descriptors`, `scopeStyle`, etc.) alongside unbound host delivery descriptors `bindings`, which `pipeline/mark` binds and invokes during lowering.
+A point can bind `size`, `shape`, and `opacity` at the same time, requiring several definitions. Resolution traverses the registry, matches definitions against the mark's Core host (`node` or `path`), extracts each binding, and resolves only the bound channels into pure semantic `MarkChannels` (`values`, `descriptors`, `scopeStyle`, etc.) alongside unbound host delivery descriptors `bindings`, which `pipeline/lower/mark` binds and invokes during lowering.
 
 `opacity` illustrates cross-host sharing. Users express the same property across points, lines, and labels, so a single definition declares multiple `deliver` host writers:
 
@@ -80,7 +80,7 @@ Resolution is not a global cache. Legend collection, layout measurement, and fin
 
 During resolution, marks resolve channels for their Core host (`'node'` or `'path'`): the resolve layer outputs only pure semantic `MarkChannels` plus unbound `bindings`, and `bindMarkChannelDeliveries` in the lowering pipeline attaches each binding to its definition's `deliver[host]` writer. Channels never need to switch on mark names.
 
-| Delivery shape                  | Resolution (`resolve/channel`)                       | Bound delivery (`pipeline/mark`)            | Use                                                                     |
+| Delivery shape                  | Resolution (`resolve/channel`)                       | Bound delivery (`pipeline/lower/mark`)      | Use                                                                     |
 | ------------------------------- | ---------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
 | Omitted `deliver`               | `channels.values`                                    | —                                           | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
 | `deliver.node`                  | `channels.values` + `bindings.mark` (`host: 'node'`) | `nodeDeliveries`                            | Overwrite node properties on top of static baselines for each row       |
@@ -107,7 +107,7 @@ Positions need scale inference and coordinate projection, so they have a separat
 
 Plot position encodings use `x / y / z`. Polar coordinates change how these roles are interpreted without introducing `angle / radius` aliases. The `size` channel controls size and does not participate in position-role projection.
 
-Legends follow another path. `collectChannelDescriptors` collects descriptors using each mark's data view, and `buildLegendLayers` selects a mapping by channel and optional scale name. For `size`, the descriptor carries the square-root scale's domain and radius range. The legend uses them to generate differently sized symbols instead of inferring data from node dimensions. When a channel has multiple distinct mappings, the legend's `scale` selects one. Duplicate descriptors for the same size scale must also agree.
+Legends follow another path. `collectChannelDescriptors` collects descriptors using each mark's data view, `compileLegends` selects a mapping by channel and optional scale name into a domain-pure `CompiledLegend`, and `emitCompiledLegendScope` lowers it to Standard Legend IR. For `size`, the descriptor carries the square-root scale's domain and radius range. The legend uses them to generate differently sized symbols instead of inferring data from node dimensions. When a channel has multiple distinct mappings, the legend's `scale` selects one. Duplicate descriptors for the same size scale must also agree.
 
 A field-bound `size` returns a descriptor and can produce a size legend. A constant returns only a fixed radius, with no descriptor or data range for a legend. Explicitly requesting a size legend without a descriptor fails during lowering.
 
@@ -117,7 +117,7 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments can call `resolveMarkChannels` directly). Next read `bindMarkChannelDeliveries` in `pipeline/mark/delivery.ts` and node delivery in `lowerPointLayer`, followed by the legend branch in `collectChannelDescriptors` and `buildLegendLayers`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
+Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments can call `resolveMarkChannels` directly). Next read `bindMarkChannelDeliveries` in `pipeline/lower/mark/delivery.ts` and node delivery in `lowerCompiledPointMark`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
 
 ## Further reading
 

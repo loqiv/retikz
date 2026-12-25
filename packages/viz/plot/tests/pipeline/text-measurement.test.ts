@@ -11,7 +11,7 @@ import {
   defineCoordinate,
   lowerPlotWithLineage,
 } from '../../src';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { resolveCoordinateAxes } from '../../src/resolve';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';

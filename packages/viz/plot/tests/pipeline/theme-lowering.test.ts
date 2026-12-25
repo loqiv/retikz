@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -17,7 +17,7 @@ const ROWS = [
 ];
 
 const expandOf = (spec: IRPlot, extra: PlotsLoweringOptions = {}): IRScope =>
-  lowerPlotWithDataArtifact(
+  lowerPlotCandidate(
     spec,
     { d: ROWS },
     { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, ...extra },

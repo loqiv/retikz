@@ -2,7 +2,7 @@ import type { IRChild, IRPath, IRScope } from '@retikz/core';
 import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
@@ -34,7 +34,7 @@ describe('LinkMark 色带', () => {
 
   const lower = (properties: object, ribbon?: object, width = 12) =>
     paths(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse(source(properties, ribbon)),
         {
           rows: [
@@ -73,7 +73,7 @@ describe('LinkMark 色带', () => {
       scales: [...spec.scales, { name: 'width', type: 'linear', domain: [0, 20], range: [0, 10] }],
     });
     const [path] = paths(
-      lowerPlotWithDataArtifact(parsed, { rows: [{ width: 12 }] }, { textMeasurer: measureLabel }).child,
+      lowerPlotCandidate(parsed, { rows: [{ width: 12 }] }, { textMeasurer: measureLabel }).child,
     );
     expect(path.kindOptions?.width).toEqual({ kind: 'fixed', value: 6 });
     expect(path.children[0]).toMatchObject({ to: [0, 0] });
@@ -86,7 +86,7 @@ describe('LinkMark 色带', () => {
       marks: [{ ...spec.marks[0], encodings: { ...spec.marks[0].encodings, fill: 'paint' } }],
     });
     const result = paths(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         parsed,
         {
           rows: [
@@ -118,7 +118,7 @@ describe('LinkMark 色带', () => {
       ],
     });
     const result = paths(
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         parsed,
         {
           rows: [
@@ -175,7 +175,7 @@ describe('LinkMark 投影路径步骤构建', () => {
       { x: 8, y: 7 },
     ],
   ) =>
-    lowerPlotWithDataArtifact(
+    lowerPlotCandidate(
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -192,7 +192,7 @@ describe('LinkMark 投影路径步骤构建', () => {
     ).child;
 
   it('保留构造路径的端点箭头并生成 Scene 箭头', () => {
-    const output = lowerPlotWithDataArtifact(
+    const output = lowerPlotCandidate(
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -223,7 +223,7 @@ describe('LinkMark 投影路径步骤构建', () => {
 
   it('包括推断域中的数据控制点，同时绘图坐标保持固定', () => {
     const compile = (maximum: number, domain?: [number, number]) =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({
           namespace: 'plot',
           type: 'plot',
@@ -277,7 +277,7 @@ describe('LinkMark 投影路径步骤构建', () => {
         },
       ],
     });
-    const output = paths(lowerPlotWithDataArtifact(source, { data: [] }, { textMeasurer: measureLabel }).child)[0]
+    const output = paths(lowerPlotCandidate(source, { data: [] }, { textMeasurer: measureLabel }).child)[0]
       .children;
     expect(output).toHaveLength(2);
     const start = output[0];

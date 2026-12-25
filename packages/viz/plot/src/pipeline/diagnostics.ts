@@ -29,7 +29,7 @@ type WarningBucket = {
   message: string;
 };
 
-/** Plot 单次下沉过程共享的聚合诊断收集器 */
+/** Plot 单次编译与下沉过程共享的聚合诊断收集器 */
 export type PlotWarningCollector = {
   /** 判断指定告警类型是否启用 */
   isEnabled: (code: PlotWarningCode) => boolean;
@@ -41,7 +41,9 @@ export type PlotWarningCollector = {
     mark: Pick<IRPlotMark, 'id' | 'type'>,
     rows: ReadonlyArray<DataRecord>,
   ) => PlotWarningReporter | undefined;
-  /** 导出当前已收集的聚合告警列表（确定性首次出现顺序，样本行号升序） */
+  /** 封存当前收集器，阻断后续所有诊断写入 */
+  seal: () => void;
+  /** 导出当前已收集的不可变聚合告警快照（按图元索引与首次出现顺序确定性排列，样本行号升序） */
   flush: () => ReadonlyArray<PlotWarning>;
 };
 
@@ -70,6 +72,7 @@ export const createPlotWarningCollector = (
       isEnabled: () => false,
       runMuted: fn => fn(),
       forMark: () => undefined,
+      seal: () => {},
       flush: () => EMPTY_WARNINGS,
     };
   }
@@ -77,9 +80,10 @@ export const createPlotWarningCollector = (
   const enabled = new Set<PlotWarningCode>(enabledWarnings ?? DEFAULT_PLOT_WARNINGS);
   const buckets = new Map<string, WarningBucket>();
   let collectorMuted = false;
+  let sealed = false;
 
   return {
-    isEnabled: code => !collectorMuted && enabled.has(code),
+    isEnabled: code => !sealed && !collectorMuted && enabled.has(code),
     runMuted: fn => {
       const previous = collectorMuted;
       collectorMuted = true;
@@ -92,7 +96,7 @@ export const createPlotWarningCollector = (
     forMark: (markIndex, mark, rows) => {
       const cursor: DiagnosticReporterCursor = { rowIndex: undefined, muted: false };
       let rowIndexByRecord: Map<DataRecord, number> | undefined;
-      const resolveRowIndex = (event: PlotWarningEvent): number | undefined => {
+      const getDiagnosticRowIndex = (event: PlotWarningEvent): number | undefined => {
         if (event.rowIndex !== undefined) return event.rowIndex;
         if (cursor.rowIndex !== undefined) return cursor.rowIndex;
         if (event.row === undefined) return undefined;
@@ -107,11 +111,11 @@ export const createPlotWarningCollector = (
       };
 
       const reporter: PlotWarningReporter = {
-        isEnabled: code => !collectorMuted && !cursor.muted && enabled.has(code),
+        isEnabled: code => !sealed && !collectorMuted && !cursor.muted && enabled.has(code),
         report: event => {
-          if (collectorMuted || cursor.muted || !enabled.has(event.code)) return;
+          if (sealed || collectorMuted || cursor.muted || !enabled.has(event.code)) return;
           const key = `${markIndex}\0${event.channel}\0${event.labelIndex ?? ''}\0${event.code}`;
-          const rowIndex = resolveRowIndex(event);
+          const rowIndex = getDiagnosticRowIndex(event);
           let bucket = buckets.get(key);
           if (bucket === undefined) {
             bucket = {
@@ -141,19 +145,28 @@ export const createPlotWarningCollector = (
       reporterCursors.set(reporter, cursor);
       return reporter;
     },
+    seal: () => {
+      sealed = true;
+    },
     flush: () =>
-      Array.from(buckets.values(), bucket => ({
-        code: bucket.code,
-        markIndex: bucket.markIndex,
-        ...(bucket.markId === undefined ? {} : { markId: bucket.markId }),
-        markType: bucket.markType,
-        channel: bucket.channel,
-        ...(bucket.labelIndex === undefined ? {} : { labelIndex: bucket.labelIndex }),
-        ...(bucket.field === undefined ? {} : { field: bucket.field }),
-        count: bucket.count,
-        sampleRowIndices: bucket.sampleRowIndices,
-        message: `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
-      })),
+      Object.freeze(
+        Array.from(buckets.values())
+          .sort((a, b) => a.markIndex - b.markIndex)
+          .map(bucket =>
+            Object.freeze({
+              code: bucket.code,
+              markIndex: bucket.markIndex,
+              ...(bucket.markId === undefined ? {} : { markId: bucket.markId }),
+              markType: bucket.markType,
+              channel: bucket.channel,
+              ...(bucket.labelIndex === undefined ? {} : { labelIndex: bucket.labelIndex }),
+              ...(bucket.field === undefined ? {} : { field: bucket.field }),
+              count: bucket.count,
+              sampleRowIndices: Object.freeze([...bucket.sampleRowIndices]),
+              message: `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
+            }),
+          ),
+      ),
   };
 };
 

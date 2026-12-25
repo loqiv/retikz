@@ -13,7 +13,6 @@ import type {
   PositionScale,
 } from '../../../contract';
 import {
-  getChannelField,
   getChannelValueEvaluator,
   getIntervalExtentBound,
   getIntervalGroupField,
@@ -201,40 +200,6 @@ export const mergeRowCellProjection = (
   return dynamic ?? staticProjection;
 };
 
-const fallbackCellProjectionOf = (
-  mark: IRPlotIntervalMark,
-  row: DataRecord | undefined,
-  cellProjectionChannels: Readonly<Record<string, string>> | undefined,
-  parseCell: ((params: JsonObject) => JsonObject) | undefined,
-  staticProjection: JsonObject | undefined,
-): JsonObject | undefined => {
-  const customChannels = mark.encodings?.channels;
-  if (cellProjectionChannels === undefined || customChannels === undefined || row === undefined) {
-    return staticProjection;
-  }
-
-  let merged: JsonObject | undefined;
-  for (const channelName in cellProjectionChannels) {
-    if (!Object.hasOwn(cellProjectionChannels, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const optionKey = cellProjectionChannels[channelName];
-    const binding = customChannels[channelName];
-    const raw = readFieldPath(row, getChannelField(binding));
-    if (raw === undefined || raw === null) continue;
-    const candidate: JsonObject = { ...(merged ?? staticProjection ?? {}), [optionKey]: raw as JsonValue };
-    if (parseCell !== undefined) {
-      try {
-        merged = parseCell(candidate);
-      } catch {
-        continue;
-      }
-    } else {
-      merged = candidate;
-    }
-  }
-
-  return merged ?? staticProjection;
-};
-
 /** 构造单元投影选项对象；三项均省略时返回 undefined 避免空对象分配 */
 export const buildCellProjectionOptions = (
   connection: CellProjectionOptions['connection'],
@@ -296,7 +261,7 @@ export const projectIntervalCellGeometry = (
             collectCellProjectionResolvers(mark, options.cellProjectionChannels, options.channels),
             row,
           )
-        : fallbackCellProjectionOf(mark, row, options?.cellProjectionChannels, options?.parseCell, staticProjection));
+        : staticProjection);
   const connection = mark.properties?.connection;
   const cornerRadius = mark.properties?.cornerRadius;
   return projectCoordinateCell(frame, cell, buildCellProjectionOptions(connection, projection, cornerRadius));

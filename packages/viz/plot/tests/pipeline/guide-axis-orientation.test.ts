@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel, measureNodeText } from '../helpers/text-measurement';
@@ -32,7 +32,7 @@ const expandOf = (
   datasets: Record<string, Array<Record<string, unknown>>>,
   options?: PlotsLoweringOptions,
 ) =>
-  lowerPlotWithDataArtifact(spec, datasets, {
+  lowerPlotCandidate(spec, datasets, {
     layout: { width: 420, height: 320 },
     provenance: true,
     ...options,

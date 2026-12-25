@@ -1,7 +1,7 @@
 import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { resolvePlotScaleRegistry } from '../../src/providers/scale';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -46,17 +46,17 @@ const plotOf = (padding: unknown = { kind: 'mark', marks: ['dots'] }, guides: Ar
 
 const frameOf = (spec: unknown, data = rows) =>
   [
-    ...lowerPlotWithDataArtifact(
+    ...lowerPlotCandidate(
       PlotSchema.parse(spec),
       { rows: data },
       { textMeasurer: measureLabel },
-    ).dataArtifact.frameByCoordinateScopeId.values(),
+    ).plan.frameByScope.values(),
   ][0];
 
 describe('mark padding 编译闭环', () => {
   it('实际 size 映射和最终 frame 使用紧凑留白', () => {
-    const result = lowerPlotWithDataArtifact(plotOf(), { rows }, { textMeasurer: measureLabel });
-    const frame = [...result.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const result = lowerPlotCandidate(plotOf(), { rows }, { textMeasurer: measureLabel });
+    const frame = [...result.plan.frameByScope.values()][0];
     const scale = frame.roleScales?.x;
 
     expect(scale).toBeDefined();
@@ -72,7 +72,7 @@ describe('mark padding 编译闭环', () => {
 
   it('未知 mark 不回退', () => {
     expect(() =>
-      lowerPlotWithDataArtifact(plotOf({ kind: 'mark', marks: ['missing'] }), { rows }, { textMeasurer: measureLabel }),
+      lowerPlotCandidate(plotOf({ kind: 'mark', marks: ['missing'] }), { rows }, { textMeasurer: measureLabel }),
     ).toThrow(/missing/);
   });
 });
@@ -109,8 +109,8 @@ describe('共享标记填充', () => {
       ...rows.map(row => ({ ...row, group: 'A' })),
       ...rows.map(row => ({ ...row, y: row.y * 100000, group: 'B' })),
     ];
-    const result = lowerPlotWithDataArtifact(spec, { rows: data }, { textMeasurer: measureLabel });
-    const frames = [...result.dataArtifact.frameByCoordinateScopeId.values()];
+    const result = lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel });
+    const frames = [...result.plan.frameByScope.values()];
 
     expect(frames.length).toBeGreaterThanOrEqual(2);
 
@@ -135,8 +135,8 @@ describe('共享标记填充', () => {
       scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, type, domain: [1, 10] } : scale)),
     });
     const data = [{ x: 1, y: 0, r: 2 }, rows[1], rows[2]];
-    const result = lowerPlotWithDataArtifact(spec, { rows: data }, { textMeasurer: measureLabel });
-    const frame = [...result.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const result = lowerPlotCandidate(spec, { rows: data }, { textMeasurer: measureLabel });
+    const frame = [...result.plan.frameByScope.values()][0];
     const scale = frame.roleScales!.x!;
 
     for (const row of data) {
@@ -208,11 +208,11 @@ describe('标记填充最终几何形状', () => {
       scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, type } : scale)),
     });
     const frame = [
-      ...lowerPlotWithDataArtifact(
+      ...lowerPlotCandidate(
         spec,
         { rows: data },
         { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
+      ).plan.frameByScope.values(),
     ][0];
     const scale = frame.roleScales!.x!;
 
@@ -266,11 +266,11 @@ describe('标记填充最终几何形状', () => {
       ),
     });
     const frame = [
-      ...lowerPlotWithDataArtifact(
+      ...lowerPlotCandidate(
         spec,
         { rows: data },
         { textMeasurer: measureLabel },
-      ).dataArtifact.frameByCoordinateScopeId.values(),
+      ).plan.frameByScope.values(),
     ][0];
     const radial = frame.roleScales!.y!;
 
@@ -296,7 +296,7 @@ describe('标记填充最终几何形状', () => {
 
     expect(frameOf(spec, outside).roleScales!.x!.domain()).toEqual(frameOf(spec).roleScales!.x!.domain());
     expect(
-      lowerPlotWithDataArtifact(PlotSchema.parse(spec), { rows: outside }, { textMeasurer: measureLabel }).dataArtifact,
+      lowerPlotCandidate(PlotSchema.parse(spec), { rows: outside }, { textMeasurer: measureLabel }).plan,
     ).toBeDefined();
   });
 
@@ -350,7 +350,7 @@ describe('标记填充功能', () => {
       ...base,
       scales: base.scales.map(scale => (scale.name === 'x' ? { ...scale, type: 'custom-affine' } : scale)),
     });
-    const result = lowerPlotWithDataArtifact(
+    const result = lowerPlotCandidate(
       spec,
       { rows },
       {
@@ -363,7 +363,7 @@ describe('标记填充功能', () => {
         textMeasurer: measureLabel,
       },
     );
-    const frame = [...result.dataArtifact.frameByCoordinateScopeId.values()][0];
+    const frame = [...result.plan.frameByScope.values()][0];
     const scale = frame.roleScales!.x!;
 
     expect(scale.coordinate(0) - scale.range()[0]).toBeGreaterThanOrEqual(2);
@@ -393,8 +393,8 @@ describe('标记填充功能', () => {
         },
       })),
     });
-    const result = lowerPlotWithDataArtifact(spec, { rows }, { textMeasurer: measureLabel });
-    const scale = [...result.dataArtifact.frameByCoordinateScopeId.values()][0].roleScales!.x!;
+    const result = lowerPlotCandidate(spec, { rows }, { textMeasurer: measureLabel });
+    const scale = [...result.plan.frameByScope.values()][0].roleScales!.x!;
     const positions = pointPositions(result.child as IRScope);
 
     expect(positions).toHaveLength(rows.length);
@@ -435,11 +435,11 @@ describe('标记填充有效观测值', () => {
     ];
     const domainOf = (spec: ReturnType<typeof plotOf>, data: typeof rows) =>
       [
-        ...lowerPlotWithDataArtifact(
+        ...lowerPlotCandidate(
           spec,
           { rows: data },
           { textMeasurer: measureLabel },
-        ).dataArtifact.frameByCoordinateScopeId.values(),
+        ).plan.frameByScope.values(),
       ][0].roleScales!.x!.domain();
 
     expect(domainOf(transformed, duplicateRows)).toEqual(domainOf(base, compactRows));
@@ -449,11 +449,11 @@ describe('标记填充有效观测值', () => {
     const base = plotOf();
     const getDomain = (data: Array<Record<string, number | null>>) =>
       [
-        ...lowerPlotWithDataArtifact(
+        ...lowerPlotCandidate(
           base,
           { rows: data },
           { textMeasurer: measureLabel },
-        ).dataArtifact.frameByCoordinateScopeId.values(),
+        ).plan.frameByScope.values(),
       ][0].roleScales!.x!.domain();
 
     expect(getDomain([...rows, { x: null, y: 0, r: 30 }])).toEqual(getDomain(rows));
@@ -490,8 +490,8 @@ describe('标记填充共享坐标视图', () => {
         },
       ],
     });
-    const result = lowerPlotWithDataArtifact(spec, { rows }, { textMeasurer: measureLabel });
-    const frames = [...result.dataArtifact.frameByCoordinateScopeId.values()];
+    const result = lowerPlotCandidate(spec, { rows }, { textMeasurer: measureLabel });
+    const frames = [...result.plan.frameByScope.values()];
 
     expect(frames.length).toBe(2);
     expect(frames[0].roleScales!.x!.domain()).toEqual(frames[1].roleScales!.x!.domain());

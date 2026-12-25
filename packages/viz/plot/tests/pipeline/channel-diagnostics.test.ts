@@ -15,7 +15,7 @@ import {
   PlotWarningCode,
   preparePlotData,
 } from '../../src';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
@@ -51,7 +51,7 @@ const makeSpec = (marks: Array<unknown>, extra: Record<string, unknown> = {}): I
   });
 
 const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotsLoweringOptions = {}) =>
-  lowerPlotWithDataArtifact(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
+  lowerPlotCandidate(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
 
 describe('ADR-033 通道数据异常诊断与回退契约', () => {
   describe('静态声明与配置错误仍必须 fail-fast（TC-02 ~ TC-04）', () => {
@@ -157,7 +157,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       // preparedData bypasses prepareRows -> must still fail in executeMarkTransform
       expect(() =>
-        lowerPlotWithDataArtifact(spec, {}, { textMeasurer: measureLabel, warnings: [] }, undefined, {
+        lowerPlotCandidate(spec, {}, { textMeasurer: measureLabel, warnings: [] }, undefined, {
           preparedData: {
             root: {
               rows: [{ x: 1, y: 2 }],
@@ -1206,7 +1206,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         dataBindings: { d: { kind: 'result', result: { rows: [], model: [] } } },
       });
       const emptyPrepared = await emptyPrep.execute();
-      const emptyLowered = lowerPlotWithDataArtifact(
+      const emptyLowered = lowerPlotCandidate(
         emptyCanonicalSpec,
         {},
         { textMeasurer: measureLabel },
@@ -1318,7 +1318,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           },
         ],
       });
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         pathSpec,
         {
           d: [
@@ -1357,7 +1357,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           },
         ],
       });
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         linkSpec,
         { d: [{ x1: 1, y1: 1, x2: 9, y2: 9, s: '#ff0000', bad: null }] },
         {

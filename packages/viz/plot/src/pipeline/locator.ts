@@ -1,36 +1,30 @@
-import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
-import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
-import type { DataRecord, Datasets } from '@retikz/data';
+import { readFieldPath, readSourceIndex, readSourceIndices } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { isRecord } from '@retikz/foundation';
 import type { JsonObject } from '@retikz/foundation';
-import type { Position, Vector2 } from '@retikz/math';
+import type { Position } from '@retikz/math';
 
 import type {
-  IntervalContext,
   PlotAnchorResolution,
   PlotFacetLocatorOptions,
   PlotLocator,
   PlotLocatorOptions,
   PreparedPlotData,
 } from '../contract';
-import type { CellProjectionResolverEntry } from '../providers';
-import {
-  buildIntervalContext,
-  collectCellProjectionResolvers,
-  MARK_REGISTRY,
-  projectIntervalCellGeometry,
-} from '../providers';
-import { doesFacetValueMatch, parseCoordinateProjection, resolveDatumAnchor } from '../resolve';
-import type { IRPlot, IRPlotMark } from '../schemas';
+import { projectRoleAnchor } from '../providers';
+import { doesFacetValueMatch } from '../resolve';
+import type { IRPlot } from '../schemas';
 import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
+import type { PlotsLoweringOptions } from './compile';
 import type {
-  PlotDataArtifactLowerResult,
+  LoweredPlotCandidate,
+  PathSeriesEndpointFact,
   PlotStandaloneOptions,
-  PlotsLoweringOptions,
-  PlotStructuralScope,
-} from './expand';
-import { lowerStandalonePlot } from './expand';
+  RenderedDatumFact,
+  RenderedPathScopeFact,
+} from './lower';
+import { lowerStandalonePlot } from './lower';
 import type { ProvenanceContext } from './provenance';
 import { buildDatumMeta } from './provenance';
 
@@ -159,118 +153,6 @@ export const decodeFacetAddressValue = (segment: string): PlotFacetLocatorOption
   return decoded;
 };
 
-/** 取某 mark 的 series 字段名（无则 undefined）；只有 path / interval 含 series */
-const seriesFieldOf = (mark: IRPlotMark): string | undefined =>
-  mark.type === PlotMark.Path || mark.type === PlotMark.Interval ? mark.encodings?.series : undefined;
-
-type RenderDatumEntry = PlotAnchorResolution & {
-  transformedIndex: number;
-  markIndex: number;
-};
-
-type RenderSeriesEntry = PlotAnchorResolution & {
-  markIndex: number;
-};
-
-const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
-
-const isNode = (child: IRChild): child is IRNode => child.type === 'node';
-
-const isPath = (child: IRChild): child is IRPath => child.type === 'path';
-
-const mergeMeta = (parent: JsonObject, own: JsonObject | undefined): JsonObject => ({
-  ...parent,
-  ...(own ?? {}),
-});
-
-const translateOffsetOf = (scope: IRScope): Vector2 => {
-  let x = 0;
-  let y = 0;
-
-  for (const transform of scope.transforms ?? []) {
-    if (transform.kind !== 'translate') continue;
-    x += transform.x;
-    y += transform.y;
-  }
-
-  return [x, y];
-};
-
-/** 从已下沉 datum Node 读取节点屏幕位置 */
-const renderDatumPositionOf = (node: IRNode, offset: Vector2): Position | null =>
-  Array.isArray(node.position) ? [node.position[0] + offset[0], node.position[1] + offset[1]] : null;
-
-const collectRenderDatumEntries = (
-  child: IRChild,
-  parentMeta: JsonObject = {},
-  offset: Vector2 = [0, 0],
-): Array<RenderDatumEntry> => {
-  if (isNode(child) || isPath(child)) {
-    const meta = mergeMeta(parentMeta, child.meta);
-    const transformedIndex = meta.transformedIndex;
-    const markIndex = meta.markIndex;
-    if (typeof transformedIndex !== 'number' || !Number.isInteger(transformedIndex)) return [];
-    if (typeof markIndex !== 'number' || !Number.isInteger(markIndex)) return [];
-
-    const start = isPath(child) ? child.children.find(step => step.kind === 'move') : undefined;
-    const position: Position | null = isNode(child)
-      ? renderDatumPositionOf(child, offset)
-      : start !== undefined && Array.isArray(start.to)
-        ? [start.to[0] + offset[0], start.to[1] + offset[1]]
-        : null;
-    if (position === null) return [];
-
-    const entry: RenderDatumEntry = {
-      position,
-      meta,
-      transformedIndex,
-      markIndex,
-    };
-
-    return child.id !== undefined ? [{ ...entry, id: child.id }] : [entry];
-  }
-
-  if (!isScope(child)) return [];
-
-  const meta = mergeMeta(parentMeta, child.meta);
-  const [dx, dy] = translateOffsetOf(child);
-  const nextOffset: Vector2 = [offset[0] + dx, offset[1] + dy];
-
-  return child.children.flatMap(item => collectRenderDatumEntries(item, meta, nextOffset));
-};
-
-/** 从已下沉 Path endpoint 收集带 series / facet context 的结构锚点 */
-const collectRenderSeriesEntries = (
-  child: IRChild,
-  parentMeta: JsonObject = {},
-  offset: Vector2 = [0, 0],
-): Array<RenderSeriesEntry> => {
-  if (isPath(child)) {
-    const meta = mergeMeta(parentMeta, child.meta);
-    const markIndex = meta.markIndex;
-    const series = meta.series;
-    if (typeof markIndex !== 'number' || !Number.isInteger(markIndex)) return [];
-    if (typeof series !== 'string' && typeof series !== 'number') return [];
-
-    return child.children.flatMap(step => {
-      if (!('to' in step) || !Array.isArray(step.to)) return [];
-
-      const [x, y] = step.to;
-      if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) return [];
-
-      return [{ position: [x + offset[0], y + offset[1]], meta, markIndex } satisfies RenderSeriesEntry];
-    });
-  }
-
-  if (!isScope(child)) return [];
-
-  const meta = mergeMeta(parentMeta, child.meta);
-  const [dx, dy] = translateOffsetOf(child);
-  const nextOffset: Vector2 = [offset[0] + dx, offset[1] + dy];
-
-  return child.children.flatMap(item => collectRenderSeriesEntries(item, meta, nextOffset));
-};
-
 const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
   opts?.coordinateView !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
 
@@ -298,87 +180,22 @@ const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefi
   return doesFacetMatch(meta, options?.facet);
 };
 
-const scopeLookupKeyOf = (markIndex: number, context: JsonObject | undefined): string =>
-  JSON.stringify([markIndex, context?.coordinateView ?? null, context?.track ?? null, context?.facet ?? null]);
+const contextKeyOf = (meta: JsonObject | undefined): string =>
+  JSON.stringify({
+    coordinateView: meta?.coordinateView,
+    arrangement: meta?.arrangement,
+    track: meta?.track,
+    facet: meta?.facet,
+  });
 
-/** 从一次 Plot lowering 的数据产物创建定位器 */
-export const createPlotLocatorFromDataArtifact = (
+/** 从一次 Plot 下沉产出的正向定位事实创建定位器（零 Core IR 遍历、零 Interval 二次投影） */
+export const createPlotLocatorFromCandidate = (
   spec: IRPlot,
   options: PlotsLoweringOptions,
-  lowered: PlotDataArtifactLowerResult,
+  lowered: LoweredPlotCandidate,
 ): PlotLocator => {
-  const renderEntries = collectRenderDatumEntries(lowered.child);
-  const renderSeriesEntries = collectRenderSeriesEntries(lowered.child);
-  const { structuralScopes } = lowered.dataArtifact;
-  const markRegistry = MARK_REGISTRY;
+  const { datumFacts, pathSeriesFacts, pathScopes, seriesFallbackScopes } = lowered.loweredFacts;
 
-  // 仅索引带自定义 projectCell 的 interval 作用域（无 projectCell 的默认采样兜底从不设置独立 anchor，entry.position 即精确值）
-  const customIntervalScopeByKey = new Map<string, PlotStructuralScope>();
-  for (const scope of structuralScopes) {
-    if (scope.markDataView.mark.type === PlotMark.Interval && scope.frame.projectCell !== undefined) {
-      customIntervalScopeByKey.set(scopeLookupKeyOf(scope.markDataView.markIndex, scope.scopeContext), scope);
-    }
-  }
-
-  const intervalScopeCache = new WeakMap<
-    PlotStructuralScope,
-    {
-      intervalContext: IntervalContext | undefined;
-      geometryOptions: {
-        validatedStaticParams: JsonObject | null;
-        parseCell?: (params: JsonObject) => JsonObject;
-        cellProjectionChannels?: Readonly<Record<string, string>>;
-        channels: PlotStructuralScope['channels'];
-        projectionResolvers: ReadonlyArray<CellProjectionResolverEntry> | undefined;
-      };
-    }
-  >();
-
-  const getOrCreateIntervalScopeCache = (scope: PlotStructuralScope) => {
-    const cached = intervalScopeCache.get(scope);
-    if (cached !== undefined) return cached;
-    const mark = scope.markDataView.mark;
-    const rows = scope.markDataView.dataView.rows;
-    const entry = {
-      intervalContext: mark.type === PlotMark.Interval ? buildIntervalContext(mark, scope.frame, rows) : undefined,
-      geometryOptions: {
-        validatedStaticParams:
-          mark.type === PlotMark.Interval
-            ? (parseCoordinateProjection(mark.properties?.projection, scope.projection, scope.frame.type, 'cell') ??
-              null)
-            : null,
-        parseCell: scope.projection?.parseCell,
-        cellProjectionChannels: scope.projection?.cellProjectionChannels,
-        channels: scope.channels,
-        projectionResolvers:
-          mark.type === PlotMark.Interval && scope.channels !== undefined
-            ? collectCellProjectionResolvers(mark, scope.projection?.cellProjectionChannels, scope.channels)
-            : undefined,
-      },
-    };
-    intervalScopeCache.set(scope, entry);
-    return entry;
-  };
-
-  const intervalAnchorInScope = (scope: PlotStructuralScope, row: DataRecord): Position | null => {
-    const mark = scope.markDataView.mark;
-    if (mark.type !== PlotMark.Interval) return null;
-    const { intervalContext, geometryOptions } = getOrCreateIntervalScopeCache(scope);
-    const geometry = projectIntervalCellGeometry(mark, row, scope.frame, intervalContext, geometryOptions);
-    return geometry === null ? null : (geometry.anchor ?? geometry.position);
-  };
-
-  const resolveRenderEntryPosition = (entry: RenderDatumEntry): Position => {
-    if (customIntervalScopeByKey.size === 0 || entry.meta.mark !== PlotMark.Interval) return entry.position;
-    const scope = customIntervalScopeByKey.get(scopeLookupKeyOf(entry.markIndex, entry.meta));
-    if (scope === undefined) return entry.position;
-    const rows = scope.markDataView.dataView.rows;
-    if (entry.transformedIndex < 0 || entry.transformedIndex >= rows.length) return entry.position;
-    const anchor = intervalAnchorInScope(scope, rows[entry.transformedIndex]);
-    return anchor === null ? entry.position : [anchor[0] + scope.offset[0], anchor[1] + scope.offset[1]];
-  };
-
-  // path结构锚点合成同构meta；point / interval直接返回实际Scene entry的meta与id
   const metaContext: ProvenanceContext = {
     plotId: spec.id,
     dataReference: spec.data.reference,
@@ -386,49 +203,52 @@ export const createPlotLocatorFromDataArtifact = (
     datumIdField: options.datumIdField,
   };
   const defaultMarkIndex = 0;
-  const anchorResolutionOf = (entry: RenderDatumEntry): PlotAnchorResolution => {
-    const position = resolveRenderEntryPosition(entry);
-    return entry.id === undefined ? { position, meta: entry.meta } : { position, meta: entry.meta, id: entry.id };
-  };
-  const matchingDatumEntries = (
+
+  const anchorResolutionOf = (entry: RenderedDatumFact): PlotAnchorResolution =>
+    entry.id === undefined
+      ? { position: entry.position, meta: entry.meta }
+      : { position: entry.position, meta: entry.meta, id: entry.id };
+
+  const matchingDatumFacts = (
     markIndex: number | undefined,
     transformedIndex: number,
     opts: PlotLocatorOptions | undefined,
-  ): Array<RenderDatumEntry> =>
-    renderEntries.filter(
+  ): Array<RenderedDatumFact> =>
+    datumFacts.filter(
       entry =>
         (markIndex === undefined || entry.markIndex === markIndex) &&
         entry.transformedIndex === transformedIndex &&
         doesContextMatch(entry.meta, opts),
     );
 
-  const matchingStructuralScopes = (
+  const matchingPathScopes = (
     markIndex: number | undefined,
     opts: PlotLocatorOptions | undefined,
-  ): Array<PlotStructuralScope> =>
-    structuralScopes.filter(
+  ): Array<RenderedPathScopeFact> =>
+    pathScopes.filter(
       scope =>
         (markIndex === undefined || scope.markDataView.markIndex === markIndex) &&
         doesContextMatch(scope.scopeContext ?? {}, opts),
     );
 
-  // path 图元没有独立 datum Node 时，从本次下沉记录的对应作用域投影结构锚点（含分面平移与布局上下文）
+  // Path 图元无独立 datum 节点时，从正向记录的非空路径作用域投影单行锚点（含分面平移与显式 series 过滤）
   const structuralPathAnchorsAt = (
     markIndex: number | undefined,
     transformedIndex: number,
     opts: PlotLocatorOptions | undefined,
   ): Array<PlotAnchorResolution> => {
     const hits: Array<PlotAnchorResolution> = [];
-    for (const scope of matchingStructuralScopes(markIndex, opts)) {
+    for (const scope of matchingPathScopes(markIndex, opts)) {
       const { markDataView, frame, offset, scopeContext } = scope;
-      if (markDataView.mark.type !== PlotMark.Path) continue;
+      const mark = markDataView.mark;
+      if (mark.type !== PlotMark.Path) continue;
 
       const rows = markDataView.dataView.rows;
       if (!Number.isInteger(transformedIndex) || transformedIndex < 0 || transformedIndex >= rows.length) continue;
 
       const row = rows[transformedIndex];
-      const seriesField = seriesFieldOf(markDataView.mark);
-      const seriesValue = seriesField ? readFieldPath(row, seriesField) : undefined;
+      const seriesField = mark.encodings.series;
+      const seriesValue = seriesField !== undefined ? readFieldPath(row, seriesField) : undefined;
       if (
         scope.renderedSeries !== undefined &&
         (typeof seriesValue !== 'string' && typeof seriesValue !== 'number'
@@ -437,20 +257,14 @@ export const createPlotLocatorFromDataArtifact = (
       ) {
         continue;
       }
-      const rawPosition = resolveDatumAnchor(
-        markDataView.mark,
-        { kind: 'row', row, transformedIndex },
-        frame,
-        { registry: markRegistry },
-        undefined,
-        scope.projection,
-      );
+
+      const rawPosition = projectRoleAnchor(mark, row, frame);
       if (rawPosition === null) continue;
 
       const meta: JsonObject = {
         ...(scopeContext ?? {}),
         ...buildDatumMeta(metaContext, {
-          markType: markDataView.mark.type,
+          markType: mark.type,
           markIndex: markDataView.markIndex,
           transformedIndex,
           sourceIndex: readSourceIndex(row),
@@ -471,7 +285,7 @@ export const createPlotLocatorFromDataArtifact = (
 
     const hasContext = hasContextOptions(opts);
     const markIndex = opts?.markIndex ?? (hasContext ? undefined : defaultMarkIndex);
-    const entries = matchingDatumEntries(markIndex, transformedIndex, opts);
+    const entries = matchingDatumFacts(markIndex, transformedIndex, opts);
     if (entries.length > 1) return null;
 
     const structuralHits = structuralPathAnchorsAt(markIndex, transformedIndex, opts);
@@ -484,108 +298,117 @@ export const createPlotLocatorFromDataArtifact = (
   const series: PlotLocator['series'] = (value, opts) => {
     const hasContext = hasContextOptions(opts);
     const markIndex = opts?.markIndex ?? (hasContext ? undefined : defaultMarkIndex);
-    const entries = [...renderEntries, ...renderSeriesEntries].filter(entry => {
-      if ((markIndex !== undefined && entry.markIndex !== markIndex) || !doesContextMatch(entry.meta, opts)) {
-        return false;
-      }
+    const entries: Array<RenderedDatumFact | PathSeriesEndpointFact> = [...datumFacts, ...pathSeriesFacts].filter(
+      entry => {
+        if ((markIndex !== undefined && entry.markIndex !== markIndex) || !doesContextMatch(entry.meta, opts)) {
+          return false;
+        }
 
-      const seriesValue = entry.meta.series;
-
-      return seriesValue != null && (seriesValue === value || String(seriesValue) === String(value));
-    });
+        const seriesValue = entry.meta.series;
+        return seriesValue != null && (seriesValue === value || String(seriesValue) === String(value));
+      },
+    );
     if (entries.length > 0) {
-      const contexts = new Set(
-        entries.map(entry =>
-          JSON.stringify({
-            coordinateView: entry.meta.coordinateView,
-            arrangement: entry.meta.arrangement,
-            track: entry.meta.track,
-            facet: entry.meta.facet,
-          }),
-        ),
-      );
+      const contexts = new Set(entries.map(entry => contextKeyOf(entry.meta)));
       if (contexts.size > 1) return null;
 
-      const isRenderDatumEntry = (entry: RenderDatumEntry | RenderSeriesEntry): entry is RenderDatumEntry =>
-        'transformedIndex' in entry;
-      const positions = entries.map(entry =>
-        isRenderDatumEntry(entry) ? resolveRenderEntryPosition(entry) : entry.position,
-      );
       const position: Position = [
-        positions.reduce((sum, item) => sum + item[0], 0) / positions.length,
-        positions.reduce((sum, item) => sum + item[1], 0) / positions.length,
+        entries.reduce((sum, item) => sum + item.position[0], 0) / entries.length,
+        entries.reduce((sum, item) => sum + item.position[1], 0) / entries.length,
       ];
 
       return { position, meta: entries[entries.length - 1].meta };
     }
 
-    const candidates = matchingStructuralScopes(markIndex, opts);
-    if (candidates.length === 0) return null;
+    if (seriesFallbackScopes.length === 0) return null;
 
     const contextKeys = new Set<string>();
     let sumX = 0;
     let sumY = 0;
     let count = 0;
-    let matchedScope: PlotStructuralScope | undefined;
+    let matchedScopeMeta: Readonly<{ markType: PlotMark; markIndex: number; scopeContext?: JsonObject }> | undefined;
 
-    for (const scope of candidates) {
-      const { markDataView, frame, offset, scopeContext } = scope;
+    for (const scope of seriesFallbackScopes) {
+      if (scope.kind === 'interval') {
+        const { fact } = scope;
+        if (
+          (markIndex !== undefined && fact.markIndex !== markIndex) ||
+          !doesContextMatch(fact.scopeContext ?? {}, opts)
+        ) {
+          continue;
+        }
+        for (const entry of fact.entries) {
+          if (
+            entry.seriesValue == null ||
+            (entry.seriesValue !== value && String(entry.seriesValue) !== String(value))
+          ) {
+            continue;
+          }
+          contextKeys.add(contextKeyOf(fact.scopeContext));
+          if (contextKeys.size > 1) return null;
+          sumX += entry.anchorPosition[0];
+          sumY += entry.anchorPosition[1];
+          count += 1;
+          matchedScopeMeta = {
+            markType: fact.markType,
+            markIndex: fact.markIndex,
+            scopeContext: fact.scopeContext,
+          };
+        }
+        continue;
+      }
+
+      const { fact } = scope;
+      const { markDataView, frame, offset, scopeContext } = fact;
       const mark = markDataView.mark;
-      const seriesField = seriesFieldOf(mark);
+      if (
+        mark.type !== PlotMark.Path ||
+        (markIndex !== undefined && markDataView.markIndex !== markIndex) ||
+        !doesContextMatch(scopeContext ?? {}, opts)
+      ) {
+        continue;
+      }
+
+      const seriesField = mark.encodings.series;
       if (seriesField === undefined) continue;
 
-      const rows = markDataView.dataView.rows;
-
-      for (const [transformedIndex, row] of rows.entries()) {
-        // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
+      for (const row of markDataView.dataView.rows) {
         const fieldValue = readFieldPath(row, seriesField);
         if (fieldValue == null || (fieldValue !== value && String(fieldValue) !== String(value))) continue;
         if (
-          scope.renderedSeries !== undefined &&
+          fact.renderedSeries !== undefined &&
           (typeof fieldValue !== 'string' && typeof fieldValue !== 'number'
             ? true
-            : !scope.renderedSeries.has(fieldValue))
+            : !fact.renderedSeries.has(fieldValue))
         ) {
           continue;
         }
 
-        const rawPosition =
-          mark.type === PlotMark.Interval
-            ? intervalAnchorInScope(scope, row)
-            : resolveDatumAnchor(
-                mark,
-                { kind: 'row', row, transformedIndex },
-                frame,
-                { registry: markRegistry },
-                undefined,
-              );
-        if (!rawPosition) continue;
+        const rawPosition = projectRoleAnchor(mark, row, frame);
+        if (rawPosition === null) continue;
 
-        contextKeys.add(
-          JSON.stringify({
-            coordinateView: scopeContext?.coordinateView,
-            arrangement: scopeContext?.arrangement,
-            track: scopeContext?.track,
-            facet: scopeContext?.facet,
-          }),
-        );
+        contextKeys.add(contextKeyOf(scopeContext));
         if (contextKeys.size > 1) return null;
 
         sumX += rawPosition[0] + offset[0];
         sumY += rawPosition[1] + offset[1];
-        count++;
-        matchedScope = scope;
+        count += 1;
+        matchedScopeMeta = {
+          markType: mark.type,
+          markIndex: markDataView.markIndex,
+          scopeContext,
+        };
       }
     }
 
-    if (count === 0 || matchedScope === undefined) return null;
+    if (count === 0 || matchedScopeMeta === undefined) return null;
 
     const meta: JsonObject = {
-      ...(matchedScope.scopeContext ?? {}),
+      ...(matchedScopeMeta.scopeContext ?? {}),
       source: 'plot',
       dataReference: spec.data.reference,
-      mark: matchedScope.markDataView.mark.type,
-      markIndex: matchedScope.markDataView.markIndex,
+      mark: matchedScopeMeta.markType,
+      markIndex: matchedScopeMeta.markIndex,
       series: typeof value === 'string' || typeof value === 'number' ? value : String(value),
     };
 
@@ -597,14 +420,13 @@ export const createPlotLocatorFromDataArtifact = (
 
     const parts = address.split('.');
 
-    // 形态：'<plotId>.datum.<i>' / '<plotId>.series.<v>'；root 无 id 时 'datum.<i>' / 'series.<v>'
     let rest: Array<string>;
     if (spec.id !== undefined && parts[0] === spec.id) {
       rest = parts.slice(1);
     } else if (spec.id === undefined) {
       rest = parts;
     } else {
-      return null; // 有 plotId 但前缀不符
+      return null;
     }
 
     if (rest.at(-2) === 'datum' && rest.at(-1)?.trim() === '') return null;
@@ -644,8 +466,8 @@ export const createPlotLocatorFromDataArtifact = (
   return { datum, series, resolve };
 };
 
-/** 解析定位器生效画布尺寸并检查数据集可用性，供普通定位器与血缘定位器共用 */
-export const resolvePlotLocatorAvailability = (
+/** 检查定位器生效画布尺寸与数据集可用性，供普通定位器与血缘定位器共用 */
+export const getPlotLocatorAvailability = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotStandaloneOptions,
@@ -661,7 +483,7 @@ export const resolvePlotLocatorAvailability = (
 
 /**
  * 使用与 Plot 编译相同的 `spec`、`datasets` 和 `options` 创建场景锚点定位器
- * @description 定位器直接消费一次完整下沉产出的场景与运行时产物；未传入 `preparedData` 且数据集缺失，或画布尺寸非法时返回恒返回 `null` 的空定位器
+ * @description 定位器直接消费一次完整编译与下沉正向产出的定位事实；未传入 `preparedData` 且数据集缺失，或画布尺寸非法时返回恒返回 `null` 的空定位器
  * @param spec Plot IR 节点
  * @param datasets 外部数据集映射表
  * @param options 布局、扩展定义与主题等独立编译选项
@@ -675,7 +497,7 @@ export const createPlotLocator = (
   options: PlotStandaloneOptions,
   preparedData?: PreparedPlotData,
 ): PlotLocator => {
-  const { width, height, valid } = resolvePlotLocatorAvailability(spec, datasets, options, preparedData);
+  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options, preparedData);
 
   // 数据集缺失（且未提供 preparedData）或尺寸非法时给出空 locator（解析全 null），而非抛——保 resolve 永不 throw 的契约
   if (!valid) {
@@ -692,13 +514,13 @@ export const createPlotLocator = (
     {
       ...options,
       layout: { ...options.layout, width, height },
-
       provenance: true,
       datumProvenance: true,
     },
     undefined,
     preparedData,
+    { collectFacts: true },
   );
 
-  return createPlotLocatorFromDataArtifact(spec, options, lowered);
+  return createPlotLocatorFromCandidate(spec, options, lowered);
 };

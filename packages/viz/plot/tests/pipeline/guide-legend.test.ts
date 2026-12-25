@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { strictObject, string } from 'zod';
 
 import { createPlotCompositeDefinitions, defineChannel } from '../../src';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -21,7 +21,7 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
 const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions = opts): IRScope =>
-  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 
@@ -963,7 +963,7 @@ describe('数值属性、透明度图例与排版接入', () => {
       ],
       guides: [{ type: 'legend', channel: 'color', position: 'right' }],
     });
-    const polarResult = lowerPlotWithDataArtifact(
+    const polarResult = lowerPlotCandidate(
       polarSpec,
       {
         d: [
@@ -979,7 +979,7 @@ describe('数值属性、透明度图例与排版接入', () => {
     expect(polarLegend).toBeDefined();
     const translate = polarLegend?.transforms?.find(item => item.kind === 'translate');
     expect(translate && 'x' in translate ? translate.x : undefined).toBeLessThan(400);
-    const frame = polarResult.dataArtifact.frameByCoordinateScopeId.get('default');
+    const frame = polarResult.plan.frameByScope.get('default');
     expect(frame && 'center' in frame && Array.isArray(frame.center) ? frame.center[0] : undefined).toBeLessThan(200);
   });
 
@@ -1025,7 +1025,7 @@ describe('数值属性、透明度图例与排版接入', () => {
       ],
       guides: [{ type: 'legend', channel: 'color' }],
     });
-    const colorLowered = lowerPlotWithDataArtifact(
+    const colorLowered = lowerPlotCandidate(
       colorSpec,
       {
         d: [
@@ -1074,7 +1074,7 @@ describe('数值属性、透明度图例与排版接入', () => {
       deliver: { node: () => {} },
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({
           namespace: 'plot',
           type: 'plot',
@@ -1138,7 +1138,7 @@ describe('数值属性、透明度图例与排版接入', () => {
       },
     });
     expect(() =>
-      lowerPlotWithDataArtifact(
+      lowerPlotCandidate(
         PlotSchema.parse({
           namespace: 'plot',
           type: 'plot',

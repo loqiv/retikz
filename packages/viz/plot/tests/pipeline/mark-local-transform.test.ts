@@ -4,8 +4,8 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 import { object } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { collectSourceFieldSets } from '../../src/pipeline/source-fields';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -91,7 +91,7 @@ describe('标记局部变换', () => {
         },
       ],
     });
-    const { dataArtifact } = lowerPlotWithDataArtifact(
+    const { plan } = lowerPlotCandidate(
       spec,
       { rows: [] },
       {
@@ -106,12 +106,12 @@ describe('标记局部变换', () => {
       { name: 'range' },
     ];
 
-    expect(dataArtifact.rootDataView.model).toEqual(expectedModel);
-    expect(dataArtifact.markDataViews[0].dataView.model).toEqual(expectedModel);
-    expect(dataArtifact.markDataViews[0].dataView.model.find(field => field.name === 'range')).toEqual({
+    expect(plan.rootDataView.model).toEqual(expectedModel);
+    expect(plan.markDataViews[0].dataView.model).toEqual(expectedModel);
+    expect(plan.markDataViews[0].dataView.model.find(field => field.name === 'range')).toEqual({
       name: 'range',
     });
-    expect(dataArtifact.markDataViews[0].dataView.rows).toEqual([]);
+    expect(plan.markDataViews[0].dataView.rows).toEqual([]);
   });
 
   it('标记本地转换字段馈送源字段集合', () => {
@@ -143,7 +143,7 @@ describe('标记局部变换', () => {
   });
 
   it('内置标记与数据视图均使用局部变换行下沉', () => {
-    const { child, dataArtifact } = lowerPlotWithDataArtifact(
+    const { child, plan } = lowerPlotCandidate(
       groupPointSpec(),
       {
         sales: [
@@ -156,7 +156,7 @@ describe('标记局部变换', () => {
     );
 
     expect(((child as IRScope).children[0] as IRScope).children).toHaveLength(2);
-    expect(dataArtifact.markDataViews[0].dataView.rows).toEqual([
+    expect(plan.markDataViews[0].dataView.rows).toEqual([
       expect.objectContaining({ category: 'A', total: 10 }),
       expect.objectContaining({ category: 'B', total: 3 }),
     ]);
@@ -181,7 +181,7 @@ describe('标记局部变换', () => {
         },
       ],
     });
-    const { child } = lowerPlotWithDataArtifact(
+    const { child } = lowerPlotCandidate(
       spec,
       {
         sales: [

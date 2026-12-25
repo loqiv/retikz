@@ -1,7 +1,7 @@
 import type { IRNode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { layoutPlotArea } from '../../src/providers';
 import { PlotSchema } from '../../src/schemas';
 import { measureLabel } from '../helpers/text-measurement';
@@ -200,7 +200,7 @@ describe('layoutPlotArea（契约）', () => {
       ],
     });
 
-    const result = lowerPlotWithDataArtifact(
+    const result = lowerPlotCandidate(
       spec,
       { d: [{ x: 10, y: 20 }] },
       { layout: { width: 400, height: 300 }, textMeasurer: measureLabel },

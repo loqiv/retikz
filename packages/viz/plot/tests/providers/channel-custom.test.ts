@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { defineChannel } from '../../src/contract';
 import type { AnyChannelDefinition } from '../../src/contract';
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { swatchNodesOf } from '../helpers/legend';
@@ -166,14 +166,14 @@ const firstLayer = (
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions,
 ): IRScope =>
-  (lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope)
+  (lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope)
     .children[0] as IRScope;
 
 const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions,
-): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
+): IRScope => lowerPlotCandidate(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 describe('自定义节点通道与图例扩展', () => {
   const rows = [

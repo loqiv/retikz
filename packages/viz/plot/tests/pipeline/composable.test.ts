@@ -1,9 +1,9 @@
 import type { IRNode, IRScene, IRScope, IRTarget, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
@@ -31,7 +31,7 @@ const pointSpec = (extra: Record<string, unknown> = {}): IRPlot =>
   });
 
 const expandOf = (spec: IRPlot, options?: PlotsLoweringOptions): IRScope =>
-  lowerPlotWithDataArtifact(spec, { sales: SALES }, { ...options, textMeasurer: measureLabel }).child as IRScope;
+  lowerPlotCandidate(spec, { sales: SALES }, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const nodeWidth = (node: IRNode): number => {
   const size = node.layout?.minimumSize;
