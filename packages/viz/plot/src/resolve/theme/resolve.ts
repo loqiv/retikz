@@ -1,4 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
+import { categoricalColorAt } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -6,6 +7,10 @@ import { buildNeutralPlotDefaults, getNeutralAxisRules, resolvePlotThemeRegistry
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';
+
+/** 从分类调色板按序号循环取色，供编译期默认颜色分配与图例共享 */
+export const paletteColorAt = (palette: ReadonlyArray<string>, index: number): string =>
+  categoricalColorAt(palette, index);
 
 type DefaultsLayer = Readonly<{
   kind: PlotThemeLayerKind;

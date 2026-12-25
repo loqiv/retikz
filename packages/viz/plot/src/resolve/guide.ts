@@ -3,11 +3,11 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { PositionScale, TickSet } from '../contract';
+import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
 import { RetikzPlotError } from '../error';
 import { defaultOriginAxisTickSideOf } from '../geometry';
 import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit } from '../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
 import { createScalarFormatter } from '../shared';
 
 /** 将 guide 维度映射为坐标角色（polar 将 x/y 分别映射为 angular/radial 以防止同角色重复轴） */
@@ -45,6 +45,31 @@ export const assertUniqueAxisPlacement = (
 
     seen.add(key);
   }
+};
+
+/** 确定 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
+export const resolveOpacityLegendColor = (
+  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
+  mark: IRPlotMark,
+  defaultColor: string,
+): string => {
+  const colors = new Set<string>();
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
+    if (paintDescriptor !== undefined) {
+      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
+      for (const paint of range) {
+        if (paint === 'none') continue;
+        colors.add(typeof paint === 'string' ? paint : 'currentColor');
+      }
+    } else {
+      const staticPaint = mark.properties?.[channel];
+      if (staticPaint !== undefined && staticPaint !== 'none') {
+        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
+      }
+    }
+  }
+  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
 };
 
 /** 坐标轴网格启用且以对象配置时可用的字段 */

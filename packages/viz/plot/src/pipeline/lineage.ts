@@ -1,5 +1,4 @@
 import type { IRChild } from '@retikz/core';
-import { getPathStepSlots } from '@retikz/core';
 import type {
   DataValueSampleOptions,
   DataSourceIdentity,
@@ -33,6 +32,7 @@ import type { ViewResolution } from '../resolve';
 import {
   coordinateScopeIdOf,
   doesItemMatchFacet,
+  forEachLinkStepSlot,
   isSingleMark,
   resolveFacetPanels,
   resolvePlotLineageOptions,
@@ -144,11 +144,7 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
     } else if (target === 'from' || target === 'to') {
       visitLinkTarget(binding, target);
     } else if (target === 'steps' && mark.type === PlotMark.Link && 'steps' in mark.encodings) {
-      for (let index = 0; index < mark.encodings.steps.length; index += 1) {
-        for (const { slot, value } of getPathStepSlots(mark.encodings.steps[index])) {
-          visitLinkTarget(value, `steps.${index}.${slot}`);
-        }
-      }
+      forEachLinkStepSlot(mark, (path, value) => visitLinkTarget(value, path));
     } else {
       visit(binding, target);
     }

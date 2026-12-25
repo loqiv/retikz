@@ -2,22 +2,21 @@ import type { IRStep, PathCommand } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isFinitePoint, point } from '@retikz/math';
 
-import { RetikzPlotError } from '../error';
 import type { ArcCommandGeometry } from '../geometry';
 import { calculateArcCommandGeometry, isZeroSweepArc } from '../geometry';
+
+export {
+  assertRibbonCommandsCompatible,
+  isSingleStraightLineCommands,
+  materializeOpenPathCommands,
+  reversePathCommands,
+} from '../geometry';
 
 /** `pathCommandsToSteps` 下沉选项 */
 export type PathCommandsToStepsOptions = Readonly<{
   /** 是否允许规范顺时针整圈圆 / 轴对齐整椭圆折叠为 `circlePath` / `ellipsePath`；闭合区域拼合半边与 Ribbon 中心线传 `false` 以保留精确方向与 `close` 拓扑 */
   standaloneFullArc?: boolean;
 }>;
-
-type DirectedOp =
-  | { kind: 'line'; from: Position; to: Position }
-  | { kind: 'quad'; from: Position; control: Position; to: Position }
-  | { kind: 'cubic'; from: Position; control1: Position; control2: Position; to: Position }
-  | { kind: 'arc'; command: Extract<PathCommand, { kind: 'arc' }> }
-  | { kind: 'ellipseArc'; command: Extract<PathCommand, { kind: 'ellipseArc' }> };
 
 const isCanonicalZeroAngle = (angle: number | undefined): boolean => {
   if (angle === undefined) return true;
@@ -248,241 +247,6 @@ export const pathCommandsToSteps = (
   return drawableCount > 0 ? steps : null;
 };
 
-/** 判断命令序列是否为单段开放直线 `[move, line]`，供同组网格合并为单条 `IRPath` 优化复用 */
-export const isSingleStraightLineCommands = (commands: ReadonlyArray<PathCommand>): boolean =>
-  commands.length === 2 && commands[0].kind === 'move' && commands[1].kind === 'line';
-
-/** 将单子路径 `PathCommand` 序列展开为显式开放路径：若末尾 `close` 隐含未闭合回连段，则物化为 `line(subpathStart)` 后再移除 `close` */
-export const materializeOpenPathCommands = (commands: ReadonlyArray<PathCommand>): Array<PathCommand> | null => {
-  if (commands.length === 0) return null;
-
-  const out: Array<PathCommand> = [];
-  let cursor: Position | null = null;
-  let subpathStart: Position | null = null;
-  let drawableCount = 0;
-
-  for (const command of commands) {
-    switch (command.kind) {
-      case 'move': {
-        if (!isFinitePoint(command.to)) return null;
-        if (drawableCount > 0) return null;
-        const to: Position = [command.to[0], command.to[1]];
-        out.push({ kind: 'move', to });
-        cursor = to;
-        subpathStart = to;
-        break;
-      }
-      case 'line': {
-        if (cursor === null || !isFinitePoint(command.to)) return null;
-        const to: Position = [command.to[0], command.to[1]];
-        out.push({ kind: 'line', to });
-        cursor = to;
-        drawableCount += 1;
-        break;
-      }
-      case 'quad': {
-        if (cursor === null || !isFinitePoint(command.control) || !isFinitePoint(command.to)) return null;
-        const to: Position = [command.to[0], command.to[1]];
-        out.push({ kind: 'quad', control: [command.control[0], command.control[1]], to });
-        cursor = to;
-        drawableCount += 1;
-        break;
-      }
-      case 'cubic': {
-        if (
-          cursor === null ||
-          !isFinitePoint(command.control1) ||
-          !isFinitePoint(command.control2) ||
-          !isFinitePoint(command.to)
-        ) {
-          return null;
-        }
-        const to: Position = [command.to[0], command.to[1]];
-        out.push({
-          kind: 'cubic',
-          control1: [command.control1[0], command.control1[1]],
-          control2: [command.control2[0], command.control2[1]],
-          to,
-        });
-        cursor = to;
-        drawableCount += 1;
-        break;
-      }
-      case 'arc':
-      case 'ellipseArc': {
-        const arc = calculateArcCommandGeometry(command);
-        if (arc === null) return null;
-        if (isZeroSweepArc(arc)) break;
-        if (subpathStart === null) subpathStart = arc.start;
-        out.push(command);
-        cursor = arc.end;
-        drawableCount += 1;
-        break;
-      }
-      case 'close': {
-        if (cursor === null || subpathStart === null) return null;
-        if (point.distance(cursor, subpathStart) > DEFAULT_EPSILON) {
-          out.push({ kind: 'line', to: subpathStart });
-          cursor = subpathStart;
-        }
-        break;
-      }
-    }
-  }
-
-  return drawableCount > 0 ? out : null;
-};
-
-/** 反转单子路径 `PathCommand` 序列的绘制方向（供闭合面积图底边反向拼接，保证跨接缝方向与顶边严格相反） */
-export const reversePathCommands = (commands: ReadonlyArray<PathCommand>): Array<PathCommand> | null => {
-  if (commands.length === 0) return null;
-
-  const ops: Array<DirectedOp> = [];
-  let cursor: Position | null = null;
-  let subpathStart: Position | null = null;
-
-  for (const command of commands) {
-    switch (command.kind) {
-      case 'move': {
-        if (!isFinitePoint(command.to)) return null;
-        if (ops.length > 0) return null;
-        cursor = [command.to[0], command.to[1]];
-        subpathStart = cursor;
-        break;
-      }
-      case 'line': {
-        if (cursor === null || !isFinitePoint(command.to)) return null;
-        const to: Position = [command.to[0], command.to[1]];
-        ops.push({ kind: 'line', from: cursor, to });
-        cursor = to;
-        break;
-      }
-      case 'quad': {
-        if (cursor === null || !isFinitePoint(command.control) || !isFinitePoint(command.to)) return null;
-        const to: Position = [command.to[0], command.to[1]];
-        ops.push({ kind: 'quad', from: cursor, control: [command.control[0], command.control[1]], to });
-        cursor = to;
-        break;
-      }
-      case 'cubic': {
-        if (
-          cursor === null ||
-          !isFinitePoint(command.control1) ||
-          !isFinitePoint(command.control2) ||
-          !isFinitePoint(command.to)
-        ) {
-          return null;
-        }
-        const to: Position = [command.to[0], command.to[1]];
-        ops.push({
-          kind: 'cubic',
-          from: cursor,
-          control1: [command.control1[0], command.control1[1]],
-          control2: [command.control2[0], command.control2[1]],
-          to,
-        });
-        cursor = to;
-        break;
-      }
-      case 'arc': {
-        const arc = calculateArcCommandGeometry(command);
-        if (arc === null) return null;
-        if (isZeroSweepArc(arc)) break;
-        if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
-          ops.push({ kind: 'line', from: cursor, to: arc.start });
-        }
-        if (subpathStart === null) subpathStart = arc.start;
-        ops.push({
-          kind: 'arc',
-          command: {
-            kind: 'arc',
-            center: arc.center,
-            radius: arc.radiusX,
-            startAngle: arc.startAngle,
-            endAngle: arc.endAngle,
-            counterClockwise: arc.endAngle < arc.startAngle,
-          },
-        });
-        cursor = arc.end;
-        break;
-      }
-      case 'ellipseArc': {
-        const arc = calculateArcCommandGeometry(command);
-        if (arc === null) return null;
-        if (isZeroSweepArc(arc)) break;
-        if (cursor !== null && point.distance(cursor, arc.start) > DEFAULT_EPSILON) {
-          ops.push({ kind: 'line', from: cursor, to: arc.start });
-        }
-        if (subpathStart === null) subpathStart = arc.start;
-        ops.push({
-          kind: 'ellipseArc',
-          command: {
-            kind: 'ellipseArc',
-            center: arc.center,
-            radiusX: arc.radiusX,
-            radiusY: arc.radiusY,
-            ...(command.rotation !== undefined ? { rotation: command.rotation } : {}),
-            startAngle: arc.startAngle,
-            endAngle: arc.endAngle,
-            counterClockwise: arc.endAngle < arc.startAngle,
-          },
-        });
-        cursor = arc.end;
-        break;
-      }
-      case 'close': {
-        if (cursor !== null && subpathStart !== null && point.distance(cursor, subpathStart) > DEFAULT_EPSILON) {
-          ops.push({ kind: 'line', from: cursor, to: subpathStart });
-          cursor = subpathStart;
-        }
-        break;
-      }
-    }
-  }
-
-  if (ops.length === 0 || cursor === null) return null;
-  const reversed: Array<PathCommand> = [{ kind: 'move', to: cursor }];
-
-  for (let index = ops.length - 1; index >= 0; index -= 1) {
-    const op = ops[index];
-    switch (op.kind) {
-      case 'line':
-        reversed.push({ kind: 'line', to: op.from });
-        break;
-      case 'quad':
-        reversed.push({ kind: 'quad', control: op.control, to: op.from });
-        break;
-      case 'cubic':
-        reversed.push({ kind: 'cubic', control1: op.control2, control2: op.control1, to: op.from });
-        break;
-      case 'arc':
-        reversed.push({
-          kind: 'arc',
-          center: op.command.center,
-          radius: op.command.radius,
-          startAngle: op.command.endAngle,
-          endAngle: op.command.startAngle,
-          counterClockwise: !(op.command.counterClockwise ?? false),
-        });
-        break;
-      case 'ellipseArc':
-        reversed.push({
-          kind: 'ellipseArc',
-          center: op.command.center,
-          radiusX: op.command.radiusX,
-          radiusY: op.command.radiusY,
-          ...(op.command.rotation !== undefined ? { rotation: op.command.rotation } : {}),
-          startAngle: op.command.endAngle,
-          endAngle: op.command.startAngle,
-          counterClockwise: !(op.command.counterClockwise ?? false),
-        });
-        break;
-    }
-  }
-
-  return reversed;
-};
-
 /** 将顶边与已按返程顺序排好的底边步骤序列合并为单条闭合区域路径（剥离各自末尾 `cycle`，经 `line` 衔接并以单一 `cycle` 闭合） */
 export const appendReturnPathSteps = (
   topSteps: ReadonlyArray<IRStep>,
@@ -500,28 +264,4 @@ export const appendReturnPathSteps = (
     ...openBottom.slice(1),
     { type: 'step', kind: 'cycle' },
   ];
-};
-
-/** 在下沉优化前校验 `ribbon` 链接源命令为单一连续开放子路径（禁止多 `move` 断点或 `close` 闭合） */
-export const assertRibbonCommandsCompatible = (commands: ReadonlyArray<PathCommand>): void => {
-  let moveCount = 0;
-  let started = false;
-  for (const command of commands) {
-    if (command.kind === 'move') {
-      moveCount += 1;
-      started = true;
-    } else if (command.kind === 'close') {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    } else if (!started && (command.kind === 'arc' || command.kind === 'ellipseArc')) {
-      moveCount += 1;
-      started = true;
-    }
-    if (moveCount > 1) {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    }
-  }
 };

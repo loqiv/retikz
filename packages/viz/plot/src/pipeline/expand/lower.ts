@@ -7,13 +7,7 @@ import type {
   LayoutAxisProposal,
   LayoutChildHandle,
 } from '@retikz/core';
-import {
-  categoricalColorAt,
-  DEFAULT_CANONICAL_THEME,
-  defineComposite,
-  LayoutAxisProposalKind,
-  LayoutChildProbeKind,
-} from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME, defineComposite, LayoutAxisProposalKind, LayoutChildProbeKind } from '@retikz/core';
 import type {
   DataLineageOptions,
   DataLineageRun,
@@ -59,6 +53,7 @@ import {
   isLegendGuide,
   markDomainPaddingOf,
   mergeAxisGuideDefaults,
+  paletteColorAt,
   resolveAttributeMapping,
   resolveChannelScale,
   resolveGuideTicks,
@@ -264,7 +259,7 @@ const resolveCachedMarkChannelResolution = (
   const cached = runtime.markChannelCache.get(view.markIndex);
   if (cached !== undefined) return cached;
 
-  const defaultColor = categoricalColorAt(
+  const defaultColor = paletteColorAt(
     runtime.resolvedTheme.palette.categorical,
     runtime.defaultColorPaletteIndices[view.markIndex] ?? view.markIndex,
   );
@@ -584,7 +579,7 @@ export const lowerPlotWithDataArtifact = (
     rows: rootDataView.rows,
     model: rootDataView.model,
     registries: { channels: channelRegistry, marks: markRegistry },
-    defaultColor: categoricalColorAt(resolvedTheme.palette.categorical, 0),
+    defaultColor: paletteColorAt(resolvedTheme.palette.categorical, 0),
     resolveChannelScale: (operation, values, context) =>
       resolveChannelScale(operation, values, context, { registry: scaleRegistry }),
     resolveCategoryDomain: (values, order) => resolveCategoryDomain(values, order, fieldOrderRegistry),

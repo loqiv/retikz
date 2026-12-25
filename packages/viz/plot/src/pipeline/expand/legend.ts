@@ -1,5 +1,4 @@
 import type { IRGradientStop, IRScope, IRShapeValue } from '@retikz/core';
-import { categoricalColorAt, CssColorSchema, ShapeValueSchema } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
@@ -18,14 +17,16 @@ import type {
 } from '../../resolve';
 import {
   createPositionScale,
+  paletteColorAt,
   resolveGuideTicks,
   resolveLegendBinding,
   resolveLegendGuideTokens,
   resolveLegendPlacement,
   resolveMarkChannels,
+  resolveOpacityLegendColor,
 } from '../../resolve';
-import type { IRPlot, IRPlotLegendGuide, IRPlotMark } from '../../schemas';
-import { LegendSymbolFit } from '../../schemas';
+import type { IRPlot, IRPlotLegendGuide } from '../../schemas';
+import { isValidCssColor, isValidShapeValue, LegendSymbolFit } from '../../schemas';
 import { LegendForm } from '../../shared';
 import {
   buildLegendGlyph,
@@ -53,31 +54,6 @@ type LegendContentContext = Readonly<{
 
 type ResolvedColorBinding = Extract<LegendBindingResolution, { kind: 'color' }>;
 type ResolvedChannelBinding = Extract<LegendBindingResolution, { kind: 'channel' }>;
-
-/** 计算 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
-const resolveOpacityLegendColor = (
-  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
-  mark: IRPlotMark,
-  defaultColor: string,
-): string => {
-  const colors = new Set<string>();
-  for (const channel of ['color', 'fill', 'stroke'] as const) {
-    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
-    if (paintDescriptor !== undefined) {
-      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
-      for (const paint of range) {
-        if (paint === 'none') continue;
-        colors.add(typeof paint === 'string' ? paint : 'currentColor');
-      }
-    } else {
-      const staticPaint = mark.properties?.[channel];
-      if (staticPaint !== undefined && staticPaint !== 'none') {
-        colors.add(typeof staticPaint === 'string' ? staticPaint : 'currentColor');
-      }
-    }
-  }
-  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
-};
 
 /** 收集所有 mark 在非位置通道上的字段描述符及图例样本默认色 */
 export const collectChannelDescriptors = (
@@ -299,7 +275,7 @@ const buildChannelLegendContent = (
 
   if (legendForm === LegendForm.Symbol) {
     if (descriptor.scaleType === 'quantile' && descriptor.mapping?.thresholds === undefined) return null;
-    if (descriptor.range.length === 0 || !descriptor.range.every(item => ShapeValueSchema.safeParse(item).success)) {
+    if (descriptor.range.length === 0 || !descriptor.range.every(isValidShapeValue)) {
       throw new RetikzPlotError(`plot: channel "${guide.channel}" legend form "symbol" requires shape range values`);
     }
     const edges = descriptor.mapping?.thresholds;
@@ -410,7 +386,7 @@ const buildChannelLegendContent = (
         ? Array.from({ length: 8 }, (_, index) => {
             const offset = index / 7;
             const sampled = colorMapping.map(lo + (hi - lo) * offset);
-            if (typeof sampled !== 'string' || !CssColorSchema.safeParse(sampled).success) {
+            if (!isValidCssColor(sampled)) {
               throw new RetikzPlotError(
                 `plot: color legend "${guide.channel}" received invalid ramp color at offset ${offset}`,
               );
@@ -549,7 +525,7 @@ export const buildLegendLayers = (
   },
 ): Array<IRScope> => {
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
-  const fallbackColor = categoricalColorAt(resolvedTheme.palette.categorical, 0);
+  const fallbackColor = paletteColorAt(resolvedTheme.palette.categorical, 0);
 
   return legendGuides.flatMap((guide, legendIndex): IRScope | Array<IRScope> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };

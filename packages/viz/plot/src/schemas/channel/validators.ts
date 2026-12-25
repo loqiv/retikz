@@ -1,5 +1,12 @@
-import type { IRContextualColor, IRFont, NodeLabelPlacement } from '@retikz/core';
-import { ContextualColorSchema, FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
+import type { IRContextualColor, IRFont, IRShapeValue, NodeLabelPlacement } from '@retikz/core';
+import {
+  ContextualColorSchema,
+  CssColorSchema,
+  FontSchema,
+  NodeLabelSchema,
+  PathLabelSchema,
+  ShapeValueSchema,
+} from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import type { infer as ZodInfer, ZodType } from 'zod';
@@ -74,3 +81,10 @@ export const parseDashPatternValue = (value: unknown): Array<number> | undefined
 /** 解析有限正字号数值，非法时返回 `undefined` */
 export const parsePositiveFontSize = (value: unknown): JsonValue | undefined =>
   isFiniteNumber(value) && value > 0 ? value : undefined;
+
+/** 校验值是否为合法 Core CSS 颜色字符串 */
+export const isValidCssColor = (value: unknown): value is string =>
+  typeof value === 'string' && CssColorSchema.safeParse(value).success;
+
+/** 校验值是否为合法 Core 节点形状值 */
+export const isValidShapeValue = (value: unknown): value is IRShapeValue => ShapeValueSchema.safeParse(value).success;

@@ -11,6 +11,7 @@ import { getPositionForRole } from '../../../contract';
 import { canProjectPolyline, projectCoordinatePolyline } from '../../../geometry';
 import { mapMarkRoles, mapRoleValue, projectRoleAnchor, readRoleValue } from '../../../providers';
 import type { CanonicalPathClosure } from '../../../resolve';
+import { resolveDefaultPathBaseline, resolvePathCurve } from '../../../resolve';
 import type { IRPlotPathMark } from '../../../schemas';
 import { DEFAULT_CONNECT_NULLS_DASH_PATTERN, PathClosureKind, PathCurve } from '../../../schemas';
 import {
@@ -20,8 +21,6 @@ import {
   reversePathCommands,
 } from '../../path-commands';
 import { expandStepVertices2D, pointsToCurveSteps } from './path-curve';
-
-const ZERO_BASELINE = 0;
 
 const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_DASH_PATTERN] };
 
@@ -62,23 +61,6 @@ export type PathClosureSegmentationOptions = Readonly<{
 
 const isStepCurve = (curve: PathCurve): boolean =>
   curve === PathCurve.Step || curve === PathCurve.StepBefore || curve === PathCurve.StepAfter;
-
-const resolveDefaultPathBaseline = (frame: CoordinateFrame): number => {
-  if (frame.roles.length < 2) return ZERO_BASELINE;
-  const secondaryScale = frame.roleScales?.[frame.roles[1]];
-  if (secondaryScale === undefined) return ZERO_BASELINE;
-
-  const numericDomain = secondaryScale
-    .domain()
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
-  if (numericDomain.length < 2) return ZERO_BASELINE;
-
-  const min = Math.min(...numericDomain);
-  const max = Math.max(...numericDomain);
-  if (min <= ZERO_BASELINE && max >= ZERO_BASELINE) return ZERO_BASELINE;
-
-  return Math.abs(min - ZERO_BASELINE) <= Math.abs(max - ZERO_BASELINE) ? min : max;
-};
 
 const canProjectTopPoint = (mark: IRPlotPathMark, row: DataRecord, frame: CoordinateFrame): boolean =>
   projectRoleAnchor(mark, row, frame) !== null;
@@ -258,15 +240,6 @@ const baselineResolverOf = (
     return () => constantBaseline;
   }
   return row => readFieldPath(row, closure.baselineField);
-};
-
-/** 解析当前坐标帧下生效的曲线类型；坐标系不支持轴单调曲线时回落为 `linear` */
-export const resolvePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
-  if (frame.supportsAxisMonotoneCurve === false && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
-    return PathCurve.Linear;
-  }
-
-  return curve ?? PathCurve.Linear;
 };
 
 /** 判断当前坐标帧与生效曲线是否走统一坐标折线投影（消费 `properties.projection`） */

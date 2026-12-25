@@ -3,10 +3,15 @@ import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, PlotWarningReporter } from '../../../contract';
-import { getChannelField, getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
+import { getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { assertFixedRolesMapped, projectRoleAnchor } from '../../../providers';
-import { parseCoordinateProjection, resolvePathClosure } from '../../../resolve';
+import {
+  parseCoordinateProjection,
+  resolvePathClosure,
+  resolvePathCurve,
+  resolvePathSeriesField,
+} from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 import { runWithDiagnosticRowIndex, runWithDiagnosticsMuted } from '../../diagnostics';
@@ -31,7 +36,6 @@ import {
   buildPathRowSegments,
   buildPathSteps,
   canUseCoordinatePolyline,
-  resolvePathCurve,
 } from './path-segments';
 
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
@@ -55,28 +59,6 @@ const resolveMarkPaint = (
   const staticPaint = mark.properties?.[channel];
   if (staticPaint !== undefined) return staticPaint;
   return typeof fallback === 'function' ? fallback() : fallback;
-};
-
-/** 显式 series + color 字段并存时，校验 color 在每个 series 组内恒定（否则 fail-loud） */
-const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: string, colorField: string): void => {
-  const colorsBySeries = new Map<unknown, Set<unknown>>();
-
-  for (const row of rows) {
-    const seriesValue = readFieldPath(row, seriesField);
-    const colorValue = readFieldPath(row, colorField);
-    if (colorValue === null || colorValue === undefined) continue;
-    const set = colorsBySeries.get(seriesValue) ?? new Set<unknown>();
-    set.add(colorValue);
-    colorsBySeries.set(seriesValue, set);
-  }
-
-  for (const [seriesValue, colors] of colorsBySeries) {
-    if (colors.size > 1) {
-      throw new RetikzPlotError(
-        `plot: color field "${colorField}" is not constant within series "${String(seriesValue)}"; color must be constant per series, or split by color instead of setting series`,
-      );
-    }
-  }
 };
 
 /** 折线（path mark）：单线（常量 color → stroke）或多系列（series 拆多线、各取系列色）（坐标系无关） */
@@ -429,20 +411,6 @@ const buildSeriesPathScopes = (
   }
 
   return scopes;
-};
-
-/** 解析路径图元的有效系列分组字段（显式 series 优先，否则隐式按 color 分组）；显式 series 与 color 并存且组内颜色不恒定时抛出错误 */
-const resolvePathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
-  if (mark.type !== PlotMark.Path) return undefined;
-
-  const colorField = mark.encodings.color === undefined ? undefined : getChannelField(mark.encodings.color);
-  if (mark.encodings.series) {
-    if (colorField && colorField !== mark.encodings.series)
-      assertColorConstantWithinSeries(rows, mark.encodings.series, colorField);
-    return mark.encodings.series;
-  }
-
-  return colorField;
 };
 
 /** 将路径图元与数据行下沉为 Core IR 图层 Scope；无可绘制路径时返回 null，坐标系不支持当前路径配置时抛出错误 */
