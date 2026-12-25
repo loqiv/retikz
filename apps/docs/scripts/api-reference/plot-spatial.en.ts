@@ -7,11 +7,15 @@ const translations: Partial<Record<string, string>> = {
   'PlotScale 组件的 React 作者属性': 'React authoring props for the PlotScale component',
   '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向':
     'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
+  '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名':
+    'Bound position dimension; in polar coordinates `x` is angular and `y` is radial, and custom coordinates can bind any role name',
   '位置留白；分类比例尺保留类别域并压缩输出范围':
     'Position padding; categorical scales retain their category domain and compress the output range',
   '是否反转输出映射方向；省略或 `false` 时保持原方向':
     'Whether to reverse the output mapping direction; keeps the original direction when omitted or `false`',
   对数底数: 'Logarithm base',
+  幂次指数: 'Power exponent',
+  幂次位置比例尺: 'Power position scale',
   '显式数值或时间定义域；省略时从绑定数据推断':
     'Explicit numeric or temporal domain; inferred from bound data when omitted',
   '单值定义域的展开跨度；省略时按比例尺类型默认处理':
@@ -20,6 +24,17 @@ const translations: Partial<Record<string, string>> = {
   线性区宽度常数: 'Width constant of the linear region',
   对称对数位置比例尺: 'Symmetric logarithmic position scale',
   '除 `log` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log` and `symlog`',
+  '除 `log`、`pow` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log`, `pow`, and `symlog`',
+  自定义比例尺类型名: 'Custom scale type name',
+  可选自定义定义域: 'Optional custom domain',
+  可选自定义值域: 'Optional custom range',
+  '透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数':
+    'JSON parameters passed through to the custom `ScaleDefinition.paramsSchema`',
+  作者侧内置的位置比例尺类型: 'Built-in position scale types supported by the authoring API',
+  '声明某个坐标维度所用的位置比例尺输入（支持内置与自定义比例尺及自定义坐标角色）':
+    'Input declaring the position scale for a coordinate dimension, supporting built-in and custom scales as well as custom coordinate roles',
+  '位置比例尺可配置的坐标维度（内置 `x` / `y` 或自定义坐标系角色名）':
+    'Coordinate dimensions configurable for position scales (built-in `x` / `y` or custom coordinate role names)',
   首尾留白在范围两端的分配比例: 'Distribution ratio of outer padding between the two range ends',
   '显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重':
     'An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance.',

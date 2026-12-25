@@ -16,7 +16,14 @@ import type {
 } from './contracts';
 import type { InputPlotGuide } from './input';
 import type { InputPlotScale } from './input-scales';
-import { AUTO_X, AUTO_Y, buildPositionScale, collectExplicitScales, coordinateTypeOf } from './scale-coordinate';
+import {
+  AUTO_X,
+  AUTO_Y,
+  bindCustomCoordinateScales,
+  buildPositionScale,
+  collectExplicitScales,
+  coordinateTypeOf,
+} from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
 
 const GUIDE_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['axis', 'legend']);
@@ -119,16 +126,24 @@ export const assertChartExtensionCollection = (
   }
 };
 
-const chartExtensionScalesOf = (
+const chartExtensionScalesAndCoordinateOf = (
   collected: PlotDeclarationNormalizationState,
   context: PlotAuthoringContext,
-): Array<IRPlotScaleOperation> => {
-  if (context.scales !== undefined) return context.scales.value.map(scale => ({ ...scale }));
-
+): { scales: Array<IRPlotScaleOperation>; coordinate: IRPlotCoordinateOperation | undefined } => {
   const coordinateKind = coordinateTypeOf(context.coordinate?.value);
-  const explicitScales = collectExplicitScales(collected.scales, coordinateKind);
-  const scales: Array<IRPlotScaleOperation> = [];
+  if (context.scales !== undefined) {
+    return {
+      scales: context.scales.value.map(scale => ({ ...scale })),
+      coordinate: chartExtensionCoordinateOf(context.coordinate),
+    };
+  }
 
+  const explicitScales = collectExplicitScales(collected.scales, coordinateKind);
+  if (coordinateKind === 'custom' && context.coordinate !== undefined) {
+    return bindCustomCoordinateScales(context.coordinate.value, explicitScales);
+  }
+
+  const scales: Array<IRPlotScaleOperation> = [];
   const append = (scale: InputPlotScale | undefined, name: string): void => {
     if (scale !== undefined) scales.push(buildPositionScale(name, scale.type, scale));
   };
@@ -136,7 +151,10 @@ const chartExtensionScalesOf = (
   append(explicitScales.x, AUTO_X);
   append(explicitScales.y, AUTO_Y);
 
-  return scales;
+  return {
+    scales,
+    coordinate: chartExtensionCoordinateOf(context.coordinate),
+  };
 };
 
 const chartExtensionCoordinateOf = (
@@ -154,7 +172,7 @@ export const normalizeChartExtension = (
   collected: PlotDeclarationNormalizationState,
 ): PlotMemberFragment => {
   const transforms = assembledTransformsOf(collected, context);
-  const scales = chartExtensionScalesOf(collected, context);
+  const { scales, coordinate } = chartExtensionScalesAndCoordinateOf(collected, context);
   const declaredGuides: Array<InputPlotGuide> =
     context.guides === undefined
       ? [
@@ -168,7 +186,7 @@ export const normalizeChartExtension = (
     marks,
     guides: declaredGuides,
     scales,
-    coordinate: chartExtensionCoordinateOf(context.coordinate),
+    coordinate,
     view: context.view?.value,
     facets: collected.facets,
     scaffolds: collected.scaffolds,

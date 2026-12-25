@@ -637,4 +637,90 @@ describe('normalizePlot', () => {
       { type: 'linear', name: 'y', reverse: true },
     ]);
   });
+
+  it('InputPlotScale 支持内置 pow（含 exponent）与自定义比例尺配置透传', () => {
+    expect(
+      buildPositionScale('__y', 'pow', {
+        dimension: 'y',
+        type: 'pow',
+        exponent: 0.5,
+        domain: [0, 100],
+        reverse: true,
+      }),
+    ).toEqual({
+      type: 'pow',
+      name: '__y',
+      exponent: 0.5,
+      domain: [0, 100],
+      reverse: true,
+    });
+
+    expect(
+      buildPositionScale('__theta', 'custom-warp', {
+        dimension: 'theta',
+        type: 'custom-warp',
+        domain: [0, 1],
+        range: [0, 180],
+        params: { gamma: 2 },
+        reverse: true,
+        domainPadding: 8,
+      }),
+    ).toEqual({
+      type: 'custom-warp',
+      name: '__theta',
+      domain: [0, 1],
+      range: [0, 180],
+      params: { gamma: 2 },
+      reverse: true,
+      domainPadding: 8,
+    });
+  });
+
+  it('自定义坐标系在 plot-root 与 chart-extension 模式下均绑定显式自定义角色比例尺', () => {
+    const declarations = [
+      { kind: 'scale' as const, props: { dimension: 'theta', type: 'pow', exponent: 2 }, path: [0] },
+      {
+        kind: 'scale' as const,
+        props: { dimension: 'radius', type: 'custom-radial', params: { kink: 3 } },
+        path: [1],
+      },
+      {
+        kind: 'point-mark' as const,
+        props: { encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
+        path: [2],
+      },
+    ];
+
+    const rootResult = normalizePlotDeclarations(
+      { declarations, runtimeSources: [] },
+      {
+        data: { reference: 'rows' },
+        mode: 'plot-root',
+        coordinate: { value: { type: 'bridge', radius: 'explicitRadius', archHeight: 60 }, path: ['coordinate'] },
+      },
+    );
+
+    expect(rootResult.fragment.coordinate).toEqual({
+      type: 'bridge',
+      theta: '__theta',
+      radius: 'explicitRadius',
+      archHeight: 60,
+    });
+    expect(rootResult.fragment.scales).toEqual([
+      { type: 'pow', name: '__theta', exponent: 2 },
+      { type: 'custom-radial', name: 'explicitRadius', params: { kink: 3 } },
+    ]);
+
+    const extResult = normalizePlotDeclarations(
+      { declarations, runtimeSources: [] },
+      {
+        data: { reference: 'rows' },
+        mode: 'chart-extension',
+        coordinate: { value: { type: 'bridge', radius: 'explicitRadius', archHeight: 60 }, path: ['coordinate'] },
+      },
+    );
+
+    expect(extResult.fragment.coordinate).toEqual(rootResult.fragment.coordinate);
+    expect(extResult.fragment.scales).toEqual(rootResult.fragment.scales);
+  });
 });

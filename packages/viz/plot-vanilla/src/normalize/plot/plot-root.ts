@@ -1,4 +1,4 @@
-import type { IRPlotCoordinateOperation, IRPlotScale } from '@retikz/plot';
+import type { IRPlotCoordinateOperation, IRPlotScaleOperation } from '@retikz/plot';
 import { BuiltinPlotCoordinate, PlotGuide, PlotMark } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
@@ -9,6 +9,7 @@ import type { PolarConfig } from './scale-coordinate';
 import {
   AUTO_X,
   AUTO_Y,
+  bindCustomCoordinateScales,
   buildAngleScale,
   buildCartesianXScale,
   buildCartesianYScale,
@@ -71,7 +72,7 @@ export const normalizePlotRoot = (
   const shouldDeferPositionScales =
     context.model !== undefined || (!hasAxisBinding && rootContext.deferPositionScaleInference !== false);
   let coordinate: IRPlotCoordinateOperation;
-  let scales: Array<IRPlotScale>;
+  let scales: Array<IRPlotScaleOperation>;
   if (coordKind === 'polar2D') {
     const polar = toPolarConfig(coordinateInput) as PolarConfig;
     coordinate = shouldDeferPositionScales
@@ -132,15 +133,10 @@ export const normalizePlotRoot = (
         ? [buildPositionScale(AUTO_X, explicitScales.x?.type ?? 'linear', explicitScales.x)]
         : [];
   } else if (coordKind === 'custom') {
-    // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；roles / 投影函数来自运行时 CoordinateDefinition
-    if (typeof coordinateInput !== 'object' || coordinateInput.type === 'custom') {
-      throw new RetikzPlotVanillaError(
-        'buildPlotIR: custom coordinates must use a non-built-in type string, for example { type: "arch", archHeight: 30 }',
-      );
-    }
-
-    coordinate = { ...coordinateInput };
-    scales = [];
+    // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；显式 <PlotScale> 写入 scales 并绑定对应角色
+    const bound = bindCustomCoordinateScales(coordinateInput, explicitScales);
+    coordinate = bound.coordinate;
+    scales = bound.scales;
   } else {
     coordinate = shouldDeferPositionScales
       ? {
@@ -159,7 +155,7 @@ export const normalizePlotRoot = (
     ];
   }
 
-  const colorScales = new Map<string, IRPlotScale>();
+  const colorScales = new Map<string, IRPlotScaleOperation>();
   for (const mark of collected.marks) {
     if (typeof mark.encodings?.color !== 'string') continue;
     const field = mark.encodings.color;

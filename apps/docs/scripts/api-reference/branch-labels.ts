@@ -67,6 +67,7 @@ export const apiReferenceBranchLabels: Readonly<
   ],
   '@retikz/plot-react#PlotScaleProps': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
+    { value: 'pow', field: 'type', type: "'pow'", label: { zh: '幂次', en: 'Power' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },
     {
       value: 'continuous',
@@ -75,13 +76,16 @@ export const apiReferenceBranchLabels: Readonly<
       and: [
         { field: 'base', type: 'never' },
         { field: 'constant', type: 'never' },
+        { field: 'exponent', type: 'never' },
       ],
     },
     { value: 'band', field: 'type', type: "'band'", label: { zh: '分类带宽', en: 'Category bands' } },
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
+    { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
   '@retikz/plot-vanilla#InputPlotScale': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
+    { value: 'pow', field: 'type', type: "'pow'", label: { zh: '幂次', en: 'Power' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },
     {
       value: 'continuous',
@@ -90,10 +94,12 @@ export const apiReferenceBranchLabels: Readonly<
       and: [
         { field: 'base', type: 'never' },
         { field: 'constant', type: 'never' },
+        { field: 'exponent', type: 'never' },
       ],
     },
     { value: 'band', field: 'type', type: "'band'", label: { zh: '分类带宽', en: 'Category bands' } },
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
+    { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
   '@retikz/plot#CellGeometry': [
     { value: 'rect', field: 'kind', type: "'rect'", label: { zh: '矩形', en: 'Rectangle' } },

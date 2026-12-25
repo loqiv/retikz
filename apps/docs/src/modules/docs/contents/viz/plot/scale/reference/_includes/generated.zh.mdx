@@ -10,11 +10,11 @@
 
 <ApiTable>
 
-| 成员             | 类型                      | 默认值  | 说明                                              |
-| ---------------- | ------------------------- | ------- | ------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向   |
-| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围      |
-| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向 |
+| 成员             | 类型                      | 默认值  | 说明                                                                          |
+| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名 |
+| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围                                  |
+| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向                             |
 
 </ApiTable>
 
@@ -33,6 +33,21 @@
 | `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
 | `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
 | `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="属性 · 自定义">
+
+<ApiTable>
+
+| 成员      | 类型                          | 默认值 | 说明                                                     |
+| --------- | ----------------------------- | ------ | -------------------------------------------------------- |
+| `domain?` | `IRPlotCustomScale['domain']` | —      | 可选自定义定义域                                         |
+| `params?` | `IRPlotCustomScale['params']` | —      | 透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数 |
+| `range?`  | `IRPlotCustomScale['range']`  | —      | 可选自定义值域                                           |
+| `type`    | `string & {}`                 | —      | 自定义比例尺类型名                                       |
 
 </ApiTable>
 
@@ -62,8 +77,26 @@
 | `base?`            | `IRPlotLogScale['base']`      | `10`   | 对数底数                                         |
 | `constant?`        | `never`                       | —      | —                                                |
 | `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                       | —      | —                                                |
 | `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `'log'`                       | —      | 对数位置比例尺                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="pow" label="属性 · 幂次">
+
+<ApiTable>
+
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                       | —      | —                                                |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `IRPlotPowScale['exponent']`  | `2`    | 幂次指数                                         |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'pow'`                       | —      | 幂次位置比例尺                                   |
 
 </ApiTable>
 
@@ -78,6 +111,7 @@
 | `base?`            | `never`                         | —      | —                                                |
 | `constant?`        | `IRPlotSymlogScale['constant']` | `1`    | 线性区宽度常数                                   |
 | `domain?`          | `IRPlotLinearScale['domain']`   | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                         | —      | —                                                |
 | `singleValueSpan?` | `number`                        | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `'symlog'`                      | —      | 对称对数位置比例尺                               |
 
@@ -89,13 +123,14 @@
 
 <ApiTable>
 
-| 成员               | 类型                                                               | 默认值 | 说明                                             |
-| ------------------ | ------------------------------------------------------------------ | ------ | ------------------------------------------------ |
-| `base?`            | `never`                                                            | —      | —                                                |
-| `constant?`        | `never`                                                            | —      | —                                                |
-| `domain?`          | `IRPlotLinearScale['domain']`                                      | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
-| `singleValueSpan?` | `number`                                                           | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —      | 除 `log` 与 `symlog` 外的连续位置比例尺          |
+| 成员               | 类型                                                                        | 默认值 | 说明                                             |
+| ------------------ | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                                                                     | —      | —                                                |
+| `constant?`        | `never`                                                                     | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']`                                               | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                                                                     | —      | —                                                |
+| `singleValueSpan?` | `number`                                                                    | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'pow' \| 'symlog'>` | —      | 除 `log`、`pow` 与 `symlog` 外的连续位置比例尺   |
 
 </ApiTable>
 
@@ -113,17 +148,17 @@ export type PlotScaleProps = InputPlotScale;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={109}>InputPlotScale</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={147}>InputPlotScale</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员             | 类型                      | 默认值  | 说明                                              |
-| ---------------- | ------------------------- | ------- | ------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向   |
-| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围      |
-| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向 |
+| 成员             | 类型                      | 默认值  | 说明                                                                          |
+| ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `dimension`      | `InputPlotScaleDimension` | —       | 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名 |
+| `domainPadding?` | `InputDomainPadding`      | —       | 位置留白；分类比例尺保留类别域并压缩输出范围                                  |
+| `reverse?`       | `boolean`                 | `false` | 是否反转输出映射方向；省略或 `false` 时保持原方向                             |
 
 </ApiTable>
 
@@ -142,6 +177,21 @@ export type PlotScaleProps = InputPlotScale;
 | `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`  | 相邻带宽间距占步长的比例                                                      |
 | `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —      | 首尾外侧留白占步长的比例；省略时等于 `paddingInner`                           |
 | `type`          | `'band'`                          | —      | 分类带宽比例尺类型                                                            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="属性 · 自定义">
+
+<ApiTable>
+
+| 成员      | 类型                          | 默认值 | 说明                                                     |
+| --------- | ----------------------------- | ------ | -------------------------------------------------------- |
+| `domain?` | `IRPlotCustomScale['domain']` | —      | 可选自定义定义域                                         |
+| `params?` | `IRPlotCustomScale['params']` | —      | 透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数 |
+| `range?`  | `IRPlotCustomScale['range']`  | —      | 可选自定义值域                                           |
+| `type`    | `string & {}`                 | —      | 自定义比例尺类型名                                       |
 
 </ApiTable>
 
@@ -171,8 +221,26 @@ export type PlotScaleProps = InputPlotScale;
 | `base?`            | `IRPlotLogScale['base']`      | `10`   | 对数底数                                         |
 | `constant?`        | `never`                       | —      | —                                                |
 | `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                       | —      | —                                                |
 | `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `'log'`                       | —      | 对数位置比例尺                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="pow" label="属性 · 幂次">
+
+<ApiTable>
+
+| 成员               | 类型                          | 默认值 | 说明                                             |
+| ------------------ | ----------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                       | —      | —                                                |
+| `constant?`        | `never`                       | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']` | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `IRPlotPowScale['exponent']`  | `2`    | 幂次指数                                         |
+| `singleValueSpan?` | `number`                      | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `'pow'`                       | —      | 幂次位置比例尺                                   |
 
 </ApiTable>
 
@@ -187,6 +255,7 @@ export type PlotScaleProps = InputPlotScale;
 | `base?`            | `never`                         | —      | —                                                |
 | `constant?`        | `IRPlotSymlogScale['constant']` | `1`    | 线性区宽度常数                                   |
 | `domain?`          | `IRPlotLinearScale['domain']`   | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                         | —      | —                                                |
 | `singleValueSpan?` | `number`                        | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
 | `type`             | `'symlog'`                      | —      | 对称对数位置比例尺                               |
 
@@ -198,13 +267,14 @@ export type PlotScaleProps = InputPlotScale;
 
 <ApiTable>
 
-| 成员               | 类型                                                               | 默认值 | 说明                                             |
-| ------------------ | ------------------------------------------------------------------ | ------ | ------------------------------------------------ |
-| `base?`            | `never`                                                            | —      | —                                                |
-| `constant?`        | `never`                                                            | —      | —                                                |
-| `domain?`          | `IRPlotLinearScale['domain']`                                      | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
-| `singleValueSpan?` | `number`                                                           | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —      | 除 `log` 与 `symlog` 外的连续位置比例尺          |
+| 成员               | 类型                                                                        | 默认值 | 说明                                             |
+| ------------------ | --------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
+| `base?`            | `never`                                                                     | —      | —                                                |
+| `constant?`        | `never`                                                                     | —      | —                                                |
+| `domain?`          | `IRPlotLinearScale['domain']`                                               | —      | 显式数值或时间定义域；省略时从绑定数据推断       |
+| `exponent?`        | `never`                                                                     | —      | —                                                |
+| `singleValueSpan?` | `number`                                                                    | —      | 单值定义域的展开跨度；省略时按比例尺类型默认处理 |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'pow' \| 'symlog'>` | —      | 除 `log`、`pow` 与 `symlog` 外的连续位置比例尺   |
 
 </ApiTable>
 
@@ -213,23 +283,24 @@ export type PlotScaleProps = InputPlotScale;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale;
+export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale | InputCustomScale;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputPlotScaleDimension"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={11}>InputPlotScaleDimension</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotScaleDimension"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={14}>InputPlotScaleDimension</ApiSourceLink>
 
 ```ts
-export type InputPlotScaleDimension = 'x' | 'y';
+export type InputPlotScaleDimension = OpenString<'x' | 'y'>;
 ```
 
-#### <ApiSourceLink label={"InputPlotPositionScaleType"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={14}>InputPlotPositionScaleType</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotPositionScaleType"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={17}>InputPlotPositionScaleType</ApiSourceLink>
 
 ```ts
-export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 'log' | 'sqrt' | 'symlog' | 'radial';
+export type InputPlotPositionScaleType =
+  'linear' | 'time' | 'band' | 'point' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
 ```
 
 ## 比例尺配置

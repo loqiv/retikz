@@ -1,19 +1,31 @@
+import type { OpenString } from '@retikz/foundation';
 import type {
   IRPlotBandScale,
+  IRPlotCustomScale,
   IRPlotDomainPadding,
   IRPlotLinearScale,
   IRPlotLogScale,
   IRPlotPointScale,
+  IRPlotPowScale,
   IRPlotSymlogScale,
 } from '@retikz/plot';
 
-/** 位置比例尺可配置的坐标维度 */
-export type InputPlotScaleDimension = 'x' | 'y';
+/** 位置比例尺可配置的坐标维度（内置 `x` / `y` 或自定义坐标系角色名） */
+export type InputPlotScaleDimension = OpenString<'x' | 'y'>;
 
-/** 作者侧支持的位置比例尺类型 */
-export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 'log' | 'sqrt' | 'symlog' | 'radial';
+/** 作者侧内置的位置比例尺类型 */
+export type InputPlotPositionScaleType =
+  | 'linear'
+  | 'time'
+  | 'band'
+  | 'point'
+  | 'log'
+  | 'pow'
+  | 'sqrt'
+  | 'symlog'
+  | 'radial';
 
-/** 支持连续定义域配置的位置比例尺类型 */
+/** 支持连续定义域配置的内置位置比例尺类型 */
 type InputPlotContinuousPositionScaleType = Exclude<InputPlotPositionScaleType, 'band' | 'point'>;
 
 /** 位置比例尺定义域留白输入 */
@@ -21,7 +33,7 @@ type InputDomainPadding = IRPlotDomainPadding;
 
 /** 位置比例尺公共输入字段 */
 type InputScaleBase = {
-  /** 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向 */
+  /** 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名 */
   dimension: InputPlotScaleDimension;
   /** 位置留白；分类比例尺保留类别域并压缩输出范围 */
   domainPadding?: InputDomainPadding;
@@ -48,6 +60,18 @@ type InputContinuousScale = InputScaleBase & {
          */
         base?: IRPlotLogScale['base'];
         constant?: never;
+        exponent?: never;
+      }
+    | {
+        /** 幂次位置比例尺 */
+        type: 'pow';
+        base?: never;
+        constant?: never;
+        /**
+         * 幂次指数
+         * @default 2
+         */
+        exponent?: IRPlotPowScale['exponent'];
       }
     | {
         /** 对称对数位置比例尺 */
@@ -58,12 +82,14 @@ type InputContinuousScale = InputScaleBase & {
          * @default 1
          */
         constant?: IRPlotSymlogScale['constant'];
+        exponent?: never;
       }
     | {
-        /** 除 `log` 与 `symlog` 外的连续位置比例尺 */
-        type: Exclude<InputPlotContinuousPositionScaleType, 'log' | 'symlog'>;
+        /** 除 `log`、`pow` 与 `symlog` 外的连续位置比例尺 */
+        type: Exclude<InputPlotContinuousPositionScaleType, 'log' | 'pow' | 'symlog'>;
         base?: never;
         constant?: never;
+        exponent?: never;
       }
   );
 
@@ -105,5 +131,17 @@ type InputBandScale = InputScaleBase & {
   align?: IRPlotBandScale['align'];
 };
 
-/** 声明某个坐标维度所用的位置比例尺输入 */
-export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale;
+/** 自定义比例尺配置（运行时须通过 `options.definitions.scales` 与 `positionScalePolicies` 注册） */
+type InputCustomScale = InputScaleBase & {
+  /** 自定义比例尺类型名 */
+  type: string & {};
+  /** 可选自定义定义域 */
+  domain?: IRPlotCustomScale['domain'];
+  /** 可选自定义值域 */
+  range?: IRPlotCustomScale['range'];
+  /** 透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数 */
+  params?: IRPlotCustomScale['params'];
+};
+
+/** 声明某个坐标维度所用的位置比例尺输入（支持内置与自定义比例尺及自定义坐标角色） */
+export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale | InputCustomScale;
