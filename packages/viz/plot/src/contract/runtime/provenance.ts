@@ -2,6 +2,8 @@ import type { DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
+import { PLOT_NAMESPACE } from '../../schemas';
+
 /**
  * 数据来源追踪下沉上下文，贯穿展开、图元与引导组件下沉阶段
  * @description 当所有来源追踪开关均关闭时不构造该对象（传入 `undefined`），下游据此省略 `id` 与 `meta`
@@ -33,9 +35,6 @@ export type MarkProvenance = {
 /** 将任意值转为不含点号的安全标识路径段（点号替换为下划线） */
 export const formatIdentifierSlug = (value: unknown): string => String(value).replace(/\./g, '_');
 
-/** plot 来源 meta 的公共前缀字段 */
-const PLOT_SOURCE = 'plot';
-
 /** 将 series 或 datum 值转为可序列化为 JSON 的标量 */
 const serializeMetaValue = (value: unknown): JsonValue => {
   if (value === null || typeof value === 'string' || isFiniteNumber(value) || typeof value === 'boolean') return value;
@@ -44,7 +43,7 @@ const serializeMetaValue = (value: unknown): JsonValue => {
 
 /** 构造图元图层 Scope 的来源元数据 */
 export const buildMarkLayerMeta = (markType: string, markIndex: number): JsonObject => ({
-  source: PLOT_SOURCE,
+  source: PLOT_NAMESPACE,
   layer: 'mark',
   mark: markType,
   markIndex,
@@ -52,20 +51,20 @@ export const buildMarkLayerMeta = (markType: string, markIndex: number): JsonObj
 
 /** 构造坐标轴或网格图层 Scope 的来源元数据 */
 export const buildGuideLayerMeta = (layer: 'axis' | 'grid', dimension: string): JsonObject => ({
-  source: PLOT_SOURCE,
+  source: PLOT_NAMESPACE,
   layer,
   dimension,
 });
 
 /** 构造外层 Plot 根 Scope 的来源元数据 */
 export const buildRootMeta = (dataReference: string): JsonObject => ({
-  source: PLOT_SOURCE,
+  source: PLOT_NAMESPACE,
   dataReference,
 });
 
 /** 构造按系列分组路径的来源元数据 */
 export const buildSeriesPathMeta = (markType: string, markIndex: number, series: unknown): JsonObject => ({
-  source: PLOT_SOURCE,
+  source: PLOT_NAMESPACE,
   layer: 'mark',
   mark: markType,
   markIndex,
@@ -91,7 +90,7 @@ export type InputDatumMeta = Readonly<{
 /** 构造单个数据项节点的来源元数据 */
 export const buildDatumMeta = (context: ProvenanceContext, input: InputDatumMeta): JsonObject => {
   const meta: JsonObject = {
-    source: PLOT_SOURCE,
+    source: PLOT_NAMESPACE,
     dataReference: context.dataReference,
     mark: input.markType,
     markIndex: input.markIndex,
