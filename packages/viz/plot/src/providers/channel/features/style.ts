@@ -1,31 +1,39 @@
 import type { IRContextualColor } from '@retikz/core';
-import { ContextualColorSchema, mergeGraphicStyle, NodeLabelSchema } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
-import { isFiniteNumber } from '@retikz/math';
-import type { infer as ZodInfer } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { ChannelTarget, defineChannel, getChannelField, getChannelScale } from '../../../contract';
+import { ChannelTarget, defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { LegendForm } from '../../../shared';
+import type { PlotNodeLabelRotateValue } from '../../../schemas';
 import {
-  createMarkValueResolver,
-  OPACITY_MIN,
   parseDashPatternValue,
-  resolveNumericChannel,
-  STROKE_WIDTH_MAX,
-  STROKE_WIDTH_MIN,
-} from '../_shared';
-import { createColorChannelDefinition } from './paint';
+  parsePlotContextualColor,
+  parsePlotNodeLabelRotate,
+  parsePlotNodeLabelTextColor,
+} from '../../../schemas';
+import { LegendForm } from '../../../shared';
 
-const OPACITY_RANGE = { range: [OPACITY_MIN, 1], clamp: true } as const;
-const STROKE_WIDTH_RANGE = { range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX], clamp: true } as const;
+/** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
+export const OPACITY_MIN = 0.2;
+
+/** `strokeWidth` 通道连续映射的默认最小描边宽度（用户坐标单位） */
+export const STROKE_WIDTH_MIN = 0.5;
+
+/** 数值描边宽度通道的默认最大输出值 */
+export const STROKE_WIDTH_MAX = 4;
+
+const isOpacityValue = (value: number): boolean => value >= 0 && value <= 1;
+const isNonNegative = (value: number): boolean => value >= 0;
+
+const OPACITY_OPTIONS = { range: [OPACITY_MIN, 1], clamp: true, validateValue: isOpacityValue } as const;
+const STROKE_WIDTH_OPTIONS = {
+  range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX],
+  clamp: true,
+  validateValue: isNonNegative,
+} as const;
 
 const isLabelTarget = (target: ChannelTarget): boolean =>
   target === ChannelTarget.NodeLabel || target === ChannelTarget.PathLabel;
-
-type NodeLabelRotateValue = ZodInfer<typeof NodeLabelSchema.shape.rotate>;
 
 const deliverLabelOpacity = (label: { opacity?: number }, value: number): void => {
   label.opacity = value;
@@ -35,36 +43,18 @@ const deliverLabelTextColor = (label: { textColor?: IRContextualColor }, value: 
   label.textColor = value;
 };
 
-const parseIntegerNumber = (value: unknown): number | undefined =>
-  isFiniteNumber(value) ? Math.trunc(value) : undefined;
-
-const colorTextResolver = createColorChannelDefinition({ channel: 'textColor' });
-
 /** 内置跨宿主通用视觉通道（每个通道名全仓唯一注册一次，按 `deliver` 键支持多宿主投递） */
 export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'opacity',
     legend: LegendForm.Ramp,
-    resolve: (ctx, binding, target) => {
-      if (isLabelTarget(target)) {
-        const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
-        const resolution = resolveNumericChannel(silentCtx, binding, 'label.opacity', OPACITY_RANGE);
-        if (resolution === undefined) return undefined;
-        return {
-          resolver: row => {
-            const value = resolution.resolver(row);
-            return value !== undefined && value >= 0 && value <= 1 ? value : undefined;
-          },
-        };
-      }
-      return resolveNumericChannel(ctx, binding, 'opacity', OPACITY_RANGE);
-    },
+    bind: ctx => ctx.mapping.numeric(OPACITY_OPTIONS),
     deliver: {
-      node: (node, value) => {
-        node.style = mergeGraphicStyle(node.style, { opacity: { overall: value } });
+      node: (node, value, ctx) => {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { overall: value } });
       },
-      path: (path, value) => {
-        path.style = mergeGraphicStyle(path.style, { opacity: { overall: value } });
+      path: (path, value, ctx) => {
+        path.style = ctx.mergeGraphicStyle(path.style, { opacity: { overall: value } });
       },
       nodeLabel: deliverLabelOpacity,
       pathLabel: deliverLabelOpacity,
@@ -72,31 +62,31 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'opacity.fill',
-    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'opacity.fill', OPACITY_RANGE),
+    bind: ctx => ctx.mapping.numeric(OPACITY_OPTIONS),
     deliver: {
-      node: (node, value) => {
-        node.style = mergeGraphicStyle(node.style, { opacity: { fill: value } });
+      node: (node, value, ctx) => {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { fill: value } });
       },
-      path: (path, value) => {
-        path.style = mergeGraphicStyle(path.style, { opacity: { fill: value } });
+      path: (path, value, ctx) => {
+        path.style = ctx.mergeGraphicStyle(path.style, { opacity: { fill: value } });
       },
     },
   }),
   defineChannel<number>({
     channel: 'opacity.stroke',
-    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'opacity.stroke', OPACITY_RANGE),
+    bind: ctx => ctx.mapping.numeric(OPACITY_OPTIONS),
     deliver: {
-      node: (node, value) => {
-        node.style = mergeGraphicStyle(node.style, { opacity: { stroke: value } });
+      node: (node, value, ctx) => {
+        node.style = ctx.mergeGraphicStyle(node.style, { opacity: { stroke: value } });
       },
-      path: (path, value) => {
-        path.style = mergeGraphicStyle(path.style, { opacity: { stroke: value } });
+      path: (path, value, ctx) => {
+        path.style = ctx.mergeGraphicStyle(path.style, { opacity: { stroke: value } });
       },
     },
   }),
   defineChannel<number>({
     channel: 'strokeWidth',
-    resolve: (ctx, binding) => resolveNumericChannel(ctx, binding, 'strokeWidth', STROKE_WIDTH_RANGE),
+    bind: ctx => ctx.mapping.numeric(STROKE_WIDTH_OPTIONS),
     deliver: {
       node: (node, value) => {
         node.style = { ...node.style, strokeWidth: value };
@@ -108,15 +98,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<number>({
     channel: 'zIndex',
-    resolve: (ctx, binding) => {
-      if (getChannelScale(binding) !== undefined) {
-        return resolveNumericChannel(ctx, binding, 'zIndex', {
-          integer: true,
-          validateValue: value => parseIntegerNumber(value) !== undefined,
-        });
-      }
-      return resolveNumericChannel(ctx, binding, 'zIndex', { integer: true });
-    },
+    bind: ctx => ctx.mapping.numeric({ integer: true }),
     deliver: {
       node: (node, value) => {
         node.zIndex = value;
@@ -128,12 +110,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<Array<number>>({
     channel: 'dashPattern',
-    resolve: (ctx, binding) =>
-      createMarkValueResolver<Array<number>>(binding, ctx.model, {
-        channelName: 'dashPattern',
-        parse: parseDashPatternValue,
-        diagnostics: ctx.diagnostics,
-      }),
+    bind: ctx => ctx.mapping.direct({ parse: parseDashPatternValue }),
     deliver: {
       node: (node, value) => {
         node.style = { ...node.style, dashPattern: value };
@@ -145,66 +122,44 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<JsonValue>({
     channel: 'rotate',
-    resolve: (ctx, binding, target) => {
-      if (target === ChannelTarget.NodeLabel) {
-        if (getChannelScale(binding) !== undefined) {
+    bind: ctx => {
+      if (ctx.target === ChannelTarget.NodeLabel) {
+        if (ctx.scale !== undefined) {
           throw new RetikzPlotError('Label rotate only accepts a field binding');
         }
-        const field = getChannelField(binding);
-        return {
-          resolver: row => {
-            const raw = readFieldPath(row, field);
-            if (raw === undefined || raw === null) return undefined;
-            const parsed = NodeLabelSchema.shape.rotate.safeParse(raw);
-            return parsed.success && parsed.data !== undefined ? parsed.data : undefined;
-          },
-        };
+        return ctx.mapping.direct({ parse: parsePlotNodeLabelRotate });
       }
-      return resolveNumericChannel(ctx, binding, 'rotate');
+      return ctx.mapping.numeric();
     },
     deliver: {
       node: (node, value) => {
         if (typeof value === 'number') node.rotate = value;
       },
       nodeLabel: (label, value) => {
-        label.rotate = value as NodeLabelRotateValue;
+        label.rotate = value as PlotNodeLabelRotateValue;
       },
     },
   }),
   defineChannel<IRContextualColor>({
     channel: 'textColor',
-    resolve: (ctx, binding, target, mark) => {
-      if (isLabelTarget(target)) {
-        const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
-        const resolution = colorTextResolver.resolve(silentCtx, binding, target, mark);
-        if (resolution === undefined) return undefined;
+    bind: ctx => {
+      if (isLabelTarget(ctx.target)) {
+        const resolution = ctx.mapping.paint();
         return {
-          resolver: row => {
-            const value = resolution.resolver(row);
-            if (value === undefined) return undefined;
-            const parsed = NodeLabelSchema.shape.textColor.safeParse(value);
-            return parsed.success && parsed.data !== undefined ? parsed.data : undefined;
+          evaluate: row => {
+            const value = resolution.evaluate(row);
+            return value === undefined ? undefined : parsePlotNodeLabelTextColor(value);
           },
         };
       }
-      if (getChannelScale(binding) === undefined) {
-        return createMarkValueResolver<IRContextualColor>(binding, ctx.model, {
-          channelName: 'textColor',
-          parse: value => {
-            const parsed = ContextualColorSchema.safeParse(value);
-            return parsed.success ? parsed.data : undefined;
-          },
-          diagnostics: ctx.diagnostics,
-        });
+      if (ctx.scale === undefined) {
+        return ctx.mapping.direct({ parse: parsePlotContextualColor });
       }
-      const resolution = colorTextResolver.resolve(ctx, binding, target, mark);
-      if (resolution === undefined) return undefined;
+      const resolution = ctx.mapping.paint();
       return {
-        resolver: row => {
-          const value = resolution.resolver(row);
-          if (value === undefined) return undefined;
-          const parsed = ContextualColorSchema.safeParse(value);
-          return parsed.success ? parsed.data : undefined;
+        evaluate: row => {
+          const value = resolution.evaluate(row);
+          return value === undefined ? undefined : parsePlotContextualColor(value);
         },
         ...(resolution.descriptor !== undefined ? { descriptor: resolution.descriptor } : {}),
       };

@@ -1,5 +1,4 @@
 import type { IRNode, IRNodeLabel, IRPath, IRScope } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { defineChannel, PlotWarningCode } from '../../src/contract';
@@ -415,8 +414,8 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
   it('对自定义标签通道使用相同的注册表和依赖路径', () => {
     const definition = defineChannel<boolean>({
       channel: 'emphasis',
-      resolve: (_context, binding) => ({
-        resolver: row => readFieldPath(row, typeof binding === 'string' ? binding : binding.field) === 'high',
+      bind: ctx => ({
+        evaluate: row => ctx.read(row) === 'high',
       }),
       deliver: {
         nodeLabel: (label, value) => {
@@ -444,6 +443,32 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
         d: [{ value: 1 }],
       }),
     ).toThrow(/label\[0\].font.size/);
+
+    // label.font.size 含负下界 range 时，绑定期仅检查有限数，逐行正值映射正常生效且非正行安全跳过
+    const mixedFontSizeSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 1] },
+        { type: 'linear', name: 'y', domain: [0, 1] },
+        { type: 'linear', name: 'fs', domain: [0, 10], range: [-4, 16] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { value: 0 }, y: { value: 0 } },
+            label: { font: { size: { field: 'v', scale: 'fs' } } },
+          },
+          properties: { label: { text: 'T', font: { size: 12 } } },
+        },
+      ],
+    });
+    const mixedFontNodes = collectNodes(expandOf(mixedFontSizeSpec, { d: [{ v: 0 }, { v: 10 }] }));
+    expect((mixedFontNodes[0].label as IRNodeLabel).font?.size).toBe(12);
+    expect((mixedFontNodes[1].label as IRNodeLabel).font?.size).toBe(16);
   });
 
   it('使用角度与关键字字段控制节点标签旋转并保留固定 keepUpright 策略', () => {
@@ -509,12 +534,9 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     // 1. 成功时属性删除被完整同步到最终标签对象
     const stripDistance = defineChannel<boolean>({
       channel: 'stripDistance',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          resolver: row => readFieldPath(row, field) === 'yes',
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => ctx.read(row) === 'yes',
+      }),
       deliver: {
         nodeLabel: (label, shouldStrip) => {
           if (shouldStrip) delete label.distance;
@@ -578,15 +600,12 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     const rawLabelBoom = new Error('writer exploded');
     const throwingLabelChannel = defineChannel<string>({
       channel: 'boomFont',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          resolver: row => {
-            const raw = readFieldPath(row, field);
-            return typeof raw === 'string' ? raw : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const raw = ctx.read(row);
+          return typeof raw === 'string' ? raw : undefined;
+        },
+      }),
       deliver: {
         nodeLabel: (label, value) => {
           if (label.font !== undefined) {
@@ -644,24 +663,21 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     expect(originalFont).toEqual({ weight: 'normal', family: 'sans' });
     expect(targetLabel.font).toEqual({ weight: 'normal', family: 'sans' });
 
-    // 4. 方法形态自定义标签 resolver 访问 this.descriptor 时保持 receiver 不丢失
+    // 4. 方法形态自定义标签 evaluate 访问 this.descriptor 时保持 receiver 不丢失
     const methodReceiverChannel = defineChannel<string>({
       channel: 'methodTag',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          descriptor: {
-            channel: 'methodTag',
-            field,
-            scaleType: 'ordinal',
-            domain: ['ok'],
-            range: ['#2563eb'],
-          },
-          resolver(row) {
-            return this.descriptor && readFieldPath(row, field) === 'ok' ? '#2563eb' : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        descriptor: {
+          channel: 'methodTag',
+          field: ctx.field,
+          scaleType: 'ordinal',
+          domain: ['ok'],
+          range: ['#2563eb'],
+        },
+        evaluate(row) {
+          return this.descriptor && ctx.read(row) === 'ok' ? '#2563eb' : undefined;
+        },
+      }),
       deliver: {
         nodeLabel: (label, value) => {
           label.textColor = value;
@@ -688,15 +704,12 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     const rawNodeBoom = new Error('node writer exploded');
     const throwingNodeChannel = defineChannel<string>({
       channel: 'boomNode',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          resolver: row => {
-            const raw = readFieldPath(row, field);
-            return typeof raw === 'string' ? raw : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const raw = ctx.read(row);
+          return typeof raw === 'string' ? raw : undefined;
+        },
+      }),
       deliver: {
         node: () => {
           throw rawNodeBoom;
@@ -723,15 +736,12 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     // 6. 缺失值行级诊断归因与计数精确（channel = 'label.safeTag', labelIndex = 0, affectedRows = 2）
     const safeLabelChannel = defineChannel<string>({
       channel: 'safeTag',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          resolver: row => {
-            const raw = readFieldPath(row, field);
-            return typeof raw === 'string' ? raw : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const raw = ctx.read(row);
+          return typeof raw === 'string' ? raw : undefined;
+        },
+      }),
       deliver: {
         nodeLabel: (label, value) => {
           label.textColor = value;
@@ -766,15 +776,12 @@ describe('标签字段样式、依赖与自定义通道契约', () => {
     const dualHostBoom = new Error('dual-host boom');
     const dualThrowingChannel = defineChannel<string>({
       channel: 'dualBoom',
-      resolve: (_ctx, binding) => {
-        const field = typeof binding === 'string' ? binding : binding.field;
-        return {
-          resolver: row => {
-            const raw = readFieldPath(row, field);
-            return typeof raw === 'string' ? raw : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const raw = ctx.read(row);
+          return typeof raw === 'string' ? raw : undefined;
+        },
+      }),
       deliver: {
         nodeLabel: (label, value) => {
           if (label.font !== undefined) label.font.family = value;

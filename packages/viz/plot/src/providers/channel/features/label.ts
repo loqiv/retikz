@@ -1,35 +1,17 @@
 import type { IRFont, NodeLabelPlacement } from '@retikz/core';
-import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
-import { isFiniteNumber } from '@retikz/math';
-import type { infer as ZodInfer, ZodType } from 'zod';
 
 import type { AnyChannelDefinition } from '../../../contract';
-import { getChannelField, getChannelScale, ChannelTarget, defineChannel } from '../../../contract';
+import { ChannelTarget, defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { resolveNumericChannel } from '../_shared';
-
-type LabelValueParser = (value: unknown) => JsonValue | undefined;
-
-const createSchemaParser =
-  (schema: ZodType): LabelValueParser =>
-  value => {
-    const parsed = schema.safeParse(value);
-    return parsed.success && parsed.data !== undefined ? (parsed.data as JsonValue) : undefined;
-  };
-
-const parseFontSize: LabelValueParser = value => (isFiniteNumber(value) && value > 0 ? value : undefined);
-const parseFontWeight: LabelValueParser = createSchemaParser(FontSchema.shape.weight);
-const parseNodePosition: LabelValueParser = createSchemaParser(NodeLabelSchema.shape.position);
-const parsePathPosition: LabelValueParser = createSchemaParser(PathLabelSchema.shape.position);
-const parseNodePlacement = (value: unknown): NodeLabelPlacement | undefined => {
-  const parsed = NodeLabelSchema.shape.placement.safeParse(value);
-  return parsed.success ? parsed.data : undefined;
-};
-
-type NodeLabelPositionValue = ZodInfer<typeof NodeLabelSchema.shape.position>;
-type PathLabelPositionValue = ZodInfer<typeof PathLabelSchema.shape.position>;
+import type { PlotNodeLabelPositionValue, PlotPathLabelPositionValue } from '../../../schemas';
+import {
+  parsePlotFontWeight,
+  parsePlotNodeLabelPlacement,
+  parsePlotNodeLabelPosition,
+  parsePlotPathLabelPosition,
+  parsePositiveFontSize,
+} from '../../../schemas';
 
 const deliverFontLeaf =
   <TKey extends keyof IRFont>(leaf: TKey) =>
@@ -41,19 +23,17 @@ const deliverFontLeaf =
 export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<JsonValue>({
     channel: 'font.size',
-    resolve: (ctx, binding) => {
-      const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
-      const numeric =
-        getChannelScale(binding) !== undefined
-          ? resolveNumericChannel(silentCtx, binding, 'label.font.size')
-          : undefined;
-      const field = getChannelField(binding);
-      return {
-        resolver: row => {
-          const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : parseFontSize(value);
-        },
-      };
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        const numeric = ctx.mapping.numeric();
+        return {
+          evaluate: row => {
+            const value = numeric.evaluate(row);
+            return value === undefined ? undefined : parsePositiveFontSize(value);
+          },
+        };
+      }
+      return ctx.mapping.direct({ parse: parsePositiveFontSize });
     },
     deliver: {
       nodeLabel: deliverFontLeaf('size'),
@@ -62,19 +42,17 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<JsonValue>({
     channel: 'font.weight',
-    resolve: (ctx, binding) => {
-      const silentCtx = ctx.diagnostics === undefined ? ctx : { ...ctx, diagnostics: undefined };
-      const numeric =
-        getChannelScale(binding) !== undefined
-          ? resolveNumericChannel(silentCtx, binding, 'label.font.weight')
-          : undefined;
-      const field = getChannelField(binding);
-      return {
-        resolver: row => {
-          const value = numeric ? numeric.resolver(row) : readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : parseFontWeight(value);
-        },
-      };
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        const numeric = ctx.mapping.numeric();
+        return {
+          evaluate: row => {
+            const value = numeric.evaluate(row);
+            return value === undefined ? undefined : parsePlotFontWeight(value);
+          },
+        };
+      }
+      return ctx.mapping.direct({ parse: parsePlotFontWeight });
     },
     deliver: {
       nodeLabel: deliverFontLeaf('weight'),
@@ -83,41 +61,30 @@ export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   }),
   defineChannel<JsonValue>({
     channel: 'position',
-    resolve: (_ctx, binding, target) => {
-      if (getChannelScale(binding) !== undefined) {
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
         throw new RetikzPlotError('Label position only accepts a field binding');
       }
-      const field = getChannelField(binding);
-      const parsePosition = target === ChannelTarget.NodeLabel ? parseNodePosition : parsePathPosition;
-      return {
-        resolver: row => {
-          const value = readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : parsePosition(value);
-        },
-      };
+      const parsePosition: (value: unknown) => JsonValue | undefined =
+        ctx.target === ChannelTarget.NodeLabel ? parsePlotNodeLabelPosition : parsePlotPathLabelPosition;
+      return ctx.mapping.direct({ parse: parsePosition });
     },
     deliver: {
       nodeLabel: (label, value) => {
-        label.position = value as NodeLabelPositionValue;
+        label.position = value as PlotNodeLabelPositionValue;
       },
       pathLabel: (label, value) => {
-        label.position = value as PathLabelPositionValue;
+        label.position = value as PlotPathLabelPositionValue;
       },
     },
   }),
   defineChannel<NodeLabelPlacement>({
     channel: 'placement',
-    resolve: (_ctx, binding) => {
-      if (getChannelScale(binding) !== undefined) {
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
         throw new RetikzPlotError('Label placement only accepts a field binding');
       }
-      const field = getChannelField(binding);
-      return {
-        resolver: row => {
-          const value = readFieldPath(row, field);
-          return value === undefined || value === null ? undefined : parseNodePlacement(value);
-        },
-      };
+      return ctx.mapping.direct({ parse: parsePlotNodeLabelPlacement });
     },
     deliver: {
       nodeLabel: (label, value) => {

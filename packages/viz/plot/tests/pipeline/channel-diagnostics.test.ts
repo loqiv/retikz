@@ -1,7 +1,7 @@
 import type { CompileWarning, IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { defineComposite, LayoutChildProbeKind } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { createDataTransformExecutor, FieldMeasurementType, readFieldPath } from '@retikz/data';
+import { createDataTransformExecutor, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
@@ -798,11 +798,11 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
     it('TC-13: 自定义通道返回 undefined 回退 properties，非预期异常抛错且不污染标签宿主', () => {
       const customNode = defineChannel<number>({
         channel: 'customRadius',
-        resolve: (_ctx, binding) => {
-          if (typeof binding !== 'string') return undefined;
+        bind: ctx => {
+          if (ctx.scale !== undefined) return undefined;
           return {
-            resolver: row => {
-              const value = readFieldPath(row, binding);
+            evaluate: row => {
+              const value = ctx.read(row);
               return typeof value === 'number' && value > 0 ? value : undefined;
             },
           };
@@ -835,7 +835,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       // 自定义标签通道 deliver 抛非预期异常 -> 向上抛出，不吞为 warning
       const throwingLabel = defineChannel<string>({
         channel: 'badCustom',
-        resolve: () => ({ resolver: () => 'x' }),
+        bind: () => ({ evaluate: () => 'x' }),
         deliver: {
           nodeLabel: label => {
             label.textColor = 'red';
@@ -1079,7 +1079,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       const nodeOnlyLabelChannel = defineChannel<string>({
         channel: 'nodeOnlyCustom',
-        resolve: () => ({ resolver: () => 'x' }),
+        bind: () => ({ evaluate: () => 'x' }),
         deliver: { nodeLabel: () => undefined },
       });
       const unsupportedHostSpec = makeSpec([
@@ -1272,7 +1272,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const authoredPin = { strokeWidth: 2 };
       const mutatingPinLabel = defineChannel<string>({
         channel: 'mutatePin',
-        resolve: () => ({ resolver: () => 'x' }),
+        bind: () => ({ evaluate: () => 'x' }),
         deliver: {
           nodeLabel: label => {
             if (typeof label.pin === 'object') {

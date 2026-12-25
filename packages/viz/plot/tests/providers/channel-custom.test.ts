@@ -1,7 +1,7 @@
 import type { IRNode, IRScope, IRShapeValue } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { getChannelField, defineChannel } from '../../src/contract';
+import { defineChannel } from '../../src/contract';
 import type { AnyChannelDefinition } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
@@ -13,16 +13,15 @@ import { measureLabel } from '../helpers/text-measurement';
 const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
-  resolve: (ctx, binding) => {
-    const field = getChannelField(binding);
-    const valueOf = (row: Record<string, unknown>): number => Number(row[field]);
-    const nums = ctx.rows.map(row => valueOf(row)).filter(Number.isFinite);
+  bind: ctx => {
+    const valueOf = (row: Record<string, unknown>): number => Number(ctx.read(row));
+    const nums = ctx.dataView.rows.map(row => valueOf(row)).filter(Number.isFinite);
     const lo = Math.min(...nums);
     const hi = Math.max(...nums);
     const map = (v: number): number => 0.3 + (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (1 - 0.3);
 
     return {
-      resolver: row => {
+      evaluate: row => {
         const v = valueOf(row);
         return Number.isFinite(v) ? map(v) : undefined;
       },
@@ -36,8 +35,8 @@ const intensityChannel = defineChannel<number>({
         scaleType: 'linear',
         domain: [lo, hi],
         range: [0.3, 1],
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
@@ -51,21 +50,20 @@ const intensityChannel = defineChannel<number>({
 const categoryColorChannel = defineChannel<string>({
   channel: 'categoryColor',
   legend: 'swatch',
-  resolve: (ctx, binding) => {
-    const field = getChannelField(binding);
-    const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
+  bind: ctx => {
+    const domain = [...new Set(ctx.dataView.rows.map(row => String(ctx.read(row))))];
     const range = ['#dc2626', '#2563eb'];
     const colorByCategory = new Map(domain.map((category, index) => [category, range[index]] as const));
 
     return {
-      resolver: row => colorByCategory.get(String(row[field])),
+      evaluate: row => colorByCategory.get(String(ctx.read(row))),
       descriptor: {
         channel: 'categoryColor',
         scaleType: 'ordinal',
         domain,
         range,
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
@@ -79,23 +77,22 @@ const categoryColorChannel = defineChannel<string>({
 const symbolLegendChannel = defineChannel<IRShapeValue>({
   channel: 'symbolCode',
   legend: 'symbol',
-  resolve: (ctx, binding) => {
-    const field = getChannelField(binding);
-    const domain = [...new Set(ctx.rows.map(row => String(row[field])))];
+  bind: ctx => {
+    const domain = [...new Set(ctx.dataView.rows.map(row => String(ctx.read(row))))];
     const shapes: Array<IRShapeValue> = ['circle', 'diamond'];
     const shapeByCategory = new Map(
       domain.map((category, index) => [category, shapes[index % shapes.length]] as const),
     );
 
     return {
-      resolver: row => shapeByCategory.get(String(row[field])),
+      evaluate: row => shapeByCategory.get(String(ctx.read(row))),
       descriptor: {
         channel: 'symbolCode',
         scaleType: 'ordinal',
         domain,
         range: shapes,
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
@@ -332,21 +329,17 @@ describe('自定义节点通道与图例扩展', () => {
     const invalidChannel = defineChannel<number>({
       channel: 'invalidSymbol',
       legend: 'symbol',
-      resolve: (ctx, binding) => {
-        const field = getChannelField(binding);
-
-        return {
-          resolver: row => Number(row[field]),
-          descriptor: {
-            channel: 'invalidSymbol',
-            scaleType: 'linear',
-            domain: [0, 1],
-            range: [1, 2],
-            field,
-            fieldType: ctx.model.find(definition => definition.name === field)?.type,
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => Number(ctx.read(row)),
+        descriptor: {
+          channel: 'invalidSymbol',
+          scaleType: 'linear',
+          domain: [0, 1],
+          range: [1, 2],
+          field: ctx.field,
+          fieldType: ctx.fieldType,
+        },
+      }),
       deliver: {
         node: (node, value) => {
           node.layout = { ...node.layout, minimumSize: value };

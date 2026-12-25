@@ -3,7 +3,12 @@ import type { DataRecord } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../contract';
-import { expandMarkInstances, getUnencodedMarkProperty, PlotWarningCode } from '../../../contract';
+import {
+  expandMarkInstances,
+  getChannelValueEvaluator,
+  getUnencodedMarkProperty,
+  PlotWarningCode,
+} from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectCell, projectCoordinateCell } from '../../../geometry';
 import {
@@ -12,7 +17,6 @@ import {
   buildIntervalContext,
   buildMarkCell,
   collectCellProjectionResolvers,
-  getChannelValueResolver,
   mergeRowCellProjection,
   parseCoordinateProjection,
 } from '../../../providers';
@@ -52,7 +56,7 @@ const lowerCells = (
   const staticProjection = parseCoordinateProjection(mark.properties?.projection, frame, 'cell');
   assertFixedRolesMapped(mark, frame);
   const intervalContext = buildIntervalContext(mark, frame, instances.kind === 'rows' ? instances.rows : []);
-  const colorOf = getChannelValueResolver(channels, 'color');
+  const colorOf = getChannelValueEvaluator(channels, 'color');
   const authoredColor = mark.properties?.color;
   const authoredFill = mark.properties?.fill;
   const authoredStroke = mark.properties?.stroke;
@@ -61,8 +65,9 @@ const lowerCells = (
   const labelOf = channels.labelTexts?.[0];
   const placed: Array<PlacedCellItem> = [];
   let sharedShape: string | null | undefined;
-  const fillOf = mark.encodings?.fill !== undefined && !colorOf ? getChannelValueResolver(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings?.stroke !== undefined ? getChannelValueResolver(channels, 'stroke') : undefined;
+  const fillOf =
+    mark.encodings?.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings?.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined;
   const staticCellApplier = createStaticNodeApplier(mark);
   const projectionResolvers = collectCellProjectionResolvers(mark, frame, channels);
   const deliveries = markContext?.deliveries;

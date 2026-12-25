@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject } from 'zod';
 
 import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../src/contract';
-import { createCoordinateFrame, defineChannel, defineCoordinate, getChannelField } from '../../src/contract';
+import { createCoordinateFrame, defineChannel, defineCoordinate } from '../../src/contract';
 import type { CartesianCoordinateFrame } from '../../src/geometry';
 import {
   canProjectCell,
@@ -882,15 +882,12 @@ describe('自定义坐标系 projectCell 与伴生通道扩展', () => {
       channels: [
         defineChannel<number>({
           channel: 'lift.amount',
-          resolve: (_ctx, binding) => {
-            const field = getChannelField(binding);
-            return {
-              resolver: row => {
-                const value = Number(row[field]);
-                return Number.isFinite(value) && value >= 0 ? value : undefined;
-              },
-            };
-          },
+          bind: ctx => ({
+            evaluate: row => {
+              const value = Number(ctx.read(row));
+              return Number.isFinite(value) && value >= 0 ? value : undefined;
+            },
+          }),
         }),
       ],
       cellProjectionChannels: { 'lift.amount': 'lift' },

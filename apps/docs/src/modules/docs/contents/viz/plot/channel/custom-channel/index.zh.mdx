@@ -39,34 +39,32 @@ description: 用 ChannelDefinition 把字段解析为既有 Core 属性，并通
 | 字段       | 作用                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------ |
 | `channel`  | 唯一注册名，对应 `encodings.channels.<name>`（或 `encodings.label.channels.<name>`）                   |
-| `output?`  | 声明输出类型及可选的 range / palette / clamp 元数据；不会自动映射或截断值                              |
 | `legend?`  | 声明图例形态                                                                                           |
-| `resolve`  | 接收数据上下文、当前绑定与目标宿主，返回逐行 resolver 和可选 descriptor                                |
+| `bind`     | 接收已预处理字段与比例尺的 `ChannelBindingContext`，返回逐行 `evaluate` 与可选 `descriptor`            |
 | `deliver?` | 按 Core 宿主（`node`、`path`、`nodeLabel`、`pathLabel`）声明投递函数；省略则供图元从 `values` 语义消费 |
 
 本例在 `deliver.node` 中将透明度逐点写入节点样式。下面是完整定义，由 React 和 Vanilla 宿主共用：
 
 ```ts
-import { getChannelField, defineChannel } from '@retikz/plot';
+import { defineChannel } from '@retikz/plot';
 
 /** 自定义 intensity 通道：字段值映射到 opacity，固定透明度使用 properties.opacity */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
-  resolve: (ctx, binding) => {
-    const field = getChannelField(binding);
-    const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
+  bind: ctx => {
+    const values = ctx.dataView.rows.map(row => Number(ctx.read(row))).filter(Number.isFinite);
     if (values.length === 0) return undefined;
 
-    const mapping = ctx.resolveScaleMapping(
-      { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
-      { values },
-    );
+    const mapping = ctx.mapping.attribute({
+      operation: { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
+      values,
+    });
     const map = (value: number): number => Number(mapping.map(value));
 
     return {
-      resolver: row => {
-        const value = Number(row[field]);
+      evaluate: row => {
+        const value = Number(ctx.read(row));
         return Number.isFinite(value) ? map(value) : undefined;
       },
       descriptor: {
@@ -75,22 +73,22 @@ export const intensityChannel = defineChannel<number>({
         domain: mapping.domain,
         range: mapping.range,
         mapping,
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
   deliver: {
-    node: (node, value) => {
-      node.style = { ...node.style, opacity: value };
+    node: (node, value, { mergeGraphicStyle }) => {
+      node.style = mergeGraphicStyle(node.style, { opacity: value });
     },
   },
 });
 ```
 
-`resolve` 直接接收解析层提取好的 `binding`，将数据的最小值、最大值映射到 `[0.3, 1]`。返回的 `resolver` 给出每行的透明度，`descriptor` 供图例读取数据范围和视觉范围。`output.range` 和 `output.clamp` 只声明元数据，实际映射与截断由这段定义完成。示例的常量模式直接设置 `properties.opacity`，不经过通道解析。
+`bind` 接收 `resolve` 层预处理好的字段路径 `ctx.field`、读取函数 `ctx.read`、数据视图 `ctx.dataView` 与预绑定映射能力 `ctx.mapping`，将数据范围映射到 `[0.3, 1]`（对于标准数值通道，也可以直接简写为 `ctx.mapping.numeric({ range: [0.3, 1], clamp: true })`）。返回的 `evaluate` 给出每行的透明度，`descriptor` 供图例读取数据范围和视觉范围。示例的常量模式直接设置 `properties.opacity`，不经过通道绑定。
 
-最后，`deliver.node` 将解析后的透明度写入节点的 `style.opacity`；单行返回 `undefined` 时跳过写入，自然回退到 `properties.opacity`。
+最后，`deliver.node` 借助上下文提供的 `mergeGraphicStyle` 将求值后的透明度安全合并到节点的 `style.opacity`；单行返回 `undefined` 时由外层统一记录诊断并跳过写入，自然回退到 `properties.opacity`。
 
 <ComponentAlert
   type="tip"
@@ -147,7 +145,7 @@ definition 始终留在运行时，不进入 Plot IR。
 - 自定义名称不能覆盖内置名或重复注册；未注册、未消费的编码目标会报错。
 - 字段编码只接受非空白字段名，或必填 field/scale 的对象；数值常量放在图元支持的 properties 中。
 - 本例的 intensity 只负责字段到透明度的映射。固定模式直接设置 opacity.overall，不声明新的固定属性。
-- resolve 不修改数据或生成几何，deliver 只写入宿主支持的属性；definition 留在运行时，不进入 JSON。
+- bind 不修改数据或生成几何，deliver 只写入宿主支持的属性；definition 留在运行时，不进入 JSON。
 
 ## 相关属性
 
@@ -160,14 +158,14 @@ definition 始终留在运行时，不进入 Plot IR。
       kind: 'function',
       type: '<T extends JsonValue = JsonValue>(definition: ChannelDefinition<T>) => ChannelDefinition<T>',
       description:
-        '定义统一视觉通道。definition 包含唯一 channel、可选 output 与 legend、resolve，以及按 Core 宿主键声明的可选 deliver。',
+        '定义统一视觉通道。definition 包含唯一 channel、可选 legend、bind，以及按 Core 宿主键声明的可选 deliver。',
     },
     {
       name: 'ChannelDefinition',
       kind: 'type',
       type: 'ChannelDefinition<T extends JsonValue = JsonValue>',
       description:
-        '视觉通道定义类型。resolve 接收数据上下文、绑定、目标宿主与图元，产出逐行 resolver 和可选 descriptor；deliver 按 node / path / nodeLabel / pathLabel 投递，省略时交由图元从 values 语义消费。',
+        '视觉通道定义类型。bind 接收预处理后的 ChannelBindingContext，产出逐行 evaluate 和可选 descriptor；deliver 按 node / path / nodeLabel / pathLabel 投递，省略时交由图元从 values 语义消费。',
     },
     {
       name: 'definitions.channels',
@@ -208,9 +206,9 @@ definition 始终留在运行时，不进入 Plot IR。
 
 ## 消费数学映射
 
-通道可调用 `ctx.resolveScaleMapping(operation, context)`，使用 Plot 当前注册的 Data 定义。通道确定默认配置和输入字段语义，检查返回值是否符合属性约束，再通过 `deliver` 写入 Core 属性。图例描述符的 `mapping` 保留同一次解析结果，避免按类型重新计算尺寸或透明度。
+通道可通过 `ctx.mapping.attribute(options)`（或直接使用高层简写 `ctx.mapping.numeric`、`ctx.mapping.paint`、`ctx.mapping.direct`）复用 Plot 当前注册的 Data 比例尺定义。通道负责确定默认配置和输入字段语义、检查输出是否符合属性约束，再通过 `deliver` 写入 Core 属性。图例描述符的 `mapping` 保留同一次解析结果，避免按类型重新计算尺寸或透明度。
 
-本页 intensity 示例使用该入口完成线性映射。`output` 和 `legend` 声明消费语义，本身不会替通道执行映射或校验。
+本页 intensity 示例使用 `ctx.mapping.attribute` 完成线性映射与截断。`legend` 只声明图例呈现形态，本身不会替通道执行映射或校验。
 
 ## 自定义位置消费
 

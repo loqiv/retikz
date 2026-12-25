@@ -1055,19 +1055,16 @@ describe('数值属性、透明度图例与排版接入', () => {
     const heatChannel = defineChannel<string>({
       channel: 'heat',
       legend: 'ramp',
-      resolve: (context, binding) => {
-        if (typeof binding !== 'object') return undefined;
-        const scale = context.resolveScaleMapping(
-          { type: 'gapped-color', name: String(binding.scale) },
-          { values: [0, 100] },
-        );
+      bind: context => {
+        if (context.scale === undefined) return undefined;
+        const scale = context.mapping.attribute({ values: [0, 100] });
         return {
-          resolver: row => scale.map(Number(row[String(binding.field)])) as string | undefined,
+          evaluate: row => scale.map(Number(context.read(row))) as string | undefined,
           descriptor: {
             channel: 'heat',
-            scaleName: String(binding.scale),
-            scaleType: 'gapped-color',
-            field: String(binding.field),
+            scaleName: context.scale.name,
+            scaleType: context.scale.type,
+            field: context.field,
             domain: [0, 100],
             range: ['#000000', '#ffffff'],
             mapping: scale,
@@ -1116,20 +1113,20 @@ describe('数值属性、透明度图例与排版接入', () => {
     const weightChannel = defineChannel<number>({
       channel: 'weight',
       legend: 'ramp',
-      resolve: (ctx, binding) => {
-        if (typeof binding !== 'string') return undefined;
-        const mapping = ctx.resolveScaleMapping(
-          { type: 'linear', name: 'wScale', domain: [0, 100], range: [1, 10] },
-          { values: [0, 100] },
-        );
+      bind: ctx => {
+        if (ctx.scale !== undefined) return undefined;
+        const mapping = ctx.mapping.attribute({
+          operation: { type: 'linear', name: 'wScale', domain: [0, 100], range: [1, 10] },
+          values: [0, 100],
+        });
         return {
-          resolver: row => Number(mapping.map(row[binding] as number)),
+          evaluate: row => Number(mapping.map(ctx.read(row) as number)),
           descriptor: {
             channel: 'weight',
             scaleType: 'linear',
             domain: [0, 100],
             range: [1, 10],
-            field: binding,
+            field: ctx.field,
             mapping,
           },
         };

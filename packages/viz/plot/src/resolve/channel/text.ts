@@ -3,9 +3,8 @@ import type { DataRecord } from '@retikz/data';
 import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { PlotFieldCollector, LabelResolver } from '../../../contract';
-import { getChannelField } from '../../../contract';
-import { createScalarFormatter } from '../../../shared';
+import type { LabelResolver } from '../../contract';
+import { createScalarFormatter } from '../../shared';
 
 /** `resolveLabelText` 解析标签文本时的可选字段、格式化与运行时回调配置 */
 export type LabelResolveOptions = Readonly<{
@@ -49,7 +48,7 @@ const formatLabelFieldValue = (
   return String(value);
 };
 
-const resolveLabelValue = (
+const evaluateLabelValue = (
   text: IRTextBlock | undefined,
   row: DataRecord,
   options: LabelResolveOptions | undefined,
@@ -62,8 +61,8 @@ const resolveLabelValue = (
   return text;
 };
 
-/** 惰性预编译标签文本格式串并返回逐行解析函数，避免空负载提前编译及热路径逐行重复解析 D3 format */
-export const createLabelTextResolver = (
+/** 惰性预编译标签文本格式串并返回逐行求值函数，避免空负载提前编译及热路径逐行重复解析 D3 format */
+export const createLabelTextEvaluator = (
   text: IRTextBlock | undefined,
   options?: LabelResolveOptions,
 ): ((row: DataRecord) => IRTextBlock | undefined) => {
@@ -78,7 +77,7 @@ export const createLabelTextResolver = (
     }
     return formatter;
   };
-  return row => resolveLabelValue(text, row, options, getFormatter);
+  return row => evaluateLabelValue(text, row, options, getFormatter);
 };
 
 /**
@@ -94,20 +93,4 @@ export const resolveLabelText = (
   row: DataRecord,
   options?: LabelResolveOptions,
 ): IRTextBlock | undefined =>
-  resolveLabelValue(text, row, options, () => compileLabelFormatter(options?.displayFormat, options?.fieldType));
-
-/** 创建共享传入 Set 的 plot 字段收集器，收集时直接原地写入集合并忽略常量绑定 */
-export const createFieldCollector = (fields: Set<string>): PlotFieldCollector => ({
-  addField: field => {
-    if (field !== undefined) fields.add(field);
-  },
-  addFields: (...sourceFields) => {
-    for (const field of sourceFields) {
-      if (field !== undefined) fields.add(field);
-    }
-  },
-  addChannel: channel => {
-    if (channel === undefined) return;
-    fields.add(getChannelField(channel));
-  },
-});
+  evaluateLabelValue(text, row, options, () => compileLabelFormatter(options?.displayFormat, options?.fieldType));

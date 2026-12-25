@@ -96,10 +96,10 @@ describe('独立注释', () => {
         properties: {},
       },
     ]);
-    const resolver = vi.fn((row: DataRecord) => (row.shape === 'square' ? 4 : undefined));
+    const evaluate = vi.fn((row: DataRecord) => (row.shape === 'square' ? 4 : undefined));
     const custom = defineChannel<number>({
       channel: 'testWidth',
-      resolve: () => ({ resolver }),
+      bind: () => ({ evaluate }),
       deliver: {
         node: (node, value) => {
           node.style = { ...node.style, strokeWidth: value };
@@ -112,13 +112,13 @@ describe('独立注释', () => {
     expect(output).toHaveLength(2);
     expect(output[0]).toMatchObject({ shape: 'rectangle', style: { strokeWidth: 2 } });
     expect(output[1]).toMatchObject({ text: 'target', style: { font: { size: 24 } } });
-    expect(resolver).not.toHaveBeenCalled();
+    expect(evaluate).not.toHaveBeenCalled();
 
     const row = { shape: 'square' };
     const withData = nodes(lowerPlotWithDataArtifact(source, { data: [row] }, options).child);
     expect(withData).toHaveLength(3);
     expect(withData[2].style?.strokeWidth).toBe(4);
-    expect(resolver.mock.calls).toEqual([[row]]);
+    expect(evaluate.mock.calls).toEqual([[row]]);
   });
 
   it.each([

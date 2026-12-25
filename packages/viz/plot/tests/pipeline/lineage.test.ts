@@ -8,7 +8,7 @@ import { literal, object, strictObject, union } from 'zod';
 
 import type { IRPlot } from '../../src';
 import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
-import { getChannelField, createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { preparePlotLineageData, readPreparedPlotLineage } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { measureLabel } from '../helpers/text-measurement';
@@ -24,23 +24,19 @@ const datasets: Datasets = { sales: SALES };
 
 const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  resolve: (_ctx, binding) => {
-    const field = getChannelField(binding);
-
-    return {
-      resolver: row => {
-        const value = Number(row[field]);
-        return Number.isFinite(value) ? value : undefined;
-      },
-      descriptor: {
-        channel: 'intensity',
-        scaleType: 'linear',
-        domain: [0, 1],
-        range: [0.2, 1],
-        field,
-      },
-    };
-  },
+  bind: ctx => ({
+    evaluate: row => {
+      const value = Number(ctx.read(row));
+      return Number.isFinite(value) ? value : undefined;
+    },
+    descriptor: {
+      channel: 'intensity',
+      scaleType: 'linear',
+      domain: [0, 1],
+      range: [0.2, 1],
+      field: ctx.field,
+    },
+  }),
   deliver: {
     node: (node, value) => {
       node.style = { ...node.style, opacity: value };
@@ -486,15 +482,12 @@ describe('绘制血缘运行时间', () => {
   it('解包 label.channels 且不把 LinkMark steps/MarkTarget 元数据字段记作数据字段', () => {
     const customWeightLabelChannel = defineChannel<number>({
       channel: 'customWeight',
-      resolve: (_ctx, binding) => {
-        const field = getChannelField(binding);
-        return {
-          resolver: row => {
-            const value = Number(row[field]);
-            return Number.isFinite(value) ? value : undefined;
-          },
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const value = Number(ctx.read(row));
+          return Number.isFinite(value) ? value : undefined;
+        },
+      }),
       deliver: {
         nodeLabel: () => {},
       },

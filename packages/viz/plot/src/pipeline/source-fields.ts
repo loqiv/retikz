@@ -2,8 +2,8 @@ import type { AnyDataTransformDefinition, DataOperatorRegistries, IRDataTransfor
 import { collectDataTransformFields, resolveDataTransformRegistry } from '@retikz/data';
 
 import type { AnyMarkDefinition } from '../providers';
-import { createFieldCollector, MARK_REGISTRY } from '../providers';
-import { collectMarkFields, expandFacetDimensions } from '../resolve';
+import { MARK_REGISTRY } from '../providers';
+import { collectMarkFields, createFieldCollector, expandFacetDimensions } from '../resolve';
 import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 

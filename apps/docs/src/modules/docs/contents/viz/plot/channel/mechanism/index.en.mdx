@@ -21,7 +21,7 @@ Suppose `amount` contains `[0, 25, 100]`, with no explicit scale. `size` uses do
 
 ## Registration and lookup
 
-Plot lowering creates a 1:1 visual channel registry containing built-in definitions for color, size, shape, opacity, and labels. The `size` definition declares `deliver.node`: its resolver is `resolveSizeChannel`, its legend form is `size`, and its node writer converts radius to a node layout property. Definition functions stay in the runtime, outside IR.
+Plot lowering creates a 1:1 visual channel registry containing built-in definitions for color, size, shape, opacity, and labels. The `size` definition declares `deliver.node`: its binding entry is `bind`, its legend form is `size`, and its node writer converts radius to a node layout property. Definition functions stay in the runtime, outside IR.
 
 The registry indexes every channel uniquely by name and serves both legends and mark resolution.
 
@@ -57,15 +57,15 @@ After registration, mark resolution reads the size binding from `encodings.size`
 
 ## Binding resolution
 
-Each mark receives its own data view: `rows` contains its current data and `model` describes the fields. The resolution context also provides scale, category-order, and color-scheme resolution. Channels use these inputs to prepare a mapping without modifying the data.
+Each mark receives its own data view: `dataView.rows` contains its current data and `dataView.model` describes the fields. The resolve layer pre-resolves the field binding and optional named scale, and exposes scale, category-order, and color-scheme helpers under `ctx.mapping`. Channels use these inputs to prepare a mapping without modifying the data.
 
-A definition receives the data context, extracted binding, target host, and mark through `resolve(context, binding, target, mark)`, returning a per-row `resolver` and optional `descriptor`.
+A definition receives the prepared `ChannelBindingContext` through `bind(context)`, returning a per-row `evaluate` function and optional `descriptor`.
 
-For `size`, resolution determines the field, domain, and square-root scale, then returns `resolver(row)`. Each point uses that function to read its row value and calculate a radius. These are two distinct tasks: preparing a mapping for the current mark, then applying it to each row. The per-row calculation does not need to prepare the scale again.
+For `size`, binding determines the field, domain, and square-root scale, then returns `evaluate(row)`. Each point uses that function to read its row value and calculate a radius. These are two distinct tasks: preparing a mapping for the current mark, then applying it to each row. The per-row calculation does not need to prepare the scale again.
 
-`resolveSizeChannel` reads the mark's `size` binding. Field mode requires continuous, non-negative data. Without an explicit scale, it creates a square-root scale with domain `[0, largest positive value]` and range `[2, 20]`; an explicitly referenced scale may use any compatible mathematical definition that produces finite non-negative radii. Constant mode returns the supplied radius directly, bypassing scales.
+The `size` channel's `bind` builds its mapping through `ctx.mapping.numeric`. Field mode requires continuous, non-negative data. Without an explicit scale, it creates a square-root scale with domain `[0, largest positive value]` and range `[2, 20]`; an explicitly referenced scale may use any compatible mathematical definition that produces finite non-negative radii. Constant mode returns the supplied radius directly, bypassing scales.
 
-Field mode returns both a per-row resolver and a legend descriptor containing the field, scale name, domain, and range. When no domain is authored and the data has no positive values, the mapping stays at the lower range bound. A non-continuous field or invalid scale configuration raises an error, whereas row-level missing, non-finite, or negative values return `undefined`, record an aggregated warning, and fall back to `properties.size` or the default radius.
+Field mode returns both a per-row `evaluate` function and a legend `descriptor` containing the field, scale name, domain, and range. When no domain is authored and the data has no positive values, the mapping stays at the lower range bound. A non-continuous field or invalid scale configuration raises an error, whereas row-level missing, non-finite, or negative values return `undefined`, allowing the resolve layer to record an aggregated warning while delivery falls back to `properties.size` or the default radius.
 
 | Object being traced | Current contents                     | Consumer        |
 | ------------------- | ------------------------------------ | --------------- |
@@ -74,7 +74,7 @@ Field mode returns both a per-row resolver and a legend descriptor containing th
 | Mapping descriptor  | `domain: [0, 100]`, `range: [2, 20]` | Size legend     |
 | Node property       | `layout.minimumSize: 11 × √2`        | Circle layout   |
 
-Resolution is not a global cache. Legend collection, layout measurement, and final mark generation may all invoke resolution logic. A resolver must not depend on running only once or modify its input data during evaluation.
+Resolution is not a global cache. Legend collection, layout measurement, and final mark generation may all invoke binding logic. An `evaluate` function must not depend on running only once or modify its input data during evaluation.
 
 ## Consumption and delivery
 

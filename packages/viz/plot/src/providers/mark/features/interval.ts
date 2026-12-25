@@ -14,6 +14,7 @@ import type {
 } from '../../../contract';
 import {
   getChannelField,
+  getChannelValueEvaluator,
   getIntervalExtentBound,
   getIntervalGroupField,
   mapPositionInput,
@@ -26,7 +27,7 @@ import { PlotMark } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import type { ResolvedCoordinateFrame } from '../../coordinate';
 import { parseCoordinateProjection } from '../../coordinate';
-import { collectCommonEncodingFields, getChannelValueResolver, mapRoleValue } from '../_shared';
+import { collectCommonEncodingFields, mapRoleValue } from '../_shared';
 import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;
@@ -177,7 +178,7 @@ export const collectCellProjectionResolvers = (
 
   for (const channelName in channelMap) {
     if (!Object.hasOwn(channelMap, channelName) || !Object.hasOwn(customChannels, channelName)) continue;
-    const resolver = getChannelValueResolver(channels, channelName);
+    const resolver = getChannelValueEvaluator(channels, channelName);
     if (resolver !== undefined) projectionResolvers.push([channelMap[channelName], resolver]);
   }
   return projectionResolvers;

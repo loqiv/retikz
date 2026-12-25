@@ -6,7 +6,8 @@ import { number, strictObject, string, union } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { resolveChannelRegistry, resolvePlotScaleRegistry, SIZE_MAX_RADIUS } from '../../src/providers';
+import { MARK_REGISTRY, resolveChannelRegistry, resolvePlotScaleRegistry, SIZE_MAX_RADIUS } from '../../src/providers';
+import { resolveMarkChannelResolution } from '../../src/resolve/channel';
 import { resolveAttributeMapping } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotChannel } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
@@ -112,8 +113,6 @@ const derivedSizePointSpec = (value: string | number): IRPlot =>
     ],
   });
 
-const sizeChannel = resolveChannelRegistry().get('size')!;
-
 const sizeResolutionOf = (
   size: IRPlotChannel,
   rows: Array<Record<string, unknown>>,
@@ -124,39 +123,38 @@ const sizeResolutionOf = (
   } = {},
 ) => {
   const plot = pointSpec(size, extraScales, options.model);
-  const resolution = sizeChannel.resolve(
-    {
-      plot,
-      rows,
-      model: [
-        {
-          name: typeof size === 'string' ? size : size.field,
-          ...(options.fieldType === undefined ? {} : { type: options.fieldType }),
-        },
-      ],
-      resolveScaleMapping: (operation, context = {}) =>
-        resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
-      resolveChannelScale: () => ({
-        map: () => undefined,
-        legendForm: 'swatch',
-        domain: [],
-        range: [],
-        scaleType: 'test',
-      }),
-      resolveCategoryDomain: values =>
-        values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
-      resolveColorScheme: () => () => '#000000',
-    },
-    size,
-    'node',
-    plot.marks[0],
-  );
+  const { channels } = resolveMarkChannelResolution(plot.marks[0], {
+    plot,
+    rows,
+    model: [
+      {
+        name: typeof size === 'string' ? size : size.field,
+        ...(options.fieldType === undefined ? {} : { type: options.fieldType }),
+      },
+    ],
+    registries: { channels: resolveChannelRegistry(), marks: MARK_REGISTRY },
+    defaultColor: '#000000',
+    resolveScaleMapping: (operation, context = {}) =>
+      resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
+    resolveChannelScale: () => ({
+      map: () => undefined,
+      legendForm: 'swatch',
+      domain: [],
+      range: [],
+      scaleType: 'test',
+    }),
+    resolveCategoryDomain: values =>
+      values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
+    resolveColorScheme: () => () => '#000000',
+  });
+  const evaluate = channels.values?.size;
+  expect(evaluate).toBeDefined();
+  if (evaluate === undefined) throw new Error('expected field-bound size resolution');
 
-  expect(resolution).toBeDefined();
-
-  if (resolution === undefined) throw new Error('expected field-bound size resolution');
-
-  return resolution;
+  return {
+    resolver: evaluate,
+    descriptor: channels.descriptors?.find(item => item.channel === 'size'),
+  };
 };
 
 describe('size channel 映射节点半径', () => {
@@ -362,31 +360,9 @@ describe('size channel 字段类型解析与错误输入', () => {
   });
 
   it('观察到的派生连续大小描述符报告其类型', () => {
-    const plot = pointSpec('derivedSize');
-    const resolution = sizeChannel.resolve(
-      {
-        plot,
-        rows: [{ derivedSize: 4 }],
-        model: [],
-        resolveScaleMapping: (operation, context = {}) =>
-          resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
-        resolveChannelScale: () => ({
-          map: () => undefined,
-          legendForm: 'swatch',
-          domain: [],
-          range: [],
-          scaleType: 'test',
-        }),
-        resolveCategoryDomain: values =>
-          values.filter((value): value is string | number => typeof value === 'string' || typeof value === 'number'),
-        resolveColorScheme: () => () => '#000000',
-      },
-      'derivedSize',
-      'node',
-      plot.marks[0],
-    );
+    const resolution = sizeResolutionOf('derivedSize', [{ derivedSize: 4 }]);
 
-    expect(resolution?.descriptor?.fieldType).toBe(FieldMeasurementType.Continuous);
+    expect(resolution.descriptor?.fieldType).toBe(FieldMeasurementType.Continuous);
   });
 
   it('解析字段类型覆盖大小验证的模型', () => {

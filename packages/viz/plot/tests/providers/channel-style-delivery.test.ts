@@ -521,7 +521,7 @@ describe('共享图形样式传递', () => {
 
       const nodeOnlyCustom = defineChannel<number>({
         channel: 'nodeOnlyMetric',
-        resolve: () => ({ resolver: () => 1 }),
+        bind: () => ({ evaluate: () => 1 }),
         deliver: { node: () => undefined },
       });
       const unconsumed = PlotSchema.parse({

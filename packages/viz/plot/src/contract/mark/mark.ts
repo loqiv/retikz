@@ -1,9 +1,9 @@
-import type { IRGraphicStyle, IRTextBlock } from '@retikz/core';
+import type { IRGraphicStyle, IRPaintValue, IRTextBlock } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 
 import type { IRPlotChannel } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import type { ChannelScaleDescriptor, ChannelValueResolver } from '../channel';
+import type { ChannelScaleDescriptor, ChannelValueEvaluator } from '../channel';
 
 /** 下沉、位置调整与域留白共同消费的实例来源 */
 export type InputMarkInstance =
@@ -66,14 +66,34 @@ export type MarkChannels = {
   /** 解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style` */
   scopeStyle?: IRGraphicStyle;
   /** 点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`） */
-  text?: ChannelValueResolver<IRTextBlock>;
+  text?: ChannelValueEvaluator<IRTextBlock>;
   /** 按原始标签索引保存的附属标签文本求值器 */
-  labelTexts?: Readonly<Record<number, ChannelValueResolver<IRTextBlock>>>;
-  /** 按通道名称索引的逐行视觉值解析函数 */
-  values?: Readonly<Partial<Record<string, ChannelValueResolver>>>;
+  labelTexts?: Readonly<Record<number, ChannelValueEvaluator<IRTextBlock>>>;
+  /** 按通道名称索引的逐行视觉值求值函数 */
+  values?: Readonly<Partial<Record<string, ChannelValueEvaluator>>>;
   /** 与实际通道映射同源的图例尺度描述 */
   descriptors?: ReadonlyArray<ChannelScaleDescriptor>;
 };
+
+type KnownChannelValueMap = {
+  color: string;
+  fill: IRPaintValue;
+  stroke: IRPaintValue;
+  size: number;
+  strokeWidth: number;
+  'ribbon.width': number;
+  'ribbon.endWidth': number;
+};
+
+/** 按内置已知通道名或扩展通道名读取逐行视觉值求值器；未绑定该通道时返回 `undefined` */
+export function getChannelValueEvaluator<TKey extends keyof KnownChannelValueMap>(
+  channels: MarkChannels,
+  channel: TKey,
+): ChannelValueEvaluator<KnownChannelValueMap[TKey]> | undefined;
+export function getChannelValueEvaluator(channels: MarkChannels, channel: string): ChannelValueEvaluator | undefined;
+export function getChannelValueEvaluator(channels: MarkChannels, channel: string): ChannelValueEvaluator | undefined {
+  return channels.values?.[channel];
+}
 
 /** 字段收集器：把 mark 声明中引用外部数据源的字段加入集合 */
 export type PlotFieldCollector = {

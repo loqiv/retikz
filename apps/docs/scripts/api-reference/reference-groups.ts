@@ -353,11 +353,17 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       ],
     },
     {
-      title: { zh: '解析上下文与结果', en: 'Resolution context and results' },
+      title: { zh: '绑定上下文与映射能力', en: 'Binding context and mapping capabilities' },
       members: [
-        'ChannelDefinitionResolveContext',
+        'ChannelBindingContext',
+        'ChannelMappingCapabilities',
+        'DefaultChannelScale',
+        'NumericChannelOptions',
+        'PaintChannelOptions',
+        'DirectChannelOptions',
+        'AttributeMappingOptions',
         'IRPlotPaletteResolution',
-        'ChannelValueResolver',
+        'ChannelValueEvaluator',
         'LabelResolver',
         'ChannelResolution',
         'ColorChannelScaleDescriptor',
@@ -380,15 +386,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '字段与取值', en: 'Fields and values' },
-      members: [
-        'getChannelField',
-        'getChannelScale',
-        'LabelResolveOptions',
-        'resolveLabelText',
-        'MarkValueResolverOptions',
-        'MarkValueResolution',
-        'createMarkValueResolver',
-      ],
+      members: ['getChannelField', 'getChannelScale', 'LabelResolveOptions', 'resolveLabelText'],
     },
   ],
   'viz/data/provenance': [

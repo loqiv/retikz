@@ -3,14 +3,9 @@ import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, PlotWarningReporter } from '../../../contract';
-import { getChannelField, PlotWarningCode } from '../../../contract';
+import { getChannelField, getChannelValueEvaluator, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import {
-  assertFixedRolesMapped,
-  getChannelValueResolver,
-  parseCoordinateProjection,
-  projectRoleAnchor,
-} from '../../../providers';
+import { assertFixedRolesMapped, parseCoordinateProjection, projectRoleAnchor } from '../../../providers';
 import { resolvePathClosure } from '../../../resolve';
 import type { IRPlotMark, IRPlotPathMark } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
@@ -55,7 +50,7 @@ const resolveMarkPaint = (
   rows: Array<DataRecord>,
   fallback?: IRPaintValue | (() => IRPaintValue | undefined),
 ): IRPaintValue | undefined => {
-  const resolver = getChannelValueResolver(channels, channel);
+  const resolver = getChannelValueEvaluator(channels, channel);
   if (resolver !== undefined) return resolver(rows[0] ?? {}) ?? mark.properties?.[channel];
   const staticPaint = mark.properties?.[channel];
   if (staticPaint !== undefined) return staticPaint;
@@ -147,7 +142,7 @@ const lowerPath = (
       });
     }
   };
-  const colorOf = getChannelValueResolver(channels, 'color');
+  const colorOf = getChannelValueEvaluator(channels, 'color');
   const authoredColor = mark.properties?.color;
   const defaultColor = authoredColor ?? channels.defaultColor;
   const closure = resolvePathClosure(mark);

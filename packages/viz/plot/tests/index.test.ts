@@ -270,6 +270,9 @@ describe('@retikz/plot 公开接口', () => {
     'PATH_HOST_PROPERTY_KEYS',
     'PATH_STYLE_KEYS',
     'PATH_STATIC_STYLE_KEYS',
+    'parsePlotFontWeight',
+    'parsePlotContextualColor',
+    'createMarkValueResolver',
     'PlotLayerZIndex',
     'PlotLinkStepTargetSchema',
     'PlotLinkStepControlSchema',
@@ -441,6 +444,8 @@ describe('@retikz/plot 公开接口', () => {
     const zeroCoreRuntimePrefixes = [
       'shared/',
       'contract/coordinate/',
+      'contract/channel/',
+      'providers/channel/',
       'providers/theme/',
       'providers/position-adjustment/',
     ] as const;

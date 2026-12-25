@@ -1,12 +1,14 @@
 import type { IRGraphicStyle, IRTextBlock } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
+import type { DataView } from '@retikz/data';
+import { createDataView, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
   AnyChannelDefinition,
-  ChannelDefinitionResolveContext,
+  ChannelBindingContext,
+  ChannelResolution,
   ChannelScaleDescriptor,
-  ChannelValueResolver,
+  ChannelValueEvaluator,
   MarkChannels,
 } from '../../contract';
 import {
@@ -14,20 +16,23 @@ import {
   collectLabelEncodingBindings,
   expandLabelEntries,
   getChannelField,
+  getChannelScale,
   getMarkChannelEncoding,
   getUnencodedMarkProperty,
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { ChannelRegistry, MarkCoreHost } from '../../providers';
-import { createLabelTextResolver, reportChannelRowFailure } from '../../providers';
-import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark } from '../../schemas';
+import type { IRPlotChannel, IRPlotLabelEncoding, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 import { isBuiltinChannelName, PlotMark } from '../../schemas';
 import { resolveMarkOperation } from '../mark';
+import { reportChannelRowFailure } from './diagnostics';
+import { createChannelMappingCapabilities } from './mapping';
+import { createLabelTextEvaluator } from './text';
 import type {
+  ChannelDeliveryBinding,
   ChannelResolveContext,
+  LabelChannelDeliveryBinding,
   MarkChannelResolution,
-  ResolvedChannelDeliveryBinding,
-  ResolvedLabelChannelDeliveryBinding,
 } from './types';
 
 const resolveMarkChannelBinding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {
@@ -83,7 +88,7 @@ const assertCustomMarkChannels = (
   }
 };
 
-const createTextFieldResolver = (
+const createTextFieldEvaluator = (
   context: ChannelResolveContext,
   options: {
     channel: string;
@@ -93,17 +98,17 @@ const createTextFieldResolver = (
     displayFormat?: string;
     runtime?: NonNullable<ChannelResolveContext['resolveLabel']>[string];
   },
-): ChannelValueResolver<IRTextBlock> | undefined => {
+): ChannelValueEvaluator<IRTextBlock> | undefined => {
   const { field, fixedText, displayFormat, runtime, channel, labelIndex } = options;
   if (field === undefined && fixedText === undefined && runtime === undefined) return undefined;
 
   const fieldType = field === undefined ? undefined : context.model.find(item => item.name === field)?.type;
   const diagnostics = context.diagnostics;
-  const resolveText = createLabelTextResolver(fixedText, { fieldType, resolveLabel: runtime, field, displayFormat });
-  if (runtime !== undefined || field === undefined) return resolveText;
+  const evaluateText = createLabelTextEvaluator(fixedText, { fieldType, resolveLabel: runtime, field, displayFormat });
+  if (runtime !== undefined || field === undefined) return evaluateText;
   return row => {
-    const resolved = resolveText(row);
-    if (resolved !== undefined) return resolved;
+    const evaluated = evaluateText(row);
+    if (evaluated !== undefined) return evaluated;
     if (diagnostics !== undefined) {
       reportChannelRowFailure(diagnostics, {
         channel,
@@ -122,8 +127,8 @@ const resolveBuiltinTextChannels = (
   mark: IRPlotMark,
   context: ChannelResolveContext,
 ): {
-  text?: ChannelValueResolver<IRTextBlock>;
-  labelTexts?: Record<number, ChannelValueResolver<IRTextBlock>>;
+  text?: ChannelValueEvaluator<IRTextBlock>;
+  labelTexts?: Record<number, ChannelValueEvaluator<IRTextBlock>>;
 } => {
   const fixedLabels = expandLabelEntries(mark.properties?.label);
   const encodedLabels = expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label);
@@ -132,7 +137,7 @@ const resolveBuiltinTextChannels = (
     mark.type === PlotMark.Point && (mark.encodings.text !== undefined || mark.properties?.text !== undefined);
 
   const text = isPointText
-    ? createTextFieldResolver(context, {
+    ? createTextFieldEvaluator(context, {
         channel: 'text',
         field: mark.encodings.text,
         fixedText: mark.properties?.text,
@@ -141,7 +146,7 @@ const resolveBuiltinTextChannels = (
       })
     : undefined;
 
-  const labelTexts: Record<number, ChannelValueResolver<IRTextBlock>> = {};
+  const labelTexts: Record<number, ChannelValueEvaluator<IRTextBlock>> = {};
   const labelCount = Math.max(fixedLabels.length, encodedLabels.length, !isPointText && runtime !== undefined ? 1 : 0);
   for (let index = 0; index < labelCount; index += 1) {
     const encoded = encodedLabels.at(index);
@@ -152,7 +157,7 @@ const resolveBuiltinTextChannels = (
       source !== undefined && 'displayFormat' in source && typeof source.displayFormat === 'string'
         ? source.displayFormat
         : undefined;
-    const resolver = createTextFieldResolver(context, {
+    const evaluator = createTextFieldEvaluator(context, {
       channel: 'label.text',
       labelIndex: index,
       field: encoded?.text,
@@ -160,7 +165,7 @@ const resolveBuiltinTextChannels = (
       displayFormat,
       runtime: labelRuntime,
     });
-    if (resolver !== undefined) labelTexts[index] = resolver;
+    if (evaluator !== undefined) labelTexts[index] = evaluator;
   }
 
   return {
@@ -169,26 +174,94 @@ const resolveBuiltinTextChannels = (
   };
 };
 
-const createLabelChannelResolver = (options: {
-  location: string;
+const createChannelBindingContext = (
+  context: ChannelResolveContext,
+  dataView: DataView,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
+  options: Readonly<{
+    channel: string;
+    target: ChannelTarget;
+    mark: IRPlotMark;
+    binding: IRPlotChannel;
+  }>,
+): ChannelBindingContext => {
+  const { channel, target, mark, binding } = options;
+  const field = getChannelField(binding);
+  const scaleName = getChannelScale(binding);
+  let scale: IRPlotScaleOperation | undefined;
+  if (scaleName !== undefined) {
+    scale = scaleByName.get(scaleName);
+    if (scale === undefined) {
+      throw new RetikzPlotError(`plot: ${channel} channel references unknown scale "${scaleName}"`);
+    }
+  }
+
+  const fieldDefinition = context.model.find(candidate => candidate.name === field);
+  const fieldType = fieldDefinition?.type;
+  const fieldOrder = fieldDefinition?.order;
+  let inferredFieldType: ReturnType<typeof inferFieldType> | undefined;
+  let hasInferredFieldType = false;
+
+  const mapping = createChannelMappingCapabilities({
+    channel,
+    field,
+    fieldType,
+    fieldOrder,
+    scale,
+    dataView,
+    resolveScaleMapping: context.resolveScaleMapping,
+    resolveChannelScale: context.resolveChannelScale,
+    resolveCategoryDomain: context.resolveCategoryDomain,
+    resolveColorScheme: context.resolveColorScheme,
+    palette: context.palette,
+  });
+
+  return {
+    channel,
+    target,
+    mark,
+    field,
+    ...(fieldType !== undefined ? { fieldType } : {}),
+    ...(fieldOrder !== undefined ? { fieldOrder } : {}),
+    ...(scale !== undefined ? { scale } : {}),
+    dataView,
+    read: row => readFieldPath(row, field),
+    inferFieldType: () => {
+      if (fieldType !== undefined) return fieldType;
+      if (!hasInferredFieldType) {
+        hasInferredFieldType = true;
+        inferredFieldType = inferFieldType(dataView.rows, field);
+      }
+      return inferredFieldType;
+    },
+    mapping,
+  };
+};
+
+const wrapChannelDiagnosticEvaluator = (options: {
   diagnosticChannel: string;
-  labelIndex: number;
   field: string;
-  resolver: ChannelValueResolver<JsonValue>;
+  resolution: ChannelResolution<JsonValue>;
   diagnostics: ChannelResolveContext['diagnostics'];
-}): ChannelValueResolver<JsonValue> => {
-  const { location, diagnosticChannel, labelIndex, field, resolver, diagnostics } = options;
+  labelIndex?: number;
+  labelLocation?: string;
+}): ChannelValueEvaluator<JsonValue> => {
+  const { diagnosticChannel, field, resolution, diagnostics, labelIndex, labelLocation } = options;
   return row => {
     let value: JsonValue | undefined;
-    try {
-      value = resolver(row);
-    } catch (cause) {
-      throw new RetikzPlotError(`${location}: label channel delivery failed`, { cause });
+    if (labelLocation !== undefined) {
+      try {
+        value = resolution.evaluate(row);
+      } catch (cause) {
+        throw new RetikzPlotError(`${labelLocation}: label channel delivery failed`, { cause });
+      }
+    } else {
+      value = resolution.evaluate(row);
     }
     if (value === undefined && diagnostics !== undefined) {
       reportChannelRowFailure(diagnostics, {
         channel: diagnosticChannel,
-        labelIndex,
+        ...(labelIndex === undefined ? {} : { labelIndex }),
         field,
         row,
         raw: readFieldPath(row, field),
@@ -202,12 +275,13 @@ const resolveLabelChannelBindings = (
   mark: IRPlotMark,
   markHost: MarkCoreHost,
   context: ChannelResolveContext,
-  definitionContext: ChannelDefinitionResolveContext,
-): Record<number, Array<ResolvedLabelChannelDeliveryBinding>> | undefined => {
+  dataView: DataView,
+  scaleByName: ReadonlyMap<string, IRPlotScaleOperation>,
+): Record<number, Array<LabelChannelDeliveryBinding>> | undefined => {
   const { channels: channelRegistry } = context.registries;
   const labelTarget = markHost === 'node' ? ChannelTarget.NodeLabel : ChannelTarget.PathLabel;
   const diagnostics = context.diagnostics;
-  const labelBindings: Record<number, Array<ResolvedLabelChannelDeliveryBinding>> = {};
+  const labelBindings: Record<number, Array<LabelChannelDeliveryBinding>> = {};
   let hasLabelBindings = false;
 
   for (const [index, label] of expandLabelEntries<IRPlotLabelEncoding>(mark.encodings?.label).entries()) {
@@ -231,7 +305,7 @@ const resolveLabelChannelBindings = (
       }
     }
 
-    const bucket: Array<ResolvedLabelChannelDeliveryBinding> = [];
+    const bucket: Array<LabelChannelDeliveryBinding> = [];
 
     for (const [target, binding] of collectLabelEncodingBindings(label)) {
       const definition = channelRegistry.get(target);
@@ -240,14 +314,19 @@ const resolveLabelChannelBindings = (
       if (definition === undefined || !hasLabelHostDelivery(definition)) {
         throw new RetikzPlotError(`${location}: label channel is not registered`);
       }
-      const isBuiltin = isBuiltinChannelName(target);
       const field = getChannelField(binding);
       const hostWriter = markHost === 'node' ? definition.deliver?.nodeLabel : definition.deliver?.pathLabel;
       if (hostWriter === undefined) throw new RetikzPlotError(`${location}: unsupported label host`);
 
-      let resolution;
+      let resolution: ChannelResolution<JsonValue> | undefined;
       try {
-        resolution = definition.resolve(definitionContext, binding, labelTarget, mark);
+        const bindingContext = createChannelBindingContext(context, dataView, scaleByName, {
+          channel: diagnosticChannel,
+          target: labelTarget,
+          mark,
+          binding,
+        });
+        resolution = definition.bind(bindingContext);
       } catch (cause) {
         throw new RetikzPlotError(`${location}: label channel resolution failed`, { cause });
       }
@@ -257,14 +336,13 @@ const resolveLabelChannelBindings = (
         channel: target,
         definition,
         location,
-        isBuiltin,
-        resolver: createLabelChannelResolver({
-          location,
+        evaluate: wrapChannelDiagnosticEvaluator({
           diagnosticChannel,
-          labelIndex: index,
           field,
-          resolver: row => resolution.resolver(row),
+          resolution,
           diagnostics,
+          labelIndex: index,
+          labelLocation: location,
         }),
       });
     }
@@ -308,25 +386,15 @@ export const resolveMarkChannelResolution = (
     context.coordinateType,
   );
 
-  const values: Record<string, ChannelValueResolver> = {};
-  const markBindings: Array<ResolvedChannelDeliveryBinding> = [];
+  const values: Record<string, ChannelValueEvaluator> = {};
+  const markBindings: Array<ChannelDeliveryBinding> = [];
   const descriptors: Array<ChannelScaleDescriptor> = [];
-
   const diagnostics = context.diagnostics;
-  const definitionContext: ChannelDefinitionResolveContext = {
-    resolveScaleMapping: context.resolveScaleMapping,
-    plot: context.plot,
-    rows: context.rows,
-    model: context.model,
-    resolveChannelScale: context.resolveChannelScale,
-    resolveCategoryDomain: context.resolveCategoryDomain,
-    resolveColorScheme: context.resolveColorScheme,
-    ...(context.palette !== undefined ? { palette: context.palette } : {}),
-    ...(diagnostics !== undefined ? { diagnostics } : {}),
-  };
+  const dataView = createDataView(context.rows, context.model);
+  const scaleByName = new Map(context.plot.scales.map(scale => [scale.name, scale] as const));
 
   const { text, labelTexts } = resolveBuiltinTextChannels(mark, context);
-  const labelBindings = resolveLabelChannelBindings(mark, markHost, context, definitionContext);
+  const labelBindings = resolveLabelChannelBindings(mark, markHost, context, dataView, scaleByName);
   const scopeStyle = resolveStaticScopeStyle(mark);
 
   for (const definition of channelRegistry.values()) {
@@ -336,34 +404,29 @@ export const resolveMarkChannelResolution = (
     if (binding === undefined) continue;
 
     const target: ChannelTarget = definition.deliver === undefined ? ChannelTarget.Mark : markHost;
-    const resolution = definition.resolve(definitionContext, binding, target, mark);
+    const bindingContext = createChannelBindingContext(context, dataView, scaleByName, {
+      channel: definition.channel,
+      target,
+      mark,
+      binding,
+    });
+    const resolution = definition.bind(bindingContext);
     if (resolution === undefined) continue;
 
-    const isBuiltin = isBuiltinChannelName(definition.channel);
-    const boundField = isBuiltin ? undefined : getChannelField(binding);
-    const resolver: ChannelValueResolver =
-      !isBuiltin && diagnostics !== undefined && boundField !== undefined
-        ? row => {
-            const value = resolution.resolver(row);
-            if (value === undefined) {
-              reportChannelRowFailure(diagnostics, {
-                channel: definition.channel,
-                field: boundField,
-                row,
-                raw: readFieldPath(row, boundField),
-              });
-            }
-            return value;
-          }
-        : row => resolution.resolver(row);
+    const evaluate = wrapChannelDiagnosticEvaluator({
+      diagnosticChannel: definition.channel,
+      field: bindingContext.field,
+      resolution,
+      diagnostics,
+    });
 
-    values[definition.channel] = resolver;
+    values[definition.channel] = evaluate;
 
     if (definition.deliver?.[markHost] !== undefined) {
       markBindings.push({
         channel: definition.channel,
         definition,
-        resolver,
+        evaluate,
       });
     }
 

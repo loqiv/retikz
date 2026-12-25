@@ -1,6 +1,4 @@
-import type { IRPaintValue } from '@retikz/core';
-
-import type { ChannelValueResolver, MarkChannels, PlotFieldCollector } from '../../../contract';
+import type { PlotFieldCollector } from '../../../contract';
 import {
   collectLabelEncodingBindings,
   collectMarkPositionInputs,
@@ -11,32 +9,12 @@ import {
 import type { IRPlotAnchorId, IRPlotLabelEncoding, IRPlotMark, IRPlotPositionBinding } from '../../../schemas';
 import { PlotMark } from '../../../schemas';
 
-type KnownChannelValueMap = {
-  color: string;
-  fill: IRPaintValue;
-  stroke: IRPaintValue;
-  size: number;
-  strokeWidth: number;
-  'ribbon.width': number;
-  'ribbon.endWidth': number;
-};
-
 /** 图元标签字段编码来源类型 */
 export type MarkLabelFieldSource =
   | string
   | IRPlotLabelEncoding
   | ReadonlyArray<string | IRPlotLabelEncoding>
   | undefined;
-
-/** 按内置已知通道名或扩展通道名读取逐行视觉值解析器；未解析该通道时返回 `undefined` */
-export function getChannelValueResolver<TKey extends keyof KnownChannelValueMap>(
-  channels: MarkChannels,
-  channel: TKey,
-): ChannelValueResolver<KnownChannelValueMap[TKey]> | undefined;
-export function getChannelValueResolver(channels: MarkChannels, channel: string): ChannelValueResolver | undefined;
-export function getChannelValueResolver(channels: MarkChannels, channel: string): ChannelValueResolver | undefined {
-  return channels.values?.[channel];
-}
 
 /** 收集图元全部位置角色输入引用的数据字段 */
 const collectPositionRoleFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {

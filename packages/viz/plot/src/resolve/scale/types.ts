@@ -1,7 +1,35 @@
-import type { ScaleDefinition } from '@retikz/data';
+import type {
+  FieldMeasurementType,
+  ScaleDefinition,
+  ScaleResolveContext as DataScaleResolveContext,
+} from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 
 import type { CoordinateDomainPaddingExtents, PositionScale, PositionScalePolicy } from '../../contract';
+
+/** 通道提交给数学映射的输入与字段语义（包内 `resolve` 共享） */
+export type ChannelScaleMappingContext = Partial<DataScaleResolveContext> & {
+  /** 消费方已确定的字段语义 */
+  fieldType?: FieldMeasurementType;
+};
+
+/** 通道颜色比例尺解析上下文（包内 `resolve` 共享） */
+export type ChannelScaleResolveContext = {
+  /** 绑定字段的测量类型（`continuous`、`temporal`、`categorical` 或 `undefined`） */
+  fieldType?: FieldMeasurementType;
+  /** 将原始值转换为有限数值；无法转换或非有限时返回 `undefined` */
+  toNumber: (value: unknown) => number | undefined;
+  /** 将原始值转换为毫秒时间戳；无法解析时返回 `undefined` */
+  coerceTimestamp: (value: unknown) => number | undefined;
+  /** 按名称解析配色插值器（依次查找内置与自定义配色表）；未注册时抛出异常 */
+  resolveColorScheme: (name: string) => (t: number) => string;
+  /** 绘图级默认分类调色板，用于序数比例尺省略 `range` 时的默认值 */
+  defaultColors?: ReadonlyArray<string>;
+  /** 连续顺序色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
+  defaultSequentialScheme?: string;
+  /** 发散色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
+  defaultDivergingScheme?: string;
+};
 
 /** 在参数空间中可由两端留白重建的位置映射 */
 export type DomainPaddingScale = {

@@ -5,7 +5,6 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type {
   ChannelScaleResolution,
-  ChannelScaleResolveContext,
   PositionScale,
   PositionScaleContinuity,
   PositionScalePolicy,
@@ -24,7 +23,7 @@ import {
   orientNumericRange,
   resolveColorMapping,
 } from './mapping';
-import type { ScaleResolveContext } from './types';
+import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
 
 /**
  * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）

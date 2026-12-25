@@ -3,10 +3,10 @@ import { BuiltinDataScale, defineScale, FieldMeasurementType, resolveScale } fro
 import { describe, expect, it } from 'vitest';
 import { number, strictObject } from 'zod';
 
-import type { ChannelScaleResolveContext } from '../../src/contract';
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { BUILTIN_PLOT_SCALES, resolvePlotScaleRegistry } from '../../src/providers';
+import type { ChannelScaleResolveContext } from '../../src/resolve/scale';
 import {
   assertBaselineScaleCompatible,
   resolveChannelScale,

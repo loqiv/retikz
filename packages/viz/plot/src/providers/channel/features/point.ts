@@ -1,19 +1,13 @@
 import type { IRShapeValue } from '@retikz/core';
-import { BuiltinDataScale, FieldMeasurementType, inferFieldType, readFieldPath } from '@retikz/data';
+import { BuiltinDataScale, FieldMeasurementType } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { AnyChannelDefinition, ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
-import { defineChannel, getChannelField, getChannelScale } from '../../../contract';
+import type { AnyChannelDefinition, ChannelBindingContext, ChannelResolution } from '../../../contract';
+import { defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotChannel } from '../../../schemas';
+import { parseBooleanChannelValue } from '../../../schemas';
 import { LegendForm } from '../../../shared';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
-import {
-  createMarkValueResolver,
-  parseBooleanChannelValue,
-  reportChannelRowFailure,
-  resolveNumericChannel,
-} from '../_shared';
 
 /** size 通道自动半径映射的默认最大值 */
 export const SIZE_MAX_RADIUS = 20;
@@ -23,108 +17,82 @@ const SIZE_MIN_RADIUS = 2;
 
 const SIZE_RANGE = [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] as const;
 
+const isNonNegative = (value: number): boolean => value >= 0;
+
 const isValidShapeName = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
 const cloneShapeValue = (shape: IRShapeValue): IRShapeValue =>
   typeof shape === 'string' ? shape : structuredClone(shape);
 
-/** 解析 `size` 通道为逐行半径；未指定比例尺时要求非负连续字段并按 `sqrt` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS` */
-const resolveSizeChannel = (
-  ctx: ChannelDefinitionResolveContext,
-  binding: IRPlotChannel,
-): ChannelResolution<number> | undefined => {
-  const { rows, model } = ctx;
-  if (getChannelScale(binding) !== undefined) {
-    return resolveNumericChannel(ctx, binding, 'size', { range: SIZE_RANGE });
+/** 绑定 `size` 通道为逐行半径；未指定比例尺时要求非负连续字段并按 `sqrt` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS` */
+const bindSizeChannel = (ctx: ChannelBindingContext): ChannelResolution<number> => {
+  if (ctx.scale !== undefined) {
+    return ctx.mapping.numeric({ range: SIZE_RANGE, validateValue: isNonNegative });
   }
-  const field = getChannelField(binding);
-  const nonNegative = rows
-    .map(row => readFieldPath(row, field))
+  const nonNegative = ctx.dataView.rows
+    .map(ctx.read)
     .filter((value): value is number => isFiniteNumber(value) && value >= 0);
   const maximum = nonNegative.reduce((max, value) => Math.max(max, value), 0);
-  const fieldType =
-    model.find(item => item.name === field)?.type ??
-    (nonNegative.length > 0 ? FieldMeasurementType.Continuous : undefined);
+  const fieldType = ctx.fieldType ?? (nonNegative.length > 0 ? FieldMeasurementType.Continuous : undefined);
   const effective =
     fieldType === undefined &&
-    rows.some(row => {
-      const value = readFieldPath(row, field);
+    ctx.dataView.rows.some(row => {
+      const value = ctx.read(row);
       return typeof value === 'number' ? isFiniteNumber(value) : value != null;
     })
-      ? inferFieldType(rows, field)
+      ? ctx.inferFieldType()
       : fieldType;
   if (effective !== undefined && effective !== FieldMeasurementType.Continuous) {
     throw new RetikzPlotError('size requires a continuous field');
   }
-  const result = resolveNumericChannel(ctx, binding, 'size', {
+  const result = ctx.mapping.numeric({
     defaultScale: {
       type: BuiltinDataScale.Sqrt,
       domain: [0, maximum],
       range: [SIZE_MIN_RADIUS, maximum === 0 ? SIZE_MIN_RADIUS : SIZE_MAX_RADIUS],
     },
     validateInput: raw => raw >= 0,
+    validateValue: isNonNegative,
   });
-  if (result === undefined) return undefined;
   if (result.descriptor !== undefined) result.descriptor.fieldType = effective;
   return result;
 };
 
-/** 解析 `shape` 通道为逐行形状名称；未指定比例尺时要求分类字段并按定义域顺序循环取用当前形状调色板 */
-const resolveShapeChannel = (
-  ctx: ChannelDefinitionResolveContext,
-  binding: IRPlotChannel,
-): ChannelResolution<IRShapeValue> | undefined => {
-  const { rows, model, palette: channelPalette } = ctx;
-  const field = getChannelField(binding);
-  const scaleName = getChannelScale(binding);
-  const fieldDef = model.find(item => item.name === field);
-  if (scaleName !== undefined) {
-    const operation = ctx.plot.scales.find(item => item.name === scaleName);
-    if (operation === undefined) throw new RetikzPlotError(`shape references unknown scale "${scaleName}"`);
-    const rawValues = rows.map(row => readFieldPath(row, field));
+/** 绑定 `shape` 通道为逐行形状名称；未指定比例尺时要求分类字段并按定义域顺序循环取用当前形状调色板 */
+const bindShapeChannel = (ctx: ChannelBindingContext): ChannelResolution<IRShapeValue> => {
+  if (ctx.scale !== undefined) {
+    const operation = ctx.scale;
+    const rawValues = ctx.dataView.rows.map(ctx.read);
     const orderedDomain =
-      fieldDef?.order === undefined || ('domain' in operation && operation.domain !== undefined)
+      ctx.fieldOrder === undefined || ('domain' in operation && operation.domain !== undefined)
         ? undefined
-        : ctx.resolveCategoryDomain(rawValues, fieldDef.order);
-    const mapping = ctx.resolveScaleMapping(
+        : ctx.mapping.categoryDomain(rawValues, ctx.fieldOrder);
+    const effectiveOperation =
       orderedDomain !== undefined && operation.type === BuiltinDataScale.Ordinal
-        ? { ...operation, domain: orderedDomain }
-        : operation,
-      {
-        fieldType: fieldDef?.type,
-        values: rawValues.map(value => (typeof value === 'string' || typeof value === 'number' ? value : null)),
-      },
-    );
+        ? { ...operation, domain: [...orderedDomain] }
+        : operation;
+    const mapping = ctx.mapping.attribute({
+      operation: effectiveOperation,
+      values: rawValues.map(value => (typeof value === 'string' || typeof value === 'number' ? value : null)),
+    });
     function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
       if (value === undefined) return;
       if (!isValidShapeName(value)) {
-        throw new RetikzPlotError(`shape scale "${scaleName}" must produce supported shape names`);
+        throw new RetikzPlotError(`shape scale "${operation.name}" must produce supported shape names`);
       }
     }
     for (const value of mapping.range) assertShapeScaleValue(value);
-    const diagnostics = ctx.diagnostics;
     return {
-      resolver: row => {
-        const value = readFieldPath(row, field);
-        if (value === undefined || value === null) {
-          if (diagnostics !== undefined) {
-            reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
-          }
-          return undefined;
-        }
+      evaluate: row => {
+        const value = ctx.read(row);
+        if (value === undefined || value === null) return undefined;
         const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
-        if (!isValidShapeName(mapped)) {
-          if (diagnostics !== undefined) {
-            reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
-          }
-          return undefined;
-        }
-        return mapped;
+        return isValidShapeName(mapped) ? mapped : undefined;
       },
       descriptor: {
         channel: 'shape',
         scaleType: operation.type,
-        scaleName,
+        scaleName: operation.name,
         domain: mapping.domain,
         range:
           mapping.thresholds === undefined
@@ -134,36 +102,36 @@ const resolveShapeChannel = (
                 return mapped ?? '';
               })
             : mapping.range,
-        field,
+        field: ctx.field,
         mapping,
       },
     };
   }
 
-  const fieldType = fieldDef?.type;
-  if (fieldType !== undefined && fieldType !== FieldMeasurementType.Categorical) {
+  if (ctx.fieldType !== undefined && ctx.fieldType !== FieldMeasurementType.Categorical) {
     throw new RetikzPlotError(
-      `plot: shape channel field "${field}" is ${fieldType}; shape requires a categorical field`,
+      `plot: shape channel field "${ctx.field}" is ${ctx.fieldType}; shape requires a categorical field`,
     );
   }
 
-  const values = rows.map(row => readFieldPath(row, field));
-  const domain = ctx.resolveCategoryDomain(values, fieldDef?.order);
-  const palette = channelPalette?.shape ?? PLOT_SHAPE_PALETTE;
+  const domain = ctx.mapping.categoryDomain();
+  const palette = ctx.mapping.palette?.shape ?? PLOT_SHAPE_PALETTE;
   const shapes = domain.map((_, index) => cloneShapeValue(palette[index % palette.length]));
   const shapeByCategory = new Map(domain.map((category, index) => [category, shapes[index]] as const));
 
-  const diagnostics = ctx.diagnostics;
   return {
-    resolver: row => {
-      const value = readFieldPath(row, field);
-      const resolved = typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
-      if (resolved === undefined && diagnostics !== undefined) {
-        reportChannelRowFailure(diagnostics, { channel: 'shape', field, row, raw: value });
-      }
-      return resolved;
+    evaluate: row => {
+      const value = ctx.read(row);
+      return typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
     },
-    descriptor: { channel: 'shape', scaleType: BuiltinDataScale.Ordinal, domain, range: shapes, field, fieldType },
+    descriptor: {
+      channel: 'shape',
+      scaleType: BuiltinDataScale.Ordinal,
+      domain,
+      range: shapes,
+      field: ctx.field,
+      fieldType: ctx.fieldType,
+    },
   };
 };
 
@@ -171,12 +139,7 @@ const resolveShapeChannel = (
 export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<boolean>({
     channel: 'dashed',
-    resolve: (ctx, binding) =>
-      createMarkValueResolver<boolean>(binding, ctx.model, {
-        channelName: 'dashed',
-        parse: parseBooleanChannelValue,
-        diagnostics: ctx.diagnostics,
-      }),
+    bind: ctx => ctx.mapping.direct({ parse: parseBooleanChannelValue }),
     deliver: {
       node: (node, value) => {
         node.style = { ...node.style, dashed: value };
@@ -186,7 +149,7 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<number>({
     channel: 'size',
     legend: LegendForm.Size,
-    resolve: (ctx, binding) => resolveSizeChannel(ctx, binding),
+    bind: bindSizeChannel,
     deliver: {
       node: (node, value) => {
         node.layout = { ...node.layout, minimumSize: value * Math.SQRT2 };
@@ -196,7 +159,7 @@ export const POINT_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<IRShapeValue>({
     channel: 'shape',
     legend: LegendForm.Symbol,
-    resolve: (ctx, binding) => resolveShapeChannel(ctx, binding),
+    bind: bindShapeChannel,
     deliver: {
       node: (node, value) => {
         node.shape = cloneShapeValue(value);

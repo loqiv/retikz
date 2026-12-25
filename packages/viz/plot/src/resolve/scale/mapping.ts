@@ -14,19 +14,18 @@ import type { JsonObject } from '@retikz/foundation';
 import type { NumericRange } from '@retikz/math';
 import { scaleUtc as d3ScaleUtc, tickFormat as d3TickFormat } from 'd3-scale';
 
-import type {
-  ChannelScaleMappingContext,
-  ChannelScaleResolution,
-  ChannelScaleResolveContext,
-  PositionScale,
-  PositionScalePolicy,
-} from '../../contract';
+import type { ChannelScaleResolution, PositionScale, PositionScalePolicy } from '../../contract';
 import { isScaleOperationOf } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS, formatHexColor, sampleSchemeColors } from '../../providers';
 import type { IRPlotScaleOperation } from '../../schemas';
 import { LegendForm } from '../../shared';
-import type { DomainPaddingScale, ScaleResolveContext } from './types';
+import type {
+  ChannelScaleMappingContext,
+  ChannelScaleResolveContext,
+  DomainPaddingScale,
+  ScaleResolveContext,
+} from './types';
 
 /** 按 `reverse` 开关定向二元数值范围；`reverse === true` 时返回 `[end, start]`，否则返回 `[start, end]` */
 export const orientNumericRange = (range: NumericRange, reverse: boolean | undefined): NumericRange =>

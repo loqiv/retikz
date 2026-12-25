@@ -1,4 +1,4 @@
-import { FieldMeasurementType } from '@retikz/data';
+import { createDataView, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,10 +8,9 @@ import {
   getUnencodedMarkProperty,
   readPositionValue,
 } from '../../src/contract';
-import { createMarkValueResolver, MARK_REGISTRY } from '../../src/providers';
-import { createFieldCollector, resolveLabelText } from '../../src/providers/channel';
-import { collectMarkFields, isSingleMark } from '../../src/resolve/mark';
-import type { IRPlotChannel } from '../../src/schemas';
+import { MARK_REGISTRY } from '../../src/providers';
+import { createChannelMappingCapabilities, resolveLabelText } from '../../src/resolve/channel';
+import { collectMarkFields, createFieldCollector, isSingleMark } from '../../src/resolve/mark';
 import { PointMarkSchema } from '../../src/schemas';
 
 const markContext = { registry: MARK_REGISTRY };
@@ -142,38 +141,46 @@ describe('字段编码的消费', () => {
   });
 });
 
-describe('createMarkValueResolver', () => {
-  it('未声明编码时不创建字段解析器', () => {
-    expect(createMarkValueResolver(undefined, [], { channelName: 'weight', parse: value => value })).toBeUndefined();
-  });
-
-  it('解析每行字段标记值', () => {
-    const value: IRPlotChannel = 'weight';
-    const resolver = createMarkValueResolver<number>(
-      value,
-      [{ name: 'weight', type: FieldMeasurementType.Continuous }],
-      {
-        channelName: 'weight',
-        expectedFieldType: FieldMeasurementType.Continuous,
-        parse: raw => (typeof raw === 'number' ? raw : undefined),
+describe('ChannelMappingCapabilities.direct 与 attribute 契约', () => {
+  const buildMapping = (field: string, fieldType?: FieldMeasurementType) =>
+    createChannelMappingCapabilities({
+      channel: 'weight',
+      field,
+      fieldType,
+      fieldOrder: undefined,
+      scale: undefined,
+      dataView: createDataView([], fieldType === undefined ? [] : [{ name: field, type: fieldType }]),
+      resolveScaleMapping: () => {
+        throw new Error('unused');
       },
-    );
+      resolveChannelScale: () => {
+        throw new Error('unused');
+      },
+      resolveCategoryDomain: () => [],
+      resolveColorScheme: () => () => '#000000',
+      palette: undefined,
+    });
 
-    expect(resolver?.field).toBe('weight');
-    expect(resolver?.fieldType).toBe(FieldMeasurementType.Continuous);
-    expect(resolver?.resolver({ weight: 9 })).toBe(9);
-    expect(resolver?.resolver({ weight: 'bad' })).toBeUndefined();
-  });
+  it('direct 逐行解析字段值并校验预期字段类型', () => {
+    const resolution = buildMapping('weight', FieldMeasurementType.Continuous).direct<number>({
+      expectedFieldType: FieldMeasurementType.Continuous,
+      parse: raw => (typeof raw === 'number' ? raw : undefined),
+    });
 
-  it('拒绝意外字段类型', () => {
-    const value: IRPlotChannel = 'group';
+    expect(resolution.evaluate({ weight: 9 })).toBe(9);
+    expect(resolution.evaluate({ weight: 'bad' })).toBeUndefined();
 
     expect(() =>
-      createMarkValueResolver<number>(value, [{ name: 'group', type: FieldMeasurementType.Categorical }], {
-        channelName: 'weight',
+      buildMapping('group', FieldMeasurementType.Categorical).direct<number>({
         expectedFieldType: FieldMeasurementType.Continuous,
         parse: raw => (typeof raw === 'number' ? raw : undefined),
       }),
     ).toThrow(/weight requires a continuous field/i);
+  });
+
+  it('attribute 既无绑定 scale 又未传 operation 时 fail-loud', () => {
+    expect(() => buildMapping('weight', FieldMeasurementType.Continuous).attribute()).toThrow(
+      /mapping\.attribute requires a bound scale or operation/,
+    );
   });
 });

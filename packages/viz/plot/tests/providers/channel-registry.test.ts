@@ -1,7 +1,7 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { getChannelField, defineChannel } from '../../src/contract';
+import { defineChannel } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import { BUILTIN_CHANNELS, resolveChannelRegistry } from '../../src/providers';
 import { isBuiltinChannelName, PlotSchema } from '../../src/schemas';
@@ -63,7 +63,7 @@ describe('视觉通道统一注册表', () => {
   it('拒绝重复自定义通道、内置保留名冲突与空的 deliver 对象', () => {
     const custom = defineChannel<number>({
       channel: 'customMetric',
-      resolve: () => undefined,
+      bind: () => undefined,
       deliver: { node: () => {} },
     });
 
@@ -75,7 +75,7 @@ describe('视觉通道统一注册表', () => {
           custom: [
             defineChannel<number>({
               channel: reserved,
-              resolve: () => undefined,
+              bind: () => undefined,
               deliver: { node: () => {} },
             }),
           ],
@@ -88,7 +88,7 @@ describe('视觉通道统一注册表', () => {
         custom: [
           {
             channel: 'emptyDeliver',
-            resolve: () => undefined,
+            bind: () => undefined,
             deliver: {} as never,
           },
         ],
@@ -101,12 +101,12 @@ describe('统一视觉通道行为契约矩阵', () => {
   it('多宿主通道按 deliver 键精确路由至 node / path / nodeLabel / pathLabel，越界宿主 fail-loud', () => {
     const dualChannel = defineChannel<number>({
       channel: 'dualAlpha',
-      resolve: (_ctx, binding) => {
-        const field = getChannelField(binding);
-        return {
-          resolver: row => (typeof row[field] === 'number' ? row[field] : undefined),
-        };
-      },
+      bind: ctx => ({
+        evaluate: row => {
+          const value = ctx.read(row);
+          return typeof value === 'number' ? value : undefined;
+        },
+      }),
       deliver: {
         node: (node, value) => {
           node.style = { ...node.style, opacity: value };
@@ -174,7 +174,7 @@ describe('统一视觉通道行为契约矩阵', () => {
 
     const labelOnly = defineChannel<number>({
       channel: 'badgeGap',
-      resolve: () => ({ resolver: () => 6 }),
+      bind: () => ({ evaluate: () => 6 }),
       deliver: {
         nodeLabel: (label, value) => {
           label.distance = value;
@@ -246,15 +246,12 @@ describe('统一视觉通道行为契约矩阵', () => {
   it('内置标签文本与自定义通道名完全隔离，且自定义标签投递支持属性删除同步', () => {
     const collidingCustom = defineChannel<string>({
       channel: 'label.1.text',
-      resolve: () => ({ resolver: () => 'hijacked' }),
+      bind: () => ({ evaluate: () => 'hijacked' }),
       deliver: { node: () => {} },
     });
     const stripOpacityLabel = defineChannel<boolean>({
       channel: 'clearOpacity',
-      resolve: (_ctx, binding) => {
-        const field = getChannelField(binding);
-        return { resolver: row => Boolean(row[field]) };
-      },
+      bind: ctx => ({ evaluate: row => Boolean(ctx.read(row)) }),
       deliver: {
         nodeLabel: (label, value) => {
           if (value) delete label.opacity;

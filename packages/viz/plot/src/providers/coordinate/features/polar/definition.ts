@@ -36,7 +36,6 @@ import {
 } from '../../../../schemas';
 import type { DimensionRole } from '../../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
-import { resolveNumericChannel } from '../../../channel';
 import { assertUniqueAxisPlacement } from '../../_shared';
 import { layoutPolarAxis } from './axis';
 import { layoutPolarCoordinate } from './layout';
@@ -129,11 +128,11 @@ const polarAngularLayoutLabelsOf = (
 /** Polar2D 伴生通道：扇区径向外拉距离，按非负数值解析后由 `projectCell` 消费 */
 const polarPullChannel: ChannelDefinition<number> = defineChannel<number>({
   channel: 'polar.pull',
-  resolve: (context, binding, _target, mark) => {
-    if (mark.type !== PlotMark.Interval) {
+  bind: ctx => {
+    if (ctx.mark.type !== PlotMark.Interval) {
       throw new RetikzPlotError('plot: channel "polar.pull" is only supported on interval marks');
     }
-    return resolveNumericChannel(context, binding, 'polar.pull', {
+    return ctx.mapping.numeric({
       validateValue: value => value >= 0,
     });
   },

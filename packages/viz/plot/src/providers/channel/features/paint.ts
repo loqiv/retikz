@@ -1,24 +1,7 @@
 import type { IRPaintValue } from '@retikz/core';
-import {
-  BuiltinCategoryOrderMode,
-  BuiltinDataScale,
-  coerceTimestamp,
-  FieldMeasurementType,
-  isBuiltinDataScale,
-  readFieldPath,
-} from '@retikz/data';
-import { isFiniteNumber } from '@retikz/math';
 
-import type {
-  AnyChannelDefinition,
-  ChannelDefinition,
-  ChannelScaleResolveContext,
-  ChannelWriters,
-} from '../../../contract';
-import { getChannelField, getChannelScale, defineChannel, isScaleOperationOf } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../../schemas';
-import { reportChannelRowFailure } from '../_shared';
+import type { AnyChannelDefinition, ChannelDefinition, ChannelWriters } from '../../../contract';
+import { defineChannel } from '../../../contract';
 
 /** 颜色类通道定义的配置选项 */
 export type ColorChannelDefinitionOptions = {
@@ -29,20 +12,6 @@ export type ColorChannelDefinitionOptions = {
   /** 可选 Core IR 宿主投递器；省略表示纯语义颜色通道 */
   deliver?: ChannelWriters<IRPaintValue>;
 };
-
-const colorResolveContext = (
-  fieldType: FieldMeasurementType | undefined,
-  resolveColorScheme: (name: string) => (t: number) => string,
-  palette: Readonly<IRPlotPaletteResolution> | undefined,
-): ChannelScaleResolveContext => ({
-  fieldType,
-  toNumber: value => (isFiniteNumber(value) ? value : undefined),
-  coerceTimestamp,
-  resolveColorScheme,
-  defaultColors: palette?.categorical,
-  defaultSequentialScheme: palette?.sequential,
-  defaultDivergingScheme: palette?.diverging,
-});
 
 /**
  * 创建颜色类视觉通道定义（如 `color`、`fill`、`stroke`）
@@ -55,68 +24,7 @@ export const createColorChannelDefinition = (options: ColorChannelDefinitionOpti
     channel: options.channel,
     ...(options.legend === undefined ? {} : { legend: options.legend }),
     ...(options.deliver === undefined ? {} : { deliver: options.deliver }),
-    resolve: (ctx, binding) => {
-      const field = getChannelField(binding);
-      const scaleName = getChannelScale(binding);
-      const definition = ctx.model.find(candidate => candidate.name === field);
-      const colorFieldType = definition?.type;
-      if (
-        (colorFieldType === FieldMeasurementType.Continuous || colorFieldType === FieldMeasurementType.Temporal) &&
-        scaleName === undefined
-      ) {
-        throw new RetikzPlotError(
-          `plot: continuous/temporal ${options.channel} field "${field}" requires an explicit sequential/diverging/quantize/threshold/quantile color scale reference`,
-        );
-      }
-
-      let scaleOperation: IRPlotScaleOperation;
-      if (scaleName !== undefined) {
-        const found = ctx.plot.scales.find(scale => scale.name === scaleName);
-        if (!found)
-          throw new RetikzPlotError(`plot: ${options.channel} channel references unknown scale "${scaleName}"`);
-
-        scaleOperation = found;
-      } else {
-        scaleOperation = { type: BuiltinDataScale.Ordinal, name: `__${options.channel}_${field}` };
-      }
-
-      const rawValues = ctx.rows.map(row => readFieldPath(row, field));
-      if (
-        isScaleOperationOf(scaleOperation, isBuiltinDataScale) &&
-        scaleOperation.type === BuiltinDataScale.Ordinal &&
-        scaleOperation.domain === undefined
-      ) {
-        const order = definition?.order;
-        if (order !== undefined && order !== BuiltinCategoryOrderMode.Appearance) {
-          scaleOperation = { ...scaleOperation, domain: ctx.resolveCategoryDomain(rawValues, order) };
-        }
-      }
-
-      const resolution = ctx.resolveChannelScale(
-        scaleOperation,
-        rawValues,
-        colorResolveContext(colorFieldType, ctx.resolveColorScheme, ctx.palette),
-      );
-
-      const diagnostics = ctx.diagnostics;
-      return {
-        resolver: row => {
-          const raw = readFieldPath(row, field);
-          const mapped = resolution.map(raw);
-          if (mapped === undefined && diagnostics !== undefined) {
-            reportChannelRowFailure(diagnostics, { channel: options.channel, field, row, raw });
-          }
-          return mapped;
-        },
-        descriptor: {
-          channel: options.channel,
-          field,
-          fieldType: colorFieldType,
-          scaleName: scaleOperation.name,
-          colorScale: resolution,
-        },
-      };
-    },
+    bind: ctx => ctx.mapping.paint(),
   });
 
 /** 内置 paint 通道定义集合（纯语义通道，由图元按自身着色语义从 `values` 消费） */

@@ -39,34 +39,32 @@ Use the unified `defineChannel` helper to declare a visual channel definition:
 | Field      | Purpose                                                                                                                            |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `channel`  | Unique registry name used by `encodings.channels.<name>` (or `encodings.label.channels.<name>`)                                    |
-| `output?`  | Declares output type and optional range / palette / clamp metadata; it does not map or clamp values itself                         |
 | `legend?`  | Declares the legend form                                                                                                           |
-| `resolve`  | Receives the data context, extracted binding, target host, and mark; returns a per-row resolver plus optional descriptor           |
+| `bind`     | Receives the pre-resolved `ChannelBindingContext` and returns a per-row `evaluate` function plus optional `descriptor`             |
 | `deliver?` | Declares direct writers by Core host (`node`, `path`, `nodeLabel`, `pathLabel`); omit for semantic channels consumed from `values` |
 
 This example delivers opacity per point through `deliver.node`. The complete definition below is shared by the React and Vanilla hosts:
 
 ```ts
-import { getChannelField, defineChannel } from '@retikz/plot';
+import { defineChannel } from '@retikz/plot';
 
 /** Map a field to opacity and use properties.opacity for fixed values */
 export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
   legend: 'ramp',
-  resolve: (ctx, binding) => {
-    const field = getChannelField(binding);
-    const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
+  bind: ctx => {
+    const values = ctx.dataView.rows.map(row => Number(ctx.read(row))).filter(Number.isFinite);
     if (values.length === 0) return undefined;
 
-    const mapping = ctx.resolveScaleMapping(
-      { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
-      { values },
-    );
+    const mapping = ctx.mapping.attribute({
+      operation: { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
+      values,
+    });
     const map = (value: number): number => Number(mapping.map(value));
 
     return {
-      resolver: row => {
-        const value = Number(row[field]);
+      evaluate: row => {
+        const value = Number(ctx.read(row));
         return Number.isFinite(value) ? map(value) : undefined;
       },
       descriptor: {
@@ -75,22 +73,22 @@ export const intensityChannel = defineChannel<number>({
         domain: mapping.domain,
         range: mapping.range,
         mapping,
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
   deliver: {
-    node: (node, value) => {
-      node.style = { ...node.style, opacity: value };
+    node: (node, value, { mergeGraphicStyle }) => {
+      node.style = mergeGraphicStyle(node.style, { opacity: value });
     },
   },
 });
 ```
 
-`resolve` directly receives the extracted `binding` and maps the data minimum and maximum to `[0.3, 1]`. Its `resolver` supplies opacity for each row, and its `descriptor` supplies the data and visual ranges for the legend. `output.range` and `output.clamp` declare metadata only; the definition handles mapping and clamping. The demo's constant mode sets `properties.opacity` directly without passing through channel resolution.
+`bind` receives the pre-resolved field path `ctx.field`, row reader `ctx.read`, scoped `ctx.dataView`, and pre-bound mapping capabilities `ctx.mapping`, mapping the data range into `[0.3, 1]` (standard numeric channels can also use the concise `ctx.mapping.numeric({ range: [0.3, 1], clamp: true })` shorthand). Its `evaluate` supplies opacity for each row, and its `descriptor` supplies the data and visual ranges for the legend. The demo's constant mode sets `properties.opacity` directly without passing through channel binding.
 
-Finally, `deliver.node` writes the resolved opacity to the node style; when a row resolves to `undefined`, the write is skipped and `properties.opacity` remains as the natural fallback.
+Finally, `deliver.node` merges the evaluated opacity into the node style via the context-provided `mergeGraphicStyle`; when a row evaluates to `undefined`, the outer resolver records diagnostics and skips the write so `properties.opacity` remains as the natural fallback.
 
 <ComponentAlert
   type="tip"
@@ -147,7 +145,7 @@ The definition always stays in the runtime and never enters Plot IR.
 - Custom names cannot override built-ins or be registered twice. Unregistered or unconsumed targets fail.
 - A binding accepts a nonblank field name or a required field/scale pair. Fixed values belong to the mark's supported properties.
 - This intensity definition maps fields to opacity. Fixed mode sets opacity.overall directly without introducing a new fixed property.
-- resolve does not mutate data or generate geometry; deliver writes supported host properties. Definitions remain in the runtime and never enter JSON.
+- bind does not mutate data or generate geometry; deliver writes supported host properties. Definitions remain in the runtime and never enter JSON.
 
 ## Related props
 
@@ -160,14 +158,14 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
       kind: 'function',
       type: '<T extends JsonValue = JsonValue>(definition: ChannelDefinition<T>) => ChannelDefinition<T>',
       description:
-        'Defines a unified visual channel. The definition supplies a unique channel name, optional output and legend metadata, resolve, and optional Core host writers in deliver.',
+        'Defines a unified visual channel. The definition supplies a unique channel name, optional legend metadata, bind, and optional Core host writers in deliver.',
     },
     {
       name: 'ChannelDefinition',
       kind: 'type',
       type: 'ChannelDefinition<T extends JsonValue = JsonValue>',
       description:
-        'The unified visual channel definition type. resolve receives the data context, binding, target host, and mark, returning a per-row resolver and optional descriptor. deliver writes to node, path, nodeLabel, or pathLabel; omitting deliver exposes the resolver on values for semantic mark consumption.',
+        'The unified visual channel definition type. bind receives the prepared ChannelBindingContext, returning a per-row evaluate function and optional descriptor. deliver writes to node, path, nodeLabel, or pathLabel; omitting deliver exposes the evaluator on values for semantic mark consumption.',
     },
     {
       name: 'definitions.channels',
@@ -218,9 +216,9 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
 
 ## Consuming mathematical mappings
 
-A channel can call `ctx.resolveScaleMapping(operation, context)` to use the Data definitions registered with Plot. The channel selects defaults and field semantics, checks the output against attribute constraints, then delivers it to Core. A legend descriptor's `mapping` retains that same resolved mapping so the legend does not recompute size or opacity from a type name.
+A channel can call `ctx.mapping.attribute(options)` (or the higher-level shorthands `ctx.mapping.numeric`, `ctx.mapping.paint`, and `ctx.mapping.direct`) to use the Data scale definitions registered with Plot. The channel selects defaults and field semantics, checks the output against attribute constraints, then delivers it to Core. A legend descriptor's `mapping` retains that same resolved mapping so the legend does not recompute size or opacity from a type name.
 
-The intensity example uses this entry for linear mapping. `output` and `legend` declare consumption semantics; they do not perform mapping or validation on behalf of the channel.
+The intensity example uses `ctx.mapping.attribute` for linear mapping and clamping. `legend` declares the legend form only; it does not perform mapping or validation on behalf of the channel.
 
 ## Custom position consumption
 

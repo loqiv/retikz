@@ -2,16 +2,10 @@ import type { IRAxisScale, IRBoxSize } from '@retikz/core';
 import type { Vector2 } from '@retikz/math';
 
 import type { PlotFieldCollector } from '../../../contract';
-import { expandMarkInstances, formatMarkInstanceKey } from '../../../contract';
+import { expandMarkInstances, formatMarkInstanceKey, getChannelValueEvaluator } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotPointMark } from '../../../schemas';
-import {
-  collectCommonEncodingFields,
-  getChannelValueResolver,
-  getFixedRoleValue,
-  readRoleValue,
-  readRoleValues,
-} from '../_shared';
+import { collectCommonEncodingFields, getFixedRoleValue, readRoleValue, readRoleValues } from '../_shared';
 import type { MarkDefinition } from '../types';
 
 /** Point glyph 默认最终半径（user units） */
@@ -40,7 +34,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
     if (mark.encodings.text !== undefined || mark.properties?.text !== undefined)
       throw new RetikzPlotError('Text points do not provide size-only domain padding');
 
-    const sizeOf = getChannelValueResolver(channels, 'size');
+    const sizeOf = getChannelValueEvaluator(channels, 'size');
     const dx = mark.properties?.dx ?? 0;
     const dy = mark.properties?.dy ?? 0;
     const screenOffset: Readonly<Vector2> | undefined = dx === 0 && dy === 0 ? undefined : [dx, dy];
@@ -80,8 +74,8 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
       if (mark.encodings.text !== undefined || mark.properties?.text !== undefined) return undefined;
 
       const row = target.instance.kind === 'row' ? target.instance.row : undefined;
-      const sizeOf = getChannelValueResolver(channels, 'size');
-      const strokeWidthOf = getChannelValueResolver(channels, 'strokeWidth');
+      const sizeOf = getChannelValueEvaluator(channels, 'size');
+      const strokeWidthOf = getChannelValueEvaluator(channels, 'strokeWidth');
       const size = (row === undefined ? undefined : sizeOf?.(row)) ?? mark.properties?.size;
       const minimumSize = mark.properties?.minimumSize;
       const radius =

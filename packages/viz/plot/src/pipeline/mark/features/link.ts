@@ -3,10 +3,10 @@ import type { DataRecord } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
 
 import type { CoordinateFrame, InputMarkInstance, MarkChannels, MarkInstance } from '../../../contract';
-import { expandMarkInstances, mapPositionInput, PlotWarningCode } from '../../../contract';
+import { expandMarkInstances, getChannelValueEvaluator, mapPositionInput, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { canProjectSegment, projectCoordinateSegment } from '../../../geometry';
-import { getChannelValueResolver, parseCoordinateProjection } from '../../../providers';
+import { parseCoordinateProjection } from '../../../providers';
 import type { CoordinateConnection, IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
 import { LinkMarkKind } from '../../../schemas';
 import { runWithDiagnosticRowIndex } from '../../diagnostics';
@@ -87,18 +87,18 @@ export const lowerLinkInstances = (
   const { connection, host, label, marks, arrow, style } = splitLinkInstanceProperties(mark.properties);
 
   const labelResolver = channels.labelTexts?.[0];
-  const fillResolver = getChannelValueResolver(channels, 'fill');
+  const fillResolver = getChannelValueEvaluator(channels, 'fill');
   const fillDefault = mark.properties?.fill;
-  const strokeResolver = getChannelValueResolver(channels, 'stroke');
+  const strokeResolver = getChannelValueEvaluator(channels, 'stroke');
   const strokeDefault = mark.properties?.stroke;
-  const colorResolver = getChannelValueResolver(channels, 'color');
+  const colorResolver = getChannelValueEvaluator(channels, 'color');
   const colorDefault = mark.properties?.color ?? channels.defaultColor;
 
   const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
   const ribbonOptions = mark.properties?.kind === LinkMarkKind.Ribbon ? mark.properties.ribbon : undefined;
   const ribbonSourceWidth = ribbonOptions?.width;
-  const ribbonWidthResolver = isRibbon ? getChannelValueResolver(channels, 'ribbon.width') : undefined;
-  const ribbonEndWidthResolver = isRibbon ? getChannelValueResolver(channels, 'ribbon.endWidth') : undefined;
+  const ribbonWidthResolver = isRibbon ? getChannelValueEvaluator(channels, 'ribbon.width') : undefined;
+  const ribbonEndWidthResolver = isRibbon ? getChannelValueEvaluator(channels, 'ribbon.endWidth') : undefined;
 
   const roleScales = frame.roleScales;
   const roles = frame.roles;

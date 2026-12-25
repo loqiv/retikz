@@ -1,6 +1,6 @@
 import type { IRNode, IRNodeDefault, IRPaintValue, IRScope } from '@retikz/core';
 
-import type { CellGeometry, ChannelValueResolver } from '../../../contract';
+import type { CellGeometry, ChannelValueEvaluator } from '../../../contract';
 import type { IRPlotMark } from '../../../schemas';
 import { buildColorGroupedScope, buildConstantNodeStyleOverrides, DEFAULT_FILL } from './lowering';
 
@@ -64,7 +64,7 @@ export const buildCellLayer = (
     defaultStroke,
   }: {
     sharedShape?: string;
-    colorOf: ChannelValueResolver<string> | undefined;
+    colorOf: ChannelValueEvaluator<string> | undefined;
     defaultFill?: IRPaintValue;
     defaultStroke?: IRPaintValue;
   },

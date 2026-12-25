@@ -63,27 +63,6 @@ export type PositionScale = {
 };
 
 /**
- * 通道比例尺解析上下文，供自定义非位置比例尺转换原始字段值并查找命名配色
- * @description `values` 参数保持原始字段值，由具体比例尺定义按 `fieldType` 选择转换方式
- */
-export type ChannelScaleResolveContext = {
-  /** 绑定字段的测量类型（`continuous`、`temporal`、`categorical` 或 `undefined`） */
-  fieldType?: FieldMeasurementType;
-  /** 将原始值转换为有限数值；无法转换或非有限时返回 `undefined` */
-  toNumber: (value: unknown) => number | undefined;
-  /** 将原始值转换为毫秒时间戳；无法解析时返回 `undefined` */
-  coerceTimestamp: (value: unknown) => number | undefined;
-  /** 按名称解析配色插值器（依次查找内置与自定义配色表）；未注册时抛出异常 */
-  resolveColorScheme: (name: string) => (t: number) => string;
-  /** 绘图级默认分类调色板，用于序数比例尺省略 `range` 时的默认值 */
-  defaultColors?: ReadonlyArray<string>;
-  /** 连续顺序色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
-  defaultSequentialScheme?: string;
-  /** 发散色阶的默认配色方案名；显式 `scheme` 或 `range` 优先 */
-  defaultDivergingScheme?: string;
-};
-
-/**
  * 通道比例尺解析结果，同时供图元着色与图例呈现读取，保证两者同源
  */
 export type ChannelScaleResolution = {

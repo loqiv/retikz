@@ -174,9 +174,14 @@ describe('shape channel 类别映射', () => {
 
     const customSidesChannel = defineChannel<number>({
       channel: 'customSides',
-      resolve: (_ctx, binding) => {
-        if (typeof binding !== 'string') return undefined;
-        return { resolver: row => (typeof row[binding] === 'number' ? row[binding] : undefined) };
+      bind: ctx => {
+        if (ctx.scale !== undefined) return undefined;
+        return {
+          evaluate: row => {
+            const value = ctx.read(row);
+            return typeof value === 'number' ? value : undefined;
+          },
+        };
       },
       deliver: {
         node: (node, value) => {

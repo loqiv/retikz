@@ -6,17 +6,12 @@ import type { CoordinateFrame, InputMarkInstance, MarkChannels } from '../../../
 import {
   expandMarkInstances,
   formatMarkInstanceKey,
+  getChannelValueEvaluator,
   getUnencodedMarkProperty,
   PlotWarningCode,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import {
-  assertFixedRolesMapped,
-  getChannelValueResolver,
-  mapMarkRoles,
-  projectRoleAnchor,
-  readRoleValues,
-} from '../../../providers';
+import { assertFixedRolesMapped, mapMarkRoles, projectRoleAnchor, readRoleValues } from '../../../providers';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { MarkOrientationAlign, MarkOrientationKind, PlotMark } from '../../../schemas';
 import { isDimensionRole } from '../../../shared';
@@ -88,9 +83,9 @@ export const lowerPointLayer = (
       );
     }
   }
-  const colorOf = getChannelValueResolver(channels, 'color');
-  const fillOf = mark.encodings.fill !== undefined && !colorOf ? getChannelValueResolver(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings.stroke !== undefined ? getChannelValueResolver(channels, 'stroke') : undefined;
+  const colorOf = getChannelValueEvaluator(channels, 'color');
+  const fillOf = mark.encodings.fill !== undefined && !colorOf ? getChannelValueEvaluator(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings.stroke !== undefined ? getChannelValueEvaluator(channels, 'stroke') : undefined;
   const authoredColor = mark.properties?.color;
   const authoredFill = mark.properties?.fill;
   const authoredStroke = mark.properties?.stroke;
@@ -111,7 +106,7 @@ export const lowerPointLayer = (
 
   const evaluateChannelDeliveries = (row: DataRecord | undefined) => {
     if (row === undefined || nodeDeliveries.length === 0) return undefined;
-    return nodeDeliveries.map(entry => ({ entry, value: entry.resolver(row) }));
+    return nodeDeliveries.map(entry => ({ entry, value: entry.evaluate(row) }));
   };
 
   const applyChannelDeliveries = (

@@ -10,9 +10,10 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { createFieldCollector, projectIntervalCellGeometry, projectRoleAnchor } from '../../providers';
+import { projectIntervalCellGeometry, projectRoleAnchor } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import { createFieldCollector } from './fields';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
 
 /** 返回内置图元对应的行为定义 */

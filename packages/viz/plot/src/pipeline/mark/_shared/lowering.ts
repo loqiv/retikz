@@ -12,10 +12,10 @@ import type {
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 
-import type { ChannelValueResolver, MarkChannels, MarkInstance } from '../../../contract';
+import type { ChannelValueEvaluator, MarkChannels, MarkInstance } from '../../../contract';
 import { expandLabelEntries, getMarkChannelEncoding, getUnencodedMarkProperty } from '../../../contract';
 import type { MarkLabelFieldSource } from '../../../providers';
-import { resolveLabelText } from '../../../providers';
+import { resolveLabelText } from '../../../resolve';
 import type {
   IRPlotIntervalMark,
   IRPlotMark,
@@ -144,8 +144,8 @@ export type MarkLabelBuildOptions = Readonly<{
   mark?: IRPlotMark;
   /** 当前数据行；独立实例省略 */
   row?: DataRecord;
-  /** 首标签内容通道的逐行解析函数 */
-  labelResolver?: ChannelValueResolver<IRTextBlock>;
+  /** 首标签内容通道的逐行求值函数 */
+  labelResolver?: ChannelValueEvaluator<IRTextBlock>;
   /** 标签字段编码配置 */
   encodings?: MarkLabelFieldSource;
   /** 已解析的图元语义通道集合 */
@@ -165,7 +165,7 @@ const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }
 const resolveLabelEntryText = (
   label: IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
   row: DataRecord | undefined,
-  labelResolver: ChannelValueResolver<IRTextBlock> | undefined,
+  labelResolver: ChannelValueEvaluator<IRTextBlock> | undefined,
   field?: string,
 ): IRTextBlock | undefined => {
   if (row === undefined) return label.text;
@@ -208,7 +208,7 @@ const buildMarkLabels = <
       const labelDeliveries = labelDeliveriesByIndex?.[index];
       if (labelDeliveries !== undefined) {
         for (const entry of labelDeliveries) {
-          const value = entry.resolver(row);
+          const value = entry.evaluate(row);
           if (value !== undefined) entry.deliver(output, value, { mark, row });
         }
       }
@@ -247,7 +247,7 @@ export type DatumLabelAttachOptions = Readonly<{
   /** 当前数据行 */
   row: DataRecord;
   /** 主标签文本求值器 */
-  labelResolver?: ChannelValueResolver<IRTextBlock>;
+  labelResolver?: ChannelValueEvaluator<IRTextBlock>;
   /** 当前图元语义通道集合 */
   channels?: MarkChannels;
   /** 当前图元已绑定宿主通道投递集合 */
@@ -368,7 +368,7 @@ export const applyNodeChannelDeliveries = (
   const applier = staticApplier ?? createStaticNodeApplier(mark);
   applier?.applyBase(node);
   for (const entry of deliveries?.nodeDeliveries ?? []) {
-    const value = entry.resolver(row);
+    const value = entry.evaluate(row);
     if (value !== undefined) entry.deliver(node, value, { mark, row });
   }
   applier?.applyDeferredShape?.(node);
@@ -383,7 +383,7 @@ export const applyPathChannelDeliveries = (
 ): void => {
   if (row === undefined) return;
   for (const entry of deliveries?.pathDeliveries ?? []) {
-    const value = entry.resolver(row);
+    const value = entry.evaluate(row);
     if (value !== undefined) entry.deliver(path, value, { mark, row });
   }
 };

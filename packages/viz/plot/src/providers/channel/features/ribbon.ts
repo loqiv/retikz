@@ -1,17 +1,15 @@
 import type { AnyChannelDefinition } from '../../../contract';
 import { defineChannel } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
 import { LinkMarkKind, PlotMark } from '../../../schemas';
-import { resolveNumericChannel } from '../_shared';
+
+const isNonNegative = (value: number): boolean => value >= 0;
 
 const createRibbonChannel = (target: 'width' | 'endWidth'): AnyChannelDefinition =>
   defineChannel<number>({
     channel: `ribbon.${target}`,
-    resolve: (context, binding, _target, mark) => {
-      if (mark.type !== PlotMark.Link || mark.properties?.kind !== LinkMarkKind.Ribbon) return undefined;
-      const resolution = resolveNumericChannel(context, binding, `ribbon.${target}`);
-      if (resolution === undefined) throw new RetikzPlotError(`Link ribbon.${target} cannot resolve its field`);
-      return resolution;
+    bind: ctx => {
+      if (ctx.mark.type !== PlotMark.Link || ctx.mark.properties?.kind !== LinkMarkKind.Ribbon) return undefined;
+      return ctx.mapping.numeric({ validateValue: isNonNegative });
     },
   });
 
