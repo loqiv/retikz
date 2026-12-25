@@ -47,13 +47,17 @@ describe('Table Source 默认 schema', () => {
 
     const styled = TableSchema.parse({
       ...base,
-      defaultCellStyle: validDefaults.defaultCellStyle,
       layout: validDefaults.layout,
-      defaultVisual: validDefaults.defaultVisual,
-      defaultTable: { defaultVisual: validDefaults.defaultVisual },
+      defaultTable: {
+        defaultCellStyle: validDefaults.defaultCellStyle,
+        defaultVisual: validDefaults.defaultVisual,
+      },
     });
 
     expect(JSON.parse(JSON.stringify(styled))).toEqual(styled);
+    expect(() => TableSchema.parse({ ...base, defaultCellStyle: validDefaults.defaultCellStyle })).toThrow();
+    expect(() => TableSchema.parse({ ...base, defaultCellLayout: { body: { padding: 4 } } })).toThrow();
+    expect(() => TableSchema.parse({ ...base, defaultVisual: validDefaults.defaultVisual })).toThrow();
     expect(() => TableSchema.parse({ ...base, tableThemeTokens: { 'cell.content.color': '#f5f5f5' } })).toThrow();
     expect(() => TableSchema.parse({ ...base, style: 'striped' })).toThrow();
     expect(() => TableSchema.parse({ ...base, themeMode: 'system' })).toThrow();

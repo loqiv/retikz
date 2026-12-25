@@ -13,13 +13,12 @@ import type {
   ZodType,
 } from 'zod';
 
-import { TableStyleDefaultsSchema } from './appearance';
 import { TABLE_NAMESPACE, TableType } from './constants';
 import { TableCellVisualEncodingSchema } from './encoding';
 import { TableLayoutSchema } from './layout';
 import { TableCellRuleSchema } from './rule';
 import { CustomTableStructureSchema, DetailTableStructureSchema, ManualTableStructureSchema } from './structure';
-import { TableCellLayoutDefaultsSchema, TableDefaultsSchema, TableVisualDefaultsSchema } from './style';
+import { TableDefaultsSchema } from './style';
 
 const refineTableRoot = (spec: InputTableRootSemantic, context: RefinementCtx): void => {
   const seen = new Set<string>();
@@ -38,12 +37,6 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   ),
   type: literal(TableType.Table).describe('Composite type for the top-level Table specification.'),
   id: NonBlankStringSchema.optional().describe('Optional stable Table id used by the lowered root Scope.'),
-  defaultCellLayout: TableCellLayoutDefaultsSchema.optional().describe(
-    'Padding defaults for existing body and column-header Cells; explicit Cell padding wins.',
-  ),
-  defaultCellStyle: TableStyleDefaultsSchema.optional().describe(
-    'Sparse appearance defaults for existing body and column-header Cells.',
-  ),
   layout: TableLayoutSchema.optional().describe(
     'Two-dimensional Table track, gap, and border layout options. Omitted fields use the pipeline defaults.',
   ),
@@ -52,9 +45,6 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   encodings: array(TableCellVisualEncodingSchema)
     .optional()
     .describe('Ordered Table Cell visual encodings. Omission is runtime-equivalent to an empty array.'),
-  defaultVisual: TableVisualDefaultsSchema.optional().describe(
-    'Sparse default ranges for existing Table builtin visual encodings.',
-  ),
   defaultTable: TableDefaultsSchema.optional().describe(
     'Sparse Table defaults fragment restricted to appearance, Cell padding, border layout, and visual ranges.',
   ),
@@ -132,13 +122,10 @@ type TableBaseShape = {
   type: ZodLiteral<typeof TableType.Table>;
   id: ZodOptional<typeof NonBlankStringSchema>;
   key: typeof CompositeBaseSchema.shape.key;
-  defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
-  defaultCellStyle: ZodOptional<typeof TableStyleDefaultsSchema>;
   layout: ZodOptional<typeof TableLayoutSchema>;
   meta: ZodOptional<typeof JsonObjectSchema>;
   rules: ZodOptional<ZodArray<typeof TableCellRuleSchema>>;
   encodings: ZodOptional<ZodArray<typeof TableCellVisualEncodingSchema>>;
-  defaultVisual: ZodOptional<typeof TableVisualDefaultsSchema>;
   defaultTable: ZodOptional<typeof TableDefaultsSchema>;
 };
 

@@ -4,8 +4,6 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { hasDefaultFields, missingDefaultFields } from '../shared';
-
 /** 表格边框候选类型枚举 */
 export const TableBorderKind = {
   /** 显式隐藏边线 */
@@ -36,9 +34,7 @@ export const TableBorderModeSchema = zodEnum(TableBorderMode).describe(
   'Shared-edge collapse or per-Cell separate mode.',
 );
 
-const TableBorderPrioritySchema = number().refine(Number.isInteger, {
-  message: 'Border priority must be a finite integer.',
-});
+const TableBorderPrioritySchema = number().int();
 
 /** 表格隐藏边框候选配置 */
 export const TableNoBorderSchema = strictObject({
@@ -91,9 +87,7 @@ export const TableCellBordersDefaultsSchema = strictObject({
   left: TableBorderSchema.nullable()
     .optional()
     .describe('Optional left-side border candidate or null to clear defaults.'),
-})
-  .refine(hasDefaultFields, missingDefaultFields('Table Cell border defaults'))
-  .describe('Sparse physical-side border defaults for an existing Table Cell.');
+}).describe('Sparse physical-side border defaults for an existing Table Cell.');
 
 /** 表格外边框配置 */
 export const TableOuterBordersSchema = strictObject({
@@ -115,9 +109,7 @@ export const TableOuterBordersDefaultsSchema = strictObject({
   left: TableBorderSchema.nullable()
     .optional()
     .describe('Optional left-side outer candidate or null to clear defaults.'),
-})
-  .refine(hasDefaultFields, missingDefaultFields('Table outer border defaults'))
-  .describe('Sparse physical-side defaults for the Table outer boundary.');
+}).describe('Sparse physical-side defaults for the Table outer boundary.');
 
 /** 表格边框拓扑与网格边框配置 */
 export const TableBordersSchema = strictObject({
@@ -137,9 +129,7 @@ export const TableBordersDefaultsSchema = strictObject({
     .optional()
     .describe('Optional horizontal candidate or null to clear defaults.'),
   vertical: TableBorderSchema.nullable().optional().describe('Optional vertical candidate or null to clear defaults.'),
-})
-  .refine(hasDefaultFields, missingDefaultFields('Table border defaults'))
-  .describe('Sparse Table border defaults for existing Table edges.');
+}).describe('Sparse Table border defaults for existing Table edges.');
 
 /** 单个表格边框候选 IR */
 export type IRTableBorder = ZodInfer<typeof TableBorderSchema>;

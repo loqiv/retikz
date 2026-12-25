@@ -1,7 +1,7 @@
 import { ScalarValueSchema } from '@retikz/data';
 import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, string, union } from 'zod';
+import { array, boolean, enum as zodEnum, literal, number, strictObject, string, tuple, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { TableCellSourceKind } from '../shared';
@@ -90,25 +90,39 @@ export const TableValueComparePredicateSchema = strictObject({
   value: ComparableScalarSchema.describe('String or number operand compared only with a raw value of the same type.'),
 }).describe('Same-type relational predicate over a raw string or number.');
 
-/** 单元格值区间范围谓词配置 */
-export const TableValueBetweenPredicateSchema = strictObject({
+const TableValueBetweenBoundsOptionsShape = {
   kind: literal(TableValuePredicateKind.Between).describe('Discriminator for an ordered inclusive range.'),
-  min: ComparableScalarSchema.describe('Lower string or number bound.'),
-  max: ComparableScalarSchema.describe('Upper string or number bound of the same type as min.'),
   includeMin: boolean().optional().describe('Whether the lower bound is inclusive. Omitted fields use true.'),
   includeMax: boolean().optional().describe('Whether the upper bound is inclusive. Omitted fields use true.'),
-})
-  .superRefine((predicate, context) => {
-    if (typeof predicate.min !== typeof predicate.max) {
-      context.addIssue({ code: 'custom', path: ['max'], message: 'max must have the same scalar type as min' });
-      return;
-    }
+} as const;
 
-    if (predicate.min > predicate.max) {
-      context.addIssue({ code: 'custom', path: ['max'], message: 'max must be greater than or equal to min' });
-    }
+const TableValueNumberBetweenPredicateSchema = strictObject({
+  ...TableValueBetweenBoundsOptionsShape,
+  min: number().describe('Lower numeric bound.'),
+  max: number().describe('Upper numeric bound (must be >= min).'),
+})
+  .refine(predicate => predicate.min <= predicate.max, {
+    path: ['max'],
+    message: 'max must be greater than or equal to min',
   })
-  .describe('Same-type ordered range predicate over a raw string or number.');
+  .describe('Numeric ordered range predicate over a raw number.');
+
+const TableValueStringBetweenPredicateSchema = strictObject({
+  ...TableValueBetweenBoundsOptionsShape,
+  min: string().describe('Lower string bound.'),
+  max: string().describe('Upper string bound (must be >= min lexicographically).'),
+})
+  .refine(predicate => predicate.min <= predicate.max, {
+    path: ['max'],
+    message: 'max must be greater than or equal to min',
+  })
+  .describe('String ordered range predicate over a raw string.');
+
+/** 单元格值区间范围谓词配置 */
+export const TableValueBetweenPredicateSchema = union([
+  TableValueNumberBetweenPredicateSchema,
+  TableValueStringBetweenPredicateSchema,
+]).describe('Same-type ordered range predicate over a raw string or number.');
 
 /** 单元格空值判定谓词配置 */
 export const TableValueNullPredicateSchema = strictObject({
@@ -117,7 +131,7 @@ export const TableValueNullPredicateSchema = strictObject({
 }).describe('Predicate selecting null or every non-null JSON scalar.');
 
 /** 单元格原始值谓词配置 */
-export const TableValuePredicateSchema = discriminatedUnion('kind', [
+export const TableValuePredicateSchema = union([
   TableValueEqualPredicateSchema,
   TableValueOneOfPredicateSchema,
   TableValueComparePredicateSchema,
@@ -184,6 +198,19 @@ export const TableCellSelectorSchema = strictObject(selectorShape)
     }
   })
   .describe('Flat JSON-safe selector over canonical Table Cell metadata and raw values.');
+
+/** 仅匹配值单元格的选择器配置（用于视觉编码等仅消费标量值的通道） */
+export const TableValueCellSelectorSchema = strictObject({
+  ...selectorShape,
+  payloadKinds: tuple([literal(TableCellPayloadKind.Value)])
+    .optional()
+    .describe('Restricted to ["value"] because visual encodings only read value Cell payloads.'),
+})
+  .superRefine((selector, context) => {
+    const hasCondition = SELECTOR_CONDITION_FIELDS.some(field => selector[field] !== undefined);
+    if (!hasCondition) context.addIssue({ code: 'custom', message: 'selector must declare at least one condition' });
+  })
+  .describe('Flat JSON-safe selector restricted to canonical Table value Cells.');
 
 /** 单元格条件覆盖规则配置 */
 export const TableCellRuleSchema = strictObject({

@@ -3,7 +3,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, string, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { TableCellSelectorSchema } from './rule';
+import { TableValueCellSelectorSchema } from './rule';
 
 /** 单元格视觉编码可写入的颜色通道枚举 */
 export const TableVisualChannel = {
@@ -43,7 +43,7 @@ export const TableVisualScaleReferenceSchema = strictObject({
 /** 单元格视觉编码配置 */
 export const TableCellVisualEncodingSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable visual encoding id unique within one Table.'),
-  selector: TableCellSelectorSchema.describe('Value Cell candidates selected from the canonical Table model.'),
+  selector: TableValueCellSelectorSchema.describe('Value Cell candidates selected from the canonical Table model.'),
   channel: zodEnum(TableVisualChannel).describe('Single Cell appearance color channel owned by this encoding.'),
   scale: TableVisualScaleReferenceSchema.describe('Visual scale used to map selected raw scalar values to colors.'),
   legend: union([

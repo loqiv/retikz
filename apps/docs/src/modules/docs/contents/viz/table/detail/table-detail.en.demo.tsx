@@ -43,7 +43,7 @@ const ScoreTable: FC<ScoreTableProps> = props => {
       id="score-detail"
       dataReference="scores"
       rows={scoreRows}
-      defaultCellStyle={defaultCellStyle}
+      defaultTable={{ defaultCellStyle }}
       rules={[
         {
           selector: { fields: ['score'], value: { kind: 'compare', operator: 'lt', value: 0 } },

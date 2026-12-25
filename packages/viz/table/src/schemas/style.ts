@@ -2,7 +2,6 @@ import { CssColorSchema } from '@retikz/core';
 import { array, strictObject, tuple } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { hasDefaultFields, missingDefaultFields } from '../shared';
 import { TableStyleDefaultsSchema } from './appearance';
 import { TableBordersDefaultsSchema } from './border';
 import { TableCellLayoutSchema } from './cell';
@@ -21,25 +20,19 @@ export const TableSequentialPaletteSchema = tuple([CssColorSchema, CssColorSchem
 export const TableVisualDefaultsSchema = strictObject({
   categorical: TableCategoricalPaletteSchema.nullable().optional().describe('Default categorical color palette.'),
   sequential: TableSequentialPaletteSchema.nullable().optional().describe('Default sequential color endpoints.'),
-})
-  .refine(hasDefaultFields, missingDefaultFields('Table visual defaults'))
-  .describe('Sparse defaults for existing Table builtin visual scale ranges.');
+}).describe('Sparse defaults for existing Table builtin visual scale ranges.');
 
 /** 表格边框布局默认配置 */
 export const TableLayoutDefaultsSchema = strictObject({
   borders: TableBordersDefaultsSchema.nullable().optional().describe('Optional Table border defaults.'),
-})
-  .refine(hasDefaultFields, missingDefaultFields('Table layout defaults'))
-  .describe('Sparse Table layout defaults restricted to border topology and candidates.');
+}).describe('Sparse Table layout defaults restricted to border topology and candidates.');
 
 /** 单元格内边距默认配置 */
 export const TableCellPaddingDefaultsSchema = strictObject({
   padding: TableCellLayoutSchema.shape.padding
     .nullable()
     .describe('Default Cell padding, replaced as one spacing value; null clears lower defaults.'),
-})
-  .refine(hasDefaultFields, { message: 'Cell padding defaults must contain a field.' })
-  .describe('Sparse padding defaults for an existing Table Cell.');
+}).describe('Sparse padding defaults for an existing Table Cell.');
 
 /** 表格区域单元格内边距默认配置 */
 export const TableCellLayoutDefaultsSchema = strictObject({
@@ -47,9 +40,7 @@ export const TableCellLayoutDefaultsSchema = strictObject({
   columnHeader: TableCellPaddingDefaultsSchema.nullable()
     .optional()
     .describe('Padding defaults for existing column-header Cells.'),
-})
-  .refine(hasDefaultFields, { message: 'Cell layout defaults must contain a region.' })
-  .describe('Sparse Cell padding defaults grouped by location; explicit Cell padding takes precedence.');
+}).describe('Sparse Cell padding defaults grouped by location; explicit Cell padding takes precedence.');
 
 /** 表格级默认配置 */
 export const TableDefaultsSchema = strictObject({

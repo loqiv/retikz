@@ -41,6 +41,8 @@ const mergeRecord = (
       return;
     }
 
+    if (isRecord(value) && Object.values(value).every(child => child === undefined)) return;
+
     if (
       isRecord(result[field]) &&
       isRecord(value) &&

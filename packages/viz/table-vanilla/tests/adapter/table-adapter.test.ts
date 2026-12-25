@@ -57,7 +57,9 @@ describe('Table Vanilla 适配器', () => {
           legend: false,
         },
       ],
-      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+      defaultTable: {
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+      },
     });
 
     const lowered = TableSchema.parse(tableInputEmbedAdapter.lower({ table: spec }, contextOf('panel')).node);
@@ -65,7 +67,7 @@ describe('Table Vanilla 适配器', () => {
     expect(lowered).toEqual(spec);
     expect(lowered.rules).toEqual(spec.rules);
     expect(lowered.encodings).toEqual(spec.encodings);
-    expect(lowered.defaultCellStyle).toEqual(spec.defaultCellStyle);
+    expect(lowered.defaultTable).toEqual(spec.defaultTable);
   });
 
   it('返回 table.table 根和每个下沉调用的共享稳定提供者工厂', () => {
