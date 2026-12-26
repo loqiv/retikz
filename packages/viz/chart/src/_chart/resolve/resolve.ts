@@ -1,7 +1,7 @@
 import type { IRPlot } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import type { ChartRecipeDefinition, ChartSlotConsumption, ChartThemeResolution } from '../contract';
+import type { ChartSlotConsumption, ChartThemeResolution } from '../contract';
 import type { IRChartSource } from '../schemas';
 import { resolveChartMarks, resolveChartSemanticMarks } from './marks';
 import { resolveChartPlot } from './plot';
@@ -10,13 +10,13 @@ import { resolveChartTheme } from './theme';
 import type { ChartResolution, SelectedChartResolveContext } from './types';
 
 const assertConsumedSlots = (
-  source: IRChartSource,
-  recipe: Pick<ChartRecipeDefinition, 'chartType' | 'consumes'>,
+  sourceRecipe: IRChartSource['recipe'],
+  recipeConsumption: ChartSlotConsumption,
   markConsumption: ChartSlotConsumption,
 ): void => {
   for (const owner of ['encodings', 'properties'] as const) {
-    const consumers = new Set([...recipe.consumes[owner], ...markConsumption[owner]]);
-    const values = owner === 'encodings' ? source.recipe.encodings : (source.recipe.properties ?? {});
+    const consumers = new Set([...recipeConsumption[owner], ...markConsumption[owner]]);
+    const values = owner === 'encodings' ? sourceRecipe.encodings : (sourceRecipe.properties ?? {});
 
     for (const slot of Object.keys(values)) {
       if (consumers.has(slot)) continue;
@@ -65,13 +65,16 @@ export const resolveSelectedChartPlot = <TSource extends IRChartSource>(
       properties: source.recipe.properties ?? {},
     }),
   );
-  const markResolution = resolveChartMarks(source, recipe, encodingResolution.encodings);
-  assertConsumedSlots(source, recipe, markResolution.consumption);
-  const semanticMarkResolution = resolveChartSemanticMarks(recipeResolution, markResolution);
+  const markResolution = resolveChartMarks(source.recipe, recipe, encodingResolution.encodings);
+  assertConsumedSlots(source.recipe, recipe.consumes, markResolution.consumption);
+  const semanticMarkResolution = resolveChartSemanticMarks(
+    recipeResolution.semanticMarks,
+    markResolution.authoredMarks,
+  );
   const plot = resolveChartPlot(
     source,
     recipe,
-    recipeResolution,
+    recipeResolution.scaffold,
     encodingResolution,
     semanticMarkResolution.marks,
     context.runtime,
@@ -85,7 +88,7 @@ export const resolveChartContent = <TSource extends IRChartSource>(
   source: TSource,
   context: SelectedChartResolveContext<TSource>,
 ) => {
-  const theme = resolveChartTheme(source, context);
+  const theme = resolveChartTheme(source.defaultChart, context);
   const { plot, warnings } = resolveSelectedChartPlot(source, context, theme.defaultPlot);
   return { theme, plot, warnings };
 };
