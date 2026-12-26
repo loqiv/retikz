@@ -36,6 +36,13 @@ type WaapiSuspension = Readonly<{
   resume: () => void;
 }>;
 
+const WAAPI_OWNED_STYLE_KEYS: ReadonlySet<string> = new Set([
+  'transform-origin',
+  'transformOrigin',
+  'transform-box',
+  'transformBox',
+]);
+
 const waapiStyleOwnerships = new WeakMap<SVGElement, WaapiStyleOwnership>();
 
 const waapiBindingSetupFailures = new WeakMap<
@@ -379,8 +386,7 @@ class WaapiBinding {
 
 /** 判断指定内联样式属性当前是否由 WAAPI 动画绑定接管 */
 export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): boolean =>
-  (key === 'transform-origin' || key === 'transformOrigin' || key === 'transform-box' || key === 'transformBox') &&
-  waapiStyleOwnerships.has(element);
+  WAAPI_OWNED_STYLE_KEYS.has(key) && waapiStyleOwnerships.has(element);
 
 /** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定；门控控制事件与可见性触发，供渲染器在提交与回滚间原子切换所有权 */
 export const bindWaapiDescriptorElements = (
