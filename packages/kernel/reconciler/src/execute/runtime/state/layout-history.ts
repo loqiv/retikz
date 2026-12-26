@@ -29,9 +29,6 @@ import type { CompositeReplayTransaction } from './composite';
 import type { ContextBindings, ContextEnvironment, ProvidedInputs } from './subtree-context';
 import { findBinding } from './subtree-context';
 
-const sameInputs = (a: ReadonlyArray<unknown>, b: ReadonlyArray<unknown>) =>
-  a === b || (a.length === b.length && a.every((value, index) => Object.is(value, b[index])));
-
 type ChildRead = {
   childKey: string;
   environment?: InputLayoutChildEnvironment;
@@ -250,7 +247,13 @@ const reproveFactEntry = (
   evidence: LayoutEvidence,
   lookup: LayoutFactLookup,
 ): LayoutFact | undefined => {
-  if (!sameInputs(query.inputs, entry.inputs) || !isJsonStructurallyEqual(query.inheritance, entry.inheritance)) return;
+  if (
+    (query.inputs !== entry.inputs &&
+      (query.inputs.length !== entry.inputs.length ||
+        !query.inputs.every((value, index) => Object.is(value, entry.inputs[index])))) ||
+    !isJsonStructurallyEqual(query.inheritance, entry.inheritance)
+  )
+    return;
   if (entry.pending) {
     if (query.strict) throw createContractViolationError('Recursive layout fact: ' + String(query.key));
     return;

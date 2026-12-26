@@ -90,10 +90,6 @@ const scaleJsonNumbers = (value: JsonValue, factor: number): JsonValue => {
   return value;
 };
 
-/** 递归缩放 JSON 对象中的数值叶子 */
-const scaleJsonObjectNumbers = (value: JsonObject, factor: number): JsonObject =>
-  Object.fromEntries(Object.entries(value).map(([key, childValue]) => [key, scaleJsonNumbers(childValue, factor)]));
-
 /** 查找节点形状定义、解析参数并应用节点缩放；未提供 `scaleParams` 时将参数内数值乘以两轴缩放几何均值 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
@@ -121,7 +117,9 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   if (noScale) {
     shapeParams = mergedShapeParams;
   } else if (shapeDefinition.scaleParams === undefined) {
-    shapeParams = scaleJsonObjectNumbers(mergedShapeParams, shapeScale);
+    shapeParams = Object.fromEntries(
+      Object.entries(mergedShapeParams).map(([key, childValue]) => [key, scaleJsonNumbers(childValue, shapeScale)]),
+    );
   } else {
     const scaleParams = shapeDefinition.scaleParams;
     shapeParams = guardProviderOutput(`Shape '${shapeName}' scaleParams`, () => {

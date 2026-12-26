@@ -138,9 +138,6 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
 /** 作者侧路径输入 */
 export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
-/** 将一条作者侧步骤组装为 Source IR 步骤 */
-const normalizeStep = (input: InputStep): IRStep => mapPathStepToIR(input, INPUT_STEP_MAPPERS);
-
 /**
  * 将方向简写转换为端点箭头对象，供 Kernel 与领域路径作者入口复用
  * @param arrow 端点箭头对象或方向字符串简写（`'->'`、`'<-'`、`'<->'`）
@@ -164,7 +161,11 @@ export const normalizePath = (input: InputPath): IRPathBase => {
     );
   }
   const authoredChildren =
-    children !== undefined ? children.map(normalizeStep) : way !== undefined ? parseWay(way) : undefined;
+    children !== undefined
+      ? children.map(step => mapPathStepToIR(step, INPUT_STEP_MAPPERS))
+      : way !== undefined
+        ? parseWay(way)
+        : undefined;
   const normalizedArrow = normalizePathArrow(arrow);
 
   return {

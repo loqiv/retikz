@@ -132,8 +132,6 @@ export const layoutNodeContent = (input: InputNodeContentLayout): NodeContentLay
   return { ...content, widthBudget: input.maxTextWidth };
 };
 
-const isEffectiveIdentityRotation = (degrees: number): boolean => Object.is(degrees % 360, -0) || degrees % 360 === 0;
-
 /** 从同次 Node 正文排版结果投影 child-local baseline guides */
 export const alignmentGuidesOfNode = (
   layout: CompiledNodeLayout,
@@ -145,7 +143,7 @@ export const alignmentGuidesOfNode = (
     text === undefined ||
     offsets === undefined ||
     offsets.length === 0 ||
-    !isEffectiveIdentityRotation((layout.geometry.rect.rotate ?? 0) * RAD_TO_DEG)
+    ((layout.geometry.rect.rotate ?? 0) * RAD_TO_DEG) % 360 !== 0
   ) {
     return undefined;
   }

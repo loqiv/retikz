@@ -51,10 +51,6 @@ const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   return `{${fields.join(',')}}`;
 };
 
-/** 图案外层字段固定，逐图元处理而不重复遍历完整声明 */
-const serializePatternTile = (tile: CompiledPatternTile): string =>
-  `{${tile.background === undefined ? '' : `"background":${JSON.stringify(tile.background)},`}"motif":[${tile.motif.map(serializePatternPrimitive).join(',')}]${tile.rotation === undefined ? '' : `,"rotation":${JSON.stringify(tile.rotation)}`},"size":${JSON.stringify(tile.size)}}`;
-
 /** 登记已解析的绘制资源，普通颜色直接返回 */
 export type RegisterPaint = (paint: InputPaintResolution | undefined) => PaintValue | undefined;
 
@@ -190,7 +186,9 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     const id = formatResourceId(
       'paint',
       // ⚡复用登记缓存键的规范声明，图元仍走完整内容序列化，不改变字段或摘要语义
-      'tile' in resource ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}` : `{"spec":${specKey}}`,
+      'tile' in resource
+        ? `{"spec":${specKey},"tile":{${resource.tile.background === undefined ? '' : `"background":${JSON.stringify(resource.tile.background)},`}"motif":[${resource.tile.motif.map(serializePatternPrimitive).join(',')}]${resource.tile.rotation === undefined ? '' : `,"rotation":${JSON.stringify(resource.tile.rotation)}`},"size":${JSON.stringify(resource.tile.size)}}}`
+        : `{"spec":${specKey}}`,
     );
     resource.id = id;
     const reference = importResource(resource);

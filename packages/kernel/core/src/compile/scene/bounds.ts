@@ -76,17 +76,13 @@ export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => [
   [bounds.x + bounds.width, bounds.y + bounds.height],
 ];
 
-/** 从贡献点计算轴对齐矩形，无点时不贡献边界 */
-const calculatePointBounds = (points: ReadonlyArray<IRPosition>): BoundsRect | undefined => {
-  const bounds = boundsOf(points);
-  return bounds === undefined ? undefined : boundsToRect(bounds);
-};
-
 /** 投影矩形四角并重新计算轴对齐边界 */
-export const projectBoundsRect = (rect: BoundsRect, transforms: ReadonlyArray<Transform>): BoundsRect | undefined =>
-  calculatePointBounds([
+export const projectBoundsRect = (rect: BoundsRect, transforms: ReadonlyArray<Transform>): BoundsRect | undefined => {
+  const bounds = boundsOf([
     applyTransformChain([rect.x, rect.y], transforms),
     applyTransformChain([rect.x + rect.width, rect.y], transforms),
     applyTransformChain([rect.x + rect.width, rect.y + rect.height], transforms),
     applyTransformChain([rect.x, rect.y + rect.height], transforms),
   ]);
+  return bounds === undefined ? undefined : boundsToRect(bounds);
+};

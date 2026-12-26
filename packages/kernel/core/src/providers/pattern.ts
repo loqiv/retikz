@@ -64,16 +64,6 @@ const markerLineStyleOf = (
   ...(style.lineJoin === undefined ? {} : { lineJoin: style.lineJoin }),
 });
 
-/** 构建一个水平线 motif */
-const horizontalLineOf = (tileSize: number, y: number, style: CanonicalPatternLineStyle): PathPrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: [0, y] },
-    { kind: 'line', to: [tileSize, y] },
-  ],
-  ...markerLineStyleOf(style),
-});
-
 /** 横线 pattern motif：在 tile 中线位置绘制一条水平线，或按 `params.lineStyleCycle` 展开多线周期 */
 const linesPattern = definePattern<IRLinesPatternParams>({
   name: BuiltinPatternShape.Lines,
@@ -93,9 +83,17 @@ const linesPattern = definePattern<IRLinesPatternParams>({
             });
           })();
     const tileSize = context.round(context.size * styles.length);
-    const motif = styles.map((style, index) =>
-      horizontalLineOf(tileSize, context.round(context.size * (index + 0.5)), style),
-    );
+    const motif: Array<PathPrimitive> = styles.map((style, index) => {
+      const y = context.round(context.size * (index + 0.5));
+      return {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [0, y] },
+          { kind: 'line', to: [tileSize, y] },
+        ],
+        ...markerLineStyleOf(style),
+      };
+    });
 
     return cycle === undefined
       ? motif

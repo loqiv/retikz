@@ -63,9 +63,6 @@ const endpointOf = (c: PathCommand | undefined, subPathStart: Position | undefin
   }
 };
 
-/** 两点近似相等（坐标已 round，容差取小常量） */
-const isSamePoint = (a: Position, b: Position): boolean => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
-
 /** 连续 line-step 折线段描述：含起始端点 `start`、各段终点 `lineEnds` 与在 `commands` 中的下标区间 `[cmdStart, cmdEnd)` */
 type LineRun = {
   start: Position;
@@ -265,7 +262,9 @@ export const applyRoundedCorners = ({
       // 若末段已显式回到起点则直接作为环绕边，否则补一条回起点的闭合边，确保首尾接缝均能倒角
       const lastEnd = lineEnds[lineEnds.length - 1];
       const segs = runSegments(run);
-      if (!isSamePoint(lastEnd, start)) segs.push({ kind: 'line', from: lastEnd, to: start });
+      if (!(Math.abs(lastEnd[0] - start[0]) < 1e-6 && Math.abs(lastEnd[1] - start[1]) < 1e-6)) {
+        segs.push({ kind: 'line', from: lastEnd, to: start });
+      }
 
       // 至少 3 条边才构成可倒角的闭合多边形；退化折返落入开放分支处理
       if (segs.length >= 3) {

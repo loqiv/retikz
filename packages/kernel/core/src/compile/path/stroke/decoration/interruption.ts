@@ -7,8 +7,7 @@ import type { StrokeCommandOccurrence, StrokePathGeometry, StrokeLabelSample } f
 import { roundPoint, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 const DISTANCE_EPSILON = 1e-7;
-const arePointsEqual = (left: IRPosition, right: IRPosition): boolean =>
-  Math.abs(left[0] - right[0]) <= DISTANCE_EPSILON && Math.abs(left[1] - right[1]) <= DISTANCE_EPSILON;
+
 /** 合并后的断口区间 */
 export type StrokeInterruptionInterval = {
   /** 断口所属 sub-path */
@@ -258,7 +257,8 @@ export const splitStrokePathAtInterruptions = (
         current !== undefined &&
         current.subPathIndex === occurrence.subPathIndex &&
         Math.abs(range.start - occurrence.logicalStart) <= DISTANCE_EPSILON &&
-        arePointsEqual(current.lastPoint, startPoint)
+        Math.abs(current.lastPoint[0] - startPoint[0]) <= DISTANCE_EPSILON &&
+        Math.abs(current.lastPoint[1] - startPoint[1]) <= DISTANCE_EPSILON
       ) {
         fragment = current;
       } else {

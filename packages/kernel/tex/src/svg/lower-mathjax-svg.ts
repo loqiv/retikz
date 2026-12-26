@@ -420,16 +420,6 @@ const countDrawableNodes = (node: SvgNode): number => {
   return node.children.reduce((count, child) => count + countDrawableNodes(child), 0);
 };
 
-/** 根据 `<use>` 引用解析对应的路径定义 */
-const requireUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
-  const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
-  const definition = href ? definitions.get(href.replace(/^#/, '')) : undefined;
-  if (definition === undefined)
-    throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, `Unknown SVG use reference: ${String(href)}`);
-
-  return definition;
-};
-
 /** 把 SVG `rect` 元素转换为闭合矩形路径命令 */
 const convertRectToPathCommands = (node: SvgNode): Array<SvgPathCommand> => {
   const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
@@ -502,7 +492,11 @@ const lowerSvgDrawable = (
   let effectiveNode = node;
   let effectiveOpacity = opacity;
   if (node.name === 'use') {
-    effectiveNode = requireUseTarget(node, context.definitions);
+    const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
+    const definition = href ? context.definitions.get(href.replace(/^#/, '')) : undefined;
+    if (definition === undefined)
+      throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, `Unknown SVG use reference: ${String(href)}`);
+    effectiveNode = definition;
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
     const y = parseFiniteSvgNumber(readSvgAttribute(node, 'y'), 0);
     if (x !== 0 || y !== 0) matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);

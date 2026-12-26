@@ -195,8 +195,6 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 
-const normalizeLabel = (label: WayLabel): IRPathLabel => (typeof label === 'string' ? { text: label } : label);
-
 /**
  * 统一路径语法的位置适配契约，适配器只做结构转换，不执行几何或数据求值
  * @template TTarget 目标点类型
@@ -291,7 +289,8 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     if (operation === 'label') {
       if (pendingLabel !== undefined)
         throwWayParseError(`label operator at index ${index} cannot directly follow another label operator`);
-      pendingLabel = normalizeLabel((item as WayLabelOperator).label);
+      const rawLabel = (item as WayLabelOperator).label;
+      pendingLabel = typeof rawLabel === 'string' ? { text: rawLabel } : rawLabel;
       continue;
     }
     const label = pendingLabel === undefined ? {} : { label: pendingLabel };
