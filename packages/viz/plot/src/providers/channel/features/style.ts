@@ -22,18 +22,16 @@ export const STROKE_WIDTH_MIN = 0.5;
 /** 数值描边宽度通道的默认最大输出值 */
 export const STROKE_WIDTH_MAX = 4;
 
-const isOpacityValue = (value: number): boolean => value >= 0 && value <= 1;
-const isNonNegative = (value: number): boolean => value >= 0;
-
-const OPACITY_OPTIONS = { range: [OPACITY_MIN, 1], clamp: true, validateValue: isOpacityValue } as const;
+const OPACITY_OPTIONS = {
+  range: [OPACITY_MIN, 1],
+  clamp: true,
+  validateValue: (value: number) => value >= 0 && value <= 1,
+} as const;
 const STROKE_WIDTH_OPTIONS = {
   range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX],
   clamp: true,
-  validateValue: isNonNegative,
+  validateValue: (value: number) => value >= 0,
 } as const;
-
-const isLabelTarget = (target: ChannelTarget): boolean =>
-  target === ChannelTarget.NodeLabel || target === ChannelTarget.PathLabel;
 
 const deliverLabelOpacity = (label: { opacity?: number }, value: number): void => {
   label.opacity = value;
@@ -143,7 +141,7 @@ export const STYLE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   defineChannel<IRContextualColor>({
     channel: 'textColor',
     bind: ctx => {
-      if (isLabelTarget(ctx.target)) {
+      if (ctx.target === ChannelTarget.NodeLabel || ctx.target === ChannelTarget.PathLabel) {
         const resolution = ctx.mapping.paint();
         return {
           evaluate: row => {

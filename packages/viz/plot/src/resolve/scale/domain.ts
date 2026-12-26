@@ -7,14 +7,14 @@ import { RetikzPlotError } from '../../error';
 import type { IRPlotDomainPadding } from '../../schemas';
 import { DEFAULT_POW_EXPONENT, PlotDomainPaddingKind } from '../../schemas';
 
-/** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
-const readScaleNumberDefault = (kind: BuiltinDataScale, key: string): number => {
-  const value = parseScaleOperation({ kind }).params?.[key];
-  if (typeof value !== 'number') throw new RetikzPlotError(`plot: missing numeric default for ${kind}.${key}`);
+/** 从 Data 内置比例尺的参数契约读取对数比例尺默认底数 */
+const DEFAULT_LOG_BASE = (() => {
+  const value = parseScaleOperation({ kind: BuiltinDataScale.Log }).params?.base;
+  if (typeof value !== 'number') {
+    throw new RetikzPlotError(`plot: missing numeric default for ${BuiltinDataScale.Log}.base`);
+  }
   return value;
-};
-
-const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
+})();
 
 export { DEFAULT_POW_EXPONENT };
 
@@ -72,8 +72,6 @@ const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainP
   };
 };
 
-const calculateDefaultSingleValueSpan = (value: number): number => Math.max(Math.abs(value) * 0.2, 1);
-
 const assertStrictlyPositive = (domain: NumericRange, scaleName: string, label: string): void => {
   if (domain[0] <= 0 || domain[1] <= 0) {
     throw new RetikzPlotError(
@@ -100,7 +98,7 @@ const expandAdditiveSingleValue = (
   singleValueSpan: number | undefined,
   clampLowerZero: boolean,
 ): NumericRange => {
-  const span = singleValueSpan ?? calculateDefaultSingleValueSpan(value);
+  const span = singleValueSpan ?? Math.max(Math.abs(value) * 0.2, 1);
   return clampLowerZero ? [Math.max(0, value - span / 2), value + span / 2] : [value - span / 2, value + span / 2];
 };
 

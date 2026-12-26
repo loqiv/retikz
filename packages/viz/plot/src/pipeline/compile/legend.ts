@@ -544,12 +544,6 @@ export const reserveLegendBands = (
   });
 };
 
-/** 生成 legend 的稳定 scope id；有 plot id 时收进对应 plot owner */
-const formatLegendLayerId = (plotId: string | undefined, channel: string, index: number, count: number): string => {
-  const owner = plotId === undefined ? 'legend' : `${plotId}.legend`;
-  return count > 1 ? `${owner}.${channel}.${index}` : `${owner}.${channel}`;
-};
-
 /** 将图例声明编译为纯领域 `CompiledLegend` 列表并落入预留带；颜色通道存在多个未消歧比例尺时抛出错误 */
 export const compileLegends = (
   node: IRPlot,
@@ -575,7 +569,8 @@ export const compileLegends = (
   return legendGuides.flatMap((guide, legendIndex): Array<CompiledLegend> => {
     const band = bands[legendIndex] ?? { x: 0, y: 0, width: 0, height: 0 };
     const { direction } = resolveLegendPlacement(guide);
-    const id = formatLegendLayerId(node.id, guide.channel, legendIndex, legendGuides.length);
+    const owner = node.id === undefined ? 'legend' : `${node.id}.legend`;
+    const id = legendGuides.length > 1 ? `${owner}.${guide.channel}.${legendIndex}` : `${owner}.${guide.channel}`;
     const style = resolveLegendGuideTokens(resolvedTheme, guide.style);
     const binding = resolveLegendBinding(guide, channelDescriptors, { scaleByName, scaleRegistry, channelRegistry });
     const ctx: LegendContentContext = {

@@ -58,14 +58,6 @@ const firstDeclarationOf = (
   kinds: ReadonlySet<PlotDeclarationKind>,
 ): PlotAuthoringDeclaration | undefined => collection.declarations.find(declaration => kinds.has(declaration.kind));
 
-/** 查找第一个会提供显式位置比例尺的声明 */
-const firstScaleDeclarationOf = (collection: PlotDeclarationCollection): PlotAuthoringDeclaration | undefined =>
-  collection.declarations.find(
-    declaration =>
-      declaration.kind === 'scale' ||
-      (declaration.kind === 'axis' && Object.prototype.hasOwnProperty.call(declaration.props, 'scale')),
-  );
-
 const throwDuplicateDeclarationSource = (
   declaration: PlotAuthoringDeclaration,
   conflictingPath: PropertyPath,
@@ -93,7 +85,11 @@ export const assertChartExtensionCollection = (
   }
 
   if (context.scales !== undefined) {
-    const scaleDeclaration = firstScaleDeclarationOf(collection);
+    const scaleDeclaration = collection.declarations.find(
+      declaration =>
+        declaration.kind === 'scale' ||
+        (declaration.kind === 'axis' && Object.prototype.hasOwnProperty.call(declaration.props, 'scale')),
+    );
     if (scaleDeclaration !== undefined) throwDuplicateDeclarationSource(scaleDeclaration, context.scales.path);
   }
 

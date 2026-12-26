@@ -74,11 +74,6 @@ const facetPanelValueOf = (tuple: FacetTuple | undefined): FacetPanelValue => {
   return tuple.length === 1 ? tuple[0] : tuple;
 };
 
-const facetPanelTupleOf = (value: FacetPanelValue): FacetTuple => {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
-};
-
 const facetValueKey = (value: FacetTuple | undefined): string => (value === undefined ? '' : JSON.stringify(value));
 
 const orderedFacetValues = (
@@ -181,21 +176,17 @@ const slugFacetValue = (value: FacetTuple | undefined): string =>
         )
         .join('.');
 
-const defaultFacetPanelId = (facet: FacetGrid, row: FacetTuple | undefined, column: FacetTuple | undefined): string => {
-  const rowKey = row === undefined ? '_' : slugFacetValue(row);
-  const columnKey = column === undefined ? '_' : slugFacetValue(column);
-  return `${facet.id}.panel.${rowKey}.${columnKey}`;
-};
-
 const facetPanelId = (facet: FacetGrid, row: FacetTuple | undefined, column: FacetTuple | undefined): string => {
-  const panel = defaultFacetPanelId(facet, row, column);
+  const rowSlug = slugFacetValue(row);
+  const columnSlug = slugFacetValue(column);
+  const panel = `${facet.id}.panel.${row === undefined ? '_' : rowSlug}.${column === undefined ? '_' : columnSlug}`;
   const template = facet.viewIdTemplate;
   if (template === undefined) return panel;
 
   return template
     .replaceAll('{arrangement}', facet.id)
-    .replaceAll('{row}', slugFacetValue(row))
-    .replaceAll('{column}', slugFacetValue(column))
+    .replaceAll('{row}', rowSlug)
+    .replaceAll('{column}', columnSlug)
     .replaceAll('{panel}', panel);
 };
 
@@ -324,13 +315,12 @@ const orderedFacetPanelValuesByIndex = (
   for (const panel of panels) {
     const index = dimension === 'column' ? panel.columnIndex : panel.rowIndex;
     if (values.has(index)) continue;
-    values.set(index, facetPanelTupleOf(dimension === 'column' ? panel.column : panel.row));
+    const panelValue = dimension === 'column' ? panel.column : panel.row;
+    values.set(index, panelValue === undefined ? [] : Array.isArray(panelValue) ? panelValue : [panelValue]);
   }
 
   return [...values.entries()].sort(([a], [b]) => a - b).map(([index, tuple]) => ({ index, tuple }));
 };
-
-const facetLabelGroupKey = (tuple: FacetTuple, level: number): string => JSON.stringify(tuple.slice(0, level + 1));
 
 /** 把连续且同前缀的 facet 值归并为 header label span */
 export const buildFacetLabelGroups = (
@@ -342,7 +332,7 @@ export const buildFacetLabelGroups = (
   const groups: Array<{ startIndex: number; endIndex: number; key: string; value: PlotPartitionScalar }> = [];
 
   for (const { index, tuple } of values) {
-    const key = facetLabelGroupKey(tuple, level);
+    const key = JSON.stringify(tuple.slice(0, level + 1));
     const value = tuple[level];
     const last = groups.at(-1);
     if (last !== undefined && last.key === key && index === last.endIndex + 1) {
@@ -360,15 +350,6 @@ export const buildFacetLabelGroups = (
   }));
 };
 
-const facetDimensionItemOf = (
-  facet: FacetGrid,
-  dimension: FacetLabelDimension,
-  level: number,
-): FacetDimensionItem | undefined => {
-  const dimensions = expandFacetDimensions(dimension === 'column' ? facet.column : facet.row);
-  return dimensions[level];
-};
-
 /** 解析 facet header label 文本 */
 export const resolveFacetLabelText = (
   facet: FacetGrid,
@@ -376,7 +357,7 @@ export const resolveFacetLabelText = (
   level: number,
   value: PlotPartitionScalar,
 ): IRTextBlock => {
-  const item = facetDimensionItemOf(facet, dimension, level);
+  const item = expandFacetDimensions(dimension === 'column' ? facet.column : facet.row).at(level);
   const label = item?.labels?.find(candidate => isJsonStructurallyEqual(candidate.value, value));
   return label?.label ?? String(value);
 };

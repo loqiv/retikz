@@ -208,16 +208,13 @@ export const coordinateTypeOf = (
     : 'custom';
 };
 
-const validScaleDimensionsOf = (
-  coordKind: ReturnType<typeof coordinateTypeOf>,
-): ReadonlyArray<InputPlotScaleDimension> => {
-  if (coordKind === 'cartesian2D') return ['x', 'y'];
-  if (coordKind === 'polar2D') return ['x', 'y'];
-  if (coordKind === 'cartesian1D') return ['x'];
-  if (coordKind === 'polar1D') return ['x'];
-
-  return [];
-};
+const VALID_SCALE_DIMENSIONS_BY_COORDINATE = {
+  cartesian2D: ['x', 'y'],
+  polar2D: ['x', 'y'],
+  cartesian1D: ['x'],
+  polar1D: ['x'],
+  custom: [],
+} as const satisfies Record<ReturnType<typeof coordinateTypeOf>, ReadonlyArray<InputPlotScaleDimension>>;
 
 const scaleRoleOf = (
   dimension: InputPlotScaleDimension,
@@ -237,7 +234,7 @@ export const collectExplicitScales = (
   coordKind: ReturnType<typeof coordinateTypeOf>,
 ): ExplicitScaleMap => {
   const out: ExplicitScaleMap = {};
-  const valid = validScaleDimensionsOf(coordKind);
+  const valid = VALID_SCALE_DIMENSIONS_BY_COORDINATE[coordKind];
 
   for (const scale of declared) {
     const role = scaleRoleOf(scale.dimension, coordKind);

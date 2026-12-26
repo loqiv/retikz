@@ -28,10 +28,6 @@ import type { MarkDefinition } from '../types';
 
 type IntervalRoleContext = NonNullable<IntervalContext['byRole'][DimensionRole]>;
 
-/** 判断运行时位置比例尺是否属于离散带宽比例尺；手写测试桩省略 `continuity` 时回退 `bandwidth > 0` */
-const isDiscretePositionScale = (scale: PositionScale): boolean =>
-  scale.continuity !== undefined ? scale.continuity === PositionScaleContinuity.Discrete : scale.bandwidth > 0;
-
 /** 为 band role 构建摆放上下文并按 group 切分等分子带，供 lowering 与 locator 共用 */
 const buildBandContext = (
   bandwidth: number,
@@ -75,13 +71,6 @@ export const buildIntervalContext = (
   return Object.keys(byRole).length === 0 ? undefined : { byRole };
 };
 
-/** 取某行的 group 子带序号（值不在 rank 表或非标量时回退为 0，与 lowering 兜底一致） */
-const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): number => {
-  if (ctx.group === undefined || row === undefined) return 0;
-  const series = readFieldPath(row, ctx.group);
-  return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
-};
-
 type RoleOutputIntervalOptions = Readonly<{
   frame: CoordinateFrame;
   ctx?: IntervalContext;
@@ -103,7 +92,9 @@ const roleOutputIntervalOf = (
   }
 
   const group = getIntervalGroupField(mark, role);
-  if (group !== undefined || isDiscretePositionScale(scale)) {
+  const isDiscrete =
+    scale.continuity !== undefined ? scale.continuity === PositionScaleContinuity.Discrete : scale.bandwidth > 0;
+  if (group !== undefined || isDiscrete) {
     if (group !== undefined && (!Number.isFinite(scale.bandwidth) || scale.bandwidth <= 0)) {
       throw new RetikzPlotError(
         `plot: interval mark bounds.${role}.group requires a band scale with positive bandwidth on role "${role}"`,
@@ -118,7 +109,9 @@ const roleOutputIntervalOf = (
           `plot: interval mark under the ${frame.type} coordinate system requires grouped band context for bounds.${role}.group`,
         );
       }
-      const index = subBandIndexOf(bandCtx, row);
+      const series = bandCtx.group !== undefined && row !== undefined ? readFieldPath(row, bandCtx.group) : undefined;
+      const index =
+        (typeof series === 'string' || typeof series === 'number' ? bandCtx.seriesRank.get(series) : undefined) ?? 0;
       const start = center - bandCtx.bandwidth / 2 + index * bandCtx.subWidth;
       return [start, start + bandCtx.subWidth];
     }

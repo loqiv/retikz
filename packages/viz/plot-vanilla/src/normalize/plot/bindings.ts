@@ -11,7 +11,7 @@ import type {
 import { BuiltinPlotCoordinate, PlotGuide, resolvePlotFacetView, resolvePlotViewCoordinates } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
-import type { Arrangement, PlotView, ScaffoldTrack, SharedScaffold } from './contracts';
+import type { Arrangement, PlotView, SharedScaffold } from './contracts';
 import type {
   InputPlotFacet,
   InputPlotGuide,
@@ -316,10 +316,6 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
   };
 };
 
-/** 显式视图用字面 ID；只有省略视图时才展开模板，骨架简写无模板时直接使用轨道 ID */
-const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: string | undefined): string =>
-  track.view ?? template?.replaceAll('{arrangement}', arrangementId).replaceAll('{track}', track.id) ?? track.id;
-
 /** 把 scaffold authoring 输入转为 canonical track arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
   const { coordinate: scaffoldCoordinate, spacing, policy, ...rest } = scaffold;
@@ -328,7 +324,13 @@ const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordi
     ...rest,
     kind: 'track',
     coordinate: fillCoordinateScaleBindings(scaffoldCoordinate ?? coordinate, coordinate),
-    tracks: tracks.map(track => ({ ...track, view: trackViewIdOf(track, scaffold.id, scaffold.viewIdTemplate) })),
+    tracks: tracks.map(track => ({
+      ...track,
+      view:
+        track.view ??
+        scaffold.viewIdTemplate?.replaceAll('{arrangement}', scaffold.id).replaceAll('{track}', track.id) ??
+        track.id,
+    })),
     ...(spacing !== undefined ? { spacing } : {}),
     ...(policy !== undefined ? { policy } : {}),
   };

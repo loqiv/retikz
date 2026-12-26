@@ -15,8 +15,6 @@ export type PlotSourceFieldSets = Readonly<{
   facetOnlyFields: Set<string>;
 }>;
 
-const markTransformOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> | undefined => mark.transforms;
-
 /** 按执行顺序收集 transform 管线依赖的外部字段并返回派生字段集合；同一步先读输入再登记输出，确保原位覆盖保留源字段 */
 const collectTransformPipelineFields = (
   transforms: ReadonlyArray<IRDataTransformDeclaration>,
@@ -76,7 +74,7 @@ export const collectSourceFieldSets = (
 
   for (const mark of spec.marks) {
     const markDerived = collectTransformPipelineFields(
-      markTransformOf(mark) ?? [],
+      mark.transforms ?? [],
       plotDerived,
       sourceFields,
       dataTransformRegistry,

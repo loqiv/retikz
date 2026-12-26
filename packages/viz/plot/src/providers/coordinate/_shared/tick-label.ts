@@ -54,21 +54,19 @@ export const fixedAxisTickLabelRotationOf = (
   return undefined;
 };
 
-const tickLabelBoxOf = (label: AxisTextLayout, index: number): TickLabelBox => {
-  const bounds = calculateAxisTextBounds(label);
-
-  return {
-    index,
-    label,
-    x0: bounds.minX,
-    x1: bounds.maxX,
-    y0: bounds.minY,
-    y1: bounds.maxY,
-  };
-};
-
 const tickLabelBoxesOf = (labels: ReadonlyArray<AxisTextLayout>): Array<TickLabelBox> =>
-  labels.map((label, index) => tickLabelBoxOf(label, index));
+  labels.map((label, index) => {
+    const bounds = calculateAxisTextBounds(label);
+
+    return {
+      index,
+      label,
+      x0: bounds.minX,
+      x1: bounds.maxX,
+      y0: bounds.minY,
+      y1: bounds.maxY,
+    };
+  });
 
 const doTickLabelBoxesOverlap = (
   a: TickLabelBox,
@@ -98,9 +96,6 @@ const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: nu
   return Array.from({ length: sampleSize }, (_unused, index) => items[Math.round((index * last) / (sampleSize - 1))]);
 };
 
-const defaultTickLabelAutoAnglesOf = (mode: TickLabelLayoutMode): Array<number> =>
-  mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0];
-
 const selectAutoTickLabelRotation = (
   guide: IRPlotAxisGuide,
   labels: ReadonlyArray<AxisTextLayout>,
@@ -112,7 +107,7 @@ const selectAutoTickLabelRotation = (
   if (layout?.rotate === false) return 0;
 
   const rotate = layout?.rotate;
-  const angles = rotate?.angles ?? defaultTickLabelAutoAnglesOf(options.mode);
+  const angles = rotate?.angles ?? (options.mode === 'cartesian-x' ? [0, -30, -45, -60, -90] : [0]);
   const recoverWhenFailed = rotate?.recoverWhenFailed ?? true;
   if (angles.length === 0) return 0;
   if (angles.length === 1 && (angles[0] === 0 || !recoverWhenFailed)) return angles[0];
@@ -250,9 +245,6 @@ const fixedTickLabelRotateOf = (
   return undefined;
 };
 
-const hasFixedTickLabelRotation = (token: AxisTickLabelsToken): boolean =>
-  token.rotate !== undefined || token.orientation !== undefined;
-
 const applyTickLabelHide = (
   labels: ReadonlyArray<AxisTextLayout>,
   layout: AxisTickLabelLayoutConfig | undefined,
@@ -327,15 +319,16 @@ export const layoutTickLabels = (
     return labels.map(applyFixedRotation);
   }
 
-  const rotated = hasFixedTickLabelRotation(token)
-    ? labels.map(applyFixedRotation)
-    : (() => {
-        const autoRotate = selectAutoTickLabelRotation(guide, labels, layout, options);
-        return labels
-          .map(label => (autoRotate !== 0 ? { ...label, rotate: autoRotate } : label))
-          .map(label => alignRotatedTickLabelEndpoint(label, options.sideNormal))
-          .map(label => alignAutoRotatedAlongNormal(label, options.autoRotateNormal));
-      })();
+  const rotated =
+    token.rotate !== undefined || token.orientation !== undefined
+      ? labels.map(applyFixedRotation)
+      : (() => {
+          const autoRotate = selectAutoTickLabelRotation(guide, labels, layout, options);
+          return labels
+            .map(label => (autoRotate !== 0 ? { ...label, rotate: autoRotate } : label))
+            .map(label => alignRotatedTickLabelEndpoint(label, options.sideNormal))
+            .map(label => alignAutoRotatedAlongNormal(label, options.autoRotateNormal));
+        })();
   if (labels.length === 1) return rotated;
 
   const visible = applyTickLabelHide(rotated, layout, options);

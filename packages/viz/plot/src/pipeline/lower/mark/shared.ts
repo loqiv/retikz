@@ -331,22 +331,6 @@ const omitDisplayFormat = <T extends { text?: unknown; displayFormat?: unknown }
   return rest;
 };
 
-const evaluateLabelEntryText = (
-  label: IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
-  row: DataRecord | undefined,
-  labelResolver: ChannelValueEvaluator<IRTextBlock> | undefined,
-  field?: string,
-): IRTextBlock | undefined => {
-  if (row === undefined) return label.text;
-  if (labelResolver !== undefined) return labelResolver(row);
-  return resolveLabelText(label.text, row, { field, displayFormat: label.displayFormat });
-};
-
-const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined => {
-  if (labels.length === 0) return undefined;
-  return labels.length === 1 ? labels[0] : labels;
-};
-
 const buildMarkLabels = <
   TSource extends IRPlotMarkNodeLabel | IRPlotMarkPathLabel,
   TOutput extends IRNodeLabel | IRPathLabel,
@@ -368,7 +352,13 @@ const buildMarkLabels = <
   const resolved: Array<TOutput> = [];
   for (let index = 0; index < labelCount; index += 1) {
     const label = (hosts[index] ?? {}) as TSource;
-    const text = evaluateLabelEntryText(label, row, channels?.labelTexts?.[index], bindings[index]?.text);
+    const labelResolver = channels?.labelTexts?.[index];
+    const text =
+      row === undefined
+        ? label.text
+        : labelResolver !== undefined
+          ? labelResolver(row)
+          : resolveLabelText(label.text, row, { field: bindings[index]?.text, displayFormat: label.displayFormat });
     if (text === undefined) continue;
     const output = construct(label, text);
     if (row !== undefined && mark !== undefined) {
@@ -382,7 +372,7 @@ const buildMarkLabels = <
     }
     resolved.push(output);
   }
-  return collapseResolvedLabels(resolved);
+  return resolved.length === 0 ? undefined : resolved.length === 1 ? resolved[0] : resolved;
 };
 
 /** 将图元的节点标签配置与字段编码解析为 Core 节点标签 */

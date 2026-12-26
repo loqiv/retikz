@@ -28,9 +28,6 @@ import {
 import type { LoweredPlotCandidate } from './types';
 import { createPlotLocationCollector, EMPTY_LOWERED_FACTS } from './types';
 
-const withLayerZIndex = (child: IRChild, zIndex: number): IRChild =>
-  child.type === 'coordinate' ? child : { ...child, zIndex };
-
 const emitScopedAxisLayers = (scopedFrames: ReadonlyArray<CompiledScopedFrame>): Array<IRScope> =>
   scopedFrames.flatMap(scopeFrame =>
     emitCoordinateAxisLayers(scopeFrame.axisGuides, scopeFrame.axisLayouts, {
@@ -120,7 +117,8 @@ export const lowerPlotToCore = (
     });
     if (layer === null) return null;
     const scopedLayer = scopeContext === undefined ? layer : withScopeContext(layer, scopeContext);
-    return withLayerZIndex(scopedLayer, view.mark.zIndex ?? PlotLayerZIndex.Mark);
+    const zIndex = view.mark.zIndex ?? PlotLayerZIndex.Mark;
+    return scopedLayer.type === 'coordinate' ? scopedLayer : { ...scopedLayer, zIndex };
   };
 
   const composePlotSurfaceChildren = (

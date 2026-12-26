@@ -90,13 +90,6 @@ export const plotAreaGeometryOf = (plotArea: BoundsRect, frame: CoordinateFrame 
     minimumSize: { width: plotArea.width, height: plotArea.height },
   };
 
-/** 为指定 scope 启用 axis grid */
-const withEnabledAxisGrid = (guide: IRPlotAxisGuide, coordinateView: string | undefined): IRPlotAxisGuide => ({
-  ...guide,
-  ...(coordinateView !== undefined ? { coordinateView } : {}),
-  grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
-});
-
 /** 统一收集投放到目标作用域或分面面板的网格引导列表及其显式开启集合 */
 export const collectDispatchedGridGuides = (
   guides: ReadonlyArray<IRPlotGuide>,
@@ -117,7 +110,12 @@ export const collectDispatchedGridGuides = (
   const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
   for (const guide of guides) {
     if (!isAxisGuide(guide) || !targets(guide)) continue;
-    const dispatched = withEnabledAxisGrid(guide, coordinateViewFor?.(guide));
+    const coordinateView = coordinateViewFor?.(guide);
+    const dispatched: IRPlotAxisGuide = {
+      ...guide,
+      ...(coordinateView !== undefined ? { coordinateView } : {}),
+      grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
+    };
     gridGuides.push(dispatched);
     if (isExplicit?.(guide) === true) explicitDispatchedGridGuides.add(dispatched);
   }

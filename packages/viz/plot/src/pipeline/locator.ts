@@ -97,9 +97,6 @@ const hasLoneSurrogate = (value: string): boolean => {
   return false;
 };
 
-const isPlainFacetSegment = (value: string): boolean =>
-  value.length > 0 && !value.startsWith('~') && !/[.%,]/.test(value) && !hasLoneSurrogate(value);
-
 const encodeFacetScalarSegment = (value: FacetAddressScalar): string | undefined => {
   if (value === null) return '~null';
   if (typeof value === 'boolean') return value ? '~b:true' : '~b:false';
@@ -107,7 +104,9 @@ const encodeFacetScalarSegment = (value: FacetAddressScalar): string | undefined
     if (!Number.isFinite(value)) return undefined;
     return `~n:${encodeAddressComponent(String(Object.is(value, -0) ? 0 : value))}`;
   }
-  return isPlainFacetSegment(value) ? value : `~s:${encodeAddressComponent(value)}`;
+  return value.length > 0 && !value.startsWith('~') && !/[.%,]/.test(value) && !hasLoneSurrogate(value)
+    ? value
+    : `~s:${encodeAddressComponent(value)}`;
 };
 
 const decodeFacetScalarSegment = (segment: string): FacetAddressScalar | undefined => {
@@ -173,12 +172,9 @@ const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undef
   return true;
 };
 
-const doesTrackMatch = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
-  track === undefined ? true : meta.track === track;
-
 const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefined): boolean => {
   if (options?.coordinateView !== undefined && meta.coordinateView !== options.coordinateView) return false;
-  if (!doesTrackMatch(meta, options?.track)) return false;
+  if (options?.track !== undefined && meta.track !== options.track) return false;
   return doesFacetMatch(meta, options?.facet);
 };
 

@@ -17,13 +17,6 @@ export type PointPaddingResolution = {
   points: Array<{ view: MarkDataView; clearance: { lower: number; upper: number } }>;
 };
 
-/** 读取 Point 的自动策略，忽略没有节点半径语义的其它图元 */
-const pointAutoPaddingOf = (view: MarkDataView): IRPlotPointAutoPadding => {
-  const mark = view.mark;
-
-  return mark.type === 'point' ? (mark.properties?.autoPadding ?? DEFAULT_AUTO_PADDING) : false;
-};
-
 /** 从常量或尺寸尺度输出上界解析半径，不遍历数据行 */
 const resolveMaximumPointRadius = (
   size: IRPlotChannel | number | undefined,
@@ -56,7 +49,7 @@ export const resolvePointPadding = (
   const isCartesianAxis = screenAxis !== undefined;
   const result: PointPaddingResolution = { minimum: { lower: 0, upper: 0 }, points: [] };
   for (const view of views) {
-    const strategy = pointAutoPaddingOf(view);
+    const strategy = view.mark.type === 'point' ? (view.mark.properties?.autoPadding ?? DEFAULT_AUTO_PADDING) : false;
     if (strategy === false) continue;
     const kind = typeof strategy === 'string' ? strategy : strategy.kind;
     if (kind === PointAutoPaddingKind.MaxRadius && !continuous) continue;

@@ -13,9 +13,7 @@ import type {
   IRPlotAnchorId,
   IRPlotIntervalMark,
   IRPlotLabelEncoding,
-  IRPlotLinkMark,
   IRPlotMark,
-  IRPlotPathMark,
   IRPlotPositionBinding,
 } from '../../schemas';
 import { PlotMark } from '../../schemas';
@@ -149,13 +147,6 @@ const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: Plo
   for (const match of anchorId.template.matchAll(/\{field:([^}]+)\}/g)) fields.addField(match[1]);
 };
 
-const collectCommonEncodingFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  collectPositionRoleFields(mark, fields);
-  collectEncodingChannelFields(mark, fields);
-  collectMarkLabelFields(mark.encodings?.label, fields);
-  collectAnchorIdFields(mark.anchorId, fields);
-};
-
 const collectIntervalSpecificFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
   const bounds = mark.encodings?.bounds;
@@ -172,30 +163,25 @@ const collectIntervalSpecificFields = (mark: IRPlotIntervalMark, fields: PlotFie
   }
 };
 
-const collectPathSpecificFields = (mark: IRPlotPathMark, fields: PlotFieldCollector): void => {
-  fields.addFields(mark.encodings.order, mark.encodings.series, mark.encodings.closure?.baseline);
-};
-
-const collectLinkSpecificFields = (mark: IRPlotLinkMark, fields: PlotFieldCollector): void => {
-  forEachLinkMarkTarget(mark, (_role, target) => {
-    if ('field' in target.key) fields.addField(target.key.field);
-  });
-  fields.addChannel(mark.encodings.ribbon?.width);
-  fields.addChannel(mark.encodings.ribbon?.endWidth);
-};
-
 /** 完整收集封闭 4 类内置图元引用的全部源字段（含位置、通道、标签、锚点及图元专属字段） */
 export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector): void => {
-  collectCommonEncodingFields(mark, fields);
+  collectPositionRoleFields(mark, fields);
+  collectEncodingChannelFields(mark, fields);
+  collectMarkLabelFields(mark.encodings?.label, fields);
+  collectAnchorIdFields(mark.anchorId, fields);
   switch (mark.type) {
     case PlotMark.Point:
       fields.addChannel(mark.encodings.text);
       return;
     case PlotMark.Path:
-      collectPathSpecificFields(mark, fields);
+      fields.addFields(mark.encodings.order, mark.encodings.series, mark.encodings.closure?.baseline);
       return;
     case PlotMark.Link:
-      collectLinkSpecificFields(mark, fields);
+      forEachLinkMarkTarget(mark, (_role, target) => {
+        if ('field' in target.key) fields.addField(target.key.field);
+      });
+      fields.addChannel(mark.encodings.ribbon?.width);
+      fields.addChannel(mark.encodings.ribbon?.endWidth);
       return;
     case PlotMark.Interval:
       collectIntervalSpecificFields(mark, fields);

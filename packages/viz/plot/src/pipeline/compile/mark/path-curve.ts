@@ -16,9 +16,6 @@ const cubicCommand = (
   to,
 });
 
-const withClosingPoint = (points: ReadonlyArray<Position>, closed: boolean): Array<Position> =>
-  closed ? [...points, points[0]] : [...points];
-
 /** 在二维点列（映射角色空间或屏幕空间）中展开三种正交阶梯转折顶点 */
 export const expandStepVertices2D = (
   vertices: ReadonlyArray<ReadonlyArray<number>>,
@@ -239,7 +236,7 @@ export const pointsToCompiledPathCurve = (
     return commands === null ? null : { kind: 'commands', commands };
   }
 
-  const pathPoints = withClosingPoint(points, closed);
+  const pathPoints: Array<Position> = closed ? [...points, points[0]] : [...points];
   if (pathPoints.length < 2) return null;
   if (curve === PathCurve.CatmullRom) {
     return {

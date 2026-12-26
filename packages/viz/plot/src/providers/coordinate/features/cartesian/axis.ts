@@ -49,6 +49,13 @@ import {
   layoutTickLabels,
 } from '../../_shared';
 
+const CROSSING_CORNER_VECTOR = {
+  [AxisCrossingCorner.TopLeft]: [-1, -1],
+  [AxisCrossingCorner.TopRight]: [1, -1],
+  [AxisCrossingCorner.BottomRight]: [1, 1],
+  [AxisCrossingCorner.BottomLeft]: [-1, 1],
+} as const satisfies Record<AxisCrossingCorner, Readonly<Vector2>>;
+
 type AxisCrossingToken = Exclude<NonNullable<IRPlotAxisGuide['crossing']>, false>;
 
 type AxisTickEndpointPolicyToken = Exclude<NonNullable<AxisTicksToken['endpoint']>, false>;
@@ -63,42 +70,20 @@ const axisCrossingCornerOf = (guide: IRPlotAxisGuide): AxisCrossingCorner | unde
   return crossing !== undefined && crossing.label === AxisCrossingLabelPolicy.Corner ? crossing.corner : undefined;
 };
 
-const axisCrossingValueOf = (guide: IRPlotAxisGuide): AxisGuideValue | undefined => {
-  const crossing = axisCrossingTokenOf(guide);
-  return crossing === undefined ? undefined : (crossing.value ?? 0);
-};
-
-const isAxisGuideValueEqual = (a: AxisGuideValue, b: AxisGuideValue): boolean =>
-  typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 : String(a) === String(b);
-
 const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean => {
-  const crossingValue = axisCrossingValueOf(guide);
-  return crossingValue !== undefined && isAxisGuideValueEqual(crossingValue, value);
+  const crossing = axisCrossingTokenOf(guide);
+  if (crossing === undefined) return false;
+  const crossingValue = crossing.value ?? 0;
+  return typeof crossingValue === 'number' && typeof value === 'number'
+    ? Math.abs(crossingValue - value) <= 1e-6
+    : String(crossingValue) === String(value);
 };
-
-const shouldHideCrossingTickMark = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
-  axisCrossingTokenOf(guide)?.tick === AxisCrossingTickPolicy.Hide && isCrossingTickValue(guide, value);
 
 const shouldHideCrossingTickLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Hide && isCrossingTickValue(guide, value);
 
 const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
-
-const crossingCornerVectorOf = (
-  corner: Extract<AxisCrossingToken, { label: 'corner' }>['corner'],
-): Readonly<Vector2> => {
-  switch (corner) {
-    case AxisCrossingCorner.TopLeft:
-      return [-1, -1];
-    case AxisCrossingCorner.TopRight:
-      return [1, -1];
-    case AxisCrossingCorner.BottomRight:
-      return [1, 1];
-    default:
-      return [-1, 1];
-  }
-};
 
 const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): AxisTickEndpointPolicyToken | undefined => {
   const endpoint = guide.ticks?.endpoint;
@@ -140,8 +125,6 @@ const shouldHideEndpointTickLabel = (
 ): boolean =>
   axisTickEndpointPolicyOf(guide)?.affect === AxisTickEndpointAffect.MarkAndLabel &&
   shouldHideEndpointTickMark(guide, projected, range, tickLength);
-
-const unitVectorOf = (vector: Readonly<Vector2>): Vector2 => vector2.normalize([vector[0], vector[1]], [0, 0]);
 
 const cartesianAxisSideFromEdge = (edge: string): Side => {
   if (edge !== 'top' && edge !== 'right' && edge !== 'bottom' && edge !== 'left') {
@@ -189,16 +172,6 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
 
   return side;
 };
-
-const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
-  guide.placement?.kind === AxisPlacementKind.Side ||
-  guide.placement?.kind === AxisPlacementKind.Edge ||
-  guide.placement?.kind === AxisPlacementKind.Origin
-    ? (guide.placement.offset ?? 0)
-    : 0;
-
-/** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
-const cartesianYAxisTitleRotateOf = (side: Side): number => (side === 'right' ? -90 : 90);
 
 type CartesianTickEntry = {
   value: AxisGuideValue;
@@ -253,7 +226,9 @@ const collectVisibleTickMarkEntries = (
   tickLength: number,
 ): Array<CartesianTickEntry> =>
   entries.filter(entry => {
-    if (shouldHideCrossingTickMark(guide, entry.value)) return false;
+    if (axisCrossingTokenOf(guide)?.tick === AxisCrossingTickPolicy.Hide && isCrossingTickValue(guide, entry.value)) {
+      return false;
+    }
     return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
   });
 
@@ -283,7 +258,7 @@ const buildCartesian1DTickLabels = (
     const size = measure(buildGuideTextMeasurement(entry.label, tickLabelStyle, fontSize));
     const position: Position = isCornerLabel
       ? (() => {
-          const vector = crossingCornerVectorOf(axisCrossingCornerOf(guide));
+          const vector = CROSSING_CORNER_VECTOR[axisCrossingCornerOf(guide) ?? AxisCrossingCorner.BottomLeft];
           const distance = tickLength + tickLabelGap + fontSize / 2;
           return [point[0] + vector[0] * distance, point[1] + vector[1] * distance];
         })()
@@ -396,7 +371,12 @@ export const layoutCartesianAxis = (
   const ticks = isX ? xTicks : yTicks;
   const project = isX ? projectX : projectY;
   const side = cartesianAxisSideOf(guide, isX);
-  const offset = axisPlacementOffsetOf(guide);
+  const offset =
+    guide.placement?.kind === AxisPlacementKind.Side ||
+    guide.placement?.kind === AxisPlacementKind.Edge ||
+    guide.placement?.kind === AxisPlacementKind.Origin
+      ? (guide.placement.offset ?? 0)
+      : 0;
   const originPlacement = guide.placement?.kind === AxisPlacementKind.Origin ? guide.placement : undefined;
   const originValue = originPlacement?.origin ?? 0;
   const axisY =
@@ -439,7 +419,7 @@ export const layoutCartesianAxis = (
   const axisRange: readonly [number, number] = isX
     ? [axisLine[0][0], axisLine[1][0]]
     : [axisLine[0][1], axisLine[1][1]];
-  const axisTangent = unitVectorOf([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]]);
+  const axisTangent = vector2.normalize([axisLine[1][0] - axisLine[0][0], axisLine[1][1] - axisLine[0][1]], [0, 0]);
   // 水平反转轴的切向为 (-1, 0)，文字旋转规范为正立 (+1, 0) 以避免 180° 倒置或产生 -0 角度
   const uprightAxisTangent: Vector2 =
     isX && axisTangent[0] < 0 && Math.abs(axisTangent[1]) <= 1e-6 ? [-axisTangent[0], 0] : axisTangent;
@@ -497,7 +477,7 @@ export const layoutCartesianAxis = (
           const size = measure(buildGuideTextMeasurement(text, tickLabelStyle, fontSize));
           const position: Position = (() => {
             if (isCornerLabel) {
-              const vector = crossingCornerVectorOf(axisCrossingCornerOf(guide));
+              const vector = CROSSING_CORNER_VECTOR[axisCrossingCornerOf(guide) ?? AxisCrossingCorner.BottomLeft];
               const distance = tickLength + tickLabelGap + fontSize / 2;
 
               return isX
@@ -543,7 +523,7 @@ export const layoutCartesianAxis = (
 
     const rotate = axisTitleRotationOf(
       resolvedTitle,
-      isX ? undefined : cartesianYAxisTitleRotateOf(side),
+      isX ? undefined : side === 'right' ? -90 : 90,
       uprightAxisTangent,
     );
     const titleStyle = axisTitleTextStyleOf(resolvedTitle, axisTangent);

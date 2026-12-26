@@ -144,9 +144,6 @@ const assertRequiredPositionChannels = (
 const markDataViewsForRole = (runtime: CoordinateResolveRuntime, role: DimensionRole): Array<MarkDataView> =>
   runtime.context.roleMarkDataViews?.[role] ?? runtime.markDataViews;
 
-const includeBaselineForRole = (runtime: CoordinateResolveRuntime, role: DimensionRole): boolean =>
-  runtime.rolePolicies[role]?.includePathBaseline === true;
-
 const requirePaddingFrame = (runtime: CoordinateResolveRuntime): CoordinateFrame => {
   if (runtime.paddingFrameRef.current === undefined) {
     throw new RetikzPlotError(
@@ -539,9 +536,6 @@ const hasExplicitNumericRange = (
   operation.range.length === 2 &&
   operation.range.every(value => typeof value === 'number' && Number.isFinite(value));
 
-const hasExplicitContinuousRange = (operation: IRPlotScaleOperation, continuity: PositionScaleContinuity): boolean =>
-  continuity === ContinuityEnum.Continuous && hasExplicitNumericRange(operation);
-
 /** 构造不可变位置比例尺；跨收敛轮次复用基底定义并通过内部 `rebuildPositionScale` 派生新实例，绝不原地修改旧实例 */
 const buildPaddedPositionScale = (
   runtime: CoordinateResolveRuntime,
@@ -730,7 +724,7 @@ export const resolveCoordinateFrame = (
   const paddedRoles = new Set<DimensionRole>();
 
   for (const role of roles) {
-    const includeBaseline = includeBaselineForRole(runtime, role);
+    const includeBaseline = rolePolicies[role]?.includePathBaseline === true;
     const values = runtime.roleAccess.collectValues(role, includeBaseline);
     const scaleOp = resolveScaleWithPadding(runtime, role, coordinateScaleNames[role], values);
     const continuity = resolvePositionScaleContinuity(scaleOp, {
@@ -841,7 +835,7 @@ export const resolveCoordinateFrame = (
       const continuity = continuitiesByRole[role]!;
       const layoutRange = layout.ranges[role];
       const baseScale = provisionalBaseScales[role];
-      const keepExplicitRange = hasExplicitContinuousRange(scaleOp, continuity);
+      const keepExplicitRange = continuity === ContinuityEnum.Continuous && hasExplicitNumericRange(scaleOp);
 
       let logicalScale: PositionScale;
       if (baseScale !== undefined) {

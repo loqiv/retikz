@@ -19,23 +19,6 @@ type DefaultsLayer = Readonly<{
   rules?: ReadonlyArray<IRPlotAxisRule>;
 }>;
 
-const sourceRecordsOf = (layers: ReadonlyArray<DefaultsLayer>) =>
-  layers.map(layer => ({
-    kind: layer.kind,
-    path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
-  }));
-
-const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
-  layers.flatMap(layer =>
-    (layer.rules ?? []).map((rule, index) => ({
-      kind: layer.kind,
-      sourcePath: layer.path,
-      path: layer.path + '/plotRules/' + index,
-      rule,
-    })),
-  );
-
 /**
  * 依次按中性主题基线、命名的 Plot 主题定义与 Plot 自身默认配置级联解析最终视觉默认值与检查记录
  * @param canonicalTheme 当前生效的 Core 规范化主题
@@ -118,7 +101,18 @@ export const resolvePlotTheme = (
         shape: [...palette.shape],
       },
     },
-    layers: sourceRecordsOf(layers),
-    rules: ruleSourcesOf(layers),
+    layers: layers.map(layer => ({
+      kind: layer.kind,
+      path: layer.path,
+      ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
+    })),
+    rules: layers.flatMap(layer =>
+      (layer.rules ?? []).map((rule, index) => ({
+        kind: layer.kind,
+        sourcePath: layer.path,
+        path: layer.path + '/plotRules/' + index,
+        rule,
+      })),
+    ),
   };
 };
