@@ -13,15 +13,6 @@ const DEFAULT_PATTERN_SIZE = 8;
 
 const DEFAULT_STROKE_WIDTH = 1;
 
-const withBackground = (
-  context: PatternEmitContext,
-  tileSize: number,
-  motif: ReadonlyArray<ScenePrimitive>,
-): Array<ScenePrimitive> =>
-  context.background === undefined
-    ? [...motif]
-    : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
-
 /** Pattern 基础线型上下文转为 resolved style */
 const baseLineStyleOf = (context: PatternEmitContext): CanonicalPatternLineStyle => ({
   color: context.color,
@@ -85,13 +76,12 @@ const linesPattern = definePattern({
     const motif = styles.map((style, index) =>
       horizontalLineOf(tileSize, context.round(context.size * (index + 0.5)), style),
     );
-    const withTileBackground = withBackground(context, tileSize, motif);
 
     return context.lineStyleCycle === undefined
-      ? withTileBackground
+      ? motif
       : {
           tileSize,
-          motif: withTileBackground,
+          motif,
         };
   },
 });
@@ -104,7 +94,7 @@ const gridPattern = definePattern({
     const half = context.round(context.size / 2);
     const baseStyle = baseLineStyleOf(context);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'path',
         commands: [
@@ -121,7 +111,7 @@ const gridPattern = definePattern({
         ],
         ...markerLineStyleOf(context.verticalStyle ?? baseStyle),
       },
-    ]);
+    ];
   },
 });
 
@@ -133,7 +123,7 @@ const dotsPattern = definePattern({
     const radius = context.round(context.radius ?? context.size / 5);
     const center = context.round(context.size / 2);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'ellipse',
         cx: center,
@@ -147,7 +137,7 @@ const dotsPattern = definePattern({
         fill: context.fill ?? context.color,
         ...(context.stroke === undefined ? {} : markerLineStyleOf(context)),
       },
-    ]);
+    ];
   },
 });
 

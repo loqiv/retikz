@@ -1,17 +1,14 @@
 import type { PathCommand, SceneClipPath, Transform } from '@retikz/core';
-import { commandArcStart } from '@retikz/core';
+import { commandArcStart, commandArcSweep } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-/** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`radius` 省略时为 0，上限取宽高绝对值的一半 */
+/** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`cornerRadius` 省略时为 0，上限取宽高绝对值的一半 */
 export const roundedRectPath = (
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  radius: number | undefined,
+  rect: Readonly<{ x: number; y: number; width: number; height: number; cornerRadius?: number }>,
 ): void => {
-  const r = Math.min(radius ?? 0, Math.abs(width) / 2, Math.abs(height) / 2);
+  const { x, y, width, height, cornerRadius } = rect;
+  const r = Math.min(cornerRadius ?? 0, Math.abs(width) / 2, Math.abs(height) / 2);
   ctx.beginPath();
   if (r <= 0) {
     ctx.rect(x, y, width, height);
@@ -57,28 +54,32 @@ const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void 
     case 'close':
       ctx.closePath();
       break;
-    case 'arc':
+    case 'arc': {
+      const { start, end, direction } = commandArcSweep(command);
       ctx.arc(
         command.center[0],
         command.center[1],
         command.radius,
-        command.startAngle * DEG_TO_RAD,
-        command.endAngle * DEG_TO_RAD,
-        command.counterClockwise ?? command.endAngle < command.startAngle,
+        start * DEG_TO_RAD,
+        end * DEG_TO_RAD,
+        direction === -1,
       );
       break;
-    case 'ellipseArc':
+    }
+    case 'ellipseArc': {
+      const { start, end, direction } = commandArcSweep(command);
       ctx.ellipse(
         command.center[0],
         command.center[1],
         command.radiusX,
         command.radiusY,
         (command.rotation ?? 0) * DEG_TO_RAD,
-        command.startAngle * DEG_TO_RAD,
-        command.endAngle * DEG_TO_RAD,
-        command.counterClockwise ?? command.endAngle < command.startAngle,
+        start * DEG_TO_RAD,
+        end * DEG_TO_RAD,
+        direction === -1,
       );
       break;
+    }
   }
 };
 
@@ -126,14 +127,8 @@ export const applyTransform = (ctx: CanvasRenderingContext2D, transform: Transfo
   }
 };
 
-/** 用裁剪资源的命令重建当前 Canvas 路径，尚不改变裁剪区域 */
-export const buildClipPath = (ctx: CanvasRenderingContext2D, path: SceneClipPath): void => {
-  ctx.beginPath();
-  replayPathCommands(ctx, path.commands);
-};
-
 /** 用指定填充规则将裁剪路径与当前 Canvas 裁剪区域相交 */
 export const applyClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath): void => {
-  buildClipPath(ctx, path);
+  buildPath(ctx, path.commands);
   ctx.clip(path.fillRule);
 };

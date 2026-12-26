@@ -98,11 +98,11 @@ Both `hydrate()` and `handle.dispose()` refresh only the render target via `upda
 ## Animation, reduced motion, and sizing
 
 - **Reduced-motion synchronization**: When both `animate` and `snapshotAt` are omitted, `SceneView` subscribes to system `prefers-reduced-motion` changes and calls `updateTarget()` without recompiling the scene. Supplying either `animate` or `snapshotAt` (`snapshotAt` takes precedence over `animate`) unsubscribes automatically, as does `view.dispose()`.
-- **SVG vs. Canvas sizing**: After every successful commit, the view computes display dimensions internally via `calculateDisplaySize(scene.layout, width, height)` from `@retikz/render/runtime` (a single numeric axis scales the other proportionally). SVG writes `width` and `height` attributes directly; Canvas sets `object-fit: contain` plus `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so intrinsic sizing stays independent of DPR backing pixels and does not clobber author CSS `width`/`height`.
+- **SVG vs. Canvas sizing**: After every successful commit, the view computes display dimensions internally via `calculateDisplaySize(scene.layout, width, height)` from `@retikz/render` (a single numeric axis scales the other proportionally). SVG writes `width` and `height` attributes directly; Canvas sets `object-fit: contain` plus `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so intrinsic sizing stays independent of DPR backing pixels and does not clobber author CSS `width`/`height`.
 
 ## Building custom hosts with `createDomRenderTarget`
 
-If you are authoring a Vue, Svelte, or custom component adapter that owns its own DOM root and compilation session rather than delegating element creation to `mountSceneView`, call `createDomRenderTarget()`. It returns a `RenderTarget` from `@retikz/render/runtime` exposing `.target` (for `SceneRuntime`) and `.read()` (for live animation controls and frame state):
+If you are authoring a Vue, Svelte, or custom component adapter that owns its own DOM root and compilation session rather than delegating element creation to `mountSceneView`, call `createDomRenderTarget()`. It returns a `RenderTarget` from `@retikz/render` exposing `.target` (for `SceneRuntime`) and `.read()` (for live animation controls and frame state):
 
 ```ts
 import { node, scene, SceneRuntime } from '@retikz/vanilla';

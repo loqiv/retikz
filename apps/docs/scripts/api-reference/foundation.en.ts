@@ -353,8 +353,8 @@ const translations: Readonly<Record<string, string>> = {
   '属性读取或策略回调失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`':
     'Throws `RetikzFoundationError` with the original exception as `cause` if property access or policy callback fails',
   '解析不依赖宿主环境的静态 CSS 颜色字符串': 'Parses a host-independent static CSS color string',
-  '支持命名颜色、`transparent`、十六进制、逗号分隔的 `rgb`/`rgba`/`hsl`/`hsla` 和空格分隔的 `rgb`/`hsl`；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式':
-    'Supports named colors, `transparent`, hex, comma-separated `rgb`/`rgba`/`hsl`/`hsla`, and space-separated `rgb`/`hsl`; does not resolve runtime-dependent expressions such as `currentColor` or `var(...)`',
+  '支持命名颜色、`transparent`、十六进制，以及逗号或空格分隔的 `rgb`/`rgba`/`hsl`/`hsla`（按 CSS Color 4 互为别名）；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式':
+    'Supports named colors, `transparent`, hex, and comma- or space-separated `rgb`/`rgba`/`hsl`/`hsla` (as CSS Color 4 aliases); does not resolve runtime-dependent expressions such as `currentColor` or `var(...)`',
   '归一化的 sRGB 通道与不透明度；无效或不支持时返回 `null`':
     'Normalized sRGB channels and opacity, or `null` when invalid or unsupported',
   '按指定键浅选非 `undefined` 属性，返回新对象':

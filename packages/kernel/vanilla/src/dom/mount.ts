@@ -1,5 +1,5 @@
 import type { IRScene } from '@retikz/core';
-import type { InputRendererFactory, RendererHost } from '@retikz/render/runtime';
+import type { InputRendererFactory, RendererHost } from '@retikz/render';
 
 import type { InputScene } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';

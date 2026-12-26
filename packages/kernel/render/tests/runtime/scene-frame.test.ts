@@ -100,3 +100,67 @@ it('无图元补丁保留内容，根布局、资源和动画可独立替换及�
   expect(next.snapshot.scene.resources).toBe(resources);
   expect(next.snapshot.scene.animations).toEqual([]);
 });
+
+it('L-05：INSERT 在绑定前校验父级存在性，拒绝自父级与后代父级成环，允许同批前序合法父级', () => {
+  const { frame } = mount();
+  const selfGroup = binding('self-group');
+  const childGroup = binding('child-group');
+  const leaf = binding('leaf');
+
+  expect(() =>
+    frame.prepare({
+      kind: 'patch',
+      baseRevision: 0,
+      revision: 1,
+      patches: [
+        {
+          kind: 'insert',
+          parent: selfGroup.identity,
+          subtree: { primitive: { type: 'group', children: [] }, identities: [selfGroup] },
+        },
+      ],
+    }),
+  ).toThrow();
+
+  expect(() =>
+    frame.prepare({
+      kind: 'patch',
+      baseRevision: 0,
+      revision: 1,
+      patches: [
+        {
+          kind: 'insert',
+          parent: childGroup.identity,
+          subtree: {
+            primitive: { type: 'group', children: [{ type: 'group', children: [] }] },
+            identities: [selfGroup, childGroup],
+          },
+        },
+      ],
+    }),
+  ).toThrow();
+
+  const valid = frame.prepare({
+    kind: 'patch',
+    baseRevision: 0,
+    revision: 1,
+    patches: [
+      {
+        kind: 'insert',
+        parent: root,
+        subtree: { primitive: { type: 'group', children: [] }, identities: [selfGroup] },
+      },
+      {
+        kind: 'insert',
+        parent: selfGroup.identity,
+        subtree: { primitive: rect('leaf'), identities: [leaf] },
+      },
+    ],
+  });
+  expect(valid.snapshot.topology.map(node => node.identity)).toEqual([
+    group.identity,
+    a.identity,
+    selfGroup.identity,
+    leaf.identity,
+  ]);
+});

@@ -1,32 +1,16 @@
-import type {
-  EllipsePrimitive,
-  IRAnimationTrack,
-  Scene,
-  SceneContentVisitContext,
-  ScenePrimitive,
-  SceneResource,
-} from '@retikz/core';
+import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-
-/** 椭圆尚未施加旋转时的局部外接矩形 */
-export const getLocalEllipseBounds = (primitive: EllipsePrimitive): BoundsRect => ({
-  x: primitive.cx - primitive.rx,
-  y: primitive.cy - primitive.ry,
-  width: primitive.rx * 2,
-  height: primitive.ry * 2,
-});
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
 type PreparedSceneContent = {
   /** 按资源 id 查询当前快照资源 */
   resourceMap: ReadonlyMap<string, SceneResource>;
-  /** 含动画的图元使用处，共享资源按宿主分别保存 */
-  animations: Array<{ primitive: ScenePrimitive; context: SceneContentVisitContext }>;
-  /** 按普通图元归集自身及所用资源的轨道，共享资源按使用处登记 */
-  tracksByPrimitive: Map<ScenePrimitive, Array<IRAnimationTrack>>;
+  /** 含动画的图元使用处列表，共享资源按宿主分别保存 */
+  animationOccurrences: Array<{ primitive: ScenePrimitive; context: SceneContentVisitContext }>;
+  /** 按主树图元归集自身及所用资源的动画轨道，共享资源按使用处登记 */
+  primitiveTracksMap: Map<ScenePrimitive, Array<IRAnimationTrack>>;
 };
 
 /** 仅保存显式接收的 Runtime 快照或私有副本；普通可变 Scene 不进入此缓存 */
@@ -49,37 +33,36 @@ const readSceneResources = (
 };
 
 /** ⚡仅对稳定 Scene 建索引，在资源遍历中同时记录动画使用处与所属图元 */
-const preparedSceneContent = (scene: Scene): PreparedSceneContent => {
+export const prepareSceneContent = (scene: Scene): PreparedSceneContent => {
   const cached = runtimeContentCache.get(scene);
   if (cached !== undefined) return cached;
-  const animations: PreparedSceneContent['animations'] = [];
-  const tracksByPrimitive: PreparedSceneContent['tracksByPrimitive'] = new Map();
+  const animationOccurrences: PreparedSceneContent['animationOccurrences'] = [];
+  const primitiveTracksMap: PreparedSceneContent['primitiveTracksMap'] = new Map();
   let owner: ScenePrimitive;
   const resourceMap = readSceneResources(scene, (primitive, context) => {
     // Core 先访问普通图元，再访问该图元使用的 marker / pattern 内容
     if (!context.isResourceContent) owner = primitive;
     if (primitive.animations === undefined) return;
-    animations.push({ primitive, context });
+    animationOccurrences.push({ primitive, context });
     if (primitive.animations.length === 0) return;
-    const tracks = tracksByPrimitive.get(owner);
-    if (tracks === undefined) tracksByPrimitive.set(owner, [...primitive.animations]);
+    const tracks = primitiveTracksMap.get(owner);
+    if (tracks === undefined) primitiveTracksMap.set(owner, [...primitive.animations]);
     else tracks.push(...primitive.animations);
   });
-  const content = { resourceMap, animations, tracksByPrimitive };
+  const content: PreparedSceneContent = {
+    resourceMap,
+    animationOccurrences,
+    primitiveTracksMap,
+  };
   runtimeContentCache.set(scene, content);
   return content;
 };
 
 /** 准备 Runtime 借用的稳定场景或私有副本 */
 export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
-  preparedSceneContent(scene);
+  prepareSceneContent(scene);
   return scene;
 };
-
-/** 同一稳定 Scene 跨提交复用图元动画索引 */
-export const getOrCreateOccurrenceAnimationIndex = (
-  scene: Scene,
-): ReadonlyMap<ScenePrimitive, Array<IRAnimationTrack>> => preparedSceneContent(scene).tracksByPrimitive;
 
 /** 访问动画使用处，Runtime 内容复用已校验的归属，直接 Scene 保持实时读取 */
 export const visitSceneAnimations = (
@@ -93,7 +76,7 @@ export const visitSceneAnimations = (
     });
     return;
   }
-  for (const entry of content.animations) visit(entry.primitive, entry.context);
+  for (const entry of content.animationOccurrences) visit(entry.primitive, entry.context);
 };
 
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */

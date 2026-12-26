@@ -61,7 +61,7 @@ $$
 
 下图的宿主宽高、图形和间距都显示为上图的两倍，但 A 的绘图坐标仍是 `(50, 50)`：它始终位于窗口宽度的四分之一、高度的一半。图中两幅示意按同一比例绘制，点线标出 A 到宿主上边和左边的距离；它们没有各自缩放到同样大小。
 
-只传数值宽度时，由 <ApiSourceLink label="calculateDisplaySize" path="packages/kernel/render/src/_shared/utils.ts" startLine={4}>`calculateDisplaySize`</ApiSourceLink> 按视窗比例补齐高度。本例先得到宽高比 `200 / 100 = 2`，再结合单轴输入算出显示高度 `400 / 2 = 200`：
+只传数值宽度时，由 <ApiSourceLink label="calculateDisplaySize" path="packages/kernel/render/src/_shared/viewport.ts" startLine={21}>`calculateDisplaySize`</ApiSourceLink> 按视窗比例补齐高度。本例先得到宽高比 `200 / 100 = 2`，再结合单轴输入算出显示高度 `400 / 2 = 200`：
 
 <ComponentPreview files="layout-viewbox-resolution" mode="simple" type="flow" />
 

@@ -1,11 +1,11 @@
 import type { BoundsRect } from '@retikz/math';
-import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
+import { boundsToRect, intersectBoundsRects, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
 import type { ClipResource, GroupPrimitive, PathPrimitive, ScenePrimitive, SceneResources } from '../../contract';
-import { getPathArrowPlacement, calculateSceneTextBounds } from '../../contract';
+import { calculateSceneEllipseBounds, calculateSceneTextBounds, getPathArrowPlacement } from '../../contract';
 import { createCompileInvariantError } from '../_shared';
-import { canonicalizeBoundsRect, expandBoundsForShadow, intersectBoundsRects, projectBoundsRect } from './bounds';
-import { calculateEllipseBounds, calculatePathBounds } from './bounds-path';
+import { canonicalizeBoundsRect, expandBoundsForShadow, projectBoundsRect } from './bounds';
+import { calculatePathBounds } from './bounds-path';
 import { buildMarkerGroup } from './marker';
 
 /** canonical visual bounds 对 miter join 使用的保守上限 */
@@ -76,7 +76,7 @@ const calculateStyledGeometryBounds = (
     primitive.type === 'rect'
       ? { x: primitive.x, y: primitive.y, width: primitive.width, height: primitive.height }
       : primitive.type === 'ellipse'
-        ? calculateEllipseBounds(primitive.cx, primitive.cy, primitive.rx, primitive.ry, primitive.rotate)
+        ? calculateSceneEllipseBounds(primitive)
         : calculatePathBounds(primitive.commands);
   if (geometry === undefined) return undefined;
 

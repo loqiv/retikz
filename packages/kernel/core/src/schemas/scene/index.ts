@@ -4,6 +4,7 @@ export {
   AnimationFill,
   AnimationProperty,
   AnimationTrackSchema,
+  AnimationTransformProperty,
   AnimationTrigger,
 } from './animation';
 export type { IRAnimationOrigin, IRAnimationTrack, IRKeyframe } from './animation';

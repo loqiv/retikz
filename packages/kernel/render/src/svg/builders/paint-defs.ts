@@ -1,18 +1,19 @@
 import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
-import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
+import { parseStaticCssColor } from '@retikz/foundation';
+import { DEFAULT_EPSILON, clamp, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
-import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
+import { gradientLineFromAngle } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from '../utils';
 import { buildPrimitive } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 
-/** fit → SVG preserveAspectRatio（cover 为缺省） */
+/** 将图片适配模式映射为 SVG `preserveAspectRatio` 属性值，缺省为 `cover` */
 const fitToPAR = (fit: 'fill' | 'contain' | 'cover' | undefined): string =>
   fit === 'fill' ? 'none' : fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
 
-/** gradient stops → `<stop>` 子节点列表 */
+/** 将渐变色标列表转换为 `<stop>` 节点数组 */
 const buildStops = (stops: ReadonlyArray<{ offset: number; color: string; opacity?: number }>): Array<SvgNode> =>
   stops.map(s => ({
     tag: 'stop',
@@ -24,8 +25,6 @@ type GradientStop = { offset: number; color: string; opacity?: number };
 const CONIC_SEGMENTS = 360;
 
 const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
-
-const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
 const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);
@@ -42,7 +41,7 @@ const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientSto
   return last.offset < 1 ? [...out, { ...last, offset: 1 }] : out;
 };
 
-type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parsePaintColor> };
+type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
 
 const channelToHex = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
 
@@ -79,7 +78,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;
   const stops: Array<ParsedGradientStop> = padGradientStops(spec.stops).map(stop => ({
     ...stop,
-    rgb: parsePaintColor(stop.color),
+    rgb: parseStaticCssColor(stop.color),
   }));
   const startAngle = spec.angle ?? 0;
   const children: Array<SvgNode> = new Array<SvgNode>(CONIC_SEGMENTS);
@@ -90,7 +89,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     const t1 = (i + 1) / CONIC_SEGMENTS;
     const [x0, y0] = pointAtArcAngle(center, radius, startAngle + t0 * 360 - CONIC_SEGMENT_OVERLAP_DEG);
     const [x1, y1] = pointAtArcAngle(center, radius, startAngle + t1 * 360 + CONIC_SEGMENT_OVERLAP_DEG);
-    const offset = clamp01((t0 + t1) / 2);
+    const offset = clamp((t0 + t1) / 2, 0, 1);
     while (stopIndex < stops.length - 2 && offset > stops[stopIndex + 1].offset) stopIndex += 1;
     const sample = interpolateParsedStops(stops[stopIndex], stops[stopIndex + 1], offset);
     children[i] = {
@@ -118,7 +117,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   };
 };
 
-/** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸与可选旋转），并复用 `buildPrimitive` 物化 `tile.motif` */
+/** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸、唯一底色与可选旋转），并复用 `buildPrimitive` 物化 `tile.motif` */
 const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPrimitiveBuildContext): SvgNode => ({
   tag: 'pattern',
   attrs: compact({
@@ -128,13 +127,20 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
     patternUnits: 'userSpaceOnUse',
     patternTransform: tile.rotation ? `rotate(${tile.rotation})` : undefined,
   }),
-  children: tile.motif.map(prim => buildPrimitive(prim, context)),
+  children: [
+    ...(tile.background === undefined
+      ? []
+      : [
+          buildPrimitive(
+            { type: 'rect', x: 0, y: 0, width: tile.size, height: tile.size, fill: tile.background },
+            context,
+          ),
+        ]),
+    ...tile.motif.map(prim => buildPrimitive(prim, context)),
+  ],
 });
 
-/**
- * 一个 paint 资源 → SVG paint server SvgNode（gradient / pattern / image）
- * @description gradient / image 用 objectBoundingBox（随形状缩放）；pattern 用 userSpaceOnUse（tile 固定 user units）
- */
+/** 将填充资源构建为对应的 SVG 渐变或图案定义节点；渐变与图片使用对象包围盒坐标，图案瓦片使用用户坐标 */
 export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,

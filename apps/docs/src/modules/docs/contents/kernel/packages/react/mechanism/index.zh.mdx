@@ -76,7 +76,7 @@ Core `IRScene` 要求 100% JSON 可序列化，因此交互回调函数不能夹
    - **Canvas 宿主**（<ApiSourceLink label="CanvasHost" path="packages/kernel/react/src/container/render/CanvasHost.tsx" startLine={13}>`CanvasHost`</ApiSourceLink>）：用 `useState` 冻结服务端初始位图 `width` / `height` 属性（至少 `1px`），挂载后不再由 React 改写位图缓冲区尺寸，避免清空画布；逻辑显示尺寸通过内联 `objectFit: 'contain'`、`contain: 'size'`、`containIntrinsicSize` 与 `aspectRatio` 同步，具体 DPR 缩放由 Canvas 渲染器负责。
 4. **宿主隔离与重挂载**：`LayoutOutput` 使用 `${renderer}:${resolvedIdPrefix}` 作为 `key`，一旦切换渲染后端或资源前缀，React 会强制卸载旧 `<svg>` / `<canvas>` 并挂出全新宿主节点，随后主 `useEffect` 检测到 `previous.host !== host` 自动重建对应后端的 `SceneRuntime`。
 
-在默认动画策略方面，<ApiSourceLink label="useDefaultAnimationEnabled" path="packages/kernel/react/src/container/context/use-animation.tsx" startLine={22}>`useDefaultAnimationEnabled`</ApiSourceLink> 通过 `useSyncExternalStore` 订阅 `@retikz/render/animation` 的 `prefers-reduced-motion`，并向服务端快照参数固定返回 `false`，确保 SSR 阶段与客户端水合首帧读到一致的默认动画状态。嵌套的 <ApiSourceLink label="ThemeProvider" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={46}>`ThemeProvider`</ApiSourceLink> 则利用 `useMemo` 合并父子 `theme` 与 `themeDefinitions`，避免无关重渲染破坏引用稳定。
+在默认动画策略方面，<ApiSourceLink label="useDefaultAnimationEnabled" path="packages/kernel/react/src/container/context/use-animation.tsx" startLine={22}>`useDefaultAnimationEnabled`</ApiSourceLink> 通过 `useSyncExternalStore` 订阅 `@retikz/render` 的 `prefers-reduced-motion`，并向服务端快照参数固定返回 `false`，确保 SSR 阶段与客户端水合首帧读到一致的默认动画状态。嵌套的 <ApiSourceLink label="ThemeProvider" path="packages/kernel/react/src/container/context/use-theme.tsx" startLine={46}>`ThemeProvider`</ApiSourceLink> 则利用 `useMemo` 合并父子 `theme` 与 `themeDefinitions`，避免无关重渲染破坏引用稳定。
 
 ## 延伸阅读
 

@@ -1,252 +1,104 @@
-import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
+import type { ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
-import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
+import type { SceneOccurrence } from '@retikz/reconciler';
 
-import { evaluateTrack, isAutoplayTrigger } from '../../animation/_internal';
-import { isTransformTrack } from '../../animation/channels';
+import { isTransformTrack } from '../../_animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
-import { buildSvgDocument } from '../../svg';
 import type { InputRenderRuntimeConfig } from '../config';
-import type { SvgRendererImmutableOptions } from '../renderer';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import type { SceneIdentityMap } from '../shared';
-import { createSceneIdentityMap } from '../shared';
 import type { MutationJournal } from './dom';
 import { createSvgElement, findElementCandidate, reconcileElement } from './dom';
+import type { SvgSubtree, SvgSubtreeNode } from './subtree-index';
+import { animationWrapperCount, buildRootDescriptorPlan, buildRootSubtree } from './subtree-index';
 
-/** SVG 用相对子树根的路径定位图元；根路径为空 */
-type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
-
-/** SVG 局部更新所需的根图元及其身份索引 */
-type SvgSubtree = Readonly<{
-  root: SceneIdentity;
-  primitive: ScenePrimitive;
-  topology: ReadonlyArray<SvgSubtreeNode>;
+type ReconcilePrimitiveSubtreeInput = Readonly<{
+  rootElement: SVGElement;
+  rootDescriptor: SvgNode;
+  subtree: SvgSubtree;
+  config: InputRenderRuntimeConfig;
+  currentElements: SceneIdentityMap<SVGElement>;
+  indexedElements: ReadonlySet<SVGElement>;
+  journal: MutationJournal;
 }>;
 
-const topologyPathKey = (path: PropertyPath): string => encodePropertyPath(path);
-
-/** 统计当前播放或截帧配置下实际会物化的动画 wrapper */
-const animationWrapperCount = (
-  tracks: ScenePrimitive['animations'] | Scene['animations'],
-  config: InputRenderRuntimeConfig,
-  matches: (track: IRAnimationTrack) => boolean,
-): number => {
-  // Runtime snapshot 只把同一 JSON track 深度只读化；求值器不改写输入
-  const candidates = tracks?.map(track => track).filter(matches) ?? [];
-  const snapshotAt = config.animation?.snapshotAt;
-  if (snapshotAt !== undefined) {
-    return candidates.filter(track => isAutoplayTrigger(track) && evaluateTrack(track, snapshotAt) !== null).length;
-  }
-
-  return config.animation?.enabled === false ? 0 : candidates.length;
-};
-
-/** 定位 transform 动画 wrapper 内真正承载 primitive children 的 descriptor 与元素 */
-const unwrapPrimitiveContent = (
-  primitive: ScenePrimitive,
-  descriptor: SvgNode,
-  element: SVGElement,
-  config: InputRenderRuntimeConfig,
-): Readonly<{ descriptor: SvgNode; element: SVGElement }> => {
-  const wrapperCount = animationWrapperCount(primitive.animations, config, isTransformTrack);
-  let contentDescriptor = descriptor;
-  let contentElement = element;
-
-  for (let index = 0; index < wrapperCount; index += 1) {
-    const childDescriptor = contentDescriptor.children?.[0];
-    const childElement = contentElement.firstElementChild;
-    if (
-      childDescriptor === undefined ||
-      typeof childDescriptor === 'string' ||
-      !(childElement instanceof element.ownerDocument.defaultView!.SVGElement)
-    ) {
-      break;
-    }
-
-    contentDescriptor = childDescriptor;
-    contentElement = childElement;
-  }
-
-  return { descriptor: contentDescriptor, element: contentElement };
-};
-
-type SvgRootDescriptorPlan = Readonly<{
-  /** defs/style 等 renderer-owned 资源头 */
-  head: ReadonlyArray<SvgNode>;
-  /** Scene root viewBox 动画产生的 camera wrapper 链 */
-  wrappers: ReadonlyArray<SvgNode>;
-  /** 与 snapshot 顶层 primitives 同序的 descriptors */
-  primitives: ReadonlyArray<SvgNode>;
+type ReconcileFullIdentityDocumentInput = Readonly<{
+  host: SVGSVGElement;
+  descriptor: SvgNode;
+  snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
+  currentElements: SceneIdentityMap<SVGElement>;
+  journal: MutationJournal;
+  previouslyOwnedAttributes: ReadonlySet<string>;
+  previouslyOwnedStyles: ReadonlySet<string>;
 }>;
 
-/** 拆分 SVG document 的资源头、camera wrapper 链与顶层 primitive descriptors */
-const buildRootDescriptorPlan = (
-  snapshot: SceneRuntimeSnapshot,
-  descriptor: SvgNode,
-  config: InputRenderRuntimeConfig,
-): SvgRootDescriptorPlan => {
-  const children = (descriptor.children ?? []).filter((child): child is SvgNode => typeof child !== 'string');
-  const wrapperCount = animationWrapperCount(snapshot.scene.animations, config, track => track.property === 'viewBox');
-  if (wrapperCount === 0) {
-    const headCount = children.length - snapshot.scene.primitives.length;
-    if (headCount < 0)
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root descriptor primitive count is invalid');
-
-    return { head: children.slice(0, headCount), wrappers: [], primitives: children.slice(headCount) };
+/** 移除包装节点下除目标子元素外的多余节点，并将删除记录到可逆日志 */
+const pruneExtraWrapperChildren = (parent: SVGElement, desiredChild: SVGElement, journal: MutationJournal): void => {
+  for (const child of Array.from(parent.childNodes)) {
+    if (child === desiredChild) continue;
+    const next = child.nextSibling;
+    journal.mutate(
+      () => child.remove(),
+      () => parent.insertBefore(child, next),
+    );
   }
-
-  const head = children.slice(0, -1);
-  let cursor = children.at(-1);
-  const wrappers: Array<SvgNode> = [];
-
-  for (let index = 0; index < wrapperCount; index += 1) {
-    if (cursor === undefined)
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper descriptor is missing');
-
-    wrappers.push(cursor);
-    if (index < wrapperCount - 1) {
-      const child = cursor.children?.[0];
-      if (child === undefined || typeof child === 'string')
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper chain is invalid');
-
-      cursor = child;
-    }
-  }
-
-  const primitives = (cursor?.children ?? []).filter((child): child is SvgNode => typeof child !== 'string');
-  if (primitives.length !== snapshot.scene.primitives.length) {
-    throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper primitive count is invalid');
-  }
-
-  return { head, wrappers, primitives };
 };
 
-export const buildSubtreeDescriptor = (
-  snapshot: SceneRuntimeSnapshot,
-  subtree: SvgSubtree,
-  config: InputRenderRuntimeConfig,
-  options: SvgRendererImmutableOptions,
-): SvgNode => {
-  const descriptor = buildSvgDocument(
-    {
-      layout: snapshot.scene.layout,
-      primitives: [subtree.primitive],
-      resources: { paints: [], clips: [] },
-      animations: [],
-    },
-    {
-      idPrefix: options.idPrefix,
-      animate: config.animation?.enabled,
-      snapshotAt: config.animation?.snapshotAt,
-    },
-  );
-  const child = descriptor.children?.at(-1);
-  if (child === undefined || typeof child === 'string')
-    throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree descriptor is missing');
-
-  return child;
-};
-
-/** 从完整 descriptor、DOM 与 topology 建立 SceneIdentity 元素索引 */
-export const buildFullElementIndex = (
-  host: SVGSVGElement,
-  descriptor: SvgNode,
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  rootElement = host,
-): SceneIdentityMap<SVGElement> => {
-  const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, rootElement]];
-  const topologyByPath = new Map(snapshot.topology.map(node => [topologyPathKey(node.primitivePath), node]));
-  const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
-  let contentElement: SVGElement = host;
-  if (plan.wrappers.length > 0) {
-    const outer = host.children[plan.head.length];
-    if (!(outer instanceof host.ownerDocument.defaultView!.SVGElement)) {
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper element is missing');
-    }
-
-    contentElement = outer;
-
-    for (let index = 1; index < plan.wrappers.length; index += 1) {
-      const child = contentElement.firstElementChild;
-      if (!(child instanceof host.ownerDocument.defaultView!.SVGElement)) {
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper element chain is invalid');
-      }
-
-      contentElement = child;
-    }
-  }
-
-  const visit = (
-    primitive: ScenePrimitive,
-    primitiveDescriptor: SvgNode,
-    element: SVGElement,
-    path: PropertyPath,
-  ): void => {
-    const topology = topologyByPath.get(topologyPathKey(path));
-    if (topology === undefined)
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG topology element is missing');
-
-    entries.push([topology.identity, element]);
-    if (primitive.type !== 'group') return;
-
-    const content = unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config);
-    const children = content.descriptor.children ?? [];
-    primitive.children.forEach((child, index) => {
-      const childElement = content.element.childNodes[index];
-      if (index >= children.length || !(childElement instanceof host.ownerDocument.defaultView!.SVGElement)) {
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
-      }
-
-      const childDescriptor = children[index];
-      if (typeof childDescriptor === 'string') {
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
-      }
-
-      visit(child, childDescriptor, childElement, [...path, 'children', index]);
-    });
-  };
-
-  snapshot.scene.primitives.forEach((primitive, index) => {
-    const primitiveDescriptor = plan.primitives[index];
-    const element = contentElement.childNodes[index + (plan.wrappers.length === 0 ? plan.head.length : 0)];
-    if (!(element instanceof host.ownerDocument.defaultView!.SVGElement)) {
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root topology element is missing');
-    }
-
-    visit(primitive, primitiveDescriptor, element, ['primitives', index]);
-  });
-
-  return createSceneIdentityMap(entries);
-};
-
-/** 按 subtree identity 复用 occurrence 元素并递归 reconcile group descendants */
-const reconcilePrimitiveSubtree = (
-  rootElement: SVGElement,
-  rootDescriptor: SvgNode,
-  subtree: SvgSubtree,
-  config: InputRenderRuntimeConfig,
-  currentElements: SceneIdentityMap<SVGElement>,
-  journal: MutationJournal,
-): void => {
+/** 按子树身份复用图元元素、逐层同步动画包装分组并递归对账子图元 */
+const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void => {
+  const { rootElement, rootDescriptor, subtree, config, currentElements, indexedElements, journal } = input;
   let topologyByPath: ReadonlyMap<string, SvgSubtreeNode> | undefined;
+
   const visit = (element: SVGElement, descriptor: SvgNode, primitive: ScenePrimitive, path: PropertyPath): void => {
     if (primitive.type !== 'group') {
-      reconcileElement(element, descriptor, journal, false);
+      reconcileElement(element, descriptor, journal);
       return;
     }
 
-    topologyByPath ??= new Map(subtree.topology.map(node => [topologyPathKey(node.primitivePath), node]));
-    reconcileElement(element, descriptor, journal, false, new Set(), new Set(), false);
+    topologyByPath ??= new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
+    const wrapperCount = animationWrapperCount(primitive.animations, config, isTransformTrack);
+    const svgCtor = element.ownerDocument.defaultView!.SVGElement;
 
-    const content = unwrapPrimitiveContent(primitive, descriptor, element, config);
-    const desiredChildren = content.descriptor.children ?? [];
+    let currentDescriptor = descriptor;
+    let currentElement = element;
+    const wrapperLinks: Array<Readonly<{ parent: SVGElement; child: SVGElement }>> = [];
+
+    // 逐层对账每个动画 wrapper `<g>`，结构变化时经 journal 建/拆中间层且不误复用已索引子图元
+    for (let level = 0; level < wrapperCount; level += 1) {
+      reconcileElement(currentElement, currentDescriptor, journal, { reconcileChildren: false });
+      const nextDescriptor = currentDescriptor.children?.[0];
+      if (nextDescriptor === undefined || typeof nextDescriptor === 'string') break;
+
+      const existingChild = currentElement.firstChild;
+      const canReuse =
+        existingChild instanceof svgCtor &&
+        !indexedElements.has(existingChild) &&
+        existingChild.localName === nextDescriptor.tag;
+      const nextElement = canReuse
+        ? existingChild
+        : createSvgElement(element.ownerDocument, { ...nextDescriptor, children: [] });
+      if (!canReuse) {
+        journal.mutate(
+          () => currentElement.insertBefore(nextElement, existingChild),
+          () => nextElement.remove(),
+        );
+      }
+
+      wrapperLinks.push({ parent: currentElement, child: nextElement });
+      currentDescriptor = nextDescriptor;
+      currentElement = nextElement;
+    }
+
+    // 同步内层真实 group 自身的 transform / clip-path / data-retikz-id 等属性
+    reconcileElement(currentElement, currentDescriptor, journal, { reconcileChildren: false });
+
+    const desiredChildren = currentDescriptor.children ?? [];
     for (const [index, child] of primitive.children.entries()) {
       const childPath = [...path, 'children', index];
-      const topology = topologyByPath.get(topologyPathKey(childPath));
+      const topology = topologyByPath.get(encodePropertyPath(childPath));
       if (index >= desiredChildren.length || topology === undefined) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
       }
@@ -256,17 +108,17 @@ const reconcilePrimitiveSubtree = (
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
       }
 
-      const current = content.element.childNodes[index] ?? null;
+      const current = currentElement.childNodes[index] ?? null;
       const indexed = currentElements.get(topology.identity);
       const candidate =
         indexed !== undefined && indexed.localName === childDescriptor.tag
           ? indexed
           : createSvgElement(element.ownerDocument, childDescriptor);
       if (candidate !== current) {
-        const previousNext = candidate.parentNode === content.element ? candidate.nextSibling : null;
         const previousParent = candidate.parentNode;
+        const previousNext = candidate.nextSibling;
         journal.mutate(
-          () => content.element.insertBefore(candidate, current),
+          () => currentElement.insertBefore(candidate, current),
           () => {
             if (previousParent === null) candidate.remove();
             else previousParent.insertBefore(candidate, previousNext);
@@ -277,82 +129,40 @@ const reconcilePrimitiveSubtree = (
       visit(candidate, childDescriptor, child, childPath);
     }
 
-    while (content.element.childNodes.length > primitive.children.length) {
-      const child = content.element.childNodes[primitive.children.length];
+    while (currentElement.childNodes.length > primitive.children.length) {
+      const child = currentElement.childNodes[primitive.children.length];
       const next = child.nextSibling;
       journal.mutate(
         () => child.remove(),
-        () => content.element.insertBefore(child, next),
+        () => currentElement.insertBefore(child, next),
       );
+    }
+
+    for (let index = wrapperLinks.length - 1; index >= 0; index -= 1) {
+      pruneExtraWrapperChildren(wrapperLinks[index].parent, wrapperLinks[index].child, journal);
     }
   };
   visit(rootElement, rootDescriptor, subtree.primitive, []);
 };
 
-/** 把已 materialize 的无动画 subtree 写入候选 SceneIdentity 索引 */
-export const indexSubtreeElements = (
-  root: SVGElement,
-  subtree: SvgSubtree,
-  target: SceneIdentityMap<SVGElement>,
-): void => {
-  const topologyByPath = new Map(subtree.topology.map(node => [topologyPathKey(node.primitivePath), node]));
-
-  const visit = (primitive: ScenePrimitive, element: SVGElement, path: PropertyPath): void => {
-    const topology = topologyByPath.get(topologyPathKey(path));
-    if (topology === undefined || !target.set(topology.identity, element)) {
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate topology index is invalid');
-    }
-
-    if (primitive.type !== 'group') return;
-
-    primitive.children.forEach((child, index) => {
-      const childElement = element.childNodes[index];
-      if (!(childElement instanceof element.ownerDocument.defaultView!.SVGElement)) {
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate group element is missing');
-      }
-
-      visit(child, childElement, [...path, 'children', index]);
-    });
-  };
-
-  visit(subtree.primitive, root, []);
-};
-
-/** 从已按顶层 occurrence 分组的 topology 构建相对 subtree */
-const buildRootSubtree = (
-  snapshot: SceneRuntimeSnapshot,
-  index: number,
-  rootTopology: ReadonlyArray<SceneOccurrence>,
-): SvgSubtree => {
-  const topology = rootTopology.map(node =>
-    Object.freeze({
-      identity: node.identity,
-      primitivePath: Object.freeze(node.primitivePath.slice(2)),
-    }),
-  );
-  const root = topology.find(node => node.primitivePath.length === 0);
-  if (root === undefined || index < 0 || index >= snapshot.scene.primitives.length)
-    throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root subtree topology is missing');
-
-  return Object.freeze({
-    root: root.identity,
-    primitive: snapshot.scene.primitives[index],
-    topology: Object.freeze(topology),
+/** 在全量文档对账中按 `SceneIdentity` 尽量保留稳定图元元素，任一步失败时由同一日志逆序回滚 */
+export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocumentInput): void => {
+  const {
+    host,
+    descriptor,
+    snapshot,
+    config,
+    currentElements,
+    journal,
+    previouslyOwnedAttributes,
+    previouslyOwnedStyles,
+  } = input;
+  reconcileElement(host, descriptor, journal, {
+    preserveExternalAttributes: true,
+    previouslyOwnedAttributes,
+    previouslyOwnedStyles,
+    reconcileChildren: false,
   });
-};
-
-/** 在 resource/layout/full reconcile 中按 `SceneIdentity` 保留稳定图元 occurrence；按规范键先更新 resource head、再切换 consumer、最后移除旧 head，任一失败由同一 journal 逆序回滚 */
-export const reconcileFullIdentityDocument = (
-  host: SVGSVGElement,
-  descriptor: SvgNode,
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  currentElements: SceneIdentityMap<SVGElement>,
-  journal: MutationJournal,
-  previouslyOwnedAttributes: ReadonlySet<string>,
-  previouslyOwnedStyles: ReadonlySet<string>,
-): void => {
-  reconcileElement(host, descriptor, journal, true, previouslyOwnedAttributes, previouslyOwnedStyles, false);
   const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
   const topologyByRoot = new Map<number, Array<SceneOccurrence>>();
   for (const node of snapshot.topology) {
@@ -385,7 +195,7 @@ export const reconcileFullIdentityDocument = (
       );
     }
 
-    if (existing !== undefined) reconcileElement(candidate, descriptorNode, journal, false);
+    if (existing !== undefined) reconcileElement(candidate, descriptorNode, journal);
   }
 
   let contentElement: SVGElement = host;
@@ -415,7 +225,7 @@ export const reconcileFullIdentityDocument = (
       );
     }
 
-    if (reusedWrapper) reconcileElement(candidate, { ...wrapperDescriptor, children: [] }, journal, false);
+    if (reusedWrapper) reconcileElement(candidate, wrapperDescriptor, journal, { reconcileChildren: false });
     wrapperParents.push(Object.freeze({ parent: parentElement, child: candidate }));
     contentElement = candidate;
   }
@@ -442,7 +252,15 @@ export const reconcileFullIdentityDocument = (
       );
     }
 
-    reconcilePrimitiveSubtree(candidate, primitiveDescriptor, subtree, config, currentElements, journal);
+    reconcilePrimitiveSubtree({
+      rootElement: candidate,
+      rootDescriptor: primitiveDescriptor,
+      subtree,
+      config,
+      currentElements,
+      indexedElements,
+      journal,
+    });
   });
   const contentCount = plan.wrappers.length === 0 ? plan.head.length + plan.primitives.length : plan.primitives.length;
 
@@ -456,17 +274,7 @@ export const reconcileFullIdentityDocument = (
   }
 
   for (const { parent, child: desiredChild } of wrapperParents.toReversed()) {
-    if (parent === host) continue;
-
-    for (const child of Array.from(parent.childNodes)) {
-      if (child === desiredChild) continue;
-
-      const next = child.nextSibling;
-      journal.mutate(
-        () => child.remove(),
-        () => parent.insertBefore(child, next),
-      );
-    }
+    if (parent !== host) pruneExtraWrapperChildren(parent, desiredChild, journal);
   }
 
   if (plan.wrappers.length > 0) {
@@ -481,24 +289,4 @@ export const reconcileFullIdentityDocument = (
       );
     }
   }
-};
-
-/** 从本次插入的子树生成 SVG 绑定所需的局部路径，不读取全帧拓扑 */
-export const svgPatchSubtree = (patch: Extract<SceneOutputPatch, { kind: 'update' | 'insert' }>): SvgSubtree => {
-  const subtree =
-    patch.kind === 'insert'
-      ? patch.subtree
-      : {
-          primitive: patch.primitive.type === 'group' ? { ...patch.primitive, children: [] } : patch.primitive,
-          identities: [patch],
-        };
-  const topology: Array<SvgSubtreeNode> = [];
-  const visit = (primitive: ScenePrimitive, primitivePath: PropertyPath) => {
-    const { identity } = subtree.identities[topology.length];
-    topology.push({ identity, primitivePath });
-    if (primitive.type === 'group')
-      primitive.children.forEach((child, i) => visit(child, [...primitivePath, 'children', i]));
-  };
-  visit(subtree.primitive, []);
-  return { root: subtree.identities[0].identity, primitive: subtree.primitive, topology };
 };

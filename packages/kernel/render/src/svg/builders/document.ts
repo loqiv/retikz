@@ -1,10 +1,23 @@
-import { calculateBoundsOfPrimitives, getPathArrowPlacement } from '@retikz/core';
-import type { IRDropShadow, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import {
+  AnimationProperty,
+  calculateArrowMarkerTransforms,
+  calculateBoundsOfPrimitives,
+  getPathArrowPlacement,
+} from '@retikz/core';
+import type {
+  CanonicalDropShadow,
+  IRAnimationTrack,
+  PaintValue,
+  Scene,
+  ScenePrimitive,
+  SceneResource,
+} from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
-import { RAD_TO_DEG } from '@retikz/math';
 
+import { evaluateTrack, isAutoplayTrigger } from '../../_animation';
 import { getSceneResourceMap, countScenePrimitiveOccurrences, RenderTracePhase, RenderTraceUnit } from '../../_shared';
-import { createSvgAnimationCollector } from '../animation';
+import { bakeCameraSnapshot, bakePrimitiveSnapshot, SvgAnimationCollector } from '../animation';
+import { buildTransform } from '../transform-builder';
 import type { SvgNode } from '../types';
 import { formatViewBox, toSafeSvgToken } from '../utils';
 import { buildClipDefinition } from './clip-defs';
@@ -13,7 +26,7 @@ import type { SvgPrimitiveBuildContext } from './prim';
 import { buildPrimitive, buildPrimitiveNodes } from './prim';
 import { buildShadowDefinition, shadowHash } from './shadow-defs';
 
-/** `buildSvgDocument` 与 `buildSvgFragment` 的构建配置 */
+/** `buildSvgDocument` 的构建配置 */
 export type SvgDocumentOptions = {
   /**
    * 资源 ID 前缀，用于隔离同一页面中多个图表实例的 `<defs>` 资源与 `url(#...)` 引用
@@ -30,7 +43,7 @@ export type SvgDocumentOptions = {
   /** 动画降级诊断回调（如无描边的 `pathDraw` 或未注册缓动）；省略时输出到 `console.warn` */
   onAnimationWarn?: (message: string) => void;
   /**
-   * 静态截帧时刻（毫秒）；指定后将各动画轨道在该时刻的取值烘焙为静态属性，覆盖 `animate`
+   * 静态截帧时刻（毫秒）；指定后将自动播放轨道在该时刻的取值烘焙为静态属性或变换（交互轨道保留静态原貌），覆盖 `animate`
    * @description 适用于 SSR 封面帧、缩略图或静态截图
    */
   snapshotAt?: number;
@@ -38,36 +51,87 @@ export type SvgDocumentOptions = {
   trace?: PerformanceTraceSink;
 };
 
-/**
- * 将场景构建为 SVG 内容节点列表（含可选 `<style>`、`<defs>` 与图元，不含外层 `<svg>`）
- * @description 适用于向已有 `<svg>` 容器挂载或自定义 `<svg>` 外壳的场景
- * @param scene 待渲染的场景对象
- * @param options ID 前缀、字体与动画等构建配置
- * @returns SVG 子节点描述数组
- */
-export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
+/** 收集单份 SVG 文档所需的裁剪、填充与去重投影定义，并在资源展开后汇总 `<defs>` 节点 */
+class SvgDefinitionCollector {
+  private readonly definitions = new Map<string, () => SvgNode>();
+  private readonly shadows = new Map<string, { shadow: CanonicalDropShadow; primitives: Array<ScenePrimitive> }>();
+
+  constructor(
+    private readonly safeIdPrefix: string,
+    private readonly resources: ReadonlyMap<string, SceneResource>,
+  ) {}
+
+  /** 预登记场景中的全部裁剪路径资源 */
+  registerClips(): void {
+    for (const resource of this.resources.values()) {
+      if (resource.kind === 'clip') {
+        const id = this.clipIdFor(resource.id);
+        this.definitions.set(id, () => buildClipDefinition(resource, id));
+      }
+    }
+  }
+
+  /** 返回指定裁剪资源的 `url(#...)` 引用 */
+  clipRefUrl(id: string): string {
+    return `url(#${this.clipIdFor(id)})`;
+  }
+
+  /** 按需登记填充资源并返回带实例前缀的 `url(#...)` 引用 */
+  paintRefUrl(resourceId: string, suffix: string, resourceContext: () => SvgPrimitiveBuildContext): string {
+    const resource = this.resources.get(resourceId);
+    const id = `retikz-paint-${this.safeIdPrefix}-${resourceId}${resource?.kind === 'paint' && 'tile' in resource ? suffix : ''}`;
+    if (resource?.kind === 'paint' && !this.definitions.has(id)) {
+      this.definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
+    }
+    return `url(#${id})`;
+  }
+
+  /** 按投影内容去重登记引用图元并返回滤镜 ID */
+  shadowIdFor(shadow: CanonicalDropShadow, primitive: ScenePrimitive): string {
+    const id = `retikz-shadow-${this.safeIdPrefix}-${shadowHash(shadow)}`;
+    // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate
+    const local = primitive.type === 'ellipse' && primitive.rotate ? { ...primitive, rotate: 0 } : primitive;
+    const entry = this.shadows.get(id);
+    if (entry) entry.primitives.push(local);
+    else this.shadows.set(id, { shadow, primitives: [local] });
+    return id;
+  }
+
+  /** 展开全部资源定义并汇总投影边界后生成 `<defs>` 节点；无定义时返回 `undefined` */
+  buildDefsNode(scene: Scene): SvgNode | undefined {
+    const definitionNodes: Array<SvgNode> = [];
+    for (const build of this.definitions.values()) definitionNodes.push(build());
+    // 图案资源也可能引用同一投影，等它们展开后再合并所有引用处的局部绘制边界
+    for (const [id, { shadow, primitives }] of this.shadows) {
+      const local = calculateBoundsOfPrimitives(primitives, scene.resources);
+      definitionNodes.push(buildShadowDefinition(shadow, id, scene.layout, local));
+    }
+    return definitionNodes.length ? { tag: 'defs', attrs: {}, children: definitionNodes } : undefined;
+  }
+
+  private clipIdFor(id: string): string {
+    return `retikz-clip-${this.safeIdPrefix}-${id}`;
+  }
+}
+
+/** 将场景构建为 SVG 内容节点列表（含可选 `<style>`、`<defs>` 与图元，不含外层 `<svg>`） */
+const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
-  const resources = getSceneResourceMap(scene);
+  const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene));
 
-  // 给定 snapshotAt 时烘焙静态截帧，否则按 animate 开关决定是否收集动画
+  // 给定 snapshotAt 时烘焙静态截帧，否则按 animate 开关决定是否收集实时动画
+  const snapshotAt = options.snapshotAt;
+  const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: options.onAnimationWarn } : undefined;
   const collector =
-    options.snapshotAt !== undefined
-      ? createSvgAnimationCollector({
-          idPrefix: safeIdPrefix,
-
-          onWarn: options.onAnimationWarn,
-          snapshotAt: options.snapshotAt,
-        })
-      : options.animate === false
-        ? undefined
-        : createSvgAnimationCollector({
-            idPrefix: safeIdPrefix,
-
-            onWarn: options.onAnimationWarn,
-          });
-  const definitions = new Map<string, () => SvgNode>();
-  const shadows = new Map<string, { shadow: IRDropShadow; primitives: Array<ScenePrimitive> }>();
-  const clipIdFor = (id: string): string => `retikz-clip-${safeIdPrefix}-${id}`;
+    snapshotOptions === undefined && options.animate !== false
+      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: options.onAnimationWarn })
+      : undefined;
+  const decorate =
+    snapshotOptions !== undefined
+      ? (node: SvgNode, prim: ScenePrimitive) => bakePrimitiveSnapshot(node, prim, snapshotOptions)
+      : collector !== undefined
+        ? (node: SvgNode, prim: ScenePrimitive) => collector.decorate(node, prim)
+        : undefined;
   const contextFor = (
     hostId?: string,
     isResourceContent = false,
@@ -82,10 +146,53 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
       forPrimitive: isResourceContent
         ? undefined
         : primitive => (primitive.id === undefined || primitive.id === hostId ? ctx : contextFor(primitive.id)),
-      decorate: collector?.decorate,
-      clipRefUrl: id => `url(#${clipIdFor(id)})`,
+      decorate,
+      clipRefUrl: id => defsCollector.clipRefUrl(id),
       arrowContentFor: primitive => {
         const children: Array<SvgNode> = [];
+        let effectiveStrokeWidth = primitive.strokeWidth ?? 1;
+        let effectiveStroke: PaintValue | undefined =
+          typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
+            ? contextStroke
+            : primitive.stroke;
+
+        // 静态截帧时与 Canvas 一致：先求值路径的 stroke / strokeWidth 轨道，使箭头颜色与缩放同步
+        if (options.snapshotAt !== undefined && primitive.animations?.length) {
+          for (const track of primitive.animations) {
+            if (!isAutoplayTrigger(track)) continue;
+            if (track.property !== AnimationProperty.Stroke && track.property !== AnimationProperty.StrokeWidth)
+              continue;
+            const evaluated = evaluateTrack(track, options.snapshotAt);
+            if (!evaluated) continue;
+            if (track.property === AnimationProperty.Stroke) effectiveStroke = String(evaluated.value);
+            else effectiveStrokeWidth = Number(evaluated.value);
+          }
+        }
+
+        // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元
+        const liveStrokeTracks: Array<IRAnimationTrack> =
+          options.snapshotAt === undefined && options.animate !== false && primitive.animations?.length
+            ? primitive.animations.filter(track => track.property === AnimationProperty.Stroke)
+            : [];
+
+        const syncArrowAnimations = (child: ScenePrimitive): ScenePrimitive => {
+          if (liveStrokeTracks.length === 0) return child;
+          if (child.type === 'group') return { ...child, children: child.children.map(syncArrowAnimations) };
+          if (child.type === 'text') return child;
+          const inherited: Array<IRAnimationTrack> = [];
+          if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
+            for (const track of liveStrokeTracks) {
+              inherited.push({ ...track, property: AnimationProperty.Fill } as IRAnimationTrack);
+            }
+          }
+          if (typeof child.stroke === 'object' && child.stroke.kind === 'contextStroke') {
+            inherited.push(...liveStrokeTracks);
+          }
+          if (inherited.length === 0) return child;
+          return { ...child, animations: [...(child.animations ?? []), ...inherited] };
+        };
+
+        const arrowHostId = isResourceContent ? hostId : (primitive.id ?? hostId);
         for (const [spec, end] of [
           [primitive.arrowStart, 'start'],
           [primitive.arrowEnd, 'end'],
@@ -93,61 +200,30 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
           if (!spec) continue;
           const placement = getPathArrowPlacement(primitive.commands, end);
           if (!placement) continue;
-          const strokeWidth = primitive.strokeWidth ?? 1;
-          const stroke =
-            typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
-              ? contextStroke
-              : primitive.stroke;
           children.push({
             tag: 'g',
             attrs: {
-              transform: `translate(${placement.vertex[0]} ${placement.vertex[1]}) rotate(${placement.angle * RAD_TO_DEG}) scale(${(spec.markerWidth * strokeWidth) / spec.baseSize} ${(spec.markerHeight * strokeWidth) / spec.baseSize}) translate(${-spec.refX} ${-spec.baseSize / 2})`,
+              transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth), n => n),
               ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
             },
-            children: spec.marker.map(child => buildPrimitive(child, contextFor(hostId, true, stroke ?? 'none'))),
+            children: spec.marker.map(child =>
+              buildPrimitive(syncArrowAnimations(child), contextFor(arrowHostId, true, effectiveStroke ?? 'none')),
+            ),
           });
         }
         return children;
       },
-      paintRefUrl: resourceId => {
-        const resource = resources.get(resourceId);
-        const id = `retikz-paint-${safeIdPrefix}-${resourceId}${resource?.kind === 'paint' && 'tile' in resource ? suffix : ''}`;
-        if (resource?.kind === 'paint' && !definitions.has(id)) {
-          definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
-        }
-        return `url(#${id})`;
-      },
-      shadowIdFor: (shadow, primitive) => {
-        const id = `retikz-shadow-${safeIdPrefix}-${shadowHash(shadow)}`;
-        // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate。
-        const local = primitive.type === 'ellipse' && primitive.rotate ? { ...primitive, rotate: 0 } : primitive;
-        const entry = shadows.get(id);
-        if (entry) entry.primitives.push(local);
-        else shadows.set(id, { shadow, primitives: [local] });
-        return id;
-      },
+      paintRefUrl: resourceId => defsCollector.paintRefUrl(resourceId, suffix, resourceContext),
+      shadowIdFor: (shadow, primitive) => defsCollector.shadowIdFor(shadow, primitive),
     };
     return ctx;
   };
   const context = contextFor();
-  for (const resource of resources.values()) {
-    if (resource.kind === 'clip') {
-      const id = clipIdFor(resource.id);
-      definitions.set(id, () => buildClipDefinition(resource, id));
-    }
-  }
+  defsCollector.registerClips();
   let prims = buildPrimitiveNodes(scene.primitives, context);
-  if (collector) prims = collector.wrapCamera(prims, scene);
-  const definitionNodes: Array<SvgNode> = [];
-  for (const build of definitions.values()) definitionNodes.push(build());
-  // 图案资源也可能引用同一投影，等它们展开后再合并所有引用处的局部绘制边界。
-  for (const [id, { shadow, primitives }] of shadows) {
-    const local = calculateBoundsOfPrimitives(primitives, scene.resources);
-    definitionNodes.push(buildShadowDefinition(shadow, id, scene.layout, local));
-  }
-  const defs: SvgNode | undefined = definitionNodes.length
-    ? { tag: 'defs', attrs: {}, children: definitionNodes }
-    : undefined;
+  if (snapshotAt !== undefined) prims = bakeCameraSnapshot(prims, scene, snapshotAt);
+  else if (collector !== undefined) prims = collector.wrapCamera(prims, scene);
+  const defs = defsCollector.buildDefsNode(scene);
   const style = collector?.styleNode();
 
   // 子节点顺序：先 <style>（动画样式），再 <defs>（共享资源），最后场景图元
@@ -160,9 +236,9 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
 
 /**
  * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
- * @description `width`、`height`、`className` 等宿主属性由上层适配器自行附加
+ * @description 返回的根节点不包含 `width`、`height` 或类名等宿主属性，由上层渲染器或序列化器按需补充
  * @param scene 待渲染的场景对象
- * @param options ID 前缀、字体与动画等构建配置
+ * @param options ID 前缀、字体、动画与性能追踪等构建配置
  * @returns 根 `<svg>` 描述节点
  */
 export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {

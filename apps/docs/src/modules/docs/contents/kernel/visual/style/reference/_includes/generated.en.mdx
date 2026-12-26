@@ -107,7 +107,7 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={89}>PatternDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={87}>PatternDefinition</ApiSourceLink>
 
 Describes the default tile size and local repeating motif emission logic; the definition itself is not stored in IR
 
@@ -153,7 +153,6 @@ Provides base size, base style, optional directional/cyclic line styles, and rou
 
 | Member             | Type                             | Default     | Description                                                                                                                                                                   |
 | ------------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `background?`      | `string`                         | —           | Tile background fill color (CSS color string); transparent when omitted                                                                                                       |
 | `blendMode?`       | `BlendMode`                      | `'normal'`  | Blend mode; omitted or `'normal'` is equivalent to standard source-over blending                                                                                              |
 | `color`            | `string`                         | —           | Primary pattern color (CSS color string, defaulting to `'currentColor'`)                                                                                                      |
 | `dashOffset?`      | `number`                         | —           | Starting dash offset for pattern strokes                                                                                                                                      |
@@ -188,7 +187,6 @@ export type PatternEmitContext = Pick<
 > & {
   size: number;
   color: string;
-  background?: string;
   strokeWidth?: number;
   radius?: number;
   dashPattern?: StrokeDashPattern;
@@ -206,13 +204,13 @@ export type PatternEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={83}>PatternEmitOutput</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={81}>PatternEmitOutput</ApiSourceLink>
 
 ```ts
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 ```
 
-#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitResult</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={73}>PatternEmitResult</ApiSourceLink>
 
 Used by patterns whose effective repeat period differs from `context.size` (such as multi-line cycles); validated and written to the scene tile by the compiler
 
@@ -256,7 +254,7 @@ export const BuiltinPatternShape = {
 export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 ```
 
-#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={107}>definePattern</ApiSourceLink>
+#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={105}>definePattern</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

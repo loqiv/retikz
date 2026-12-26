@@ -92,6 +92,8 @@ const handle = view.hydrate({
 
 `handlers` 是一张 `{ [id]: { 事件名: handler } }` 表，事件名用 `click` / `doubleClick` / `rightClick` / `pointerDown` / `pointerUp` / `pointerMove` / `pointerEnter` / `pointerLeave` / `wheel`（与 React 的 `on<事件>` 一一对应，去掉 `on` 前缀、首字母小写）。
 
+底层根级事件委托由 `@retikz/render` 导出的 `HydrationController` 管理，支持 `update({ handlers?, locate?, buildContext? })` 与 `dispose()` 生命周期：事件类型集合不变时仅切换内存回调引用、不重绑根级 DOM 监听并保留当前悬停目标，避免重渲染导致重复触发 `pointerEnter`。
+
 ## handler 的 context
 
 handler 第二参 `context` 把「命中的那个语义元素」补齐成一个 renderer 无关的对象——不论 SVG 还是 Canvas，写法一致。它表达的是**按 `id` 聚合的语义元素**（一个多形状 Node 的多片图元共享同一 id，算「一个元素」），不是底层单个图元。

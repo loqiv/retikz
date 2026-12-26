@@ -36,20 +36,33 @@ describe('parseStaticCssColor', () => {
     ['short hex', '#369', { r: 0x33 / 255, g: 0x66 / 255, b: 0x99 / 255, a: 1 }],
     ['named color', 'darkorange', { r: 1, g: 0x8c / 255, b: 0, a: 1 }],
     ['legacy rgb', 'rgb(51, 102, 153)', { r: 0.2, g: 0.4, b: 0.6, a: 1 }],
+    ['legacy rgb with alpha', 'rgb(255, 0, 0, 0.5)', { r: 1, g: 0, b: 0, a: 0.5 }],
+    ['legacy rgba without alpha', 'rgba(255, 0, 0)', { r: 1, g: 0, b: 0, a: 1 }],
     ['modern rgb with alpha', 'rgb(255 0 0 / 50%)', { r: 1, g: 0, b: 0, a: 0.5 }],
+    ['modern rgba with alpha', 'rgba(255 0 0 / 50%)', { r: 1, g: 0, b: 0, a: 0.5 }],
+    ['modern rgba without alpha', 'rgba(255 0 0)', { r: 1, g: 0, b: 0, a: 1 }],
     ['legacy hsl', 'hsla(120, 100%, 50%, 0.25)', { r: 0, g: 1, b: 0, a: 0.25 }],
+    ['legacy hsl with alpha', 'hsl(120, 100%, 50%, 0.25)', { r: 0, g: 1, b: 0, a: 0.25 }],
+    ['legacy hsla without alpha', 'hsla(120, 100%, 50%)', { r: 0, g: 1, b: 0, a: 1 }],
     ['modern hsl', 'hsl(240 100% 50%)', { r: 0, g: 0, b: 1, a: 1 }],
+    ['modern hsla with alpha', 'hsla(240 100% 50% / 50%)', { r: 0, g: 0, b: 1, a: 0.5 }],
     ['transparent', 'transparent', { r: 0, g: 0, b: 0, a: 0 }],
   ])('解析 %s，不依赖于宿主 CSS 环境', (_name, input, expected) => {
     expect(parseStaticCssColor(input)).toEqual(expected);
   });
 
-  it.each(['currentColor', 'var(--accent)', 'CanvasText', 'color(display-p3 1 0 0)', ''])(
-    '对于动态或不支持的颜色 %s 返回 null',
-    input => {
-      expect(parseStaticCssColor(input)).toBeNull();
-    },
-  );
+  it.each([
+    'currentColor',
+    'var(--accent)',
+    'CanvasText',
+    'color(display-p3 1 0 0)',
+    '',
+    'rgb(255, 0, 0, )',
+    'rgb(255, 0, 0, 0.5, 1)',
+    'rgb(255, 0, 0 / 0.5)',
+  ])('对于动态或不支持的颜色 %s 返回 null', input => {
+    expect(parseStaticCssColor(input)).toBeNull();
+  });
 
   it.each([
     'hsl(1e308turn 100% 50%)',

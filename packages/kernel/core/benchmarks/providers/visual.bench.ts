@@ -62,11 +62,10 @@ for (const [family, definitions] of [
 for (const definition of BUILTIN_PATTERNS.values()) {
   const contexts: Array<{ label: string; context: PatternEmitContext }> = [
     {
-      label: '背景与描边',
+      label: '基础样式与描边',
       context: {
         size: 8,
         color: '#123456',
-        background: '#ffffff',
         strokeWidth: 2,
         radius: 3,
         dashPattern: [3, 2],
@@ -112,15 +111,8 @@ for (const definition of BUILTIN_PATTERNS.values()) {
         verify: result => {
           const count = context.lineStyleCycle?.period ?? (definition.name === 'grid' ? 2 : 1);
           expect(result.tileSize).toBe(context.size * (context.lineStyleCycle?.period ?? 1));
-          expect(result.motif).toHaveLength(count + (context.background ? 1 : 0));
-          if (context.background)
-            expect(result.motif[0]).toMatchObject({
-              type: 'rect',
-              fill: context.background,
-              width: result.tileSize,
-              height: result.tileSize,
-            });
-          const motif: Array<ScenePrimitive> = context.background ? result.motif.slice(1) : result.motif;
+          expect(result.motif).toHaveLength(count);
+          const motif: Array<ScenePrimitive> = result.motif;
           if (definition.name === 'dots')
             expect(motif[0]).toMatchObject({
               type: 'ellipse',

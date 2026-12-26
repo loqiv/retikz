@@ -32,7 +32,7 @@ describe('@retikz/vanilla 架构守卫', () => {
 
     expect(mountSrc).toMatch(/new SceneView(?:<RendererHost>)?\(/);
     expect(viewSrc).toContain('createDomRenderTarget(');
-    expect(targetSrc).toMatch(/from ['"]@retikz\/render\/runtime['"]/);
+    expect(targetSrc).toMatch(/from ['"]@retikz\/render['"]/);
     expect(targetSrc).toContain('createRenderTarget(');
     expect(strSrc).toMatch(/from ['"]@retikz\/render\/svg['"]/);
 

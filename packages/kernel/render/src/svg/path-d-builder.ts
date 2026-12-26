@@ -52,13 +52,7 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
 const isPointEqual = (a: Position, b: Position): boolean =>
   Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
 
-/**
- * 将结构化路径命令序列转换为 SVG `<path>` 的 `d` 属性字符串
- * @description 360° 整圆/整椭圆弧会自动拆分为两段半弧，避免 SVG `A` 命令因起终点重合而退化
- * @param commands 结构化路径命令数组
- * @param round 可选的坐标取整函数，默认保留 2 位小数
- * @returns SVG `d` 属性字符串；命令为空时返回空字符串
- */
+/** 将结构化路径命令序列转换为 SVG `<path>` 的 `d` 属性字符串；360° 整弧会自动拆成两段半弧以避免起终点重合退化 */
 export const buildPathD = (
   commands: ReadonlyArray<PathCommand>,
   round: (n: number) => number = defaultRound,

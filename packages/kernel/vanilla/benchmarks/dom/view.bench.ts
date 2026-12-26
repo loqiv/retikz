@@ -1,6 +1,6 @@
 import type { SceneCommit } from '@retikz/reconciler';
-import { defineRenderer } from '@retikz/render/runtime';
-import type { RendererFactory, InputRendererFactory, InputRenderRuntimeConfig } from '@retikz/render/runtime';
+import { defineRenderer } from '@retikz/render';
+import type { RendererFactory, InputRendererFactory, InputRenderRuntimeConfig } from '@retikz/render';
 import { mountSceneView } from '@retikz/vanilla/dom';
 import type { SceneView } from '@retikz/vanilla/dom';
 import { expect } from 'vitest';

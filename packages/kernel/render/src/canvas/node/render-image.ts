@@ -98,8 +98,12 @@ const encodeCanvas = async (
 };
 
 /**
- * 将编译后的 Scene 绘制并编码为 Node 图片缓冲区
- * @description 需要安装可选 peer dependency `@napi-rs/canvas`；输出尺寸与 Scene 布局会在加载该依赖前完成校验
+ * 在 Node 环境中将已编译的场景绘制并编码为图片二进制缓冲区
+ * @description 依赖可选对等依赖 `@napi-rs/canvas`；输出尺寸与场景布局会在动态加载该依赖之前完成校验
+ * @param scene 已编译的场景对象
+ * @param options 输出尺寸、像素比、图片格式、背景色及底层绘制选项
+ * @returns 编码后的图片 `Buffer`
+ * @throws 尺寸或布局非法、未安装 `@napi-rs/canvas`、无法获取 2D 上下文或编码接口缺失时拒绝并抛出 `RetikzRenderError`
  */
 export const renderSceneToImage = async (scene: Scene, options: SceneImageRenderOptions): Promise<Buffer> => {
   assertPositiveFinite('width', options.width);

@@ -1,5 +1,5 @@
 import { AnimationModeProvider } from '@retikz/react';
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import type { CSSProperties, FC, ReactNode } from 'react';
 import { Fragment, useLayoutEffect, useState } from 'react';
 import { flushSync } from 'react-dom';

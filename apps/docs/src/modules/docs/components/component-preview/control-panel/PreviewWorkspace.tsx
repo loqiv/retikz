@@ -1,4 +1,4 @@
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import { PanelLeftOpen } from 'lucide-react';
 import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
