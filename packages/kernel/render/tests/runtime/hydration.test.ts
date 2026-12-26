@@ -577,7 +577,11 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       originalRemove(type, listener, options);
     });
 
-    expect(() => session.replace(scene('#22c55e'))).toThrowError(
+    expect(() =>
+      session.updateConfig({
+        handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: onClick } } }],
+      }),
+    ).toThrowError(
       expect.objectContaining({
         code: RetikzReconcilerErrorCode.Compile,
         cause: expect.objectContaining({ message: 'old dblclick removal rejected' }),
@@ -613,7 +617,14 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       originalRemove(type, listener, options);
     });
 
-    expect(() => session.replace(scene('#22c55e'))).toThrowError(
+    // 同时移除 click 与 doubleClick，并在 rollback 尝试恢复或清理时连续失败
+    const originalAdd = host.addEventListener.bind(host);
+    vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'click') throw new Error('rollback click re-attach failed');
+      originalAdd(type, listener, options);
+    });
+
+    expect(() => session.updateConfig({ handlerContributions: [] })).toThrowError(
       expect.objectContaining({ code: RetikzReconcilerErrorCode.Contract }),
     );
     expect(host.innerHTML).toBe(committedMarkup);
@@ -623,7 +634,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(() => session.dispose()).not.toThrow();
   });
 
-  it('Canvas 旧 hydration 部分解绑失败后 rollback 重建完整 listener 集合', () => {
+  it('Canvas 旧 hydration 部分解绑失败后 rollback 仅恢复被移除的 listener，不重复绑定残留项', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
       return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
         get: (target, key) => {
@@ -669,17 +680,18 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
       originalRemove(type, listener, options);
     });
-    const prepared = executor.prepare(pair.patch, config);
+    const prepared = executor.prepare(pair.patch, { handlerContributions: [] });
 
     expect(() => prepared.commit()).toThrow('old Canvas dblclick removal rejected');
     expect(() => prepared.rollback()).not.toThrow();
-    expect(add.mock.calls.map(([type]) => type)).toEqual(['click', 'dblclick']);
+    // click 在 commit 中已解绑需重挂，dblclick 解绑抛错仍留在 host 上不应重复挂
+    expect(add.mock.calls.map(([type]) => type)).toEqual(['click']);
 
     prepared.dispose();
     executor.dispose();
   });
 
-  it('candidate hydration 注册与清理同时失败时保留注册 primary 并在 rollback 清除 listener', () => {
+  it('candidate hydration 增量注册与回滚清理同时失败时保留注册 primary 并在 rollback 清除残留 listener', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
     const previous = vi.fn();
     const candidateClick = vi.fn();
@@ -688,22 +700,22 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
     const originalAdd = host.addEventListener.bind(host);
     const originalRemove = host.removeEventListener.bind(host);
-    let rejectCandidateDoubleClick = true;
-    let rejectCandidateClickCleanup = true;
+    let rejectCandidateRightClick = true;
+    let rejectCandidateDoubleClickCleanup = true;
     let candidateSetupFailed = false;
     vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'dblclick' && rejectCandidateDoubleClick) {
-        rejectCandidateDoubleClick = false;
+      if (type === 'contextmenu' && rejectCandidateRightClick) {
+        rejectCandidateRightClick = false;
         candidateSetupFailed = true;
-        throw new Error('candidate dblclick registration rejected');
+        throw new Error('candidate contextmenu registration rejected');
       }
 
       originalAdd(type, listener, options);
     });
     vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'click' && candidateSetupFailed && rejectCandidateClickCleanup) {
-        rejectCandidateClickCleanup = false;
-        throw new Error('candidate click cleanup rejected');
+      if (type === 'dblclick' && candidateSetupFailed && rejectCandidateDoubleClickCleanup) {
+        rejectCandidateDoubleClickCleanup = false;
+        throw new Error('candidate dblclick cleanup rejected');
       }
 
       originalRemove(type, listener, options);
@@ -714,14 +726,14 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         handlerContributions: [
           {
             registration: 2,
-            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn() } },
+            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
           },
         ],
       }),
     ).toThrowError(
       expect.objectContaining({
         code: RetikzReconcilerErrorCode.Compile,
-        cause: expect.objectContaining({ message: 'candidate dblclick registration rejected' }),
+        cause: expect.objectContaining({ message: 'candidate contextmenu registration rejected' }),
       }),
     );
 
@@ -746,17 +758,17 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     let candidateSetupFailed = false;
     let rejectedCandidateCleanups = 0;
     vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'dblclick' && !candidateSetupFailed) {
+      if (type === 'contextmenu' && !candidateSetupFailed) {
         candidateSetupFailed = true;
-        throw new Error('candidate dblclick registration rejected');
+        throw new Error('candidate contextmenu registration rejected');
       }
 
       originalAdd(type, listener, options);
     });
     vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'click' && candidateSetupFailed && rejectedCandidateCleanups < 2) {
+      if (type === 'dblclick' && candidateSetupFailed && rejectedCandidateCleanups < 2) {
         rejectedCandidateCleanups += 1;
-        throw new Error(`candidate click cleanup rejected ${rejectedCandidateCleanups.toString()}`);
+        throw new Error(`candidate dblclick cleanup rejected ${rejectedCandidateCleanups.toString()}`);
       }
 
       originalRemove(type, listener, options);
@@ -767,15 +779,15 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         handlerContributions: [
           {
             registration: 2,
-            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn() } },
+            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
           },
         ],
       }),
     ).toThrowError(
       expect.objectContaining({
         code: RetikzReconcilerErrorCode.Contract,
-        cause: expect.objectContaining({ message: 'candidate dblclick registration rejected' }),
-        details: { recoveryErrors: [expect.objectContaining({ message: 'candidate click cleanup rejected 2' })] },
+        cause: expect.objectContaining({ message: 'candidate contextmenu registration rejected' }),
+        details: { recoveryErrors: [expect.objectContaining({ message: 'candidate dblclick cleanup rejected 2' })] },
       }),
     );
     expect(host.innerHTML).toBe(committedMarkup);
@@ -799,17 +811,17 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     let candidateSetupFailed = false;
     let rejectedCandidateCleanups = 0;
     vi.spyOn(host, 'addEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'dblclick' && !candidateSetupFailed) {
+      if (type === 'contextmenu' && !candidateSetupFailed) {
         candidateSetupFailed = true;
-        throw new Error('candidate dblclick registration rejected');
+        throw new Error('candidate contextmenu registration rejected');
       }
 
       originalAdd(type, listener, options);
     });
     vi.spyOn(host, 'removeEventListener').mockImplementation((type, listener, options) => {
-      if (type === 'click' && candidateSetupFailed && rejectedCandidateCleanups < 3) {
+      if (type === 'dblclick' && candidateSetupFailed && rejectedCandidateCleanups < 3) {
         rejectedCandidateCleanups += 1;
-        throw new Error(`candidate click cleanup rejected ${rejectedCandidateCleanups.toString()}`);
+        throw new Error(`candidate dblclick cleanup rejected ${rejectedCandidateCleanups.toString()}`);
       }
 
       originalRemove(type, listener, options);
@@ -820,7 +832,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         handlerContributions: [
           {
             registration: 2,
-            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn() } },
+            handlers: { 'node-a': { click: candidateClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
           },
         ],
       }),
@@ -833,6 +845,35 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(previous).not.toHaveBeenCalled();
     expect(candidateClick).not.toHaveBeenCalled();
     expect(rejectedCandidateCleanups).toBe(3);
+  });
+
+  it('SVG 与 Canvas 纯更新同事件集回调不重绑 DOM 监听，且保留悬停态不重复触发 pointerEnter', () => {
+    const svgHost = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const onEnter1 = vi.fn();
+    const onEnter2 = vi.fn();
+    const addSpy = vi.spyOn(svgHost, 'addEventListener');
+    const removeSpy = vi.spyOn(svgHost, 'removeEventListener');
+    const svgSession = createSession('svg', svgHost, {
+      config: { handlerContributions: [{ registration: 1, handlers: { 'node-a': { pointerEnter: onEnter1 } } }] },
+    });
+
+    const node = svgHost.querySelector('[data-retikz-id="node-a"]')!;
+    node.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    expect(onEnter1).toHaveBeenCalledTimes(1);
+
+    addSpy.mockClear();
+    removeSpy.mockClear();
+    svgSession.session.updateConfig({
+      handlerContributions: [{ registration: 1, handlers: { 'node-a': { pointerEnter: onEnter2 } } }],
+    });
+
+    expect(addSpy).not.toHaveBeenCalled();
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    node.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    expect(onEnter2).not.toHaveBeenCalled();
+
+    svgSession.session.dispose();
   });
 
   it('SVG renderer dispose 在 hydration 失败后仍释放动画并允许重试 listener cleanup', () => {

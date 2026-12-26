@@ -1,6 +1,12 @@
 import { hasSceneAnimations } from '../../_animation';
-import { createContextBuilder, createHydrationController, createLayoutPointProjector } from '../../_hydration';
-import type { HydrationAnimationControls, HydrationController, HydrationTarget } from '../../_hydration';
+import { HydrationController, createContextBuilder, createLayoutPointProjector } from '../../_hydration';
+import type {
+  HydrationAnimationControls,
+  HydrationContextBuilder,
+  HydrationHandlers,
+  HydrationTarget,
+  Locate,
+} from '../../_hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
@@ -8,10 +14,17 @@ import type { SceneIdentityMap } from '../shared';
 import { createPublicIdPrimitivePathMap, createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../shared';
 import { groupSvgWaapiElements } from './animation';
 
-/** 转义属性选择器中的引号与反斜杠 */
+/** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
+export type SvgHydrationBinding = Readonly<{
+  handlers: HydrationHandlers;
+  locate: Locate;
+  buildContext: HydrationContextBuilder;
+}>;
+
+/** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
 const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
 
-/** 为 SVG 场景创建按图元 ID 控制的交互动画句柄，操作所有匹配元素上的运行动画 */
+/** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
 const createSvgAnimationControls = (
   root: Element,
   defaultId: string,
@@ -59,13 +72,13 @@ const createSvgAnimationControls = (
   };
 };
 
-/** 创建绑定到当前 SVG DOM、事件处理器与动画控制器的水合控制器 */
-export const createSvgHydration = (
+/** 构造与当前 SVG DOM、handlers 和动画控制器对应的绑定描述；无回调时返回 `undefined` */
+export const buildSvgHydrationBinding = (
   host: SVGSVGElement,
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   elements: SceneIdentityMap<SVGElement>,
-): HydrationController | undefined => {
+): SvgHydrationBinding | undefined => {
   const handlers = mergeRenderHandlers(config);
   if (Object.keys(handlers).length === 0) return undefined;
 
@@ -119,14 +132,13 @@ export const createSvgHydration = (
     return null;
   };
 
-  return createHydrationController(
-    host,
+  return Object.freeze({
     handlers,
-    event => {
+    locate: event => {
       const element = locateElement(event);
       return element === null ? null : (targets.get(element) ?? null);
     },
-    createContextBuilder({
+    buildContext: createContextBuilder({
       renderer: 'svg',
       root: host,
       scene,
@@ -136,5 +148,20 @@ export const createSvgHydration = (
       makeAnimation: id =>
         createSvgAnimationControls(host, id, publicId => [...(animationElementsByPublicId.get(publicId) ?? [])]),
     }),
-  );
+  });
+};
+
+/** 首次存在回调时创建控制器，已有控制器时原地增量更新（空绑定清掉全部监听） */
+export const applySvgHydration = (
+  existing: HydrationController | undefined,
+  host: SVGSVGElement,
+  binding: SvgHydrationBinding | undefined,
+): HydrationController | undefined => {
+  if (existing !== undefined) {
+    existing.update(binding ?? { handlers: {} });
+    return existing;
+  }
+
+  if (binding === undefined) return undefined;
+  return new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, 'svg');
 };

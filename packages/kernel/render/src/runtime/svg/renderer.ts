@@ -31,7 +31,8 @@ import {
   reconcileElement,
 } from './dom';
 import type { MutationJournal } from './dom';
-import { createSvgHydration } from './hydration';
+import type { SvgHydrationBinding } from './hydration';
+import { applySvgHydration, buildSvgHydrationBinding } from './hydration';
 import type { ScenePatch } from './patch';
 import {
   applyEntityPatchPlan,
@@ -62,6 +63,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
   let currentSnapshot: SceneRuntimeSnapshot | undefined;
   let currentAnimation: SvgAnimationState | undefined;
   let currentHydration: HydrationController | undefined;
+  let currentHydrationBinding: SvgHydrationBinding | undefined;
   let currentOwnedAttributes = new Set<string>();
   let currentOwnedStyles = new Set<string>();
   let currentElements = createSceneIdentityMap<SVGElement>([]);
@@ -102,7 +104,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       !patch.root &&
       currentSnapshot &&
       !currentAnimation &&
-      !currentHydration &&
+      !currentHydrationBinding &&
       currentConfig &&
       isRuntimeStructurallyEqual(currentConfig, config) &&
       canUseEntityPatch(currentSnapshot) &&
@@ -167,6 +169,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     const previousSnapshot = currentSnapshot;
     const previousAnimation = currentAnimation;
     const previousHydration = currentHydration;
+    const previousHydrationBinding = currentHydrationBinding;
     const previousOwnedAttributes = currentOwnedAttributes;
     const previousOwnedStyles = currentOwnedStyles;
     const previousElements = currentElements;
@@ -186,8 +189,10 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       | undefined;
     const suspendedAnimation: Array<Readonly<{ control: SvgAnimationControl; resume: () => void }>> = [];
     let hydration: HydrationController | undefined;
+    let hydrationBinding: SvgHydrationBinding | undefined;
 
     const disposeCandidateHydration = (): void => {
+      if (previousHydration !== undefined) return;
       const candidate = hydration;
       if (candidate === undefined) return;
 
@@ -198,7 +203,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     let journal: MutationJournal | undefined;
     let committed = false;
     let rolledBack = false;
-    let previousHydrationDisposeAttempted = false;
+    let hydrationApplied = false;
     const replaceScene = patch === undefined;
     const preserveAnimation = !replaceScene && isRuntimeStructurallyEqual(currentAnimationConfig, config.animation);
 
@@ -294,13 +299,11 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           });
         }
 
-        if (previousHydration !== undefined) {
-          previousHydrationDisposeAttempted = true;
-          previousHydration.dispose();
-        }
+        hydrationBinding = buildSvgHydrationBinding(host, snapshot, config, currentElements);
+        hydrationApplied = true;
 
         try {
-          hydration = createSvgHydration(host, snapshot, config, currentElements);
+          hydration = applySvgHydration(previousHydration, host, hydrationBinding);
         } catch (cause) {
           const setupFailure = recoverHydrationSetupFailure(cause);
           if (setupFailure !== undefined) {
@@ -321,6 +324,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
 
         currentSnapshot = snapshot;
         currentHydration = hydration;
+        currentHydrationBinding = hydrationBinding;
         currentAnimation = animation;
         currentOwnedAttributes = nextOwnedAttributes;
         currentOwnedStyles = nextOwnedStyles;
@@ -341,6 +345,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           () => {
             currentSnapshot = previousSnapshot;
             currentHydration = previousHydration;
+            currentHydrationBinding = previousHydrationBinding;
             currentAnimation = previousAnimation;
             currentOwnedAttributes = previousOwnedAttributes;
             currentOwnedStyles = previousOwnedStyles;
@@ -349,26 +354,13 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
             currentConfig = previousConfig;
           },
           () => {
-            if (
-              !previousHydrationDisposeAttempted ||
-              previousHydration === undefined ||
-              previousSnapshot === undefined ||
-              previousConfig === undefined
-            ) {
-              return;
-            }
-
-            previousHydration.dispose();
+            if (!hydrationApplied || previousHydration === undefined) return;
 
             try {
-              currentHydration = createSvgHydration(host, previousSnapshot, previousConfig, previousElements);
+              previousHydration.update(previousHydrationBinding ?? { handlers: {} });
             } catch (cause) {
               const setupFailure = recoverHydrationSetupFailure(cause);
-              if (setupFailure !== undefined) {
-                currentHydration = setupFailure.controller;
-                throw setupFailure.cause;
-              }
-
+              if (setupFailure !== undefined) throw setupFailure.cause;
               throw cause;
             }
           },
@@ -411,7 +403,10 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         runBestEffortCleanup([
           () => {
             hydration?.dispose();
-            if (currentHydration === hydration) currentHydration = undefined;
+            if (currentHydration === hydration) {
+              currentHydration = undefined;
+              currentHydrationBinding = undefined;
+            }
           },
           () => candidateHydrationCleanup.disposePending(),
           () => {

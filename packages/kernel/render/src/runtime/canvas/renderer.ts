@@ -30,7 +30,8 @@ import {
 import type { CanvasHostStyle } from './bitmap';
 import type { CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
-import { createCanvasHydration } from './hydration';
+import type { CanvasHitCache, CanvasHydrationBinding } from './hydration';
+import { applyCanvasHydration, buildCanvasHydrationBinding } from './hydration';
 import { collectCanvasImageHrefs, createCanvasImageLoader } from './images';
 
 /** 创建内置 Canvas 渲染器 */
@@ -46,6 +47,8 @@ export const createBuiltinCanvasRenderer = (
   let currentBitmap: HTMLCanvasElement | undefined;
   let currentAnimation: CanvasAnimationState | undefined;
   let currentHydration: HydrationController | undefined;
+  let currentHydrationBinding: CanvasHydrationBinding | undefined;
+  let currentHitCache: CanvasHitCache | undefined;
   let currentPaintConfig: InputRenderRuntimeConfig['animation'];
   let currentDisplayList: ReadonlyArray<CanvasDisplayItem> | undefined;
   let currentConfig: InputRenderRuntimeConfig | undefined;
@@ -201,6 +204,8 @@ export const createBuiltinCanvasRenderer = (
       const previousBitmap = currentBitmap;
       const previousAnimation = currentAnimation;
       const previousHydration = currentHydration;
+      const previousHydrationBinding = currentHydrationBinding;
+      const previousHitCache = currentHitCache;
       const previousPaintConfig = currentPaintConfig;
       const previousDisplayList = currentDisplayList;
       const previousConfig = currentConfig;
@@ -222,8 +227,11 @@ export const createBuiltinCanvasRenderer = (
       let retryAnimationCommitRollback: (() => void) | undefined;
       let previousAnimationRunning: boolean | undefined;
       let hydration: HydrationController | undefined;
+      let hydrationBinding: CanvasHydrationBinding | undefined;
+      let hitCache: CanvasHitCache | undefined;
 
       const disposeCandidateHydration = (): void => {
+        if (previousHydration !== undefined) return;
         const candidate = hydration;
         if (candidate === undefined) return;
 
@@ -235,7 +243,7 @@ export const createBuiltinCanvasRenderer = (
       let rolledBack = false;
       let hostMutated = false;
       let committedBitmapMutated = false;
-      let previousHydrationDisposeAttempted = false;
+      let hydrationApplied = false;
 
       return Object.freeze({
         commit: () => {
@@ -289,13 +297,13 @@ export const createBuiltinCanvasRenderer = (
             previousAnimationRunning = previousAnimation.suspend();
           }
 
-          if (previousHydration !== undefined) {
-            previousHydrationDisposeAttempted = true;
-            previousHydration.dispose();
-          }
+          const preparedHydration = buildCanvasHydrationBinding(host, snapshot, config, animation, previousHitCache);
+          hydrationBinding = preparedHydration.binding;
+          hitCache = preparedHydration.hitCache;
+          hydrationApplied = true;
 
           try {
-            hydration = createCanvasHydration(host, snapshot, config, animation);
+            hydration = applyCanvasHydration(previousHydration, host, hydrationBinding);
           } catch (cause) {
             const setupFailure = recoverHydrationSetupFailure(cause);
             if (setupFailure !== undefined) {
@@ -309,6 +317,8 @@ export const createBuiltinCanvasRenderer = (
           currentSnapshot = snapshot;
           currentBitmap = incrementalBitmap === undefined ? bitmap : previousBitmap;
           currentHydration = hydration;
+          currentHydrationBinding = hydrationBinding;
+          currentHitCache = hitCache;
           currentAnimation = animation;
           currentPaintConfig = config.animation;
           currentDisplayList = candidateDisplayList;
@@ -322,11 +332,12 @@ export const createBuiltinCanvasRenderer = (
           runBestEffortCleanup([
             () => {
               const retry = retryAnimationCommitRollback;
-              if (retry !== undefined) {
-                retry();
-                if (retryAnimationCommitRollback === retry) retryAnimationCommitRollback = undefined;
-              }
+              if (retry === undefined) return;
 
+              retry();
+              if (retryAnimationCommitRollback === retry) retryAnimationCommitRollback = undefined;
+            },
+            () => {
               rollbackAnimationRebind?.();
             },
             disposeCandidateHydration,
@@ -353,6 +364,8 @@ export const createBuiltinCanvasRenderer = (
               currentSnapshot = previousSnapshot;
               currentBitmap = previousBitmap;
               currentHydration = previousHydration;
+              currentHydrationBinding = previousHydrationBinding;
+              currentHitCache = previousHitCache;
               currentAnimation = previousAnimation;
               currentPaintConfig = previousPaintConfig;
               currentDisplayList = previousDisplayList;
@@ -360,26 +373,13 @@ export const createBuiltinCanvasRenderer = (
               currentHostStyle = previousHostStyle;
             },
             () => {
-              if (
-                !previousHydrationDisposeAttempted ||
-                previousHydration === undefined ||
-                previousSnapshot === undefined ||
-                previousConfig === undefined
-              ) {
-                return;
-              }
-
-              previousHydration.dispose();
+              if (!hydrationApplied || previousHydration === undefined) return;
 
               try {
-                currentHydration = createCanvasHydration(host, previousSnapshot, previousConfig, previousAnimation);
+                previousHydration.update(previousHydrationBinding ?? { handlers: {} });
               } catch (cause) {
                 const setupFailure = recoverHydrationSetupFailure(cause);
-                if (setupFailure !== undefined) {
-                  currentHydration = setupFailure.controller;
-                  throw setupFailure.cause;
-                }
-
+                if (setupFailure !== undefined) throw setupFailure.cause;
                 throw cause;
               }
             },
@@ -436,7 +436,11 @@ export const createBuiltinCanvasRenderer = (
         runBestEffortCleanup([
           () => {
             hydration?.dispose();
-            if (currentHydration === hydration) currentHydration = undefined;
+            if (currentHydration === hydration) {
+              currentHydration = undefined;
+              currentHydrationBinding = undefined;
+              currentHitCache = undefined;
+            }
           },
           () => candidateHydrationCleanup.disposePending(),
           () => {

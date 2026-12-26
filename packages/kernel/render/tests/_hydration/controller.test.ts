@@ -3,8 +3,8 @@ import { isRetikzError } from '@retikz/foundation';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HydrationController, HydrationHandlers, HydrationTarget, Locate } from '../../src/_hydration';
-import { createHydrationController } from '../../src/_hydration';
+import type { HydrationHandlers, HydrationTarget, Locate } from '../../src/_hydration';
+import { HydrationController, createHydrationController } from '../../src/_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../src/error';
 
 const locateSvg: Locate = event => {
@@ -299,5 +299,90 @@ describe('Hydration 控制器', () => {
 
     expect(() => controller.dispose()).not.toThrow();
     expect(listeners.size).toBe(0);
+  });
+
+  it('update 生命周期：同事件集更新零 DOM 重绑并保留悬停态，事件增删按差量同步，已释放后拒绝更新', () => {
+    const { root, childA1, childA2, nodeB } = setupRoot();
+    const addSpy = vi.spyOn(root, 'addEventListener');
+    const removeSpy = vi.spyOn(root, 'removeEventListener');
+    const onEnter1 = vi.fn();
+    const onEnter2 = vi.fn();
+    const onClick1 = vi.fn();
+    const onClick2 = vi.fn();
+    const onDoubleClick = vi.fn();
+
+    const controller = new HydrationController(root, { a: { click: onClick1, pointerEnter: onEnter1 } }, locateSvg);
+    expect(controller).toBeInstanceOf(HydrationController);
+
+    // 悬停进入 a
+    dispatch(childA1, 'pointermove');
+    expect(onEnter1).toHaveBeenCalledTimes(1);
+
+    addSpy.mockClear();
+    removeSpy.mockClear();
+
+    // 同事件集替换回调：零次 add/removeEventListener，且保留 lastTarget（同元素内移动不重复触发 pointerEnter）
+    const { update, dispose } = controller;
+    update({ handlers: { a: { click: onClick2, pointerEnter: onEnter2 } } });
+    expect(addSpy).not.toHaveBeenCalled();
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    dispatch(childA2, 'pointermove');
+    expect(onEnter2).not.toHaveBeenCalled();
+    dispatch(childA1, 'click');
+    expect(onClick1).not.toHaveBeenCalled();
+    expect(onClick2).toHaveBeenCalledTimes(1);
+
+    // 增量新增 doubleClick：仅挂 dblclick
+    update({ handlers: { a: { click: onClick2, doubleClick: onDoubleClick, pointerEnter: onEnter2 } } });
+    expect(addSpy.mock.calls.map(([type]) => type)).toEqual(['dblclick']);
+    expect(removeSpy).not.toHaveBeenCalled();
+    dispatch(childA1, 'dblclick');
+    expect(onDoubleClick).toHaveBeenCalledTimes(1);
+
+    // 增量移除 click 与 pointerEnter：移除对应监听并清空 lastTarget
+    addSpy.mockClear();
+    removeSpy.mockClear();
+    update({ handlers: { a: { doubleClick: onDoubleClick } } });
+    expect(addSpy).not.toHaveBeenCalled();
+    expect(removeSpy.mock.calls.map(([type]) => type)).toEqual(['click', 'pointermove', 'pointerleave', 'pointerout']);
+
+    // 再次开启悬停后移入 nodeB 会正常触发
+    const onEnterB = vi.fn();
+    update({ handlers: { b: { pointerEnter: onEnterB } } });
+    dispatch(nodeB, 'pointermove');
+    expect(onEnterB).toHaveBeenCalledTimes(1);
+
+    dispose();
+    expect(() => update({ handlers: {} })).toThrowError(
+      expect.objectContaining({ code: RetikzRenderErrorCode.Runtime }),
+    );
+  });
+
+  it('update 新增监听中途抛错时仅回滚本次新增项，保留原有绑定与回调', () => {
+    const { root, childA1 } = setupRoot();
+    const originalClick = vi.fn();
+    const nextClick = vi.fn();
+    const controller = new HydrationController(root, { a: { click: originalClick } }, locateSvg);
+
+    const originalAdd = root.addEventListener.bind(root);
+    const removeSpy = vi.spyOn(root, 'removeEventListener');
+    vi.spyOn(root, 'addEventListener').mockImplementation((type, listener, options) => {
+      if (type === 'contextmenu') throw new Error('rightClick attach rejected');
+      originalAdd(type, listener, options);
+    });
+
+    expect(() =>
+      controller.update({
+        handlers: { a: { click: nextClick, doubleClick: vi.fn(), rightClick: vi.fn() } },
+      }),
+    ).toThrow('rightClick attach rejected');
+
+    expect(removeSpy.mock.calls.map(([type]) => type)).toEqual(['contextmenu', 'dblclick']);
+    dispatch(childA1, 'click');
+    expect(originalClick).toHaveBeenCalledTimes(1);
+    expect(nextClick).not.toHaveBeenCalled();
+
+    controller.dispose();
   });
 });

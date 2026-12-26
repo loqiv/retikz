@@ -22,6 +22,7 @@ import { compileTestResult } from './helpers/compilation';
 describe('Render 公开入口与错误契约', () => {
   it('根入口精确聚合公共运行时、水合与动画契约，子路径聚焦各渲染后端且不暴露内部助手', () => {
     expect(Object.keys(render).sort()).toEqual([
+      'HydrationController',
       'RenderTracePhase',
       'RenderTraceUnit',
       'RendererCapability',
