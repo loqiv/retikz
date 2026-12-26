@@ -1,10 +1,8 @@
 import type { AnyDataTransformDefinition, DataOperatorRegistries, IRDataTransformDeclaration } from '@retikz/data';
 import { collectDataTransformFields, resolveDataTransformRegistry } from '@retikz/data';
 
-import type { AnyMarkDefinition } from '../providers';
-import { createFieldCollector, MARK_REGISTRY } from '../providers';
-import { collectMarkFields, facetDimensionsOf } from '../resolve';
-import type { IRPlot, IRPlotMark, PlotMark } from '../schemas';
+import { collectMarkFields, createFieldCollector, expandFacetDimensions } from '../resolve';
+import type { IRPlot, IRPlotMark } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
 
 /** 单趟遍历 Plot 变换与图元后产出的外部源字段集合 */
@@ -16,8 +14,6 @@ export type PlotSourceFieldSets = Readonly<{
   /** 仅由分面分区引用、未被变换或图元消费的外部源字段 */
   facetOnlyFields: Set<string>;
 }>;
-
-const markTransformOf = (mark: IRPlotMark): Array<IRDataTransformDeclaration> | undefined => mark.transforms;
 
 /** 按执行顺序收集 transform 管线依赖的外部字段并返回派生字段集合；同一步先读输入再登记输出，确保原位覆盖保留源字段 */
 const collectTransformPipelineFields = (
@@ -45,13 +41,10 @@ const collectTransformPipelineFields = (
 };
 
 /** 仅收集单个图元 `encodings` 声明中引用的字段（排除 `anchorId` 等非编码字段） */
-export const collectMarkEncodingFields = (
-  mark: IRPlotMark,
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
-): Set<string> => {
+export const collectMarkEncodingFields = (mark: IRPlotMark): Set<string> => {
   const fields = new Set<string>();
   const encodingOnlyMark: IRPlotMark = mark.anchorId === undefined ? mark : { ...mark, anchorId: undefined };
-  collectMarkFields(encodingOnlyMark, createFieldCollector(fields), { registry: markRegistry });
+  collectMarkFields(encodingOnlyMark, createFieldCollector(fields));
   return fields;
 };
 
@@ -59,7 +52,6 @@ export const collectMarkEncodingFields = (
 export const collectSourceFieldSets = (
   spec: IRPlot,
   dataTransformRegistry: ReadonlyMap<string, AnyDataTransformDefinition> = resolveDataTransformRegistry(),
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>> = MARK_REGISTRY,
   registries?: DataOperatorRegistries,
 ): PlotSourceFieldSets => {
   const sourceFields = new Set<string>();
@@ -75,20 +67,20 @@ export const collectSourceFieldSets = (
 
   for (const arrangement of spec.view?.arrangements ?? []) {
     if (arrangement.kind !== CoordinateArrangementKind.Facet) continue;
-    for (const dimension of [...facetDimensionsOf(arrangement.row), ...facetDimensionsOf(arrangement.column)]) {
+    for (const dimension of [...expandFacetDimensions(arrangement.row), ...expandFacetDimensions(arrangement.column)]) {
       if (!plotDerived.has(dimension.field)) facetFields.add(dimension.field);
     }
   }
 
   for (const mark of spec.marks) {
     const markDerived = collectTransformPipelineFields(
-      markTransformOf(mark) ?? [],
+      mark.transforms ?? [],
       plotDerived,
       sourceFields,
       dataTransformRegistry,
       registries,
     );
-    const encodingFields = collectMarkEncodingFields(mark, markRegistry);
+    const encodingFields = collectMarkEncodingFields(mark);
     for (const field of encodingFields) {
       if (!markDerived.has(field)) {
         sourceFields.add(field);
@@ -97,7 +89,7 @@ export const collectSourceFieldSets = (
     }
     if (mark.anchorId !== undefined) {
       const allMarkFields = new Set<string>();
-      collectMarkFields(mark, createFieldCollector(allMarkFields), { registry: markRegistry });
+      collectMarkFields(mark, createFieldCollector(allMarkFields));
       for (const field of allMarkFields) {
         if (!markDerived.has(field)) sourceFields.add(field);
       }

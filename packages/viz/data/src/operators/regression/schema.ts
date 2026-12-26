@@ -38,7 +38,7 @@ export const BUILTIN_REGRESSION_METHOD_SCHEMAS = Object.freeze({
   Power: strictObject({ kind: literal(BuiltinDataRegressionMethod.Power) }),
 });
 
-/** 全部内置回归方法的精确判别联合 Schema */
+/** 内置回归拟合方法配置 */
 const BuiltinRegressionMethodSchema = discriminatedUnion('kind', [
   BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear,
   BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic,
@@ -48,7 +48,7 @@ const BuiltinRegressionMethodSchema = discriminatedUnion('kind', [
   BUILTIN_REGRESSION_METHOD_SCHEMAS.Power,
 ]).describe('Built-in regression method');
 
-/** 自定义回归方法 Schema：禁止占用内置名称，允许附加 JSON 参数 */
+/** 自定义回归拟合方法配置 */
 const CustomRegressionMethodSchema = looseObject({
   kind: createOpenStringSchema(BuiltinDataRegressionMethod)
     .refine(methodKind => !RESERVED_REGRESSION_METHODS.has(methodKind), {
@@ -59,7 +59,7 @@ const CustomRegressionMethodSchema = looseObject({
   .catchall(JsonValueSchema)
   .describe('Custom regression method with JSON parameters');
 
-/** 校验可序列化的回归方法声明：内置方法精确校验参数，自定义方法校验保留字与 JSON 参数 */
+/** 回归拟合方法配置 */
 export const DataRegressionMethodSchema = union([BuiltinRegressionMethodSchema, CustomRegressionMethodSchema]).describe(
   'Regression method with JSON parameters',
 );

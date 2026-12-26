@@ -1253,7 +1253,7 @@ export type ParsedCssColor = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={378}>compositeOpaqueColor</ApiSourceLink>
+#### <ApiSourceLink label={"compositeOpaqueColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={376}>compositeOpaqueColor</ApiSourceLink>
 
 Multiplies foreground opacity by `weight` to obtain effective alpha, then blends over `backdrop` using sRGB source-over into an opaque color
 
@@ -1285,9 +1285,9 @@ export declare const compositeOpaqueColor: (foreground: string, backdrop: string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={344}>parseStaticCssColor</ApiSourceLink>
+#### <ApiSourceLink label={"parseStaticCssColor"} path={"packages/kernel/foundation/src/color.ts"} startLine={342}>parseStaticCssColor</ApiSourceLink>
 
-Supports named colors, `transparent`, hex, comma-separated `rgb`/`rgba`/`hsl`/`hsla`, and space-separated `rgb`/`hsl`; does not resolve runtime-dependent expressions such as `currentColor` or `var(...)`
+Supports named colors, `transparent`, hex, and comma- or space-separated `rgb`/`rgba`/`hsl`/`hsla` (as CSS Color 4 aliases); does not resolve runtime-dependent expressions such as `currentColor` or `var(...)`
 
 <DocTabs defaultValue="members">
 

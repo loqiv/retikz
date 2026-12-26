@@ -10,15 +10,15 @@ import { PointPositionDomainPaddingSchema, ChartPointPropertiesSchema } from '..
 import { PointChartType } from '../constants';
 import { RegressionChartEncodingsSchema } from './encoding-schema';
 
-/** Regression 原始观测点的完整常量 properties */
+/** 回归图观测点视觉属性 */
 export const RegressionPointPropertiesSchema = ChartPointPropertiesSchema.describe(
   'Regression observation Point constant properties',
 );
 
-/** Regression 趋势默认连接策略；继承合并后才物化 */
+/** 回归图趋势线曲线类型 */
 export const RegressionTrendCurveSchema = PathPropertiesSchema.shape.curve.unwrap().default(PathCurve.CatmullRom);
 
-/** Regression 趋势 Path 允许的精确常量 properties */
+/** 回归图趋势线视觉属性 */
 export const RegressionTrendPropertiesSchema = PathPropertiesSchema.pick({
   stroke: true,
   strokeWidth: true,
@@ -36,13 +36,13 @@ export const RegressionTrendPropertiesSchema = PathPropertiesSchema.pick({
   })
   .describe('Regression trend Path constant properties');
 
-/** 显式趋势采样区间的下界必须小于上界 */
+/** 回归图趋势采样区间配置 */
 const RegressionExtentSchema = SmoothParamsSchema.shape.extent.refine(
   extent => extent === undefined || extent[0] < extent[1],
   { error: 'regression extent lower bound must be less than upper bound' },
 );
 
-/** 共享观测数据的额外拟合；省略项继承所在语义组的配置 */
+/** 回归图额外拟合趋势配置 */
 export const RegressionExtraMethodSchema = strictObject({
   method: DataRegressionMethodSchema,
   sampleCount: SmoothParamsSchema.shape.sampleCount,
@@ -62,18 +62,18 @@ const RegressionPropertiesBaseSchema = strictObject({
     .describe('Ordered additional fits; replaces inherited entries, with an empty array clearing them'),
 });
 
-/** Regression recipe 的拟合、外观与位置 domain 留白 */
+/** 回归图配方拟合与视觉属性 */
 export const RegressionChartPropertiesSchema = RegressionPropertiesBaseSchema.extend({
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Regression Chart fitting and constant appearance properties');
 
-/** Regression authored mark 只能覆盖共同数据中的 direct x/y 字段 */
+/** 回归图图元位置字段覆盖配置 */
 export const RegressionMarkEncodingsSchema = strictObject({
   x: NonBlankStringSchema.optional(),
   y: NonBlankStringSchema.optional(),
 }).describe('Regression authored mark direct position overrides');
 
-/** Regression recipe 允许的有序 Chart mark schema */
+/** 回归图作者侧图元配置 */
 export const RegressionChartMarkSchema = strictObject({
   kind: literal(PointChartType.Regression),
   override: boolean().optional().describe('Whether to replace the built-in Regression semantic group'),
@@ -91,7 +91,7 @@ export const RegressionChartMarkSchema = strictObject({
   ),
 }).describe('Regression Chart mark payload');
 
-/** Regression recipe 的严格 envelope */
+/** 回归图配方配置 */
 export const RegressionChartRecipeSchema = strictObject({
   chartType: literal(PointChartType.Regression).describe('Globally unique Regression recipe key'),
   encodings: RegressionChartEncodingsSchema,
@@ -100,7 +100,7 @@ export const RegressionChartRecipeSchema = strictObject({
   marks: array(RegressionChartMarkSchema).optional(),
 }).describe('Regression Chart recipe payload');
 
-/** Regression Chart 精确 Source schema */
+/** 回归图配置 */
 export const RegressionChartSchema = createChartSourceSchema(ChartType.Point, RegressionChartRecipeSchema).describe(
   'Regression Chart Source IR',
 );

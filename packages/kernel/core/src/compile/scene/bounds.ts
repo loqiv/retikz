@@ -17,7 +17,13 @@ export const canonicalizeBoundsRect = (bounds: BoundsRect): BoundsRect => ({
   height: Object.is(bounds.height, -0) ? 0 : bounds.height,
 });
 
-/** 计算阴影外溢后的轴对齐边界 */
+/**
+ * 计算阴影外溢后的轴对齐边界
+ * @description 当 `shadow` 为 `undefined` 时原样返回 `bounds`；否则按 `blur` 与 `offsetX` / `offsetY` 方向外扩对应四边
+ * @param bounds 待外扩的轴对齐边界
+ * @param shadow 可选的规范投影参数
+ * @returns 外扩后的轴对齐边界；无阴影时返回原引用
+ */
 export const expandBoundsForShadow = (
   bounds: AxisAlignedBounds,
   shadow: CanonicalDropShadow | undefined,
@@ -70,27 +76,13 @@ export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => [
   [bounds.x + bounds.width, bounds.y + bounds.height],
 ];
 
-/** 求矩形交集，无交集时返回 undefined */
-export const intersectBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect | undefined => {
-  const x = Math.max(left.x, right.x);
-  const y = Math.max(left.y, right.y);
-  const maxX = Math.min(left.x + left.width, right.x + right.width);
-  const maxY = Math.min(left.y + left.height, right.y + right.height);
-
-  return maxX < x || maxY < y ? undefined : { x, y, width: maxX - x, height: maxY - y };
-};
-
-/** 从贡献点计算轴对齐矩形，无点时不贡献边界 */
-const calculatePointBounds = (points: ReadonlyArray<IRPosition>): BoundsRect | undefined => {
-  const bounds = boundsOf(points);
-  return bounds === undefined ? undefined : boundsToRect(bounds);
-};
-
 /** 投影矩形四角并重新计算轴对齐边界 */
-export const projectBoundsRect = (rect: BoundsRect, transforms: ReadonlyArray<Transform>): BoundsRect | undefined =>
-  calculatePointBounds([
+export const projectBoundsRect = (rect: BoundsRect, transforms: ReadonlyArray<Transform>): BoundsRect | undefined => {
+  const bounds = boundsOf([
     applyTransformChain([rect.x, rect.y], transforms),
     applyTransformChain([rect.x + rect.width, rect.y], transforms),
     applyTransformChain([rect.x + rect.width, rect.y + rect.height], transforms),
     applyTransformChain([rect.x, rect.y + rect.height], transforms),
   ]);
+  return bounds === undefined ? undefined : boundsToRect(bounds);
+};

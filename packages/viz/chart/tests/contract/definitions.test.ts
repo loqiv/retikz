@@ -45,10 +45,8 @@ describe('Chart Definition 契约', () => {
   it('保留定义标识并验证有序槽', () => {
     expect(defineChartRecipe(recipe)).toBe(recipe);
     expect(defineChartMark(mark)).toBe(mark);
-    expect(defineChartTheme({ name: 'fixture', defaults: { layout: { gap: 8 } } })).toEqual({
-      name: 'fixture',
-      defaults: { layout: { gap: 8 } },
-    });
+    const theme = defineChartTheme({ name: 'fixture', resolve: () => ({ defaults: { layout: { gap: 8 } } }) });
+    expect(defineChartTheme(theme)).toBe(theme);
     expect(() =>
       resolveChartProviderRegistry([
         {

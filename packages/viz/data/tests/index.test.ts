@@ -50,10 +50,7 @@ describe('包根公开面', () => {
 describe('跨子域开放字符串 schema', () => {
   it('为字段格式提供内置枚举提示并放行自定义名称', () => {
     expect(toJSONSchema(FieldDefinitionSchema.options[0]).properties?.format).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: Object.values(BuiltinDataFieldFormat) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: Object.values(BuiltinDataFieldFormat) }, { type: 'string' }],
     });
     expect(FieldDefinitionSchema.parse({ name: 'value', format: BuiltinDataFieldFormat.NumberString }).format).toBe(
       BuiltinDataFieldFormat.NumberString,
@@ -64,10 +61,7 @@ describe('跨子域开放字符串 schema', () => {
 
   it('保持变换类型开放并提供内置提示，同时禁止自定义变换占用内置名称', () => {
     expect(toJSONSchema(CustomDataTransformSchema).properties?.kind).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: Object.values(BuiltinDataTransform) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: Object.values(BuiltinDataTransform) }, { type: 'string' }],
     });
     const custom = { kind: 'custom.operation', params: { parameter: 2 } };
     const builtin = { kind: 'sort', params: { field: 'value' } };

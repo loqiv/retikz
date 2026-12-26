@@ -27,10 +27,10 @@ import {
   LayoutSpacingKind,
 } from './constants';
 
-/** 校验布局中相邻内容之间的非负物理间距 */
+/** 布局相邻元素间距 */
 export const LayoutGapSchema = NonNegativeNumberSchema.describe('Non-negative physical gap in user units.');
 
-/** 校验行列间距配置，接受单个统一数值或分别指定 `row` 与 `column` 的对象 */
+/** 布局行列间距配置 */
 export const LayoutRowColumnGapSchema = union([
   LayoutGapSchema.describe('Uniform physical gap applied to both rows and columns.'),
   strictObject({
@@ -56,7 +56,7 @@ const LayoutFillAxisSizeSchema = strictObject({
   max: NonNegativeNumberSchema.optional().describe('Optional authored maximum allocation size.'),
 });
 
-/** 校验单轴的内容、固定或填充尺寸策略，并确保可选下限 `min` 不大于上限 `max` */
+/** 布局容器单轴尺寸策略 */
 export const LayoutAxisSizeSchema = discriminatedUnion('kind', [
   LayoutContentAxisSizeSchema,
   LayoutFixedAxisSizeSchema,
@@ -77,32 +77,32 @@ const LayoutSizeBaseSchema = strictObject({
   y: LayoutAxisSizeSchema.default({ kind: LayoutAxisSizeKind.Content }).describe('Vertical allocation size policy.'),
 });
 
-/** 校验水平与垂直双轴尺寸策略，省略时双轴均默认采用内容尺寸策略 */
+/** 布局容器双轴尺寸策略 */
 export const LayoutSizeSchema = LayoutSizeBaseSchema.default(() => LayoutSizeBaseSchema.parse({})).describe(
   'Physical x and y allocation size policies.',
 );
 
-/** 校验容器视觉溢出策略，决定超出分配边界的内容保持可见或被裁剪 */
+/** 布局容器视觉溢出策略 */
 export const LayoutOverflowSchema = zodEnum(LayoutOverflow).describe(
   'Whether visual overflow remains visible or is clipped to the container allocation.',
 );
 
-/** 校验布局容器共用的尺寸策略、内边距与视觉溢出配置 */
+/** 布局容器通用盒模型配置 */
 export const LayoutContainerBoxSchema = strictObject({
   size: LayoutSizeSchema.describe('Container allocation size including padding.'),
   padding: BoxSpacingValueSchema.default(0).describe('Insets from allocation box to content box.'),
   overflow: LayoutOverflowSchema.default(LayoutOverflow.Visible).describe('Container visual overflow policy.'),
 }).describe('Shared Box contract for Layout containers.');
 
-/** 校验不含基线的基础子项对齐方式 */
+/** 布局子项基础对齐方式 */
 export const LayoutAlignmentSchema = zodEnum(LayoutAlignment).describe('Item alignment without baseline variants.');
 
-/** 校验支持首行和末行基线的子项对齐方式 */
+/** 含基线的布局子项对齐方式 */
 export const LayoutAlignmentWithBaselineSchema = zodEnum(LayoutAlignmentWithBaseline).describe(
   'Item alignment including first and last baseline alignment.',
 );
 
-/** 校验沿单条物理轴分配正负剩余空间的策略 */
+/** 布局单轴空间分配策略 */
 export const LayoutDistributionSchema = zodEnum(LayoutDistribution).describe(
   'Distribution of positive or negative free space along one physical axis.',
 );
@@ -123,13 +123,13 @@ const LayoutSelfPositionSchema = strictObject({
   y: number().describe('Finite vertical coordinate relative to the child slot top-left corner.'),
 }).describe('Local position point relative to the child slot top-left corner.');
 
-/** 校验定位槽位自身的参考支点，支持 9 宫格命名锚点、归一化比例或局部绝对坐标 */
+/** 定位槽位自身参考支点 */
 export const LayoutSelfPointSchema = union([
   LayoutSelfAnchorSchema,
   discriminatedUnion('kind', [LayoutSelfFractionSchema, LayoutSelfPositionSchema]),
 ]).describe('Child slot reference point: named 9-point anchor, normalized fraction, or local slot position.');
 
-/** 校验单子项布局容器（Flex、Grid、Overlay）共用的类型标识、可选局部键、子节点与外边距配置 */
+/** 单子项布局通用子项配置 */
 export const LayoutItemBaseSchema = strictObject({
   kind: zodEnum([LayoutItemKind.Flex, LayoutItemKind.Grid, LayoutItemKind.Overlay]).describe(
     'Discriminator selecting the owning single-child Layout container.',
@@ -154,7 +154,7 @@ const LayoutFractionTrackBreadthSchema = strictObject({
   factor: PositiveNumberSchema.describe('Finite positive share of remaining finite axis space.'),
 }).describe('Fractional layout track breadth.');
 
-/** 校验单个轨道宽度定义，支持固定尺寸、按内容测量或按份额分配剩余空间三种模式 */
+/** 布局轨道单端宽度定义 */
 export const LayoutTrackBreadthSchema = discriminatedUnion('kind', [
   LayoutFixedTrackBreadthSchema,
   LayoutContentTrackBreadthSchema,
@@ -177,24 +177,24 @@ const LayoutMinmaxTrackSchema = strictObject({
   })
   .describe('Canonical minmax layout track size.');
 
-/** 校验轨道尺寸定义，支持单一宽度模式或带上下限约束的 `minmax` 区间模式 */
+/** 布局轨道尺寸定义 */
 export const LayoutTrackSizeSchema = union([LayoutTrackBreadthSchema, LayoutMinmaxTrackSchema]).describe(
   'Canonical layout track size definition.',
 );
 
-/** 校验布局编译产物中单条已求解轨道的起始坐标与最终尺寸 */
+/** 已求解布局轨道几何 */
 export const LayoutTrackArtifactSchema = strictObject({
   start: number().describe('Finite physical track start in container allocation coordinates.'),
   size: NonNegativeNumberSchema.describe('Finite non-negative resolved track size.'),
 }).describe('Resolved layout track geometry in container allocation coordinates.');
 
-/** 校验将子项的分配边界起点移至父容器槽位起点所需的水平和垂直平移量 */
+/** 布局子项平移量 */
 export const LayoutArtifactTranslationSchema = strictObject({
   x: number().describe('Finite container-local horizontal translation applied to the child.'),
   y: number().describe('Finite container-local vertical translation applied to the child.'),
 });
 
-/** 校验容器局部坐标系中的有限矩形，要求原点有限且宽高非负 */
+/** 布局容器局部矩形 */
 export const LayoutArtifactRectSchema = strictObject({
   x: number().describe('Finite container-local horizontal origin.'),
   y: number().describe('Finite container-local vertical origin.'),
@@ -202,14 +202,14 @@ export const LayoutArtifactRectSchema = strictObject({
   height: NonNegativeNumberSchema.describe('Finite non-negative rectangle height.'),
 }).describe('Finite rectangle in the current layout container allocation coordinate.');
 
-/** 校验布局求解产出的单个固定间距或分布间距区域 */
+/** 布局间距区域观测数据 */
 export const LayoutSpacingArtifactSchema = strictObject({
   kind: zodEnum(LayoutSpacingKind).describe('Spacing semantic discriminator.'),
   axis: zodEnum(LayoutAlignmentGuideDimension).describe('Physical main axis of the spacing segment.'),
   bounds: LayoutArtifactRectSchema.describe('Spacing segment in container allocation coordinates.'),
 }).describe('Resolved fixed gap or distributed free-space segment.');
 
-/** 校验单个布局子项的标识、作者顺序、槽位边界、实际边界与平移量产物 */
+/** 布局子项定位观测数据 */
 export const LayoutArtifactItemBaseSchema = strictObject({
   key: NonBlankStringSchema.describe('Container-local effective item identity.'),
   sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored item order.'),
@@ -220,7 +220,7 @@ export const LayoutArtifactItemBaseSchema = strictObject({
   translation: LayoutArtifactTranslationSchema.describe('Final translation applied before replay.'),
 }).describe('Shared observable placement result for one authored layout item.');
 
-/** 校验布局容器解析后的分配区域与内容区域几何产物 */
+/** 布局容器区域几何数据 */
 export const LayoutArtifactContainerSchema = strictObject({
   allocationBounds: LayoutArtifactRectSchema.describe('Resolved container allocation rectangle.'),
   contentBounds: LayoutArtifactRectSchema.describe('Container content rectangle after padding.'),

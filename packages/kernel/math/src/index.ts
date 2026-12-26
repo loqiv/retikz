@@ -5,6 +5,7 @@ export {
   RAD_TO_DEG,
   alignAngleSweep,
   boundsOf,
+  boundsRectsIntersect,
   boundsToRect,
   centerOfBounds,
   clamp,
@@ -14,6 +15,7 @@ export {
   ellipse,
   expandBounds,
   halfAxesOfBounds,
+  intersectBoundsRects,
   isFiniteBoundsRect,
   isFiniteNumber,
   isFinitePoint,
@@ -42,6 +44,7 @@ export type {
   InputArcBoundingCandidates,
   InputEllipseArcAnglePoint,
   InputEllipseArcBoundingCandidates,
+  NumericRange,
   Position,
   Vector2,
 } from './primitives';

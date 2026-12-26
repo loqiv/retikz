@@ -209,6 +209,13 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '经 `schema` 校验通过并传入 `compose` 的领域输入类型': 'Domain input validated by `schema` and passed to `compose`',
   '将校验通过的领域输入展开为根 Block 内部的子节点列表（如头部与内容分区），外层根 Block 容器由框架统一包裹':
     'Expand validated input into children such as a header and sections. The framework supplies the root Block.',
+  '将校验通过的领域输入展开为根 Block 内部的子节点列表（或附带槽位传递映射的组合结果），外层根 Block 容器由框架统一包裹':
+    'Expand validated input into root Block children (or a compose result carrying slot transfers). The framework supplies the root Block.',
+  '代码块实体内容组合结果：可直接返回子节点列表，或在透传嵌入式子绘图时一并返回槽位传递映射':
+    'Code block compose result: return children directly, or return children alongside slot transfers for embedded drawings',
+  '挂载到根 Block `children` 下的子节点列表': 'Child list mounted under the root Block `children`',
+  '源 IR 中的嵌入式子绘图到根 Block 内部子节点的槽位传递映射':
+    'Slot transfer mappings from embedded drawings in source IR to internal children of the root Block',
   自定义代码块实体的公开命名空间: 'Public namespace of the custom entity',
   '基于当前生效的 Core 主题覆盖默认视觉配置；省略的字段自动继承框架默认值':
     'Override visual settings for the active Core theme. Omitted settings inherit the defaults.',
@@ -288,6 +295,29 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置':
     'The module name, imports, submodules, exports, internal members, and section appearance',
   '完整的 `moduleBlock` IR 节点': 'Complete `moduleBlock` IR node',
+  卡片块外壳配置: 'Card shell schema',
+  卡片头部区域配置: 'Card header schema',
+  卡片主体内容区配置: 'Card body schema',
+  卡片底部区域配置: 'Card footer schema',
+  卡片内容分区配置: 'Card section schema',
+  卡片键值字段行配置: 'Key-value field row schema',
+  卡片主标题文本配置: 'Card title text schema',
+  卡片辅助说明文本配置: 'Card description text schema',
+  'Block 结构部件联合配置': 'Union schema of all Standard Block parts',
+  代码块实体共用基础字段: 'Shared shell and metadata fields for code block entities',
+  可调用成员单个参数声明: 'Descriptive parameter declaration for a callable member',
+  可调用成员签名声明: 'Descriptive signature for a callable member',
+  属性成员声明配置: 'Property member declaration schema',
+  描述性逻辑区域配置: 'Descriptive logic region schema',
+  方法成员声明配置: 'Method member declaration schema',
+  对象结构块配置: 'Object block schema',
+  类型声明结构块配置: 'Type declaration block schema',
+  类定义结构块配置: 'Class definition block schema',
+  类实例结构块配置: 'Class instance block schema',
+  函数结构块配置: 'Function block schema',
+  独立逻辑结构块配置: 'Standalone logic block schema',
+  分发包结构块配置: 'Distribution package block schema',
+  模块结构块配置: 'Module block schema',
 };
 
 /** 缺少新增中文说明的翻译时阻止生成 */

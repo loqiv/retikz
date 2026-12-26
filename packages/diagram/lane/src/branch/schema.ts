@@ -20,21 +20,21 @@ import {
   LaneType,
 } from '../_lane';
 
-/** 校验分支图的推进方向及节点、泳道净间距配置 */
+/** 分支图推进方向与间距配置 */
 export const BranchLayoutIntentSchema = strictObject({
   direction: zodEnum(['right', 'left', 'down', 'up']).default('right').describe('Logical progression direction.'),
   nodeGap: NonNegativeNumberSchema.default(48).describe('Net progression gap including outside labels.'),
   laneGap: NonNegativeNumberSchema.default(48).describe('Net lane gap including outside labels.'),
 }).describe('Provider-neutral Branch layout intent.');
 
-/** 校验分支节点标记的尺寸覆盖项（`width` 与 `minimumSize`） */
+/** 分支节点标记尺寸配置 */
 export const BranchNodeLayoutSchema = NodeLayoutSchema.pick({ width: true, minimumSize: true })
   .extend({
     minimumSize: NodeLayoutSchema.shape.minimumSize.unwrap().default(10),
   })
   .describe('Marker dimensions without body padding or connection margin.');
 
-/** 校验分支图中的单个共享节点标记及其外部标签配置 */
+/** 分支图共享节点标记配置 */
 export const BranchNodeSchema = strictObject({
   id: NonBlankStringSchema.describe('Unique authored node identity.'),
   shape: NodeSchema.shape.shape.default('circle'),
@@ -46,7 +46,7 @@ export const BranchNodeSchema = strictObject({
   layout: BranchNodeLayoutSchema.optional().describe('Marker size overrides.'),
 }).describe('Branch marker without body text or authored position.');
 
-/** 校验共享节点的有序引用，相邻引用定义一条连接 */
+/** 分支图单条分支路径配置 */
 export const BranchSchema = strictObject({
   id: NonBlankStringSchema.describe('Authored branch path identity; independent of node identities.'),
   nodes: array(NonBlankStringSchema)
@@ -55,7 +55,7 @@ export const BranchSchema = strictObject({
   style: PathStyleSchema.optional().describe('Optional Core Path style overrides for this branch.'),
 }).describe('An ordered path through shared Branch nodes.');
 
-/** 校验以有序分支路径定义拓扑的分支图输入 */
+/** 分支图根配置 */
 export const BranchDiagramSchema = strictObject({
   namespace: literal(LANE_NAMESPACE),
   type: literal(LaneType.Branch),
@@ -71,7 +71,7 @@ export const BranchDiagramSchema = strictObject({
 
 const BranchArtifactBoundsSchema = createLaneArtifactBoundsSchema('Branch');
 
-/** 校验组装后外框局部坐标系中的分支图布局产物（含区域、节点、连接段与分支索引） */
+/** 分支图布局产物 */
 export const BranchDiagramArtifactSchema = strictObject({
   layout: strictObject({ definition: NonBlankStringSchema }).describe('Selected layout definition.'),
   frame: BranchArtifactBoundsSchema.describe('Bounds of the complete diagram.'),

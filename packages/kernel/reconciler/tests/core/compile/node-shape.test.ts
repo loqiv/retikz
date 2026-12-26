@@ -209,10 +209,8 @@ describe('椭圆嵌套参数 IR 往返', () => {
     expect(roundTripped.shape).toEqual({ type: 'ellipse', params: { circumscribe: 'equal' } });
   });
 
-  it('非法 circumscribe 枚举 → NodeSchema 不 reject（shape 枚举校验在编译期 paramsSchema），但编译期 throw', () => {
-    // ShapeRefSchema 的 params 是开放 JSON object（IR 层不知具体 shape 的 paramsSchema），
-    // 枚举校验落在 compile 的 shapeDef.paramsSchema.parse —— 非法枚举编译期 throw。
-    const ir: IRScene = {
+  it('非法 circumscribe 枚举 → NodeSchema 与编译期均拒绝', () => {
+    const ir = {
       version: 1,
       type: 'scene',
       children: [
@@ -223,8 +221,9 @@ describe('椭圆嵌套参数 IR 往返', () => {
           position: [0, 0],
         },
       ],
-    };
+    } as unknown as IRScene;
 
+    expect(NodeSchema.safeParse(ir.children[0]).success).toBe(false);
     expect(() => compileTestResult(ir).scene).toThrow();
   });
 });
@@ -491,5 +490,68 @@ describe('Node shape boundary clip 在 path 端点贴边时按 shape 多态', ()
     if (linePath?.type === 'path') {
       expect(linePath.commands).toEqual([move([8, 8]), line([100, 100])]);
     }
+  });
+
+  it('顶层 node.cornerRadius 同步透传 polygon 与 diamond，且 shape.params.cornerRadius 优先', () => {
+    const topLevelDiamond = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'A', shape: 'diamond', cornerRadius: 4, position: [0, 0], text: 'Hi' }],
+    }).scene;
+    const explicitDiamond = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'A',
+          shape: { type: 'diamond', params: { cornerRadius: 4 } },
+          position: [0, 0],
+          text: 'Hi',
+        },
+      ],
+    }).scene;
+    expect(topLevelDiamond.primitives).toEqual(explicitDiamond.primitives);
+
+    const topLevelPolygon = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'B', shape: 'polygon', cornerRadius: 5, position: [0, 0], text: 'Hex' }],
+    }).scene;
+    const explicitPolygon = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'B',
+          shape: { type: 'polygon', params: { cornerRadius: 5 } },
+          position: [0, 0],
+          text: 'Hex',
+        },
+      ],
+    }).scene;
+    expect(topLevelPolygon.primitives).toEqual(explicitPolygon.primitives);
+
+    const overriddenPolygon = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'B',
+          shape: { type: 'polygon', params: { cornerRadius: 0 } },
+          cornerRadius: 5,
+          position: [0, 0],
+          text: 'Hex',
+        },
+      ],
+    }).scene;
+    const sharpPolygon = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'B', shape: 'polygon', position: [0, 0], text: 'Hex' }],
+    }).scene;
+    expect(overriddenPolygon.primitives).toEqual(sharpPolygon.primitives);
   });
 });

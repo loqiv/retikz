@@ -1,8 +1,8 @@
 import { resolveSceneTopology } from '@retikz/reconciler';
 import type { ReconcilerResult } from '@retikz/reconciler';
+import { createRenderTarget, createBuiltinRenderer } from '@retikz/render';
+import type { RenderTarget, RenderMode } from '@retikz/render';
 import { renderToCanvas } from '@retikz/render/canvas-dom';
-import { createRenderTarget, createBuiltinRenderer } from '@retikz/render/runtime';
-import type { RenderTarget, RenderMode } from '@retikz/render/runtime';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';

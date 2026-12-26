@@ -3,7 +3,7 @@ import { renderToSvgString } from '@retikz/render/svg';
 
 import type { Diagnostic } from './error.js';
 import { prepareDiagram } from './prepare.js';
-import type { PreparedDiagram } from './prepare.js';
+import type { PrepareDiagramOptions, PreparedDiagram } from './prepare.js';
 
 /** SVG 渲染结果 */
 export interface RenderedSvg {
@@ -21,8 +21,8 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
   const raw = renderToSvgString(scene, {
     idPrefix: 'retikz',
     reusePaths: true,
-    onAnimationWarn: message => {
-      warnings.push({ code: 'SVG_ANIMATION_WARN', message });
+    onWarn: warning => {
+      warnings.push({ code: 'SVG_ANIMATION_WARN', message: warning.message });
     },
   });
   const content = /^<svg\b[^>]*\bxmlns=/.test(raw)
@@ -32,5 +32,5 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
 };
 
 /** 校验并编译 Retikz JSON IR，返回完整 SVG 字符串 */
-export const renderSvg = (input: unknown, theme?: ThemeMode): string =>
-  renderPrepared(prepareDiagram(input, theme)).content;
+export const renderSvg = (input: unknown, themeOrOptions?: ThemeMode | PrepareDiagramOptions): string =>
+  renderPrepared(prepareDiagram(input, themeOrOptions)).content;

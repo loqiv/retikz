@@ -1,5 +1,8 @@
+import type { JsonObject } from '@retikz/foundation';
+import type { ZodType } from 'zod';
+
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
-import type { PathLineCap, PathLineJoin, StrokeDashPattern } from '../schemas';
+import type { IRPatternLineStyle, PathLineCap, PathLineJoin, StrokeDashPattern } from '../schemas';
 import type { PathPrimitive, ScenePrimitive } from './scene';
 
 /** Pattern definition 消费的已解析线条样式 */
@@ -21,19 +24,12 @@ export type CanonicalPatternLineStyle = Pick<
   lineJoin?: PathLineJoin;
 };
 
-/** Pattern definition 消费的完整线条样式周期 */
-export type CanonicalPatternLineStyleCycle = {
-  /** 一个周期包含的相邻线条数量 */
-  period: number;
-  /** 按零基 index 展开的完整样式数组 */
-  styles: ReadonlyArray<CanonicalPatternLineStyle>;
-};
-
 /**
  * 填充图案生成图元时的运行时上下文
- * @description 提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元
+ * @template TParams 经 `paramsSchema` 解析校验后的图案专属参数对象类型
+ * @description 提供基础尺寸、基础样式、已校验专属参数、局部线型解析函数与精度取整函数，供图案定义生成单元（tile）内的重复图元
  */
-export type PatternEmitContext = Pick<
+export type PatternEmitContext<TParams extends Record<string, unknown> = JsonObject> = Pick<
   PathPrimitive,
   'stroke' | 'fill' | 'fillRule' | 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
@@ -41,15 +37,11 @@ export type PatternEmitContext = Pick<
   size: number;
   /** 图案主色（CSS 颜色字符串，默认 `'currentColor'`） */
   color: string;
-  /** 单元背景填充色（CSS 颜色字符串）；省略时背景透明 */
-  background?: string;
   /**
-   * 图案线条描边宽度，与圆点半径相互独立
+   * 图案线条描边宽度
    * @description 仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值
    */
   strokeWidth?: number;
-  /** 圆点半径，不参与线型覆盖 */
-  radius?: number;
   /** 已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并） */
   dashPattern?: StrokeDashPattern;
   /** 描边虚线起始偏移 */
@@ -58,12 +50,10 @@ export type PatternEmitContext = Pick<
   lineCap?: PathLineCap;
   /** 描边拐角连接形状 */
   lineJoin?: PathLineJoin;
-  /** 已继承基础字段并解析预设的横向线条样式 */
-  horizontalStyle?: CanonicalPatternLineStyle;
-  /** 已继承基础字段并解析预设的纵向线条样式 */
-  verticalStyle?: CanonicalPatternLineStyle;
-  /** 已按索引展开并解析继承关系的线条样式周期 */
-  lineStyleCycle?: CanonicalPatternLineStyleCycle;
+  /** 经 `paramsSchema` 校验后的图案专属参数 */
+  params: TParams;
+  /** 相对当前基础线型解析局部线型覆盖（支持虚线简写优先级、相对色与嵌套绘制资源） */
+  resolveLineStyle: (override: IRPatternLineStyle) => CanonicalPatternLineStyle;
   /** 与当前编译共享的精度取整函数 */
   round: (n: number) => number;
 };
@@ -83,10 +73,10 @@ export type PatternEmitResult = {
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 
 /**
- * 可注册的填充图案定义
- * @description 描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR
+ * 可注册填充图案定义的作者侧输入形态
+ * @template TParams 经 `paramsSchema` 解析校验后的图案专属参数对象类型
  */
-export type PatternDefinition = {
+export type InputPatternDefinition<TParams extends Record<string, unknown> = JsonObject> = {
   /** 图案名称，由 IR 图案填充的 `shape` 字段引用 */
   name: string;
   /**
@@ -94,17 +84,31 @@ export type PatternDefinition = {
    * @default 8
    */
   defaultSize?: number;
+  /**
+   * 可选的图案专属参数 Schema
+   * @description 声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时仅接受省略或空 `params` 对象
+   */
+  paramsSchema?: ZodType<TParams>;
   /** 生成局部单元坐标系内的重复图元 */
-  emit: (context: PatternEmitContext) => PatternEmitOutput;
+  emit: (context: PatternEmitContext<TParams>) => PatternEmitOutput;
 };
 
 /**
- * 校验默认尺寸并声明填充图案定义
- * @param definition 填充图案名称、默认尺寸与绘制回调
- * @returns 原样返回图案定义
+ * 供注册表统一存储的填充图案定义（参数类型擦除为 `JsonObject`）
+ * @description 定义图案的默认单元尺寸、可选参数 Schema 与局部重复图元生成逻辑；定义本身不进入 IR
+ */
+export type PatternDefinition = InputPatternDefinition<JsonObject>;
+
+/**
+ * 校验默认尺寸并声明填充图案定义，保留定义时的参数类型检查
+ * @template TParams 经 `paramsSchema` 解析校验后的图案专属参数对象类型
+ * @param definition 填充图案名称、默认尺寸、可选参数 Schema 与绘制回调
+ * @returns 原定义对象，类型转换为可存入注册表的 `PatternDefinition`
  * @throws 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError`
  */
-export const definePattern = (definition: PatternDefinition): PatternDefinition => {
+export const definePattern = <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputPatternDefinition<TParams>,
+): PatternDefinition => {
   if (
     definition.defaultSize !== undefined &&
     (!Number.isFinite(definition.defaultSize) || definition.defaultSize <= 0)
@@ -115,5 +119,5 @@ export const definePattern = (definition: PatternDefinition): PatternDefinition 
     );
   }
 
-  return definition;
+  return definition as unknown as PatternDefinition;
 };

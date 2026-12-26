@@ -20,12 +20,12 @@ const ParallelogramShapeParamsSchema = strictObject({
    * 上边相对下边的水平偏移方向，`'right'` 表示向右倾斜，`'left'` 表示向左倾斜
    * @default 'right'
    */
-  slantDirection: zodEnum(['left', 'right']).optional().describe('Direction of the top-edge horizontal offset.'),
+  slantDirection: zodEnum(['left', 'right']).default('right').describe('Direction of the top-edge horizontal offset.'),
   /**
    * 斜边与水平底边之间的夹角（角度制，取值范围为 0 到 90 度，为 `90` 时退化为矩形）
    * @default 70
    */
-  slantAngle: PositiveNumberSchema.max(90).optional().describe('Angle between the slanted side and horizontal edge.'),
+  slantAngle: PositiveNumberSchema.max(90).default(70).describe('Angle between the slanted side and horizontal edge.'),
   /** 所有拐角的统一圆角半径（用户单位），省略或为 `0` 时保持尖角 */
   cornerRadius: NonNegativeNumberSchema.optional().describe('Uniform corner radius in user units.'),
 });
@@ -36,13 +36,9 @@ const ParallelogramShapeParamsSchema = strictObject({
  */
 export type ParallelogramShapeParams = ZodInfer<typeof ParallelogramShapeParamsSchema>;
 
-const directionOf = (params: ParallelogramShapeParams): 'left' | 'right' => params.slantDirection ?? 'right';
-
-const angleOf = (params: ParallelogramShapeParams): number => params.slantAngle ?? 70;
-
 /** 根据高度与斜边倾角计算上下边水平错位距离。倾角为 `90` 度时返回 `0`，结果接近整数时吸附以消除浮点误差 */
 const slantOffset = (halfHeight: number, params: ParallelogramShapeParams): number => {
-  const angle = angleOf(params);
+  const angle = params.slantAngle;
   if (angle === 90) return 0;
 
   const offset = (2 * halfHeight) / Math.tan(angle * DEG_TO_RAD);
@@ -56,7 +52,7 @@ const parallelogramVertices =
   (params: ParallelogramShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {
     const offset = slantOffset(halfHeight, params);
-    if (directionOf(params) === 'right') {
+    if (params.slantDirection === 'right') {
       return [
         [-halfWidth + offset, -halfHeight],
         [halfWidth, -halfHeight],

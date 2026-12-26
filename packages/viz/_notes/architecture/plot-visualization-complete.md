@@ -67,6 +67,7 @@ Plot 不拥有 Core Theme 的传播协议。Core 只传递 selector 和当前生
 - 能用 Plot IR 或 runtime definition 描述。
 - 能通过 lowering 下沉 Core IR，不要求 plot 拥有 renderer。
 - 不复制 `@retikz/data` 的通用数据算法，也不复制 core 的图形、几何、target 或 style。
+- 坐标系、图元（Point / Link / Path / Interval）与空间引导（Axis / Grid）的几何投影统一采用“通用参数采样（含曲线拟合）兜底 + 复用 Core 开放几何原语的闭式优化覆写”，不引入封闭几何枚举或内置坐标系白名单特判。
 - 缺失时会迫使多个 preset / adapter 私造相同可视化语义。
 
 通用数据能力先补 data；通用机制 / 几何能力先补 core / math；被多个领域消费的通用绘图 composite 进入 Standard；Chart type 与单图 presentation 留在 chart；运行时事件接线与宿主 chrome 留在 adapter。

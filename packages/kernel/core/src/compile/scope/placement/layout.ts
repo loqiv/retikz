@@ -7,19 +7,12 @@ import type { InputScopeCompile, ScopeCompileContext, ScopePlacementPreparation 
 import { assertFiniteScopePoint, evaluateScopePositionTarget } from './position';
 import { lowerScopeTransforms } from './transform';
 
-/** 按 transform 失败来源选择 warning code */
-const getTransformWarningCode = (failed: IRTransform | undefined): BuiltinCompileWarningCode => {
-  switch (failed?.kind) {
-    case 'offset-translate':
-      return BuiltinCompileWarningCode.OffsetBaseUnresolved;
-    case 'at-translate':
-      return BuiltinCompileWarningCode.AtTargetUnresolved;
-    case 'polar-translate':
-      return BuiltinCompileWarningCode.PolarOriginUnresolved;
-    default:
-      return BuiltinCompileWarningCode.UnresolvedNodeReference;
-  }
-};
+/** 按 transform 失败来源选择的 warning code */
+const TRANSFORM_WARNING_CODE: Readonly<Partial<Record<IRTransform['kind'], BuiltinCompileWarningCode>>> = {
+  'offset-translate': BuiltinCompileWarningCode.OffsetBaseUnresolved,
+  'at-translate': BuiltinCompileWarningCode.AtTargetUnresolved,
+  'polar-translate': BuiltinCompileWarningCode.PolarOriginUnresolved,
+} as const;
 
 /** anchor position self point：anchor 在 transformed envelope 上解析；origin / 显式点先按 own chain 投影 */
 const evaluateTransformedSelfPoint = (
@@ -51,19 +44,19 @@ export const lowerScopePlacementTransforms = (
   preliminaryTransforms: Array<Transform> | undefined,
 ): Array<Transform> => {
   const scopeIrPath = context.irPath;
-  let failedTransform: IRTransform | undefined;
+  let warningCode: BuiltinCompileWarningCode = BuiltinCompileWarningCode.UnresolvedNodeReference;
   const loweredOwn =
     preliminaryTransforms ??
     lowerScopeTransforms(child.transforms ?? [], {
       positionContext: context.positionContext,
       intrinsicContext,
       onUnresolved: transform => {
-        failedTransform = transform;
+        warningCode = TRANSFORM_WARNING_CODE[transform.kind] ?? BuiltinCompileWarningCode.UnresolvedNodeReference;
       },
     });
   if (loweredOwn === null) {
     context.onWarn({
-      code: getTransformWarningCode(failedTransform),
+      code: warningCode,
       message: `Cannot resolve one of scope.transforms; referent (at.of / offset.of / polar.origin / between endpoints) is undefined or defined later in the IR`,
       path: [...scopeIrPath, 'transforms'],
     });
@@ -104,11 +97,11 @@ const lowerPreliminaryScopeTransforms = (
   });
   if (needsIntrinsicEnvelope) return undefined;
 
-  let failedTransform: IRTransform | undefined;
+  let warningCode: BuiltinCompileWarningCode = BuiltinCompileWarningCode.UnresolvedNodeReference;
   const transforms = lowerScopeTransforms(child.transforms ?? [], {
     positionContext: context.positionContext,
     onUnresolved: transform => {
-      failedTransform = transform;
+      warningCode = TRANSFORM_WARNING_CODE[transform.kind] ?? BuiltinCompileWarningCode.UnresolvedNodeReference;
     },
   });
   if (transforms !== null) {
@@ -120,7 +113,7 @@ const lowerPreliminaryScopeTransforms = (
   }
 
   context.onWarn({
-    code: getTransformWarningCode(failedTransform),
+    code: warningCode,
     message: `Cannot resolve one of scope.transforms; referent (at.of / offset.of / polar.origin / between endpoints) is undefined or defined later in the IR`,
     path: [...context.irPath, 'transforms'],
   });

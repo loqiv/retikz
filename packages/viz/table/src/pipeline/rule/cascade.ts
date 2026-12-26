@@ -26,18 +26,9 @@ const FONT_FIELDS = ['family', 'size', 'weight', 'style'] as const;
 
 const BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
-type MutableAppearanceTrace = Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>;
-
 const VALID_TRACE_PATHS: ReadonlySet<string> = new Set(TableCellAppearanceTracePathSchema.options);
 
-/** 校验并收窄外观溯源路径到规范叶路径枚举 */
-const parseAppearanceTracePath = (path: string): TableCellAppearanceTracePath => {
-  if (!VALID_TRACE_PATHS.has(path)) {
-    throw new RetikzTableError(`table: invalid cell appearance trace path "${path}"`);
-  }
-
-  return path as TableCellAppearanceTracePath;
-};
+type MutableAppearanceTrace = Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>;
 
 /** 移除被整体替换字段覆盖的旧溯源子路径 */
 const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void => {
@@ -48,7 +39,11 @@ const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void =
 
 /** 写入单个外观叶路径的胜出者来源 */
 const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCellPlanSource): void => {
-  trace[parseAppearanceTracePath(path)] = source;
+  if (!VALID_TRACE_PATHS.has(path)) {
+    throw new RetikzTableError(`table: invalid cell appearance trace path "${path}"`);
+  }
+
+  trace[path as TableCellAppearanceTracePath] = source;
 };
 
 /** 按单元格外观的字段级联规则合并单次补丁并同步更新逐叶溯源 */

@@ -16,13 +16,13 @@ export const NodeTextAlign = {
 
 export type NodeTextAlign = ValueOf<typeof NodeTextAlign>;
 
-/** 校验多行文本块内的横向对齐方式 */
+/** 多行文本横向对齐方式 */
 export const TextAlignSchema = zodEnum(NodeTextAlign).describe('Text alignment within a multi-line text block.');
 
-/** 校验用户单位下的正数行高 */
+/** 文本行高数值 */
 export const LineHeightSchema = PositiveNumberSchema.describe('Text line height in user units.');
 
-/** 校验混排行中的纯文本片段及其局部视觉覆盖 */
+/** 混排行纯文本片段配置 */
 export const TextSegmentSchema = strictObject({
   text: string(),
   fill: ContextualColorSchema.optional().describe(
@@ -34,7 +34,7 @@ export const TextSegmentSchema = strictObject({
   ),
 });
 
-/** 校验与相邻文本共用基线的公式片段及其局部颜色和透明度 */
+/** 混排行行内公式片段配置 */
 export const MathSegmentSchema = strictObject({
   fontSize: FontSizeSchema.optional().describe('Math font size; omitted values inherit the effective line font size.'),
   tex: string().describe('LaTeX source for this segment.'),
@@ -51,7 +51,7 @@ export const MathSegmentSchema = strictObject({
   'Inline math segment in a mixed line, baseline-aligned to surrounding text. Requires an injected lowerTex capability.',
 );
 
-/** 校验从左到右排列、共用基线的非空文本与公式片段序列 */
+/** 文本与公式混排行配置 */
 export const SegmentedLineSchema = strictObject({
   ...TextSegmentSchema.omit({ text: true }).shape,
   segments: array(union([TextSegmentSchema, MathSegmentSchema]))
@@ -59,7 +59,7 @@ export const SegmentedLineSchema = strictObject({
     .describe('Text and math segments laid out left-to-right on a shared baseline.'),
 }).describe('Mixed line equivalent to inline math string syntax.');
 
-/** 校验带有逐行颜色、透明度和字体覆盖的文本行 */
+/** 带样式的单行文本配置 */
 export const TextLineSchema = strictObject({
   text: string(),
   fill: ContextualColorSchema.optional().describe(
@@ -69,18 +69,18 @@ export const TextLineSchema = strictObject({
   font: FontSchema.optional().describe('Per-line font overrides; missing fields inherit from block-level `font`'),
 });
 
-/** 校验普通字符串、带样式文本行或文本与公式混排行 */
+/** 单行文本或混排行配置 */
 export const LineSchema = union([string(), TextLineSchema, SegmentedLineSchema]).describe(
   'String lines support inline math sugar.',
 );
 
-/** 校验单字符串文本块或非空文本行序列 */
+/** 单串或多行文本块配置 */
 export const TextBlockSchema = union([
   string().describe('Newlines are hard line breaks. Math in $...$ or $$...$$ requires lowerTex.'),
   array(LineSchema).min(1),
 ]);
 
-/** 校验带正文元素的文本颜色及字体覆盖 */
+/** 文本颜色与字体样式配置 */
 export const TextVisualSchema = strictObject({
   textColor: ContextualColorSchema.optional().describe(
     'Node text color. A number derives from the effective node color; `contrast` selects black or white from the resolved static fill. Defaults to `currentColor`.',
@@ -88,7 +88,7 @@ export const TextVisualSchema = strictObject({
   font: FontSchema.optional().describe('Font spec for the inner text label. Missing fields use text defaults.'),
 });
 
-/** 校验文本块对齐、行高与自动折行宽度约束 */
+/** 文本对齐、行高与折行布局配置 */
 export const TextLayoutSchema = strictObject({
   textAlign: TextAlignSchema.optional().describe(
     'Multi-line text alignment within the text block. Omitted fields use middle.',

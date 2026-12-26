@@ -13,13 +13,12 @@ import type {
   ZodType,
 } from 'zod';
 
-import { TableStyleDefaultsSchema } from './appearance';
 import { TABLE_NAMESPACE, TableType } from './constants';
 import { TableCellVisualEncodingSchema } from './encoding';
 import { TableLayoutSchema } from './layout';
 import { TableCellRuleSchema } from './rule';
 import { CustomTableStructureSchema, DetailTableStructureSchema, ManualTableStructureSchema } from './structure';
-import { TableCellLayoutDefaultsSchema, TableDefaultsSchema, TableVisualDefaultsSchema } from './style';
+import { TableDefaultsSchema } from './style';
 
 const refineTableRoot = (spec: InputTableRootSemantic, context: RefinementCtx): void => {
   const seen = new Set<string>();
@@ -38,12 +37,6 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   ),
   type: literal(TableType.Table).describe('Composite type for the top-level Table specification.'),
   id: NonBlankStringSchema.optional().describe('Optional stable Table id used by the lowered root Scope.'),
-  defaultCellLayout: TableCellLayoutDefaultsSchema.optional().describe(
-    'Padding defaults for existing body and column-header Cells; explicit Cell padding wins.',
-  ),
-  defaultCellStyle: TableStyleDefaultsSchema.optional().describe(
-    'Sparse appearance defaults for existing body and column-header Cells.',
-  ),
   layout: TableLayoutSchema.optional().describe(
     'Two-dimensional Table track, gap, and border layout options. Omitted fields use the pipeline defaults.',
   ),
@@ -52,15 +45,12 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   encodings: array(TableCellVisualEncodingSchema)
     .optional()
     .describe('Ordered Table Cell visual encodings. Omission is runtime-equivalent to an empty array.'),
-  defaultVisual: TableVisualDefaultsSchema.optional().describe(
-    'Sparse default ranges for existing Table builtin visual encodings.',
-  ),
   defaultTable: TableDefaultsSchema.optional().describe(
     'Sparse Table defaults fragment restricted to appearance, Cell padding, border layout, and visual ranges.',
   ),
 });
 
-/** 校验绑定外部数据的可序列化明细表格组合节点 */
+/** 明细表格根配置 */
 export const DetailTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape &
@@ -79,7 +69,7 @@ export const DetailTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe detail Table composite specification bound to external data.');
 
-/** 校验直接编写内容的表格组合节点，拒绝外部数据与数据执行选项 */
+/** 手工表格根配置 */
 export const ManualTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape & {
@@ -98,7 +88,7 @@ export const ManualTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe manual Table composite specification with explicit content.');
 
-/** 校验通过注册结构能力解析、可选择绑定外部数据的表格组合节点 */
+/** 自定义结构表格根配置 */
 export const CustomTableSchema: ReturnType<
   typeof strictObject<
     TableBaseShape &
@@ -120,7 +110,7 @@ export const CustomTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe custom Table composite specification resolved by a structure definition.');
 
-/** 校验明细、显式内容与自定义结构三种精确表格根变体 */
+/** Table 根配置 */
 export const TableSchema: ZodType<TableSchemaOutput> = union([
   DetailTableSchema,
   ManualTableSchema,
@@ -132,13 +122,10 @@ type TableBaseShape = {
   type: ZodLiteral<typeof TableType.Table>;
   id: ZodOptional<typeof NonBlankStringSchema>;
   key: typeof CompositeBaseSchema.shape.key;
-  defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
-  defaultCellStyle: ZodOptional<typeof TableStyleDefaultsSchema>;
   layout: ZodOptional<typeof TableLayoutSchema>;
   meta: ZodOptional<typeof JsonObjectSchema>;
   rules: ZodOptional<ZodArray<typeof TableCellRuleSchema>>;
   encodings: ZodOptional<ZodArray<typeof TableCellVisualEncodingSchema>>;
-  defaultVisual: ZodOptional<typeof TableVisualDefaultsSchema>;
   defaultTable: ZodOptional<typeof TableDefaultsSchema>;
 };
 

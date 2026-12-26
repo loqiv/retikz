@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 
-import { TableCellRuleSchema, TableCellSelectorSchema, TableSchema, TableValuePredicateSchema } from '../../src';
+import {
+  TableCellRuleSchema,
+  TableCellSelectorSchema,
+  TableSchema,
+  TableValueBetweenPredicateSchema,
+  TableValuePredicateSchema,
+} from '../../src';
 
 describe('Table Cell 规则 schema', () => {
   it('往返严格选择器和有序根规则', () => {
@@ -70,6 +77,14 @@ describe('Table Cell 规则 schema', () => {
     expect(() => TableValuePredicateSchema.parse({ kind: 'between', min: 1, max: '2' })).toThrow();
     expect(() => TableValuePredicateSchema.parse({ kind: 'compare', operator: 'eq', value: 1 })).toThrow();
     expect(() => TableValuePredicateSchema.parse({ kind: 'null', callback: () => true })).toThrow();
+
+    const betweenJson = toJSONSchema(TableValueBetweenPredicateSchema) as {
+      anyOf?: Array<{ properties?: { min?: { type?: string }; max?: { type?: string } } }>;
+    };
+    expect(betweenJson.anyOf?.map(branch => [branch.properties?.min?.type, branch.properties?.max?.type])).toEqual([
+      ['number', 'number'],
+      ['string', 'string'],
+    ]);
   });
 
   it.each([

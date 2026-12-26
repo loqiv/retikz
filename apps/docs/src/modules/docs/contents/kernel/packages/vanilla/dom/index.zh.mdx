@@ -98,11 +98,11 @@ handle.dispose();
 ## 动画、系统偏好与尺寸自适应
 
 - **动画与减弱动态效果**：当 `animate` 与 `snapshotAt` 都未显式指定时，`SceneView` 会自动订阅系统的 `prefers-reduced-motion` 变化，并只刷新渲染目标而不重编译场景；一旦显式传入 `animate` 或 `snapshotAt`（`snapshotAt` 优先于 `animate`），系统偏好订阅会自动取消。视图调用 `dispose()` 时也会自动清理订阅。
-- **SVG 与 Canvas 尺寸同步**：每次成功提交后，视图内部调用 `@retikz/render/runtime` 的 `calculateDisplaySize(scene.layout, width, height)` 同步宿主尺寸（仅传单轴尺寸时按内容比例自动补齐另一轴）。SVG 直接写入 `width` / `height` 属性；Canvas 设置 `object-fit: contain` 以及 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，使固有尺寸独立于 DPR 位图分辨率，同时不抢占调用方通过 CSS 设置的 `width` / `height`。
+- **SVG 与 Canvas 尺寸同步**：每次成功提交后，视图内部调用 `@retikz/render` 的 `calculateDisplaySize(scene.layout, width, height)` 同步宿主尺寸（仅传单轴尺寸时按内容比例自动补齐另一轴）。SVG 直接写入 `width` / `height` 属性；Canvas 设置 `object-fit: contain` 以及 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，使固有尺寸独立于 DPR 位图分辨率，同时不抢占调用方通过 CSS 设置的 `width` / `height`。
 
 ## 复用 `createDomRenderTarget` 对接自定义宿主
 
-如果你正在编写 Vue、Svelte 或自定义组件封装，希望自己管理 DOM 根元素与编译会话，而不想由 `mountSceneView` 创建元素，可以直接调用 `createDomRenderTarget()`。它返回一个 `@retikz/render/runtime` `RenderTarget`（包含接入 `SceneRuntime` 的 `.target` 与读取当前帧状态及动画控制的 `.read()`）：
+如果你正在编写 Vue、Svelte 或自定义组件封装，希望自己管理 DOM 根元素与编译会话，而不想由 `mountSceneView` 创建元素，可以直接调用 `createDomRenderTarget()`。它返回一个 `@retikz/render` `RenderTarget`（包含接入 `SceneRuntime` 的 `.target` 与读取当前帧状态及动画控制的 `.read()`）：
 
 ```ts
 import { node, scene, SceneRuntime } from '@retikz/vanilla';

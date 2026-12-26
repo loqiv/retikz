@@ -201,7 +201,7 @@ export type AxisBoundMark = IRPlotMark &
 export type Arrangement = NonNullable<PlotView['arrangements']>[number];
 
 /** 轨道排列方式 */
-export type SharedScaffold = Extract<Arrangement, { kind: 'tracks' }>;
+export type SharedScaffold = Extract<Arrangement, { kind: 'track' }>;
 
 /** 布局骨架中的轨道 */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];

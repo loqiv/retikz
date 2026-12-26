@@ -33,7 +33,7 @@ type NodeShapePresetResolution = {
 };
 
 /** 将节点形状简写展开为定义名称与参数，缺省形状为矩形；若注册表中存在自定义同名定义则优先命中自定义注册项 */
-const resolveNodeShapePreset = (
+export const resolveNodeShapePreset = (
   shape: IRNode['shape'],
   shapeRegistry: ProviderRegistry<ShapeDefinition>,
 ): NodeShapePresetResolution => {
@@ -63,15 +63,15 @@ const resolveNodeShapePreset = (
 
   if (ref.type === BuiltinShape.Diamond) {
     const rawParams = ref.params ?? {};
-    const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio');
+    const unsupported = Object.keys(rawParams).filter(key => key !== 'aspectRatio' && key !== 'cornerRadius');
     if (unsupported.length > 0) {
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Resolve,
-        `Diamond shape only accepts aspectRatio; received ${unsupported.join(', ')}`,
+        `Diamond shape only accepts aspectRatio and cornerRadius; received ${unsupported.join(', ')}`,
       );
     }
 
-    return { type: 'polygon', params: { sides: 4, rotate: 0, ...rawParams } };
+    return { type: BuiltinShape.Polygon, params: { sides: 4, rotate: 0, ...rawParams } };
   }
 
   return { type: ref.type, params: ref.params ?? {} };
@@ -90,10 +90,6 @@ const scaleJsonNumbers = (value: JsonValue, factor: number): JsonValue => {
   return value;
 };
 
-/** 递归缩放 JSON 对象中的数值叶子 */
-const scaleJsonObjectNumbers = (value: JsonObject, factor: number): JsonObject =>
-  Object.fromEntries(Object.entries(value).map(([key, childValue]) => [key, scaleJsonNumbers(childValue, factor)]));
-
 /** 查找节点形状定义、解析参数并应用节点缩放；未提供 `scaleParams` 时将参数内数值乘以两轴缩放几何均值 */
 export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeShape => {
   const { node, shapeRegistry, scaleX, scaleY, irPath = [] } = input;
@@ -109,7 +105,9 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
     value: rawShapeParams,
   });
   const mergedShapeParams: JsonObject =
-    shapeName === 'rectangle' && node.cornerRadius !== undefined && !('cornerRadius' in parsedShapeParams)
+    (shapeName === BuiltinShape.Rectangle || shapeName === BuiltinShape.Polygon) &&
+    node.cornerRadius !== undefined &&
+    !('cornerRadius' in parsedShapeParams)
       ? { ...parsedShapeParams, cornerRadius: node.cornerRadius }
       : parsedShapeParams;
 
@@ -119,7 +117,9 @@ export const resolveNodeShape = (input: InputNodeShapeResolve): CanonicalNodeSha
   if (noScale) {
     shapeParams = mergedShapeParams;
   } else if (shapeDefinition.scaleParams === undefined) {
-    shapeParams = scaleJsonObjectNumbers(mergedShapeParams, shapeScale);
+    shapeParams = Object.fromEntries(
+      Object.entries(mergedShapeParams).map(([key, childValue]) => [key, scaleJsonNumbers(childValue, shapeScale)]),
+    );
   } else {
     const scaleParams = shapeDefinition.scaleParams;
     shapeParams = guardProviderOutput(`Shape '${shapeName}' scaleParams`, () => {

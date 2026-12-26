@@ -42,9 +42,10 @@ describe('解析/资源绘制', () => {
     expect(resolved).toMatchObject({ kind: 'paint', spec: { shape: 'lines' }, pattern: { size: 8 } });
   });
 
-  it('绑定自定义模式并在解析中应用形状/样式优先级', () => {
+  it('绑定自定义模式并在解析中校验 paramsSchema 并应用基础线型优先级', () => {
     const custom = definePattern({
       name: 'custom',
+      paramsSchema: strictObject({ density: number().default(2) }),
       emit: (): Array<ScenePrimitive> => [],
     });
     const resolved = resolvePaint(
@@ -55,7 +56,7 @@ describe('解析/资源绘制', () => {
         dashed: true,
         dotted: true,
         dashPattern: [7, 2],
-        horizontalStyle: { dotted: true },
+        params: { density: 4 },
       },
       patternContext([custom]),
     );
@@ -64,12 +65,16 @@ describe('解析/资源绘制', () => {
       kind: 'paint',
       spec: { shape: 'custom' },
       pattern: {
-        style: {
-          base: { color: '#123456', dashPattern: [7, 2] },
-          horizontalStyle: { color: '#123456', dashPattern: [1, 2] },
-        },
+        params: { density: 4 },
+        style: { color: '#123456', dashPattern: [7, 2] },
       },
     });
+    if (typeof resolved === 'object' && 'pattern' in resolved) {
+      expect(resolved.pattern.resolveLineStyle({ dotted: true })).toMatchObject({
+        color: '#123456',
+        dashPattern: [1, 2],
+      });
+    }
   });
 
   it('报告解析边界处的未知模式提供者', () => {

@@ -3,7 +3,7 @@ title: pattern · 图案
 description: 按需装配棋盘格、砖墙、错位点阵、星形、蜂窝、波浪、折线、三角网与十字等 9 种无缝平铺图案。
 ---
 
-本页提供 9 种与 Core 内置 `lines` / `grid` / `dots`（及 `rotation` 旋转）正交的官方可选填充图案（`PatternDefinition`）。所有图案均遵循 Core 正方形 `tileSize` 契约，自动响应 `size`、`color`、`background`、`fill`、`stroke`、`strokeWidth`、`radius`、`rotation` 与虚线/透明度通道。
+本页提供 9 种与 Core 内置 `lines` / `grid` / `dots`（及 `rotation` 旋转）正交的官方可选填充图案（`PatternDefinition`）。所有图案均遵循 Core 正方形 `tileSize` 契约，自动响应 `size`、`color`、`background`、`fill`、`stroke`、`strokeWidth`、`rotation` 与虚线/透明度通道；`staggeredDots`、`stars`、`crosses` 还通过各自 `params.radius` 开放半径/臂长参数。
 
 ## 接入方式
 
@@ -117,17 +117,17 @@ console.log(svg);
 
 <ComponentPreview files="pattern-gallery" size="lg" />
 
-| 名称            | 导出 Definition                  | 默认 `size` | 重复周期 `tileSize` | 主要响应通道与说明                                                                        |
-| --------------- | -------------------------------- | ----------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| `checkerboard`  | `checkerboardPatternDefinition`  | `8`         | `size * 2`          | `fill ?? color`、`background`；2×2 交替填充棋盘格，`size` 为单格边长                      |
-| `bricks`        | `bricksPatternDefinition`        | `8`         | `size * 2`          | `stroke ?? color`、`strokeWidth`；单砖 2:1 错行砌砖线框                                   |
-| `staggeredDots` | `staggeredDotsPatternDefinition` | `10`        | `size`              | `fill ?? color`、`radius`（默认 `size / 8`）；45° 错位点阵                                |
-| `stars`         | `starsPatternDefinition`         | `12`        | `size`              | `fill ?? color`、`radius`（默认 `size * 0.34`）；居中五角星平铺                           |
-| `honeycomb`     | `honeycombPatternDefinition`     | `12`        | `size`              | `stroke ?? color`、`strokeWidth`；正方形 tile 无缝蜂窝六边形网格                          |
-| `waves`         | `wavesPatternDefinition`         | `12`        | `size`              | `stroke ?? color`、`strokeWidth`、`dashPattern`；首尾切线连续的正弦波浪纹                 |
-| `chevron`       | `chevronPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；水平与垂直无缝衔接的锯齿折线纹                          |
-| `triangles`     | `trianglesPatternDefinition`     | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；六线共点的无缝三角网格                                  |
-| `crosses`       | `crossesPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`、`radius`（半臂长）；配合 `rotation: 45` 可表达 `×` 平铺 |
+| 名称            | 导出 Definition                  | 默认 `size` | 重复周期 `tileSize` | 主要响应通道与说明                                                                               |
+| --------------- | -------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| `checkerboard`  | `checkerboardPatternDefinition`  | `8`         | `size * 2`          | `fill ?? color`、`background`；2×2 交替填充棋盘格，`size` 为单格边长                             |
+| `bricks`        | `bricksPatternDefinition`        | `8`         | `size * 2`          | `stroke ?? color`、`strokeWidth`；单砖 2:1 错行砌砖线框                                          |
+| `staggeredDots` | `staggeredDotsPatternDefinition` | `10`        | `size`              | `fill ?? color`、`params.radius`（默认 `size / 8`）；45° 错位点阵                                |
+| `stars`         | `starsPatternDefinition`         | `12`        | `size`              | `fill ?? color`、`params.radius`（默认 `size * 0.34`）；居中五角星平铺                           |
+| `honeycomb`     | `honeycombPatternDefinition`     | `12`        | `size`              | `stroke ?? color`、`strokeWidth`；正方形 tile 无缝蜂窝六边形网格                                 |
+| `waves`         | `wavesPatternDefinition`         | `12`        | `size`              | `stroke ?? color`、`strokeWidth`、`dashPattern`；首尾切线连续的正弦波浪纹                        |
+| `chevron`       | `chevronPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；水平与垂直无缝衔接的锯齿折线纹                                 |
+| `triangles`     | `trianglesPatternDefinition`     | `10`        | `size`              | `stroke ?? color`、`strokeWidth`；六线共点的无缝三角网格                                         |
+| `crosses`       | `crossesPatternDefinition`       | `10`        | `size`              | `stroke ?? color`、`strokeWidth`、`params.radius`（半臂长）；配合 `rotation: 45` 可表达 `×` 平铺 |
 
 ## 参数调整
 

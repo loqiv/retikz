@@ -1,5 +1,6 @@
 import { CssColorSchema } from '@retikz/core';
 import { resolveScale } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { number, strictObject, tuple } from 'zod';
 
 import { defineCellVisualScale } from '../../contract';
@@ -31,7 +32,7 @@ export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
         maximum = Math.max(maximum, value);
       }
     }
-    const domain: [number, number] = options.domain ?? [minimum, maximum];
+    const domain: NumericRange = options.domain ?? [minimum, maximum];
     const selectedRange = options.range ?? context.sequentialColors;
     if (selectedRange === undefined) {
       throw new RetikzTableError('sequential-color requires a range or sequential Table defaults');
@@ -39,7 +40,7 @@ export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
 
     const range: [string, string] = [selectedRange[0], selectedRange[1]];
     const mapping = resolveScale(
-      { kind: 'linear', domain, range, params: { interpolation: 'color', clamp: true } },
+      { kind: 'linear', domain: [domain[0], domain[1]], range, params: { interpolation: 'color', clamp: true } },
       { values },
     );
 

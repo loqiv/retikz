@@ -3,9 +3,9 @@ import type { IRPlotMark } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { ChartWarningCode } from '../../warning';
-import type { ChartMarkBinding, ChartRecipeDefinition, ChartRecipeResolution, ChartSlotConsumption } from '../contract';
+import type { ChartRecipeDefinition, ChartRecipeResolution, ChartSlotConsumption } from '../contract';
 import type { IRChartSource } from '../schemas';
-import type { ChartResolveWarning, InheritedChartMarkSlots } from './types';
+import type { ChartResolveWarning } from './types';
 
 type AuthoredChartMarkResolution = Readonly<{
   kind: string;
@@ -24,18 +24,6 @@ type ChartSemanticMarksResolution = Readonly<{
   warnings: ReadonlyArray<ChartResolveWarning>;
 }>;
 
-/** 为一个 Chart 语义 mark 组写入 Plot 默认颜色组，并隔离局部颜色组 */
-const withDefaultColorGroup = (marks: ReadonlyArray<IRPlotMark>, groupIndex: number): ReadonlyArray<IRPlotMark> =>
-  marks.map(mark => {
-    const localColorGroup = mark.defaultColorGroup;
-    const defaultColorGroup =
-      localColorGroup === undefined
-        ? `__chart.default-color.${groupIndex}`
-        : `__chart.default-color.${groupIndex}.${localColorGroup}`;
-
-    return { ...mark, defaultColorGroup };
-  });
-
 const invalidMark = (message: string, path: ReadonlyArray<string | number>, cause?: unknown): RetikzChartError =>
   new RetikzChartError({
     code: RetikzChartErrorCode.ResolveInputInvalid,
@@ -52,29 +40,6 @@ const pickSlots = (values: JsonObject, names?: ReadonlyArray<string>): JsonObjec
   for (const name of names) if (Object.hasOwn(values, name)) picked[name] = values[name];
 
   return picked;
-};
-
-const inheritedSlotsOf = (
-  source: IRChartSource,
-  resolvedEncodings: JsonObject,
-  binding: ChartMarkBinding,
-): InheritedChartMarkSlots => ({
-  encodings: pickSlots(resolvedEncodings, binding.inherit.encodings),
-  properties: pickSlots(source.recipe.properties ?? {}, binding.inherit.properties),
-});
-
-const resolveOneMark = (
-  source: IRChartSource,
-  mark: JsonObject,
-  binding: ChartMarkBinding,
-  resolvedEncodings: JsonObject,
-): ReadonlyArray<IRPlotMark> => {
-  const resolution = binding.definition.resolve({
-    chartType: source.recipe.chartType,
-    source: mark,
-    inherited: inheritedSlotsOf(source, resolvedEncodings, binding),
-  });
-  return resolution.marks;
 };
 
 /** 按配方声明的 mark binding 解析作者侧 `recipe.marks` 并汇总其继承消费的槽位；mark 未允许或同类重复 `override: true` 时抛错 */
@@ -121,7 +86,14 @@ export const resolveChartMarks = (
       kind,
       index,
       override,
-      plotMarks: resolveOneMark(source, mark, binding, resolvedEncodings),
+      plotMarks: binding.definition.resolve({
+        chartType: source.recipe.chartType,
+        source: mark,
+        inherited: {
+          encodings: pickSlots(resolvedEncodings, binding.inherit.encodings),
+          properties: pickSlots(source.recipe.properties ?? {}, binding.inherit.properties),
+        },
+      }).marks,
     });
   }
 
@@ -178,7 +150,17 @@ export const resolveChartSemanticMarks = (
   }
 
   return {
-    marks: [...groups.map(group => group.plotMarks), ...additions].flatMap(withDefaultColorGroup),
+    marks: [...groups.map(group => group.plotMarks), ...additions].flatMap((marks, groupIndex) =>
+      marks.map(mark => {
+        const localColorGroup = mark.defaultColorGroup;
+        const defaultColorGroup =
+          localColorGroup === undefined
+            ? `__chart.default-color.${groupIndex}`
+            : `__chart.default-color.${groupIndex}.${localColorGroup}`;
+
+        return { ...mark, defaultColorGroup };
+      }),
+    ),
     warnings,
   };
 };

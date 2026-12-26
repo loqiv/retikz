@@ -16,7 +16,7 @@ export const PolarInterpolation = {
 /** Polar2D 相邻位置的连接空间取值 */
 export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
 
-/** 校验二维笛卡尔坐标系及其 x、y 位置比例尺绑定 */
+/** 二维笛卡尔坐标系 */
 export const Cartesian2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Cartesian2D).describe(
     'Discriminator: 2D cartesian space, x horizontal / y vertical',
@@ -29,16 +29,16 @@ export const Cartesian2DSchema = strictObject({
   ),
 }).describe('2D cartesian coordinate system; owns the positional scale bindings for x and y');
 
-/** 校验二维极坐标系的角度、半径比例尺与角度范围、内半径几何 */
+/** 二维极坐标系 */
 export const Polar2DSchema = strictObject({
   type: literal(BuiltinPlotCoordinate.Polar2D).describe(
-    'Discriminator: 2D polar space, angle around the center / radius outward',
+    'Discriminator: 2D polar space, x maps to angle around the center / y maps to radius outward',
   ),
-  angle: NonBlankStringSchema.optional().describe(
-    'Scale name for the angle role; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
+  x: NonBlankStringSchema.optional().describe(
+    'Scale name for the x (angular) role; omit to derive from the bound field type. Its range is set to [startAngle, endAngle] degrees at lowering',
   ),
-  radius: NonBlankStringSchema.optional().describe(
-    'Scale name for the radius role; omit to derive from the bound field type. Its range is set to [innerRadius, outerRadius] units at lowering',
+  y: NonBlankStringSchema.optional().describe(
+    'Scale name for the y (radial) role; omit to derive from the bound field type. Its range is set to [innerRadius, outerRadius] units at lowering',
   ),
   startAngle: number()
     .default(0)
@@ -57,10 +57,10 @@ export const Polar2DSchema = strictObject({
       'Connection space for fixed-radius boundaries and interpolation-sensitive marks; omit to infer polar for continuous angular scales and chord for discrete angular scales',
     ),
 }).describe(
-  '2D polar coordinate system; owns the angle / radius scale bindings and the angular sweep / inner-radius geometry',
+  '2D polar coordinate system; owns the x (angular) / y (radial) scale bindings and the angular sweep / inner-radius geometry',
 );
 
-/** 校验 Polar2D 区间单元投影覆盖选项（通过 `properties.projection` 传入） */
+/** Polar2D 单元投影覆盖配置 */
 export const Polar2DCellProjectionSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()
@@ -73,7 +73,7 @@ export const Polar2DCellProjectionSchema = strictObject({
   ),
 }).describe('Polar2D cell projection overrides accepted by projectCell-capable marks under polar2D');
 
-/** 校验 Polar2D 线段与轨迹投影覆盖选项（通过 `properties.projection` 传入） */
+/** Polar2D 线段与轨迹投影覆盖配置 */
 export const Polar2DSegmentProjectionSchema = strictObject({
   interpolation: zodEnum(PolarInterpolation)
     .optional()

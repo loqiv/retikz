@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { strictObject, enum as zodEnum, number } from 'zod';
+import { number, strictObject, union, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './primitives';
@@ -63,21 +63,33 @@ export const BlendMode = {
 /** 混合模式值联合 */
 export type BlendMode = ValueOf<typeof BlendMode>;
 
-/** 校验预设阴影或显式偏移；单独指定的样式字段覆盖预设值 */
-export const DropShadowSchema = strictObject({
-  preset: zodEnum(ShadowPreset).optional().describe('Seeds offsets, blur and color.'),
-  offsetX: number().optional().describe('Horizontal offset in user units.'),
-  offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
+const dropShadowCommonShape = {
   blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; zero gives a hard edge.'),
   color: CssColorSchema.optional().describe(
     'Shadow color, any CSS color (overrides preset); when neither preset nor color given = translucent black rgba(0,0,0,0.5).',
   ),
   opacity: OpacitySchema.optional().describe('Shadow opacity multiplier applied to the resolved shadow color.'),
-})
-  .refine(s => s.preset !== undefined || (s.offsetX !== undefined && s.offsetY !== undefined), {
-    message: 'Provide a `preset`, or explicit `offsetX` + `offsetY`.',
-  })
-  .describe('Explicit fields override the shadow preset.');
+};
 
-/** IR shadow 对象分支（可带 preset 与显式字段覆盖） */
+/** 基于预设档位的投影配置（可叠加显式字段覆盖） */
+const PresetDropShadowSchema = strictObject({
+  preset: zodEnum(ShadowPreset).describe('Seeds offsets, blur and color.'),
+  offsetX: number().optional().describe('Horizontal offset in user units.'),
+  offsetY: number().optional().describe('Vertical offset in user units; positive is down.'),
+  ...dropShadowCommonShape,
+}).describe('Preset shadow with optional explicit field overrides.');
+
+/** 显式双轴偏移的自定义投影配置 */
+const CustomDropShadowSchema = strictObject({
+  offsetX: number().describe('Horizontal offset in user units.'),
+  offsetY: number().describe('Vertical offset in user units; positive is down.'),
+  ...dropShadowCommonShape,
+}).describe('Custom shadow defined by explicit offsetX and offsetY.');
+
+/** 预设或自定义投影效果配置 */
+export const DropShadowSchema = union([PresetDropShadowSchema, CustomDropShadowSchema]).describe(
+  'Shadow configuration: either a `preset` (with optional overrides) or explicit `offsetX` + `offsetY`.',
+);
+
+/** IR shadow 对象分支（预设投影或显式双轴偏移投影） */
 export type IRDropShadow = ZodInfer<typeof DropShadowSchema>;

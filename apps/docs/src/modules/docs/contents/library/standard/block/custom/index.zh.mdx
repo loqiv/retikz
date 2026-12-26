@@ -39,7 +39,7 @@ export type ServiceSource = ZodInfer<typeof ServiceSchema>;
 </DocStep>
 <DocStep title="用 defineCodeBlock 声明主题与内容组合">
 
-`defineCodeBlock` 接收 `namespace`、`type`、`schema`、可选的 `resolveTokens(theme)` 以及 `compose(source, context)`。`compose` 只返回有序的内部 `BlockHeader` / `BlockSection` / `BlockField` 数组；Standard 会自动创建唯一的 `Block` 根容器并负责尺寸、位置与身份。
+`defineCodeBlock` 接收 `namespace`、`type`、`schema`、可选的 `resolveTokens(theme)` 以及 `compose(source, context)`。`compose` 返回有序的内部 `BlockHeader` / `BlockSection` / `BlockField` 数组（若透传嵌入式子绘图，也可返回 `{ children, slots }` 由框架调用 `transferChild`）；Standard 会自动创建唯一的 `Block` 根容器并负责尺寸、位置与身份。
 
 ```ts
 import {

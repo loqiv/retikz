@@ -1,7 +1,6 @@
 import type { ScaleResolution } from '@retikz/data';
 import { defineScale, resolveScale } from '@retikz/data';
-import type { PositionChannelDefinition } from '@retikz/plot';
-import { positionField } from '@retikz/plot';
+import type { PositionScalePolicy } from '@retikz/plot';
 import { z } from 'zod';
 
 /** 分类数据使用固定品牌色板，数学映射复用 Data */
@@ -53,11 +52,7 @@ export const easePositionScale = defineScale({
   },
 });
 
-/** Position consumer explicitly opts into the custom mathematical mapping */
-export const easePositionChannel: PositionChannelDefinition = {
-  kind: 'position',
-  channel: 'ease-x',
-  role: 'x',
-  pick: mark => (mark.type === 'link' ? undefined : positionField(mark.encodings?.position?.x)),
-  scales: { 'ease-position': { continuity: 'continuous', allowsBaseline: true } },
+/** 声明自定义数学映射在位置坐标轴上的消费策略（跨所有位置角色生效） */
+export const easePositionScalePolicies: Readonly<Record<string, PositionScalePolicy>> = {
+  'ease-position': { continuity: 'continuous', allowsBaseline: true },
 };

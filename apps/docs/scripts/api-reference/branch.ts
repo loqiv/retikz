@@ -86,6 +86,8 @@ export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'BranchLayoutNodeOutput',
       'BranchLayoutSegmentOutput',
       'BranchDiagramDefinitionOptions',
+      'BranchLayoutCatalogEntry',
+      'buildBranchLayoutCatalog',
       'lanesBranchLayoutDefinition',
       'branchDiagramProviderKey',
       'createBranchDiagramProvider',

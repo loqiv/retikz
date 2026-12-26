@@ -1,18 +1,16 @@
 import type { JsonObject } from '@retikz/foundation';
 
-import type {
-  BlendMode,
-  IRAnimationTrack,
-  IRDropShadow,
-  PathLineCap,
-  PathLineJoin,
-  StrokeDashPattern,
-} from '../../schemas';
+import type { BlendMode, IRAnimationTrack, PathLineCap, PathLineJoin, StrokeDashPattern } from '../../schemas';
 import type { PaintValue } from './paint';
 
 /** 解析后的投影对象（preset 已展开，offset / color 已补齐，不再携带 preset） */
-export type CanonicalDropShadow = Omit<IRDropShadow, 'preset'> &
-  Required<Pick<IRDropShadow, 'offsetX' | 'offsetY' | 'color'>>;
+export type CanonicalDropShadow = {
+  offsetX: number;
+  offsetY: number;
+  blur?: number;
+  color: string;
+  opacity?: number;
+};
 
 /** 图元标识、元数据、动画与命中属性 */
 export type ScenePrimitiveBase = {

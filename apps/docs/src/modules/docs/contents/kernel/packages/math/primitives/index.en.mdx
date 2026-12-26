@@ -109,7 +109,7 @@ $$
 
 Around <ApiSourceLink label="AxisAlignedBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={4}>`AxisAlignedBounds`</ApiSourceLink> (`{ minX, minY, maxX, maxY }`) and <ApiSourceLink label="BoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={16}>`BoundsRect`</ApiSourceLink> (`{ x, y, width, height }`, anchored at the **top-left corner**), <ApiSourceLink label="bounds.ts" path="packages/kernel/math/src/primitives/bounds.ts" startLine={1}>`bounds.ts`</ApiSourceLink> provides pure helpers:
 
-- **Merging and expansion**: Combine arbitrary bounds (ignoring `undefined`) with <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink>; combine arbitrary rectangles (ignoring `undefined`, returning `undefined` when empty) directly with <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={182}>`mergeBoundsRects(...rects)`</ApiSourceLink>; pad outward using <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={155}>`expandBounds(bounds, insets)`</ApiSourceLink> and <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>.
+- **Merging, intersection, and expansion**: Combine arbitrary bounds (ignoring `undefined`) with <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink>; combine arbitrary rectangles (ignoring `undefined`, returning `undefined` when empty) directly with <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={182}>`mergeBoundsRects(...rects)`</ApiSourceLink>; test overlap (including touching edges) with <ApiSourceLink label="boundsRectsIntersect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={222}>`boundsRectsIntersect`</ApiSourceLink> and compute the overlap rectangle (or `undefined` when disjoint) with <ApiSourceLink label="intersectBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={235}>`intersectBoundsRects`</ApiSourceLink>; pad outward using <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={155}>`expandBounds(bounds, insets)`</ApiSourceLink> and <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>.
 - **Conversion and queries**: Convert with <ApiSourceLink label="boundsToRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={97}>`boundsToRect`</ApiSourceLink> / <ApiSourceLink label="rectToBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={109}>`rectToBounds`</ApiSourceLink>, and extract geometry via <ApiSourceLink label="centerOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={136}>`centerOfBounds`</ApiSourceLink>, <ApiSourceLink label="halfAxesOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={145}>`halfAxesOfBounds`</ApiSourceLink> (returns <ApiSourceLink label="BoundsHalfAxes" path="packages/kernel/math/src/primitives/bounds.ts" startLine={28}>`BoundsHalfAxes`</ApiSourceLink>), and <ApiSourceLink label="cornersOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={170}>`cornersOfBounds`</ApiSourceLink>.
 - **Rect validation**: Check finiteness with <ApiSourceLink label="isFiniteBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={121}>`isFiniteBoundsRect`</ApiSourceLink> and strictly positive dimensions with <ApiSourceLink label="isPositiveBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={129}>`isPositiveBoundsRect`</ApiSourceLink>.
 - **Rectangle outline commands**: To generate clockwise neutral path commands (`Array<ContourCommand>`) from any two opposite corners and an optional corner radius, call <ApiSourceLink label="rectOutline" path="packages/kernel/math/src/primitives/rectangle.ts" startLine={12}>`rectOutline(from, to, cornerRadius?)`</ApiSourceLink>. It normalizes corner ordering and clamps `cornerRadius` to half the shorter side (for general polygon/arc fillets, see [Algorithms · Filleted contours](/kernel/packages/math/algorithms#filleted-contours)).
@@ -118,7 +118,7 @@ Around <ApiSourceLink label="AxisAlignedBounds" path="packages/kernel/math/src/p
 
 Ellipse helpers live in the <ApiSourceLink label="ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={26}>`ellipse`</ApiSourceLink> namespace. Both <ApiSourceLink label="Ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={7}>`Ellipse`</ApiSourceLink> (`{ x, y, rx, ry, rotate? }`) and <ApiSourceLink label="CenteredBox" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={15}>`CenteredBox`</ApiSourceLink> (`{ x, y, width, height, rotate? }`) extend `CenteredShape`, supporting an optional `rotate` angle in radians (note that their `(x, y)` is the **center**, unlike top-left `BoundsRect`):
 
-- **Construction and containment**: `ellipse.center`, `ellipse.inscribedInBox` (preserving `rotate`), `ellipse.circumscribedHalfAxes` (using <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>, `'proportional' | 'equal'`), and `ellipse.contains` (rotation-aware).
+- **Construction, containment, and bounds**: `ellipse.center`, `ellipse.inscribedInBox` (preserving `rotate`), `ellipse.circumscribedHalfAxes` (using <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>, `'proportional' | 'equal'`), `ellipse.contains` (rotation-aware), and `ellipse.bounds` (analytic axis-aligned bounds with optional `rotate`).
 - **Directional boundary intersection**: `ellipse.boundaryPoint` maps the target into the ellipse's local frame via `worldToLocal` to get $d=(d_x,d_y)$, scales it onto the perimeter, and maps back via `localToWorld` (returning the center when a half-axis is zero or the target lies on the center):
 
 $$
@@ -224,10 +224,10 @@ This section summarizes the public primitive exports covered on this page. See t
       description: 'Axis-aligned bounds, top-left rect, half-axes, and four-sided inset types.',
     },
     {
-      name: 'boundsOf / mergeBounds / mergeBoundsRects / expandBounds',
+      name: 'boundsOf / mergeBounds / mergeBoundsRects / boundsRectsIntersect / intersectBoundsRects / expandBounds',
       kind: 'function',
       type: '(points: ReadonlyArray<Position>) => AxisAlignedBounds | undefined',
-      description: 'Reduce candidate points into an AABB, merge multiple bounds/rects, and expand by insets.',
+      description: 'Reduce candidate points into an AABB, merge or intersect bounds/rects, and expand by insets.',
     },
     {
       name: 'boundsToRect / rectToBounds / isFiniteBoundsRect / isPositiveBoundsRect / centerOfBounds / halfAxesOfBounds / cornersOfBounds',
@@ -254,7 +254,7 @@ This section summarizes the public primitive exports covered on this page. See t
       kind: 'constant',
       type: 'typeof ellipse',
       description:
-        'Inscribed ellipse, circumscribed half-axes, containment checks, and directional boundary intersections.',
+        'Inscribed ellipse, circumscribed half-axes, containment checks, directional boundary intersections, and analytic rotated ellipse bounds.',
     },
     {
       name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates',

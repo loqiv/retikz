@@ -33,7 +33,7 @@ const DEFAULT_AUTO_REGRESSION_CANDIDATES: ReadonlyArray<IRDataRegressionMethod> 
   { kind: BuiltinDataRegressionMethod.Power },
 ];
 
-/** 校验 `smooth` 中 `{ kind: 'auto', candidates? }` 的精确结构，并将字符串简写归一化为方法对象 */
+/** 自动择优平滑拟合方法配置 */
 const AutoSmoothMethodSchema = strictObject({
   kind: literal(AUTO_SMOOTH_METHOD_KIND),
   candidates: array(

@@ -95,7 +95,9 @@ export const evaluateStrokeStep = (
         const { point, accumulate } = resolveRelativeTarget(
           pointTarget,
           smoothBaseline,
-          accumulateMessage(pointTarget),
+          'relativeAccumulate' in pointTarget
+            ? 'Smooth relativeAccumulate target produced a non-finite endpoint.'
+            : 'Smooth relative target produced a non-finite endpoint.',
         );
         points.push(point);
         if (accumulate) smoothBaseline = point;
@@ -114,8 +116,3 @@ export const evaluateStrokeStep = (
 
   return step;
 };
-
-const accumulateMessage = (target: { relative: IRPosition } | { relativeAccumulate: IRPosition }): string =>
-  'relativeAccumulate' in target
-    ? 'Smooth relativeAccumulate target produced a non-finite endpoint.'
-    : 'Smooth relative target produced a non-finite endpoint.';

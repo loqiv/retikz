@@ -5,7 +5,7 @@ import type { infer as ZodInfer } from 'zod';
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
 import { BetweenPositionSchema } from '../position/target';
 
-/** 校验可被路径和相对定位引用、但不产生视觉图元的命名坐标 */
+/** 无视觉图元的命名坐标 */
 export const CoordinateSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('coordinate'),

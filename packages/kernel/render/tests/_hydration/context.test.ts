@@ -1,0 +1,398 @@
+// @vitest-environment jsdom
+import type { Scene } from '@retikz/core';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import type { HydrationContext, HydrationHandlers, Locate } from '../../src/_hydration';
+import { createContextBuilder, createHydrationController, noopAnimationControls } from '../../src/_hydration';
+import { calculateHydrationGeometry } from '../../src/_hydration/geometry';
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+const findSvgElement = (event: Event): Element | null => {
+  const target = event.target;
+  return !(target instanceof Element) ? null : target.closest('[data-retikz-id]');
+};
+
+const locateSvg: Locate = event => findSvgElement(event)?.getAttribute('data-retikz-id') ?? null;
+
+/**
+ * 水合 runtime 上下文：按 id 聚合的语义元素 context + per-id owner 动画控制
+ * @description 覆盖 meta/几何按 id 聚合（多平铺 shape 并集、group transform）、buildContext 经控制器注入
+ *   `(event, context)`、SVG 动画 owner 双查（data-retikz-id + data-retikz-animation-owner）、最小 context 降级
+ */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** 造一个含若干 data-retikz-id / data-retikz-animation-owner 元素的根，挂进 document */
+const setupRoot = (): { root: SVGSVGElement; element: SVGElement } => {
+  const root = document.createElementNS(SVG_NS, 'svg');
+  const element = document.createElementNS(SVG_NS, 'rect');
+  element.setAttribute('data-retikz-id', 'm');
+  root.appendChild(element);
+  document.body.appendChild(root);
+
+  return { root, element };
+};
+
+describe('createContextBuilder 按 id 取 provenance meta', () => {
+  it('返回首个同 id 图元的 meta；嵌套 group 内也能找到，缺失时返回 undefined', () => {
+    const { root } = setupRoot();
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        { type: 'rect', id: 'm', meta: { series: 'sales', i: 3 }, x: 0, y: 0, width: 10, height: 10 },
+        {
+          type: 'group',
+          id: 'g',
+          children: [{ type: 'rect', id: 'inner', meta: { tag: 'deep' }, x: 0, y: 0, width: 1, height: 1 }],
+        },
+      ],
+    };
+    const build = createContextBuilder({
+      renderer: 'svg',
+      root,
+      scene,
+      resolveElement: () => null,
+      resolvePoint: () => null,
+      makeAnimation: () => noopAnimationControls,
+    });
+    const event = new Event('click');
+
+    expect(build(event, 'm').meta).toEqual({ series: 'sales', i: 3 });
+    expect(build(event, 'inner').meta).toEqual({ tag: 'deep' });
+    expect(build(event, 'absent').meta).toBeUndefined();
+  });
+});
+
+describe('calculateHydrationGeometry（同 id 全部图元并集 bbox）', () => {
+  it.each([1, 2, 4])('%i 行 alphabetic 文本从首行基线向下展开', count => {
+    const height = 10 + (count - 1) * 14;
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        {
+          type: 'text',
+          id: 'label',
+          x: 40,
+          y: 30,
+          align: 'end',
+          baseline: 'alphabetic',
+          lines: Array.from({ length: count }, () => ({ text: 'A' })),
+          fontSize: 10,
+          lineHeight: 14,
+          measuredWidth: 12,
+          measuredHeight: height,
+        },
+      ],
+    };
+
+    expect(calculateHydrationGeometry(scene, 'label')?.bounds).toEqual({ x: 28, y: 20, width: 12, height });
+  });
+
+  it('多平铺 shape 共享 id → 并集 bbox + 中心', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        { type: 'rect', id: 'm', x: 0, y: 0, width: 10, height: 10 },
+        { type: 'rect', id: 'm', x: 20, y: 5, width: 10, height: 5 },
+      ],
+    };
+    const geometry = calculateHydrationGeometry(scene, 'm');
+
+    expect(geometry?.bounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+    expect(geometry?.center).toEqual([15, 5]);
+  });
+
+  it('id 落在带 transform 的 group → 子树叶子角点经 group transform 折算到 scene 帧', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 200, height: 200 },
+      primitives: [
+        {
+          type: 'group',
+          id: 'g',
+          transforms: [{ kind: 'translate', x: 100, y: 0 }],
+          children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10 }],
+        },
+      ],
+    };
+    const geometry = calculateHydrationGeometry(scene, 'g');
+
+    expect(geometry?.bounds).toEqual({ x: 100, y: 0, width: 10, height: 10 });
+  });
+
+  it('嵌套 translate + scale/rotate 按父帧 × 子帧顺序聚合 geometry', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 200, height: 200 },
+      primitives: [
+        {
+          type: 'group',
+          transforms: [{ kind: 'translate', x: 10, y: 20 }],
+          children: [
+            {
+              type: 'group',
+              id: 'nested',
+              transforms: [
+                { kind: 'scale', x: 2, y: 3 },
+                { kind: 'rotate', degrees: 90 },
+              ],
+              children: [{ type: 'rect', x: 1, y: 2, width: 2, height: 1 }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'nested');
+
+    expect(geometry?.bounds.x).toBeCloseTo(4, 8);
+    expect(geometry?.bounds.y).toBeCloseTo(23, 8);
+    expect(geometry?.bounds.width).toBeCloseTo(2, 8);
+    expect(geometry?.bounds.height).toBeCloseTo(6, 8);
+    expect(geometry?.center[0]).toBeCloseTo(5, 8);
+    expect(geometry?.center[1]).toBeCloseTo(26, 8);
+  });
+
+  it('旋转椭圆 → 使用解析旋转外接矩形聚合 bbox', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        { type: 'ellipse', id: 'e90', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 90 },
+        { type: 'ellipse', id: 'e45', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 45 },
+      ],
+    };
+    const geometry90 = calculateHydrationGeometry(scene, 'e90');
+
+    // 旋转 90° 后，原本横向 rx=20 → 纵向，ry=10 → 横向：bbox 宽 20、高 40
+    expect(geometry90?.bounds.x).toBeCloseTo(40, 6);
+    expect(geometry90?.bounds.y).toBeCloseTo(30, 6);
+    expect(geometry90?.bounds.width).toBeCloseTo(20, 6);
+    expect(geometry90?.bounds.height).toBeCloseTo(40, 6);
+
+    const geometry45 = calculateHydrationGeometry(scene, 'e45');
+    const halfExtent = Math.hypot(20 * Math.SQRT1_2, 10 * Math.SQRT1_2);
+    expect(geometry45?.bounds.x).toBeCloseTo(50 - halfExtent, 6);
+    expect(geometry45?.bounds.y).toBeCloseTo(50 - halfExtent, 6);
+    expect(geometry45?.bounds.width).toBeCloseTo(halfExtent * 2, 6);
+    expect(geometry45?.bounds.height).toBeCloseTo(halfExtent * 2, 6);
+  });
+
+  it('嵌套旋转抵消的椭圆保持精确轴对齐外接盒，不因二次包络放大', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        {
+          type: 'group',
+          transforms: [{ kind: 'rotate', degrees: -45, cx: 50, cy: 50 }],
+          children: [{ type: 'ellipse', id: 'cancel', cx: 50, cy: 50, rx: 20, ry: 10, rotate: 45 }],
+        },
+      ],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'cancel');
+    expect(geometry?.bounds.x).toBeCloseTo(30, 6);
+    expect(geometry?.bounds.y).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.width).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.height).toBeCloseTo(20, 6);
+  });
+
+  it('同号大坐标图元的中心坐标保持有限，不因 (min + max) / 2 上溢', () => {
+    const large = 1e308;
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [{ type: 'rect', id: 'far', x: large, y: large, width: 0, height: 0 }],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'far');
+    expect(geometry?.bounds).toEqual({ x: large, y: large, width: 0, height: 0 });
+    expect(geometry?.center).toEqual([large, large]);
+  });
+
+  it('旋转椭圆弧的聚合边界只包含实际扫过的四分之一圈', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: -20, y: -20, width: 40, height: 40 },
+      primitives: [
+        {
+          type: 'path',
+          id: 'arc',
+          commands: [
+            {
+              kind: 'ellipseArc',
+              center: [0, 0],
+              radiusX: 10,
+              radiusY: 2,
+              rotation: 90,
+              startAngle: 0,
+              endAngle: 90,
+            },
+          ],
+        },
+      ],
+    };
+
+    const geometry = calculateHydrationGeometry(scene, 'arc');
+
+    expect(geometry?.bounds.x).toBeCloseTo(-2, 8);
+    expect(geometry?.bounds.y).toBeCloseTo(0, 8);
+    expect(geometry?.bounds.width).toBeCloseTo(2, 8);
+    expect(geometry?.bounds.height).toBeCloseTo(10, 8);
+  });
+
+  it('无匹配 id → undefined', () => {
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      primitives: [],
+    };
+
+    expect(calculateHydrationGeometry(scene, 'x')).toBeUndefined();
+  });
+});
+
+describe('createContextBuilder 经控制器注入 (event, context)', () => {
+  it('svg 点击 → handler 收到 id / meta / geometry / element / point / renderer', () => {
+    const { root, element } = setupRoot();
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [{ type: 'rect', id: 'm', meta: { datum: 7 }, x: 0, y: 0, width: 10, height: 10 }],
+    };
+    const buildContext = createContextBuilder({
+      renderer: 'svg',
+      root,
+      scene,
+      resolvePrimitivePaths: id => (id === 'm' ? [['primitives', 0]] : undefined),
+      resolveElement: findSvgElement,
+      resolvePoint: () => ({ x: 1, y: 2 }),
+      makeAnimation: () => noopAnimationControls,
+    });
+    let received: HydrationContext | undefined;
+    const handlers: HydrationHandlers = {
+      m: {
+        click: (_event, context) => {
+          received = context;
+        },
+      },
+    };
+    const controller = createHydrationController(root, handlers, locateSvg, buildContext);
+
+    const event = new Event('click', { bubbles: true });
+    Object.defineProperty(event, 'target', { value: element, configurable: true });
+    element.dispatchEvent(event);
+
+    expect(received?.id).toBe('m');
+    expect(received?.meta).toEqual({ datum: 7 });
+    expect(received?.renderer).toBe('svg');
+    expect(received?.element).toBe(element);
+    expect(received?.point).toEqual({ x: 1, y: 2 });
+    expect(received?.geometry?.bounds).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+
+    controller.dispose();
+  });
+
+  it('命中无 meta 的图元 → context.meta undefined、不抛', () => {
+    const { root, element } = setupRoot();
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [{ type: 'rect', id: 'm', x: 0, y: 0, width: 10, height: 10 }],
+    };
+    const buildContext = createContextBuilder({
+      renderer: 'svg',
+      root,
+      scene,
+      resolvePrimitivePaths: id => (id === 'm' ? [['primitives', 0]] : undefined),
+      resolveElement: findSvgElement,
+      resolvePoint: () => null,
+      makeAnimation: () => noopAnimationControls,
+    });
+    let received: HydrationContext | undefined;
+    const handlers: HydrationHandlers = {
+      m: {
+        click: (_event, context) => {
+          received = context;
+        },
+      },
+    };
+    const controller = createHydrationController(root, handlers, locateSvg, buildContext);
+
+    const event = new Event('click', { bubbles: true });
+    Object.defineProperty(event, 'target', { value: element, configurable: true });
+
+    expect(() => element.dispatchEvent(event)).not.toThrow();
+    expect(received?.meta).toBeUndefined();
+    expect(received?.point).toBeNull();
+
+    controller.dispose();
+  });
+});
+
+describe('最小 context 降级（控制器无 buildContext）', () => {
+  it('handler 仍收到 context：id + renderer + root，element null、animation no-op、不抛', () => {
+    const { root, element } = setupRoot();
+    let received: HydrationContext | undefined;
+    const handlers: HydrationHandlers = {
+      m: {
+        click: (_event, context) => {
+          received = context;
+        },
+      },
+    };
+    const controller = createHydrationController(root, handlers, locateSvg);
+
+    const event = new Event('click', { bubbles: true });
+    Object.defineProperty(event, 'target', { value: element, configurable: true });
+    element.dispatchEvent(event);
+
+    expect(received?.id).toBe('m');
+    expect(received?.element).toBeNull();
+    expect(received?.meta).toBeUndefined();
+    expect(received?.renderer).toBe('svg'); // 缺省后端
+    expect(() => received?.animation.play()).not.toThrow();
+
+    controller.dispose();
+  });
+
+  it('传入 renderer=canvas → 最小 context 如实填 canvas（不再硬编码 svg）', () => {
+    const { root, element } = setupRoot();
+    let received: HydrationContext | undefined;
+    const handlers: HydrationHandlers = {
+      m: {
+        click: (_event, context) => {
+          received = context;
+        },
+      },
+    };
+    const controller = createHydrationController(root, handlers, locateSvg, undefined, 'canvas');
+
+    const event = new Event('click', { bubbles: true });
+    Object.defineProperty(event, 'target', { value: element, configurable: true });
+    element.dispatchEvent(event);
+
+    expect(received?.renderer).toBe('canvas');
+
+    controller.dispose();
+  });
+});

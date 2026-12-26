@@ -12,6 +12,25 @@ import { CenterAnchor, Anchor } from '../../shared';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
 import { CssColorSchema, OpacitySchema } from '../style/primitives';
 
+/** 内置变换类可动画属性通道 */
+export const AnimationTransformProperty = {
+  /** 水平平移量 */
+  TranslateX: 'translateX',
+  /** 垂直平移量 */
+  TranslateY: 'translateY',
+  /** 旋转角度（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  Rotate: 'rotate',
+  /** 均匀缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  Scale: 'scale',
+  /** 水平单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  ScaleX: 'scaleX',
+  /** 垂直单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  ScaleY: 'scaleY',
+} as const;
+
+/** 内置变换类可动画属性通道名联合 */
+export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProperty>;
+
 /** 内置可动画属性通道 */
 export const AnimationProperty = {
   /** 整体不透明度 */
@@ -28,18 +47,7 @@ export const AnimationProperty = {
   Stroke: 'stroke',
   /** 描边线宽 */
   StrokeWidth: 'strokeWidth',
-  /** 水平平移量 */
-  TranslateX: 'translateX',
-  /** 垂直平移量 */
-  TranslateY: 'translateY',
-  /** 旋转角度（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  Rotate: 'rotate',
-  /** 均匀缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  Scale: 'scale',
-  /** 水平单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  ScaleX: 'scaleX',
-  /** 垂直单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  ScaleY: 'scaleY',
+  ...AnimationTransformProperty,
   /** 路径绘制进度，范围 `[0, 1]` */
   PathDraw: 'pathDraw',
   /** 镜头视口，仅可用于场景根级动画 */
@@ -89,7 +97,7 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 /** 触发器关键字联合（不含 { onEvent } 对象形态） */
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 
-/** 校验缓动曲线名称或三次贝塞尔控制点四元组 */
+/** 缓动预设名或三次贝塞尔曲线 */
 export const EasingSchema = union([
   zodEnum(AnimationEasing),
   tuple([NormalizedFractionSchema, number(), NormalizedFractionSchema, number()]),
@@ -97,10 +105,10 @@ export const EasingSchema = union([
   'Easing curve: built-in easing name or cubic-bezier tuple [x1, y1, x2, y2]. Omitted fields use linear easing.',
 );
 
-/** 校验镜头位置与正数宽高 */
+/** 动画视口矩形四元组 */
 const animationViewBoxSchema = tuple([number(), number(), PositiveNumberSchema, PositiveNumberSchema]);
 
-/** 校验归一化时间点上的绝对属性值及到下一帧的可选缓动 */
+/** 单个动画关键帧配置 */
 export const KeyframeSchema = strictObject({
   at: NormalizedFractionSchema.describe(
     'Normalized keyframe time. Keyframes in one track must be sorted by this field.',
@@ -113,17 +121,17 @@ export const KeyframeSchema = strictObject({
   ),
 });
 
-/** 校验通过运行时事件名称启动播放的触发描述 */
+/** 命名事件动画触发器 */
 export const EventTriggerSchema = strictObject({
   onEvent: NonBlankStringSchema.describe('Runtime event name that starts playback. Only the event name enters the IR.'),
 });
 
-/** 校验加载、可见、手动或命名事件触发方式 */
+/** 动画播放触发方式 */
 export const TriggerSchema = union([zodEnum(AnimationTrigger), EventTriggerSchema]).describe(
   'Starts on load unless another trigger is specified.',
 );
 
-/** 校验变换动画使用的命名锚点或元素局部坐标原点 */
+/** 变换动画支点位置 */
 export const OriginSchema = union([
   zodEnum({ ...CenterAnchor, ...Anchor }).describe(
     'Named transform pivot using the canonical node anchor vocabulary, resolved against the animated element.',
@@ -133,7 +141,7 @@ export const OriginSchema = union([
   'Transform pivot for scale, scaleX, scaleY, and rotate. Non-transform properties ignore it; omitted fields use the element center.',
 );
 
-/** 动画轨道共享的时序与触发配置 */
+/** 动画轨道时序与触发配置 */
 const animationTimingSchema = strictObject({
   duration: PositiveNumberSchema.describe('Duration of one animation iteration in milliseconds.'),
   delay: NonNegativeNumberSchema.optional().describe('Time before playback, in milliseconds.'),
@@ -171,7 +179,7 @@ const createAnimationTrackSchema = <TProperty extends ZodType, TValue extends Zo
       .describe('Ordered keyframes with absolute values matching the animation property.'),
   });
 
-/** 校验属性对应的关键帧值及轨道时序 */
+/** 声明式动画轨道配置 */
 export const AnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(
     zodEnum([
@@ -185,17 +193,7 @@ export const AnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(literal(AnimationProperty.StrokeWidth), StrokeWidthSchema),
   createAnimationTrackSchema(literal(AnimationProperty.DashOffset), StrokeDashOffsetSchema),
   createAnimationTrackSchema(zodEnum([AnimationProperty.Fill, AnimationProperty.Stroke]), CssColorSchema),
-  createAnimationTrackSchema(
-    zodEnum([
-      AnimationProperty.TranslateX,
-      AnimationProperty.TranslateY,
-      AnimationProperty.Rotate,
-      AnimationProperty.Scale,
-      AnimationProperty.ScaleX,
-      AnimationProperty.ScaleY,
-    ]),
-    number(),
-  ),
+  createAnimationTrackSchema(zodEnum(AnimationTransformProperty), number()),
   createAnimationTrackSchema(literal(AnimationProperty.ViewBox), animationViewBoxSchema),
 ]).describe('Declarative animation track with property-specific keyframe values and shared timing.');
 

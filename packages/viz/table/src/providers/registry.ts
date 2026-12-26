@@ -1,4 +1,4 @@
-import { RetikzTableError } from '../error';
+import { RetikzTableError, RetikzTableErrorCode } from '../error';
 
 /** 单元格扩展按名称注册，内置与自定义定义均不得重名 */
 export const buildCellDefinitionRegistry = <TDefinition extends { readonly name: string }>(
@@ -10,7 +10,11 @@ export const buildCellDefinitionRegistry = <TDefinition extends { readonly name:
   for (const definitions of [builtins, custom ?? []]) {
     for (const definition of definitions) {
       if (registry.has(definition.name)) {
-        throw new RetikzTableError(`duplicate cell ${label} registration: "${definition.name}"`);
+        throw new RetikzTableError({
+          code: RetikzTableErrorCode.ProviderDuplicate,
+          message: `duplicate cell ${label} registration: "${definition.name}"`,
+          details: { providerKey: definition.name },
+        });
       }
       registry.set(definition.name, definition);
     }
@@ -26,5 +30,10 @@ export const requireCellDefinition = <TDefinition>(
 ): TDefinition => {
   const definition = registry.get(name);
   if (definition !== undefined) return definition;
-  throw new RetikzTableError(`Cell ${label} "${name}" is not registered; pass a definition via options.${option}`);
+  const available = [...registry.keys()].sort();
+  throw new RetikzTableError({
+    code: RetikzTableErrorCode.ProviderUnknown,
+    message: `Cell ${label} "${name}" is not registered; pass a definition via options.${option}`,
+    details: { providerKey: name, available },
+  });
 };

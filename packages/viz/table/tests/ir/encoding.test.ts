@@ -24,6 +24,18 @@ describe('Table 视觉编码 schema', () => {
     expect(() => TableCellVisualEncodingSchema.parse({ ...encoding, id: '' })).toThrow(/id/i);
     expect(() => TableCellVisualEncodingSchema.parse({ ...encoding, channel: 'opacity' })).toThrow(/channel/i);
     expect(() => TableCellVisualEncodingSchema.parse({ ...encoding, extra: true })).toThrow();
+    expect(
+      TableCellVisualEncodingSchema.parse({ ...encoding, selector: { ...selector, payloadKinds: ['value'] } }),
+    ).toMatchObject({ selector: { payloadKinds: ['value'] } });
+    expect(() =>
+      TableCellVisualEncodingSchema.parse({ ...encoding, selector: { ...selector, payloadKinds: ['content'] } }),
+    ).toThrow(/payloadKinds|value/i);
+    expect(() =>
+      TableCellVisualEncodingSchema.parse({
+        ...encoding,
+        selector: { ...selector, payloadKinds: ['value', 'content'] },
+      }),
+    ).toThrow(/payloadKinds/i);
   });
 
   it('仅接受带有 JSON 对象选项的非空提供者名称', () => {

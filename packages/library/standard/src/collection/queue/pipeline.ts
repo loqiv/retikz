@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
+import { LINEAR_DIRECTION_VECTOR, layoutCells, createOperationArrow, layoutLinearCells } from '../_cell';
 import type { CellExtra, CellLayout, CellRun } from '../_cell';
 import type { CanonicalQueue } from './resolve';
 import { resolveQueue } from './resolve';
@@ -43,7 +43,7 @@ export const layoutQueue: CellLayout<CanonicalQueue> = (structure, request, base
     extra.push({ type: 'scope', children: [path] });
   }
   if (cells.length > 0) {
-    const [dx, dy] = linearDirectionVector(layout.direction);
+    const [dx, dy] = LINEAR_DIRECTION_VECTOR[layout.direction];
     const half = dx === 0 ? height / 2 : width / 2;
     const point = (distance: number): Position => [width / 2 + dx * distance, height / 2 + dy * distance];
     if (input)

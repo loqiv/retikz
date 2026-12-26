@@ -41,7 +41,7 @@ export const RetikzLinkErrorCode = {
 export type RetikzLinkErrorCode = ValueOf<typeof RetikzLinkErrorCode>;
 
 /** `@retikz/link` 错误附带的结构化诊断详情 */
-type RetikzLinkErrorDetails = Readonly<{
+export type RetikzLinkErrorDetails = Readonly<{
   /** 触发错误的能力类别 */
   capability?: string;
   /** 触发错误的注册键或查找键 */
@@ -67,7 +67,7 @@ type RetikzLinkErrorDetails = Readonly<{
 }>;
 
 /** 构造 `RetikzLinkError` 所需的配置参数 */
-type RetikzLinkErrorOptions = RetikzErrorOptions<RetikzLinkErrorCode, RetikzLinkErrorDetails>;
+export type RetikzLinkErrorOptions = RetikzErrorOptions<RetikzLinkErrorCode, RetikzLinkErrorDetails>;
 
 /** `@retikz/link` 抛出的统一结构化错误 */
 export class RetikzLinkError extends RetikzError<RetikzLinkErrorCode, RetikzLinkErrorDetails> {

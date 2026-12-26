@@ -78,13 +78,13 @@ export const allocateFlowContainerWidths = (
     if (
       row.kind !== 'layout' ||
       row.placement.kind !== 'linear' ||
-      !['left', 'right'].includes(row.placement.direction) ||
+      (row.placement.direction !== 'left' && row.placement.direction !== 'right') ||
       row.placement.excludeFromBounds?.length ||
       row.elements.some(child => child.kind !== 'leaf')
     ) {
       return widthFailure(
         authored.get(element.id)!,
-        'Expected a horizontal Entity-only row, or a Group with exactly one such content root.',
+        'Expected a horizontal Node-only row, or a Group with exactly one such content root.',
       );
     }
 

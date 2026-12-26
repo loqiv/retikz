@@ -14,6 +14,8 @@ import { formatCompileOccurrence } from '../../shared';
 import type { SubtreeCompilation } from '../subtree';
 import { calculateLayoutAxisSlotSize } from './proposal';
 
+const ALLOCATION_BOUNDS_KEYS: ReadonlySet<string> = new Set(['x', 'y', 'width', 'height']);
+
 /** 校验并复制组件返回的对齐参考线 */
 export const snapshotAlignmentGuides = (
   guides: ReadonlyArray<LayoutAlignmentGuide>,
@@ -95,7 +97,7 @@ export const snapshotAllocationBounds = (
   }
 
   for (const key of Object.keys(bounds)) {
-    if (key !== 'x' && key !== 'y' && key !== 'width' && key !== 'height') {
+    if (!ALLOCATION_BOUNDS_KEYS.has(key)) {
       throw createContractViolationError(
         `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned invalid allocationBounds; unsupported key '${key}'.`,
       );

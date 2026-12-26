@@ -7,10 +7,6 @@ const throwMalformedTransformError: (message: string) => never = message => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, message);
 };
 
-const throwUnsupportedTransformError: (message: string) => never = message => {
-  throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
-};
-
 /** 按出现顺序将 SVG `transform`（支持 `translate`、`scale`、`matrix`）累积为二维仿射矩阵；空值返回单位矩阵，不支持的函数或格式错误时抛出 `RetikzTexError` */
 export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
   const source = value?.trim();
@@ -60,7 +56,7 @@ export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
         transformArguments[5],
       ];
     } else {
-      throwUnsupportedTransformError(`Unsupported SVG transform: ${functionName}`);
+      throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, `Unsupported SVG transform: ${functionName}`);
     }
 
     matrix = hasMatrix ? multiplyAffine(matrix, localMatrix) : localMatrix;

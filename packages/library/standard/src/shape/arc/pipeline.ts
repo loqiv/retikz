@@ -5,13 +5,13 @@ import type { IRArc } from './schema';
 
 /**
  * 将圆弧或椭圆弧 IR 下沉为单一 Core Path
- * @description 将两项角度字段展开为起止角后，先移动到 `center`；当 `close` 为 `'open'`（缺省值）时输出开放的 `arc` 步骤，为 `'chord'` 或 `'sector'` 时按半径类型输出闭合的 `circlePath` 或 `ellipsePath` 步骤，并将 `label` 附着在弧段步骤而非宿主路径上
+ * @description 将两项角度字段展开为起止角后，先移动到 `center`；当 `closed` 为 `'open'`（缺省值）时输出开放的 `arc` 步骤，为 `'chord'` 或 `'sector'` 时按半径类型输出闭合的 `circlePath` 或 `ellipsePath` 步骤，并将 `label` 附着在弧段步骤而非宿主路径上
  * @param source 圆弧或椭圆弧的持久化 IR 输入
  * @returns 等价的 Core `IRPath`
  */
 export const lowerArc = (source: IRArc): IRPath => {
   const angles = shapeAngles(source);
-  const close = source.close ?? ShapeCloseMode.Open;
+  const closed = source.closed ?? ShapeCloseMode.Open;
   const { label: _hostLabel, ...properties } = pickShapePathProperties(source);
   void _hostLabel;
   const { label, center, radius } = source;
@@ -22,11 +22,11 @@ export const lowerArc = (source: IRArc): IRPath => {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
-      close === ShapeCloseMode.Open
+      closed === ShapeCloseMode.Open
         ? { type: 'step', kind: 'arc', center, radius, ...angles, ...arcLabel }
         : typeof radius === 'number'
-          ? { type: 'step', kind: 'circlePath', radius, ...angles, closed: close, ...arcLabel }
-          : { type: 'step', kind: 'ellipsePath', radius, ...angles, closed: close, ...arcLabel },
+          ? { type: 'step', kind: 'circlePath', radius, ...angles, closed, ...arcLabel }
+          : { type: 'step', kind: 'ellipsePath', radius, ...angles, closed, ...arcLabel },
     ],
   };
 };

@@ -9,6 +9,12 @@ import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
+const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
 type NapiCanvas = {
   width: number;
   height: number;
@@ -19,12 +25,6 @@ type NapiCanvas = {
 
 type NapiCanvasModule = {
   createCanvas: (width: number, height: number) => NapiCanvas;
-};
-
-const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
-  png: 'image/png',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
 };
 
 const assertPositiveFinite = (name: string, value: number): void =>
@@ -71,13 +71,6 @@ const loadCanvas = async (): Promise<NapiCanvasModule> => {
   }
 };
 
-const createOffscreenFactory =
-  (createCanvas: NapiCanvasModule['createCanvas']) =>
-  (width: number, height: number): CanvasRenderingContext2D | null => {
-    const canvas = createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height)));
-    return canvas.getContext('2d');
-  };
-
 const encodeCanvas = async (
   canvas: NapiCanvas,
   format: CanvasNodeImageFormat,
@@ -98,8 +91,12 @@ const encodeCanvas = async (
 };
 
 /**
- * 将编译后的 Scene 绘制并编码为 Node 图片缓冲区
- * @description 需要安装可选 peer dependency `@napi-rs/canvas`；输出尺寸与 Scene 布局会在加载该依赖前完成校验
+ * 在 Node 环境中将已编译的场景绘制并编码为图片二进制缓冲区
+ * @description 依赖可选对等依赖 `@napi-rs/canvas`；输出尺寸与场景布局会在动态加载该依赖之前完成校验
+ * @param scene 已编译的场景对象
+ * @param options 输出尺寸、像素比、图片格式、背景色及底层绘制选项
+ * @returns 编码后的图片 `Buffer`
+ * @throws 尺寸或布局非法、未安装 `@napi-rs/canvas`、无法获取 2D 上下文或编码接口缺失时拒绝并抛出 `RetikzRenderError`
  */
 export const renderSceneToImage = async (scene: Scene, options: SceneImageRenderOptions): Promise<Buffer> => {
   assertPositiveFinite('width', options.width);
@@ -129,7 +126,10 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
     ...options,
     defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
     currentColor: options.currentColor ?? '#000000',
-    createOffscreen: options.createOffscreen ?? createOffscreenFactory(canvasApi.createCanvas),
+    createOffscreen:
+      options.createOffscreen ??
+      ((width: number, height: number) =>
+        canvasApi.createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height))).getContext('2d')),
     resolveCssColor:
       options.resolveCssColor ?? createCssColorNormalizer(() => canvasApi.createCanvas(1, 1).getContext('2d')),
   });

@@ -1,16 +1,20 @@
 import type { IRScene } from '@retikz/core';
-import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render/animation';
-import type { HydrationHandlers } from '@retikz/render/hydration';
+import {
+  calculateDisplaySize,
+  prefersReducedMotion,
+  shouldEnableAnimation,
+  subscribeReducedMotion,
+} from '@retikz/render';
 import type {
-  RenderHandlerContribution,
-  InputRendererFactory,
+  HydrationHandlers,
   InputRenderRuntimeConfig,
+  InputRendererFactory,
+  RenderHandlerContribution,
   RenderRuntimeCanvasConfig,
   RenderTarget,
   RendererFactory,
   RendererHost,
-} from '@retikz/render/runtime';
-import { calculateDisplaySize } from '@retikz/render/runtime';
+} from '@retikz/render';
 
 import type { InputScene } from '../normalize';
 import type { SceneInputBindings, SceneViewOptions } from '../runtime';

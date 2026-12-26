@@ -30,7 +30,7 @@ export const CoordinateCompositionFacetPreview = (values: CoordinateCompositionF
           row: values.headers,
           column: values.headers,
         }}
-        resolve={{ scale: { y: values.scale } }}
+        policy={{ scale: { y: values.scale } }}
         spacing={{ panelGap: values.panelGap }}
       >
         <PlotAxis dimension="x" grid={values.xGridVisible} />

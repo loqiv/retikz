@@ -322,20 +322,20 @@ describe('Table 边框 Graph', () => {
     ).toEqual(lexicalA);
   });
 
-  it('接受完整的有限整数优先级范围并选择较大的极值', () => {
+  it('接受完整的安全整数优先级范围并选择较大的极值', () => {
     const atomKey = 'c:v:1:0';
     const low = contribution(
       atomKey,
       { kind: 'cell', cellId: 'left', row: 0, column: 0, side: 'right' },
-      { priority: -Number.MAX_VALUE, ownerSideRank: 1 },
+      { priority: Number.MIN_SAFE_INTEGER, ownerSideRank: 1 },
     );
     const high = contribution(
       atomKey,
       { kind: 'cell', cellId: 'right', row: 0, column: 1, side: 'left' },
-      { priority: Number.MAX_VALUE },
+      { priority: Number.MAX_SAFE_INTEGER },
     );
 
-    expect(TableBorderContributionSchema.parse(low).priority).toBe(-Number.MAX_VALUE);
+    expect(TableBorderContributionSchema.parse(low).priority).toBe(Number.MIN_SAFE_INTEGER);
     expect(
       resolveCanonicalTableBorderAtoms([
         {
@@ -346,7 +346,7 @@ describe('Table 边框 Graph', () => {
           contributors: [low, high],
         },
       ])[0].winner.priority,
-    ).toBe(Number.MAX_VALUE);
+    ).toBe(Number.MAX_SAFE_INTEGER);
   });
 
   it('对贡献者进行规范排序并拒绝重复或不匹配的键', () => {

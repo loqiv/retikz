@@ -2,7 +2,7 @@
 
 ## Compilation and rendering
 
-#### <ApiSourceLink label={"prepareDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={189}>prepareDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"prepareDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={446}>prepareDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -10,11 +10,11 @@
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature  | Description |
-| ---------- | -------- | ----------------- | ----------- |
-| Parameters | `input`  | `unknown`         | —           |
-|            | `theme?` | `ThemeMode`       | —           |
-| Returns    | —        | `PreparedDiagram` | —           |
+| Category   | Name              | Type / signature                     | Description |
+| ---------- | ----------------- | ------------------------------------ | ----------- |
+| Parameters | `input`           | `unknown`                            | —           |
+|            | `themeOrOptions?` | `ThemeMode \| PrepareDiagramOptions` | —           |
+| Returns    | —                 | `PreparedDiagram`                    | —           |
 
 </ApiTable>
 
@@ -23,7 +23,10 @@
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const prepareDiagram: (input: unknown, theme?: ThemeMode) => PreparedDiagram;
+export declare const prepareDiagram: (
+  input: unknown,
+  themeOrOptions?: ThemeMode | PrepareDiagramOptions,
+) => PreparedDiagram;
 ```
 
 </DocTab>
@@ -65,11 +68,11 @@ export declare const renderPrepared: ({ scene }: PreparedDiagram) => RenderedSvg
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature | Description |
-| ---------- | -------- | ---------------- | ----------- |
-| Parameters | `input`  | `unknown`        | —           |
-|            | `theme?` | `ThemeMode`      | —           |
-| Returns    | —        | `string`         | —           |
+| Category   | Name              | Type / signature                     | Description |
+| ---------- | ----------------- | ------------------------------------ | ----------- |
+| Parameters | `input`           | `unknown`                            | —           |
+|            | `themeOrOptions?` | `ThemeMode \| PrepareDiagramOptions` | —           |
+| Returns    | —                 | `string`                             | —           |
 
 </ApiTable>
 
@@ -78,14 +81,14 @@ export declare const renderPrepared: ({ scene }: PreparedDiagram) => RenderedSvg
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
+export declare const renderSvg: (input: unknown, themeOrOptions?: ThemeMode | PrepareDiagramOptions) => string;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"renderPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={27}>renderPng</ApiSourceLink>
+#### <ApiSourceLink label={"renderPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={30}>renderPng</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -95,7 +98,7 @@ export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
 
 | Category   | Name                       | Type / signature       | Description |
 | ---------- | -------------------------- | ---------------------- | ----------- |
-| Parameters | `{ scene }`                | `PreparedDiagram`      | —           |
+| Parameters | `{ scene, theme }`         | `PreparedDiagram`      | —           |
 |            | `{ dpr = 1, background }?` | `PngOptions`           | —           |
 | Returns    | —                          | `Promise<RenderedPng>` | —           |
 
@@ -107,7 +110,7 @@ export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
 
 ```ts
 export declare const renderPng: (
-  { scene }: PreparedDiagram,
+  { scene, theme }: PreparedDiagram,
   { dpr = 1, background }?: PngOptions,
 ) => Promise<RenderedPng>;
 ```
@@ -116,7 +119,41 @@ export declare const renderPng: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PreparedDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={17}>PreparedDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"PrepareDiagramOptions"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={65}>PrepareDiagramOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable>
+
+| Member           | Type                                      | Default | Description                                                                   |
+| ---------------- | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `contributions?` | `ReadonlyArray<CoreProviderContribution>` | —       | Domain provider contributions merged on top of built-in dependency resolution |
+| `definitions?`   | `CoreProviderDefinitions`                 | —       | Custom Core provider definitions merged on top of built-in defaults           |
+| `lowerTex?`      | `TexLowerer`                              | —       | Optional TeX math lowerer                                                     |
+| `theme?`         | `ThemeMode`                               | —       | Explicit theme mode overriding the IR root `theme.mode`                       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export interface PrepareDiagramOptions {
+  theme?: ThemeMode;
+  definitions?: CoreProviderDefinitions;
+  contributions?: ReadonlyArray<CoreProviderContribution>;
+  lowerTex?: TexLowerer;
+}
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"PreparedDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={77}>PreparedDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -182,7 +219,7 @@ export interface RenderedSvg {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RenderedPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={19}>RenderedPng</ApiSourceLink>
+#### <ApiSourceLink label={"RenderedPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={20}>RenderedPng</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -190,10 +227,11 @@ export interface RenderedSvg {
 
 <ApiTable>
 
-| Member      | Type          | Default | Description                |
-| ----------- | ------------- | ------- | -------------------------- |
-| `content`   | `Uint8Array`  | —       | Encoded PNG binary payload |
-| `mediaType` | `'image/png'` | —       | Output media type          |
+| Member      | Type                | Default | Description                                  |
+| ----------- | ------------------- | ------- | -------------------------------------------- |
+| `content`   | `Uint8Array`        | —       | Encoded PNG binary payload                   |
+| `mediaType` | `'image/png'`       | —       | Output media type                            |
+| `warnings`  | `Array<Diagnostic>` | —       | Fallback warnings collected during rendering |
 
 </ApiTable>
 
@@ -205,6 +243,7 @@ export interface RenderedSvg {
 export interface RenderedPng {
   mediaType: 'image/png';
   content: Uint8Array;
+  warnings: Array<Diagnostic>;
 }
 ```
 
@@ -212,7 +251,7 @@ export interface RenderedPng {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PngOptions"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={8}>PngOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PngOptions"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={9}>PngOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -255,7 +294,7 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 ## Schema discovery
 
-#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={207}>describeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={199}>describeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -263,25 +302,25 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 <ApiTable variant="parameters">
 
-| Overload | Category   | Name         | Type / signature                                             | Description                                                                                                                                           |
-| -------- | ---------- | ------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | Parameters | `packageId?` | `undefined`                                                  | Lists the packages currently supported by the CLI<br />Returns supported packages when omitted or `undefined`                                         |
-|          | Returns    | —            | `Promise<SchemaPackagesResult>`                              | Supported package list                                                                                                                                |
-| 2        | Parameters | `packageId`  | `string`                                                     | Lists the queryable components of a package<br />Short package key                                                                                    |
-|          |            | `name?`      | `undefined`                                                  | Returns the queryable component catalog for the package when omitted or `undefined`                                                                   |
-|          | Returns    | —            | `Promise<SchemaCatalogResult>`                               | Queryable component catalog for the package                                                                                                           |
-| 3        | Parameters | `packageId`  | `string`                                                     | Queries input-side JSON Schema for a component from an installed package catalog without deriving export names from user input<br />Short package key |
-|          |            | `name`       | `string`                                                     | Component query name                                                                                                                                  |
-|          |            | `options?`   | `Readonly<{ depth?: number; path?: string }>`                | Author property path and expansion depth; defaults to 1 level, 0 returns the full contract                                                            |
-|          | Returns    | —            | `Promise<SchemaDetailResult>`                                | JSON Schema description for the selected component                                                                                                    |
-| 4        | Parameters | `packageId`  | `string`                                                     | Loads a component input JSON Schema once and returns separate views for multiple author property paths<br />Short package key                         |
-|          |            | `name`       | `string`                                                     | Component query name                                                                                                                                  |
-|          |            | `options`    | `Readonly<{ depth?: number; paths: ReadonlyArray<string> }>` | Author property path list and expansion depth; defaults to 1 level, 0 returns full contracts                                                          |
-|          | Returns    | —            | `Promise<SchemaPathsDetailResult>`                           | Component JSON Schema descriptions keyed by requested path                                                                                            |
-| 5        | Parameters | `packageId`  | `string`                                                     | Queries input-side JSON Schemas for multiple components in the same package<br />Short package key                                                    |
-|          |            | `names`      | `readonly Array<string>`                                     | List of component query names                                                                                                                         |
-|          |            | `options?`   | `Readonly<{ depth?: number }>`                               | Expansion depth; defaults to 1 level, 0 returns full contracts                                                                                        |
-|          | Returns    | —            | `Promise<SchemaBatchDetailResult>`                           | Component JSON Schema descriptions in requested order                                                                                                 |
+| Overload | Category   | Name         | Type / signature                                                                   | Description                                                                                                                                           |
+| -------- | ---------- | ------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Parameters | `packageId?` | `undefined`                                                                        | Lists the packages currently supported by the CLI<br />Returns supported packages when omitted or `undefined`                                         |
+|          | Returns    | —            | `Promise<SchemaPackagesResult>`                                                    | Supported package list                                                                                                                                |
+| 2        | Parameters | `packageId`  | `string`                                                                           | Lists the queryable components of a package<br />Short package key                                                                                    |
+|          |            | `name?`      | `undefined`                                                                        | Returns the queryable component catalog for the package when omitted or `undefined`                                                                   |
+|          | Returns    | —            | `Promise<SchemaCatalogResult>`                                                     | Queryable component catalog for the package                                                                                                           |
+| 3        | Parameters | `packageId`  | `string`                                                                           | Queries input-side JSON Schema for a component from an installed package catalog without deriving export names from user input<br />Short package key |
+|          |            | `name`       | `string`                                                                           | Component query name                                                                                                                                  |
+|          |            | `options?`   | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>`                | Author property path and expansion depth; defaults to 1 level, 0 returns the full contract                                                            |
+|          | Returns    | —            | `Promise<SchemaDetailResult>`                                                      | JSON Schema description for the selected component                                                                                                    |
+| 4        | Parameters | `packageId`  | `string`                                                                           | Loads a component input JSON Schema once and returns separate views for multiple author property paths<br />Short package key                         |
+|          |            | `name`       | `string`                                                                           | Component query name                                                                                                                                  |
+|          |            | `options`    | `Readonly<{`<br />`paths: ReadonlyArray<string>;`<br />`depth?: number;`<br />`}>` | Author property path list and expansion depth; defaults to 1 level, 0 returns full contracts                                                          |
+|          | Returns    | —            | `Promise<SchemaPathsDetailResult>`                                                 | Component JSON Schema descriptions keyed by requested path                                                                                            |
+| 5        | Parameters | `packageId`  | `string`                                                                           | Queries input-side JSON Schemas for multiple components in the same package<br />Short package key                                                    |
+|          |            | `names`      | `ReadonlyArray<string>`                                                            | List of component query names                                                                                                                         |
+|          |            | `options?`   | `Readonly<{`<br />`depth?: number;`<br />`}>`                                      | Expansion depth; defaults to 1 level, 0 returns full contracts                                                                                        |
+|          | Returns    | —            | `Promise<SchemaBatchDetailResult>`                                                 | Component JSON Schema descriptions in requested order                                                                                                 |
 
 </ApiTable>
 
@@ -292,26 +331,28 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 ```ts
 (packageId?: undefined) => Promise<SchemaPackagesResult>
 (packageId: string, name?: undefined) => Promise<SchemaCatalogResult>
-(packageId: string, name: string, options?: Readonly<{ depth?: number; path?: string }>) => Promise<SchemaDetailResult>
-(packageId: string, name: string, options: Readonly<{ depth?: number; paths: ReadonlyArray<string> }>) => Promise<SchemaPathsDetailResult>
-(packageId: string, names: readonly Array<string>, options?: Readonly<{ depth?: number }>) => Promise<SchemaBatchDetailResult>
+(packageId: string, name: string, options?: Readonly<{ path?: string; depth?: number; }>) => Promise<SchemaDetailResult>
+(packageId: string, name: string, options: Readonly<{ paths: ReadonlyArray<string>; depth?: number; }>) => Promise<SchemaPathsDetailResult>
+(packageId: string, names: ReadonlyArray<string>, options?: Readonly<{ depth?: number; }>) => Promise<SchemaBatchDetailResult>
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaDescriptionResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={93}>SchemaDescriptionResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaDescriptionResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={94}>SchemaDescriptionResult</ApiSourceLink>
 
-<DocTabs defaultValue="packages">
+<DocTabs defaultValue="batch">
 
-<DocTab value="packages" label="Members · Package list">
+<DocTab value="batch" label="Members · Batch component schemas">
 
 <ApiTable>
 
-| Member     | Type                          | Default | Description                                          |
-| ---------- | ----------------------------- | ------- | ---------------------------------------------------- |
-| `packages` | `Array<SchemaPackageSummary>` | —       | Packages currently registered for CLI schema queries |
+| Member        | Type                      | Default | Description                                              |
+| ------------- | ------------------------- | ------- | -------------------------------------------------------- |
+| `packageName` | `string`                  | —       | Resolved npm package name                                |
+| `schemas`     | `Array<SchemaBatchEntry>` | —       | Component schema details returned in the requested order |
+| `version`     | `string`                  | —       | Resolved package version                                 |
 
 </ApiTable>
 
@@ -347,6 +388,18 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 </DocTab>
 
+<DocTab value="packages" label="Members · Package list">
+
+<ApiTable>
+
+| Member     | Type                          | Default | Description                                          |
+| ---------- | ----------------------------- | ------- | ---------------------------------------------------- |
+| `packages` | `Array<SchemaPackageSummary>` | —       | Packages currently registered for CLI schema queries |
+
+</ApiTable>
+
+</DocTab>
+
 <DocTab value="paths" label="Members · Batch path schemas">
 
 <ApiTable>
@@ -363,20 +416,6 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 </DocTab>
 
-<DocTab value="batch" label="Members · Batch component schemas">
-
-<ApiTable>
-
-| Member        | Type                      | Default | Description                                              |
-| ------------- | ------------------------- | ------- | -------------------------------------------------------- |
-| `packageName` | `string`                  | —       | Resolved npm package name                                |
-| `schemas`     | `Array<SchemaBatchEntry>` | —       | Component schema details returned in the requested order |
-| `version`     | `string`                  | —       | Resolved package version                                 |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="definition" label="Type definition">
 
 ```ts
@@ -388,7 +427,7 @@ export type SchemaDescriptionResult =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPackagesResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={21}>SchemaPackagesResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPackagesResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={22}>SchemaPackagesResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -416,7 +455,7 @@ export interface SchemaPackagesResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPackageSummary"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={11}>SchemaPackageSummary</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPackageSummary"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={12}>SchemaPackageSummary</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -448,7 +487,7 @@ export interface SchemaPackageSummary {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaCatalogResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={35}>SchemaCatalogResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaCatalogResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={36}>SchemaCatalogResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -480,7 +519,7 @@ export interface SchemaCatalogResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaCatalogEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={27}>SchemaCatalogEntry</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaCatalogEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={28}>SchemaCatalogEntry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -510,7 +549,7 @@ export interface SchemaCatalogEntry {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={45}>SchemaDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={46}>SchemaDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -546,7 +585,7 @@ export interface SchemaDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPathsDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={59}>SchemaPathsDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPathsDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={60}>SchemaPathsDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -582,7 +621,7 @@ export interface SchemaPathsDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaBatchDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={83}>SchemaBatchDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaBatchDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={84}>SchemaBatchDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -614,7 +653,7 @@ export interface SchemaBatchDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaBatchEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={73}>SchemaBatchEntry</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaBatchEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={74}>SchemaBatchEntry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

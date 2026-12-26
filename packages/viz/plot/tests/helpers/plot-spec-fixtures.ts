@@ -39,8 +39,8 @@ export const createPolarPieSpec = (
   ],
   coordinate: {
     type: 'polar2D',
-    angle: scales.angle,
-    radius: scales.radius,
+    x: scales.angle,
+    y: scales.radius,
     startAngle: 0,
     endAngle: 360,
     innerRadius,
@@ -88,7 +88,7 @@ export const createPolarRadialBarSpec = (): IRPlot => ({
     { type: 'linear', name: 'radius' },
     { type: 'ordinal', name: 'color' },
   ],
-  coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', startAngle: 0, endAngle: 360, innerRadius: 0 },
+  coordinate: { type: 'polar2D', x: 'angle', y: 'radius', startAngle: 0, endAngle: 360, innerRadius: 0 },
   marks: [
     {
       type: 'interval',

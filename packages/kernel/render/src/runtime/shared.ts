@@ -3,7 +3,19 @@ import { createSceneIdentity } from '@retikz/reconciler';
 import type { SceneIdentity } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { HydrationController } from '../hydration';
+
+type SceneIdentityMapNode<TValue> = {
+  children: Map<string, SceneIdentityMapNode<TValue>>;
+  entry?: Readonly<{ value: TValue }>;
+};
+
+/** 同一语义归属者的公开 ID 聚合状态 */
+type SemanticOwnerPublicIdState = {
+  /** 首次出现的公开 ID */
+  publicId: string;
+  /** 是否出现相互冲突的公开 ID */
+  ambiguous: boolean;
+};
 
 /** 判断动态值是否为普通对象 */
 const isPlainObject = (value: object): boolean => {
@@ -11,31 +23,63 @@ const isPlainObject = (value: object): boolean => {
   return prototype === Object.prototype || prototype === null;
 };
 
-type SceneIdentityMapNode<TValue> = {
-  children: Map<string, SceneIdentityMapNode<TValue>>;
-  entry?: Readonly<{ value: TValue }>;
-};
+/** 基于前缀树维护路径唯一性与自动裁剪的场景身份值索引 */
+export class SceneIdentityMap<TValue> {
+  private readonly root: SceneIdentityMapNode<TValue> = { children: new Map() };
 
-/** 以结构化 identity path 建立经 Runtime contract 校验的值索引 */
-export type SceneIdentityMap<TValue> = Readonly<{
-  /** 查询 exact identity 对应的值 */
-  get: (identity: SceneIdentity) => TValue | undefined;
-  /** 判断 exact identity 是否已存在 */
-  has: (identity: SceneIdentity) => boolean;
-  /** 写入尚不存在的 exact identity */
-  set: (identity: SceneIdentity, value: TValue) => boolean;
-  /** 删除 exact identity */
-  delete: (identity: SceneIdentity) => boolean;
-}>;
+  constructor(entries: ReadonlyArray<readonly [SceneIdentity, TValue]> = []) {
+    for (const [identity, value] of entries) {
+      if (!this.set(identity, value)) {
+        throw new RetikzRenderError({
+          code: RetikzRenderErrorCode.SceneIdentityInvalid,
+          message: 'Duplicate runtime identity path',
+          cause: createSceneIdentity(identity.path),
+        });
+      }
+    }
+  }
 
-/** 创建基于路径 trie（不拼接 key）的 Runtime identity 值索引；初始条目存在重复路径时抛出错误 */
-export const createSceneIdentityMap = <TValue>(
-  entries: ReadonlyArray<readonly [SceneIdentity, TValue]>,
-): SceneIdentityMap<TValue> => {
-  const root: SceneIdentityMapNode<TValue> = { children: new Map() };
+  /** 查询指定身份对应的值 */
+  get(identity: SceneIdentity): TValue | undefined {
+    return this.locate(identity, false)?.entry?.value;
+  }
 
-  const locate = (identity: SceneIdentity, create: boolean): SceneIdentityMapNode<TValue> | undefined => {
-    let current = root;
+  /** 为尚不存在的身份写入值，已存在时返回 `false` */
+  set(identity: SceneIdentity, value: TValue): boolean {
+    const node = this.locate(identity, true);
+    if (node === undefined || node.entry !== undefined) return false;
+
+    node.entry = { value };
+
+    return true;
+  }
+
+  /** 删除指定身份的记录并自底向上裁剪空分支，不存在时返回 `false` */
+  delete(identity: SceneIdentity): boolean {
+    const trail: Array<readonly [SceneIdentityMapNode<TValue>, string, SceneIdentityMapNode<TValue>]> = [];
+    let current = this.root;
+    for (const segment of identity.path) {
+      const child = current.children.get(segment);
+      if (child === undefined) return false;
+      trail.push([current, segment, child]);
+      current = child;
+    }
+    if (current.entry === undefined) return false;
+
+    delete current.entry;
+
+    // 自底向上裁剪无 entry 且无子节点的空 trie 分支，避免长会话累积历史路径
+    for (let index = trail.length - 1; index >= 0; index -= 1) {
+      const [parent, segment, node] = trail[index];
+      if (node.entry !== undefined || node.children.size > 0) break;
+      parent.children.delete(segment);
+    }
+
+    return true;
+  }
+
+  private locate(identity: SceneIdentity, create: boolean): SceneIdentityMapNode<TValue> | undefined {
+    let current = this.root;
     for (const segment of identity.path) {
       let child: SceneIdentityMapNode<TValue> | undefined = current.children.get(segment);
       if (child === undefined) {
@@ -48,53 +92,14 @@ export const createSceneIdentityMap = <TValue>(
     }
 
     return current;
-  };
-
-  const get = (identity: SceneIdentity): TValue | undefined => locate(identity, false)?.entry?.value;
-
-  const set = (identity: SceneIdentity, value: TValue): boolean => {
-    const node = locate(identity, true);
-    if (node === undefined || node.entry !== undefined) return false;
-
-    node.entry = { value };
-
-    return true;
-  };
-
-  const remove = (identity: SceneIdentity): boolean => {
-    const node = locate(identity, false);
-    if (node?.entry === undefined) return false;
-
-    delete node.entry;
-
-    return true;
-  };
-
-  for (const [identity, value] of entries) {
-    if (!set(identity, value))
-      throw new RetikzRenderError({
-        code: RetikzRenderErrorCode.SceneIdentityInvalid,
-        message: 'Duplicate runtime identity path',
-        cause: createSceneIdentity(identity.path),
-      });
   }
+}
 
-  return Object.freeze({ get, has: identity => get(identity) !== undefined, set, delete: remove });
-};
-
-/** 同一 semantic owner 的公开 id 聚合状态 */
-type SemanticOwnerPublicIdState = {
-  /** 首个公开 id */
-  publicId: string;
-  /** 是否观察到相互冲突的公开 id */
-  ambiguous: boolean;
-};
-
-/** 按 semantic owner 聚合可供匿名 occurrence 继承的唯一公开 id；同一 id 重复出现仍视为唯一，冲突 id 则不提供回退 */
+/** 按语义归属者聚合可供匿名图元继承的唯一公开 ID；相同 ID 重复出现视为唯一，冲突时不提供回退 */
 export const createSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {
-  const stateByOwner = createSceneIdentityMap<SemanticOwnerPublicIdState>([]);
+  const stateByOwner = new SceneIdentityMap<SemanticOwnerPublicIdState>();
   const states: Array<readonly [SceneIdentity, SemanticOwnerPublicIdState]> = [];
 
   for (const node of topology) {
@@ -108,12 +113,12 @@ export const createSemanticOwnerPublicIdMap = (
     } else if (existing.publicId !== node.publicId) existing.ambiguous = true;
   }
 
-  return createSceneIdentityMap(
+  return new SceneIdentityMap(
     states.flatMap(([identity, state]) => (state.ambiguous ? [] : ([[identity, state.publicId]] as const))),
   );
 };
 
-/** 按 effective public id 聚合完整 topology primitive paths */
+/** 按有效公开 ID 聚合拓扑中的全部图元属性路径 */
 export const createPublicIdPrimitivePathMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; primitivePath: PropertyPath; publicId?: string }>>,
   publicIdByOwner: SceneIdentityMap<string>,
@@ -132,7 +137,7 @@ export const createPublicIdPrimitivePathMap = (
   return new Map(Array.from(pathsByPublicId, ([publicId, paths]) => [publicId, Object.freeze(paths)] as const));
 };
 
-/** 比较 Runtime public DTO；函数与非普通对象按 identity 比较 */
+/** 对运行时数据做结构相等性比较；函数与非普通对象按引用相等比较 */
 export const isRuntimeStructurallyEqual = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
   if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) return false;
@@ -157,7 +162,7 @@ export const isRuntimeStructurallyEqual = (left: unknown, right: unknown): boole
   return leftKeys.every(key => isRuntimeStructurallyEqual(Reflect.get(left, key), Reflect.get(right, key)));
 };
 
-/** 依序执行全部清理任务，并在完成 best-effort 清理后重抛首个失败 */
+/** 依次执行全部清理任务，全部尝试完成后重抛首个捕获的异常 */
 export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void => {
   let failed = false;
   let firstCause: unknown;
@@ -176,31 +181,28 @@ export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void 
   if (failed) throw firstCause;
 };
 
-/** renderer prepared token 失败后仍需由最终 dispose 重试的 candidate hydration 清理队列 */
-type HydrationCleanupQueue = Readonly<{
-  /** 尝试清理 controller；失败时保留到 pending 队列 */
-  dispose: (controller: HydrationController) => void;
-  /** best-effort 重试全部 pending controller */
-  disposePending: () => void;
-}>;
+/** 跨提交周期保留释放失败对象的延迟清理队列 */
+export class DisposableCleanupQueue<T extends Readonly<{ dispose: () => void }>> {
+  private readonly pending = new Set<T>();
 
-/** 创建跨 prepared token 生命周期保留失败 candidate controller 的清理队列 */
-export const createHydrationCleanupQueue = (): HydrationCleanupQueue => {
-  const pending = new Set<HydrationController>();
-
-  const dispose = (controller: HydrationController): void => {
+  /** 尝试释放对象；失败时保留到待重试队列 */
+  dispose(item: T): void {
     try {
-      controller.dispose();
-      pending.delete(controller);
+      item.dispose();
+      this.pending.delete(item);
     } catch (cause) {
-      pending.add(controller);
+      this.pending.add(item);
       throw cause;
     }
-  };
+  }
 
-  const disposePending = (): void => {
-    runBestEffortCleanup([...pending].map(controller => () => dispose(controller)));
-  };
+  /** 直接登记已确认初次释放失败的对象 */
+  retain(item: T): void {
+    this.pending.add(item);
+  }
 
-  return Object.freeze({ dispose, disposePending });
-};
+  /** 尽力重试队列中全部待释放对象 */
+  disposePending(): void {
+    runBestEffortCleanup([...this.pending].map(item => () => this.dispose(item)));
+  }
+}

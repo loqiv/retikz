@@ -310,7 +310,7 @@ export const resolveTableCellPlans = (
   };
   const plans = model.cells.map(cell => initialPlanOf(cell, styleByLocation, shouldCaptureArtifacts));
   const legendDescriptors: Array<TableLegendDescriptor> = [];
-  const encodingSummaries = parsedEncodings.map(encoding => {
+  const encodingSummaries = parsedEncodings.map((encoding, encodingIndex) => {
     const selected = model.cells.flatMap((cell, index) =>
       cell.payload.kind === TableCellPayloadKind.Value &&
       cell.payload.value !== null &&
@@ -323,6 +323,7 @@ export const resolveTableCellPlans = (
       values: selected.map(candidate => candidate.value),
       context: options.scaleContext,
       registry: registry!,
+      encodingIndex,
     });
     const cellIndices: Array<number> = [];
     if (resolution !== undefined) {

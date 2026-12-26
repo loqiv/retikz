@@ -8,6 +8,8 @@
 - 提供作者侧入口 `defineXxx()`。
 - 定义能力函数 context：`XxxResolveContext`、`XxxEmitContext`、`XxxCompileContext` 等。
 - 上下文或解析选项承载多个已建表的 `ReadonlyMap` 注册表时，统一收归单个 `registries` 子对象（可复用共享子集类型），不在顶层平铺多个 `*Registry` 字段；`definitions` / `implementations` 仅用于输入数组选项，不与 `registries` 混用。
+- 扩展协议按问题本质设计为「最小核心原语 + 通用兜底机制 + 内置按需闭式 / 性能覆写」：自定义作者仅实现最小核心契约（如点投影、基础映射）即可自动获得完整默认管线能力，内置形态复用同一契约按需覆写；必要时将语义定义（同步 Schema 与静态分析）与计算实现解耦。
+- 允许承载嵌套 `IRChild` 或跨层透传状态的公开扩展契约，其自身须提供槽位传递（`CompositeSlotTransfer`）或基于 Core `CompositeContextKey` 的透传能力，禁止内置能力绕过公开契约或硬编码容器白名单；扩展输出校验器仅校验通用契约 / 几何不变量与求值确定性（如对纯映射回调做重复调用一致性守卫），禁止耦合内置默认提供者的私有启发式结果。
 - 放能力无关、无具体内置绑定的 helper。
 
 不放内置 definition、registry 合并 / 诊断、pipeline / compile 状态或 IR schema 本身。

@@ -4,7 +4,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { ThemeMode } from '../../shared';
 
-/** 校验场景或作用域对主题风格与明暗模式的稀疏覆盖 */
+/** 主题名称与明暗模式覆盖配置 */
 export const ThemeSchema = strictObject({
   name: NonBlankStringSchema.optional().describe('Inherits the enclosing theme name when omitted.'),
   mode: zodEnum(ThemeMode).optional().describe('Inherits the enclosing theme mode when omitted.'),

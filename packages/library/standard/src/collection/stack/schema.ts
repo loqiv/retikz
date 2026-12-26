@@ -18,7 +18,7 @@ import {
 import type { IRCell } from '../_cell/schema';
 import { CollectionDirection, StandardCollectionType } from '../constants';
 
-/** 校验栈的堆叠布局配置，包含栈底到栈顶的方向（`direction` 默认 `'up'`）、是否对调操作箭头侧向（`reverseArrows` 默认 `false`）与相邻单元格间距（`gap` 默认 `8`） */
+/** 栈堆叠布局配置 */
 export const StackLayoutSchema = strictObject({
   direction: zodEnum(CollectionDirection).default(CollectionDirection.Up).describe('Direction from bottom to top.'),
   reverseArrows: boolean().default(false).describe('Swap operation arrow sides without changing flow or cell order.'),
@@ -42,7 +42,7 @@ const StackBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-/** 栈的显式单元格输入分支 */
+/** 栈显式单元格输入分支 */
 const StackItemsSchema = StackBaseSchema.extend({
   items: array(union([string(), CellSchema])).describe('Cells ordered from bottom to top.'),
   data: never().optional(),
@@ -50,7 +50,7 @@ const StackItemsSchema = StackBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/** 栈的 JSON 数据输入分支 */
+/** 栈 JSON 数据输入分支 */
 const StackDataSchema = StackBaseSchema.extend({
   data: array(JsonValueSchema).readonly().describe('JSON values ordered from bottom to top.'),
   items: never().optional(),
@@ -58,7 +58,7 @@ const StackDataSchema = StackBaseSchema.extend({
   dataExpand: DataExpandSchema,
 });
 
-/** 栈的骨架占位输入分支 */
+/** 栈示意骨架输入分支 */
 const StackSkeletonInputSchema = StackBaseSchema.extend({
   skeleton: LinearCellSkeletonSchema,
   items: never().optional(),
@@ -66,10 +66,7 @@ const StackSkeletonInputSchema = StackBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/**
- * 校验栈（Stack）组件的完整声明输入，按栈底到栈顶顺序接收显式单元格（`items`）、JSON 数据（`data`）或骨架占位（`skeleton`）三种互斥数据源，最后一项位于开放的栈顶端
- * @description 校验显式单元格的 `id` 在同一栈内不重复
- */
+/** 栈组件配置 */
 export const StackSchema: ZodUnion<
   readonly [typeof StackItemsSchema, typeof StackDataSchema, typeof StackSkeletonInputSchema]
 > = union([StackItemsSchema, StackDataSchema, StackSkeletonInputSchema])

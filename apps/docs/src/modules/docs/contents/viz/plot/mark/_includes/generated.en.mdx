@@ -6,21 +6,21 @@
 
 <ZodSchema name="MarkSchema" />
 
-Every mark can use `defaultColorGroup` to declare a shared fallback color. A named group consumes one `palette.series` slot at its first appearance and reuses it for later members; ungrouped marks each consume the next slot in declaration order. Explicit color encodings and constant paints still take precedence.
+Every mark can use `defaultColorGroup` to declare a shared fallback color. A named group consumes one `palette.categorical` slot at its first appearance and reuses it for later members; ungrouped marks each consume the next slot in declaration order. Explicit color encodings and constant paints still take precedence.
 
-#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={76}>MarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkPlacementSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={98}>MarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="MarkPlacementSchema" />
 
-#### <ApiSourceLink label={"PositionAdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={70}>PositionAdjustmentOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PositionAdjustmentOperationSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={92}>PositionAdjustmentOperationSchema</ApiSourceLink>
 
 <ZodSchema name="PositionAdjustmentOperationSchema" />
 
-#### <ApiSourceLink label={"JitterPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={50}>JitterPositionAdjustmentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"JitterPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={70}>JitterPositionAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema name="JitterPositionAdjustmentSchema" />
 
-#### <ApiSourceLink label={"PlotRandomDistributionSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={44}>PlotRandomDistributionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotRandomDistributionSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={64}>PlotRandomDistributionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotRandomDistributionSchema"
@@ -31,11 +31,11 @@ Every mark can use `defaultColorGroup` to declare a shared fallback color. A nam
   }}
 />
 
-#### <ApiSourceLink label={"JitterRatioSpanSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={22}>JitterRatioSpanSchema</ApiSourceLink>
+#### <ApiSourceLink label={"JitterRatioSpanSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={42}>JitterRatioSpanSchema</ApiSourceLink>
 
 <ZodSchema name="JitterRatioSpanSchema" />
 
-#### <ApiSourceLink label={"CustomPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/placement.ts"} startLine={61}>CustomPositionAdjustmentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomPositionAdjustmentSchema"} path={"packages/viz/plot/src/schemas/adjustment.ts"} startLine={83}>CustomPositionAdjustmentSchema</ApiSourceLink>
 
 <ZodSchema name="CustomPositionAdjustmentSchema" />
 

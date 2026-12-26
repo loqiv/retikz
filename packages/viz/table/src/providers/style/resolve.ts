@@ -2,7 +2,7 @@ import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { isRecord } from '@retikz/foundation';
 
 import type { TableThemeDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 import { TableDefaultsSchema } from '../../schemas';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
@@ -40,6 +40,8 @@ const mergeRecord = (
       delete result[field];
       return;
     }
+
+    if (isRecord(value) && Object.values(value).every(child => child === undefined)) return;
 
     if (
       isRecord(result[field]) &&
@@ -90,13 +92,6 @@ export const mergeTableDefaults = (
   return pruneClearedRecords(result, true) as IRTableDefaults;
 };
 
-const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): ReadonlyArray<TableThemeDefaultsSource> =>
-  layers.map(layer => ({
-    kind: layer.kind,
-    path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
-  }));
-
 /**
  * 根据生效 Core 主题与已注入表格主题定义解析表格默认样式
  * @param canonicalTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
@@ -112,7 +107,12 @@ export const resolveTableThemeDefaults = (
   const definitions = resolveTableThemeRegistry(tableThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
-    throw new RetikzTableError(`Table theme '${name}' is not registered.`);
+    const available = [...definitions.keys()].sort();
+    throw new RetikzTableError({
+      code: RetikzTableErrorCode.ProviderUnknown,
+      message: `Table theme '${name}' is not registered.`,
+      details: { providerKey: name, available },
+    });
   }
 
   const neutralDefaults = mergeTableDefaults(cloneTableBaselineDefaults(mode), {
@@ -131,7 +131,12 @@ export const resolveTableThemeDefaults = (
         ...(parsedDefaults === undefined ? {} : { defaults: parsedDefaults }),
       });
     } catch (cause) {
-      throw new RetikzTableError(`Table theme '${name}' resolution failed.`, { cause });
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ThemeInvalid,
+        message: `Table theme '${name}' resolution failed.`,
+        details: { providerKey: name },
+        cause,
+      });
     }
   }
 
@@ -144,6 +149,10 @@ export const resolveTableThemeDefaults = (
     ...(name === undefined ? {} : { name }),
     mode,
     defaults,
-    layers: sourceRecordsOf(layers),
+    layers: layers.map(layer => ({
+      kind: layer.kind,
+      path: layer.path,
+      ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
+    })),
   };
 };

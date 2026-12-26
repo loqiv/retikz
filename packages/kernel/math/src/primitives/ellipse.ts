@@ -1,6 +1,6 @@
 import type { CenteredShape } from '../transforms';
 import { localToWorld, worldToLocal } from '../transforms';
-import type { BoundsHalfAxes } from './bounds';
+import type { BoundsHalfAxes, BoundsRect } from './bounds';
 import type { Position } from './point';
 
 /** 椭圆：中心 + 半轴 + 可选旋转 */
@@ -78,5 +78,36 @@ export const ellipse = {
     const t = 1 / Math.sqrt(a * a + b * b);
 
     return localToWorld(e, [lx * t, ly * t]);
+  },
+  /**
+   * 计算椭圆（支持可选旋转弧度）的轴对齐外接矩形
+   * @description `rotate` 省略或为 `0` 时直接返回局部未旋转外接矩形；否则按解析极值计算旋转后的精确轴对齐包围盒
+   * @param e 椭圆定义（`rotate` 单位为弧度）
+   * @returns 新建的轴对齐外接矩形
+   */
+  bounds: (e: Ellipse): BoundsRect => {
+    const rotate = e.rotate ?? 0;
+    if (rotate === 0) {
+      const halfWidth = Math.abs(e.rx);
+      const halfHeight = Math.abs(e.ry);
+      return {
+        x: e.x - halfWidth,
+        y: e.y - halfHeight,
+        width: halfWidth * 2,
+        height: halfHeight * 2,
+      };
+    }
+
+    const cos = Math.cos(rotate);
+    const sin = Math.sin(rotate);
+    const halfWidth = Math.hypot(e.rx * cos, e.ry * sin);
+    const halfHeight = Math.hypot(e.rx * sin, e.ry * cos);
+
+    return {
+      x: e.x - halfWidth,
+      y: e.y - halfHeight,
+      width: halfWidth * 2,
+      height: halfHeight * 2,
+    };
   },
 };

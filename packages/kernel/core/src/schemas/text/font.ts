@@ -66,7 +66,7 @@ export const webFontSizeRatio = {
   [WebFontSizePreset.Xl9]: 8,
 } as const satisfies Record<ValueOf<typeof WebFontSizePreset>, number>;
 
-/** 校验正数 em 或 rem 字号 */
+/** em 或 rem 相对字号 */
 const RelativeFontSizeSchema = string()
   .regex(/^(?:\d+(?:\.\d+)?|\.\d+)(?:em|rem)$/)
   .refine(value => Number.parseFloat(value) > 0)
@@ -75,23 +75,23 @@ const RelativeFontSizeSchema = string()
   RelativeFontSize
 >;
 
-/** 校验用户单位字号、Web 预设或 em 与 rem 相对字号 */
+/** 数值、预设或相对字号 */
 export const FontSizeSchema = union([
   PositiveNumberSchema,
   zodEnum(WebFontSizePreset),
   RelativeFontSizeSchema,
 ]).describe('Font size as user units, web preset, or relative `em` / `rem` value.');
 
-/** 校验供文本使用的 CSS 字体族字符串 */
+/** CSS 字体族字符串 */
 export const FontFamilySchema = string().describe('CSS font family or fallback list.');
 
-/** 校验字重关键字或数值字重 */
+/** 字重关键字或数值字重 */
 export const FontWeightSchema = union([zodEnum(FontWeightKeyword), number()]);
 
-/** 校验 CSS 字形关键字 */
+/** CSS 字体样式关键字 */
 export const FontStyleSchema = zodEnum(FontStyle);
 
-/** 校验正文、标签和作用域默认样式共用的字体覆盖字段 */
+/** 字体样式配置 */
 export const FontSchema = strictObject({
   family: FontFamilySchema.optional().describe('CSS font family or fallback list.'),
   size: FontSizeSchema.optional().describe(

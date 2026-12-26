@@ -1,7 +1,6 @@
 import type { CompileResult } from '@retikz/reconciler';
-import type { AnimationControls } from '@retikz/render/animation';
-import type { RenderMode } from '@retikz/render/runtime';
-import { calculateDisplaySize } from '@retikz/render/runtime';
+import { calculateDisplaySize } from '@retikz/render';
+import type { AnimationControls, RenderMode } from '@retikz/render';
 import type { FC, MutableRefObject, Ref } from 'react';
 import { useEffect } from 'react';
 

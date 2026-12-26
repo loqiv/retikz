@@ -4,14 +4,14 @@ import { array, enum as zodEnum, never, strictObject, string, union } from 'zod'
 
 import { CollectionIndexPosition } from '../constants';
 
-/** 校验集合外侧索引标签的文本外观（复用节点文本、颜色与元素不透明度字段），不受单个单元格样式覆写的影响 */
+/** 集合外侧索引标签文本样式 */
 export const CollectionIndexStyleSchema = strictObject({
   ...TextVisualSchema.shape,
   ...GraphicColorSchema.shape,
   ...GraphicElementOpacitySchema.shape,
 }).describe('Index text appearance; cell-level styles do not affect indices.');
 
-/** 集合索引标签共用的摆放位置与外观基础结构 */
+/** 集合外侧索引基础配置 */
 const CollectionIndexBaseSchema = strictObject({
   position: zodEnum(CollectionIndexPosition)
     .default(CollectionIndexPosition.Before)
@@ -21,7 +21,7 @@ const CollectionIndexBaseSchema = strictObject({
   ),
 });
 
-/** 校验集合外侧索引条位置（`position` 默认 `'before'`）与互斥内容来源：自动编号 `start`（默认 `0`）或与单元格等长的 `labels`（空串隐藏） */
+/** 集合外侧索引条配置 */
 export const CollectionIndexOptionsSchema = union([
   CollectionIndexBaseSchema.extend({
     start: NonNegativeIntegerSchema.default(0).describe('First displayed index; not cell identity.'),

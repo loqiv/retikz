@@ -1,21 +1,12 @@
-export type {
-  PlotCompileEnvironment,
-  PlotDataArtifactLowerResult,
-  PlotDefinitions,
-  PlotImplementations,
-  PlotLayoutOverrides,
-  PlotProviderParams,
-  PlotStandaloneOptions,
-  PlotsLoweringOptions,
-} from './expand';
+export type { PlotDefinitions, PlotImplementations, PlotLayoutOverrides, PlotsLoweringOptions } from './compile';
+export { preparePlotData, preparePlotLineageData } from './compile';
+export type { PlotLineageLowerOptions, PlotLineageLowerResult } from './lineage';
+export { createPlotLineageLocator, lowerPlotWithLineage, readPreparedPlotLineage } from './lineage';
+export { createPlotLocator } from './locator';
+export type { PlotCompileEnvironment, PlotProviderParams, PlotStandaloneOptions } from './lower';
 export {
   createPlotCompositeDefinitions,
   createPlotProvider,
   createPlotProviderContribution,
   plotProviderKey,
-  preparePlotData,
-  preparePlotLineageData,
-} from './expand';
-export type { PlotLineageLowerOptions } from './lineage';
-export { createPlotLineageLocator, lowerPlotWithLineage, readPreparedPlotLineage } from './lineage';
-export { createPlotLocator } from './locator';
+} from './lower';

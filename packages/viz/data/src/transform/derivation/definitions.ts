@@ -23,11 +23,12 @@ import {
 
 /** 计算 `jitter` 变换按 `axis` 配置实际读写的数值字段列表 */
 const jitterFields = (operation: IRDataJitterTransform): Array<string> => {
-  const axis = operation.params.axis ?? JitterAxis.X;
-  const fields: Array<string> = [];
-  if (axis === JitterAxis.X || axis === JitterAxis.Both) fields.push(operation.params.xField ?? DEFAULT_JITTER_X_FIELD);
-  if (axis === JitterAxis.Y || axis === JitterAxis.Both) fields.push(operation.params.yField ?? DEFAULT_JITTER_Y_FIELD);
-  return fields;
+  const { params } = operation;
+  if (params.axis === JitterAxis.Y) return [params.yField ?? DEFAULT_JITTER_Y_FIELD];
+  if (params.axis === JitterAxis.Both) {
+    return [params.xField ?? DEFAULT_JITTER_X_FIELD, params.yField ?? DEFAULT_JITTER_Y_FIELD];
+  }
+  return [params.xField ?? DEFAULT_JITTER_X_FIELD];
 };
 
 /** `stack` 变换语义定义：在当前模型上追加堆叠起止区间字段（默认 `y0`、`y1`） */
@@ -76,9 +77,7 @@ export const deriveIntervalTransformDefinition = defineDataTransform({
   kind: 'derive-interval',
   paramsSchema: DeriveIntervalParamsSchema,
   inputFields: operation =>
-    [operation.params.from, operation.params.startFrom, operation.params.endFrom].filter(
-      (field): field is string => field !== undefined,
-    ),
+    'startFrom' in operation.params ? [operation.params.startFrom, operation.params.endFrom] : [operation.params.from],
   outputModel: operation => ({
     kind: 'preserve',
     outputs: [

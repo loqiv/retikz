@@ -1,4 +1,9 @@
-import { BuiltinLayoutAlignmentGuideName, naturalLayoutProposal, resolveBoxSpacing } from '@retikz/core';
+import {
+  BuiltinLayoutAlignmentGuideName,
+  createCompositeContextKey,
+  naturalLayoutProposal,
+  resolveBoxSpacing,
+} from '@retikz/core';
 import type {
   CompositeChildHandle,
   CompositeDefinition,
@@ -28,7 +33,7 @@ import type {
 
 import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE } from '../_shared';
 import { layoutSingleChild } from '../_shared/child';
-import { createSurface, StandardPresentationType } from '../presentation';
+import { createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
 import { positionSurfaceContent, childProposal } from '../presentation/surface/frame';
 import type { SurfaceFrame } from '../presentation/surface/frame';
@@ -37,7 +42,7 @@ import { resolveSurfaceFrame } from '../presentation/surface/resolve';
 import type { CanonicalSurface } from '../presentation/surface/resolve';
 import { StandardBlockType } from './constants';
 import { fieldReference } from './field-shape';
-import { BlockPartSchema, isBlockPart } from './schema';
+import { isBlockPart } from './schema';
 import type {
   BlockFieldOptions,
   BlockHeaderOptions,
@@ -57,7 +62,10 @@ import {
   composeBlockTitle,
   composeText,
 } from './structure';
-import { blockAffixAppearance, DEFAULT_BLOCK_COLOR } from './theme';
+import { blockAffixAppearance, resolveBlockThemeColors } from './theme';
+
+/** 通过 Core 子树上下文向下传播最近外层 `block` 的主题强调色，支持穿透任意容器或自定义复合组件 */
+const BLOCK_COLOR_CONTEXT_KEY = createCompositeContextKey<string>('standard.block.color');
 
 type SurfaceOptions = Omit<IRSurface, 'type' | 'namespace' | 'child'>;
 
@@ -103,13 +111,6 @@ const plainText = (
     style: { fill: 'none', stroke: 'none', ...style },
   });
 
-const wrapRegion = (appearance: SurfaceOptions, size: FlexOptions['size'], child: Lowered): Lowered => {
-  const surface = host.surface({ ...appearance, child });
-  return size === undefined
-    ? surface
-    : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
-};
-
 const region = (
   role: keyof typeof BLOCK_STRUCTURE_DEFAULTS,
   options: BlockRegionOptions<Lowered>,
@@ -127,11 +128,14 @@ const region = (
     alignItems: alignItems ?? alignment,
     children: items ?? itemsOf(children),
   });
+  const surface = host.surface({ ...mergeDefinedProperties<SurfaceOptions>([visual, appearance]), child });
 
-  return wrapRegion(mergeDefinedProperties<SurfaceOptions>([visual, appearance]), size, child);
+  return size === undefined
+    ? surface
+    : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
 };
 
-const blockTitle = (options: BlockTextOptions, note?: string): Lowered => {
+const blockTitle = (options: BlockTextOptions, mutedTextColor: string, note?: string): Lowered => {
   const title = host.node(composeBlockTitle(options));
   if (!note) return title;
 
@@ -147,14 +151,12 @@ const blockTitle = (options: BlockTextOptions, note?: string): Lowered => {
         child: plainText(
           note,
           { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 1 } },
-          { font: { size: 'xs' }, textColor: 'gray' },
+          { font: { size: 'xs' }, textColor: mutedTextColor },
         ),
       },
     ],
   });
 };
-
-const blockDescription = (options: BlockTextOptions): Lowered => host.node(composeBlockDescription(options));
 
 const headerRow = ({
   prefix,
@@ -184,30 +186,26 @@ const affix = (child: Lowered, color: string, slot: 'prefix' | 'suffix'): Lowere
     child,
   });
 
-const blockHeader = ({ prefix, suffix, ...options }: BlockHeaderOptions<Lowered>, color: string): Lowered =>
-  headerRow({
-    ...options,
-    prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
-    suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
-  });
-
 const sectionPadding = (section: Pick<BlockSectionOptions<unknown>, 'padding' | 'title' | 'summary'>) =>
   section.padding ??
   (section.title !== undefined || section.summary !== undefined ? 8 : BLOCK_STRUCTURE_DEFAULTS.section.padding);
 
-const blockSection = ({
-  title,
-  hideTitle,
-  summary,
-  footnote,
-  children = [],
-  columnRatio: _ratio,
-  fieldDirection,
-  ...options
-}: BlockSectionOptions<Lowered> = {}): Lowered => {
+const blockSection = (
+  {
+    title,
+    hideTitle,
+    summary,
+    footnote,
+    children = [],
+    columnRatio: _ratio,
+    fieldDirection,
+    ...options
+  }: BlockSectionOptions<Lowered> = {},
+  mutedTextColor: string,
+): Lowered => {
   void _ratio;
   const gap = options.gap ?? (fieldDirection === 'column' ? 6 : undefined);
-  const footer = footnote ? [plainText(footnote, undefined, { font: { size: 12 }, textColor: 'gray' })] : [];
+  const footer = footnote ? [plainText(footnote, undefined, { font: { size: 12 }, textColor: mutedTextColor })] : [];
   if (title === undefined && summary === undefined)
     return region('section', { ...options, gap, children: [...children, ...footer] }, 'column');
 
@@ -215,7 +213,9 @@ const blockSection = ({
     alignItems: 'center',
     padding: 0,
     children:
-      title === undefined || hideTitle ? [] : [plainText(title, undefined, { font: { size: 14 }, textColor: 'gray' })],
+      title === undefined || hideTitle
+        ? []
+        : [plainText(title, undefined, { font: { size: 14 }, textColor: mutedTextColor })],
     suffix: typeof summary === 'string' ? plainText(summary) : summary,
   });
 
@@ -408,6 +408,9 @@ const buildField = (options: BlockFieldOptions, context: CompositeStructureConte
   const twoColumnRow = label !== undefined && !stacked;
   const cellLayoutDefaults = twoColumnRow ? BLOCK_ELLIPSIS_TEXT_LAYOUT : BLOCK_TEXT_LAYOUT;
 
+  const surface = { ...appearance, ...resolveSurfaceFrame(appearance) };
+  const next = context.withScope(surface);
+  const { mutedTextColor } = resolveBlockThemeColors(next.theme);
   const createCell = (input: string | BlockTextOptions, isLabel: boolean) =>
     composeText(
       typeof input === 'string' ? { text: input } : input,
@@ -415,14 +418,12 @@ const buildField = (options: BlockFieldOptions, context: CompositeStructureConte
         fill: 'none',
         stroke: 'none',
         font: { size: 14 },
-        ...(isLabel ? { textColor: 'gray' } : {}),
+        ...(isLabel ? { textColor: mutedTextColor } : {}),
       },
       cellLayoutDefaults,
     );
 
   const cells = label === undefined ? [createCell(value, false)] : [createCell(label, true), createCell(value, false)];
-  const surface = { ...appearance, ...resolveSurfaceFrame(appearance) };
-  const next = context.withScope(surface);
   const handles = cells.map((cell, index) => next.getOrCreateChild('cell:' + index, () => cell));
   const resolvedGap = gap ?? (stacked ? 2 : 8);
   const columnGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column;
@@ -555,17 +556,17 @@ const layoutField = (
   };
 };
 
-const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Lowered => {
+const layoutPart = (part: BlockPart<Lowered>, color: string, mutedTextColor: string, note?: string): Lowered => {
   switch (part.type) {
     case StandardBlockType.BlockTitle: {
       const { type: _type, ...props } = part;
       void _type;
-      return blockTitle(props, note);
+      return blockTitle(props, mutedTextColor, note);
     }
     case StandardBlockType.BlockDescription: {
       const { type: _type, ...props } = part;
       void _type;
-      return blockDescription(props);
+      return host.node(composeBlockDescription(props));
     }
     case StandardBlockType.BlockField: {
       return { node: { namespace: STANDARD_NAMESPACE, ...part }, slots: [] };
@@ -573,12 +574,16 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
     case StandardBlockType.BlockSection: {
       const { type: _type, ...props } = part;
       void _type;
-      return blockSection(props);
+      return blockSection(props, mutedTextColor);
     }
     case StandardBlockType.BlockHeader: {
-      const { type: _type, ...props } = part;
+      const { type: _type, prefix, suffix, ...props } = part;
       void _type;
-      return blockHeader(props, color);
+      return headerRow({
+        ...props,
+        prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
+        suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
+      });
     }
     case StandardBlockType.Block: {
       const { type, color: _color, note: _note, ...props } = part;
@@ -595,59 +600,19 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
   }
 };
 
-const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, slots: [{ from, to: [] }] });
-
-/** 递归穿透 `scope`、`surface` 与 `flex` 容器展开嵌套的非根 Block 部件并传递主题色；遇到嵌套根 `block` 或无需展开时返回 `undefined` */
-const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowered | undefined => {
-  if (isBlockPart(child)) {
-    // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译
-    return child.type === StandardBlockType.Block ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
-  }
-
-  const slots: Array<CompositeSlotTransfer> = [];
-  const visit = (node: IRChild, path: PropertyPath) => {
-    const location = [...from, ...path];
-    const result = lowerWrapped(node, location, color);
-    for (const slot of nested(result ?? authoredSlot(node, location), path)) slots.push(slot);
-    return result?.node ?? node;
-  };
-
-  if (!('namespace' in child) && child.type === 'scope') {
-    const children = child.children.map((node, index) => visit(node, ['children', index]));
-    return children.some((node, index) => node !== child.children[index])
-      ? { node: { ...child, children }, slots }
-      : undefined;
-  }
-
-  if (
-    'namespace' in child &&
-    child.namespace === STANDARD_NAMESPACE &&
-    child.type === StandardPresentationType.Surface
-  ) {
-    const surface = child as IRSurface;
-    const content = visit(surface.child, ['child']);
-    return content !== surface.child ? { node: { ...surface, child: content }, slots } : undefined;
-  }
-
-  if ('namespace' in child && child.namespace === LAYOUT_NAMESPACE && child.type === LayoutType.Flex) {
-    const flex = child as IRFlexLayout;
-    const children = flex.children?.map((item, index) => ({
-      ...item,
-      child: visit(item.child, ['children', index, 'child']),
-    }));
-    return children?.some((item, index) => item.child !== flex.children?.[index].child)
-      ? { node: { ...flex, children }, slots }
-      : undefined;
-  }
-
-  return undefined;
-};
-
 /** 将非字段类 Block 部件递归展开为 Surface 与 Flex 布局树，并向下传递主题色、副标题附注及分区子字段默认配置 */
-const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered => {
+const lowerBlock = (
+  source: IRBlock,
+  path: PropertyPath,
+  context: CompositeStructureContext,
+  inheritedColor: string,
+  note?: string,
+): Lowered => {
   const { namespace: _namespace, ...part } = source;
   void _namespace;
-  const color = part.type === StandardBlockType.Block ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
+  const partContext = 'theme' in part && part.theme !== undefined ? context.withScope({ theme: part.theme }) : context;
+  const { accentColor, mutedTextColor } = resolveBlockThemeColors(partContext.theme);
+  const color = part.type === StandardBlockType.Block ? (part.color ?? accentColor) : inheritedColor;
 
   const mapped = mapBlockChildren(part, (node, slot) => {
     const from = [...path, ...slot];
@@ -669,7 +634,7 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
       };
     }
 
-    if (isBlockPart(node)) {
+    if (isBlockPart(node) && node.type !== StandardBlockType.Block) {
       const childNote =
         part.type === StandardBlockType.Block && node.type === StandardBlockType.BlockHeader
           ? part.note
@@ -678,13 +643,13 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
               slot[0] === 'children'
             ? note
             : undefined;
-      return lowerBlock(node, from, color, childNote);
+      return lowerBlock(node, from, partContext, color, childNote);
     }
 
-    return (color === DEFAULT_BLOCK_COLOR ? undefined : lowerWrapped(node, from, color)) ?? authoredSlot(node, from);
+    return { node, slots: [{ from, to: [] }] };
   });
 
-  return layoutPart(mapped, color, note);
+  return layoutPart(mapped, color, mutedTextColor, note);
 };
 
 type BlockComposite = CompositeDefinition<IRBlock, BlockStructure, BlockLayoutOutput>;
@@ -695,8 +660,23 @@ export const prepareBlock: BlockComposite['prepare'] = (source, context) => {
     const { namespace: _namespace, type: _type, ...props } = source;
     return buildField(props, context);
   }
-  const { node, slots } = lowerBlock(source, [], DEFAULT_BLOCK_COLOR);
-  return { kind: 'single', child: context.getOrCreateChild('body', () => context.transferChild(node, slots)) };
+  const blockContext =
+    'theme' in source && source.theme !== undefined ? context.withScope({ theme: source.theme }) : context;
+  const { accentColor } = resolveBlockThemeColors(blockContext.theme);
+  const resolvedColor =
+    source.type === StandardBlockType.Block
+      ? (source.color ?? accentColor)
+      : (context.readContext(BLOCK_COLOR_CONTEXT_KEY) ?? accentColor);
+  const { node, slots } = lowerBlock(source, [], blockContext, resolvedColor);
+  return {
+    kind: 'single',
+    child: context.getOrCreateChild('body', () => {
+      const transferred = context.transferChild(node, slots);
+      return source.type === StandardBlockType.Block
+        ? context.provideContext(transferred, BLOCK_COLOR_CONTEXT_KEY, resolvedColor)
+        : transferred;
+    }),
+  };
 };
 
 /** 计算 Block 或 BlockField 的尺寸贡献与最终布局 */

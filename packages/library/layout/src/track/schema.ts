@@ -59,16 +59,12 @@ export const TrackLayoutTrackScope = {
 /** 轨道布局轨道对齐作用域取值 */
 export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
-/** 判断已校验槽位是否包含非空子图形 */
-const hasSlotChild = (slot: ZodInfer<typeof TrackLayoutSlotSchema>): boolean =>
-  slot !== null && ('type' in slot || slot.child !== null);
-
 const TrackLayoutTrackObjectSchema = strictObject({
   size: LayoutTrackSizeSchema.optional().describe('Optional slot track size policy overriding the slot default.'),
   justify: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment within this slot track.'),
 }).describe('TrackLayout slot track definition with optional size and horizontal alignment.');
 
-/** 校验轨道布局单槽轨道定义，接受纯轨道尺寸简写或包含可选 `size` 与 `justify` 的对象 */
+/** 轨道布局单槽轨道定义 */
 export const TrackLayoutTrackSchema = union([LayoutTrackSizeSchema, TrackLayoutTrackObjectSchema]).describe(
   'Slot track definition for TrackLayout.',
 );
@@ -78,12 +74,12 @@ const TrackLayoutWrappedSlotSchema = strictObject({
   justify: LayoutAlignmentSchema.optional().describe('Optional per-slot horizontal alignment override.'),
 }).describe('TrackLayout slot wrapper with optional horizontal alignment override.');
 
-/** 校验轨道布局条目中的单个槽位，支持直接子图形、`null` 空槽或带水平对齐覆写的包装对象 */
+/** 轨道布局条目单个槽位 */
 export const TrackLayoutSlotSchema = union([ChildSchema, zodNull(), TrackLayoutWrappedSlotSchema]).describe(
   'Single ordered slot within a TrackLayout item.',
 );
 
-/** 校验轨道布局的多槽条目配置，要求至少包含一个槽位且至少包含一个非空子图形 */
+/** 轨道布局多槽条目配置 */
 export const TrackLayoutItemSchema = strictObject({
   kind: literal(LayoutItemKind.Track).describe('Discriminator for an item owned by TrackLayout.'),
   key: NonBlankStringSchema.optional().describe('Optional container-local stable authored item identity.'),
@@ -96,13 +92,13 @@ export const TrackLayoutItemSchema = strictObject({
     'Optional vertical alignment override for slots within this item.',
   ),
 })
-  .refine(item => item.slots.some(hasSlotChild), {
+  .refine(item => item.slots.some(slot => slot !== null && ('type' in slot || slot.child !== null)), {
     path: ['slots'],
     error: 'TrackLayout item must contain at least one non-null slot child.',
   })
   .describe('Sparse JSON-safe multi-slot item owned by TrackLayout.');
 
-/** 校验轨道布局容器的完整持久化 IR 配置 */
+/** 轨道布局容器配置 */
 export const TrackLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
@@ -163,7 +159,7 @@ const TrackLayoutArtifactLineSchema = strictObject({
   tracks: array(LayoutTrackArtifactSchema).describe('Resolved slot tracks in container allocation x coordinates.'),
 }).describe('Resolved physical line artifact in TrackLayout.');
 
-/** 校验轨道布局编译产物的完整结构 */
+/** 轨道布局观测产物 */
 export const TrackLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Track).describe('Discriminator for a TrackLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),

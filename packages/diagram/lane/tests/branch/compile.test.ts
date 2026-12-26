@@ -2,6 +2,7 @@ import type { IRScene } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzLaneError, RetikzLaneErrorCode } from '../../src';
 import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '../../src/branch';
 import { resolveBranchDiagram } from '../../src/branch/resolve';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -48,6 +49,86 @@ describe('分支编译', () => {
     // 显式写出与继承值相同的 dashOffset: 4 时有效外观一致
     expect(() => compilePair(undefined, { dashOffset: 4 }, inheritedDefaults)).not.toThrow();
     expect(() => compilePair({ dashOffset: 4 }, undefined, inheritedDefaults)).not.toThrow();
+
+    // 父级 Scope 继承的 path defaults 同样参与共用段外观冲突判定
+    const compileInParentScope = (
+      firstStyle: Record<string, unknown> | undefined,
+      secondStyle: Record<string, unknown> | undefined,
+    ) =>
+      compileTestResultWithArtifacts(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            {
+              type: 'scope',
+              defaults: inheritedDefaults,
+              children: [
+                BranchDiagramSchema.parse({
+                  namespace: 'lane',
+                  type: 'branch',
+                  nodes: [{ id: 'a' }, { id: 'b' }],
+                  branches: [
+                    { id: 'first', nodes: ['a', 'b'], ...(firstStyle === undefined ? {} : { style: firstStyle }) },
+                    { id: 'second', nodes: ['a', 'b'], ...(secondStyle === undefined ? {} : { style: secondStyle }) },
+                  ],
+                }),
+              ],
+            },
+          ],
+        },
+        {
+          ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+          padding: 0,
+          measureText: text => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+        },
+      );
+
+    expect(() => compileInParentScope(undefined, { dashOffset: 0 })).toThrow(/conflict/i);
+    expect(() => compileInParentScope({ dashOffset: 0 }, undefined)).toThrow(/conflict/i);
+    expect(() => compileInParentScope(undefined, { dashOffset: 4 })).not.toThrow();
+    expect(() => compileInParentScope({ dashOffset: 4 }, undefined)).not.toThrow();
+  });
+
+  it('共用段支持宿主注册的自定义 PatternDefinition 而不依赖静态内置注册表', () => {
+    const customPattern = {
+      name: 'custom-hatch',
+      emit: () => [
+        {
+          type: 'path' as const,
+          commands: [
+            { kind: 'move' as const, to: [0, 0] as [number, number] },
+            { kind: 'line' as const, to: [4, 4] as [number, number] },
+          ],
+          stroke: '#2563eb',
+        },
+      ],
+    };
+    const result = compileTestResultWithArtifacts(
+      {
+        version: 1,
+        type: 'scene',
+        children: [
+          BranchDiagramSchema.parse({
+            namespace: 'lane',
+            type: 'branch',
+            nodes: [{ id: 'a' }, { id: 'b' }],
+            branches: [
+              { id: 'first', nodes: ['a', 'b'], style: { stroke: { kind: 'pattern', shape: 'custom-hatch' } } },
+              { id: 'second', nodes: ['a', 'b'], style: { stroke: { kind: 'pattern', shape: 'custom-hatch' } } },
+            ],
+          }),
+        ],
+      },
+      {
+        ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+        patterns: [customPattern],
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+      },
+    );
+
+    expect(result.scene.primitives.length).toBeGreaterThan(0);
   });
 
   it('共用段比较真正绘制的虚线，不因次序改变外观', () => {
@@ -139,6 +220,61 @@ describe('分支编译', () => {
         ],
       }),
     ).toThrow();
+  });
+
+  it('保留未注册主题与非法图例停靠字段的原始 RetikzLaneError 错误码与路径，不被外层物化兜底吞没', () => {
+    const findLaneError = (error: unknown): RetikzLaneError | undefined => {
+      let current = error;
+
+      while (current !== null && typeof current === 'object') {
+        if (current instanceof RetikzLaneError) return current;
+        current = 'cause' in current ? current.cause : undefined;
+      }
+
+      return undefined;
+    };
+
+    try {
+      compile({
+        nodes: [{ id: 'a' }, { id: 'b' }],
+        branches: [{ id: 'main', nodes: ['a', 'b'] }],
+        frame: { legendPosition: 'left' },
+      });
+      expect.unreachable('Expected ResolveInvalid error');
+    } catch (error) {
+      const laneError = findLaneError(error);
+      expect(laneError).toBeInstanceOf(RetikzLaneError);
+      expect(laneError?.code).toBe(RetikzLaneErrorCode.ResolveInvalid);
+      expect(laneError?.details.path).toEqual(['frame', 'legendPosition']);
+    }
+
+    try {
+      compileTestResultWithArtifacts(
+        {
+          version: 1,
+          type: 'scene',
+          children: [
+            BranchDiagramSchema.parse({
+              namespace: 'lane',
+              type: 'branch',
+              theme: { name: 'unregistered-lane-theme' },
+              nodes: [{ id: 'a' }, { id: 'b' }],
+              branches: [{ id: 'main', nodes: ['a', 'b'] }],
+            }),
+          ],
+        },
+        {
+          ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
+          themeDefinitions: [{ name: 'unregistered-lane-theme', resolve: () => ({}) }],
+        },
+      );
+      expect.unreachable('Expected ProviderDefinitionNotRegistered error');
+    } catch (error) {
+      const laneError = findLaneError(error);
+      expect(laneError).toBeInstanceOf(RetikzLaneError);
+      expect(laneError?.code).toBe(RetikzLaneErrorCode.ProviderDefinitionNotRegistered);
+      expect(laneError?.details.key).toBe('unregistered-lane-theme');
+    }
   });
 });
 

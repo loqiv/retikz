@@ -13,30 +13,30 @@ import {
 import { PointChartType } from '../constants';
 import { StripChartEncodingsSchema } from './encoding-schema';
 
-/** 条带图确定性抖动配置 schema，抖动坐标轴由 Plot 自动确定 */
+/** 条带图确定性抖动配置 */
 export const StripChartJitterSchema = JitterPositionAdjustmentSchema.omit({ kind: true, role: true }).describe(
   'Strip deterministic jitter shorthand without an authored coordinate role',
 );
 
-/** 条带图配方的常量属性 schema */
+/** 条带图配方视觉属性 */
 export const StripChartPropertiesSchema = ChartPointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Strip Chart constant properties');
 
-/** 条带图作者侧图元的常量属性 schema */
+/** 条带图图元视觉属性 */
 export const StripChartMarkPropertiesSchema = ChartPointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
 }).describe('Strip Chart mark constant properties');
 
-/** 条带图作者侧图元载荷 schema */
+/** 条带图作者侧图元配置 */
 export const StripChartMarkSchema = createPointChartMarkSchema(
   PointChartType.Strip,
   PointMarkEncodingSchema,
   StripChartMarkPropertiesSchema,
 ).describe('Strip Chart mark payload');
 
-/** 条带图配方载荷 schema */
+/** 条带图配方配置 */
 export const StripChartRecipeSchema = strictObject({
   chartType: literal(PointChartType.Strip).describe('Globally unique Strip recipe key'),
   encodings: StripChartEncodingsSchema,
@@ -45,7 +45,7 @@ export const StripChartRecipeSchema = strictObject({
   marks: array(StripChartMarkSchema).optional(),
 }).describe('Strip Chart recipe payload');
 
-/** 条带图完整 Source IR 的精确校验 schema */
+/** 条带图配置 */
 export const StripChartSchema = createChartSourceSchema(ChartType.Point, StripChartRecipeSchema).describe(
   'Strip Chart Source IR',
 );

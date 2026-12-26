@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
-import { definePath, PathSchema, resolveArrowRegistry, resolvePathRegistry } from '../../src';
+import {
+  definePath,
+  pathLabelPositionRatioOf,
+  PathSchema,
+  resolveArrowRegistry,
+  resolvePathLabelPlacement,
+  resolvePathRegistry,
+} from '../../src';
 import { resolvePathAnimations } from '../../src/resolve/path';
 import { mergeScopeDefaults } from '../../src/resolve/style';
 import type { IRPathBase } from '../../src/schemas';
@@ -214,5 +221,30 @@ describe('继承样式后的路径中断', () => {
         },
       ),
     ).toThrow(/label\.interrupt.*filled stroke path/i);
+  });
+});
+
+describe('路径标签位置比例换算', () => {
+  it('覆盖全部 7 种关键字、省略/undefined 默认 0.5 与数值原样透传，并与 resolvePathLabelPlacement 一致', () => {
+    const cases: ReadonlyArray<readonly [Parameters<typeof pathLabelPositionRatioOf>[0], number]> = [
+      ['at-start', 0],
+      ['very-near-start', 0.125],
+      ['near-start', 0.25],
+      ['midway', 0.5],
+      ['near-end', 0.75],
+      ['very-near-end', 0.875],
+      ['at-end', 1],
+      [undefined, 0.5],
+      [0, 0],
+      [0.37, 0.37],
+      [-0.2, -0.2],
+      [1.5, 1.5],
+    ];
+
+    expect(pathLabelPositionRatioOf()).toBe(0.5);
+    for (const [input, expected] of cases) {
+      expect(pathLabelPositionRatioOf(input)).toBe(expected);
+      expect(resolvePathLabelPlacement({ position: input }, false).position).toBe(expected);
+    }
   });
 });

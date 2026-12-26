@@ -72,6 +72,16 @@ export type BranchLayoutDefinition = Readonly<{
   layout: (input: InputBranchLayout) => BranchLayoutOutput;
 }>;
 
+/** 可 JSON 序列化的 Branch 布局目录条目，供外部工具查询可用布局 */
+export type BranchLayoutCatalogEntry = Readonly<{
+  /** 布局注册名称 */
+  name: string;
+  /** 面向开发者与工具的布局用途说明 */
+  description: string;
+  /** 是否为当前默认布局 */
+  isDefault: boolean;
+}>;
+
 /** Branch 图编译装配所需的扩展配置 */
 export type BranchDiagramDefinitionOptions = LaneDefinitionOptions &
   Readonly<{

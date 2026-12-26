@@ -37,7 +37,7 @@ it('从实际注册表反查图元与坐标覆盖，拒绝重复题号', () => {
   expect(
     new Set(
       specs.flatMap(spec =>
-        spec.coordinate ? [spec.coordinate.type] : (spec.view?.views?.map(view => view.coordinate.type) ?? []),
+        'coordinate' in spec ? [spec.coordinate.type] : (spec.view.views?.map(view => view.coordinate.type) ?? []),
       ),
     ),
   ).toEqual(new Set(resolveCoordinateRegistry().keys()));

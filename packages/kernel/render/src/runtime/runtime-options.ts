@@ -3,7 +3,7 @@ import { visitSceneContent } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import { getOrCreateOccurrenceAnimationIndex } from '../_shared';
+import { prepareSceneContent } from '../_shared';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { doesPrimitiveUsePaintContent } from './scene-frame';
 import { isRuntimeStructurallyEqual } from './shared';
@@ -13,32 +13,36 @@ export const occurrenceAnimationTracks = (
   primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
 ): Array<IRAnimationTrack> =>
-  primitive === undefined ? [] : (getOrCreateOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
+  primitive === undefined ? [] : (prepareSceneContent(snapshot.scene).primitiveTracksMap.get(primitive) ?? []);
 
-/** Animated occurrence descriptor 变化类型 */
+/** 动画图元描述符的变化类型 */
 export const SceneAnimationOccurrenceChangeKind = {
+  /** 新增动画轨道 */
   Added: 'added',
+  /** 既有动画轨道发生变化 */
   Changed: 'changed',
+  /** 动画轨道未变化 */
   Unchanged: 'unchanged',
+  /** 原有动画轨道已移除 */
   Removed: 'removed',
 } as const;
 
-/** Animated occurrence descriptor 变化类型取值 */
+/** 动画图元描述符的变化类型取值 */
 export type SceneAnimationOccurrenceChangeKind = ValueOf<typeof SceneAnimationOccurrenceChangeKind>;
 
-/** 单个 animated occurrence 在相邻 lineage 间的 descriptor 变化 */
+/** 单个动画图元在相邻修订间的轨道变化记录 */
 type SceneAnimationOccurrenceChange = Readonly<{
-  /** occurrence 的稳定 Runtime identity */
+  /** 图元的稳定场景身份 */
   identity: SceneIdentity;
-  /** descriptor 相对变化 */
+  /** 相对上一版本的轨道变化类型 */
   kind: SceneAnimationOccurrenceChangeKind;
 }>;
 
-/** Scene root 与各 SceneIdentity 动画 descriptor 的结构化 diff */
+/** 场景根节点与各图元动画轨道的结构化差异 */
 export type SceneAnimationDescriptorDiff = Readonly<{
-  /** Scene root animation descriptor 是否改变 */
+  /** 场景根节点动画是否变化 */
   rootChanged: boolean;
-  /** Animated occurrences 按当前顺序再追加新增项的变化集合 */
+  /** 发生变化的动画图元记录列表 */
   occurrences: ReadonlyArray<SceneAnimationOccurrenceChange>;
 }>;
 

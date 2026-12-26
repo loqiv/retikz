@@ -1,0 +1,244 @@
+import type { IRPaintValue } from '@retikz/core';
+import type { DataView, FieldMeasurementType, IRDataFieldDefinition, IRDataScalarValue } from '@retikz/data';
+import {
+  BuiltinCategoryOrderMode,
+  BuiltinDataScale,
+  coerceTimestamp,
+  FieldMeasurementType as DataFieldMeasurementType,
+  isBuiltinContinuousDataScale,
+  isBuiltinDataScale,
+  readFieldPath,
+} from '@retikz/data';
+import { isFiniteNumber } from '@retikz/math';
+
+import type {
+  AttributeMappingOptions,
+  ChannelMappingCapabilities,
+  ChannelResolution,
+  DirectChannelOptions,
+  NumericChannelOptions,
+  PaintChannelOptions,
+} from '../../contract';
+import { isScaleOperationOf } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import type { IRPlotPaletteResolution, IRPlotScaleOperation } from '../../schemas';
+import type { ChannelResolveContext } from './types';
+
+type MappingFactoryInput = Readonly<{
+  channel: string;
+  field: string;
+  fieldType: FieldMeasurementType | undefined;
+  fieldOrder: NonNullable<IRDataFieldDefinition['order']> | undefined;
+  scale: IRPlotScaleOperation | undefined;
+  dataView: DataView;
+  resolveScaleMapping: ChannelResolveContext['resolveScaleMapping'];
+  resolveChannelScale: ChannelResolveContext['resolveChannelScale'];
+  resolveCategoryDomain: ChannelResolveContext['resolveCategoryDomain'];
+  resolveColorScheme: ChannelResolveContext['resolveColorScheme'];
+  palette: Readonly<IRPlotPaletteResolution> | undefined;
+}>;
+
+const toScalarSamples = (dataView: DataView, field: string): Array<IRDataScalarValue> =>
+  dataView.rows.map(row => {
+    const value = readFieldPath(row, field);
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
+  });
+
+/** 为单个通道绑定构造预绑定映射能力集合（无行级诊断调用，诊断统一收归外层包装器） */
+export const createChannelMappingCapabilities = ({
+  channel,
+  field,
+  fieldType,
+  fieldOrder,
+  scale,
+  dataView,
+  resolveScaleMapping,
+  resolveChannelScale,
+  resolveCategoryDomain,
+  resolveColorScheme,
+  palette,
+}: MappingFactoryInput): ChannelMappingCapabilities => {
+  const numeric = (options: NumericChannelOptions = {}): ChannelResolution<number> => {
+    if (scale === undefined && fieldType !== undefined && fieldType !== DataFieldMeasurementType.Continuous) {
+      throw new RetikzPlotError(`${channel} requires a continuous field`);
+    }
+
+    let operation: IRPlotScaleOperation | undefined;
+    if (scale !== undefined) {
+      operation = scale;
+    } else if (options.defaultScale !== undefined) {
+      operation = {
+        ...options.defaultScale,
+        name: `__${channel}_${field}`,
+      };
+    } else if (options.range !== undefined) {
+      operation = {
+        type: BuiltinDataScale.Linear,
+        name: `__${channel}_${field}`,
+        range: [...options.range],
+        clamp: options.clamp,
+      };
+    }
+
+    if (
+      operation !== undefined &&
+      options.clamp !== undefined &&
+      isScaleOperationOf(operation, isBuiltinContinuousDataScale)
+    ) {
+      operation = { ...operation, clamp: operation.clamp ?? options.clamp };
+    }
+
+    const mapping =
+      operation === undefined
+        ? undefined
+        : resolveScaleMapping(operation, {
+            values: toScalarSamples(dataView, field),
+            fieldType,
+            defaultRange: options.range === undefined ? [0, 1] : [...options.range],
+          });
+
+    const isValidNumericValue = (value: unknown): value is number =>
+      isFiniteNumber(value) && (options.validateValue === undefined || options.validateValue(value));
+
+    if (mapping !== undefined) {
+      for (const value of mapping.range) {
+        if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channel} scale must produce finite numbers`);
+        if (!isValidNumericValue(value)) {
+          throw new RetikzPlotError(`${channel} scale produced an out-of-range value ${value}`);
+        }
+      }
+    }
+
+    return {
+      evaluate: row => {
+        const raw = readFieldPath(row, field);
+        if (raw === undefined || raw === null) return undefined;
+        if (options.validateInput !== undefined && isFiniteNumber(raw) && !options.validateInput(raw)) {
+          return undefined;
+        }
+        if (mapping === undefined) {
+          if (!isValidNumericValue(raw)) return undefined;
+          return options.integer ? Math.trunc(raw) : raw;
+        }
+        if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') {
+          return undefined;
+        }
+        const mapped = mapping.map(raw);
+        if (!isValidNumericValue(mapped)) return undefined;
+        return options.integer ? Math.trunc(mapped) : mapped;
+      },
+      descriptor:
+        mapping === undefined || operation === undefined
+          ? undefined
+          : {
+              channel,
+              scaleType: operation.type,
+              scaleName: operation.name,
+              domain: mapping.domain,
+              range: mapping.range,
+              field,
+              fieldType,
+              mapping,
+            },
+    };
+  };
+
+  const paint = (options: PaintChannelOptions = {}): ChannelResolution<IRPaintValue> => {
+    const requireScale = options.requireScaleForContinuous ?? true;
+    if (
+      requireScale &&
+      (fieldType === DataFieldMeasurementType.Continuous || fieldType === DataFieldMeasurementType.Temporal) &&
+      scale === undefined
+    ) {
+      throw new RetikzPlotError(
+        `plot: continuous/temporal ${channel} field "${field}" requires an explicit sequential/diverging/quantize/threshold/quantile color scale reference`,
+      );
+    }
+
+    let scaleOperation: IRPlotScaleOperation = scale ?? {
+      type: BuiltinDataScale.Ordinal,
+      name: `__${channel}_${field}`,
+    };
+    const rawValues = dataView.rows.map(row => readFieldPath(row, field));
+    if (
+      isScaleOperationOf(scaleOperation, isBuiltinDataScale) &&
+      scaleOperation.type === BuiltinDataScale.Ordinal &&
+      scaleOperation.domain === undefined &&
+      fieldOrder !== undefined &&
+      fieldOrder !== BuiltinCategoryOrderMode.Appearance
+    ) {
+      scaleOperation = { ...scaleOperation, domain: resolveCategoryDomain(rawValues, fieldOrder) };
+    }
+
+    const resolution = resolveChannelScale(scaleOperation, rawValues, {
+      fieldType,
+      toNumber: value => (isFiniteNumber(value) ? value : undefined),
+      coerceTimestamp,
+      resolveColorScheme,
+      defaultColors: palette?.categorical,
+      defaultSequentialScheme: palette?.sequential,
+      defaultDivergingScheme: palette?.diverging,
+    });
+
+    return {
+      evaluate: row => resolution.map(readFieldPath(row, field)),
+      descriptor: {
+        channel,
+        field,
+        fieldType,
+        scaleName: scaleOperation.name,
+        colorScale: resolution,
+      },
+    };
+  };
+
+  const direct = <T>(options: DirectChannelOptions<T>): ChannelResolution<T> => {
+    if (scale !== undefined) {
+      throw new RetikzPlotError(`${channel} does not support scale mapping`);
+    }
+    if (options.expectedFieldType !== undefined && fieldType !== undefined && fieldType !== options.expectedFieldType) {
+      throw new RetikzPlotError(
+        `plot: ${channel} channel field "${field}" is ${fieldType}; ${channel} requires a ${options.expectedFieldType} field`,
+      );
+    }
+
+    return {
+      evaluate: row => options.parse(readFieldPath(row, field)),
+    };
+  };
+
+  const attribute = (options: AttributeMappingOptions = {}) => {
+    const operation = options.operation ?? scale;
+    if (operation === undefined) {
+      throw new RetikzPlotError(`plot: channel "${channel}" mapping.attribute requires a bound scale or operation`);
+    }
+    const values = options.values !== undefined ? [...options.values] : toScalarSamples(dataView, field);
+    const effectiveFieldType = options.fieldType !== undefined ? options.fieldType : fieldType;
+    return resolveScaleMapping(operation, {
+      values,
+      fieldType: effectiveFieldType,
+      ...(options.defaultRange !== undefined
+        ? { defaultRange: [...options.defaultRange] as Array<string> | Array<number> }
+        : {}),
+      ...(options.interpolators !== undefined ? { interpolators: options.interpolators } : {}),
+    });
+  };
+
+  const categoryDomain = (
+    values?: ReadonlyArray<unknown>,
+    order?: NonNullable<IRDataFieldDefinition['order']>,
+  ): ReadonlyArray<string | number> => {
+    const sourceValues = values === undefined ? dataView.rows.map(row => readFieldPath(row, field)) : [...values];
+    return resolveCategoryDomain(sourceValues, order ?? fieldOrder);
+  };
+
+  return {
+    numeric,
+    paint,
+    direct,
+    attribute,
+    categoryDomain,
+    requireColorInterpolator: resolveColorScheme,
+    palette,
+  };
+};

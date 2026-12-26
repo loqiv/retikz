@@ -8,7 +8,7 @@ import { BuiltinDataTransform } from '../constants';
 import { createTransformSchema } from '../contract';
 import { GroupBySchema, refineMetricGroupFields } from '../shared';
 
-/** 校验将分组数据归约为指标行的操作，指标输出字段不得覆盖分组字段 */
+/** 分组汇总变换参数 */
 export const SummarizeParamsSchema = strictObject({
   groupBy: GroupBySchema,
   metrics: ReducerMetricsSchema.describe('Reducer metrics'),
@@ -18,18 +18,18 @@ export const SummarizeParamsSchema = strictObject({
   })
   .describe('Group rows into metric rows');
 
-/** SummarizeTransformSchema 的完整变换操作契约 */
+/** 分组汇总变换配置 */
 export const SummarizeTransformSchema = createTransformSchema(
   BuiltinDataTransform.Summarize,
   SummarizeParamsSchema,
 ).describe('SummarizeTransform operation');
 
-/** `annotate` 单行选择器允许的平局策略（仅 `first` / `last`，禁用会返回多行的 `all`） */
+/** 标注单行选择平局策略 */
 const AnnotateSelectorTieSchema = union([literal(DataSelectorTie.First), literal(DataSelectorTie.Last)])
   .optional()
   .describe('Single-row tie-breaking strategy; default first');
 
-/** 校验 `annotate` 允许使用的内置单行选择器子集（保证至多选中一行） */
+/** 标注单行选择操作 */
 const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min.extend({ tie: AnnotateSelectorTieSchema }),
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max.extend({ tie: AnnotateSelectorTieSchema }),
@@ -46,7 +46,7 @@ const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Nth,
 ]).describe('Built-in selector operation guaranteed to select at most one row');
 
-/** 校验单行选择器及写入注解结果的字段 */
+/** 标注单行选择器配置 */
 export const AnnotateSelectorSchema = strictObject({
   selector: AnnotateSelectorOperationSchema.describe('Single-row selector'),
   as: NonBlankStringSchema.describe(
@@ -54,7 +54,7 @@ export const AnnotateSelectorSchema = strictObject({
   ),
 }).describe('Single-row selector annotation');
 
-/** 校验为行追加分组指标或选择器注解的操作，拒绝重复输出字段 */
+/** 分组标注变换参数 */
 export const AnnotateParamsSchema = strictObject({
   groupBy: GroupBySchema,
   metrics: ReducerMetricsSchema.optional().describe('Reducer metrics'),
@@ -88,7 +88,7 @@ export const AnnotateParamsSchema = strictObject({
     'Preserve input rows. Each group receives its own metrics or the value or rank of its selected representative.',
   );
 
-/** AnnotateTransformSchema 的完整变换操作契约 */
+/** 分组标注变换配置 */
 export const AnnotateTransformSchema = createTransformSchema(
   BuiltinDataTransform.Annotate,
   AnnotateParamsSchema,

@@ -13,11 +13,11 @@ export const PathFillRule = {
 /** 路径填充规则关键字类型 */
 export type PathFillRule = ValueOf<typeof PathFillRule>;
 
-/** 校验非空 CSS 颜色字符串，不解析颜色语法 */
+/** 非空 CSS 颜色字符串 */
 export const CssColorSchema = NonBlankStringSchema.describe('CSS color.');
 
-/** 校验闭区间 0 到 1 内的不透明度 */
+/** 归一化不透明度值 */
 export const OpacitySchema = NormalizedFractionSchema.describe('Opacity.');
 
-/** 校验路径内部区域的填充规则 */
+/** 路径填充规则关键字 */
 export const PathFillRuleSchema = zodEnum(PathFillRule);

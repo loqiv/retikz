@@ -5,13 +5,10 @@ import { literal, string } from 'zod';
 
 import { drawScene } from '../../src/canvas';
 import { renderToSvgString } from '../../src/svg';
+import { createSpyCanvasContext } from '../helpers/canvas-context';
 import { compileTestResult } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
-/**
- * Tier 2 composite —— renderer 对照（render 零源码改动）
- * @description composite 在 compile 期已展开成 Tier 1 → Scene；svg / canvas 消费同一 Scene，无需认识 composite
- */
 const labeledBox = defineComposite({
   namespace: 'example',
   type: 'labeledBox',
@@ -54,35 +51,16 @@ const academicTheme = defineTheme({
 });
 
 describe('Tier 2 composite —— renderer 对照', () => {
-  it('composite IR → Scene → svg 渲染出 rect', () => {
-    const result = compileTestResult(ir, { composites: [labeledBox], themeDefinitions: [academicTheme] });
-    const { scene } = result;
+  it('Theme-aware Composite 物化后的同一 Scene 由 SVG 与 Canvas 等价消费且不泄露 theme', () => {
+    const { scene } = compileTestResult(ir, { composites: [labeledBox], themeDefinitions: [academicTheme] });
     const svg = renderToSvgString(scene, { idPrefix: 'r' });
+    const ctx = createSpyCanvasContext();
 
+    drawScene(ctx as unknown as CanvasRenderingContext2D, scene);
+
+    expect(scene).not.toHaveProperty('theme');
     expect(svg).toContain('<rect');
     expect(svg).toContain('fill="#123456"');
-    expect(scene).not.toHaveProperty('theme');
-  });
-
-  it('Theme-aware Composite物化后的同一 Scene由SVG与Canvas等价消费', () => {
-    const result = compileTestResult(ir, { composites: [labeledBox], themeDefinitions: [academicTheme] });
-    const { scene } = result;
-    const calls: Array<string> = [];
-    const fillStyles: Array<string> = [];
-    const ctx = new Proxy({} as CanvasRenderingContext2D, {
-      get: () => () => {
-        calls.push('call');
-      },
-      set: (_target, property, value) => {
-        if (property === 'fillStyle') fillStyles.push(String(value));
-        return true;
-      },
-    });
-    const svg = renderToSvgString(scene, { idPrefix: 'r' });
-
-    expect(() => drawScene(ctx, scene)).not.toThrow();
-    expect(svg).toContain('fill="#123456"');
-    expect(fillStyles).toContain('#123456');
-    expect(calls.length).toBeGreaterThan(0);
+    expect(ctx.calls).toContainEqual(expect.objectContaining({ name: 'fill', fillStyle: '#123456' }));
   });
 });

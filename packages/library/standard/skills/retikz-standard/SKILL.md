@@ -26,4 +26,4 @@ Use `at` for grids, axes, legends, surfaces, collections and cards; outlines use
 - [Cards](references/cards.md): custom record/manifest cards → generic `block` with header, sections, fields and footer.
 - [Code](references/entities.md): code declarations and values → prefer ready-made entity cards (`packageBlock`, `moduleBlock`, `typeBlock`, `classBlock`, `functionBlock`, `objectBlock`, `instanceBlock`, `logicBlock`) over generic `block`.
 
-Render directly from the recipe; query `retikz schema` (e.g. `retikz schema standard arc --path close --json`) only on validation errors or missing fields. [Non-CLI hosts](references/host.md).
+Render directly from the recipe; query `retikz schema` (e.g. `retikz schema standard arc --path closed --json`) only on validation errors or missing fields. [Non-CLI hosts](references/host.md).

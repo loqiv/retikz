@@ -8,8 +8,6 @@ import { layoutTextBlock } from '../../text';
 import type { CompiledTextBlockLayout } from '../../text';
 import type { CompiledPathLabelLayout, PathLabelContext, PlacedPathLabel } from './types';
 
-const identityRound = (value: number): number => value;
-
 /** 测量文字与公式，不依赖路径几何或宿主位置 */
 export const measurePathLabel = (
   canon: PathDefinitionLabel,
@@ -31,7 +29,7 @@ export const placePathLabel = (
   block: Readonly<{ width: number; height: number }>,
   context: Readonly<{ round?: (value: number) => number; placement?: Readonly<{ sideOffset?: number }> }> = {},
 ): PlacedPathLabel => {
-  const round = context.round ?? identityRound;
+  const round = context.round ?? ((value: number) => value);
   const side = canon.side;
   const sloped = canon.sloped === true;
   const sideDistance = canon.distance;

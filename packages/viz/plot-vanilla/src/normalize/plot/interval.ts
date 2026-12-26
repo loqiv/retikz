@@ -1,5 +1,4 @@
 import { BuiltinDataTransform } from '@retikz/data';
-import { positionField } from '@retikz/plot';
 import type { IRPlotIntervalMark, LabelResolver } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
@@ -48,8 +47,10 @@ export const normalizeIntervalDeclaration = (
     position: { ...source.encodings?.position },
     bounds: { ...source.encodings?.bounds },
   };
-  const x = positionField(source.encodings?.position?.x);
-  const y = positionField(source.encodings?.position?.y);
+  const xInput = source.encodings?.position?.x;
+  const yInput = source.encodings?.position?.y;
+  const x = xInput !== undefined && 'field' in xInput ? xInput.field : undefined;
+  const y = yInput !== undefined && 'field' in yInput ? yInput.field : undefined;
   const series = encodings.series;
   const arrangementGroup = group ?? series;
   const direction = rawDirection ?? 'vertical';

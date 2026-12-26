@@ -3,7 +3,6 @@ import type {
   CompositeDefinition,
   CompositeLayoutContext,
   IRChild,
-  LayoutAxisProposal,
   LayoutChildProbe,
   LayoutChildHandle,
   CompositeLayoutRequest,
@@ -198,13 +197,6 @@ const requireTableProbeResult = (
 
 const zeroBounds = (): BoundsRect => ({ x: 0, y: 0, width: 0, height: 0 });
 
-/** 将父级水平布局提案转换为列轨道求解器可用的有限空间上限 */
-const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined => {
-  if (proposal.kind === LayoutAxisProposalKind.Exact) return proposal.value;
-  if (proposal.kind === LayoutAxisProposalKind.Range) return proposal.max;
-  return undefined;
-};
-
 /** 判断边界矩形是否具有正面积 */
 const hasArea = (bounds: BoundsRect): boolean => bounds.width > 0 && bounds.height > 0;
 
@@ -225,9 +217,7 @@ const trackLayoutsOf = (
 /** 结合 Core 主题与表格规格中的稀疏默认片段解析完整表格默认样式 */
 const resolveTableDefaults = (
   theme: CompositeLayoutContext['theme'],
-  spec:
-    | Pick<IRTable, 'defaultCellStyle' | 'defaultCellLayout' | 'layout' | 'defaultVisual' | 'defaultTable'>
-    | undefined,
+  spec: Pick<IRTable, 'layout' | 'defaultTable'> | undefined,
   tableThemeDefinitions: TablesLoweringOptions['tableThemeDefinitions'] | undefined,
 ): TableDefaultsResolution => {
   const base = resolveTableThemeDefaults(theme, tableThemeDefinitions);
@@ -238,19 +228,9 @@ const resolveTableDefaults = (
   };
 
   if (spec?.defaultTable !== undefined) append('$spec/defaultTable', spec.defaultTable);
-  if (spec?.defaultCellStyle !== undefined) {
-    append('$spec/defaultCellStyle', { defaultCellStyle: spec.defaultCellStyle });
-  }
-
-  if (spec?.defaultCellLayout !== undefined) {
-    append('$spec/defaultCellLayout', { defaultCellLayout: spec.defaultCellLayout });
-  }
-
   if (spec?.layout?.borders !== undefined) {
     append('$spec/layout/borders', { layout: { borders: spec.layout.borders } });
   }
-
-  if (spec?.defaultVisual !== undefined) append('$spec/defaultVisual', { defaultVisual: spec.defaultVisual });
   const defaults = layers.reduce<IRTableDefaults>(
     (resolvedDefaults, layer) => mergeTableDefaults(resolvedDefaults, layer.defaults),
     {},
@@ -530,7 +510,13 @@ const compilePresentedTableTransaction = (
           calculateTableCellOuterSize(context.getAllocationBounds(intrinsic[index]!), cell.layout.padding).width,
       );
 
-  const availableColumnSize = availableColumnSizeOf(request.proposal.x);
+  const xProposal = request.proposal.x;
+  const availableColumnSize =
+    xProposal.kind === LayoutAxisProposalKind.Exact
+      ? xProposal.value
+      : xProposal.kind === LayoutAxisProposalKind.Range
+        ? xProposal.max
+        : undefined;
   const columnSizes = calculateTableTracks({
     tracks: columnTracks,
     contributions: columnContributions,

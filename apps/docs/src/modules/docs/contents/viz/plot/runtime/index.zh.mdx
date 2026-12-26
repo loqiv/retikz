@@ -27,12 +27,12 @@ const spec = PlotSchema.parse({
     { name: 'y', type: 'linear' },
   ],
   marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'sales' } } } }],
-  defaultPlot: { palette: { series: ['#0f766e'] } },
+  defaultPlot: { palette: { categorical: ['#0f766e'] } },
 });
 const svg = renderPlot(spec, { orders: rows });
 ```
 
-两个点沿用 `defaultPlot.palette.series` 的绿色。只想改这张图的默认色，可以替换色板，显式颜色和字段编码仍优先。自定义配色插值器通过本次渲染的 `colorSchemes` 选项传入。包根已收回 `INTERPOLATOR_BY_COLOR_SCHEME`、`lowerPoint` 和 `safeExtent`，点图元与空域处理由编译器执行。
+两个点沿用 `defaultPlot.palette.categorical` 的绿色。只想改这张图的默认色，可以替换色板，显式颜色和字段编码仍优先。自定义配色插值器通过本次渲染的 `colorSchemes` 选项传入。包根已收回 `INTERPOLATOR_BY_COLOR_SCHEME`、`lowerPoint` 和 `safeExtent`，点图元与空域处理由编译器执行。
 
 ## 异步渲染或复用准备结果
 
@@ -64,7 +64,7 @@ const panel = (
 );
 ```
 
-嵌入时，`className`、`style`、`renderer` 写在外层 `Layout`，主题定义写在 `Layout` 的 `compile.themeDefinitions`。从 `Plot` 移除这四项及 `lineage`、`hostLineageMetadata`、`onLineage`，即使传 `undefined` 也会报错。独立图表在客户端成功提交后先交付新采集的血缘事件，再通知 `onLineage`。只更换观察者时，新观察者能读取血缘，`data.sink` 不会再次收到同一批事件。服务端渲染不通知。
+嵌入时，`className`、`style`、`renderer` 写在外层 `Layout`，主题定义写在 `Layout` 的 `compile.themeDefinitions`。从 `Plot` 移除这四项及 `lineage`、`onLineage`，即使传 `undefined` 也会报错。独立图表在客户端成功提交后先交付新采集的血缘事件，再通知 `onLineage`。只更换观察者时，新观察者能读取血缘，`data.sink` 不会再次收到同一批事件。服务端渲染不通知。
 
 如果 `lineage.data.sink` 抛错，当前批次停止投递，剩余事件不会重试。React 保留已提交的图表，跳过本次 `onLineage`，开发环境会输出警告。Vanilla 的 `renderPlot` 会抛出 `RetikzDataError`，`renderPlotAsync` 返回的 Promise 会以该错误拒绝。已有的 `RetikzDataError` 原样保留，其他异常可从 `cause` 读取。
 
@@ -81,7 +81,7 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
 
 ## 根配置参考
 
-#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={154}>PlotSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={163}>PlotSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotSchema"
@@ -109,14 +109,14 @@ const position = locator.datum(0, { markIndex: 0 })?.position;
   }}
 />
 
-#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={23}>PlotDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={108}>PlotDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotDataExecutionSchema"
   description="可共用一种执行策略，也可分别设置根级与图元策略。各条变换的显式声明优先。"
 />
 
-#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={17}>PlotScopedDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={102}>PlotScopedDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotScopedDataExecutionSchema"

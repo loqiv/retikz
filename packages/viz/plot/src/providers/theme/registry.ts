@@ -1,5 +1,5 @@
 import type { PlotThemeDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 
 /**
  * 根据传入的 Plot 主题定义列表构建按名称索引的注册表
@@ -14,7 +14,10 @@ export const resolvePlotThemeRegistry = (
 
   for (const definition of custom ?? []) {
     if (registry.has(definition.name)) {
-      throw new RetikzPlotError(`Plot theme '${definition.name}' is already registered.`);
+      throw new RetikzPlotError(`Plot theme '${definition.name}' is already registered.`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: definition.name },
+      });
     }
 
     registry.set(definition.name, definition);

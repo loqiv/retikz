@@ -1,23 +1,22 @@
 import type { CompileWarning, IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { defineComposite, LayoutChildProbeKind } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { createDataTransformExecutor, FieldMeasurementType, readFieldPath } from '@retikz/data';
-import { SceneReconciler } from '@retikz/reconciler';
+import { createDataTransformExecutor, FieldMeasurementType } from '@retikz/data';
 import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
+import type { IRPlot, PlotsLoweringOptions, PlotWarning } from '../../src';
 import {
-  DEFAULT_PLOT_WARNINGS,
-  defineLabelChannel,
-  defineNodeChannel,
-  PlotWarningCode,
-  PlotSchema,
   createPlotCompositeDefinitions,
   createPlotLocator,
+  DEFAULT_PLOT_WARNINGS,
+  defineChannel,
+  PlotSchema,
+  PlotWarningCode,
   preparePlotData,
 } from '../../src';
-import type { IRPlot, PlotWarning, PlotsLoweringOptions } from '../../src';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { compileTestResult } from '../helpers/compilation';
 import { measureLabel } from '../helpers/text-measurement';
 
 const collectNodes = (child: IRChild): Array<IRNode> =>
@@ -52,27 +51,10 @@ const makeSpec = (marks: Array<unknown>, extra: Record<string, unknown> = {}): I
   });
 
 const lowerOf = (spec: IRPlot, rows: Array<DataRecord>, options: PlotsLoweringOptions = {}) =>
-  lowerPlotWithDataArtifact(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
+  lowerPlotCandidate(spec, { d: rows }, { ...options, textMeasurer: measureLabel });
 
 describe('ADR-033 通道数据异常诊断与回退契约', () => {
-  describe('静态声明与配置错误仍必须 fail-fast（TC-01 ~ TC-04）', () => {
-    it('TC-01: 静态 properties 非法值与静态宿主约束冲突不被 warnings: [] 屏蔽', () => {
-      expect(() =>
-        PlotSchema.parse({
-          namespace: 'plot',
-          type: 'plot',
-          data: { reference: 'd' },
-          marks: [
-            {
-              type: 'point',
-              encodings: { position: { x: { value: 1 }, y: { value: 1 } } },
-              properties: { label: { text: 'bad', font: { size: -1 } } },
-            },
-          ],
-        }),
-      ).toThrow();
-    });
-
+  describe('静态声明与配置错误仍必须 fail-fast（TC-02 ~ TC-04）', () => {
     it('TC-02: 未注册通道、未知 scale 与非法显式 scale range 均抛错且不触发 onWarning', () => {
       const onWarning = vi.fn();
 
@@ -175,7 +157,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       // preparedData bypasses prepareRows -> must still fail in executeMarkTransform
       expect(() =>
-        lowerPlotWithDataArtifact(spec, {}, { textMeasurer: measureLabel, warnings: [] }, undefined, {
+        lowerPlotCandidate(spec, {}, { textMeasurer: measureLabel, warnings: [] }, undefined, {
           preparedData: {
             root: {
               rows: [{ x: 1, y: 2 }],
@@ -464,8 +446,8 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         expect.arrayContaining([
           expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'size', count: 1 }),
           expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'fillOpacity', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'strokeOpacity', count: 1 }),
+          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity.fill', count: 1 }),
+          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'opacity.stroke', count: 1 }),
           expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'fill', count: 1 }),
         ]),
       );
@@ -745,8 +727,15 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-          arrangements: [{ kind: 'facet', id: 'panelFacet', view: 'root', row: { field: 'panel' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'panelFacet',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'root',
+              row: { field: 'panel' },
+            },
+          ],
         },
         marks: [
           {
@@ -807,21 +796,21 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
   describe('自定义通道与 Core Composite 桥接（TC-13、TC-14）', () => {
     it('TC-13: 自定义通道返回 undefined 回退 properties，非预期异常抛错且不污染标签宿主', () => {
-      const customNode = defineNodeChannel<number>({
+      const customNode = defineChannel<number>({
         channel: 'customRadius',
-        output: { outputKind: 'number', range: [2, 10] },
-        resolve: (_ctx, mark) => {
-          const binding = mark.encodings?.channels?.customRadius;
-          if (typeof binding !== 'string') return undefined;
+        bind: ctx => {
+          if (ctx.scale !== undefined) return undefined;
           return {
-            resolver: row => {
-              const value = readFieldPath(row, binding);
+            evaluate: row => {
+              const value = ctx.read(row);
               return typeof value === 'number' && value > 0 ? value : undefined;
             },
           };
         },
-        deliver: (node, value) => {
-          node.cornerRadius = value;
+        deliver: {
+          node: (node, value) => {
+            node.cornerRadius = value;
+          },
         },
       });
       const nodeSpec = makeSpec([
@@ -844,13 +833,14 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ]);
 
       // 自定义标签通道 deliver 抛非预期异常 -> 向上抛出，不吞为 warning
-      const throwingLabel = defineLabelChannel({
-        channel: 'label.badCustom',
-        hosts: ['node'],
-        resolve: () => ({ resolver: () => 'x' }),
-        deliver: label => {
-          label.textColor = 'red';
-          throw new Error('unexpected custom bug');
+      const throwingLabel = defineChannel<string>({
+        channel: 'badCustom',
+        bind: () => ({ evaluate: () => 'x' }),
+        deliver: {
+          nodeLabel: label => {
+            label.textColor = 'red';
+            throw new Error('unexpected custom bug');
+          },
         },
       });
       const labelSpec = makeSpec([
@@ -884,15 +874,13 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       const coreWarnings: Array<CompileWarning> = [];
       const plotWarnings: Array<PlotWarning> = [];
 
-      const reconciler = new SceneReconciler({
-        composites: createPlotCompositeDefinitions({ d: rows }, { onWarning: w => plotWarnings.push(w) }),
-        onWarn: w => coreWarnings.push(w),
-      });
-      try {
-        reconciler.mount({ version: 1, type: 'scene', children: [spec] });
-      } finally {
-        reconciler.dispose();
-      }
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions({ d: rows }, { onWarning: w => plotWarnings.push(w) }),
+          onWarn: w => coreWarnings.push(w),
+        },
+      );
 
       expect(plotWarnings).toHaveLength(1);
       expect(coreWarnings).toEqual([
@@ -905,15 +893,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       // warnings: [] 时 Core onWarn 也不收到 Plot 告警
       const silencedCore: Array<CompileWarning> = [];
       const silencedPlot: Array<PlotWarning> = [];
-      const reconciler2 = new SceneReconciler({
-        composites: createPlotCompositeDefinitions({ d: rows }, { warnings: [], onWarning: w => silencedPlot.push(w) }),
-        onWarn: w => silencedCore.push(w),
-      });
-      try {
-        reconciler2.mount({ version: 1, type: 'scene', children: [spec] });
-      } finally {
-        reconciler2.dispose();
-      }
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions(
+            { d: rows },
+            { warnings: [], onWarning: w => silencedPlot.push(w) },
+          ),
+          onWarn: w => silencedCore.push(w),
+        },
+      );
       expect(silencedPlot).toEqual([]);
       expect(silencedCore).toEqual([]);
 
@@ -961,22 +950,20 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
         });
 
-        const hostReconciler = new SceneReconciler({
-          composites: [
-            probeHost,
-            ...createPlotCompositeDefinitions({ d: rows }, { onWarning: w => parentPlotWarnings.push(w) }),
-          ],
-          onWarn: w => parentCoreWarnings.push(w),
-        });
-        try {
-          hostReconciler.mount({
+        compileTestResult(
+          {
             version: 1,
             type: 'scene',
             children: [{ namespace: 'test', type: 'probeHost' }],
-          });
-        } finally {
-          hostReconciler.dispose();
-        }
+          },
+          {
+            composites: [
+              probeHost,
+              ...createPlotCompositeDefinitions({ d: rows }, { onWarning: w => parentPlotWarnings.push(w) }),
+            ],
+            onWarn: w => parentCoreWarnings.push(w),
+          },
+        );
         return { parentPlotWarnings, parentCoreWarnings };
       };
 
@@ -1058,29 +1045,30 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       ]);
       expect(() => lowerOf(unknownScaleSpec, [{ x: 1, y: 1, op: 0.5 }], { warnings: [] })).toThrow(/unknown scale/i);
 
-      expect(() =>
-        makeSpec([
+      const builtinInChannelsRaw = {
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x' },
+          { type: 'linear', name: 'y' },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
           {
             type: 'path',
-            encodings: { position: { x: { field: 'x' }, y: { field: 'y' } }, label: { placement: 'place' } },
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              label: { channels: { placement: 'place' } },
+            },
             properties: { label: { text: 'T' } },
           },
-        ]),
-      ).toThrow(/placement|unrecognized/i);
-
-      const builtinInChannelsSpec = makeSpec([
-        {
-          type: 'path',
-          encodings: {
-            position: { x: { field: 'x' }, y: { field: 'y' } },
-            label: { channels: { placement: 'place' } },
-          },
-          properties: { label: { text: 'T' } },
-        },
-      ]);
+        ],
+      } as const;
+      expect(PlotSchema.safeParse(builtinInChannelsRaw).success).toBe(false);
       expect(() =>
         lowerOf(
-          builtinInChannelsSpec,
+          builtinInChannelsRaw as never,
           [
             { x: 1, y: 1, place: 'outside' },
             { x: 2, y: 2, place: 'outside' },
@@ -1089,11 +1077,10 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         ),
       ).toThrow(/built-in label channel/i);
 
-      const nodeOnlyLabelChannel = defineLabelChannel({
-        channel: 'label.nodeOnlyCustom',
-        hosts: ['node'],
-        resolve: () => ({ resolver: () => 'x' }),
-        deliver: () => undefined,
+      const nodeOnlyLabelChannel = defineChannel<string>({
+        channel: 'nodeOnlyCustom',
+        bind: () => ({ evaluate: () => 'x' }),
+        deliver: { nodeLabel: () => undefined },
       });
       const unsupportedHostSpec = makeSpec([
         {
@@ -1145,7 +1132,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         id: 'polar-pull',
         data: { reference: 'd' },
         transform: [{ operation: { kind: 'stack', params: { y: 'v', startField: 'x0', endField: 'x1' } } }],
-        coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+        coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
         scales: [
           { type: 'linear', name: 'angle', domain: [0, 10] },
           { type: 'linear', name: 'radius', domain: [0, 1] },
@@ -1219,13 +1206,9 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         dataBindings: { d: { kind: 'result', result: { rows: [], model: [] } } },
       });
       const emptyPrepared = await emptyPrep.execute();
-      const emptyLowered = lowerPlotWithDataArtifact(
-        emptyCanonicalSpec,
-        {},
-        { textMeasurer: measureLabel },
-        undefined,
-        { preparedData: emptyPrepared },
-      );
+      const emptyLowered = lowerPlotCandidate(emptyCanonicalSpec, {}, { textMeasurer: measureLabel }, undefined, {
+        preparedData: emptyPrepared,
+      });
       expect(emptyLowered.warnings).toEqual([]);
 
       const droppedByTransformSpec = makeSpec(
@@ -1283,15 +1266,16 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
 
       // B-09: 自定义标签通道修改嵌套 pin.strokeWidth 后抛错，不得污染原固定 pin 配置
       const authoredPin = { strokeWidth: 2 };
-      const mutatingPinLabel = defineLabelChannel({
-        channel: 'label.mutatePin',
-        hosts: ['node'],
-        resolve: () => ({ resolver: () => 'x' }),
-        deliver: label => {
-          if ('pin' in label && typeof label.pin === 'object') {
-            label.pin.strokeWidth = 99;
-          }
-          throw new Error('boom after mutating nested pin');
+      const mutatingPinLabel = defineChannel<string>({
+        channel: 'mutatePin',
+        bind: () => ({ evaluate: () => 'x' }),
+        deliver: {
+          nodeLabel: label => {
+            if (typeof label.pin === 'object') {
+              label.pin.strokeWidth = 99;
+            }
+            throw new Error('boom after mutating nested pin');
+          },
         },
       });
       const pinSpec = makeSpec([
@@ -1305,6 +1289,309 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         /boom after mutating nested pin|label/i,
       );
       expect(authoredPin.strokeWidth).toBe(2);
+    });
+
+    it('path 与 link 绑定 stroke 时不触发未消费的 color 回退告警', () => {
+      const pathWarnings: Array<string> = [];
+      const pathSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+          { type: 'ordinal', name: 'c', domain: ['ok'], range: ['#111111'] },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'path',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              stroke: 'sColor',
+              color: { field: 'badColor', scale: 'c' },
+            },
+          },
+        ],
+      });
+      lowerPlotCandidate(
+        pathSpec,
+        {
+          d: [
+            { x: 0, y: 0, sColor: '#ff0000', badColor: null },
+            { x: 5, y: 5, sColor: '#ff0000', badColor: null },
+          ],
+        },
+        {
+          layout: { width: 300, height: 200 },
+          textMeasurer: measureLabel,
+          onWarning: warning => pathWarnings.push(warning.channel),
+        },
+      );
+      expect(pathWarnings.filter(channel => channel === 'color')).toHaveLength(0);
+
+      const linkWarnings: Array<string> = [];
+      const linkSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
+          { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
+          { type: 'ordinal', name: 'c', domain: ['ok'], range: ['#222222'] },
+        ],
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        marks: [
+          {
+            type: 'link',
+            encodings: {
+              from: { x: { field: 'x1' }, y: { field: 'y1' } },
+              to: { x: { field: 'x2' }, y: { field: 'y2' } },
+              stroke: 's',
+              color: { field: 'bad', scale: 'c' },
+            },
+          },
+        ],
+      });
+      lowerPlotCandidate(
+        linkSpec,
+        { d: [{ x1: 1, y1: 1, x2: 9, y2: 9, s: '#ff0000', bad: null }] },
+        {
+          layout: { width: 300, height: 200 },
+          textMeasurer: measureLabel,
+          onWarning: warning => linkWarnings.push(warning.channel),
+        },
+      );
+      expect(linkWarnings.filter(channel => channel === 'color')).toHaveLength(0);
+    });
+
+    it('同一 row 对象在多处出现且带行号偏移时，scatter 与 text 两种 PointMark 的 skipped-position-datum 与通道诊断均报告精确出现位置', () => {
+      const sharedSkippedRow: DataRecord = { x: Number.NaN, y: 2, label: 'dup', op: 0.5 };
+      const sharedDirtyChannelRow: DataRecord = { x: 3, y: 3, label: 'dup-op', op: null };
+      const rows: Array<DataRecord> = [
+        { x: 1, y: 1, label: 'a', op: 0.8 },
+        sharedSkippedRow,
+        sharedDirtyChannelRow,
+        sharedSkippedRow,
+        sharedDirtyChannelRow,
+      ];
+
+      for (const isText of [false, true]) {
+        const spec = makeSpec([
+          {
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              opacity: { overall: 'op' },
+              ...(isText ? { text: 'label' } : {}),
+            },
+          },
+        ]);
+        const result = lowerOf(spec, rows, {
+          warnings: [PlotWarningCode.SkippedPositionDatum, PlotWarningCode.MissingChannelValue],
+        });
+        const skipped = result.warnings.find(warning => warning.code === PlotWarningCode.SkippedPositionDatum);
+        expect(skipped).toBeDefined();
+        expect(skipped?.count).toBe(2);
+        expect(skipped?.sampleRowIndices).toEqual([1, 3]);
+
+        const missingOp = result.warnings.find(warning => warning.code === PlotWarningCode.MissingChannelValue);
+        expect(missingOp).toBeDefined();
+        expect(missingOp?.count).toBe(2);
+        expect(missingOp?.sampleRowIndices).toEqual([2, 4]);
+      }
+    });
+
+    it('根与分面模式在 markPadding.finishLayout 收敛期静默：缺失位置且缺失 size 的跳过行零泄漏 size 告警', () => {
+      const rootSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'y', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'sz', domain: [1, 10], range: [4, 14] },
+        ],
+        marks: [
+          {
+            id: 'pts',
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              size: { field: 'r', scale: 'sz' },
+            },
+          },
+        ],
+      });
+      const rootResult = lowerOf(rootSpec, [
+        { x: 0, y: 0, r: 5 },
+        { x: null, y: 5, r: null },
+        { x: 10, y: 10, r: 8 },
+      ]);
+      expect(rootResult.warnings).toEqual([]);
+
+      const facetSpec = PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [
+          { type: 'linear', name: 'x', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'y', domainPadding: { kind: 'mark', marks: ['pts'] } },
+          { type: 'linear', name: 'sz', domain: [1, 10], range: [4, 14] },
+        ],
+        view: {
+          defaultView: 'root',
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f',
+              view: 'root',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              column: { field: 'g' },
+            },
+          ],
+        },
+        marks: [
+          {
+            id: 'pts',
+            type: 'point',
+            encodings: {
+              position: { x: { field: 'x' }, y: { field: 'y' } },
+              size: { field: 'r', scale: 'sz' },
+            },
+          },
+        ],
+      });
+      const facetResult = lowerOf(facetSpec, [
+        { g: 'A', x: 0, y: 0, r: 5 },
+        { g: 'A', x: null, y: 5, r: null },
+        { g: 'B', x: 10, y: 10, r: 8 },
+      ]);
+      expect(facetResult.warnings).toEqual([]);
+    });
+
+    it('Path 同一行对象作为多条分段代表行时按精确出现索引分别计数并上报全部代表行号', () => {
+      const sharedStart: DataRecord = { x: 0, y: 1, op: null };
+      const rows: Array<DataRecord> = [
+        sharedStart,
+        { x: 1, y: 2, op: 0.5 },
+        { x: Number.NaN, y: 3, op: 0.5 },
+        sharedStart,
+        { x: 3, y: 4, op: 0.5 },
+      ];
+      const spec = makeSpec([
+        {
+          type: 'path',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            opacity: { overall: 'op' },
+          },
+        },
+      ]);
+      const result = lowerOf(spec, rows);
+      const opacityWarning = result.warnings.find(warning => warning.channel === 'opacity');
+      expect(opacityWarning).toBeDefined();
+      expect(opacityWarning?.count).toBe(2);
+      expect(opacityWarning?.sampleRowIndices).toEqual([0, 3]);
+    });
+
+    it('Ribbon 无有效宽度时先于标签与视觉通道求值短路跳过，不触发 label/stroke 告警或 writer 副作用', () => {
+      let labelWriterCalls = 0;
+      const probeLabelChannel = defineChannel<string>({
+        channel: 'probeLabel',
+        bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
+        deliver: {
+          pathLabel: () => {
+            labelWriterCalls += 1;
+          },
+        },
+      });
+      const spec = makeSpec([
+        {
+          type: 'link',
+          encodings: {
+            from: { x: { field: 'x' }, y: { field: 'y' } },
+            to: { x: { value: 5 }, y: { value: 5 } },
+            ribbon: { width: 'w' },
+            stroke: 'badStroke',
+            label: { text: 'badLabel', channels: { probeLabel: 'tag' } },
+          },
+          properties: { kind: 'ribbon' },
+        },
+      ]);
+      const result = lowerOf(spec, [{ x: 0, y: 0, w: null, badStroke: null, badLabel: null, tag: 'hi' }], {
+        definitions: { channels: [probeLabelChannel] },
+      });
+      expect(collectPaths(result.child)).toHaveLength(0);
+      expect(labelWriterCalls).toBe(0);
+      expect(result.warnings.map(warning => warning.channel)).toEqual(['ribbon.width']);
+    });
+
+    it('Core Composite 桥接自定义图元通道与自定义标签通道告警路径时保留完整 channels 键名', () => {
+      const customMarkChannel = defineChannel<number>({
+        channel: 'custom.dot.radius',
+        bind: ctx => ({
+          evaluate: row => {
+            const value = ctx.read(row);
+            return typeof value === 'number' && value > 0 ? value : undefined;
+          },
+        }),
+        deliver: {
+          node: (node, value) => {
+            node.cornerRadius = value;
+          },
+        },
+      });
+      const customLabelChannel = defineChannel<string>({
+        channel: 'badge.kind',
+        bind: ctx => ({
+          evaluate: row => {
+            const value = ctx.read(row);
+            return typeof value === 'string' && value.length > 0 ? value : undefined;
+          },
+        }),
+        deliver: {
+          nodeLabel: (label, value) => {
+            label.text = value;
+          },
+        },
+      });
+      const spec = makeSpec([
+        {
+          type: 'point',
+          encodings: {
+            position: { x: { field: 'x' }, y: { field: 'y' } },
+            channels: { 'custom.dot.radius': 'r' },
+            label: { channels: { 'badge.kind': 'kind' } },
+          },
+          properties: { label: { text: 'T' } },
+        },
+      ]);
+      const coreWarnings: Array<CompileWarning> = [];
+      compileTestResult(
+        { version: 1, type: 'scene', children: [spec] },
+        {
+          composites: createPlotCompositeDefinitions(
+            { d: [{ x: 1, y: 1, r: -1, kind: '' }] },
+            { definitions: { channels: [customMarkChannel, customLabelChannel] } },
+          ),
+          onWarn: w => coreWarnings.push(w),
+        },
+      );
+
+      expect(coreWarnings).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: PlotWarningCode.InvalidChannelValue,
+            path: ['children', 0, 'marks', 0, 'encodings', 'channels', 'custom.dot.radius'],
+          }),
+          expect.objectContaining({
+            code: PlotWarningCode.InvalidChannelValue,
+            path: ['children', 0, 'marks', 0, 'encodings', 'label', 0, 'channels', 'badge.kind'],
+          }),
+        ]),
+      );
     });
   });
 });

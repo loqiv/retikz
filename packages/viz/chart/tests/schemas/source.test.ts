@@ -41,7 +41,7 @@ describe('Chart Source schema 基元', () => {
         layout: { padding: 12, gap: 4 },
         presentation: { title: { style: { textColor: '#0f172a' }, layout: { lineHeight: 24 } } },
       },
-      plotExtension: { defaultPlot: { palette: { series: ['#0f766e'] } }, plotRules: [] },
+      plotExtension: { defaultPlot: { palette: { categorical: ['#0f766e'] } }, plotRules: [] },
     });
 
     expect(JSON.parse(JSON.stringify(source))).toEqual(source);

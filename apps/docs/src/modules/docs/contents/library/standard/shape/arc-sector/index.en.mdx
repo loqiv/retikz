@@ -100,9 +100,9 @@ Angles start from +x; `90` points downward on screen. Angles take any two of `st
 
 **Closing modes**
 
-Arcs are open by default; pass `close` to turn the arc into a fillable region:
+Arcs are open by default; pass `closed` to turn the arc into a fillable region:
 
-| `close`            | Meaning                                      |
+| `closed`           | Meaning                                      |
 | ------------------ | -------------------------------------------- |
 | omitted / `'open'` | Open arc, not closed, not filled             |
 | `'chord'`          | Connect both ends with a chord (segment)     |
@@ -179,7 +179,7 @@ The three outputs on the right are not rendering effects; they are three equival
 <ComponentPreview files="arc-sector-lowering-flow" mode="simple" type="flow" />
 
 - An open `Arc` moves the cursor to the center without stroking, draws one `arc` Step, and leaves the cursor at the arc endpoint.
-- A closed `Arc` and solid `Sector` use `circlePath` / `ellipsePath`; `Arc`'s `close` prop maps to the underlying step's `closed` option to choose a chord or a return to the center.
+- A closed `Arc` and solid `Sector` use `circlePath` / `ellipsePath`; `Arc`'s `closed` prop maps to the underlying step's `closed` option to choose a chord or a return to the center.
 - A hollow `<Sector>` draws the outer arc, a radial edge, the inner arc in reverse, then the radial edge back to the start. It must calculate both arc endpoints up front, so `center` must be a literal `[x, y]`.
 
 Stroke, fill, arrows, and whole-shape transforms all live on the outer `<Path>`; `label` belongs to the Step that draws the visible arc. Standard stops at this boundary and introduces no parallel path or rendering semantics.

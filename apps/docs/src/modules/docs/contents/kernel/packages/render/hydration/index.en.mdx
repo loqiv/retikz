@@ -92,6 +92,8 @@ const handle = view.hydrate({
 
 `handlers` is a `{ [id]: { eventName: handler } }` table; event names are `click` / `doubleClick` / `rightClick` / `pointerDown` / `pointerUp` / `pointerMove` / `pointerEnter` / `pointerLeave` / `wheel` (a one-to-one match with React's `on<Event>`, with the `on` prefix dropped and the first letter lowercased).
 
+Low-level root event delegation is managed by the `HydrationController` class exported from `@retikz/render`, supporting `update({ handlers?, locate?, buildContext? })` and `dispose()`: when the active event-type set is unchanged, it swaps handler references in place without rebinding root DOM listeners and preserves hover state so re-renders do not spuriously re-fire `pointerEnter`.
+
 ## The handler context
 
 The handler's second arg `context` fills in "the semantic element that was hit" as a renderer-agnostic object — the same shape whether SVG or Canvas. It represents the **semantic element aggregated by `id`** (the several primitives of one multi-shape Node share an id and count as "one element"), not a single underlying primitive.
