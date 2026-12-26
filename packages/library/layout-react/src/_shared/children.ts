@@ -1,5 +1,5 @@
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
-import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import type { ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import type { InputChild } from '@retikz/vanilla';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
@@ -70,7 +70,7 @@ export const collectDirectLayoutItems = <TItemProps, TItem>(
 export const collectSingleChildLayoutItems = <TItemProps extends LayoutItemChildSource & ReactItemKeyProps, TItem>(
   children: ReactNode,
   expectedComponent: ComponentType<TItemProps>,
-  context: ReactInputEmbedContext,
+  embedId: string,
   createItem: (props: TItemProps, child: InputChild) => TItem,
 ): Array<TItem> =>
   collectDirectLayoutItems(children, expectedComponent, (props, index) => {
@@ -79,7 +79,7 @@ export const collectSingleChildLayoutItems = <TItemProps extends LayoutItemChild
         ? props.ir
         : convertSingleLayoutChild(
             props.children,
-            `${context.id}:items:${index}`,
+            `${embedId}:items:${index}`,
             'Layout item must contain exactly one authoring child',
           );
     return createItem(props, childInput);

@@ -24,7 +24,7 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
 const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as GridLayoutProps);
   void _authoring;
-  const collected = collectSingleChildLayoutItems(children, GridLayoutItem, context, (itemProps, child) => {
+  const collected = collectSingleChildLayoutItems(children, GridLayoutItem, context.id, (itemProps, child) => {
     const { children: _children, ir: _ir, ...rest } = mapReactItemKey(itemProps);
     void _children;
     void _ir;

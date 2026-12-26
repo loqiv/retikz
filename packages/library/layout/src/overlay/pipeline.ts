@@ -463,7 +463,8 @@ const calculateOverlayAllocation = (node: CanonicalOverlayLayout, context: Layou
     return { kind: 'contribution', contribution: { axis: 'x', width } } as const;
 
   const height = calculateOverlayAxisSize(state, includedMeasured, 'y');
-  if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
+  if (context.evaluation.kind === 'contribution')
+    return createLayoutContributionResult(context.evaluation, width, height);
 
   // 3. 确定容器内容区，执行最终探测、共享基线求解与逐项定位
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
