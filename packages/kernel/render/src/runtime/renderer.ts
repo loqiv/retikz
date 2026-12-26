@@ -207,8 +207,81 @@ const isHostElement = (
   return Reflect.get(value, 'tagName')?.toString().toLowerCase() === tagName;
 };
 
+/** 维护已注册渲染器的存活状态机、候选帧一致性与回执校验 */
+class RegisteredRendererExecutor implements RendererExecutor {
+  private readonly frame = new RenderSceneFrame();
+  private state: 'live' | 'disposing' | 'disposed' = 'live';
+  private cleanupInProgress = false;
+
+  constructor(
+    private readonly prepareFrame: PrepareFrame,
+    private readonly readReceipt: () => RendererReceipt,
+    private readonly disposeHost: () => void,
+  ) {}
+
+  prepare(message: SceneCommit, config: InputRenderRuntimeConfig, mode?: 'create' | 'adopt'): ReconcilerPreparedCommit {
+    this.assertLive();
+    const baseline = this.frame.snapshot;
+    const candidate = this.frame.prepare(message);
+    const { prepareFrame } = this;
+    const hostCommit = prepareFrame(message, candidate.snapshot, config, mode, candidate);
+    return {
+      commit: () => {
+        this.assertLive();
+        if (this.frame.snapshot !== baseline) {
+          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
+        }
+        hostCommit.commit();
+        candidate.commit();
+      },
+      rollback: () => {
+        candidate.rollback();
+        hostCommit.rollback();
+      },
+      dispose: () => hostCommit.dispose(),
+    };
+  }
+
+  read(): RendererRead {
+    this.assertLive();
+    try {
+      const { readReceipt } = this;
+      const receipt = readReceipt();
+      const snapshot = this.frame.snapshot;
+      if (!snapshot || receipt.revision !== snapshot.revision) {
+        throw new RetikzRenderError({
+          code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
+          cause: receipt,
+        });
+      }
+      return { snapshot, animation: receipt.animation };
+    } catch (cause) {
+      if (isRetikzRenderError(cause)) throw cause;
+      throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch, cause });
+    }
+  }
+
+  dispose(): void {
+    if (this.state === 'disposed' || this.cleanupInProgress) return;
+
+    this.state = 'disposing';
+    this.cleanupInProgress = true;
+    try {
+      const { disposeHost } = this;
+      disposeHost();
+      this.frame.clear();
+      this.state = 'disposed';
+    } finally {
+      this.cleanupInProgress = false;
+    }
+  }
+
+  private assertLive(): void {
+    if (this.state !== 'live') throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
+  }
+}
+
 const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFrame): Renderer => {
-  const frame = new RenderSceneFrame();
   const { backend, host, capability, read, dispose } = input;
   const runtimeBackend: unknown = backend;
   const validHost =
@@ -224,65 +297,14 @@ const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFram
     host,
     capability,
   }) as Renderer;
-  let state: 'live' | 'disposing' | 'disposed' = 'live';
-  let cleanupInProgress = false;
-
-  const assertLive = (): void => {
-    if (state !== 'live') throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
-  };
+  const executor = new RegisteredRendererExecutor(prepareFrame, read, dispose);
 
   rendererExecutors.set(
     token,
     Object.freeze({
-      prepare: (message, config, mode) => {
-        assertLive();
-        const baseline = frame.snapshot;
-        const candidate = frame.prepare(message);
-        const hostCommit = prepareFrame(message, candidate.snapshot, config, mode, candidate);
-        return {
-          commit: () => {
-            assertLive();
-            if (frame.snapshot !== baseline)
-              throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
-            hostCommit.commit();
-            candidate.commit();
-          },
-          rollback: () => {
-            candidate.rollback();
-            hostCommit.rollback();
-          },
-          dispose: () => hostCommit.dispose(),
-        };
-      },
-      read: () => {
-        assertLive();
-        try {
-          const receipt = read();
-          const snapshot = frame.snapshot;
-          if (!snapshot || receipt.revision !== snapshot.revision)
-            throw new RetikzRenderError({
-              code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch,
-              cause: receipt,
-            });
-          return { snapshot, animation: receipt.animation };
-        } catch (cause) {
-          if (isRetikzRenderError(cause)) throw cause;
-          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch, cause });
-        }
-      },
-      dispose: () => {
-        if (state === 'disposed' || cleanupInProgress) return;
-
-        state = 'disposing';
-        cleanupInProgress = true;
-        try {
-          dispose();
-          frame.clear();
-          state = 'disposed';
-        } finally {
-          cleanupInProgress = false;
-        }
-      },
+      prepare: (message, config, mode) => executor.prepare(message, config, mode),
+      read: () => executor.read(),
+      dispose: () => executor.dispose(),
     }),
   );
 
