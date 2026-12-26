@@ -22,6 +22,8 @@ import { formatResourceId, serializeResourceContent, createSceneResourceStore } 
 import { encodePathCommandSequence } from './path';
 import { recordCanonicalRegistrar } from './registration';
 
+const SIMPLE_STROKE_PATH_KEYS: ReadonlySet<string> = new Set(['commands', 'stroke', 'strokeWidth', 'type']);
+
 /** 路径图元复用命令专用序列化，其余字段保留完整 JSON 内容语义 */
 const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   if (primitive.type !== 'path') return serializeResourceContent(primitive);
@@ -29,7 +31,7 @@ const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   // ⚡常用描边路径直接输出有序字段；任何其它字段都进入完整序列化，避免遗漏扩展内容
   if (
     (primitive.stroke === undefined || typeof primitive.stroke === 'string') &&
-    keys.every(key => key === 'commands' || key === 'stroke' || key === 'strokeWidth' || key === 'type')
+    keys.every(key => SIMPLE_STROKE_PATH_KEYS.has(key))
   ) {
     return `{"commands":[${encodePathCommandSequence(primitive.commands)}]${primitive.stroke === undefined ? '' : `,"stroke":${JSON.stringify(primitive.stroke)}`}${primitive.strokeWidth === undefined ? '' : `,"strokeWidth":${JSON.stringify(primitive.strokeWidth)}`},"type":"path"}`;
   }
