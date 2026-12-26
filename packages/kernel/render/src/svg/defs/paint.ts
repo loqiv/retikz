@@ -9,18 +9,26 @@ import type { SvgNode } from '../_shared';
 import { buildPrimitive } from '../primitives';
 import type { SvgPrimitiveBuildContext } from '../primitives';
 
+/** 图片适配模式到 SVG `preserveAspectRatio` 属性值的映射表 */
+const IMAGE_FIT_TO_PAR = {
+  fill: 'none',
+  contain: 'xMidYMid meet',
+  cover: 'xMidYMid slice',
+} as const;
+
+const CONIC_SEGMENTS = 360;
+
+const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
+
+type GradientStop = { offset: number; color: string; opacity?: number };
+
+type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
 /** 将渐变色标列表转换为 `<stop>` 节点数组 */
 const buildStops = (stops: ReadonlyArray<{ offset: number; color: string; opacity?: number }>): Array<SvgNode> =>
   stops.map(s => ({
     tag: 'stop',
     attrs: compactSvgAttrs({ offset: s.offset, 'stop-color': s.color, 'stop-opacity': s.opacity }),
   }));
-
-type GradientStop = { offset: number; color: string; opacity?: number };
-
-const CONIC_SEGMENTS = 360;
-
-const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 
 const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);
@@ -36,8 +44,6 @@ const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientSto
 
   return last.offset < 1 ? [...out, { ...last, offset: 1 }] : out;
 };
-
-type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
 
 const interpolateParsedStops = (
   left: ParsedGradientStop,
@@ -57,7 +63,7 @@ const interpolateParsedStops = (
   const leftWeight = leftRgb.a * (left.opacity ?? 1) * (1 - localT);
   const rightWeight = rightRgb.a * (right.opacity ?? 1) * localT;
   const alpha = leftWeight + rightWeight;
-  const channel = (key: 'r' | 'g' | 'b') =>
+  const channel = (key: 'r' | 'g' | 'b'): string =>
     Math.round(alpha === 0 ? 0 : (255 * (leftRgb[key] * leftWeight + rightRgb[key] * rightWeight)) / alpha)
       .toString(16)
       .padStart(2, '0');
@@ -181,8 +187,7 @@ export const buildPaintDefinition = (
               href: spec.href,
               width: 1,
               height: 1,
-              preserveAspectRatio:
-                spec.fit === 'fill' ? 'none' : spec.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice',
+              preserveAspectRatio: IMAGE_FIT_TO_PAR[spec.fit ?? 'cover'],
             },
           },
         ],

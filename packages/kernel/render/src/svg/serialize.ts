@@ -2,9 +2,11 @@ import type { Scene } from '@retikz/core';
 
 import { calculateDisplaySize } from '../_shared';
 import { toSafeSvgToken } from './_shared';
-import type { SvgNode, SvgStyle } from './_shared';
+import type { SvgNode } from './_shared';
 import { buildSvgDocument } from './document';
 import type { SvgDocumentOptions } from './document';
+
+const SHAREABLE_PATH_FILL_ATTRS = new Set(['d', 'fill', 'fill-opacity', 'fill-rule', 'opacity']);
 
 /** `renderToSvgString` 的配置项，包含文档构建配置与根 `<svg>` 显示尺寸 */
 export type RenderToStringOptions = SvgDocumentOptions & {
@@ -25,8 +27,6 @@ export type RenderToStringOptions = SvgDocumentOptions & {
    */
   height?: number;
 };
-
-const SHAREABLE_PATH_FILL_ATTRS = new Set(['d', 'fill', 'fill-opacity', 'fill-rule', 'opacity']);
 
 /** 仅在独立导出的描述树中共享匿名填充路径；绘制属性留在实例，资源和动画节点不参与 */
 const shareSvgPaths = (root: SvgNode, idPrefix: string): void => {
@@ -82,16 +82,6 @@ const shareSvgPaths = (root: SvgNode, idPrefix: string): void => {
 const escapeAttr = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/** 转义文本内容中的 XML 特殊字符 */
-const escapeText = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/** 将内联样式对象序列化为 CSS 声明字符串 */
-const serializeStyle = (style: SvgStyle): string =>
-  Object.entries(style)
-    .filter(([, v]) => v !== undefined)
-    .map(([k, v]) => `${k}:${String(v)}`)
-    .join(';');
-
 /** 将节点属性与内联样式序列化为带前导空格的 SVG 标签属性片段 */
 const serializeAttrs = (node: SvgNode): string => {
   const parts: Array<string> = [];
@@ -102,7 +92,10 @@ const serializeAttrs = (node: SvgNode): string => {
   }
 
   if (node.style) {
-    const s = serializeStyle(node.style);
+    const s = Object.entries(node.style)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => `${k}:${String(v)}`)
+      .join(';');
     if (s) parts.push(`style="${escapeAttr(s)}"`);
   }
 
@@ -111,7 +104,7 @@ const serializeAttrs = (node: SvgNode): string => {
 
 /** 将单个 `SvgNode` 或文本序列化为 SVG 字符串 */
 const serializeNode = (node: SvgNode | string): string => {
-  if (typeof node === 'string') return escapeText(node);
+  if (typeof node === 'string') return node.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   const attrs = serializeAttrs(node);
   const children = node.children ?? [];

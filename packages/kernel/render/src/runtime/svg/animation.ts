@@ -119,10 +119,6 @@ class SvgAnimationGroup {
   }
 }
 
-/** 将场景根与各图元的动画控制句柄聚合为单个公开控制器 */
-const combineSvgAnimationControls = (children: ReadonlyArray<SvgAnimationControl>): AnimationControls =>
-  new SvgAnimationGroup(children).controls;
-
 /** 创建受内部门控保护、支持回滚恢复的 WAAPI 动画控制句柄 */
 const createSvgAnimationControl = (
   elements: ReadonlyArray<Element>,
@@ -305,7 +301,7 @@ export const createSvgAnimationState = (
 
     return Object.freeze({
       state: Object.freeze({
-        controls: reuseAggregate ? previous.controls : combineSvgAnimationControls(all),
+        controls: reuseAggregate ? previous.controls : new SvgAnimationGroup(all).controls,
         ...(root === undefined ? {} : { root }),
         bindings,
       }),

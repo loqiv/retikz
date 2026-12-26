@@ -9,6 +9,12 @@ import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
+const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
 type NapiCanvas = {
   width: number;
   height: number;
@@ -19,12 +25,6 @@ type NapiCanvas = {
 
 type NapiCanvasModule = {
   createCanvas: (width: number, height: number) => NapiCanvas;
-};
-
-const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
-  png: 'image/png',
-  jpeg: 'image/jpeg',
-  webp: 'image/webp',
 };
 
 const assertPositiveFinite = (name: string, value: number): void =>
@@ -70,13 +70,6 @@ const loadCanvas = async (): Promise<NapiCanvasModule> => {
     );
   }
 };
-
-const createOffscreenFactory =
-  (createCanvas: NapiCanvasModule['createCanvas']) =>
-  (width: number, height: number): CanvasRenderingContext2D | null => {
-    const canvas = createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height)));
-    return canvas.getContext('2d');
-  };
 
 const encodeCanvas = async (
   canvas: NapiCanvas,
@@ -133,7 +126,10 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
     ...options,
     defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
     currentColor: options.currentColor ?? '#000000',
-    createOffscreen: options.createOffscreen ?? createOffscreenFactory(canvasApi.createCanvas),
+    createOffscreen:
+      options.createOffscreen ??
+      ((width: number, height: number) =>
+        canvasApi.createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height))).getContext('2d')),
     resolveCssColor:
       options.resolveCssColor ?? createCssColorNormalizer(() => canvasApi.createCanvas(1, 1).getContext('2d')),
   });

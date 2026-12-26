@@ -132,15 +132,6 @@ const releaseOwnedStyle = (
   ownedStyles.delete(element);
 };
 
-const buildKeyframeOptions = (descriptor: WaapiDescriptor): KeyframeAnimationOptions => ({
-  duration: descriptor.timing.duration,
-  delay: descriptor.timing.delay,
-  easing: descriptor.timing.easing,
-  iterations: descriptor.timing.iterations === 'infinite' ? Infinity : descriptor.timing.iterations,
-  direction: descriptor.timing.direction as PlaybackDirection | undefined,
-  fill: descriptor.timing.fill as FillMode,
-});
-
 /** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
 export const resolveWaapiTriggerElement = (element: Element): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
@@ -218,7 +209,14 @@ class WaapiBinding {
 
           applyTransformOriginOwnership(element, descriptor.transformOrigin, this.styleOwner, this.ownedStyles);
 
-          const timing = buildKeyframeOptions(descriptor);
+          const timing: KeyframeAnimationOptions = {
+            duration: descriptor.timing.duration,
+            delay: descriptor.timing.delay,
+            easing: descriptor.timing.easing,
+            iterations: descriptor.timing.iterations === 'infinite' ? Infinity : descriptor.timing.iterations,
+            direction: descriptor.timing.direction as PlaybackDirection | undefined,
+            fill: descriptor.timing.fill as FillMode,
+          };
           const animate = (): Animation | undefined =>
             (element as unknown as { animate?: (keyframes: unknown, options: unknown) => Animation }).animate?.(
               descriptor.keyframes,

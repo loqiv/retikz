@@ -2,33 +2,6 @@ import type { PathCommand, SceneClipPath, Transform } from '@retikz/core';
 import { commandArcStart, commandArcSweep } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-/** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`cornerRadius` 省略时为 0，上限取宽高绝对值的一半 */
-export const roundedRectPath = (
-  ctx: CanvasRenderingContext2D,
-  rect: Readonly<{ x: number; y: number; width: number; height: number; cornerRadius?: number }>,
-): void => {
-  const { x, y, width, height, cornerRadius } = rect;
-  const r = Math.min(cornerRadius ?? 0, Math.abs(width) / 2, Math.abs(height) / 2);
-  ctx.beginPath();
-  if (r <= 0) {
-    ctx.rect(x, y, width, height);
-    return;
-  }
-
-  const right = x + width;
-  const bottom = y + height;
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(right - r, y);
-  ctx.arc(right - r, y + r, r, -Math.PI / 2, 0);
-  ctx.lineTo(right, bottom - r);
-  ctx.arc(right - r, bottom - r, r, 0, Math.PI / 2);
-  ctx.lineTo(x + r, bottom);
-  ctx.arc(x + r, bottom - r, r, Math.PI / 2, Math.PI);
-  ctx.lineTo(x, y + r);
-  ctx.arc(x + r, y + r, r, Math.PI, (Math.PI * 3) / 2);
-  ctx.closePath();
-};
-
 /** 把一条场景路径命令追加到当前 Canvas 路径，角度统一换算为弧度 */
 const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void => {
   switch (command.kind) {
@@ -83,8 +56,36 @@ const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void 
   }
 };
 
-/** 重放结构化路径，并让 inactive subpath 上的弧从其声明起点开始 */
-const replayPathCommands = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray<PathCommand>): void => {
+/** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`cornerRadius` 省略时为 0，上限取宽高绝对值的一半 */
+export const roundedRectPath = (
+  ctx: CanvasRenderingContext2D,
+  rect: Readonly<{ x: number; y: number; width: number; height: number; cornerRadius?: number }>,
+): void => {
+  const { x, y, width, height, cornerRadius } = rect;
+  const r = Math.min(cornerRadius ?? 0, Math.abs(width) / 2, Math.abs(height) / 2);
+  ctx.beginPath();
+  if (r <= 0) {
+    ctx.rect(x, y, width, height);
+    return;
+  }
+
+  const right = x + width;
+  const bottom = y + height;
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(right - r, y);
+  ctx.arc(right - r, y + r, r, -Math.PI / 2, 0);
+  ctx.lineTo(right, bottom - r);
+  ctx.arc(right - r, bottom - r, r, 0, Math.PI / 2);
+  ctx.lineTo(x + r, bottom);
+  ctx.arc(x + r, bottom - r, r, Math.PI / 2, Math.PI);
+  ctx.lineTo(x, y + r);
+  ctx.arc(x + r, y + r, r, Math.PI, (Math.PI * 3) / 2);
+  ctx.closePath();
+};
+
+/** 清空当前 Canvas 路径并依次重放命令；无活动子路径的弧先定位到声明起点 */
+export const buildPath = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray<PathCommand>): void => {
+  ctx.beginPath();
   let activeSubpath = false;
 
   for (const command of commands) {
@@ -96,12 +97,6 @@ const replayPathCommands = (ctx: CanvasRenderingContext2D, commands: ReadonlyArr
     pathCommand(ctx, command);
     activeSubpath = command.kind !== 'close';
   }
-};
-
-/** 清空当前 Canvas 路径并依次重放命令；无活动子路径的弧先定位到声明起点 */
-export const buildPath = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray<PathCommand>): void => {
-  ctx.beginPath();
-  replayPathCommands(ctx, commands);
 };
 
 /** 在当前 Canvas 变换上叠加平移、旋转或缩放，不保存或恢复上下文 */

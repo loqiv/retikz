@@ -1,5 +1,5 @@
 import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
-import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { getSceneResourceMap } from '../_shared';
@@ -48,15 +48,6 @@ const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boo
   }
 };
 
-/** 该图元的填充是否可命中（fill 存在且非 'none'） */
-const hasFill = (prim: ScenePrimitive): boolean => {
-  if (prim.type === 'group') return false;
-  if (prim.type === 'text')
-    return prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none');
-  const { fill } = prim;
-  return fill !== undefined && fill !== 'none';
-};
-
 /** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
 const hitPrim = (
   ctx: CanvasRenderingContext2D,
@@ -65,8 +56,14 @@ const hitPrim = (
   strokeTolerance: number | undefined,
 ): boolean => {
   if (!buildPrimPath(ctx, prim)) return false;
-  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
-    return true;
+
+  const hasFill =
+    prim.type === 'group'
+      ? false
+      : prim.type === 'text'
+        ? prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none')
+        : prim.fill !== undefined && prim.fill !== 'none';
+  if (hasFill && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined)) return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
   const hasStroke =
@@ -88,13 +85,6 @@ const hitPrim = (
   } finally {
     ctx.restore();
   }
-};
-
-/** 判断点是否落在分组裁剪区内（无裁剪或资源缺失时返回 `true`） */
-const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefined, point: HitPoint): boolean => {
-  if (path === undefined) return true;
-  buildPath(ctx, path.commands);
-  return ctx.isPointInPath(point.x, point.y, path.fillRule);
 };
 
 /**
@@ -123,8 +113,10 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
       try {
         for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
         const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
-        const path = resource?.kind === 'clip' ? resource.path : undefined;
-        if (!insideClip(ctx, path, point)) return null;
+        if (resource?.kind === 'clip') {
+          buildPath(ctx, resource.path.commands);
+          if (!ctx.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
+        }
 
         for (let i = prim.children.length - 1; i >= 0; i--) {
           const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);

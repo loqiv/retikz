@@ -16,15 +16,6 @@ type SvgAnimationCollectorOptions = {
   onWarn?: (message: string) => void;
 };
 
-/** 将展开轨道序列化为 CSS `@keyframes` 规则体内容 */
-const buildKeyframesBody = (expanded: ExpandedTrack): string =>
-  expanded.frames
-    .map(frame => {
-      const timing = frame.easing ? `;animation-timing-function:${frame.easing}` : '';
-      return `${Math.round(frame.offset * 1e6) / 1e4}%{${expanded.cssProperty}:${frame.value}${timing}}`;
-    })
-    .join('');
-
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
 const shorthandTiming = (track: IRAnimationTrack): string =>
   [
@@ -160,7 +151,12 @@ export class SvgAnimationCollector {
   }
 
   private registerKeyframes(expanded: ExpandedTrack): string {
-    const body = buildKeyframesBody(expanded);
+    const body = expanded.frames
+      .map(frame => {
+        const timing = frame.easing ? `;animation-timing-function:${frame.easing}` : '';
+        return `${Math.round(frame.offset * 1e6) / 1e4}%{${expanded.cssProperty}:${frame.value}${timing}}`;
+      })
+      .join('');
     const existing = this.keyframeNames.get(body);
     if (existing !== undefined) return existing;
 

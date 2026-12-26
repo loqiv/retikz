@@ -20,9 +20,6 @@ export type SvgHydrationBinding = Readonly<{
   buildContext: HydrationContextBuilder;
 }>;
 
-/** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
-const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
-
 /** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
 const createSvgAnimationControls = (
   root: Element,
@@ -30,7 +27,7 @@ const createSvgAnimationControls = (
   resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
 ): HydrationAnimationControls => {
   const animationsFor = (id: string): Array<Animation> => {
-    const escaped = escapeAttr(id);
+    const escaped = id.replace(/["\\]/g, '\\$&');
     const elements = new Set<Element>(
       root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
     );
