@@ -3,7 +3,6 @@ import type {
   CompositeDefinition,
   CompositeLayoutContext,
   IRChild,
-  LayoutAxisProposal,
   LayoutChildProbe,
   LayoutChildHandle,
   CompositeLayoutRequest,
@@ -197,13 +196,6 @@ const requireTableProbeResult = (
 };
 
 const zeroBounds = (): BoundsRect => ({ x: 0, y: 0, width: 0, height: 0 });
-
-/** 将父级水平布局提案转换为列轨道求解器可用的有限空间上限 */
-const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined => {
-  if (proposal.kind === LayoutAxisProposalKind.Exact) return proposal.value;
-  if (proposal.kind === LayoutAxisProposalKind.Range) return proposal.max;
-  return undefined;
-};
 
 /** 判断边界矩形是否具有正面积 */
 const hasArea = (bounds: BoundsRect): boolean => bounds.width > 0 && bounds.height > 0;
@@ -518,7 +510,13 @@ const compilePresentedTableTransaction = (
           calculateTableCellOuterSize(context.getAllocationBounds(intrinsic[index]!), cell.layout.padding).width,
       );
 
-  const availableColumnSize = availableColumnSizeOf(request.proposal.x);
+  const xProposal = request.proposal.x;
+  const availableColumnSize =
+    xProposal.kind === LayoutAxisProposalKind.Exact
+      ? xProposal.value
+      : xProposal.kind === LayoutAxisProposalKind.Range
+        ? xProposal.max
+        : undefined;
   const columnSizes = calculateTableTracks({
     tracks: columnTracks,
     contributions: columnContributions,

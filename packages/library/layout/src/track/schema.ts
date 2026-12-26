@@ -59,10 +59,6 @@ export const TrackLayoutTrackScope = {
 /** 轨道布局轨道对齐作用域取值 */
 export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
-/** 判断已校验槽位是否包含非空子图形 */
-const hasSlotChild = (slot: ZodInfer<typeof TrackLayoutSlotSchema>): boolean =>
-  slot !== null && ('type' in slot || slot.child !== null);
-
 const TrackLayoutTrackObjectSchema = strictObject({
   size: LayoutTrackSizeSchema.optional().describe('Optional slot track size policy overriding the slot default.'),
   justify: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment within this slot track.'),
@@ -96,7 +92,7 @@ export const TrackLayoutItemSchema = strictObject({
     'Optional vertical alignment override for slots within this item.',
   ),
 })
-  .refine(item => item.slots.some(hasSlotChild), {
+  .refine(item => item.slots.some(slot => slot !== null && ('type' in slot || slot.child !== null)), {
     path: ['slots'],
     error: 'TrackLayout item must contain at least one non-null slot child.',
   })

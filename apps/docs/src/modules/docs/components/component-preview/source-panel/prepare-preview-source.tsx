@@ -1,7 +1,7 @@
 import type { IRScene } from '@retikz/core';
 import { SceneSchema } from '@retikz/core';
 import { Layout } from '@retikz/react';
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 
 import type { Lang } from '@/i18n';
 

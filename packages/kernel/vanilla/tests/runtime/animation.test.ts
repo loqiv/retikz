@@ -126,14 +126,22 @@ describe('mount 动画', () => {
   });
 
   it('prefers-reduced-motion → 静态（无 <style>）', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     const view = mountSceneView(document.createElement('div'), loadIr);
 
     expect(view.root.querySelector('style')).toBeNull();
   });
 
   it('{animate:true} 覆盖 prefers-reduced-motion', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     const view = mountSceneView(document.createElement('div'), loadIr, { animate: true });
 
     expect(view.root.querySelector('style')).not.toBeNull();

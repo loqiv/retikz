@@ -5,10 +5,10 @@ import type { BoundsRect, Position } from '@retikz/math';
 import { createGroupBodyAllocation } from '../../_link';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { FlowLayoutElementOutput, FlowLayoutOutput, FlowLayoutEdgeOutput } from '../contract';
-import type { CanonicalFlowEdge, CanonicalFlowElement, CanonicalFlowNode } from '../resolve';
+import type { CanonicalFlowEdge, CanonicalFlowElement } from '../resolve';
 import type { IRFlowEdgeMarker } from '../schemas';
 import { FlowEdgeDirection } from '../shared';
-import type { FlowElementMeasurement, FlowLeafMeasurement, FlowMeasurement } from './types';
+import type { FlowElementMeasurement, FlowMeasurement } from './types';
 
 const DEFAULT_EDGE_ARROW: IRArrowStyle = Object.freeze({ shape: 'stealth' });
 
@@ -31,30 +31,6 @@ const materializationFailure = (
   });
 };
 
-const requireElementBounds = (
-  id: string,
-  path: ReadonlyArray<string | number>,
-  boundsById: ReadonlyMap<string, Readonly<BoundsRect>>,
-): Readonly<BoundsRect> =>
-  boundsById.get(id) ?? materializationFailure(id, path, 'layout output omitted element bounds.');
-
-const requireElementMeasurement = (
-  element: CanonicalFlowElement,
-  measurements: ReadonlyMap<string, FlowElementMeasurement>,
-): FlowElementMeasurement =>
-  measurements.get(element.id) ?? materializationFailure(element.id, element.path, 'measurement record is missing.');
-
-const translatedElement = (
-  _element: CanonicalFlowNode,
-  parentOrigin: Position,
-  bounds: Readonly<BoundsRect>,
-  measurement: FlowLeafMeasurement,
-): IRChild => {
-  const localX = bounds.x - parentOrigin[0] - measurement.probe.allocationBounds.x;
-  const localY = bounds.y - parentOrigin[1] - measurement.probe.allocationBounds.y;
-  return { ...measurement.node, position: [localX, localY] };
-};
-
 const materializeElements = (
   elements: ReadonlyArray<CanonicalFlowElement>,
   parentOrigin: Position,
@@ -62,10 +38,20 @@ const materializeElements = (
   measurements: ReadonlyMap<string, FlowElementMeasurement>,
 ): Array<IRChild> =>
   elements.map(element => {
-    const bounds = requireElementBounds(element.id, element.path, boundsById);
-    const measurement = requireElementMeasurement(element, measurements);
+    const bounds =
+      boundsById.get(element.id) ??
+      materializationFailure(element.id, element.path, 'layout output omitted element bounds.');
+    const measurement =
+      measurements.get(element.id) ??
+      materializationFailure(element.id, element.path, 'measurement record is missing.');
     if (element.type === 'node') {
-      if ('probe' in measurement) return translatedElement(element, parentOrigin, bounds, measurement);
+      if ('probe' in measurement) {
+        const position: Position = [
+          bounds.x - parentOrigin[0] - measurement.probe.allocationBounds.x,
+          bounds.y - parentOrigin[1] - measurement.probe.allocationBounds.y,
+        ];
+        return { ...measurement.node, position };
+      }
       return materializationFailure(element.id, element.path, 'leaf received Flow scope measurement.');
     }
 

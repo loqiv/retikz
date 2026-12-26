@@ -29,7 +29,7 @@ Built-in scales delegate core interpolation and tick generation to `d3-scale` an
 
 ### Continuous numeric and time scales
 
-Continuous numeric scales share <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={68}>continuousResolution</ApiSourceLink>, enforcing domain constraints consistently across `map`, `invert`, and `rebuild` (for the opening `log` example with `domain: [1, 1000]`, calling `map(0)` returns `undefined` and `rebuild({ domain: [-1, 10] })` throws immediately):
+Continuous numeric scales share <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={69}>continuousResolution</ApiSourceLink>, enforcing domain constraints consistently across `map`, `invert`, and `rebuild` (for the opening `log` example with `domain: [1, 1000]`, calling `map(0)` returns `undefined` and `rebuild({ domain: [-1, 10] })` throws immediately):
 
 | Scale kind | Domain invariant & empty fallback                   | Key internal detail                                                                               |
 | ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ Continuous numeric scales share <ApiSourceLink label="continuousResolution" path
 | `symlog`   | Any finite numbers (smooth transition across 0)     | Positive `constant` controls the width of the linear region around zero                           |
 | `radial`   | Sample inference filters $x \ge 0$                  | Area-proportional radius mapping for bubble and polar radial channels                             |
 
-The time scale <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={200}>timeDefinition</ApiSourceLink> uses a **dual-track internal implementation** for timezone stability and hot-loop speed:
+The time scale <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={201}>timeDefinition</ApiSourceLink> uses a **dual-track internal implementation** for timezone stability and hot-loop speed:
 
 - **Single-pass streaming extent**: When `domain` is omitted, it streams `coerceTimestamp` over `context.values` to find `[min, max]` without allocating a temporary `number[]`; explicit domains accept both epoch timestamps and ISO strings.
 - **UTC ticks paired with numeric linear mapping**: `d3ScaleUtc` handles `nice()` rounding and timezone-independent `ticks()`, while high-frequency `map` and `invert` delegate to a synchronized numeric `d3ScaleLinear`—avoiding per-call `Date` allocations.
@@ -69,17 +69,17 @@ Both `sequential` and `diverging` gradients share <ApiSourceLink label="gradient
   items={[
     {
       title: 'Computation engine',
-      href: '/viz/data/engine',
+      url: '/viz/data/engine',
       description: 'Return to the overview of static transform resolution, sync operators, and pure-math scales.',
     },
     {
       title: 'Registries and errors',
-      href: '/viz/data/foundation/registry',
+      url: '/viz/data/foundation/registry',
       description: 'Review resolveScaleRegistry readonly caching and RetikzDataError contracts.',
     },
     {
       title: 'Custom Scales',
-      href: '/viz/data/scale/custom-scale',
+      url: '/viz/data/scale/custom-scale',
       description: 'Return to the user guide to build and register custom scales with defineScale.',
     },
   ]}

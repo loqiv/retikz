@@ -6,17 +6,6 @@ import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
 import { calculateAxisTextBounds } from '../../axis';
 
-const overflowFromBounds = (bounds: AxisAlignedBounds | undefined, width: number, height: number): BoundsInsets => {
-  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
-
-  return {
-    top: Math.max(0, -bounds.minY),
-    right: Math.max(0, bounds.maxX - width),
-    bottom: Math.max(0, bounds.maxY - height),
-    left: Math.max(0, -bounds.minX),
-  };
-};
-
 /** 计算非原点二维笛卡尔坐标轴可见刻度标签相对画布四边的视觉溢出；结构化忽略轴标题与原点轴 */
 export const calculateGuideOverflow = (
   guides: ReadonlyArray<IRPlotAxisGuide>,
@@ -32,7 +21,14 @@ export const calculateGuideOverflow = (
     }
   });
 
-  return overflowFromBounds(bounds, width, height);
+  if (bounds === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
+
+  return {
+    top: Math.max(0, -bounds.minY),
+    right: Math.max(0, bounds.maxX - width),
+    bottom: Math.max(0, bounds.maxY - height),
+    left: Math.max(0, -bounds.minX),
+  };
 };
 
 /**

@@ -34,13 +34,6 @@ const invalidPlot = (message: string, path: ReadonlyArray<string | number>, caus
     ...(cause === undefined ? {} : { cause }),
   });
 
-const issuePathOf = (issue: ZodError['issues'][number]): ReadonlyArray<string | number> => {
-  const unknownKey = issue.code === 'unrecognized_keys' ? issue.keys.at(0) : undefined;
-  const path = issue.path.map(segment => (typeof segment === 'symbol' ? String(segment) : segment));
-
-  return unknownKey === undefined ? path : [...path, typeof unknownKey === 'symbol' ? String(unknownKey) : unknownKey];
-};
-
 const collectUniqueScaleNames = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   path: ReadonlyArray<string | number>,
@@ -360,7 +353,12 @@ export const resolveChartPlot = (
   } catch (error) {
     if (error instanceof ZodError) {
       const paths = error.issues.map(issue => {
-        const plotPath = issuePathOf(issue);
+        const unknownKey = issue.code === 'unrecognized_keys' ? issue.keys.at(0) : undefined;
+        const issuePath = issue.path.map(segment => (typeof segment === 'symbol' ? String(segment) : segment));
+        const plotPath =
+          unknownKey === undefined
+            ? issuePath
+            : [...issuePath, typeof unknownKey === 'symbol' ? String(unknownKey) : unknownKey];
         if (plotPath[0] === 'marks' && typeof plotPath[1] === 'number') {
           const extensionIndex = plotPath[1] - chartMarks.length;
           return extensionIndex >= 0 ? ['plotExtension', 'marks', extensionIndex, ...plotPath.slice(2)] : ['recipe'];

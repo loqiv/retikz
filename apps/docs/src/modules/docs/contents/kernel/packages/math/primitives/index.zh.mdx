@@ -109,7 +109,7 @@ $$
 
 围绕 <ApiSourceLink label="AxisAlignedBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={4}>`AxisAlignedBounds`</ApiSourceLink>（`{ minX, minY, maxX, maxY }`）和 <ApiSourceLink label="BoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={16}>`BoundsRect`</ApiSourceLink>（`{ x, y, width, height }`，其中 `x`/`y` 为**左上角**），本包在 <ApiSourceLink label="bounds.ts" path="packages/kernel/math/src/primitives/bounds.ts" startLine={1}>`bounds.ts`</ApiSourceLink> 提供了全套无副作用操作：
 
-- **合并与外扩**：函数 <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink> 忽略 `undefined` 合并任意个边界；已有多个矩形时直接用 <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={182}>`mergeBoundsRects(...rects)`</ApiSourceLink> 忽略 `undefined` 合并任意个矩形（无有效矩形返回 `undefined`），免去格式来回转换；用 <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={155}>`expandBounds(bounds, insets)`</ApiSourceLink> 按 <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>（`{ top, right, bottom, left }`）四向外扩。
+- **合并、相交与外扩**：函数 <ApiSourceLink label="mergeBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={76}>`mergeBounds(...items)`</ApiSourceLink> 忽略 `undefined` 合并任意个边界；已有多个矩形时直接用 <ApiSourceLink label="mergeBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={182}>`mergeBoundsRects(...rects)`</ApiSourceLink> 忽略 `undefined` 合并任意个矩形（无有效矩形返回 `undefined`），免去格式来回转换；用 <ApiSourceLink label="boundsRectsIntersect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={222}>`boundsRectsIntersect`</ApiSourceLink> 判断两矩形是否重叠（含边接触），用 <ApiSourceLink label="intersectBoundsRects" path="packages/kernel/math/src/primitives/bounds.ts" startLine={235}>`intersectBoundsRects`</ApiSourceLink> 求交集矩形（不相交返回 `undefined`）；用 <ApiSourceLink label="expandBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={155}>`expandBounds(bounds, insets)`</ApiSourceLink> 按 <ApiSourceLink label="BoundsInsets" path="packages/kernel/math/src/primitives/bounds.ts" startLine={36}>`BoundsInsets`</ApiSourceLink>（`{ top, right, bottom, left }`）四向外扩。
 - **格式转换与读取**：用 <ApiSourceLink label="boundsToRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={97}>`boundsToRect`</ApiSourceLink> / <ApiSourceLink label="rectToBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={109}>`rectToBounds`</ApiSourceLink> 互转；用 <ApiSourceLink label="centerOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={136}>`centerOfBounds`</ApiSourceLink>、<ApiSourceLink label="halfAxesOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={145}>`halfAxesOfBounds`</ApiSourceLink>（返回 <ApiSourceLink label="BoundsHalfAxes" path="packages/kernel/math/src/primitives/bounds.ts" startLine={28}>`BoundsHalfAxes`</ApiSourceLink>）和 <ApiSourceLink label="cornersOfBounds" path="packages/kernel/math/src/primitives/bounds.ts" startLine={170}>`cornersOfBounds`</ApiSourceLink> 提取几何特征。
 - **矩形合法性检查**：用 <ApiSourceLink label="isFiniteBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={121}>`isFiniteBoundsRect`</ApiSourceLink> 检查四个字段均有限；用 <ApiSourceLink label="isPositiveBoundsRect" path="packages/kernel/math/src/primitives/bounds.ts" startLine={129}>`isPositiveBoundsRect`</ApiSourceLink> 进一步要求宽高严格大于 `0`。
 - **生成矩形轮廓命令**：如果你只需要根据任意两对角点和可选圆角半径生成顺时针中立路径命令（`Array<ContourCommand>`），直接调用 <ApiSourceLink label="rectOutline" path="packages/kernel/math/src/primitives/rectangle.ts" startLine={12}>`rectOutline(from, to, cornerRadius?)`</ApiSourceLink>；它会自动归一化对角顺序，并把圆角半径夹紧到短边的一半（更通用的多边形/圆弧轮廓倒角见[几何算法 · 圆角轮廓](/kernel/packages/math/algorithms#圆角轮廓)）。
@@ -118,7 +118,7 @@ $$
 
 椭圆相关的计算封装在 <ApiSourceLink label="ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={26}>`ellipse`</ApiSourceLink> 命名空间中。输入类型 <ApiSourceLink label="Ellipse" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={7}>`Ellipse`</ApiSourceLink>（`{ x, y, rx, ry, rotate? }`）与 <ApiSourceLink label="CenteredBox" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={15}>`CenteredBox`</ApiSourceLink>（`{ x, y, width, height, rotate? }`）均扩展自 `CenteredShape`，支持可选旋转弧度 `rotate`（注意它们的 `x`/`y` 是**中心点**，与左上角定位的 `BoundsRect` 不同）：
 
-- **构造与包含**：`ellipse.center` 取中心、`ellipse.inscribedInBox` 求中心盒内接椭圆（继承 `rotate`）、`ellipse.circumscribedHalfAxes` 按 <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>（`'proportional' | 'equal'`）求外接半轴、`ellipse.contains` 判断点是否在（可旋转）椭圆内。
+- **构造、包含与外接盒**：`ellipse.center` 取中心、`ellipse.inscribedInBox` 求中心盒内接椭圆（继承 `rotate`）、`ellipse.circumscribedHalfAxes` 按 <ApiSourceLink label="EllipseCircumscribeMode" path="packages/kernel/math/src/primitives/ellipse.ts" startLine={23}>`EllipseCircumscribeMode`</ApiSourceLink>（`'proportional' | 'equal'`）求外接半轴、`ellipse.contains` 判断点是否在（可旋转）椭圆内、`ellipse.bounds` 解析计算（可旋转）椭圆的轴对齐外接矩形。
 - **朝向某点的边界交点**：`ellipse.boundaryPoint` 先用 `worldToLocal` 把目标点转到椭圆局部坐标 $d=(d_x,d_y)$，再沿半轴归一化得到精确交点并通过 `localToWorld` 映射回世界坐标（半轴为零或目标恰在中心时返回中心）：
 
 $$
@@ -223,10 +223,10 @@ $$
       description: '轴对齐包围盒、左上角定位矩形、半轴与四向边距类型。',
     },
     {
-      name: 'boundsOf / mergeBounds / mergeBoundsRects / expandBounds',
+      name: 'boundsOf / mergeBounds / mergeBoundsRects / boundsRectsIntersect / intersectBoundsRects / expandBounds',
       kind: 'function',
       type: '(points: ReadonlyArray<Position>) => AxisAlignedBounds | undefined',
-      description: '从点集归约轴对齐边界、合并多个边界或矩形，以及按四向边距外扩。',
+      description: '从点集归约轴对齐边界、合并或求交多个边界与矩形，以及按四向边距外扩。',
     },
     {
       name: 'boundsToRect / rectToBounds / isFiniteBoundsRect / isPositiveBoundsRect / centerOfBounds / halfAxesOfBounds / cornersOfBounds',
@@ -250,7 +250,7 @@ $$
       name: 'ellipse',
       kind: 'constant',
       type: 'typeof ellipse',
-      description: '提供中心盒内接、外接半轴、点包含判断与朝向目标的精确椭圆边界点。',
+      description: '提供中心盒内接、外接半轴、点包含判断、朝向目标的精确边界点与旋转椭圆解析外接矩形。',
     },
     {
       name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates',

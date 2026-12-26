@@ -253,13 +253,6 @@ const resolveViewGridPlacement = (
   policy?.grid?.[dimension] ??
   (context.hasFacets || context.hasScaffolds ? AxisGridApplyTo.All : AxisGridApplyTo.Local);
 
-/** 合并根 view 与 arrangement 的 layout 覆盖 */
-const mergeViewLayout = (base: ViewLayout | undefined, override: ViewLayout | undefined): ViewLayout | undefined => {
-  if (override === undefined) return base;
-  if (base === undefined) return { ...override };
-  return { ...base, ...override };
-};
-
 const mergeViewPolicyRecord = <T extends string>(
   base: Record<string, T> | undefined,
   override: Record<string, T> | undefined,
@@ -269,8 +262,23 @@ const mergeViewPolicyRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 view 与 arrangement 的 scale/axis/grid 策略 */
-const mergeViewPolicy = (base: ViewPolicy | undefined, override: ViewPolicy | undefined): ViewPolicy | undefined => {
+/** 合并根 view 与指定 arrangement 的 layout */
+export const mergeArrangementLayout = (
+  base: ViewLayout | undefined,
+  arrangement: CoordinateArrangement | undefined,
+): ViewLayout | undefined => {
+  const override = arrangement?.spacing;
+  if (override === undefined) return base;
+  if (base === undefined) return { ...override };
+  return { ...base, ...override };
+};
+
+/** 合并根 view 与指定 arrangement 的策略 */
+export const mergeArrangementPolicy = (
+  base: ViewPolicy | undefined,
+  arrangement: CoordinateArrangement | undefined,
+): ViewPolicy | undefined => {
+  const override = arrangement?.policy;
   if (override === undefined) return base;
 
   const scale = mergeViewPolicyRecord(base?.scale, override.scale);
@@ -282,18 +290,6 @@ const mergeViewPolicy = (base: ViewPolicy | undefined, override: ViewPolicy | un
     ...(grid !== undefined ? { grid } : {}),
   };
 };
-
-/** 合并根 view 与指定 arrangement 的 layout */
-export const mergeArrangementLayout = (
-  base: ViewLayout | undefined,
-  arrangement: CoordinateArrangement | undefined,
-): ViewLayout | undefined => mergeViewLayout(base, arrangement?.spacing);
-
-/** 合并根 view 与指定 arrangement 的策略 */
-export const mergeArrangementPolicy = (
-  base: ViewPolicy | undefined,
-  arrangement: CoordinateArrangement | undefined,
-): ViewPolicy | undefined => mergeViewPolicy(base, arrangement?.policy);
 
 /** 解析 axis grid 的最终 applyTo 策略 */
 export const resolveAxisGridApplyTo = (

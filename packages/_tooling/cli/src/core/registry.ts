@@ -142,8 +142,7 @@ export const installedPackage = (name: string): { directory: string; version: st
     return requirePackageMetadata(name, dirname(fileURLToPath(import.meta.url)));
   }
 
-  const entry = name === '@retikz/render' ? '@retikz/render/svg' : name;
-  return requirePackageMetadata(name, dirname(fileURLToPath(import.meta.resolve(entry))));
+  return requirePackageMetadata(name, dirname(fileURLToPath(import.meta.resolve(name))));
 };
 
 const throwCliRegistryError = (receiptCode: string, message: string, exitCode: number, cause?: unknown): never => {

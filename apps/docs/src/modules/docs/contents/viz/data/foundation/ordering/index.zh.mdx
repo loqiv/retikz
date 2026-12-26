@@ -9,7 +9,7 @@ description: 解析分类域去重排序、内置比较器预计算（自然序�
 
 ## 分类域解析与分支路由
 
-拿到一列原始类别值后，<ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> 首先经 <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={81}>inferCategoryDomain</ApiSourceLink> 过滤掉 `null`、对象与非有限数，保留字符串与有限数字并按首次出现顺序去重——字符串 `'2'` 与数字 `2` 各自保持独立身份。随后按 `order` 形态进入三条路径：
+拿到一列原始类别值后，<ApiSourceLink label="resolveCategoryDomain" path="packages/viz/data/src/order/category.ts" startLine={36}>resolveCategoryDomain</ApiSourceLink> 首先经 <ApiSourceLink label="inferCategoryDomain" path="packages/viz/data/src/model/field.ts" startLine={122}>inferCategoryDomain</ApiSourceLink> 过滤掉 `null`、对象与非有限数，保留字符串与有限数字并按首次出现顺序去重——字符串 `'2'` 与数字 `2` 各自保持独立身份。随后按 `order` 形态进入三条路径：
 
 <ComponentPreview files={['category-order-flow', 'category-order-flow.i18n.ts']} mode="simple" type="flow" />
 
@@ -67,17 +67,17 @@ description: 解析分类域去重排序、内置比较器预计算（自然序�
   items={[
     {
       title: '字段归一化',
-      href: '/viz/data/foundation/normalization',
+      url: '/viz/data/foundation/normalization',
       description: '回看 prepareFieldReader 的路径读取与 createDataView 对分类 order 的约束校验。',
     },
     {
       title: '注册表与错误',
-      href: '/viz/data/foundation/registry',
+      url: '/viz/data/foundation/registry',
       description: '了解 resolveFieldOrderRegistry 如何共享内置只读注册表缓存并拦截重名冲突。',
     },
     {
       title: '扩展机制',
-      href: '/viz/data/model/extensions',
+      url: '/viz/data/model/extensions',
       description: '查看如何通过 defineFieldOrder 注册自定义分类排序规则。',
     },
   ]}

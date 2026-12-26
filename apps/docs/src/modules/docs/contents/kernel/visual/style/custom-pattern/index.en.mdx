@@ -83,7 +83,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input, {
 
 Names must exist in the active compile registry. Tiles reuse `ScenePrimitive` geometry, measured text, animation, and finite nested content. DOM objects, functions, and unmeasured text are not valid primitives. Pattern output must not carry `resources`, `clipRef`, or `resourceRef`; violations fail at the output boundary. Register the Pattern and select it through input `fill` / `stroke`; the compiler creates the resource. Typed definition authors are responsible for the primitive contract, and `emit` failures preserve their original cause.
 
-Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local `id`s do not create independent update nodes, and tiles do not create separate hit targets. Custom definitions consume `background` and validated `params` explicitly, and can call `context.resolveLineStyle(override)` to resolve partial line-style overrides against the base line style.
+Resource animations share the scene clock with independent playback origins per host. Tiles within one host share playback state. Local `id`s do not create independent update nodes, and tiles do not create separate hit targets. The compiler writes `background` to `tile.background` for renderers to paint automatically. Custom definitions consume validated `params` explicitly, and can call `context.resolveLineStyle(override)` to resolve partial line-style overrides against the base line style.
 
 ## Related props
 

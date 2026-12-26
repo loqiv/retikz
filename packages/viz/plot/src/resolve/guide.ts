@@ -176,6 +176,12 @@ const TIME_UNIT_MS: Record<'millisecond' | 'second' | 'minute' | 'hour' | 'day' 
   [GuideTickTimeUnit.Week]: 604_800_000,
 };
 
+const CALENDAR_UNIT_MONTHS = {
+  [GuideTickTimeUnit.Month]: 1,
+  [GuideTickTimeUnit.Quarter]: 3,
+  [GuideTickTimeUnit.Year]: 12,
+} as const satisfies Record<Exclude<GuideTickTimeUnit, keyof typeof TIME_UNIT_MS>, number>;
+
 const daysInUtcMonth = (year: number, month: number): number => {
   const probe = new Date(0);
   probe.setUTCFullYear(year, month + 1, 0);
@@ -196,17 +202,6 @@ const addUtcMonthsFromAnchor = (anchorDate: Date, totalMonths: number): number =
     anchorDate.getUTCMilliseconds(),
   );
   return result.getTime();
-};
-
-const calendarUnitMonths = (unit: GuideTickTimeUnit): number => {
-  switch (unit) {
-    case GuideTickTimeUnit.Month:
-      return 1;
-    case GuideTickTimeUnit.Quarter:
-      return 3;
-    default:
-      return 12;
-  }
 };
 
 const calculateTimeIntervalTicks = (
@@ -280,7 +275,7 @@ const calculateTimeIntervalTicks = (
 
   const anchorDate = new Date(anchorStamp);
   const loDate = new Date(lo);
-  const monthStep = calendarUnitMonths(unit) * step;
+  const monthStep = CALENDAR_UNIT_MONTHS[unit as keyof typeof CALENDAR_UNIT_MONTHS] * step;
   if (!Number.isFinite(monthStep) || monthStep <= 0) {
     throw new RetikzPlotError('plot: guide tick interval step is too small to make time progress');
   }

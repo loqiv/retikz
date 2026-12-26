@@ -933,6 +933,7 @@ export declare const circle: { minimalEnclosing: (points: Array<Position>, epsil
 | `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | Computes ellipse half-axes enclosing an inner box<br />`proportional` preserves the inner box aspect ratio; `equal` encloses the box in a circle<br />`innerHalfAxes`: Half-width and half-height of the box to enclose<br />`mode?`: Semiaxis strategy; defaults to 'proportional'<br />Returns: A new object containing the semiaxes of the enclosing ellipse                 |
 | `contains`              | `(e: Ellipse, p: Position) => boolean`                                              | Tests whether a point is inside an ellipse, including its boundary                                                                                                                                                                                                                                                                                                              |
 | `boundaryPoint`         | `(e: Ellipse, toward: Position) => Position`                                        | Computes the intersection between an ellipse boundary and a ray from its center toward a target point<br />Returns the ellipse center when the ellipse is degenerate (zero semi-axis) or the target coincides with the center<br />`e`: Ellipse definition<br />`toward`: Target point the ray is directed toward<br />Returns: Intersection coordinate on the ellipse boundary |
+| `bounds`                | `(e: Ellipse) => BoundsRect`                                                        | Computes the axis-aligned bounding rectangle of an ellipse with optional rotation in radians<br />Returns the unrotated local bounding rectangle when `rotate` is omitted or `0`; otherwise computes the exact analytic axis-aligned bounds after rotation<br />`e`: Ellipse definition (`rotate` in radians)<br />Returns: A new axis-aligned bounding rectangle               |
 
 </ApiTable>
 
@@ -947,6 +948,7 @@ export declare const ellipse: {
   circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
   contains: (e: Ellipse, p: Position) => boolean;
   boundaryPoint: (e: Ellipse, toward: Position) => Position;
+  bounds: (e: Ellipse) => BoundsRect;
 };
 ```
 
@@ -1403,6 +1405,36 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
+#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={222}>boundsRectsIntersect</ApiSourceLink>
+
+Callers must ensure input widths and heights are non-negative; returns `true` when edges touch
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature | Description                                                                |
+| ---------- | ------- | ---------------- | -------------------------------------------------------------------------- |
+| Parameters | `left`  | `BoundsRect`     | First bounding rectangle                                                   |
+|            | `right` | `BoundsRect`     | Second bounding rectangle                                                  |
+| Returns    | —       | `boolean`        | Returns `true` when the rectangles overlap on both axes, otherwise `false` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const boundsRectsIntersect: (left: BoundsRect, right: BoundsRect) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={97}>boundsToRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -1536,6 +1568,36 @@ export declare const expandBounds: (
 
 ```ts
 export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBounds) => BoundsHalfAxes;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={235}>intersectBoundsRects</ApiSourceLink>
+
+Callers must ensure input widths and heights are non-negative; returns a degenerate rectangle with zero width or height when only edges or corners touch, or `undefined` when disjoint
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature          | Description                                                                     |
+| ---------- | ------- | ------------------------- | ------------------------------------------------------------------------------- |
+| Parameters | `left`  | `BoundsRect`              | First bounding rectangle                                                        |
+|            | `right` | `BoundsRect`              | Second bounding rectangle                                                       |
+| Returns    | —       | `BoundsRect \| undefined` | A new intersection rectangle, or `undefined` when the rectangles do not overlap |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const intersectBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect | undefined;
 ```
 
 </DocTab>

@@ -72,19 +72,15 @@ describe('扩展可选填充图案定义', () => {
     }
   });
 
-  it('background 存在时在 motif 底层优先输出 tileSize × tileSize 背景矩形', () => {
+  it('background 统一写入 tile.background，motif 保持纯纹样图元不重复输出背景矩形', () => {
     const withoutBg = firstPatternResource(patternScene({ shape: 'bricks', size: 8 }));
+    expect(withoutBg.tile.background).toBeUndefined();
     expect(withoutBg.tile.motif[0]?.type).toBe('path');
 
     const withBg = firstPatternResource(patternScene({ shape: 'bricks', size: 8, background: '#f8fafc' }));
-    expect(withBg.tile.motif[0]).toEqual({
-      type: 'rect',
-      x: 0,
-      y: 0,
-      width: 16,
-      height: 16,
-      fill: '#f8fafc',
-    });
+    expect(withBg.tile.background).toBe('#f8fafc');
+    expect(withBg.tile.motif).toHaveLength(1);
+    expect(withBg.tile.motif[0]?.type).toBe('path');
   });
 
   it('填充型与线框型图案正确继承样式通道并遵守 round 精度', () => {

@@ -7,7 +7,7 @@ description: Renders backend-neutral Scenes to SVG / Canvas and coordinates fram
 
 This group covers how retikz actually paints a figure to the screen. Your figure is first compiled into a **renderer-agnostic Scene**, then handed to a backend: **SVG** emits a vector DOM where every primitive is a real, CSS-targetable element; **Canvas** paints the same Scene as a raster bitmap, suited to many primitives or frequent repaints. The backends share Scene semantics and align their output where each backend supports the required feature; check host capabilities and interaction needs before switching. **Hydration** is the mechanism both backends share: render statically first, then bind event handlers back to primitives by id on the client.
 
-Import the `RenderMode` type from `@retikz/render/runtime` for backend selection. Both the Vanilla mount API and React Layout accept `svg` or `canvas` for `renderer`.
+Import the `RenderMode` type from `@retikz/render` for backend selection. Both the Vanilla mount API and React Layout accept `svg` or `canvas` for `renderer`.
 
 ## Responsibilities
 
@@ -24,13 +24,13 @@ Import the `RenderMode` type from `@retikz/render/runtime` for backend selection
 
 Final disposal performs reverse best-effort cleanup across hydration, animation, and the image loader. Once an SVG WAAPI binding or Canvas clock starts cleanup, public controls and event / visibility callbacks become inert immediately. Animations, observers, listeners, inline-style ownership, visibility listeners, and the clock are cleaned independently: successful items are not repeated, while failed items remain retryable by a later disposal call.
 
-`InputRenderRuntimeConfig` is a closed transaction config. `handlerContributions` merge hydration handlers in registration order, `animation` controls playback, snapshots, and extension registries, `cachePolicy` preserves a hint for future layer invalidation optimization, and `canvas.width` / `canvas.height` declare Canvas CSS user-space dimensions. The SVG and Canvas renderers do not yet use `cachePolicy` to reuse layers. Render borrows the configuration without freezing caller-owned objects. It builds a separate ordered list only when handler registrations arrive out of order. Keep them and their members stable while the renderer uses them. For updates, supply new values rather than mutating data referenced by an earlier frame. Omitted Canvas dimensions derive from the committed Scene layout and are multiplied by the session-lifetime DPR. Size changes and bitmap painting commit atomically, while dirty reuse is allowed only when the target size is stable.
+`InputRenderRuntimeConfig` is a closed transaction config. `handlerContributions` merge hydration handlers in registration order, `animation` controls playback and snapshots, and `canvas.width` / `canvas.height` declare Canvas CSS user-space dimensions. Render borrows the configuration without freezing caller-owned objects. It builds a separate ordered list only when handler registrations arrive out of order. Keep them and their members stable while the renderer uses them. For updates, supply new values rather than mutating data referenced by an earlier frame. Omitted Canvas dimensions derive from the committed Scene layout and are multiplied by the session-lifetime DPR. Size changes and bitmap painting commit atomically, while dirty reuse is allowed only when the target size is stable.
 
-Import host integration from `@retikz/render/runtime`. A third-party `RendererFactory` creates an SVG or Canvas renderer with `none`, `group`, or `entity` capability. The backend chooses how to redraw without comparing two complete scenes to discover changes.
+Import host integration from `@retikz/render`. A third-party `RendererFactory` creates an SVG or Canvas renderer with `none`, `group`, or `entity` capability. The backend chooses how to redraw without comparing two complete scenes to discover changes.
 
 ### Scene snapshots
 
-Import `SceneCommit`, `SceneOutputPatch`, `SceneRootPatch`, and `SceneBinding` from `@retikz/reconciler`. A snapshot binds each primitive to an identity and semantic owner in drawing-tree preorder. Incremental messages identify the committed baseline by `baseRevision` and the next version by `revision`, carrying ordered primitive operations in `patches` and optional scene-root updates (`layout`, `resources`, `animations`) in `root`. The readable `SceneRuntimeSnapshot` belongs to `@retikz/render/runtime`.
+Import `SceneCommit`, `SceneOutputPatch`, `SceneRootPatch`, and `SceneBinding` from `@retikz/reconciler`. A snapshot binds each primitive to an identity and semantic owner in drawing-tree preorder. Incremental messages identify the committed baseline by `baseRevision` and the next version by `revision`, carrying ordered primitive operations in `patches` and optional scene-root updates (`layout`, `resources`, `animations`) in `root`. The readable `SceneRuntimeSnapshot` belongs to `@retikz/render`.
 
 A `SceneIdentity` contains only a `path`. Paths are compared segment by segment, in order, rather than joined into a string. A topology node’s `identity` identifies a specific primitive, while its `semanticOwner` identifies the entity that produced it. Multiple primitives from the same entity share the latter.
 
@@ -44,7 +44,7 @@ Static drawing still accepts a `Scene`. Runtime host callers can read the last s
 
 Custom backends implement `prepare(message, config, mode?)` and return a `RendererReceipt` from `read()`: `{ revision, animation? }`. Report the revision actually applied, not a full Scene. A stale receipt after commit causes the update to roll back.
 
-Hosts can import `calculateDisplaySize(scene.layout, width?, height?)` from `@retikz/render/runtime` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
+Hosts can import `calculateDisplaySize(scene.layout, width?, height?)` from `@retikz/render` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
 
 ### Static Scene APIs
 

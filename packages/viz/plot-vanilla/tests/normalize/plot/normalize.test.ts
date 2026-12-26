@@ -139,7 +139,8 @@ describe('normalizePlot', () => {
       expect(fromPlain.coordinate).toEqual({ type: 'cartesian1D', direction });
       expect(fragment.coordinate).toEqual({ type: 'cartesian1D', direction });
       expect(fromPlain.guides).toEqual(fragment.guides);
-      expect(PlotSchema.parse(fromPlain).coordinate).toEqual({ type: 'cartesian1D', direction });
+      const parsed = PlotSchema.parse(fromPlain);
+      expect('coordinate' in parsed ? parsed.coordinate : undefined).toEqual({ type: 'cartesian1D', direction });
     }
   });
   it('保持 Polar Source 稀疏并保留显式零值', () => {
@@ -485,6 +486,7 @@ describe('normalizePlot', () => {
         data: { reference: 'sales' },
         mode: 'plot-root',
         view: {
+          path: ['view'],
           value: {
             defaultView: 'sales',
             arrangements: [
@@ -547,9 +549,11 @@ describe('normalizePlot', () => {
     const data = { sales: xValues.map((x, y) => ({ channel: 'store', region: 'north', x, y })) };
     const svg = renderPlot(plain, data, { layout: { width: 480, height: 300 } });
     expect(svg.match(/<ellipse\b/g)).toHaveLength(2);
-    expect(renderPlot({ ...plain, ...declaration.fragment }, data, { layout: { width: 480, height: 300 } })).toEqual(
-      svg,
-    );
+    if (plain.view === undefined || declaration.fragment.view === undefined)
+      throw new Error('expected multi-view plot');
+    const { coordinate: _coordinate, ...fragment } = declaration.fragment;
+    void _coordinate;
+    expect(renderPlot({ ...plain, ...fragment }, data, { layout: { width: 480, height: 300 } })).toEqual(svg);
   });
 
   it('重复展开 nested scaffold input 时保持输入不变且输出稳定', () => {

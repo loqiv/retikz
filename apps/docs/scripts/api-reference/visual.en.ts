@@ -281,6 +281,7 @@ const translations: Partial<Record<string, string>> = {
   '动画活动区间外的取值保持方式（与 Web Animations / CSS `animation-fill-mode` 语义一致）':
     'Value retention outside the active interval, matching Web Animations / CSS `animation-fill-mode`',
   内置可动画属性通道: 'Built-in animatable property channels',
+  内置变换类可动画属性通道: 'Built-in transform animatable property channels',
   '`viewBox` 仅可用于场景根级动画（控制镜头）；`pathDraw` 表示 `[0, 1]` 路径绘制进度；`scale` 为均匀缩放，`scaleX` / `scaleY` 为单轴缩放；变换类通道（`scale`、`scaleX`、`scaleY`、`rotate`）的支点由轨道级 `origin` 指定，默认取元素几何中心':
     '`viewBox` is valid only on scene-root animations (camera control); `pathDraw` is stroke reveal progress in `[0, 1]`; `scale` is uniform scaling while `scaleX`/`scaleY` scale a single axis; transform channels (`scale`, `scaleX`, `scaleY`, `rotate`) use track-level `origin`, defaulting to the element geometric center',
   内置动画播放触发方式关键字: 'Built-in animation playback trigger keywords',

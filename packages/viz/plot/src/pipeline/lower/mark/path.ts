@@ -29,11 +29,6 @@ import {
 
 const DEFAULT_NULL_CONNECTION_STYLE = { dashPattern: [...DEFAULT_CONNECT_NULLS_DASH_PATTERN] };
 
-const buildPathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => ({
-  ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
-  ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
-});
-
 const smoothCurveToSteps = (curve: SmoothPathCurve): Array<IRStep> => {
   const steps: Array<IRStep> = [
     { type: 'step', kind: 'move', to: [curve.start[0], curve.start[1]] },
@@ -176,7 +171,8 @@ export const lowerCompiledPathMark = (
       const stroke = ensureStroke ? (evaluatedStroke ?? DEFAULT_FILL) : evaluatedStroke;
       const path: IRPath = {
         type: 'path',
-        ...buildPathMarkOptions(mark),
+        ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
+        ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
         style: { ...(fill === undefined ? {} : { fill }), stroke },
         ...(label !== undefined ? { label } : {}),
         children: steps,

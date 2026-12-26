@@ -6,18 +6,7 @@ import { boolean, discriminatedUnion, literal, strictObject, union } from 'zod';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
-const createPointPositionDomainPaddingBounds = (bound: typeof NonNegativeNumberSchema) => ({
-  default: bound.optional(),
-  x: bound.optional(),
-  y: bound.optional(),
-  left: bound.optional(),
-  right: bound.optional(),
-  top: bound.optional(),
-  bottom: bound.optional(),
-});
-
-const hasPointPositionDomainPaddingBound = (value: Record<string, unknown>): boolean =>
-  pointPositionDomainPaddingFields.some(field => value[field] !== undefined);
+const PointPositionDomainPaddingRatioBoundSchema = NonNegativeNumberSchema.lt(1);
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
@@ -26,16 +15,25 @@ const PointPositionDomainPaddingRangeSchema = strictObject({
 
 const PointPositionDomainPaddingRatioSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
-  ...createPointPositionDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
+  default: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  x: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  y: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  left: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  right: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  top: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  bottom: PointPositionDomainPaddingRatioBoundSchema.optional(),
 });
 
 const PointPositionDomainPaddingObjectSchema = discriminatedUnion('kind', [
   PointPositionDomainPaddingRangeSchema,
   PointPositionDomainPaddingRatioSchema,
 ])
-  .refine(hasPointPositionDomainPaddingBound, {
-    message: 'at least one position domain padding value is required',
-  })
+  .refine(
+    (value: Record<string, unknown>) => pointPositionDomainPaddingFields.some(field => value[field] !== undefined),
+    {
+      message: 'at least one position domain padding value is required',
+    },
+  )
   .meta({ description: BoxSpacingSchema.description });
 
 /** 点图位置轴连续定义域留白配置 */

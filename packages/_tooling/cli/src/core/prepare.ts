@@ -102,12 +102,6 @@ const pointer = (path: ReadonlyArray<PropertyKey>): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const describeReceivedType = (value: unknown): string => {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'array';
-  return typeof value;
-};
-
 const readAtPath = (input: unknown, path: ReadonlyArray<PropertyKey>): unknown => {
   let current: unknown = input;
   for (const key of path) {
@@ -180,18 +174,15 @@ const summarizeUnionTypeMismatch = (
     if (!expected.includes(rootTypeIssue.expected)) expected.push(rootTypeIssue.expected);
   }
   if (expected.length === 0) return undefined;
-  return `Invalid input: expected ${expected.join(' or ')}, received ${describeReceivedType(readAtPath(input, path))}`;
+  const received = readAtPath(input, path);
+  const receivedType = received === null ? 'null' : Array.isArray(received) ? 'array' : typeof received;
+  return `Invalid input: expected ${expected.join(' or ')}, received ${receivedType}`;
 };
 
 const isPath = (value: unknown): value is Array<string | number> =>
   Array.isArray(value) && value.every(key => typeof key === 'string' || (Number.isSafeInteger(key) && key >= 0));
 
 const isRootTypeMismatch = (issue: SchemaIssue): boolean => issue.path.length === 0 && issue.code === 'invalid_type';
-
-const isDiscriminatorMismatch = (issue: SchemaIssue): boolean =>
-  issue.path.length === 1 &&
-  DISCRIMINATOR_KEYS.has(issue.path[0]) &&
-  (issue.code === 'invalid_value' || issue.code === 'invalid_type' || issue.code === 'invalid_literal');
 
 const pathDepth = (item: Diagnostic): number => (item.path ? item.path.split('/').length : 0);
 
@@ -212,7 +203,15 @@ const locateIssues = (
   if (!issue.errors || issue.errors.length === 0) return [fallback];
 
   const matchingBranches = issue.errors.filter(
-    branch => branch.length > 0 && !branch.some(child => isRootTypeMismatch(child) || isDiscriminatorMismatch(child)),
+    branch =>
+      branch.length > 0 &&
+      !branch.some(
+        child =>
+          isRootTypeMismatch(child) ||
+          (child.path.length === 1 &&
+            DISCRIMINATOR_KEYS.has(child.path[0]) &&
+            (child.code === 'invalid_value' || child.code === 'invalid_type' || child.code === 'invalid_literal')),
+      ),
   );
 
   if (matchingBranches.length === 1) {

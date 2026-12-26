@@ -126,11 +126,6 @@ const warnBranchSegmentOverlaps = (
   }
 };
 
-const normalizeSegmentStyle = (style: IRPathStyle | undefined): IRPathStyle => {
-  if (style === undefined) return {};
-  return Object.fromEntries(Object.entries(style).filter(([, value]: [string, unknown]) => value !== undefined));
-};
-
 const comparablePaint = (
   paint: IRPathStyle['fill'] | IRPathStyle['stroke'],
   masterColor: string | undefined,
@@ -241,7 +236,12 @@ export const layoutBranchDiagram = (
     for (let index = 1; index < branch.nodes.length; index += 1) {
       const sourceId = branch.nodes[index - 1];
       const targetId = branch.nodes[index];
-      const normalizedStyle = normalizeSegmentStyle(branch.style);
+      const normalizedStyle: IRPathStyle =
+        branch.style === undefined
+          ? {}
+          : Object.fromEntries(
+              Object.entries(branch.style).filter(([, value]: [string, unknown]) => value !== undefined),
+            );
       const appearance = resolveMergedSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
       const key = JSON.stringify([sourceId, targetId]);
       const previous = segmentStyles.get(key);

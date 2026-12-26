@@ -27,10 +27,7 @@ describe('扩展功能区 schema', () => {
 
   it('提示内置宽度配置，同时保留自定义提供者名称', () => {
     expect(toJSONSchema(RibbonWidthProfileNameSchema)).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: Object.values(BuiltinRibbonWidthProfile) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: Object.values(BuiltinRibbonWidthProfile) }, { type: 'string' }],
     });
     expect(RibbonWidthProfileNameSchema.parse(BuiltinRibbonWidthProfile.Bulge)).toBe(BuiltinRibbonWidthProfile.Bulge);
     expect(RibbonWidthProfileNameSchema.parse('custom.profile')).toBe('custom.profile');

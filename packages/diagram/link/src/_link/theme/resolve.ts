@@ -138,16 +138,17 @@ export const resolveLinkTheme = (
   });
 };
 
-const mergePresentationTextOverride = (
-  base: CanonicalLinkTextAppearance,
-  override: IRLinkPresentationText,
+/** 将单个标题或说明文本区的局部样式与排版覆盖合并到主题基线外观中 */
+export const mergeLinkPresentationTextAppearance = (
+  text: IRLinkPresentationText,
+  appearance: CanonicalLinkTextAppearance,
 ): CanonicalLinkTextAppearance => {
-  const style = override.style;
-  const layout = override.layout;
-  const font = mergeFont(base.font, style?.font);
+  const style = text.style;
+  const layout = text.layout;
+  const font = mergeFont(appearance.font, style?.font);
 
   return {
-    ...base,
+    ...appearance,
     ...(style?.textColor === undefined ? {} : { textColor: style.textColor }),
     ...(style?.opacity === undefined ? {} : { opacity: style.opacity }),
     ...(font === undefined ? {} : { font }),
@@ -156,9 +157,3 @@ const mergePresentationTextOverride = (
     ...(layout?.maxTextWidth === undefined ? {} : { maxTextWidth: layout.maxTextWidth }),
   };
 };
-
-/** 将单个标题或说明文本区的局部样式与排版覆盖合并到主题基线外观中 */
-export const mergeLinkPresentationTextAppearance = (
-  text: IRLinkPresentationText,
-  appearance: CanonicalLinkTextAppearance,
-): CanonicalLinkTextAppearance => mergePresentationTextOverride(appearance, text);

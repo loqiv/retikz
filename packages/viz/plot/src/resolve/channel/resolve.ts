@@ -4,7 +4,6 @@ import { createDataView, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
-  AnyChannelDefinition,
   ChannelBindingContext,
   ChannelResolution,
   ChannelScaleDescriptor,
@@ -33,23 +32,6 @@ import type {
   LabelChannelDeliveryBinding,
   MarkChannelResolution,
 } from './types';
-
-const resolveMarkChannelBinding = (mark: IRPlotMark, channel: string): IRPlotChannel | undefined => {
-  if (mark.type === PlotMark.Link) {
-    if (channel === 'ribbon.width') return mark.encodings.ribbon?.width;
-    if (channel === 'ribbon.endWidth') return mark.encodings.ribbon?.endWidth;
-  }
-  return getMarkChannelEncoding(mark, channel);
-};
-
-const isLabelOnlyDefinition = (definition: AnyChannelDefinition): boolean =>
-  definition.deliver !== undefined &&
-  definition.deliver.node === undefined &&
-  definition.deliver.path === undefined &&
-  (definition.deliver.nodeLabel !== undefined || definition.deliver.pathLabel !== undefined);
-
-const hasLabelHostDelivery = (definition: AnyChannelDefinition): boolean =>
-  definition.deliver?.nodeLabel !== undefined || definition.deliver?.pathLabel !== undefined;
 
 const assertCustomMarkChannels = (
   mark: IRPlotMark,
@@ -92,7 +74,12 @@ const assertCustomMarkChannels = (
         details: { channel, expected: 'interval' },
       });
     }
-    if (isLabelOnlyDefinition(definition)) {
+    if (
+      definition.deliver !== undefined &&
+      definition.deliver.node === undefined &&
+      definition.deliver.path === undefined &&
+      (definition.deliver.nodeLabel !== undefined || definition.deliver.pathLabel !== undefined)
+    ) {
       throw new RetikzPlotError(
         `plot: label channel "${channel}" must be declared under encodings.label.channels, not encodings.channels`,
         {
@@ -345,14 +332,17 @@ const resolveLabelChannelBindings = (
       const definition = channelRegistry.get(target);
       const location = `Mark "${mark.id ?? mark.type}" label[${index}].${target}`;
       const diagnosticChannel = `label.${target}`;
-      if (definition === undefined || !hasLabelHostDelivery(definition)) {
+      if (
+        definition === undefined ||
+        (definition.deliver?.nodeLabel === undefined && definition.deliver?.pathLabel === undefined)
+      ) {
         throw new RetikzPlotError(`${location}: label channel is not registered`, {
           code: RetikzPlotErrorCode.ProviderUnknown,
           details: { channel: diagnosticChannel, providerKey: target },
         });
       }
       const field = getChannelField(binding);
-      const hostWriter = markHost === 'node' ? definition.deliver?.nodeLabel : definition.deliver?.pathLabel;
+      const hostWriter = markHost === 'node' ? definition.deliver.nodeLabel : definition.deliver.pathLabel;
       if (hostWriter === undefined) {
         throw new RetikzPlotError(`${location}: unsupported label host`, {
           code: RetikzPlotErrorCode.ChannelInvalid,
@@ -442,7 +432,12 @@ export const resolveMarkChannelResolution = (
   for (const definition of channelRegistry.values()) {
     if (definition.deliver !== undefined && definition.deliver[markHost] === undefined) continue;
 
-    const binding = resolveMarkChannelBinding(mark, definition.channel);
+    const binding =
+      mark.type === PlotMark.Link && definition.channel === 'ribbon.width'
+        ? mark.encodings.ribbon?.width
+        : mark.type === PlotMark.Link && definition.channel === 'ribbon.endWidth'
+          ? mark.encodings.ribbon?.endWidth
+          : getMarkChannelEncoding(mark, definition.channel);
     if (binding === undefined) continue;
 
     const target: ChannelTarget = definition.deliver === undefined ? ChannelTarget.Mark : markHost;

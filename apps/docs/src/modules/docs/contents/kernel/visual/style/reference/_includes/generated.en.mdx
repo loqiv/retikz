@@ -142,7 +142,7 @@ export type IRPatternPaint = IRLinesPatternPaint | IRDotsPatternPaint | IRGridPa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={102}>PatternDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={100}>PatternDefinition</ApiSourceLink>
 
 Defines a pattern’s default tile size, optional parameter schema, and local repeating motif emission logic; the definition itself is not stored in IR
 
@@ -186,7 +186,6 @@ Provides base size, base style, validated pattern params, partial line-style res
 | Member                     | Type                                                          | Default     | Description                                                                                                                                        |
 | -------------------------- | ------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TParams` (Type parameter) | `extends Record<string, unknown> = JsonObject`                | —           | Pattern-specific parameter object type validated by `paramsSchema`                                                                                 |
-| `background?`              | `string`                                                      | —           | Tile background fill color (CSS color string); transparent when omitted                                                                            |
 | `blendMode?`               | `BlendMode`                                                   | `'normal'`  | Blend mode; omitted or `'normal'` is equivalent to standard source-over blending                                                                   |
 | `color`                    | `string`                                                      | —           | Primary pattern color (CSS color string, defaulting to `'currentColor'`)                                                                           |
 | `dashOffset?`              | `number`                                                      | —           | Starting dash offset for pattern strokes                                                                                                           |
@@ -219,7 +218,6 @@ export type PatternEmitContext<TParams extends Record<string, unknown> = JsonObj
 > & {
   size: number;
   color: string;
-  background?: string;
   strokeWidth?: number;
   dashPattern?: StrokeDashPattern;
   dashOffset?: number;
@@ -235,13 +233,13 @@ export type PatternEmitContext<TParams extends Record<string, unknown> = JsonObj
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitOutput</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={73}>PatternEmitOutput</ApiSourceLink>
 
 ```ts
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 ```
 
-#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={67}>PatternEmitResult</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={65}>PatternEmitResult</ApiSourceLink>
 
 Used by patterns whose effective repeat period differs from `context.size` (such as multi-line cycles); validated and written to the scene tile by the compiler
 
@@ -285,7 +283,7 @@ export const BuiltinPatternShape = {
 export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 ```
 
-#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={111}>definePattern</ApiSourceLink>
+#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={109}>definePattern</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

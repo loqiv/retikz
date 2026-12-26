@@ -158,14 +158,6 @@ const splitRowsByProjectability = (
   return segments;
 };
 
-const hasFixedEdgeBinding = (mark: IRPlotPathMark, frame: CoordinateFrame): boolean => {
-  for (const role of frame.roles) {
-    const binding = getPositionForRole(mark, role);
-    if (binding !== undefined && 'edge' in binding) return true;
-  }
-  return false;
-};
-
 const extractMappedVertices = (
   mark: IRPlotPathMark,
   ordered: Array<DataRecord>,
@@ -175,7 +167,10 @@ const extractMappedVertices = (
   if (mapRoles === undefined) return [];
   const roles = frame.roles;
   const roleCount = roles.length;
-  const hasFixedEdge = hasFixedEdgeBinding(mark, frame);
+  const hasFixedEdge = roles.some(role => {
+    const binding = getPositionForRole(mark, role);
+    return binding !== undefined && 'edge' in binding;
+  });
   let rawValues = new Array<unknown>(roleCount);
   const mappedVertices: Array<ReadonlyArray<number>> = [];
 

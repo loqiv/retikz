@@ -1,8 +1,3 @@
-export { RenderTracePhase, RenderTraceUnit, calculateDisplaySize } from '../_shared';
-export type { RenderWarning, RenderWarningBackend, RenderWarningFeature } from '../_shared';
-export { RetikzRenderError, RetikzRenderErrorCode } from '../error';
-export type { RetikzRenderErrorOptions } from '../error';
-export { RenderCachePolicy } from './config';
 export type { InputRenderRuntimeConfig, RenderHandlerContribution, RenderRuntimeCanvasConfig } from './config';
 export { mergeRenderHandlers } from './handlers';
 export { RendererCapability, defineRenderer, isRenderer } from './renderer';

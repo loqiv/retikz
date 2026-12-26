@@ -10,7 +10,6 @@ import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
 import type {
   NodePrimaryColorSource,
   NodeColorSource,
-  CanonicalNodeLabel,
   NodeLabelColorSource,
   CanonicalNodeLabelPin,
   NodeLabelPlacementSource,
@@ -137,13 +136,6 @@ export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
 export const expandNodeText = (text: NodeColorSource['text']): Array<TextLineColorSource> | undefined =>
   text === undefined ? undefined : typeof text === 'string' ? [text] : text;
 
-/** 补齐标签位置：缺省为 top，边界位置对象缺省比例为 0.5 */
-const expandNodeLabelPosition = (position: IRNodeLabel['position']): CanonicalNodeLabel['position'] => {
-  if (position === undefined) return 'top';
-  if (typeof position === 'object') return { ...position, fraction: position.fraction ?? 0.5 };
-  return position;
-};
-
 /** 用标签默认配置补齐单个标签，内部放置时忽略引线配置 */
 const expandNodeLabel = (
   label: IRNodeLabel,
@@ -155,7 +147,12 @@ const expandNodeLabel = (
     ...configuration,
     text: label.text,
     align: configuration.align ?? DEFAULT_BOUNDARY_LABEL.align,
-    position: expandNodeLabelPosition(configuration.position),
+    position:
+      configuration.position === undefined
+        ? 'top'
+        : typeof configuration.position === 'object'
+          ? { ...configuration.position, fraction: configuration.position.fraction ?? 0.5 }
+          : configuration.position,
     placement: configuration.placement ?? DEFAULT_BOUNDARY_LABEL.placement,
     distance: configuration.distance ?? labelDistance,
   };

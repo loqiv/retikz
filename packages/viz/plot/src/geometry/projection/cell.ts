@@ -34,14 +34,6 @@ const toDistinctRolePair = (primary: DimensionRole, secondary: DimensionRole): D
   return secondary === DimensionRole.Z ? null : [DimensionRole.Z, secondary];
 };
 
-/** 计算轮廓顶点集的轴对齐包围盒（AABB）中心；顶点少于 3 个或无法形成包围盒时返回 `null` */
-const calculateContourAabbCenter = (points: ReadonlyArray<Position>): Position | null => {
-  if (points.length < 3) return null;
-
-  const bounds = boundsOf(points);
-  return bounds === undefined ? null : centerOfBounds(bounds);
-};
-
 const pushDistinctPoint = (points: Array<Position>, candidate: Position): void => {
   const prev = points.at(-1);
   if (prev === undefined || point.distance(prev, candidate) > DEFAULT_EPSILON) {
@@ -175,11 +167,13 @@ export const requireCellInterval = (cell: CoordinateCell, role: DimensionRole): 
 
 /** 将闭合轮廓顶点序列与可选圆角装配为 Core 轮廓 `CellGeometry`；顶点不足 3 个或无法计算包围盒时返回 `null` */
 export const buildContourCellGeometry = (points: Array<Position>, cornerRadius?: number): CellGeometry | null => {
-  const position = calculateContourAabbCenter(points);
-  if (position === null) return null;
+  if (points.length < 3) return null;
+
+  const bounds = boundsOf(points);
+  if (bounds === undefined) return null;
 
   return {
-    position,
+    position: centerOfBounds(bounds),
     shape: {
       type: 'contour',
       params: cornerRadius === undefined ? { points } : { points, cornerRadius },

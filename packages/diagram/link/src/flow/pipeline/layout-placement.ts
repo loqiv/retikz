@@ -22,29 +22,18 @@ import type {
 } from '../contract';
 import type { FlowDirection, FlowLayoutAlignment } from '../shared';
 
-const flexDirection = (direction: FlowDirection) => {
-  switch (direction) {
-    case 'right':
-      return FlexLayoutDirection.Row;
-    case 'left':
-      return FlexLayoutDirection.RowReverse;
-    case 'down':
-      return FlexLayoutDirection.Column;
-    default:
-      return FlexLayoutDirection.ColumnReverse;
-  }
-};
+const FLEX_DIRECTION = {
+  right: FlexLayoutDirection.Row,
+  left: FlexLayoutDirection.RowReverse,
+  down: FlexLayoutDirection.Column,
+  up: FlexLayoutDirection.ColumnReverse,
+} as const satisfies Record<FlowDirection, FlexLayoutDirection>;
 
-const flexAlignment = (alignment: FlowLayoutAlignment) => {
-  switch (alignment) {
-    case 'start':
-      return LayoutAlignment.Start;
-    case 'end':
-      return LayoutAlignment.End;
-    default:
-      return LayoutAlignment.Center;
-  }
-};
+const FLEX_ALIGNMENT = {
+  start: LayoutAlignment.Start,
+  end: LayoutAlignment.End,
+  center: LayoutAlignment.Center,
+} as const satisfies Record<FlowLayoutAlignment, LayoutAlignment>;
 
 const placementFailure = (input: InputFlowLayoutPlacement, reason: string, cause?: unknown): never => {
   throw new RetikzLinkError({
@@ -245,9 +234,9 @@ export const createFlowLayoutExecutionContext = (
 
       const flex = createFlexLayout({
         ...(allocatedWidth === undefined ? {} : { size: { x: { kind: 'fixed' as const, value: allocatedWidth } } }),
-        direction: flexDirection(input.layout.direction),
+        direction: FLEX_DIRECTION[input.layout.direction],
         gap: input.layout.gap,
-        alignItems: flexAlignment(input.layout.align),
+        alignItems: FLEX_ALIGNMENT[input.layout.align],
         children: input.elements.map(element => ({
           kind: LayoutItemKind.Flex,
           key: element.id,

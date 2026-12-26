@@ -1,19 +1,8 @@
 import type { CoreProviderContribution } from '@retikz/core';
 
-import type { TablesLoweringOptions } from '../types';
 import { createTableNestedDefinitionProvider, createTableProvider } from './composite';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
 import type { InputTableProviderContribution } from './types';
-
-/** 运行时贡献拥有冻结的选项容器与定义列表，列表内的定义仍按原始身份注册 */
-const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptions => {
-  const snapshot = { ...input };
-  for (const key of TABLE_DEFINITION_KEYS) {
-    const entries = input[key];
-    if (entries !== undefined) Object.assign(snapshot, { [key]: Object.freeze([...entries]) });
-  }
-  return Object.freeze(snapshot);
-};
 
 /**
  * 创建可供 React 与 Vanilla 宿主统一聚合的表格运行时提供者贡献
@@ -21,7 +10,13 @@ const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptio
  * @returns 包含根键与提供者列表的运行时贡献对象
  */
 export const createTableProviderContribution = (input: InputTableProviderContribution): CoreProviderContribution => {
-  const tableProvider = createTableProvider(input.data ?? {}, snapshotLowerOptions(input.lowerOptions ?? {}));
+  const lowerOptions = input.lowerOptions ?? {};
+  const snapshot = { ...lowerOptions };
+  for (const key of TABLE_DEFINITION_KEYS) {
+    const entries = lowerOptions[key];
+    if (entries !== undefined) Object.assign(snapshot, { [key]: Object.freeze([...entries]) });
+  }
+  const tableProvider = createTableProvider(input.data ?? {}, Object.freeze(snapshot));
   const nestedProviders = (input.composites ?? []).map(createTableNestedDefinitionProvider);
 
   return {

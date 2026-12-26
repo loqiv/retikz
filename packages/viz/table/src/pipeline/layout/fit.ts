@@ -15,26 +15,6 @@ export type TableCellFitScale = Readonly<{
   y: number;
 }>;
 
-/** 校验矩形坐标与派生右下端点均为有限值，宽高均为有限非负值 */
-const assertBoundsRect = (rect: BoundsRect, name: string): void => {
-  if (
-    !isFiniteBoundsRect(rect) ||
-    rect.width < 0 ||
-    rect.height < 0 ||
-    !Number.isFinite(rect.x + rect.width) ||
-    !Number.isFinite(rect.y + rect.height)
-  ) {
-    throw new RetikzTableError(`table: Cell ${name} must have finite coordinates and nonnegative dimensions`);
-  }
-};
-
-/** 校验轴向缩放比例的两个分量均为有限非负数 */
-const assertScale = (scale: TableCellFitScale): void => {
-  if (!Number.isFinite(scale.x) || !Number.isFinite(scale.y) || scale.x < 0 || scale.y < 0) {
-    throw new RetikzTableError('table: Cell fit scale must contain finite nonnegative x and y');
-  }
-};
-
 /** 仅在源尺寸为正时计算单轴缩放比，源尺寸为 0 时返回 `undefined` */
 const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): number | undefined =>
   sourceSize > 0 ? targetSize / sourceSize : undefined;
@@ -71,7 +51,9 @@ export const calculateTableCellFitScale = (
       return fit satisfies never;
   }
 
-  assertScale(scale);
+  if (!Number.isFinite(scale.x) || !Number.isFinite(scale.y) || scale.x < 0 || scale.y < 0) {
+    throw new RetikzTableError('table: Cell fit scale must contain finite nonnegative x and y');
+  }
 
   return scale;
 };
@@ -88,7 +70,15 @@ export const projectTableCellBounds = (
     width: bounds.width * scale.x,
     height: bounds.height * scale.y,
   };
-  assertBoundsRect(projected, 'projected bounds');
+  if (
+    !isFiniteBoundsRect(projected) ||
+    projected.width < 0 ||
+    projected.height < 0 ||
+    !Number.isFinite(projected.x + projected.width) ||
+    !Number.isFinite(projected.y + projected.height)
+  ) {
+    throw new RetikzTableError('table: Cell projected bounds must have finite coordinates and nonnegative dimensions');
+  }
 
   return projected;
 };

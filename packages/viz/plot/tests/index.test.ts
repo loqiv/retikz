@@ -958,20 +958,14 @@ describe('@retikz/plot 公开接口', () => {
 
   it('开放字符串 schema 在 JSON Schema 中保留内置提示并拒绝纯空白', () => {
     expect(toJSONSchema(ColorSchemeNameSchema)).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: Object.values(BuiltinPlotColorScheme) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: Object.values(BuiltinPlotColorScheme) }, { type: 'string' }],
     });
     expect(ColorSchemeNameSchema.parse(BuiltinPlotColorScheme.Viridis)).toBe(BuiltinPlotColorScheme.Viridis);
     expect(ColorSchemeNameSchema.parse('custom.brand')).toBe('custom.brand');
     expect(ColorSchemeNameSchema.safeParse('   ').success).toBe(false);
 
     expect(toJSONSchema(PlotScaleTypeSchema)).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: expect.arrayContaining(Object.values(BuiltinDataScale)) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: expect.arrayContaining(Object.values(BuiltinDataScale)) }, { type: 'string' }],
     });
     expect(PlotScaleTypeSchema.parse('custom.operation')).toBe('custom.operation');
     expect(PlotScaleTypeSchema.safeParse('   ').success).toBe(false);

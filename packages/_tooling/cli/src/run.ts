@@ -74,11 +74,6 @@ type RenderTarget = Readonly<{
   format: 'svg' | 'png';
 }>;
 
-const normalizeOutputKey = (outputPath: string): string => {
-  const resolved = resolve(outputPath);
-  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
-};
-
 const parseRenderTargets = (outputs: ReadonlyArray<string> | undefined): Array<RenderTarget> => {
   if (!outputs || outputs.length === 0) {
     throw createArgumentError(usage);
@@ -90,7 +85,8 @@ const parseRenderTargets = (outputs: ReadonlyArray<string> | undefined): Array<R
     if (format !== 'svg' && format !== 'png') {
       throw createArgumentError(usage);
     }
-    const key = normalizeOutputKey(outputPath);
+    const resolved = resolve(outputPath);
+    const key = process.platform === 'win32' ? resolved.toLowerCase() : resolved;
     if (seen.has(key)) {
       throw createArgumentError(`Duplicate output path '${outputPath}'.`);
     }

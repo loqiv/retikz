@@ -2,14 +2,12 @@ import type { AnyChannelDefinition } from '../../../contract';
 import { defineChannel } from '../../../contract';
 import { LinkMarkKind, PlotMark } from '../../../schemas';
 
-const isNonNegative = (value: number): boolean => value >= 0;
-
 const createRibbonChannel = (target: 'width' | 'endWidth'): AnyChannelDefinition =>
   defineChannel<number>({
     channel: `ribbon.${target}`,
     bind: ctx => {
       if (ctx.mark.type !== PlotMark.Link || ctx.mark.properties?.kind !== LinkMarkKind.Ribbon) return undefined;
-      return ctx.mapping.numeric({ validateValue: isNonNegative });
+      return ctx.mapping.numeric({ validateValue: value => value >= 0 });
     },
   });
 

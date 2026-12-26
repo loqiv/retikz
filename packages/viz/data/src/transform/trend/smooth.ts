@@ -3,7 +3,6 @@ import type { NumericRange } from '@retikz/math';
 import type { DataRecord } from '../../_shared';
 import { RetikzDataError } from '../../error';
 import { prepareFieldReader } from '../../model';
-import type { IRDataRegressionMethod } from '../../operators/regression';
 import { BuiltinDataRegressionMethod } from '../../operators/regression';
 import type { DataTransformContext } from '../contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from '../shared';
@@ -57,16 +56,6 @@ const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<Sm
   return [min, max];
 };
 
-/** 格式化当前分组的键值摘要，用于回归拟合失败时的错误定位信息 */
-const groupSummaryOf = (operation: IRDataSmoothTransform, values: DataRecord): string =>
-  operation.params.groupBy === undefined
-    ? 'ungrouped rows'
-    : operation.params.groupBy.map(field => `${field}=${JSON.stringify(values[field])}`).join(', ');
-
-/** 解析 `smooth` 变换使用的回归方法，省略时默认采用线性回归 */
-const smoothMethodOf = (operation: IRDataSmoothTransform): IRDataRegressionMethod =>
-  operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear };
-
 /** 提取 `smooth` 变换读取的输入字段（`x`、`y` 与可选分组字段） */
 export const smoothInputFields = (operation: IRDataSmoothTransform): Array<string> => [
   operation.params.x,
@@ -80,7 +69,7 @@ export const applySmooth = (
   operation: IRDataSmoothTransform,
   context: DataTransformContext,
 ): Array<DataRecord> => {
-  const method = smoothMethodOf(operation);
+  const method = operation.params.method ?? { kind: BuiltinDataRegressionMethod.Linear };
   const regression = resolveSmoothRegression(
     method,
     context.registries?.regressions,
@@ -108,8 +97,12 @@ export const applySmooth = (
       }
     } catch (cause) {
       const reason = cause instanceof RetikzDataError ? `: ${cause.message}` : '';
+      const groupSummary =
+        operation.params.groupBy === undefined
+          ? 'ungrouped rows'
+          : operation.params.groupBy.map(field => `${field}=${JSON.stringify(group.values[field])}`).join(', ');
       throw new RetikzDataError(
-        `data: smooth transform ${method.kind} regression failed for group ${groupSummaryOf(operation, group.values)}${reason}`,
+        `data: smooth transform ${method.kind} regression failed for group ${groupSummary}${reason}`,
         {
           cause,
           ...(cause instanceof RetikzDataError

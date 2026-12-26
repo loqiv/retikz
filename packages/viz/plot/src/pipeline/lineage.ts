@@ -1,11 +1,5 @@
 import type { IRChild } from '@retikz/core';
-import type {
-  DataValueSampleOptions,
-  DataSourceIdentity,
-  Datasets,
-  DataRecord,
-  IRDataTransformDeclaration,
-} from '@retikz/data';
+import type { DataSourceIdentity, Datasets, DataRecord, IRDataTransformDeclaration } from '@retikz/data';
 import { readFieldPath } from '@retikz/data';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { JsonValue } from '@retikz/foundation';
@@ -158,14 +152,6 @@ const markEncodingFields = (mark: IRPlotMark): PlotMarkLineage['encoding'] => {
 const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefined): Array<string> =>
   operations?.map(declaration => declaration.operation.kind) ?? [];
 
-/** 按字段白名单裁剪 mark rows */
-const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
-  rows.slice(0, options.maxRows).map(row => {
-    const out: DataRecord = {};
-    for (const field of options.fields) out[field] = readFieldPath(row, field);
-    return out;
-  });
-
 /** 生成 view lineage 摘要 */
 const buildViewLineage = (spec: IRPlot): PlotViewLineage => {
   const viewRegistry = 'view' in spec ? spec.view : undefined;
@@ -305,10 +291,15 @@ const buildPlotLineage = (
     }
 
     if (lineageOptions.rowValues !== false) {
+      const { maxRows, fields } = lineageOptions.rowValues;
       const markRows =
         plan.markDataViews.find(markDataView => markDataView.markIndex === markIndex)?.dataView.rows ??
         plan.rootDataView.rows;
-      markLineage.rowValues = sampleRows(markRows, lineageOptions.rowValues);
+      markLineage.rowValues = markRows.slice(0, maxRows).map(row => {
+        const out: DataRecord = {};
+        for (const field of fields) out[field] = readFieldPath(row, field);
+        return out;
+      });
     }
 
     marks.push(markLineage);

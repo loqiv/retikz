@@ -12,6 +12,25 @@ import { CenterAnchor, Anchor } from '../../shared';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
 import { CssColorSchema, OpacitySchema } from '../style/primitives';
 
+/** 内置变换类可动画属性通道 */
+export const AnimationTransformProperty = {
+  /** 水平平移量 */
+  TranslateX: 'translateX',
+  /** 垂直平移量 */
+  TranslateY: 'translateY',
+  /** 旋转角度（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  Rotate: 'rotate',
+  /** 均匀缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  Scale: 'scale',
+  /** 水平单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  ScaleX: 'scaleX',
+  /** 垂直单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
+  ScaleY: 'scaleY',
+} as const;
+
+/** 内置变换类可动画属性通道名联合 */
+export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProperty>;
+
 /** 内置可动画属性通道 */
 export const AnimationProperty = {
   /** 整体不透明度 */
@@ -28,18 +47,7 @@ export const AnimationProperty = {
   Stroke: 'stroke',
   /** 描边线宽 */
   StrokeWidth: 'strokeWidth',
-  /** 水平平移量 */
-  TranslateX: 'translateX',
-  /** 垂直平移量 */
-  TranslateY: 'translateY',
-  /** 旋转角度（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  Rotate: 'rotate',
-  /** 均匀缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  Scale: 'scale',
-  /** 水平单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  ScaleX: 'scaleX',
-  /** 垂直单轴缩放比例（支点由轨道级 `origin` 指定，默认取元素几何中心） */
-  ScaleY: 'scaleY',
+  ...AnimationTransformProperty,
   /** 路径绘制进度，范围 `[0, 1]` */
   PathDraw: 'pathDraw',
   /** 镜头视口，仅可用于场景根级动画 */
@@ -185,17 +193,7 @@ export const AnimationTrackSchema = discriminatedUnion('property', [
   createAnimationTrackSchema(literal(AnimationProperty.StrokeWidth), StrokeWidthSchema),
   createAnimationTrackSchema(literal(AnimationProperty.DashOffset), StrokeDashOffsetSchema),
   createAnimationTrackSchema(zodEnum([AnimationProperty.Fill, AnimationProperty.Stroke]), CssColorSchema),
-  createAnimationTrackSchema(
-    zodEnum([
-      AnimationProperty.TranslateX,
-      AnimationProperty.TranslateY,
-      AnimationProperty.Rotate,
-      AnimationProperty.Scale,
-      AnimationProperty.ScaleX,
-      AnimationProperty.ScaleY,
-    ]),
-    number(),
-  ),
+  createAnimationTrackSchema(zodEnum(AnimationTransformProperty), number()),
   createAnimationTrackSchema(literal(AnimationProperty.ViewBox), animationViewBoxSchema),
 ]).describe('Declarative animation track with property-specific keyframe values and shared timing.');
 

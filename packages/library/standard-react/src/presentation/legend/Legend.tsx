@@ -78,14 +78,6 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
   } satisfies InputLegend;
 };
 
-/** 按 `kind` 分发收集 `Legend` 子标记组件并组装为 `InputLegend` 数据 */
-const createLegendInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const legend = props as LegendProps;
-  return legend.kind === LegendContentKind.Items
-    ? createItemsLegend(legend, context)
-    : createRampLegend(legend, context);
-};
-
 const LegendComponent: FC<LegendProps> = () => null;
 
 /**
@@ -99,4 +91,9 @@ export const Legend = LegendComponent as ReactEmbeddableComponent<LegendProps>;
 Legend.displayName = StandardDisplayName.Legend;
 Legend.isTier2Embeddable = true;
 Legend.inputEmbedAdapter = legendInputEmbedAdapter;
-Legend.createInputEmbedProps = createLegendInput;
+Legend.createInputEmbedProps = (props, context) => {
+  const legend = props as LegendProps;
+  return legend.kind === LegendContentKind.Items
+    ? createItemsLegend(legend, context)
+    : createRampLegend(legend, context);
+};

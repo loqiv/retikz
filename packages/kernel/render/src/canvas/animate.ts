@@ -1,14 +1,8 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { AnimationProperty, commandEndpoint } from '@retikz/core';
+import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
-import type { Position } from '@retikz/math';
 
-import {
-  animationSkipReason,
-  calculateTransformOrigin,
-  evaluateTrack,
-  isAutoplayTrigger,
-} from '../animation/_internal';
+import { animationSkipReason, calculateTransformOrigin, evaluateTrack, isAutoplayTrigger } from '../_animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {
@@ -18,36 +12,20 @@ type AnimateContext = {
   includeNonAutoplay?: boolean;
 };
 
-const distance = (a: Position, b: Position): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** 按图元缓存需要数值求积的轮廓总长度，避免逐帧重复建表（调用方在消费期间保持图元不可变） */
+const primitiveLengthCache = new WeakMap<ScenePrimitive, number>();
 
-/** 近似路径总弧长（pathDraw 揭示用）：path 累加弦长、arc 用弧长、rect/ellipse 用周长 */
-const approximateLength = (primitive: ScenePrimitive): number => {
-  if (primitive.type === 'rect') return 2 * (Math.abs(primitive.width) + Math.abs(primitive.height));
-  if (primitive.type === 'ellipse') {
-    const a = primitive.rx;
-    const b = primitive.ry;
-    return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+const cachedPrimitiveLength = (primitive: ScenePrimitive): number => {
+  if (
+    primitive.type !== 'path' &&
+    !(primitive.type === 'ellipse' && Math.abs(primitive.rx) !== Math.abs(primitive.ry))
+  ) {
+    return calculatePrimitiveLength(primitive);
   }
-
-  if (primitive.type !== 'path') return 0;
-
-  let length = 0;
-  let previous: Position | null = null;
-
-  for (const command of primitive.commands) {
-    if (command.kind === 'close') continue;
-    if (command.kind === 'arc') {
-      length += command.radius * Math.abs((command.endAngle - command.startAngle) * DEG_TO_RAD);
-      previous = commandEndpoint(command);
-      continue;
-    }
-
-    const end = commandEndpoint(command);
-    if (end === null) continue;
-    if (previous && command.kind !== 'move') length += distance(previous, end);
-    previous = end;
-  }
-
+  const cached = primitiveLengthCache.get(primitive);
+  if (cached !== undefined) return cached;
+  const length = calculatePrimitiveLength(primitive);
+  primitiveLengthCache.set(primitive, length);
   return length;
 };
 
@@ -132,9 +110,9 @@ export const applyPrimitiveAnimations = (
       case AnimationProperty.PathDraw: {
         const v = Number(value);
 
-        // 进度达到 1 时直接按完整静态描边绘制，避免近似弧长低估导致尾部出现缺口
+        // 进度达到 1 时直接按完整静态描边绘制，避免浮点误差导致尾部出现缺口
         if (v >= 1) break;
-        const length = approximateLength(primitive);
+        const length = cachedPrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
         canvasContext.lineDashOffset = length * (1 - v);

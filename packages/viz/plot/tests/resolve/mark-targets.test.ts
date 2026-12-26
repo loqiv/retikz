@@ -285,7 +285,9 @@ describe('标记目标连接', () => {
   });
 
   it('隔离构面面板中重复的目标身份', () => {
-    const { coordinate: _coordinate, ...source } = plot([nodes, connection]);
+    const parsed = plot([nodes, connection]);
+    if (!('coordinate' in parsed)) throw new Error('expected single-view coordinate');
+    const { coordinate: _coordinate, ...source } = parsed;
     void _coordinate;
     const faceted = PlotSchema.parse({
       ...source,

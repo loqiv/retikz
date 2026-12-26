@@ -25,13 +25,6 @@ export const GridBorderOrder = {
 /** 网格外框同级绘制顺序的联合类型 */
 export type GridBorderOrder = ValueOf<typeof GridBorderOrder>;
 
-/** 提取显式对象形式的竖直与水平网格线配置；布尔简写返回 `false` */
-const getExplicitGridLines = (line: GridLineValue): GridLinePair | false => {
-  if (line === false || line === true) return false;
-  if ('vertical' in line) return line;
-  return { vertical: line, horizontal: line };
-};
-
 /** 根据输入形态定位单方向网格间距字段在校验报错中的属性路径 */
 const getGridLineSpacingPath = (line: GridLineValue, direction: 'vertical' | 'horizontal'): Array<string> => {
   if (line === true) return ['line'];
@@ -101,8 +94,8 @@ export const GridSchema = CompositeBaseSchema.extend({
   line: GridLineSchema,
   border: GridBorderSchema.optional().describe('Optional padded border and its drawing order.'),
 }).superRefine((grid, ctx) => {
-  const line = getExplicitGridLines(grid.line);
-  if (line === false) return;
+  if (typeof grid.line === 'boolean') return;
+  const line = 'vertical' in grid.line ? grid.line : { vertical: grid.line, horizontal: grid.line };
 
   const bounds = calculateGridBounds(grid.bounds);
   const verticalError =
@@ -143,11 +136,7 @@ export const GridSchema = CompositeBaseSchema.extend({
   }
 });
 
-type GridLineConfig = ZodInfer<typeof GridLineDirectionSchema>;
-
 type GridLineValue = ZodInfer<typeof GridLineSchema>;
-
-type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
 
 /** 单方向网格线配置的持久化输入类型 */
 export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;

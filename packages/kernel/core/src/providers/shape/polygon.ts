@@ -45,12 +45,6 @@ const maxAbsCos = (params: PolygonShapeParams): number =>
 const circumradiusFromRect = (bounds: CenteredBox, params: PolygonShapeParams): number =>
   bounds.width / 2 / maxAbsCos(params);
 
-/** 由内框计算扁菱形的两条半对角线，保证整个内框落在菱形内 */
-const diamondHalfAxesFor = (hw: number, hh: number, aspectRatio: number): { halfWidth: number; halfHeight: number } => {
-  const halfHeight = hw / aspectRatio + hh;
-  return { halfWidth: aspectRatio * halfHeight, halfHeight };
-};
-
 /** 判断 polygon 参数是否使用扁菱形几何 */
 const isAspectRatioDiamond = (
   params: PolygonShapeParams,
@@ -98,7 +92,10 @@ export const polygonShape = defineShape<PolygonShapeParams>({
   name: BuiltinShape.Polygon,
   paramsSchema: PolygonShapeParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) => {
-    if (isAspectRatioDiamond(params)) return diamondHalfAxesFor(hw, hh, params.aspectRatio);
+    if (isAspectRatioDiamond(params)) {
+      const halfHeight = hw / params.aspectRatio + hh;
+      return { halfWidth: params.aspectRatio * halfHeight, halfHeight };
+    }
 
     const radius = maxPolygonSupport(params, hw, hh, 0.5) / Math.cos(Math.PI / params.sides);
     return {

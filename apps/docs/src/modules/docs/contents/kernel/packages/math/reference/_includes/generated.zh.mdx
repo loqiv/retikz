@@ -933,6 +933,7 @@ export declare const circle: { minimalEnclosing: (points: Array<Position>, epsil
 | `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | 包住内部盒的椭圆外接半轴<br />`proportional` 保持内部盒宽高比例，`equal` 使用等轴圆包住内部盒<br />`innerHalfAxes`: 待包围矩形盒的半宽与半高<br />`mode?`: 半轴策略；默认 'proportional'<br />返回值: 包住矩形盒的椭圆半轴，新建对象 |
 | `contains`              | `(e: Ellipse, p: Position) => boolean`                                              | 判断点是否在椭圆内，含边界                                                                                                                                                                                                           |
 | `boundaryPoint`         | `(e: Ellipse, toward: Position) => Position`                                        | 计算从椭圆中心射向目标点的射线与椭圆边界的交点<br />椭圆退化（半轴为 0）或目标点与中心重合时返回椭圆中心<br />`e`: 椭圆定义<br />`toward`: 射线指向的目标点<br />返回值: 椭圆边界上的交点坐标                                        |
+| `bounds`                | `(e: Ellipse) => BoundsRect`                                                        | 计算椭圆（支持可选旋转弧度）的轴对齐外接矩形<br />`rotate` 省略或为 `0` 时直接返回局部未旋转外接矩形；否则按解析极值计算旋转后的精确轴对齐包围盒<br />`e`: 椭圆定义（`rotate` 单位为弧度）<br />返回值: 新建的轴对齐外接矩形         |
 
 </ApiTable>
 
@@ -947,6 +948,7 @@ export declare const ellipse: {
   circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
   contains: (e: Ellipse, p: Position) => boolean;
   boundaryPoint: (e: Ellipse, toward: Position) => Position;
+  bounds: (e: Ellipse) => BoundsRect;
 };
 ```
 
@@ -1403,6 +1405,36 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
+#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={222}>boundsRectsIntersect</ApiSourceLink>
+
+调用方须保证输入矩形的宽高非负；边界重合时返回 `true`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名  | 说明                                                        |
+| ------ | ------- | ------------ | ----------------------------------------------------------- |
+| 参数   | `left`  | `BoundsRect` | 第一个外接矩形                                              |
+|        | `right` | `BoundsRect` | 第二个外接矩形                                              |
+| 返回值 | —       | `boolean`    | 两矩形在水平和垂直区间均重叠时返回 `true`，否则返回 `false` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const boundsRectsIntersect: (left: BoundsRect, right: BoundsRect) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={97}>boundsToRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -1536,6 +1568,36 @@ export declare const expandBounds: (
 
 ```ts
 export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBounds) => BoundsHalfAxes;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={235}>intersectBoundsRects</ApiSourceLink>
+
+调用方须保证输入矩形的宽高非负；仅边或角接触时返回宽或高为 `0` 的退化矩形，不相交时返回 `undefined`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名               | 说明                                               |
+| ------ | ------- | ------------------------- | -------------------------------------------------- |
+| 参数   | `left`  | `BoundsRect`              | 第一个外接矩形                                     |
+|        | `right` | `BoundsRect`              | 第二个外接矩形                                     |
+| 返回值 | —       | `BoundsRect \| undefined` | 新建的交集外接矩形；两矩形无重叠时返回 `undefined` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const intersectBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect | undefined;
 ```
 
 </DocTab>

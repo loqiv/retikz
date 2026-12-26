@@ -1,10 +1,5 @@
-import type {
-  InputRendererFactory,
-  InputRenderRuntimeConfig,
-  RendererFactory,
-  RenderTarget,
-} from '@retikz/render/runtime';
-import { createBuiltinRenderer, createRenderTarget } from '@retikz/render/runtime';
+import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory, RenderTarget } from '@retikz/render';
+import { createBuiltinRenderer, createRenderTarget } from '@retikz/render';
 
 const positiveFiniteOf = (value: number | undefined): number | undefined =>
   value !== undefined && Number.isFinite(value) && value > 0 ? value : undefined;

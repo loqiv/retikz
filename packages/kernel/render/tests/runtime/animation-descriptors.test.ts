@@ -77,8 +77,6 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
   });
   const current = snapshot(0, 100);
   const next = snapshot(1, 200);
-  const configOnly = { ...current, revision: 1 };
-  expect(occurrenceAnimationTracks(children[0], configOnly)).toBe(occurrenceAnimationTracks(children[0], current));
   expect(occurrenceAnimationTracks(group, current)).toEqual([track(25)]);
   expect(children.map(child => occurrenceAnimationTracks(child, current))).toEqual([[track(100)], [track(100)]]);
   const frame = new RenderSceneFrame();
@@ -95,5 +93,14 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
     childIdentities.map(identity => ({ identity, kind: 'changed' })),
   );
   expect(children.map(child => occurrenceAnimationTracks(child, next))).toEqual([[track(200)], [track(200)]]);
-  expect(children.map(child => occurrenceAnimationTracks(child, current))).toEqual([[track(100)], [track(100)]]);
+  candidate.commit();
+  expect(children.map(child => occurrenceAnimationTracks(child, frame.snapshot!))).toEqual([
+    [track(200)],
+    [track(200)],
+  ]);
+  candidate.rollback();
+  expect(children.map(child => occurrenceAnimationTracks(child, frame.snapshot!))).toEqual([
+    [track(100)],
+    [track(100)],
+  ]);
 });

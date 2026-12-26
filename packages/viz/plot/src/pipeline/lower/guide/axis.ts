@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { AxisTextLayout, AxisTickShapePlacement, CoordinateAxisLayout } from '../../../contract';
 import { vectorAngleDegrees } from '../../../geometry';
-import type { AxisShapeTickMarkToken, Segment } from '../../../providers';
+import type { Segment } from '../../../providers';
 import {
   axisLineStyleOf,
   axisShapeTickMarkOf,
@@ -43,14 +43,6 @@ const axisTickShapeBaseRotationOf = (
     default:
       return 0;
   }
-};
-
-const axisTickShapeRotationOf = (
-  mark: AxisShapeTickMarkToken,
-  placement: AxisTickShapePlacement,
-): number | undefined => {
-  const rotate = axisTickShapeBaseRotationOf(mark.orientation, placement) + (mark.rotate ?? 0);
-  return rotate === 0 ? undefined : rotate;
 };
 
 const guideTextStyleWithoutAlign = (
@@ -100,12 +92,12 @@ const buildAxisTickShapeNodes = (
   };
 
   return placements.map((placement): IRNode => {
-    const rotate = axisTickShapeRotationOf(mark, placement);
+    const rotate = axisTickShapeBaseRotationOf(mark.orientation, placement) + (mark.rotate ?? 0);
     return {
       type: 'node',
       position: [placement.point[0] + placement.normal[0] * offset, placement.point[1] + placement.normal[1] * offset],
       shape: mark.shape,
-      ...(rotate !== undefined ? { rotate } : {}),
+      ...(rotate !== 0 ? { rotate } : {}),
       style,
       layout,
     };

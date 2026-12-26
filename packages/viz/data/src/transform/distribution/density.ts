@@ -54,12 +54,6 @@ const calculateSilvermanBandwidth = (values: Array<number>): number => {
   return bandwidth;
 };
 
-/** 解析核密度带宽：显式指定数值时直接采用，否则按 Silverman 法则自动估算 */
-const calculateDensityBandwidth = (operation: IRDataDensityTransform, values: Array<number>): number => {
-  if (operation.params.bandwidth?.kind === DensityBandwidthKind.Value) return operation.params.bandwidth.value;
-  return calculateSilvermanBandwidth(values);
-};
-
 /** 确定核密度采样区间：未显式指定 `extent` 时，在观测极值两端各外扩 3 倍带宽 */
 const calculateSampleExtent = (
   operation: IRDataDensityTransform,
@@ -121,7 +115,10 @@ export const applyDensity = (
       throw new RetikzDataError(`data: density transform field "${operation.params.field}" has no finite values`);
     }
 
-    const bandwidth = calculateDensityBandwidth(operation, values);
+    const bandwidth =
+      operation.params.bandwidth?.kind === DensityBandwidthKind.Value
+        ? operation.params.bandwidth.value
+        : calculateSilvermanBandwidth(values);
     const extent = calculateSampleExtent(operation, values, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
     const normFactor = GAUSSIAN_NORMALIZER / values.length;

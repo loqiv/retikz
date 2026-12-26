@@ -15,9 +15,6 @@ type ContextualColorResolveContext = {
   fieldPath: PropertyPath;
 };
 
-/** 浅色模式使用白色背景，深色模式使用黑色背景 */
-const backdropOf = (mode: ThemeMode): string => (mode === ThemeMode.Dark ? '#000000' : '#ffffff');
-
 /** 将颜色字符串原样返回，或将主色混合比例与主题背景混合为不透明颜色；比例越界、缺主色或主色不可混色时抛出 `RetikzCoreError` */
 export const resolveContextualColor = (value: IRContextualColor, context: ContextualColorResolveContext): string => {
   if (typeof value === 'string') return value;
@@ -34,7 +31,7 @@ export const resolveContextualColor = (value: IRContextualColor, context: Contex
   }
 
   try {
-    return compositeOpaqueColor(masterColor, backdropOf(mode), value);
+    return compositeOpaqueColor(masterColor, mode === ThemeMode.Dark ? '#000000' : '#ffffff', value);
   } catch (cause) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Color,

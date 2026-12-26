@@ -1,7 +1,7 @@
 import type { NumericRange } from '@retikz/math';
 
 import { RetikzDataError, RetikzDataErrorCode } from '../../error';
-import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation, DataRegressionPair } from './contract';
+import type { AnyDataRegressionDefinition, AnyDataRegressionImplementation } from './contract';
 import { defineDataRegression, defineDataRegressionImplementation } from './contract';
 import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
 import type { IRDataRegressionMethod } from './schema';
@@ -14,10 +14,6 @@ const assertPositiveExtent = (_operation: IRDataRegressionMethod, extent: Numeri
       code: RetikzDataErrorCode.RegressionNotApplicable,
     });
 };
-
-/** 对观测点的自变量 `x` 取自然对数以复用线性拟合；模型预测函数仍在原始 `x` 空间求值 */
-const logarithmicPairs = (pairs: ReadonlyArray<DataRegressionPair>) =>
-  pairs.map(pair => ({ x: Math.log(pair.x), y: pair.y }));
 
 /** 线性回归（`linear`）语义定义 */
 const linearRegressionDefinition = defineDataRegression({
@@ -67,7 +63,11 @@ const logarithmicRegressionImplementation = defineDataRegressionImplementation({
   definition: logarithmicRegressionDefinition,
   fit: (pairs, method) => {
     assertPositiveDomain(pairs, method, 'x');
-    return linearModel(logarithmicPairs(pairs), method, ({ intercept, slope }, x) => intercept + slope * Math.log(x));
+    return linearModel(
+      pairs.map(pair => ({ x: Math.log(pair.x), y: pair.y })),
+      method,
+      ({ intercept, slope }, x) => intercept + slope * Math.log(x),
+    );
   },
 });
 

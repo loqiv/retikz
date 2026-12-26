@@ -143,11 +143,6 @@ type PlotCompileRuntime = {
   facetChannelViews: ReadonlyArray<MarkDataView> | undefined;
 };
 
-const collectFrameRoleRanges = (
-  scopedFrames: ReadonlyArray<CompiledScopedFrame>,
-): Map<string, Partial<Record<DimensionRole, NumericRange>>> =>
-  new Map(scopedFrames.map(({ scopeId, frame }) => [scopeId, extractFrameRoleRanges(frame)]));
-
 /** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
 const assignDefaultColorPaletteIndices = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
   const indices = new Map<string, number>();
@@ -272,7 +267,9 @@ const convergeScopedFrames = (runtime: PlotCompileRuntime, scopedFramesContext: 
   let resolution = warningCollector.runMuted(() => compileScopedFrames(scopedFramesContext));
 
   if (markPadding !== undefined || hasPlacementMark) {
-    const boundaryRangesByScope = hasPlacementMark ? collectFrameRoleRanges(resolution.scopedFrames) : new Map();
+    const boundaryRangesByScope: ScopedPlacementRanges = hasPlacementMark
+      ? new Map(resolution.scopedFrames.map(({ scopeId, frame }) => [scopeId, extractFrameRoleRanges(frame)]))
+      : new Map();
     let placementRangesByScope: ScopedPlacementRanges = new Map();
     let stable = false;
 

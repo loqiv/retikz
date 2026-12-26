@@ -18,14 +18,12 @@ import {
   canonicalizeFlowLayoutOutput,
 } from './layout-output';
 
-const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
-  throw new RetikzLinkError({
-    code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
-    message: `Flow Layout Definition '${definition.name}' callback failed: ${reason}`,
-    details: { capability: 'flow-layout', definition: definition.name, reason },
-    cause,
-  });
-};
+const FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES: ReadonlySet<string> = new Set([
+  RetikzLinkErrorCode.FlowLayoutOutputInvalid,
+  RetikzLinkErrorCode.FlowMaterializationFailed,
+  RetikzLinkErrorCode.FlowBezierRouteUnavailable,
+  RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
+]);
 
 /** 在深拷贝并冻结的输入隔离环境下同步执行 Flow 布局定义，校验元素边界、固定容器调用记录与关系路由约束并返回深冻结结果。回调异常或输出违反契约时抛出 `RetikzLinkError` */
 export const executeFlowLayout = (
@@ -91,16 +89,14 @@ export const executeFlowLayout = (
   try {
     callbackOutput = definition.layout(inputSnapshot, executionContext);
   } catch (cause) {
-    if (
-      cause instanceof RetikzLinkError &&
-      (cause.code === RetikzLinkErrorCode.FlowLayoutOutputInvalid ||
-        cause.code === RetikzLinkErrorCode.FlowMaterializationFailed ||
-        cause.code === RetikzLinkErrorCode.FlowBezierRouteUnavailable ||
-        cause.code === RetikzLinkErrorCode.FlowConstraintUnsatisfiable)
-    )
-      throw cause;
+    if (cause instanceof RetikzLinkError && FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES.has(cause.code)) throw cause;
 
-    return callbackFailed(definition, 'layout callback threw.', cause);
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
+      message: `Flow Layout Definition '${definition.name}' callback failed: layout callback threw.`,
+      details: { capability: 'flow-layout', definition: definition.name, reason: 'layout callback threw.' },
+      cause,
+    });
   }
 
   try {

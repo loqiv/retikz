@@ -93,9 +93,6 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
 const mergeTextStyle = <T extends object>(base: T | undefined, override: object | undefined): T =>
   (mergeSourceValue(base ?? {}, override) ?? {}) as T;
 
-const hasPlotDefaultsValue = (defaults: IRPlotDefaults | undefined): boolean =>
-  defaults !== undefined && hasDefinedValue(defaults);
-
 const typographyAppliedToAxis = (
   axis: IRPlotAxisDefaults | undefined,
   typography: IRPlotTypographyDefaults,
@@ -153,9 +150,9 @@ export const applyPlotDefaults = (
   base: IRPlotDefaults | undefined,
   source: IRPlotDefaults | undefined,
 ): IRPlotDefaults => {
-  if (!hasPlotDefaultsValue(source)) return base ?? {};
+  if (source === undefined || !hasDefinedValue(source)) return base ?? {};
 
-  const typography = source?.typography;
+  const typography = source.typography;
   if (typography === undefined || !hasDefinedValue(typography)) return mergePlotDefaults(base, source);
 
   const current = base ?? {};
@@ -163,10 +160,10 @@ export const applyPlotDefaults = (
   const axis = typographyAppliedToAxis(current.axis, typography);
   const legend = typographyAppliedToLegend(current.legend, typography);
   const specializedSource: IRPlotDefaults = {
-    ...(source?.plotArea === undefined ? {} : { plotArea: source.plotArea }),
-    ...(source?.axis === undefined ? {} : { axis: source.axis }),
-    ...(source?.legend === undefined ? {} : { legend: source.legend }),
-    ...(source?.palette === undefined ? {} : { palette: source.palette }),
+    ...(source.plotArea === undefined ? {} : { plotArea: source.plotArea }),
+    ...(source.axis === undefined ? {} : { axis: source.axis }),
+    ...(source.legend === undefined ? {} : { legend: source.legend }),
+    ...(source.palette === undefined ? {} : { palette: source.palette }),
   };
 
   return mergePlotDefaults(
@@ -180,9 +177,6 @@ export const applyPlotDefaults = (
   );
 };
 
-const doesPlotAxisRuleMatchDimension = (dimension: string | ReadonlyArray<string>, candidate: string): boolean =>
-  typeof dimension === 'string' ? dimension === candidate : dimension.includes(candidate);
-
 /** 为一个已有 Axis dimension 按实际来源顺序重放 defaults 和匹配规则 */
 export const resolvePlotAxisDefaults = (resolution: IRPlotThemeResolution, dimension: string): IRPlotDefaults => {
   let defaults: IRPlotDefaults = {};
@@ -192,7 +186,9 @@ export const resolvePlotAxisDefaults = (resolution: IRPlotThemeResolution, dimen
 
     for (const source of resolution.rules) {
       if (source.sourcePath !== layer.path) continue;
-      if (!doesPlotAxisRuleMatchDimension(source.rule.select.dimension, dimension)) continue;
+      const ruleDimension = source.rule.select.dimension;
+      if (typeof ruleDimension === 'string' ? ruleDimension !== dimension : !ruleDimension.includes(dimension))
+        continue;
       defaults = mergePlotDefaults(defaults, { axis: source.rule.axis });
     }
   }

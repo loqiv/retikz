@@ -172,13 +172,6 @@ const requireRoleRange = (
   return range;
 };
 
-const findTrackBandIndex = (scaffold: SharedScaffold, track: ScaffoldTrack): { index: number; count: number } => {
-  const ordered = scaffold.tracks
-    .filter(candidate => candidate.band.role === track.band.role)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.band.start - b.band.start || a.band.end - b.band.end);
-  return { index: ordered.findIndex(candidate => candidate.id === track.id), count: ordered.length };
-};
-
 const calculateTrackBandRange = (
   range: NumericRange,
   track: ScaffoldTrack,
@@ -191,7 +184,11 @@ const calculateTrackBandRange = (
   const gap = mergeArrangementLayout(viewLayout, scaffold)?.trackGap ?? 0;
   if (gap === 0) return [start, end];
 
-  const { index, count } = findTrackBandIndex(scaffold, track);
+  const ordered = scaffold.tracks
+    .filter(candidate => candidate.band.role === track.band.role)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.band.start - b.band.start || a.band.end - b.band.end);
+  const index = ordered.findIndex(candidate => candidate.id === track.id);
+  const count = ordered.length;
   const direction = delta >= 0 ? 1 : -1;
   const adjustedStart = start + (index > 0 ? direction * (gap / 2) : 0);
   const adjustedEnd = end - (index >= 0 && index < count - 1 ? direction * (gap / 2) : 0);
@@ -207,9 +204,6 @@ const scopeArrangementOf = (
   scope: CoordinateScopeRegistryEntry,
 ): CoordinateArrangement | undefined =>
   scope.placement?.kind === 'track' ? runtime.scaffoldById.get(scope.placement.scaffold) : undefined;
-
-const getScopeLayout = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewLayout | undefined =>
-  mergeArrangementLayout(runtime.context.viewResolution.layout, scopeArrangementOf(runtime, scope));
 
 const getScopePolicy = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
   mergeArrangementPolicy(runtime.context.viewResolution.policy, scopeArrangementOf(runtime, scope));
@@ -629,7 +623,7 @@ const getOrCreateScopedFrame = (
   }
 
   const scopedArrangement = scopeArrangementOf(runtime, scope);
-  const scopedLayout = getScopeLayout(runtime, scope);
+  const scopedLayout = mergeArrangementLayout(viewResolution.layout, scopedArrangement);
   const guideCandidates = scopedArrangement === undefined ? allGuidesWithViewGap : allGuides;
   const rawScopedGuides = selectScopedAxisGuides(
     runtime,

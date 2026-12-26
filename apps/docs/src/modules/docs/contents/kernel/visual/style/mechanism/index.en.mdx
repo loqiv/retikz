@@ -7,7 +7,7 @@ Core resolves all three styles into renderer-agnostic Scene information. Rendere
 
 ## Patterns
 
-A pattern specification names a motif and supplies spacing and line style. Core finds its `PatternDefinition` registered through <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={111}>`definePattern`</ApiSourceLink>, resolves size from the explicit value, the definition `defaultSize`, or `8`, and lets `emit` create a serializable tile. Matching specifications reuse one Scene paint resource within a compilation.
+A pattern specification names a motif and supplies spacing and line style. Core finds its `PatternDefinition` registered through <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={109}>`definePattern`</ApiSourceLink>, resolves size from the explicit value, the definition `defaultSize`, or `8`, and lets `emit` create a serializable tile. Matching specifications reuse one Scene paint resource within a compilation.
 
 <ComponentPreview files="pattern-flow" mode="simple" type="flow" />
 

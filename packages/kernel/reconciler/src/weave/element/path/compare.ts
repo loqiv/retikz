@@ -10,6 +10,25 @@ import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/founda
 
 import { isPaintResolutionEqual } from '../../shared';
 
+const PATH_PAINT_KEYS: ReadonlySet<string> = new Set([
+  'opacity',
+  'color',
+  'strokeOpacity',
+  'fillOpacity',
+  'blendMode',
+  'shadow',
+  'fillRule',
+]);
+
+const PATH_DEEP_COMPARE_KEYS: ReadonlySet<string> = new Set([
+  'children',
+  'label',
+  'marks',
+  'arrow',
+  'params',
+  'kindOptions',
+]);
+
 /** 双遍历比较两个固定结构对象的自有键，避免分配临时 Set 与拼接数组 */
 const isOwnKeysEqual = (
   left: object,
@@ -40,29 +59,10 @@ export const isCanonicalPathEqual = (
   )
     return false;
   return isOwnKeysEqual(previous, current, (key, left, right) => {
-    if (
-      (!paint &&
-        (key === 'opacity' ||
-          key === 'color' ||
-          key === 'strokeOpacity' ||
-          key === 'fillOpacity' ||
-          key === 'blendMode' ||
-          key === 'shadow' ||
-          key === 'fillRule')) ||
-      (!marks && key === 'marks') ||
-      key === 'fill' ||
-      key === 'stroke'
-    )
+    if ((!paint && PATH_PAINT_KEYS.has(key)) || (!marks && key === 'marks') || key === 'fill' || key === 'stroke')
       return true;
     // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
-    if (
-      key === 'children' ||
-      key === 'label' ||
-      key === 'marks' ||
-      key === 'arrow' ||
-      key === 'params' ||
-      key === 'kindOptions'
-    ) {
+    if (PATH_DEEP_COMPARE_KEYS.has(key)) {
       return isJsonStructurallyEqual(left, right);
     }
     return isObjectPropertiesEqual(left, right);

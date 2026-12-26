@@ -447,7 +447,7 @@ export declare const stagger: (
 
 ## 动画声明
 
-#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={203}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={175}>AnimationTrackSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRAnimationTrack"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={201}>IRAnimationTrack</ApiSourceLink> / <ApiSourceLink label={"AnimationTrackSchema"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={183}>AnimationTrackSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -588,7 +588,7 @@ export type IRAnimationTrack = ZodInfer<typeof AnimationTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={206}>IRKeyframe</ApiSourceLink>
+#### <ApiSourceLink label={"IRKeyframe"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={204}>IRKeyframe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -616,7 +616,7 @@ export type IRKeyframe = ZodInfer<typeof KeyframeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={65}>AnimationDirection</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationDirection"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={73}>AnimationDirection</ApiSourceLink>
 
 ```ts
 export const AnimationDirection = {
@@ -629,7 +629,7 @@ export const AnimationDirection = {
 export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 ```
 
-#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={76}>AnimationFill</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationFill"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={84}>AnimationFill</ApiSourceLink>
 
 ```ts
 export const AnimationFill = {
@@ -642,7 +642,7 @@ export const AnimationFill = {
 export type AnimationFill = ValueOf<typeof AnimationFill>;
 ```
 
-#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={87}>AnimationTrigger</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationTrigger"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={95}>AnimationTrigger</ApiSourceLink>
 
 ```ts
 export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
@@ -650,7 +650,7 @@ export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'man
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;
 ```
 
-#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={53}>AnimationEasing</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationEasing"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={61}>AnimationEasing</ApiSourceLink>
 
 ```ts
 export const AnimationEasing = {
@@ -664,7 +664,7 @@ export const AnimationEasing = {
 export type AnimationEasing = ValueOf<typeof AnimationEasing>;
 ```
 
-#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationProperty</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={35}>AnimationProperty</ApiSourceLink>
 
 ```ts
 export const AnimationProperty = {
@@ -675,12 +675,7 @@ export const AnimationProperty = {
   Fill: 'fill',
   Stroke: 'stroke',
   StrokeWidth: 'strokeWidth',
-  TranslateX: 'translateX',
-  TranslateY: 'translateY',
-  Rotate: 'rotate',
-  Scale: 'scale',
-  ScaleX: 'scaleX',
-  ScaleY: 'scaleY',
+  ...AnimationTransformProperty,
   PathDraw: 'pathDraw',
   ViewBox: 'viewBox',
 } as const;
@@ -688,9 +683,24 @@ export const AnimationProperty = {
 export type AnimationProperty = ValueOf<typeof AnimationProperty>;
 ```
 
+#### <ApiSourceLink label={"AnimationTransformProperty"} path={"packages/kernel/core/src/schemas/scene/animation.ts"} startLine={16}>AnimationTransformProperty</ApiSourceLink>
+
+```ts
+export const AnimationTransformProperty = {
+  TranslateX: 'translateX',
+  TranslateY: 'translateY',
+  Rotate: 'rotate',
+  Scale: 'scale',
+  ScaleX: 'scaleX',
+  ScaleY: 'scaleY',
+} as const;
+
+export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProperty>;
+```
+
 ## 播放与扩展
 
-#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/animation/runtime.ts"} startLine={29}>AnimationControls</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/\_animation/clock.ts"} startLine={10}>AnimationControls</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -698,14 +708,14 @@ export type AnimationProperty = ValueOf<typeof AnimationProperty>;
 
 <ApiTable>
 
-| 成员               | 类型                       | 默认值 | 说明                                    |
-| ------------------ | -------------------------- | ------ | --------------------------------------- |
-| `dispose`          | `() => void`               | —      | 停止并释放（rAF / observer / listener） |
-| `pause`            | `() => void`               | —      | 暂停（保留当前时刻）                    |
-| `play`             | `() => void`               | —      | 开始 / 继续播放                         |
-| `readonly running` | `boolean`                  | —      | 是否在播放                              |
-| `seek`             | `(timeMs: number) => void` | —      | 跳到指定时刻（毫秒）并渲染该帧          |
-| `readonly time`    | `number`                   | —      | 当前时刻（毫秒）                        |
+| 成员                 | 类型                       | 默认值 | 说明                                    |
+| -------------------- | -------------------------- | ------ | --------------------------------------- |
+| `dispose`            | `() => void`               | —      | 停止并释放（rAF / observer / listener） |
+| `readonly isRunning` | `boolean`                  | —      | 是否在播放                              |
+| `pause`              | `() => void`               | —      | 暂停（保留当前时刻）                    |
+| `play`               | `() => void`               | —      | 开始 / 继续播放                         |
+| `seek`               | `(timeMs: number) => void` | —      | 跳到指定时刻（毫秒）并渲染该帧          |
+| `readonly time`      | `number`                   | —      | 当前时刻（毫秒）                        |
 
 </ApiTable>
 
@@ -720,7 +730,7 @@ export type AnimationControls = {
   seek: (timeMs: number) => void;
   dispose: () => void;
   readonly time: number;
-  readonly running: boolean;
+  readonly isRunning: boolean;
 };
 ```
 

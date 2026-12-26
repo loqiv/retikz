@@ -51,6 +51,13 @@ const ENTITY_THEMES = {
 
 const VISIBILITY_MARKER = { private: '- ', protected: '# ', public: '+ ' } as const;
 
+const DEFAULT_SECTION_FIELD_DIRECTION: Readonly<Partial<Record<SectionKey, 'column'>>> = {
+  methods: 'column',
+  staticMethods: 'column',
+  constructor: 'column',
+  constructors: 'column',
+} as const;
+
 type FunctionSource = Extract<IRCodeEntity, { type: 'functionBlock' }>;
 
 type BodySource = Extract<IRCodeEntity, { type: 'functionBlock' | 'logicBlock' }>;
@@ -71,17 +78,20 @@ type Member = NonNullable<
   ClassSource['attributes'] | Extract<IRCodeEntity, { type: 'instanceBlock' }>['constructors'] | ClassSource['methods']
 >[number];
 
-const parameterText = (parameter: Parameter): string => {
-  if (typeof parameter === 'string') return parameter;
-  const { name, optional, type, defaultValue } = parameter;
-
-  return (
-    name + (optional ? '?' : '') + (type ? `: ${type}` : '') + (defaultValue === undefined ? '' : ` = ${defaultValue}`)
-  );
-};
-
 const signature = (params: Array<Parameter> = [], returns?: string): string =>
-  `(${params.map(parameterText).join(', ')})` + (returns ? `: ${returns}` : '');
+  `(${params
+    .map(parameter => {
+      if (typeof parameter === 'string') return parameter;
+      const { name, optional, type, defaultValue } = parameter;
+
+      return (
+        name +
+        (optional ? '?' : '') +
+        (type ? `: ${type}` : '') +
+        (defaultValue === undefined ? '' : ` = ${defaultValue}`)
+      );
+    })
+    .join(', ')})` + (returns ? `: ${returns}` : '');
 
 const callableTextRow = (text: string, prefix: string, fallbackName = ''): IRChild => {
   const start = text.search(/[<(]/u);
@@ -112,15 +122,6 @@ const parameterRow = (parameter: Parameter): IRChild => {
 const textRow = (row: string | { id?: string; text: string }): IRChild =>
   typeof row === 'string' ? createBlockField({ value: row }) : createBlockField({ id: row.id, value: row.text });
 
-const moduleEntryRow = (entry: ModuleEntry): IRChild => {
-  if (typeof entry === 'string') return createBlockField({ value: entry });
-  const { id, name, value, direction } = entry;
-
-  return value === undefined
-    ? createBlockField({ id, value: name, direction })
-    : createBlockField({ id, label: name, value, direction });
-};
-
 /** 将包或模块实体的各分组条目转换为 `blockField` 行并写入分区映射 */
 const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<SectionKey, Array<IRChild>>): void => {
   const groups: ReadonlyArray<readonly [SectionKey, ReadonlyArray<ModuleEntry> | undefined]> =
@@ -139,7 +140,19 @@ const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<S
         ];
 
   for (const [key, rows] of groups) {
-    if (rows?.length) sections.set(key, rows.map(moduleEntryRow));
+    if (rows?.length) {
+      sections.set(
+        key,
+        rows.map(entry => {
+          if (typeof entry === 'string') return createBlockField({ value: entry });
+          const { id, name, value, direction } = entry;
+
+          return value === undefined
+            ? createBlockField({ id, value: name, direction })
+            : createBlockField({ id, label: name, value, direction });
+        }),
+      );
+    }
   }
 };
 
@@ -254,18 +267,6 @@ const defaultSectionTitle = (key: SectionKey, entityType: CodeEntityKind): strin
       return entityType === StandardBlockType.LogicBlock ? 'Logic' : 'Body';
     default:
       return key[0].toUpperCase() + key.slice(1);
-  }
-};
-
-const defaultSectionFieldDirection = (key: SectionKey): 'column' | undefined => {
-  switch (key) {
-    case 'methods':
-    case 'staticMethods':
-    case 'constructor':
-    case 'constructors':
-      return 'column';
-    default:
-      return undefined;
   }
 };
 
@@ -396,7 +397,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
         id: sectionIds && Object.hasOwn(sectionIds, key) ? sectionIds[key] : undefined,
         title: customTitle ?? defaultSectionTitle(key, source.type),
         footnote: sectionFootnotes && Object.hasOwn(sectionFootnotes, key) ? sectionFootnotes[key] : undefined,
-        fieldDirection: customDirection ?? defaultSectionFieldDirection(key),
+        fieldDirection: customDirection ?? DEFAULT_SECTION_FIELD_DIRECTION[key],
         hideTitle:
           hidden === undefined
             ? key === 'templates' ||

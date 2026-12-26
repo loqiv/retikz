@@ -741,6 +741,25 @@ const translations: Readonly<Record<string, string>> = {
   '用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链':
     'Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments',
   '长度为 `knots.length - 1` 的三次贝塞尔段数组': 'An array of `knots.length - 1` cubic Bézier segments',
+  '判断两个轴对齐外接矩形是否相交（含边界接触）':
+    'Tests whether two axis-aligned bounding rectangles intersect, including touching edges',
+  '调用方须保证输入矩形的宽高非负；边界重合时返回 `true`':
+    'Callers must ensure input widths and heights are non-negative; returns `true` when edges touch',
+  第一个外接矩形: 'First bounding rectangle',
+  第二个外接矩形: 'Second bounding rectangle',
+  '两矩形在水平和垂直区间均重叠时返回 `true`，否则返回 `false`':
+    'Returns `true` when the rectangles overlap on both axes, otherwise `false`',
+  计算两个轴对齐外接矩形的交集矩形: 'Computes the intersection of two axis-aligned bounding rectangles',
+  '调用方须保证输入矩形的宽高非负；仅边或角接触时返回宽或高为 `0` 的退化矩形，不相交时返回 `undefined`':
+    'Callers must ensure input widths and heights are non-negative; returns a degenerate rectangle with zero width or height when only edges or corners touch, or `undefined` when disjoint',
+  '新建的交集外接矩形；两矩形无重叠时返回 `undefined`':
+    'A new intersection rectangle, or `undefined` when the rectangles do not overlap',
+  '计算椭圆（支持可选旋转弧度）的轴对齐外接矩形':
+    'Computes the axis-aligned bounding rectangle of an ellipse with optional rotation in radians',
+  '`rotate` 省略或为 `0` 时直接返回局部未旋转外接矩形；否则按解析极值计算旋转后的精确轴对齐包围盒':
+    'Returns the unrotated local bounding rectangle when `rotate` is omitted or `0`; otherwise computes the exact analytic axis-aligned bounds after rotation',
+  '椭圆定义（`rotate` 单位为弧度）': 'Ellipse definition (`rotate` in radians)',
+  新建的轴对齐外接矩形: 'A new axis-aligned bounding rectangle',
   '一维数值范围，格式为 `[start, end]`（端点不要求有序，支持递增或倒序区间）':
     'One-dimensional numeric range as `[start, end]` (endpoints need not be ordered; supports ascending or descending spans)',
 };

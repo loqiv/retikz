@@ -12,7 +12,7 @@ import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../_shared';
 import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
 import type { StrokeLoweringContext } from '../types';
-import { nodeIdFromResolvableTarget } from './utils';
+import { nodeIdFromResolvableTarget, STROKE_SHAPE_STEP_KINDS } from './utils';
 
 /** 由几何形状产生路径命令的 shape step */
 type StrokeShapeStep = Extract<
@@ -22,12 +22,7 @@ type StrokeShapeStep = Extract<
 
 /** 判断 step 是否属于 shape family */
 export const isStrokeShapeStep = (canon: CanonicalPathStep): canon is StrokeShapeStep =>
-  canon.kind === 'cycle' ||
-  canon.kind === 'rectangle' ||
-  canon.kind === 'arc' ||
-  canon.kind === 'circlePath' ||
-  canon.kind === 'ellipsePath' ||
-  canon.kind === 'smooth';
+  STROKE_SHAPE_STEP_KINDS.has(canon.kind);
 
 /** 将 partial circle/ellipse 的 closed 选项规范化 */
 const lowerPartialArcClosure = (

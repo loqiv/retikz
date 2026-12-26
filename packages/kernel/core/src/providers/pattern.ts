@@ -19,15 +19,6 @@ const DEFAULT_PATTERN_SIZE = 8;
 
 const DEFAULT_STROKE_WIDTH = 1;
 
-const withBackground = <TParams extends Record<string, unknown>>(
-  context: PatternEmitContext<TParams>,
-  tileSize: number,
-  motif: ReadonlyArray<ScenePrimitive>,
-): Array<ScenePrimitive> =>
-  context.background === undefined
-    ? [...motif]
-    : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
-
 /** Pattern 基础线型上下文转为 resolved style */
 const baseLineStyleOf = <TParams extends Record<string, unknown>>(
   context: PatternEmitContext<TParams>,
@@ -73,16 +64,6 @@ const markerLineStyleOf = (
   ...(style.lineJoin === undefined ? {} : { lineJoin: style.lineJoin }),
 });
 
-/** 构建一个水平线 motif */
-const horizontalLineOf = (tileSize: number, y: number, style: CanonicalPatternLineStyle): PathPrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: [0, y] },
-    { kind: 'line', to: [tileSize, y] },
-  ],
-  ...markerLineStyleOf(style),
-});
-
 /** 横线 pattern motif：在 tile 中线位置绘制一条水平线，或按 `params.lineStyleCycle` 展开多线周期 */
 const linesPattern = definePattern<IRLinesPatternParams>({
   name: BuiltinPatternShape.Lines,
@@ -102,16 +83,23 @@ const linesPattern = definePattern<IRLinesPatternParams>({
             });
           })();
     const tileSize = context.round(context.size * styles.length);
-    const motif = styles.map((style, index) =>
-      horizontalLineOf(tileSize, context.round(context.size * (index + 0.5)), style),
-    );
-    const withTileBackground = withBackground(context, tileSize, motif);
+    const motif: Array<PathPrimitive> = styles.map((style, index) => {
+      const y = context.round(context.size * (index + 0.5));
+      return {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [0, y] },
+          { kind: 'line', to: [tileSize, y] },
+        ],
+        ...markerLineStyleOf(style),
+      };
+    });
 
     return cycle === undefined
-      ? withTileBackground
+      ? motif
       : {
           tileSize,
-          motif: withTileBackground,
+          motif,
         };
   },
 });
@@ -131,7 +119,7 @@ const gridPattern = definePattern<IRGridPatternParams>({
     const verticalStyle =
       context.params.verticalStyle === undefined ? baseStyle : context.resolveLineStyle(context.params.verticalStyle);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'path',
         commands: [
@@ -148,7 +136,7 @@ const gridPattern = definePattern<IRGridPatternParams>({
         ],
         ...markerLineStyleOf(verticalStyle),
       },
-    ]);
+    ];
   },
 });
 
@@ -161,7 +149,7 @@ const dotsPattern = definePattern<IRDotsPatternParams>({
     const radius = context.round(context.params.radius ?? context.size / 5);
     const center = context.round(context.size / 2);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'ellipse',
         cx: center,
@@ -175,7 +163,7 @@ const dotsPattern = definePattern<IRDotsPatternParams>({
         fill: context.fill ?? context.color,
         ...(context.stroke === undefined ? {} : markerLineStyleOf(context)),
       },
-    ]);
+    ];
   },
 });
 

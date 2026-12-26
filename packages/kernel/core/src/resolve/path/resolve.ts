@@ -14,7 +14,6 @@ import {
 import { resolvePaint } from '../resource';
 import { mergePathStyle, resolveContextualColor, resolveDropShadow, resolveGraphicOpacity } from '../style';
 import { createTextBlockResolver, resolveTextLineColors } from '../text';
-import type { LabelTextColorSource } from '../text';
 import { resolvePathDefinition, resolveStrokePathProviders } from './provider';
 import type {
   CanonicalPath,
@@ -219,14 +218,6 @@ const canonicalizeStep = (
   return { ...step, label };
 };
 
-/** 按原顺序补齐每个路径步骤的默认值 */
-const canonicalizeSteps = (
-  steps: ReadonlyArray<StepColorSource> | undefined,
-  canAutomaticallyInterrupt: boolean,
-  resolveText: ReturnType<typeof createLabelTextResolver>,
-): Array<CanonicalPathStep> | undefined =>
-  steps?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, resolveText));
-
 /** 合入路径样式并展开步骤、标签与阴影默认值，填充和描边资源随后解析 */
 const canonicalizePath = (
   path: PathColorSource,
@@ -253,7 +244,7 @@ const canonicalizePath = (
     fillOpacity: 1,
     strokeOpacity: 1,
     ...resolveGraphicOpacity(opacity),
-    children: canonicalizeSteps(children, canAutomaticallyInterrupt, resolveText),
+    children: children?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, resolveText)),
     marks: marks?.map(mark => {
       const positionMode = mark.positionMode ?? DEFAULT_MARK_POSITION_MODE;
       return {
@@ -281,17 +272,6 @@ const resolvePathPaint = (
 ): Exclude<IRPaintValue, number> | undefined =>
   typeof value === 'number' ? resolveContextualColor(value, { masterColor, mode: context.mode, fieldPath }) : value;
 
-/** 逐行解析路径标签的数值颜色 */
-const resolvePathLabelText = (
-  text: IRPathLabel['text'],
-  masterColor: string | undefined,
-  mode: PathResolveContext['mode'],
-  fieldPath: PropertyPath,
-): LabelTextColorSource =>
-  Array.isArray(text)
-    ? text.map((line, index) => resolveTextLineColors(line, masterColor, mode, [...fieldPath, index]))
-    : text;
-
 /** 确定路径标签的文字主色，并据此解析行级与片段颜色 */
 export const resolvePathLabelColors = (
   label: IRPathLabel,
@@ -313,7 +293,9 @@ export const resolvePathLabelColors = (
   return {
     ...source,
     ...(resolvedTextColor === undefined ? {} : { textColor: resolvedTextColor }),
-    text: resolvePathLabelText(text, textMaster, mode, [...fieldPath, 'text']),
+    text: Array.isArray(text)
+      ? text.map((line, index) => resolveTextLineColors(line, textMaster, mode, [...fieldPath, 'text', index]))
+      : text,
   };
 };
 

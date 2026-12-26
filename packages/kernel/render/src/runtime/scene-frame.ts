@@ -4,18 +4,18 @@ import { readPropertyPath } from '@retikz/foundation';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
-import { prepareRuntimeSceneContent } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { FrameSiblingOrder } from './frame-sibling-order';
 
-/** Runtime participant 消费的完整 Scene 与 identity topology */
+/** 运行时已提交的完整场景与节点拓扑快照 */
 export type SceneRuntimeSnapshot = Readonly<{
-  /** snapshot 所属 session revision */
+  /** 快照对应的会话修订号 */
   revision: number;
-  /** 按只读契约消费的完整 Scene */
+  /** 按只读契约消费的完整场景对象 */
   scene: Scene;
-  /** 不对应 Scene primitive 的 document root identity */
+  /** 场景文档根节点对应的稳定标识（不指向具体图元） */
   root: SceneIdentity;
-  /** 与 Scene primitive occurrences 严格双射的 topology */
+  /** 与场景中所有图元出现位置一一对应的拓扑列表 */
   topology: ReadonlyArray<SceneOccurrence>;
 }>;
 
@@ -39,6 +39,13 @@ export type PreparedSceneFrame = Readonly<{
 }>;
 
 type Location = { node: FrameNode; parent: string };
+
+type SceneFrameState = {
+  locations: Map<string, Location>;
+  paintUsers: Set<string>;
+  roots: ReadonlyArray<FrameNode>;
+  current: SceneRuntimeSnapshot | undefined;
+};
 
 const keyOf = (identity: SceneIdentity) => JSON.stringify(identity.path);
 
@@ -111,48 +118,11 @@ const buildSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: 
   };
 };
 
-/** 同批结构变化只建立一次兄弟链，顺序在准备完毕后一次性投影 */
-class FrameSiblingOrder {
-  private readonly links = new Map<string, { previous?: string; next?: string }>();
-  private first?: string;
-  private last?: string;
-
-  constructor(children: ReadonlyArray<FrameNode>) {
-    for (const node of children) this.insert(keyOf(node.binding.identity));
-  }
-
-  remove(key: string) {
-    const link = this.links.get(key) ?? invalid('Missing sibling');
-    if (link.previous) this.links.get(link.previous)!.next = link.next;
-    else this.first = link.next;
-    if (link.next) this.links.get(link.next)!.previous = link.previous;
-    else this.last = link.previous;
-    this.links.delete(key);
-  }
-
-  insert(key: string, before?: string) {
-    const anchor = before === undefined ? undefined : (this.links.get(before) ?? invalid('Invalid sibling anchor'));
-    const previous = anchor ? anchor.previous : this.last;
-    this.links.set(key, { previous, next: before });
-    if (previous) this.links.get(previous)!.next = key;
-    else this.first = key;
-    if (anchor) anchor.previous = key;
-    else this.last = key;
-  }
-
-  *keys() {
-    for (let key = this.first; key !== undefined; key = this.links.get(key)!.next) yield key;
-  }
-}
-
-/** 为 Canvas 运行时准备已完成内容归一化的 Scene */
-export const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene => prepareRuntimeSceneContent(snapshot.scene);
-
-/** 按 snapshot primitive path 读取 exact occurrence */
+/** 按属性路径从场景快照中读取对应位置的图元 */
 export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
   readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
-/** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
+/** 判断图元是否可能从引用的填充、描边或内嵌箭头中携带动画 */
 export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean => {
   if (primitive.type === 'text' || primitive.type === 'group') return false;
   return (
@@ -162,35 +132,303 @@ export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean
   );
 };
 
-/** 保留绘制树和寻址索引。准备仅写入局部覆盖表，提交或回滚才切换已发布的索引 */
-export class RenderSceneFrame {
-  private locations = new Map<string, Location>();
+/** 单次场景帧准备事务，隔离候选编辑、兄弟顺序投影与提交回滚 */
+class SceneFrameTransaction {
+  private readonly previous: SceneRuntimeSnapshot | undefined;
+  private readonly oldRoots: ReadonlyArray<FrameNode>;
+  private readonly oldIndex: Map<string, Location>;
+  private readonly oldPaintUsers: Set<string>;
+  private readonly full: boolean;
+  private readonly index: Map<string, Location>;
+  private readonly paintUsers: Set<string>;
+  private readonly edits = new Map<string, Location | undefined>();
+  private readonly undo = new Map<string, Location | undefined>();
+  private readonly orders = new Map<string, FrameSiblingOrder>();
+  private readonly dirty = new Set<string>();
+  private roots: ReadonlyArray<FrameNode>;
+  private scene: Scene;
+  private committed = false;
 
-  private paintUsers = new Set<string>();
-
-  private roots: ReadonlyArray<FrameNode> = [];
-
-  private current?: SceneRuntimeSnapshot;
-
-  /** 仅返回已提交状态 */
-  get snapshot() {
-    return this.current;
+  constructor(
+    private readonly frameState: SceneFrameState,
+    message: SceneCommit,
+  ) {
+    this.previous = frameState.current;
+    this.oldRoots = frameState.roots;
+    this.oldIndex = frameState.locations;
+    this.oldPaintUsers = frameState.paintUsers;
+    this.full = message.kind === 'snapshot';
+    this.index = this.full ? new Map<string, Location>() : this.oldIndex;
+    this.paintUsers = this.full ? new Set<string>() : this.oldPaintUsers;
+    this.roots = this.full ? [] : this.oldRoots;
+    this.scene = message.kind === 'snapshot' ? message.scene : this.previous!.scene;
   }
 
-  /** 后端销毁时释放画面；lease 交接不调用此方法 */
-  clear() {
-    this.locations.clear();
-    this.paintUsers.clear();
-    this.roots = [];
-    this.current = undefined;
+  /** 应用消息并构造事务式候选帧句柄 */
+  build(message: SceneCommit): PreparedSceneFrame {
+    if (message.kind === 'snapshot') {
+      this.roots = this.bind(this.scene.primitives, message.identities, rootKey);
+    } else {
+      if (message.root) this.scene = applySceneRootFields(this.scene, message.root);
+      this.applyPatches(message.patches);
+    }
+
+    if (this.dirty.has(rootKey)) {
+      this.roots = Array.from(this.keysOf(rootKey), key => this.project(key));
+    }
+
+    if (!this.full && this.roots !== this.oldRoots) {
+      const { layout, resources, animations } = this.scene;
+      const roots = this.roots;
+      let items: Array<ScenePrimitive> | undefined;
+      this.scene = {
+        layout,
+        resources,
+        animations,
+        get primitives() {
+          return (items ??= roots.map(node => node.primitive));
+        },
+      };
+    }
+
+    const snapshot = buildSnapshot(this.roots, this.scene, message.revision);
+
+    return {
+      snapshot,
+      visitChanges: (visit, includePaintUsers = false) => this.visitChanges(visit, includePaintUsers),
+      rootOf: identity => this.rootOf(identity),
+      commit: () => this.commit(snapshot),
+      rollback: () => this.rollback(),
+    };
+  }
+
+  private get(key: string): Location | undefined {
+    return this.edits.has(key) ? this.edits.get(key) : this.index.get(key);
+  }
+
+  private requireLocation(key: string): Location {
+    return this.get(key) ?? invalid('Scene patch target is absent');
+  }
+
+  private bind(
+    primitives: ReadonlyArray<ScenePrimitive>,
+    identities: ReadonlyArray<SceneBinding>,
+    parent: string,
+  ): Array<FrameNode> {
+    let cursor = 0;
+    const visit = (primitive: ScenePrimitive, parentKey: string): FrameNode => {
+      if (cursor >= identities.length) return invalid('Missing scene binding');
+      const binding = identities[cursor++];
+      const key = keyOf(binding.identity);
+      if (key === rootKey || this.get(key)) invalid('Duplicate scene identity');
+
+      const node: FrameNode = {
+        binding,
+        primitive,
+        children: primitive.type === 'group' ? primitive.children.map(child => visit(child, key)) : [],
+      };
+      if (this.get(key)) invalid('Duplicate descendant identity');
+      this.edits.set(key, { node, parent: parentKey });
+      return node;
+    };
+
+    const result = primitives.map(primitive => visit(primitive, parent));
+    if (cursor !== identities.length) invalid('Excess scene bindings');
+    return result;
+  }
+
+  private childrenOf(key: string): ReadonlyArray<FrameNode> {
+    if (key === rootKey) return this.roots;
+    const { node } = this.requireLocation(key);
+    if (node.primitive.type !== 'group') invalid('Scene parent must be a group');
+    return node.children;
+  }
+
+  private dirtyAncestors(start: string): void {
+    for (let key = start; !this.dirty.has(key); key = this.requireLocation(key).parent) {
+      this.dirty.add(key);
+      if (key === rootKey) break;
+    }
+  }
+
+  private getOrCreateSiblingOrder(key: string): FrameSiblingOrder {
+    let order = this.orders.get(key);
+    if (!order) {
+      order = new FrameSiblingOrder(this.childrenOf(key).map(node => keyOf(node.binding.identity)));
+      this.orders.set(key, order);
+    }
+    return order;
+  }
+
+  private keysOf(key: string): Iterable<string> {
+    return this.orders.get(key)?.keys() ?? this.childrenOf(key).map(node => keyOf(node.binding.identity));
+  }
+
+  private detach(key: string): FrameNode {
+    const location = this.requireLocation(key);
+    this.getOrCreateSiblingOrder(location.parent).remove(key);
+    this.dirtyAncestors(location.parent);
+    return location.node;
+  }
+
+  private insert(node: FrameNode, parent: string, before?: SceneIdentity): void {
+    const key = keyOf(node.binding.identity);
+    this.getOrCreateSiblingOrder(parent).insert(key, before && keyOf(before));
+    this.edits.set(key, { node, parent });
+    this.dirtyAncestors(parent);
+  }
+
+  private forgetSubtree(nodeKey: string): void {
+    const location = this.requireLocation(nodeKey);
+    if (location.node.primitive.type === 'group') {
+      for (const child of this.keysOf(nodeKey)) this.forgetSubtree(child);
+    }
+    this.orders.delete(nodeKey);
+    this.dirty.delete(nodeKey);
+    this.edits.set(nodeKey, undefined);
+  }
+
+  private applyPatches(patches: Extract<SceneCommit, { kind: 'patch' }>['patches']): void {
+    for (const patch of patches) {
+      switch (patch.kind) {
+        case 'insert': {
+          const parent = keyOf(patch.parent);
+          // 绑定新子树前先验证目标父级已在当前事务中存在且为 group 或 root，避免自父级或后代父级成环
+          this.childrenOf(parent);
+          const [node] = this.bind([patch.subtree.primitive], patch.subtree.identities, parent);
+          this.insert(node, parent, patch.before);
+          break;
+        }
+        case 'remove': {
+          const key = keyOf(patch.identity);
+          this.requireLocation(key);
+          this.detach(key);
+          this.forgetSubtree(key);
+          break;
+        }
+        case 'move': {
+          const key = keyOf(patch.identity);
+          const { node } = this.requireLocation(key);
+          const destination = keyOf(patch.parent);
+          for (let ancestor = destination; ancestor !== rootKey; ancestor = this.requireLocation(ancestor).parent) {
+            if (ancestor === key) invalid('Cannot move a group into its own subtree');
+          }
+          this.detach(key);
+          this.insert(node, destination, patch.before);
+          break;
+        }
+        case 'update': {
+          const key = keyOf(patch.identity);
+          const { node, parent } = this.requireLocation(key);
+          if (node.primitive.type !== patch.primitive.type) invalid('Cannot change primitive type in place');
+          const primitive: ScenePrimitive =
+            patch.primitive.type === 'group' ? groupWithChildren(patch.primitive, node.children) : patch.primitive;
+          this.edits.set(key, {
+            node: { ...node, binding: { identity: patch.identity, semanticOwner: patch.semanticOwner }, primitive },
+            parent,
+          });
+          this.dirtyAncestors(parent);
+          break;
+        }
+      }
+    }
+  }
+
+  private project(key: string): FrameNode {
+    const location = this.requireLocation(key);
+    if (!this.dirty.has(key)) return location.node;
+    if (location.node.primitive.type !== 'group') return invalid('Non-group has changed child order');
+
+    const children = Array.from(this.keysOf(key), childKey => this.project(childKey));
+    const node = { ...location.node, children, primitive: groupWithChildren(location.node.primitive, children) };
+    this.edits.set(key, { node, parent: location.parent });
+    return node;
+  }
+
+  private visitChanges(
+    visit: (identity: SceneIdentity, before?: ScenePrimitive, after?: ScenePrimitive) => void,
+    includePaintUsers: boolean,
+  ): void {
+    if (includePaintUsers) {
+      for (const key of this.oldPaintUsers) {
+        if (this.edits.has(key)) continue;
+        const node = this.oldIndex.get(key)!.node;
+        visit(node.binding.identity, node.primitive, node.primitive);
+      }
+    }
+
+    for (const [key, location] of this.edits) {
+      const old = this.oldIndex.get(key);
+      const binding = location?.node.binding ?? old?.node.binding;
+      if (binding) visit(binding.identity, old?.node.primitive, location?.node.primitive);
+    }
+  }
+
+  private rootOf(identity: SceneIdentity): FrameNode {
+    let location = this.requireLocation(keyOf(identity));
+    while (location.parent !== rootKey) location = this.requireLocation(location.parent);
+    return location.node;
+  }
+
+  private commit(snapshot: SceneRuntimeSnapshot): void {
+    for (const [key, location] of this.edits) {
+      if (!this.full) this.undo.set(key, this.index.get(key));
+      if (location && doesPrimitiveUsePaintContent(location.node.primitive)) this.paintUsers.add(key);
+      else this.paintUsers.delete(key);
+      if (location) this.index.set(key, location);
+      else this.index.delete(key);
+    }
+
+    this.frameState.paintUsers = this.paintUsers;
+    this.frameState.locations = this.index;
+    this.frameState.roots = this.roots;
+    this.frameState.current = snapshot;
+    this.committed = true;
+  }
+
+  private rollback(): void {
+    if (!this.committed) return;
+
+    for (const [key, location] of this.undo) {
+      if (location && doesPrimitiveUsePaintContent(location.node.primitive)) this.paintUsers.add(key);
+      else this.paintUsers.delete(key);
+      if (location) this.index.set(key, location);
+      else this.index.delete(key);
+    }
+
+    this.frameState.paintUsers = this.oldPaintUsers;
+    this.frameState.locations = this.oldIndex;
+    this.frameState.roots = this.oldRoots;
+    this.frameState.current = this.previous;
+    this.committed = false;
+  }
+}
+
+/** 维护保留式绘制树与身份索引；准备阶段仅写入局部覆盖表，提交或回滚时才切换已发布状态 */
+export class RenderSceneFrame {
+  private readonly state: SceneFrameState = {
+    locations: new Map<string, Location>(),
+    paintUsers: new Set<string>(),
+    roots: [],
+    current: undefined,
+  };
+
+  /** 仅返回最近已提交的场景快照 */
+  get snapshot(): SceneRuntimeSnapshot | undefined {
+    return this.state.current;
+  }
+
+  /** 渲染器销毁时清空保留树与索引，会话交接时不调用 */
+  clear(): void {
+    this.state.locations.clear();
+    this.state.paintUsers.clear();
+    this.state.roots = [];
+    this.state.current = undefined;
   }
 
   /** 将权威消息准备为可读取的下一帧；完整拓扑仅在消费者读取时展开 */
-  prepare(message: SceneCommit) {
-    const previous = this.current;
-    const oldRoots = this.roots;
-    const oldIndex = this.locations;
-    const oldPaintUsers = this.paintUsers;
+  prepare(message: SceneCommit): PreparedSceneFrame {
+    const previous = this.state.current;
     const full = message.kind === 'snapshot';
 
     if (
@@ -202,226 +440,6 @@ export class RenderSceneFrame {
       throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch, cause: message });
     }
 
-    const index = full ? new Map<string, Location>() : oldIndex;
-    const paintUsers = full ? new Set<string>() : oldPaintUsers;
-    const edits = new Map<string, Location | undefined>();
-    const undo = new Map<string, Location | undefined>();
-    const orders = new Map<string, FrameSiblingOrder>();
-    const dirty = new Set<string>();
-    let roots = full ? ([] as ReadonlyArray<FrameNode>) : oldRoots;
-    let scene = full ? message.scene : previous!.scene;
-
-    const get = (key: string) => (edits.has(key) ? edits.get(key) : index.get(key));
-    const requireLocation = (key: string) => get(key) ?? invalid('Scene patch target is absent');
-
-    const bind = (
-      primitives: ReadonlyArray<ScenePrimitive>,
-      identities: ReadonlyArray<SceneBinding>,
-      parent: string,
-    ): Array<FrameNode> => {
-      let cursor = 0;
-      const visit = (primitive: ScenePrimitive, parentKey: string): FrameNode => {
-        if (cursor >= identities.length) return invalid('Missing scene binding');
-        const binding = identities[cursor++];
-        const key = keyOf(binding.identity);
-        if (key === rootKey || get(key)) invalid('Duplicate scene identity');
-
-        const node: FrameNode = {
-          binding,
-          primitive,
-          children: primitive.type === 'group' ? primitive.children.map(child => visit(child, key)) : [],
-        };
-        if (get(key)) invalid('Duplicate descendant identity');
-        edits.set(key, { node, parent: parentKey });
-        return node;
-      };
-
-      const result = primitives.map(primitive => visit(primitive, parent));
-      if (cursor !== identities.length) invalid('Excess scene bindings');
-      return result;
-    };
-
-    const childrenOf = (key: string): ReadonlyArray<FrameNode> => {
-      if (key === rootKey) return roots;
-      const { node } = requireLocation(key);
-      if (node.primitive.type !== 'group') invalid('Scene parent must be a group');
-      return node.children;
-    };
-
-    const dirtyAncestors = (start: string) => {
-      for (let key = start; !dirty.has(key); key = requireLocation(key).parent) {
-        dirty.add(key);
-        if (key === rootKey) break;
-      }
-    };
-
-    const getOrCreateSiblingOrder = (key: string) => {
-      let order = orders.get(key);
-      if (!order) orders.set(key, (order = new FrameSiblingOrder(childrenOf(key))));
-      return order;
-    };
-
-    const keysOf = (key: string): Iterable<string> =>
-      orders.get(key)?.keys() ?? childrenOf(key).map(node => keyOf(node.binding.identity));
-
-    const detach = (key: string) => {
-      const location = requireLocation(key);
-      getOrCreateSiblingOrder(location.parent).remove(key);
-      dirtyAncestors(location.parent);
-      return location.node;
-    };
-
-    const insert = (node: FrameNode, parent: string, before?: SceneIdentity) => {
-      const key = keyOf(node.binding.identity);
-      getOrCreateSiblingOrder(parent).insert(key, before && keyOf(before));
-      edits.set(key, { node, parent });
-      dirtyAncestors(parent);
-    };
-
-    const forgetSubtree = (nodeKey: string) => {
-      const location = requireLocation(nodeKey);
-      if (location.node.primitive.type === 'group') {
-        for (const child of keysOf(nodeKey)) forgetSubtree(child);
-      }
-      orders.delete(nodeKey);
-      dirty.delete(nodeKey);
-      edits.set(nodeKey, undefined);
-    };
-
-    if (full) {
-      roots = bind(scene.primitives, message.identities, rootKey);
-    } else {
-      if (message.root) scene = applySceneRootFields(scene, message.root);
-
-      for (const patch of message.patches) {
-        switch (patch.kind) {
-          case 'insert': {
-            const parent = keyOf(patch.parent);
-            const [node] = bind([patch.subtree.primitive], patch.subtree.identities, parent);
-            insert(node, parent, patch.before);
-            break;
-          }
-          case 'remove': {
-            const key = keyOf(patch.identity);
-            requireLocation(key);
-            detach(key);
-            forgetSubtree(key);
-            break;
-          }
-          case 'move': {
-            const key = keyOf(patch.identity);
-            const { node } = requireLocation(key);
-            const destination = keyOf(patch.parent);
-            for (let ancestor = destination; ancestor !== rootKey; ancestor = requireLocation(ancestor).parent) {
-              if (ancestor === key) invalid('Cannot move a group into its own subtree');
-            }
-            detach(key);
-            insert(node, destination, patch.before);
-            break;
-          }
-          case 'update': {
-            const key = keyOf(patch.identity);
-            const { node, parent } = requireLocation(key);
-            if (node.primitive.type !== patch.primitive.type) invalid('Cannot change primitive type in place');
-            const primitive: ScenePrimitive =
-              patch.primitive.type === 'group' ? groupWithChildren(patch.primitive, node.children) : patch.primitive;
-            edits.set(key, {
-              node: { ...node, binding: { identity: patch.identity, semanticOwner: patch.semanticOwner }, primitive },
-              parent,
-            });
-            dirtyAncestors(parent);
-            break;
-          }
-        }
-      }
-    }
-
-    if (dirty.has(rootKey)) {
-      const project = (key: string): FrameNode => {
-        const location = requireLocation(key);
-        if (!dirty.has(key)) return location.node;
-        if (location.node.primitive.type !== 'group') return invalid('Non-group has changed child order');
-
-        const children = Array.from(keysOf(key), project);
-        const node = { ...location.node, children, primitive: groupWithChildren(location.node.primitive, children) };
-        edits.set(key, { node, parent: location.parent });
-        return node;
-      };
-      roots = Array.from(keysOf(rootKey), project);
-    }
-
-    if (!full && roots !== oldRoots) {
-      const { layout, resources, animations } = scene;
-      let items: Array<ScenePrimitive> | undefined;
-      scene = {
-        layout,
-        resources,
-        animations,
-        get primitives() {
-          return (items ??= roots.map(node => node.primitive));
-        },
-      };
-    }
-
-    const snapshot = buildSnapshot(roots, scene, message.revision);
-    let committed = false;
-
-    return {
-      snapshot,
-      visitChanges: (
-        visit: (identity: SceneIdentity, before?: ScenePrimitive, after?: ScenePrimitive) => void,
-        includePaintUsers = false,
-      ) => {
-        if (includePaintUsers) {
-          for (const key of oldPaintUsers) {
-            if (edits.has(key)) continue;
-            const node = oldIndex.get(key)!.node;
-            visit(node.binding.identity, node.primitive, node.primitive);
-          }
-        }
-
-        for (const [key, location] of edits) {
-          const old = oldIndex.get(key);
-          const binding = location?.node.binding ?? old?.node.binding;
-          if (binding) visit(binding.identity, old?.node.primitive, location?.node.primitive);
-        }
-      },
-      rootOf: (identity: SceneIdentity) => {
-        let location = requireLocation(keyOf(identity));
-        while (location.parent !== rootKey) location = requireLocation(location.parent);
-        return location.node;
-      },
-      commit: () => {
-        for (const [key, location] of edits) {
-          if (!full) undo.set(key, index.get(key));
-          if (location && doesPrimitiveUsePaintContent(location.node.primitive)) paintUsers.add(key);
-          else paintUsers.delete(key);
-          if (location) index.set(key, location);
-          else index.delete(key);
-        }
-
-        this.paintUsers = paintUsers;
-        this.locations = index;
-        this.roots = roots;
-        this.current = snapshot;
-        committed = true;
-      },
-      rollback: () => {
-        if (!committed) return;
-
-        for (const [key, location] of undo) {
-          if (location && doesPrimitiveUsePaintContent(location.node.primitive)) paintUsers.add(key);
-          else paintUsers.delete(key);
-          if (location) index.set(key, location);
-          else index.delete(key);
-        }
-
-        this.paintUsers = oldPaintUsers;
-        this.locations = oldIndex;
-        this.roots = oldRoots;
-        this.current = previous;
-        committed = false;
-      },
-    };
+    return new SceneFrameTransaction(this.state, message).build(message);
   }
 }

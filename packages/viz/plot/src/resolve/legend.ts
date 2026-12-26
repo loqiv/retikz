@@ -51,11 +51,9 @@ export const resolveLegendPlacement = (guide: IRPlotLegendGuide) => {
 const isDescriptorValueEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
   left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
-const descriptorScaleTypeOf = (descriptor: ChannelScaleDescriptor): string =>
-  'colorScale' in descriptor ? descriptor.colorScale.scaleType : descriptor.scaleType;
-
 const descriptorSignatureOf = (descriptor: ChannelScaleDescriptor): string =>
-  descriptor.scaleName ?? `${descriptor.channel}:${descriptor.field ?? ''}:${descriptorScaleTypeOf(descriptor)}`;
+  descriptor.scaleName ??
+  `${descriptor.channel}:${descriptor.field ?? ''}:${'colorScale' in descriptor ? descriptor.colorScale.scaleType : descriptor.scaleType}`;
 
 /** 校验同一 size scale 标识的重复描述符是否等价；多个 mark 共享 size scale 时仅在映射完全一致时允许合并 */
 const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ChannelScaleDescriptor>): void => {

@@ -18,6 +18,23 @@ type SvgNode = {
 
 const HOST_COLOR = Symbol('host-color');
 
+const SUPPORTED_SVG_STYLE_PROPERTIES: ReadonlySet<string> = new Set([
+  'color',
+  'fill',
+  'stroke',
+  'fill-opacity',
+  'stroke-opacity',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'fill-rule',
+  'opacity',
+]);
+
+const DRAWABLE_SVG_ELEMENTS: ReadonlySet<string> = new Set(['path', 'use', 'rect', 'line', 'polygon']);
+
 type SvgColorValue = string | typeof HOST_COLOR;
 
 type PaintContext = Pick<LoweredTexPath, 'dashPattern' | 'dashOffset' | 'strokeLinecap' | 'strokeLinejoin'> & {
@@ -262,20 +279,7 @@ const parseStyle = (value: string | undefined): ParsedStyle => {
     const property = trimmed.slice(0, separator).trim();
     const propertyValue = trimmed.slice(separator + 1).trim();
     if (property === 'vertical-align' || property === 'border') continue;
-    if (
-      property !== 'color' &&
-      property !== 'fill' &&
-      property !== 'stroke' &&
-      property !== 'fill-opacity' &&
-      property !== 'stroke-opacity' &&
-      property !== 'stroke-width' &&
-      property !== 'stroke-dasharray' &&
-      property !== 'stroke-dashoffset' &&
-      property !== 'stroke-linecap' &&
-      property !== 'stroke-linejoin' &&
-      property !== 'fill-rule' &&
-      property !== 'opacity'
-    ) {
+    if (!SUPPORTED_SVG_STYLE_PROPERTIES.has(property)) {
       throwUnsupportedSvgError(`Unsupported SVG style property: ${property}`);
     }
 
@@ -409,27 +413,11 @@ const materializePaint = (value: string, color: SvgColorValue): LoweredTexPaint 
 /** 统计节点树中的可绘制节点，用于判断容器透明度是否可安全表达 */
 const countDrawableNodes = (node: SvgNode): number => {
   if (node.name === 'defs') return 0;
-  if (
-    node.name === 'path' ||
-    node.name === 'use' ||
-    node.name === 'rect' ||
-    node.name === 'line' ||
-    node.name === 'polygon'
-  ) {
+  if (DRAWABLE_SVG_ELEMENTS.has(node.name)) {
     return 1;
   }
 
   return node.children.reduce((count, child) => count + countDrawableNodes(child), 0);
-};
-
-/** 根据 `<use>` 引用解析对应的路径定义 */
-const requireUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
-  const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
-  const definition = href ? definitions.get(href.replace(/^#/, '')) : undefined;
-  if (definition === undefined)
-    throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, `Unknown SVG use reference: ${String(href)}`);
-
-  return definition;
 };
 
 /** 把 SVG `rect` 元素转换为闭合矩形路径命令 */
@@ -504,7 +492,11 @@ const lowerSvgDrawable = (
   let effectiveNode = node;
   let effectiveOpacity = opacity;
   if (node.name === 'use') {
-    effectiveNode = requireUseTarget(node, context.definitions);
+    const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
+    const definition = href ? context.definitions.get(href.replace(/^#/, '')) : undefined;
+    if (definition === undefined)
+      throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, `Unknown SVG use reference: ${String(href)}`);
+    effectiveNode = definition;
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
     const y = parseFiniteSvgNumber(readSvgAttribute(node, 'y'), 0);
     if (x !== 0 || y !== 0) matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);
@@ -609,12 +601,7 @@ const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: Affine
   if (node.name === 'defs') return;
   if (node.name === 'svg' && node !== context.rootSvg) throwUnsupportedSvgError('Nested SVG viewport is not supported');
   const supportedContainer = node.name === 'svg' || node.name === 'g' || node.name === 'mjx-container';
-  const supportedDrawable =
-    node.name === 'path' ||
-    node.name === 'use' ||
-    node.name === 'rect' ||
-    node.name === 'line' ||
-    node.name === 'polygon';
+  const supportedDrawable = DRAWABLE_SVG_ELEMENTS.has(node.name);
   if (!supportedContainer && !supportedDrawable) throwUnsupportedSvgError(`Unsupported SVG element: ${node.name}`);
 
   const resolvedPaintContext = resolvePaintContext(context.paint, node);
