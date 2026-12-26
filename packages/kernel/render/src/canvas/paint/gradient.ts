@@ -2,7 +2,7 @@ import type { IRPaint } from '@retikz/core';
 import { DEFAULT_EPSILON, DEG_TO_RAD, isPositiveBoundsRect, normalizeDegrees } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { gradientLineFromAngle } from '../_shared';
+import { gradientLineFromAngle } from '../../_shared';
 
 /** Canvas 支持的 gradient paint */
 type GradientPaint = Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>;

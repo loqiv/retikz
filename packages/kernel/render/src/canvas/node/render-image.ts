@@ -2,12 +2,19 @@ import type { Buffer } from 'node:buffer';
 
 import type { Scene } from '@retikz/core';
 import type { Awaitable } from '@retikz/foundation';
-import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
+import { getCanvasPixelRatio } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
+import {
+  assertCanvasPositiveNumber,
+  assertCanvasSceneLayout,
+  createCssColorNormalizer,
+  sceneFitMatrix,
+} from '../_shared';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
+
+const VALIDATION_TARGET = { owner: 'renderSceneToImage', code: RetikzRenderErrorCode.CanvasNode } as const;
 
 const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
   png: 'image/png',
@@ -25,34 +32,6 @@ type NapiCanvas = {
 
 type NapiCanvasModule = {
   createCanvas: (width: number, height: number) => NapiCanvas;
-};
-
-const assertPositiveFinite = (name: string, value: number): void =>
-  assertPositiveNumber(
-    value,
-    name,
-    () =>
-      new RetikzRenderError(
-        RetikzRenderErrorCode.CanvasNode,
-        `renderSceneToImage: ${name} must be a positive finite number.`,
-      ),
-  );
-
-const assertSceneLayout = (scene: Scene): void => {
-  if (!Number.isFinite(scene.layout.x))
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.CanvasNode,
-      'renderSceneToImage: scene.layout.x must be a finite number.',
-    );
-
-  if (!Number.isFinite(scene.layout.y))
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.CanvasNode,
-      'renderSceneToImage: scene.layout.y must be a finite number.',
-    );
-
-  assertPositiveFinite('scene.layout.width', scene.layout.width);
-  assertPositiveFinite('scene.layout.height', scene.layout.height);
 };
 
 const loadCanvas = async (): Promise<NapiCanvasModule> => {
@@ -99,9 +78,9 @@ const encodeCanvas = async (
  * @throws 尺寸或布局非法、未安装 `@napi-rs/canvas`、无法获取 2D 上下文或编码接口缺失时拒绝并抛出 `RetikzRenderError`
  */
 export const renderSceneToImage = async (scene: Scene, options: SceneImageRenderOptions): Promise<Buffer> => {
-  assertPositiveFinite('width', options.width);
-  assertPositiveFinite('height', options.height);
-  assertSceneLayout(scene);
+  assertCanvasPositiveNumber('width', options.width, VALIDATION_TARGET);
+  assertCanvasPositiveNumber('height', options.height, VALIDATION_TARGET);
+  assertCanvasSceneLayout(scene, VALIDATION_TARGET);
   const devicePixelRatio = getCanvasPixelRatio(options.devicePixelRatio);
   const format = options.format ?? 'png';
   const canvasApi = await loadCanvas();

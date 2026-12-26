@@ -1,6 +1,6 @@
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import type { RenderWarning, RenderWarningFeature } from '../_shared';
+import type { RenderWarning, RenderWarningFeature } from '../../_shared';
 
 /** Canvas 降级告警所涉及的功能类别 */
 export type CanvasFeature = RenderWarningFeature;

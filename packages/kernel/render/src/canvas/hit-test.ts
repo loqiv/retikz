@@ -3,7 +3,7 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { getSceneResourceMap } from '../_shared';
-import { applyTransform, buildPath, roundedRectPath } from './path-geometry';
+import { applyTransform, buildPath, roundedRectPath } from './_shared';
 
 /** 命中测试坐标点（场景坐标系） */
 export type HitPoint = {

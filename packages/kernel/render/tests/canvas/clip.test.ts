@@ -3,7 +3,7 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 
 import { drawScene } from '../../src/canvas';
-import { applyClip } from '../../src/canvas/path-geometry';
+import { applyClip } from '../../src/canvas/_shared';
 import { renderToSvgString } from '../../src/svg';
 import { createSpyCanvasContext } from '../helpers/canvas-context';
 

@@ -9,9 +9,9 @@ import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import { firstLineDy, getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
-import { applyPrimitiveAnimations } from './animate';
-import { applySceneCamera } from './camera';
-import type { CanvasDrawState, SceneDrawOptions } from './draw-paint';
+import { applyClip, applyTransform, buildPath, roundedRectPath } from './_shared';
+import type { DrawOptions } from './_shared';
+import { applyPrimitiveAnimations, applySceneCamera } from './animate';
 import {
   fillCurrentPath,
   resolveColor,
@@ -19,9 +19,8 @@ import {
   warnUnsupported,
   withOpacity,
   withPaintEffects,
-} from './draw-paint';
-import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
-import type { DrawOptions } from './types';
+} from './paint';
+import type { CanvasDrawState, SceneDrawOptions } from './paint';
 
 const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
 
@@ -205,18 +204,18 @@ const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): 
             ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
             : ZERO_BBOX;
         withPaintEffects(state, prim, () => {
-          const shouldRestore = prim.rotate !== undefined && prim.rotate !== 0;
+          const rotate = prim.rotate;
           const drawEllipse = (): void => {
             ctx.beginPath();
             ctx.ellipse(prim.cx, prim.cy, prim.rx, prim.ry, 0, 0, Math.PI * 2);
             fillCurrentPath(state, prim, bbox);
             strokeCurrentPath(state, prim, bbox);
           };
-          if (shouldRestore) {
+          if (rotate !== undefined && rotate !== 0) {
             ctx.save();
             try {
               ctx.translate(prim.cx, prim.cy);
-              ctx.rotate(prim.rotate! * DEG_TO_RAD);
+              ctx.rotate(rotate * DEG_TO_RAD);
               ctx.translate(-prim.cx, -prim.cy);
               drawEllipse();
             } finally {

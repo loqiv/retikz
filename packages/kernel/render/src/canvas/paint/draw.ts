@@ -11,8 +11,8 @@ import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
-import type { CanvasFeature, CanvasWarning, DrawOptions } from './types';
+import type { CanvasFeature, CanvasWarning, DrawOptions } from '../_shared';
+import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 /** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
 export type SceneDrawOptions = DrawOptions & {

@@ -1,10 +1,15 @@
 import type { Scene } from '@retikz/core';
-import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
-import type { DrawOptions } from '..';
+import { getCanvasPixelRatio } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
+import {
+  assertCanvasPositiveNumber,
+  assertCanvasSceneLayout,
+  createCssColorNormalizer,
+  sceneFitMatrix,
+} from '../_shared';
+import type { DrawOptions } from '../_shared';
 
 /** 浏览器 `HTMLCanvasElement` 渲染选项 */
 export type RenderOptions = DrawOptions & {
@@ -20,13 +25,7 @@ export type RenderOptions = DrawOptions & {
   devicePixelRatio?: number;
 };
 
-const assertPositiveFinite = (name: string, value: number): void =>
-  assertPositiveNumber(
-    value,
-    name,
-    () =>
-      new RetikzRenderError(RetikzRenderErrorCode.Canvas, `renderToCanvas: ${name} must be a positive finite number.`),
-  );
+const VALIDATION_TARGET = { owner: 'renderToCanvas', code: RetikzRenderErrorCode.Canvas } as const;
 
 /** 创建指定尺寸的离屏 2D 上下文；无 `document` 环境返回 `null` */
 const createOffscreenContext = (width: number, height: number): CanvasRenderingContext2D | null => {
@@ -60,24 +59,9 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
   const devicePixelRatio = getCanvasPixelRatio(
     options.devicePixelRatio === undefined ? globalThis.devicePixelRatio : options.devicePixelRatio,
   );
-  if (!Number.isFinite(scene.layout.x)) {
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.Canvas,
-      'renderToCanvas: scene.layout.x must be a finite number.',
-    );
-  }
-
-  if (!Number.isFinite(scene.layout.y)) {
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.Canvas,
-      'renderToCanvas: scene.layout.y must be a finite number.',
-    );
-  }
-
-  assertPositiveFinite('canvas.width', canvas.width);
-  assertPositiveFinite('canvas.height', canvas.height);
-  assertPositiveFinite('scene.layout.width', scene.layout.width);
-  assertPositiveFinite('scene.layout.height', scene.layout.height);
+  assertCanvasPositiveNumber('canvas.width', canvas.width, VALIDATION_TARGET);
+  assertCanvasPositiveNumber('canvas.height', canvas.height, VALIDATION_TARGET);
+  assertCanvasSceneLayout(scene, VALIDATION_TARGET);
 
   const clear = options.clear ?? true;
   if (clear) {
