@@ -6,7 +6,7 @@ import { renderToCanvas } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { isRuntimeStructurallyEqual } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
-import type { CanvasRendererImmutableOptions } from '../renderer';
+import type { CanvasRendererOptions } from '../renderer';
 import type { CanvasAnimationFrame } from './animation-index';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
@@ -27,7 +27,7 @@ type CreateBitmapInput = Readonly<{
   size: CanvasBitmapSize;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: CanvasRendererImmutableOptions;
+  options: CanvasRendererOptions;
   hostStyle: CanvasHostStyle;
   time: number | undefined;
   animationFrame: CanvasAnimationFrame | undefined;
@@ -40,7 +40,7 @@ type CreateIncrementalBitmapInput = Readonly<{
   committedBitmap: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: CanvasRendererImmutableOptions;
+  options: CanvasRendererOptions;
   hostStyle: CanvasHostStyle;
   time: number | undefined;
   getImage: CanvasImageResolver;
@@ -71,7 +71,7 @@ type PrepareCanvasBitmapStageInput = Readonly<{
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: CanvasRendererImmutableOptions;
+  options: CanvasRendererOptions;
   currentSnapshot: SceneRuntimeSnapshot | undefined;
   currentBitmap: HTMLCanvasElement | undefined;
   currentPaintConfig: InputRenderRuntimeConfig['animation'];
@@ -203,14 +203,14 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
   };
 };
 
-export const getDevicePixelRatio = (options: CanvasRendererImmutableOptions): number =>
+export const getDevicePixelRatio = (options: CanvasRendererOptions): number =>
   getCanvasPixelRatio(options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio);
 
 /** 按场景布局与运行时配置解析目标设备像素尺寸 */
 export const calculateCanvasBitmapSize = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
-  options: CanvasRendererImmutableOptions,
+  options: CanvasRendererOptions,
 ): CanvasBitmapSize => {
   const ratio = getDevicePixelRatio(options);
   const size = calculateDisplaySize(snapshot.scene.layout, config.canvas?.width, config.canvas?.height);

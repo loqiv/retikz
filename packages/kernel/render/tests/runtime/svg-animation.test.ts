@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import { isWaapiAnimationStyleOwned } from '../../src/runtime/svg/waapi';
 import {
   SVG_NAMESPACE,
@@ -88,12 +88,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-test' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-test' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
       mount.dispose();
       const aggregate = executor.read().animation;
@@ -229,12 +229,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-element' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-element' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
       mount.dispose();
       const prepared = executor.prepare(
@@ -288,12 +288,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-retire' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-retire' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
       mount.dispose();
       const target = host.querySelector('[data-retikz-id="node-a"]');
@@ -346,12 +346,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-pause-rollback' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-pause-rollback' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
       mount.dispose();
       const target = host.querySelector('[data-retikz-id="node-a"]');
@@ -393,12 +393,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const svgRenderer = createBuiltinRenderer({
         backend: 'svg',
         host: svgHost,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-stale-controls' },
+        options: { backend: 'svg', idPrefix: 'svg-stale-controls' },
       });
-      const svgExecutor = getRendererExecutor(svgRenderer);
+      const svgExecutor = RendererExecutor.from(svgRenderer);
       if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const svgMount = svgExecutor.prepare(snapshotMessage(svgPair.current), {}, 'create');
+      const svgMount = svgExecutor.prepare(snapshotMessage(svgPair.current), {});
       svgMount.commit();
       svgMount.dispose();
       const svgControls = svgExecutor.read().animation;
@@ -440,12 +440,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     const canvasRenderer = createBuiltinRenderer({
       backend: 'canvas',
       host: canvasHost,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-stale-controls', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-stale-controls', devicePixelRatio: 1 },
     });
-    const canvasExecutor = getRendererExecutor(canvasRenderer);
+    const canvasExecutor = RendererExecutor.from(canvasRenderer);
     if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const canvasMount = canvasExecutor.prepare(snapshotMessage(canvasPair.current), {}, 'create');
+    const canvasMount = canvasExecutor.prepare(snapshotMessage(canvasPair.current), {});
     canvasMount.commit();
     canvasMount.dispose();
     const canvasControls = canvasExecutor.read().animation;
@@ -539,12 +539,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-style' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-style' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
       mount.dispose();
       const element = host.querySelector('[data-retikz-anim]');
@@ -643,12 +643,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-failure' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-failure' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
 
       expect(() => mount.commit()).toThrow('second occurrence failed');
 
@@ -711,12 +711,12 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-animation-reentry' },
+        options: { backend: 'svg', idPrefix: 'svg-animation-reentry' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
       mount.dispose();
 
@@ -782,12 +782,12 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'l06' },
+        options: { backend: 'svg', idPrefix: 'l06' },
       });
-      const executor = getRendererExecutor(renderer)!;
+      const executor = RendererExecutor.from(renderer)!;
 
       const s0 = makeSnap(0, 20);
-      const p0 = executor.prepare(snapshotMessage(s0), {}, 'create');
+      const p0 = executor.prepare(snapshotMessage(s0), {});
       p0.commit();
       p0.dispose();
       expect(animateCalls).toEqual(['10px 10px']);
@@ -977,12 +977,12 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'b03' },
+        options: { backend: 'svg', idPrefix: 'b03' },
       });
-      const executor = getRendererExecutor(renderer)!;
+      const executor = RendererExecutor.from(renderer)!;
 
       const s0 = makeSnap(0, false);
-      const p0 = executor.prepare(snapshotMessage(s0), {}, 'create');
+      const p0 = executor.prepare(snapshotMessage(s0), {});
       p0.commit();
       p0.dispose();
       const oldHost = host.querySelector('[data-retikz-id="edge"]')!;
@@ -1092,12 +1092,12 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'b05' },
+        options: { backend: 'svg', idPrefix: 'b05' },
       });
-      const executor = getRendererExecutor(renderer)!;
+      const executor = RendererExecutor.from(renderer)!;
 
       const s0 = makeSnap(0, '#f00');
-      const p0 = executor.prepare(snapshotMessage(s0), {}, 'create');
+      const p0 = executor.prepare(snapshotMessage(s0), {});
       p0.commit();
       p0.dispose();
 

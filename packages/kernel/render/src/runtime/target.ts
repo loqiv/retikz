@@ -8,17 +8,15 @@ import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '.
 import { isRuntimeStructurallyEqual, prepareRuntimeConfig } from './_shared';
 import type { InputRenderRuntimeConfig } from './_shared';
 import { createBuiltinCanvasRenderer } from './canvas';
-import { getRendererExecutor, isRenderer, isSvgHost, isCanvasHost } from './renderer';
-import type { Renderer, RendererFactory, RendererRead, InputRendererFactory } from './renderer';
+import { isHostElement, RendererExecutor, RenderMode } from './renderer';
+import type {
+  InputCanvasRendererFactory,
+  InputRendererFactory,
+  InputSvgRendererFactory,
+  RendererFactory,
+  RendererRead,
+} from './renderer';
 import { createBuiltinSvgRenderer } from './svg';
-
-const leaseOwners = new WeakMap<RenderLease, object>();
-
-/** 同一宿主重建编译会话时用于交接渲染器所有权的租约句柄 */
-export type RenderLease = Readonly<{
-  /** 被交接的渲染器句柄 */
-  renderer: Renderer;
-}>;
 
 /** `createRenderTarget` 的配置项，用于将协调器提交接入保留式 DOM 宿主 */
 export type RenderTargetOptions = Readonly<{
@@ -26,23 +24,16 @@ export type RenderTargetOptions = Readonly<{
   trace?: PerformanceTraceSink;
   /** 创建宿主渲染器实例的工厂函数 */
   rendererFactory: RendererFactory;
-  /** 重建编译会话时要接管的既有渲染器租约；传入后复用原渲染器与修订基线 */
-  rendererLease?: RenderLease;
   /** 每次准备提交时读取当前运行时配置的回调 */
   configuration: () => InputRenderRuntimeConfig;
-  /**
-   * 首次挂载宿主时的接入模式；`'create'` 重建宿主内容，`'adopt'` 接管已有服务端渲染 DOM
-   * @default 'create'
-   */
-  mountMode?: 'create' | 'adopt';
 }> &
   (
-    | (Extract<InputRendererFactory, { backend: 'svg' }> &
+    | (InputSvgRendererFactory &
         Readonly<{
           /** 接管 SVG 宿主时用于校验首帧一致性的预期场景 */
           expectedInitialScene?: Scene;
         }>)
-    | Extract<InputRendererFactory, { backend: 'canvas' }>
+    | InputCanvasRendererFactory
   );
 
 /** 运行时对外的单宿主提交目标与状态读取句柄 */
@@ -54,8 +45,6 @@ export type RenderTarget = Readonly<{
    * @throws `RetikzRenderError`（`RuntimeScenePatchSnapshotMismatch`）目标尚未提交或已释放时抛出
    */
   read: () => RendererRead;
-  /** 供后续会话在同一宿主上接管渲染器所有权的稳定租约句柄 */
-  lease: RenderLease;
 }>;
 
 const invalidRendererRead = (cause: unknown): never => {
@@ -171,28 +160,19 @@ const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, Animati
   }
 };
 
-/** 管理单宿主提交目标的租约交接、修订偏移、已提交读取快照与释放重入守卫 */
+/** 管理单宿主提交目标的已提交读取快照、事务回滚与释放重入守卫 */
 class RenderTargetController {
   readonly target: ReconcilerCommitTarget;
-  readonly lease: RenderLease;
 
-  private readonly owner = {};
   private readonly animationControlsCache = new WeakMap<object, AnimationControls>();
-  private readonly leaseRevision: number | undefined;
-  private readonly offset: number;
   private committedRead: RendererRead | undefined;
   private disposed = false;
   private disposeInProgress = false;
 
   constructor(
     private readonly options: RenderTargetOptions,
-    private readonly executor: NonNullable<ReturnType<typeof getRendererExecutor>>,
-    lease: RenderLease,
+    private readonly executor: RendererExecutor,
   ) {
-    this.lease = lease;
-    if (options.rendererLease === undefined) leaseOwners.set(lease, this.owner);
-    this.leaseRevision = options.rendererLease === undefined ? undefined : executor.read().snapshot.revision;
-    this.offset = this.leaseRevision === undefined ? 0 : this.leaseRevision + 1;
     this.target = {
       prepare: message => this.prepare(message),
       dispose: () => this.dispose(),
@@ -211,40 +191,26 @@ class RenderTargetController {
     message: Parameters<ReconcilerCommitTarget['prepare']>[0],
   ): ReturnType<ReconcilerCommitTarget['prepare']> {
     try {
-      const mounted = this.committedRead !== undefined || this.leaseRevision !== undefined;
+      const mounted = this.committedRead !== undefined;
       const priorRead = this.committedRead;
-      const priorOwner = leaseOwners.get(this.lease);
-      if (this.disposed || (this.committedRead && priorOwner !== this.owner)) {
+      if (this.disposed) {
         throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch });
       }
-      const first = this.committedRead === undefined;
-      const revision = message.revision + this.offset;
-      const incoming =
-        this.offset === 0
-          ? message
-          : message.kind === 'snapshot'
-            ? { ...message, revision }
-            : { ...message, baseRevision: message.baseRevision + this.offset, revision };
       if (
-        first &&
-        this.options.backend === 'svg' &&
+        !mounted &&
+        this.options.backend === RenderMode.Svg &&
         this.options.expectedInitialScene !== undefined &&
-        (incoming.kind !== 'snapshot' || !isRuntimeStructurallyEqual(this.options.expectedInitialScene, incoming.scene))
+        (message.kind !== 'snapshot' || !isRuntimeStructurallyEqual(this.options.expectedInitialScene, message.scene))
       ) {
         throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
       }
-      const sameCompilation = incoming.kind === 'patch' && incoming.patches.length === 0 && incoming.root === undefined;
-      const token = this.executor.prepare(
-        incoming,
-        prepareRuntimeConfig(this.options.configuration()),
-        !mounted ? (this.options.mountMode ?? 'create') : undefined,
-      );
+      const sameCompilation = message.kind === 'patch' && message.patches.length === 0 && message.root === undefined;
+      const token = this.executor.prepare(message, prepareRuntimeConfig(this.options.configuration()));
       let committed = false;
       return {
         commit: () => {
           token.commit();
           this.committedRead = snapshotRendererRead(this.executor.read(), this.animationControlsCache);
-          leaseOwners.set(this.lease, this.owner);
           committed = true;
         },
         rollback: () => {
@@ -253,8 +219,6 @@ class RenderTargetController {
             token.rollback();
           } finally {
             this.committedRead = priorRead;
-            if (priorOwner === undefined) leaseOwners.delete(this.lease);
-            else leaseOwners.set(this.lease, priorOwner);
           }
         },
         dispose: () => {
@@ -267,7 +231,7 @@ class RenderTargetController {
                   owner: `kernel/render/${this.options.backend}`,
                   phase: mounted ? RenderTracePhase.Update : RenderTracePhase.Commit,
                   unit: RenderTraceUnit.SceneChange,
-                  outcome: incoming.kind === 'patch' ? 'incremental' : 'full',
+                  outcome: message.kind === 'patch' ? 'incremental' : 'full',
                   visited: sameCompilation ? 0 : 1,
                   reused: 0,
                   changed: sameCompilation ? 0 : 1,
@@ -289,57 +253,59 @@ class RenderTargetController {
     if (this.disposeInProgress) return;
     this.disposed = true;
     this.committedRead = undefined;
-    if (
-      leaseOwners.get(this.lease) === this.owner ||
-      (leaseOwners.get(this.lease) === undefined && this.options.rendererLease === undefined)
-    ) {
-      this.disposeInProgress = true;
-      try {
-        this.executor.dispose();
-        leaseOwners.delete(this.lease);
-      } finally {
-        this.disposeInProgress = false;
-      }
+    this.disposeInProgress = true;
+    try {
+      this.executor.dispose();
+    } finally {
+      this.disposeInProgress = false;
     }
   }
 }
 
 /**
  * 根据输入后端类型创建内置 SVG 或 Canvas 渲染器句柄
- * @param input 包含后端类型、宿主 DOM 元素与不可变选项的工厂输入
+ * @param input 包含后端类型、宿主 DOM 元素与初始化选项的工厂输入
  * @returns 与输入后端对应的内置渲染器句柄
  */
 export const createBuiltinRenderer = ((input: InputRendererFactory) =>
-  input.backend === 'svg'
-    ? createBuiltinSvgRenderer(input.host, input.immutableOptions)
-    : createBuiltinCanvasRenderer(input.host, input.immutableOptions)) as RendererFactory;
+  input.backend === RenderMode.Svg
+    ? createBuiltinSvgRenderer(input.host, input.options)
+    : createBuiltinCanvasRenderer(input.host, input.options)) as RendererFactory;
 
 /**
  * 创建绑定到单个 SVG 或 Canvas 宿主的事务式提交目标
- * @description 负责校验宿主与渲染器归属、协调租约交接、回滚失败提交并冻结对外读取的动画控制器
- * @param input 宿主元素、渲染器工厂、运行时配置读取器与可选租约等参数
- * @returns 包含事务提交协议、已提交状态读取方法与租约句柄的目标对象
+ * @description 负责校验宿主与渲染器归属、回滚失败提交并冻结对外读取的动画控制器
+ * @param input 宿主元素、渲染器工厂与运行时配置读取器等参数
+ * @returns 包含事务提交协议与已提交状态读取方法的目标对象
  * @throws `RetikzRenderError`（`RuntimeParticipantInputInvalid` / `RuntimeRendererInvalid`）输入宿主非法或工厂返回的渲染器与宿主不匹配时抛出
  */
 export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => {
-  let options: RenderTargetOptions;
+  let targetOptions: RenderTargetOptions;
   try {
-    options = { ...input, backend: input.backend, host: input.host } as RenderTargetOptions;
+    targetOptions = { ...input, backend: input.backend, host: input.host } as RenderTargetOptions;
   } catch (cause) {
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause });
   }
-  if (!(options.backend === 'svg' ? isSvgHost(options.host) : isCanvasHost(options.host)))
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause: options });
+  if (!isHostElement(targetOptions.host, targetOptions.backend))
+    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause: targetOptions });
   const renderer =
-    options.rendererLease?.renderer ??
-    (options.backend === 'svg'
-      ? options.rendererFactory({ backend: 'svg', host: options.host, immutableOptions: options.immutableOptions })
-      : options.rendererFactory({ backend: 'canvas', host: options.host, immutableOptions: options.immutableOptions }));
-  if (!isRenderer(renderer) || renderer.backend !== options.backend || renderer.host !== options.host) {
+    targetOptions.backend === RenderMode.Svg
+      ? targetOptions.rendererFactory({
+          backend: RenderMode.Svg,
+          host: targetOptions.host,
+          options: targetOptions.options,
+        })
+      : targetOptions.rendererFactory({
+          backend: RenderMode.Canvas,
+          host: targetOptions.host,
+          options: targetOptions.options,
+        });
+  const executor = RendererExecutor.from(renderer);
+  if (executor === undefined || renderer.backend !== targetOptions.backend || renderer.host !== targetOptions.host) {
     let disposeFailure: unknown;
-    if (options.rendererLease === undefined) {
+    if (executor !== undefined) {
       try {
-        getRendererExecutor(renderer)?.dispose();
+        executor.dispose();
       } catch (cause) {
         disposeFailure = cause;
       }
@@ -349,14 +315,10 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
       cause: { renderer, disposeFailure },
     });
   }
-  const executor = getRendererExecutor(renderer);
-  if (executor === undefined) throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid });
-  const lease = options.rendererLease ?? Object.freeze({ renderer });
-  const controller = new RenderTargetController(options, executor, lease);
+  const controller = new RenderTargetController(targetOptions, executor);
 
   return {
     target: controller.target,
-    lease: controller.lease,
     read: () => controller.read(),
   };
 };

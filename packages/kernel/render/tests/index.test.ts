@@ -24,9 +24,10 @@ describe('Render 公开入口与错误契约', () => {
   it('根入口精确聚合公共运行时、水合与动画契约，子路径聚焦各渲染后端且不暴露内部助手', () => {
     expect(Object.keys(render).sort()).toEqual([
       'HydrationController',
+      'RenderMode',
+      'RenderMountMode',
       'RenderTracePhase',
       'RenderTraceUnit',
-      'RendererCapability',
       'RetikzEvent',
       'RetikzRenderError',
       'RetikzRenderErrorCode',
@@ -35,7 +36,6 @@ describe('Render 公开入口与错误契约', () => {
       'createHydrationController',
       'createRenderTarget',
       'defineRenderer',
-      'isRenderer',
       'mergeRenderHandlers',
       'prefersReducedMotion',
       'shouldEnableAnimation',

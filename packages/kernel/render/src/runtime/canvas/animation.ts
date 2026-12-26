@@ -14,7 +14,7 @@ import { prepareRuntimeSceneContent } from '../../_shared';
 import { renderToCanvas } from '../../canvas-dom';
 import { primitiveAtPath, runBestEffortCleanup } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
-import type { CanvasRendererImmutableOptions } from '../renderer';
+import type { CanvasRendererOptions } from '../renderer';
 import type {
   CanvasAnimationCandidate,
   CanvasAnimationFrame,
@@ -46,7 +46,7 @@ type CommittedAnimationSnapshot = {
 type CanvasAnimationControllerOptions = Readonly<{
   host: HTMLCanvasElement;
   snapshot: SceneRuntimeSnapshot;
-  options: CanvasRendererImmutableOptions;
+  options: CanvasRendererOptions;
   getImage: CanvasImageResolver;
 }>;
 
@@ -55,7 +55,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   readonly controls: AnimationControls;
 
   private readonly host: HTMLCanvasElement;
-  private readonly options: CanvasRendererImmutableOptions;
+  private readonly options: CanvasRendererOptions;
   private readonly getImage: CanvasImageResolver;
   private readonly committed: CommittedAnimationSnapshot;
 
@@ -424,7 +424,7 @@ export const createCanvasAnimation = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
-  options: CanvasRendererImmutableOptions,
+  options: CanvasRendererOptions,
   getImage: CanvasImageResolver,
 ): CanvasAnimationState | undefined => {
   if (

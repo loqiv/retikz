@@ -7,7 +7,7 @@ import { literal, string } from 'zod';
 
 import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
 import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {
@@ -76,9 +76,9 @@ it('SVG 在同批引用新宿主，逆序撤销移动和删除时使用删除当
   const renderer = createBuiltinRenderer({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'order' },
+    options: { backend: 'svg', idPrefix: 'order' },
   });
-  const executor = getRendererExecutor(renderer)!;
+  const executor = RendererExecutor.from(renderer)!;
   const bind = (id: string) => {
     const identity = createSceneIdentity([id]);
     return { identity, semanticOwner: identity };
@@ -98,7 +98,6 @@ it('SVG 在同批引用新宿主，逆序撤销移动和删除时使用删除当
       },
     },
     {},
-    'create',
   );
   mounted.commit();
   const old = Array.from(host.children);
@@ -133,7 +132,7 @@ it('根镜头下前插图元并仅更改采样时刻时，图元仍在当前镜�
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'cam' },
+    options: { backend: 'svg', idPrefix: 'cam' },
     rendererFactory: createBuiltinRenderer,
     configuration: () => ({ animation: { enabled: false, snapshotAt } }),
   });
@@ -179,7 +178,7 @@ it('移动节点会同步更新依赖连线，保留无关 SVG 宿主', () => {
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'local' },
+    options: { backend: 'svg', idPrefix: 'local' },
     rendererFactory: createBuiltinRenderer,
     configuration: () => ({}),
   });

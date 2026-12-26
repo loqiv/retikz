@@ -114,8 +114,8 @@ const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]
 const runtime = SceneRuntime.fromInput(diagram, {
   createTarget: () =>
     createDomRenderTarget(
-      // 顶层与 immutableOptions 均以 backend 判别 SVG / Canvas 联合分支
-      { backend: 'svg', host: svg, immutableOptions: { backend: 'svg', idPrefix: 'custom' } },
+      // 顶层与 options 均以 backend 判别 SVG / Canvas 联合分支
+      { backend: 'svg', host: svg, options: { backend: 'svg', idPrefix: 'custom' } },
       // 每次提交实时读取宿主配置：handlerContributions 为带注册序号的事件表数组
       () => ({ handlerContributions: [], animation: { enabled: true } }),
     ).target,

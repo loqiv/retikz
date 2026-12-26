@@ -14,7 +14,7 @@ const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'parity' },
+    options: { backend: 'svg', idPrefix: 'parity' },
     rendererFactory: createBuiltinRenderer,
     configuration: () => ({}),
   });

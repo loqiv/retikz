@@ -7,7 +7,7 @@ description: Renders backend-neutral Scenes to SVG / Canvas and coordinates fram
 
 This group covers how retikz actually paints a figure to the screen. Your figure is first compiled into a **renderer-agnostic Scene**, then handed to a backend: **SVG** emits a vector DOM where every primitive is a real, CSS-targetable element; **Canvas** paints the same Scene as a raster bitmap, suited to many primitives or frequent repaints. The backends share Scene semantics and align their output where each backend supports the required feature; check host capabilities and interaction needs before switching. **Hydration** is the mechanism both backends share: render statically first, then bind event handlers back to primitives by id on the client.
 
-Import the `RenderMode` type from `@retikz/render` for backend selection. Both the Vanilla mount API and React Layout accept `svg` or `canvas` for `renderer`.
+Import the `RenderMode` enum (`RenderMode.Svg` / `RenderMode.Canvas`) or its companion type from `@retikz/render` for backend selection. Both the Vanilla mount API and React Layout accept `svg` or `canvas` for `renderer`.
 
 ## Responsibilities
 

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import { animatedScene, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -55,12 +55,12 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visibility-dispose', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-visibility-dispose', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
       mount.dispose();
       const getBoundingClientRect = vi.spyOn(host, 'getBoundingClientRect');
@@ -132,12 +132,12 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visibility-register-reentry', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-visibility-register-reentry', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
@@ -187,12 +187,12 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visibility-sync-frame', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-visibility-sync-frame', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
       mount.dispose();
 
@@ -242,12 +242,12 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visibility-setup', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-visibility-setup', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
 
       expect(() => mount.commit()).toThrow('visibility setup rejected');
       expect(() => mount.rollback()).toThrow('visibility cleanup rejected 3');
@@ -279,12 +279,12 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visibility-cleanup', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-visibility-cleanup', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {});
 
     expect(() => mount.commit()).toThrow('resize listener rejected');
     expect(add).toHaveBeenCalledWith('scroll', expect.any(Function), true);

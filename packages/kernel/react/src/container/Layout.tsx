@@ -258,11 +258,11 @@ export const Layout: FC<LayoutProps> = props => {
     if (renderer === 'svg') {
       const host = svgRef.current;
       if (!host) return;
-      rendererInput = { backend: 'svg', host, immutableOptions: { backend: 'svg', idPrefix: resolvedIdPrefix } };
+      rendererInput = { backend: 'svg', host, options: { backend: 'svg', idPrefix: resolvedIdPrefix } };
     } else {
       const host = canvasRef.current;
       if (!host) return;
-      rendererInput = { backend: 'canvas', host, immutableOptions: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
+      rendererInput = { backend: 'canvas', host, options: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
     }
     const { host } = rendererInput;
     if (

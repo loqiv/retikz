@@ -4,7 +4,7 @@ import { resolveSceneTopology, SceneReconciler } from '@retikz/reconciler';
 import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPatch } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../src/_animation';
-import type { InputRenderRuntimeConfig, RenderMode, SceneRuntimeSnapshot } from '../../src/runtime';
+import type { InputRenderRuntimeConfig, RenderMode, RenderMountMode, SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
 import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
 import { compileTestSnapshot } from './compilation';
@@ -129,7 +129,7 @@ export const createSession = (
   options: Readonly<{
     config?: InputRenderRuntimeConfig;
     ir?: IRScene;
-    mountMode?: 'create' | 'adopt';
+    mountMode?: RenderMountMode;
     probe?: ReconcilerCommitTarget;
     useAmbientDevicePixelRatio?: boolean;
   }> = {},
@@ -141,21 +141,23 @@ export const createSession = (
           backend,
           host: host as SVGSVGElement,
           rendererFactory: createBuiltinRenderer,
-          immutableOptions: { backend, idPrefix: 'builtin-test' },
+          options: {
+            backend,
+            idPrefix: 'builtin-test',
+            ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
+          },
           configuration: () => config,
-          ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
         })
       : createRenderTarget({
           backend,
           host: host as HTMLCanvasElement,
           rendererFactory: createBuiltinRenderer,
-          immutableOptions: {
+          options: {
             backend,
             idPrefix: 'builtin-test',
             ...(options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 }),
           },
           configuration: () => config,
-          ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
         });
   const target: ReconcilerCommitTarget = {
     prepare: candidate => {

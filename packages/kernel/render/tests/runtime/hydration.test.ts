@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HydrationAnimationControls, HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -196,12 +196,12 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const svgRenderer = createBuiltinRenderer({
       backend: 'svg',
       host: svgHost,
-      immutableOptions: { backend: 'svg', idPrefix: 'multi-owner-svg' },
+      options: { backend: 'svg', idPrefix: 'multi-owner-svg' },
     });
-    const svgExecutor = getRendererExecutor(svgRenderer);
+    const svgExecutor = RendererExecutor.from(svgRenderer);
     if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-    const svgMount = svgExecutor.prepare(snapshotMessage(snapshot), svgConfig, 'create');
+    const svgMount = svgExecutor.prepare(snapshotMessage(snapshot), svgConfig);
     svgMount.commit();
     svgMount.dispose();
     const svgAnimations = Array.from(svgHost.querySelectorAll('[data-retikz-anim]'), element => {
@@ -295,12 +295,12 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const canvasRenderer = createBuiltinRenderer({
       backend: 'canvas',
       host: canvasHost,
-      immutableOptions: { backend: 'canvas', idPrefix: 'multi-owner-canvas', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'multi-owner-canvas', devicePixelRatio: 1 },
     });
-    const canvasExecutor = getRendererExecutor(canvasRenderer);
+    const canvasExecutor = RendererExecutor.from(canvasRenderer);
     if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const canvasMount = canvasExecutor.prepare(snapshotMessage(snapshot), canvasConfig, 'create');
+    const canvasMount = canvasExecutor.prepare(snapshotMessage(snapshot), canvasConfig);
 
     expect(() => canvasMount.commit()).not.toThrow();
 
@@ -419,12 +419,12 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-leave-animation', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-leave-animation', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(snapshot), config, 'create');
+    const mount = executor.prepare(snapshotMessage(snapshot), config);
     mount.commit();
     mount.dispose();
 
@@ -658,15 +658,15 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-hydration-rollback', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-hydration-rollback', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
     const config = {
       handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn(), doubleClick: vi.fn() } } }],
     };
-    const mount = executor.prepare(snapshotMessage(pair.current), config, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), config);
     mount.commit();
     mount.dispose();
     add.mockClear();
@@ -890,16 +890,14 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       const renderer = createBuiltinRenderer({
         backend: 'svg',
         host,
-        immutableOptions: { backend: 'svg', idPrefix: 'svg-dispose-failure' },
+        options: { backend: 'svg', idPrefix: 'svg-dispose-failure' },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-      const mount = executor.prepare(
-        snapshotMessage(snapshot),
-        { handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn() } } }] },
-        'create',
-      );
+      const mount = executor.prepare(snapshotMessage(snapshot), {
+        handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn() } } }],
+      });
       mount.commit();
       mount.dispose();
       host.querySelector('[data-retikz-id="node-a"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

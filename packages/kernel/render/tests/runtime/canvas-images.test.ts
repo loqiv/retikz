@@ -4,7 +4,7 @@ import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import { createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -128,12 +128,12 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'image-race-test', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'image-race-test', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
 
@@ -271,12 +271,12 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'image-prepare-test', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'image-prepare-test', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    expect(() => executor.prepare(snapshotMessage(snapshot), {}, 'create')).toThrow('bitmap prepare failed');
+    expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('bitmap prepare failed');
     expect(TestImage.latest?.onload).toBeNull();
 
     executor.dispose();
@@ -332,12 +332,12 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'image-ensure-cleanup', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'image-ensure-cleanup', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    expect(() => executor.prepare(snapshotMessage(snapshot), {}, 'create')).toThrow('second image rejected');
+    expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('second image rejected');
     expect(TestImage.instances).toHaveLength(2);
     expect(TestImage.instances.every(image => image.onload === null && image.onerror === null)).toBe(true);
 

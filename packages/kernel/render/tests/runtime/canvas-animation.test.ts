@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HydrationAnimationControls } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import {
   animatedScene,
   canvasLifecycleScene,
@@ -98,12 +98,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-dispose-failure', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-dispose-failure', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
       mount.dispose();
       clockFrame = requestFrame.mock.results.at(-1)?.value;
@@ -141,12 +141,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-dispose-reentry', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-dispose-reentry', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(snapshot), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(snapshot), {});
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
@@ -191,12 +191,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-clock-replace-reentry', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-clock-replace-reentry', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
@@ -241,12 +241,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-candidate-cleanup', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-candidate-cleanup', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
     const originalAdd = host.addEventListener.bind(host);
@@ -291,12 +291,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-suspend-rollback', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-suspend-rollback', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
     const previousControls = executor.read().animation;
@@ -365,12 +365,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-resume-register-reentry', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-resume-register-reentry', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
       mount.dispose();
       const previousControls = executor.read().animation;
@@ -437,12 +437,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-coarse-pause-failure', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-coarse-pause-failure', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
       mount.dispose();
       const controls = executor.read().animation;
@@ -498,12 +498,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       const renderer = createBuiltinRenderer({
         backend: 'canvas',
         host,
-        immutableOptions: { backend: 'canvas', idPrefix: 'canvas-clock-pause-rollback', devicePixelRatio: 1 },
+        options: { backend: 'canvas', idPrefix: 'canvas-clock-pause-rollback', devicePixelRatio: 1 },
       });
-      const executor = getRendererExecutor(renderer);
+      const executor = RendererExecutor.from(renderer);
       if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-      const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+      const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
       mount.dispose();
       const previousControls = executor.read().animation;
@@ -570,12 +570,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-clock-recovery', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-clock-recovery', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
     const previousControls = executor.read().animation;
@@ -723,12 +723,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'root-animation-test', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'root-animation-test', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), config, 'create');
+    const mount = executor.prepare(snapshotMessage(current), config);
     mount.commit();
     mount.dispose();
     host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
@@ -792,10 +792,10 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'clock', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'clock', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer)!;
-    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+    const executor = RendererExecutor.from(renderer)!;
+    const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
     const before = executor.read().animation;
@@ -895,12 +895,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'animation-test', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'animation-test', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
@@ -993,12 +993,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-anonymous-animation', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-anonymous-animation', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
@@ -1077,12 +1077,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-animation-envelope', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-animation-envelope', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
     const controls = executor.read().animation;
@@ -1160,12 +1160,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-ended-autoplay', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-ended-autoplay', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
 
@@ -1257,12 +1257,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-visible-rebind', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-visible-rebind', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
 
@@ -1366,12 +1366,12 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const renderer = createBuiltinRenderer({
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix: 'canvas-candidate-clock', devicePixelRatio: 1 },
+      options: { backend: 'canvas', idPrefix: 'canvas-candidate-clock', devicePixelRatio: 1 },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
     mount.dispose();
     host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));

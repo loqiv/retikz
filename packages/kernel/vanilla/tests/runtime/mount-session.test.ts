@@ -55,7 +55,6 @@ const createRecordingContext = (): CanvasRenderingContext2D => {
 
 /** 构造只保留 committed snapshot 的第三方 renderer，用于 adapter transaction 测试 */
 const createMemoryRendererFactory = (
-  capability: 'none' | 'entity',
   failUpdate: boolean | (() => boolean) = false,
   onConfig?: (config: InputRenderRuntimeConfig) => void,
   onPatch?: (patch: unknown) => void,
@@ -89,7 +88,6 @@ const createMemoryRendererFactory = (
     };
 
     const definition = {
-      capability,
       prepare: (message: SceneCommit, config: InputRenderRuntimeConfig) => {
         if (!current && (typeof failMount === 'function' ? failMount() : failMount))
           throw new Error('expected mount failure');
@@ -235,7 +233,7 @@ describe('mountSceneView 会话生命周期', () => {
       children: [embed({ adapter, id: 'dataset', props: { color } })],
     });
     let rejectNextUpdate = true;
-    const rendererFactory = createMemoryRendererFactory('entity', () => {
+    const rendererFactory = createMemoryRendererFactory(() => {
       const reject = rejectNextUpdate;
       rejectNextUpdate = false;
       return reject;
@@ -278,7 +276,6 @@ describe('mountSceneView 会话生命周期', () => {
     let rejectNextPrepare = false;
     let rendererFactoryCalls = 0;
     const rendererFactory = createMemoryRendererFactory(
-      'entity',
       () => rejectNextPrepare,
       undefined,
       undefined,
@@ -354,9 +351,7 @@ describe('mountSceneView 会话生命周期', () => {
       document.createElement('div'),
       { type: 'scene', children: source('#fff').children },
       {
-        rendererFactory: createMemoryRendererFactory('entity', false, config =>
-          observedCanvasConfigs.push(config.canvas),
-        ),
+        rendererFactory: createMemoryRendererFactory(false, config => observedCanvasConfigs.push(config.canvas)),
       },
     );
     try {
@@ -464,7 +459,7 @@ describe('mountSceneView 会话生命周期', () => {
 
     const fullView = mountSceneView(document.createElement('div'), source('#ef4444'), {
       reconciler: { mode: 'incremental', updateStrategy: 'full' },
-      rendererFactory: createMemoryRendererFactory('entity', false, undefined, patch => fullPatches.push(patch)),
+      rendererFactory: createMemoryRendererFactory(false, undefined, patch => fullPatches.push(patch)),
     });
     fullPatches.length = 0;
     fullView.replace(source('#22c55e'));
@@ -494,7 +489,6 @@ describe('mountSceneView 会话生命周期', () => {
     const observedConfigs: Array<InputRenderRuntimeConfig> = [];
     let rejectNextUpdate = true;
     const rendererFactory = createMemoryRendererFactory(
-      'entity',
       () => {
         const reject = rejectNextUpdate;
         rejectNextUpdate = false;
@@ -522,7 +516,6 @@ describe('mountSceneView 会话生命周期', () => {
     const observedContributionCounts: Array<number> = [];
     let rejectNextUpdate = false;
     const rendererFactory = createMemoryRendererFactory(
-      'entity',
       () => {
         const reject = rejectNextUpdate;
         rejectNextUpdate = false;
@@ -579,7 +572,7 @@ describe('mountSceneView 会话生命周期', () => {
     const container = document.createElement('div');
     const patches: Array<unknown> = [];
     const view = mountSceneView(container, source('#ef4444'), {
-      rendererFactory: createMemoryRendererFactory('none', false, undefined, patch => patches.push(patch)),
+      rendererFactory: createMemoryRendererFactory(false, undefined, patch => patches.push(patch)),
     });
 
     view.replace(source('#22c55e'));
@@ -596,7 +589,6 @@ describe('mountSceneView 会话生命周期', () => {
       return defineRenderer({
         backend: 'svg',
         host: input.host,
-        capability: 'entity',
         prepare: message => {
           if (current !== undefined && shouldFailUpdate) throw new Error('expected dom update failure');
           const previous = current;
@@ -657,7 +649,7 @@ describe('mountSceneView 会话生命周期', () => {
     });
     const container = document.createElement('div');
     const view = mountSceneView(container, source('#ef4444'), {
-      rendererFactory: createMemoryRendererFactory('entity', false, undefined, undefined, dispose),
+      rendererFactory: createMemoryRendererFactory(false, undefined, undefined, dispose),
     });
 
     expect(() => view.dispose()).not.toThrow();

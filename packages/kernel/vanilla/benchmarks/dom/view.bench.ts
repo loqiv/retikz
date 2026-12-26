@@ -26,7 +26,6 @@ const recordingFactory = (observe: (config: InputRenderRuntimeConfig) => void): 
       };
     };
     const renderer = {
-      capability: 'none' as const,
       prepare,
       read: () => ({ revision: snapshot.revision }),
       dispose: () => {},

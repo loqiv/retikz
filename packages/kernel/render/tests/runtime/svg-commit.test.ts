@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
 import { createBuiltinRenderer } from '../../src/runtime';
-import { getRendererExecutor } from '../../src/runtime/renderer';
+import { RendererExecutor } from '../../src/runtime/renderer';
 import { renderToSvgString } from '../../src/svg';
 import { SVG_NAMESPACE, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
@@ -56,11 +56,11 @@ it('清空分类资源时同时移除绘制与裁剪定义，回滚恢复完整�
   const renderer = createBuiltinRenderer({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'clear-resources' },
+    options: { backend: 'svg', idPrefix: 'clear-resources' },
   });
-  const executor = getRendererExecutor(renderer);
+  const executor = RendererExecutor.from(renderer);
   if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
-  const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+  const mount = executor.prepare(snapshotMessage(pair.current), {});
   mount.commit();
   mount.dispose();
   expect(host.querySelector('linearGradient')).not.toBeNull();
@@ -133,11 +133,11 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
   const renderer = createBuiltinRenderer({
     backend: 'svg',
     host,
-    immutableOptions: { backend: 'svg', idPrefix: 'resource-update' },
+    options: { backend: 'svg', idPrefix: 'resource-update' },
   });
-  const executor = getRendererExecutor(renderer);
+  const executor = RendererExecutor.from(renderer);
   if (!executor) throw new Error('expected renderer');
-  const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+  const mount = executor.prepare(snapshotMessage(current), {});
   mount.commit();
   mount.dispose();
   const patternIds = () => Array.from(host.querySelectorAll('defs > pattern'), element => element.getAttribute('id'));
@@ -178,12 +178,12 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'first' },
+      options: { backend: 'svg', idPrefix: 'first' },
     });
-    const executor = getRendererExecutor(renderer)!;
+    const executor = RendererExecutor.from(renderer)!;
     const { current } = createCorePair(scene('red'), scene('blue'));
     const original = host.outerHTML;
-    const mount = executor.prepare(snapshotMessage(current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(current), {});
     expect(host.outerHTML).toBe(original);
     const createElement = vi.spyOn(document, 'createElementNS');
     try {
@@ -350,12 +350,12 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'svg-prepare-target' },
+      options: { backend: 'svg', idPrefix: 'svg-prepare-target' },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
-    const mount = executor.prepare(snapshotMessage(pair.current), {}, 'create');
+    const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
     host.querySelector('[data-retikz-id="node-a"]')?.remove();
@@ -461,9 +461,9 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'duplicate-test' },
+      options: { backend: 'svg', idPrefix: 'duplicate-test' },
     });
-    const executor = getRendererExecutor(renderer);
+    const executor = RendererExecutor.from(renderer);
     if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
 
     const pointerEnter = vi.fn();
@@ -476,7 +476,7 @@ describe('内置 SVG 渲染器：挂载、对账与回滚', () => {
         },
       ],
     } as const;
-    const mount = executor.prepare(snapshotMessage(current), runtimeConfig, 'create');
+    const mount = executor.prepare(snapshotMessage(current), runtimeConfig);
     mount.commit();
     mount.dispose();
     const occurrences = Array.from(host.querySelectorAll('[data-retikz-id="duplicate"]'));
@@ -584,9 +584,9 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'l01' },
+      options: { backend: 'svg', idPrefix: 'l01' },
     });
-    const executor = getRendererExecutor(renderer)!;
+    const executor = RendererExecutor.from(renderer)!;
 
     const canonicalizeDom = (node: Node): unknown => {
       if (node.nodeType === Node.TEXT_NODE) return node.textContent;
@@ -615,7 +615,7 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
 
     // 0 -> 0 初始挂载
     const s0 = makeSnapshot(0, { animated: false, tx: 5 });
-    const p0 = executor.prepare(snapshotMessage(s0), {}, 'create');
+    const p0 = executor.prepare(snapshotMessage(s0), {});
     p0.commit();
     p0.dispose();
     const rectElement = host.querySelector('[data-retikz-id="child"]');
@@ -694,10 +694,10 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'w01' },
+      options: { backend: 'svg', idPrefix: 'w01' },
     });
-    const executor = getRendererExecutor(renderer)!;
-    const p0 = executor.prepare(snapshotMessage(snap), {}, 'create');
+    const executor = RendererExecutor.from(renderer)!;
+    const p0 = executor.prepare(snapshotMessage(snap), {});
     expect(() => p0.commit()).not.toThrow();
     p0.dispose();
     expect(host.querySelector('[data-retikz-id="r"]')).not.toBeNull();
@@ -786,10 +786,10 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     const renderer = createBuiltinRenderer({
       backend: 'svg',
       host,
-      immutableOptions: { backend: 'svg', idPrefix: 'l02' },
+      options: { backend: 'svg', idPrefix: 'l02' },
     });
-    const executor = getRendererExecutor(renderer)!;
-    const p0 = executor.prepare(snapshotMessage(s0), {}, 'create');
+    const executor = RendererExecutor.from(renderer)!;
+    const p0 = executor.prepare(snapshotMessage(s0), {});
     p0.commit();
     p0.dispose();
 

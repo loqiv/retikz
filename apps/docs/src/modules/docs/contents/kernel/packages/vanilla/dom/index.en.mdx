@@ -114,8 +114,8 @@ const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]
 const runtime = SceneRuntime.fromInput(diagram, {
   createTarget: () =>
     createDomRenderTarget(
-      // Both top-level and immutableOptions carry backend as the SVG / Canvas union discriminator
-      { backend: 'svg', host: svg, immutableOptions: { backend: 'svg', idPrefix: 'custom' } },
+      // Both top-level and options carry backend as the SVG / Canvas union discriminator
+      { backend: 'svg', host: svg, options: { backend: 'svg', idPrefix: 'custom' } },
       // Read live host config on each commit; handlerContributions is an ordered array of registered handler maps
       () => ({ handlerContributions: [], animation: { enabled: true } }),
     ).target,

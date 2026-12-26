@@ -12,8 +12,8 @@ import {
   runBestEffortCleanup,
 } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
-import type { CanvasRenderer, CanvasRendererImmutableOptions, RendererReceipt } from '../renderer';
-import { defineBuiltinRenderer } from '../renderer';
+import type { CanvasRenderer, CanvasRendererOptions, RendererReceipt } from '../renderer';
+import { RendererExecutor, RenderMode } from '../renderer';
 import { createCanvasAnimation } from './animation';
 import { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure } from './animation-index';
 import type { CanvasAnimationState } from './animation-index';
@@ -48,7 +48,7 @@ type CommittedCanvasState = {
 
 /** 维护内置 Canvas 渲染器的已提交状态、图片缓存、主题监听与事务生命周期 */
 class BuiltinCanvasRenderer {
-  private readonly immutableOptions: CanvasRendererImmutableOptions;
+  private readonly options: CanvasRendererOptions;
   private readonly committed: CommittedCanvasState = {
     snapshot: undefined,
     bitmap: undefined,
@@ -69,9 +69,9 @@ class BuiltinCanvasRenderer {
 
   constructor(
     private readonly host: HTMLCanvasElement,
-    options: CanvasRendererImmutableOptions,
+    options: CanvasRendererOptions,
   ) {
-    this.immutableOptions = Object.freeze({
+    this.options = Object.freeze({
       ...options,
       devicePixelRatio: getDevicePixelRatio(options),
     });
@@ -100,7 +100,7 @@ class BuiltinCanvasRenderer {
       this.committed.bitmap &&
       isRuntimeStructurallyEqual(this.committed.config, config)
     ) {
-      const size = calculateCanvasBitmapSize(snapshot, config, this.immutableOptions);
+      const size = calculateCanvasBitmapSize(snapshot, config, this.options);
       if (
         this.host.width === size.width &&
         this.host.height === size.height &&
@@ -146,7 +146,7 @@ class BuiltinCanvasRenderer {
           patch,
           snapshot,
           config,
-          options: this.immutableOptions,
+          options: this.options,
           currentSnapshot: this.committed.snapshot,
           currentBitmap: this.committed.bitmap,
           currentPaintConfig: this.committed.paintConfig,
@@ -213,7 +213,7 @@ class BuiltinCanvasRenderer {
           if (reuseAnimation) animation = previous.animation;
           else if (incrementalBitmap === undefined) {
             try {
-              animation = createCanvasAnimation(this.host, snapshot, config, this.immutableOptions, this.getImage);
+              animation = createCanvasAnimation(this.host, snapshot, config, this.options, this.getImage);
             } catch (cause) {
               const setupFailure = recoverCanvasAnimationSetupFailure(cause);
               if (setupFailure !== undefined) {
@@ -421,10 +421,10 @@ class BuiltinCanvasRenderer {
       (this.committed.config.animation?.enabled === false ? undefined : 0);
     const bitmap = createBitmap({
       host: this.host,
-      size: calculateCanvasBitmapSize(this.committed.snapshot, this.committed.config, this.immutableOptions),
+      size: calculateCanvasBitmapSize(this.committed.snapshot, this.committed.config, this.options),
       snapshot: this.committed.snapshot,
       config: this.committed.config,
-      options: this.immutableOptions,
+      options: this.options,
       hostStyle,
       time,
       animationFrame: undefined,
@@ -440,19 +440,18 @@ class BuiltinCanvasRenderer {
 /** 创建内置 Canvas 渲染器 */
 export const createBuiltinCanvasRenderer = (
   host: HTMLCanvasElement,
-  options: CanvasRendererImmutableOptions,
+  options: CanvasRendererOptions,
 ): CanvasRenderer => {
   const renderer = new BuiltinCanvasRenderer(host, options);
 
-  return defineBuiltinRenderer(
+  return RendererExecutor.register(
     {
-      backend: 'canvas',
+      backend: RenderMode.Canvas,
       host,
-      capability: 'entity',
       read: () => renderer.read(),
       dispose: () => renderer.dispose(),
     },
-    (message, snapshot, config, _mode, frame) =>
+    (message, snapshot, config, frame) =>
       renderer.prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame),
   );
 };

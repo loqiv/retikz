@@ -5,7 +5,7 @@ import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
-import type { SvgRendererImmutableOptions } from '../renderer';
+import type { SvgRendererOptions } from '../renderer';
 import type { MutationJournal } from './dom';
 import { createSvgElement, reconcileElement } from './dom';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgPatchSubtree } from './subtree-index';
@@ -150,7 +150,7 @@ export const preparePureAttributeUpdates = (input: {
   patch: ScenePatch;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: SvgRendererImmutableOptions;
+  options: SvgRendererOptions;
   currentElements: SceneIdentityMap<SVGElement>;
 }): ReadonlyArray<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> | undefined => {
   const { host, patch, snapshot, config, options, currentElements } = input;
@@ -180,7 +180,7 @@ export const prepareEntityPatchPlan = (input: {
   patch: ScenePatch;
   snapshot: SceneRuntimeSnapshot;
   config: InputRenderRuntimeConfig;
-  options: SvgRendererImmutableOptions;
+  options: SvgRendererOptions;
   currentElements: SceneIdentityMap<SVGElement>;
   frame: Pick<PreparedSceneFrame, 'visitChanges'>;
 }): Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }> => {

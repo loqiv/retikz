@@ -44,11 +44,11 @@ export function mountSceneView(
     renderer = {
       backend: 'canvas',
       host,
-      immutableOptions: { backend: 'canvas', idPrefix, devicePixelRatio: options.canvas?.devicePixelRatio },
+      options: { backend: 'canvas', idPrefix, devicePixelRatio: options.canvas?.devicePixelRatio },
     };
   } else {
     const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    renderer = { backend: 'svg', host, immutableOptions: { backend: 'svg', idPrefix } };
+    renderer = { backend: 'svg', host, options: { backend: 'svg', idPrefix } };
   }
 
   const view = new SceneView<RendererHost>(ir, options, renderer, bindings);

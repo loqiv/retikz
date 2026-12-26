@@ -9,7 +9,7 @@ import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
 import { SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
-import type { SvgRendererImmutableOptions } from '../renderer';
+import type { SvgRendererOptions } from '../renderer';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
@@ -141,7 +141,7 @@ export const buildSubtreeDescriptor = (
   snapshot: SceneRuntimeSnapshot,
   subtree: SvgSubtree,
   config: InputRenderRuntimeConfig,
-  options: SvgRendererImmutableOptions,
+  options: SvgRendererOptions,
 ): SvgNode => {
   const descriptor = buildSvgDocument(
     {

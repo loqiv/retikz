@@ -12,13 +12,13 @@ export const createDomRenderTarget = (
 ): RenderTarget => {
   if (renderer.backend === 'svg') return createRenderTarget({ ...renderer, configuration, rendererFactory });
   const devicePixelRatio =
-    positiveFiniteOf(renderer.immutableOptions.devicePixelRatio) ?? positiveFiniteOf(globalThis.devicePixelRatio) ?? 1;
+    positiveFiniteOf(renderer.options.devicePixelRatio) ?? positiveFiniteOf(globalThis.devicePixelRatio) ?? 1;
   return createRenderTarget({
     ...renderer,
     configuration,
     rendererFactory,
-    immutableOptions: {
-      ...renderer.immutableOptions,
+    options: {
+      ...renderer.options,
       devicePixelRatio,
     },
   });

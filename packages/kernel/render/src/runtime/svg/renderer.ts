@@ -16,8 +16,8 @@ import {
   SceneIdentityMap,
 } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
-import type { RendererReceipt, SvgRenderer, SvgRendererImmutableOptions } from '../renderer';
-import { defineBuiltinRenderer } from '../renderer';
+import type { RendererReceipt, SvgRenderer, SvgRendererOptions } from '../renderer';
+import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
 import {
@@ -58,7 +58,7 @@ type CommittedSvgState = {
 const buildDescriptor = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
-  options: SvgRendererImmutableOptions,
+  options: SvgRendererOptions,
 ): SvgNode =>
   buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene), {
     idPrefix: options.idPrefix,
@@ -85,7 +85,7 @@ class BuiltinSvgRenderer {
 
   constructor(
     private readonly host: SVGSVGElement,
-    private readonly options: SvgRendererImmutableOptions,
+    private readonly options: SvgRendererOptions,
   ) {}
 
   /** 准备一次全量对账或实体补丁提交，返回原子 commit / rollback / dispose 事务句柄 */
@@ -94,7 +94,6 @@ class BuiltinSvgRenderer {
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
     frame: Pick<PreparedSceneFrame, 'rootOf' | 'visitChanges'>,
-    mode: 'create' | 'adopt' = 'create',
   ): ReconcilerPreparedCommit {
     if (
       patch &&
@@ -164,12 +163,14 @@ class BuiltinSvgRenderer {
         ? patch
         : undefined;
     const descriptor = entityPatch === undefined ? buildDescriptor(snapshot, config, this.options) : undefined;
+    const isInitialMount = this.committed.snapshot === undefined;
+    const mountMode = this.options.mountMode ?? RenderMountMode.Create;
     let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
     if (descriptor !== undefined) {
       if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
-      if (this.committed.snapshot === undefined && mode === 'create' && !this.host.hasChildNodes()) {
+      if (isInitialMount && mountMode === RenderMountMode.Create && !this.host.hasChildNodes()) {
         const stagedHost = createSvgElement(this.host.ownerDocument, descriptor);
         if (!(stagedHost instanceof this.host.ownerDocument.defaultView!.SVGSVGElement)) {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
@@ -181,8 +182,12 @@ class BuiltinSvgRenderer {
     }
 
     const canAdopt =
-      mode === 'adopt' && descriptor !== undefined && doesDescriptorMatchElement(this.host, descriptor, true);
-    const replaceAdoptedSeed = mode === 'adopt' && descriptor !== undefined && !canAdopt;
+      isInitialMount &&
+      mountMode === RenderMountMode.Adopt &&
+      descriptor !== undefined &&
+      doesDescriptorMatchElement(this.host, descriptor, true);
+    const replaceAdoptedSeed =
+      isInitialMount && mountMode === RenderMountMode.Adopt && descriptor !== undefined && !canAdopt;
     const previous: CommittedSvgState = { ...this.committed };
     const nextOwnedAttributes =
       descriptor === undefined ? this.committed.ownedAttributes : descriptorOwnedAttributes(descriptor);
@@ -440,18 +445,17 @@ class BuiltinSvgRenderer {
 }
 
 /** 创建内置 SVG 渲染器 */
-export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererImmutableOptions): SvgRenderer => {
+export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererOptions): SvgRenderer => {
   const renderer = new BuiltinSvgRenderer(host, options);
 
-  return defineBuiltinRenderer(
+  return RendererExecutor.register(
     {
-      backend: 'svg',
+      backend: RenderMode.Svg,
       host,
-      capability: 'entity',
       read: () => renderer.read(),
       dispose: () => renderer.dispose(),
     },
-    (message, snapshot, config, mode, frame) =>
-      renderer.prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame, mode),
+    (message, snapshot, config, frame) =>
+      renderer.prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame),
   );
 };

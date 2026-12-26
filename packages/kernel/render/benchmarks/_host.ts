@@ -15,11 +15,11 @@ const createHost = (backend: RenderMode) =>
 const targetFor = (host: ReturnType<typeof createHost>) =>
   createRenderTarget({
     ...(host instanceof SVGSVGElement
-      ? ({ backend: 'svg', host, immutableOptions: { backend: 'svg', idPrefix: 'bench' } } as const)
+      ? ({ backend: 'svg', host, options: { backend: 'svg', idPrefix: 'bench' } } as const)
       : ({
           backend: 'canvas',
           host,
-          immutableOptions: { backend: 'canvas', idPrefix: 'bench', devicePixelRatio: 1 },
+          options: { backend: 'canvas', idPrefix: 'bench', devicePixelRatio: 1 },
         } as const)),
     rendererFactory: createBuiltinRenderer,
     configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),

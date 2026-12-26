@@ -16,12 +16,12 @@ const attach = (ir: IRScene, backend: RenderMode, canvas?: typeof largeCanvasVie
       ? ({
           backend,
           host: document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
-          immutableOptions: { backend, idPrefix: 'chain' },
+          options: { backend, idPrefix: 'chain' },
         } as const)
       : ({
           backend,
           host: document.createElement('canvas'),
-          immutableOptions: { backend, idPrefix: 'chain', devicePixelRatio: 1 },
+          options: { backend, idPrefix: 'chain', devicePixelRatio: 1 },
         } as const);
   const runtime = new SceneRuntime(ir, {
     reconciler: { mode: 'incremental' },
