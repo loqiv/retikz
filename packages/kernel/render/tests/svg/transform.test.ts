@@ -1,7 +1,7 @@
 import type { Transform } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildTransform } from '../../src/svg/transform-builder';
+import { buildTransform } from '../../src/svg/primitives';
 
 describe('buildTransform', () => {
   it('单 kind：translate / rotate（含单轴 0 支点）/ scale（含 y=0 与缺省等比）与负零舍入', () => {

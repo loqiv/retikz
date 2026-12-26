@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildSvgDocument } from '../../src/svg';
 import type { SvgNode } from '../../src/svg';
-import { buildPrimitive } from '../../src/svg/builders/prim';
+import { buildPrimitive } from '../../src/svg/primitives';
 
 const layout = { x: 0, y: 0, width: 100, height: 100 };
 

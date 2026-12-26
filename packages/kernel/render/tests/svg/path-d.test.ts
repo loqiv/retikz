@@ -1,7 +1,7 @@
 import type { PathCommand } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPathD } from '../../src/svg/path-d-builder';
+import { buildPathD } from '../../src/svg/primitives';
 
 describe('buildPathD: 单 kind 构造', () => {
   it('移动→"M x y"', () => {

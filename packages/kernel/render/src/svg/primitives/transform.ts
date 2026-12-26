@@ -1,6 +1,7 @@
+import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 import type { Transform } from '@retikz/core';
 
-import { defaultRound } from './utils';
+const defaultRound = createRound(DEFAULT_PRECISION);
 
 /** 将结构化变换列表按顺序拼接为 SVG `transform` 属性字符串；输入为空时返回 `undefined` */
 export const buildTransform = (

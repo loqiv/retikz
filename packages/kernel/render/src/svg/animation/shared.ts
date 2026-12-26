@@ -8,7 +8,7 @@ import {
   isTransformTrack,
   sampleAnimationTrack,
 } from '../../_animation';
-import type { SvgAttrs, SvgNode } from '../types';
+import type { SvgAttrs, SvgNode } from '../_shared';
 
 /** 数值型动画属性到 SVG / CSS 连字符属性名的映射表 */
 export const SVG_ANIMATION_NUMERIC_ATTR = {

@@ -3,7 +3,6 @@ import type { SvgNode } from '@retikz/render/svg';
 import { describe, expect, it } from 'vitest';
 
 import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import { formatViewBox } from '../../src/svg/utils';
 
 const layout = { x: 0, y: 0, width: 10, height: 10 };
 
@@ -30,11 +29,17 @@ const arrowSpec: CompiledArrowEnd = {
 const childByTag = (doc: SvgNode, tag: string): SvgNode | undefined =>
   (doc.children ?? []).find((c): c is SvgNode => typeof c !== 'string' && c.tag === tag);
 
-describe('formatViewBox', () => {
+describe('buildSvgDocument — viewBox 格式化', () => {
   it('按 x y width height 顺序原样拼接，支持负数、小数与 0×0', () => {
-    expect(formatViewBox({ x: 0, y: 0, width: 100, height: 50 })).toBe('0 0 100 50');
-    expect(formatViewBox({ x: -5.5, y: -2.25, width: 10, height: 4 })).toBe('-5.5 -2.25 10 4');
-    expect(formatViewBox({ x: 0, y: 0, width: 0, height: 0 })).toBe('0 0 0 0');
+    const viewBoxOf = (box: Scene['layout']) =>
+      buildSvgDocument(
+        { resources: { paints: [], clips: [] }, animations: [], primitives: [], layout: box },
+        { idPrefix: 'vb' },
+      ).attrs.viewBox;
+
+    expect(viewBoxOf({ x: 0, y: 0, width: 100, height: 50 })).toBe('0 0 100 50');
+    expect(viewBoxOf({ x: -5.5, y: -2.25, width: 10, height: 4 })).toBe('-5.5 -2.25 10 4');
+    expect(viewBoxOf({ x: 0, y: 0, width: 0, height: 0 })).toBe('0 0 0 0');
   });
 });
 

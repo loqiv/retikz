@@ -1,6 +1,6 @@
 export { RenderTracePhase, RenderTraceUnit } from '../_shared';
-export { buildSvgDocument } from './builders';
-export type { SvgDocumentOptions } from './builders';
+export type { SvgAttrs, SvgNode, SvgPresentationAttrs, SvgStructuralAttrs, SvgStyle, SvgTag } from './_shared';
+export { buildSvgDocument } from './document';
+export type { SvgDocumentOptions } from './document';
 export { renderToSvgString } from './serialize';
 export type { RenderToStringOptions } from './serialize';
-export type { SvgAttrs, SvgNode, SvgPresentationAttrs, SvgStructuralAttrs, SvgStyle, SvgTag } from './types';
