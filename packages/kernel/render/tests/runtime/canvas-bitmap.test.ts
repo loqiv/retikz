@@ -23,7 +23,7 @@ afterEach(() => {
 });
 import type { Canvas as NapiCanvas } from '@napi-rs/canvas';
 
-import { renderToCanvas } from '../../src/canvas/dom';
+import { renderToCanvas } from '../../src/canvas-dom';
 
 describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致', () => {
   it('Canvas commit 通过 offscreen bitmap 一次交换并推进 snapshot', () => {

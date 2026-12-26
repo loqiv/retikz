@@ -12,7 +12,7 @@ import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import type { PrimitiveAnimationResolution } from '../../canvas';
-import { renderToCanvas } from '../../canvas/dom';
+import { renderToCanvas } from '../../canvas-dom';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';

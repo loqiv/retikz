@@ -2,7 +2,7 @@ import { boundsRectsIntersect } from '@retikz/math';
 import type { SceneCommit } from '@retikz/reconciler';
 
 import { calculateDisplaySize, calculateMeetFit, getCanvasPixelRatio, prepareRuntimeSceneContent } from '../../_shared';
-import { renderToCanvas } from '../../canvas/dom';
+import { renderToCanvas } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';

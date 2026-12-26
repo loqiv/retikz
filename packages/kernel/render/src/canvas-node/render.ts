@@ -3,11 +3,35 @@ import type { Buffer } from 'node:buffer';
 import type { Scene } from '@retikz/core';
 import type { Awaitable } from '@retikz/foundation';
 
-import { drawScene } from '..';
-import { getCanvasPixelRatio } from '../../_shared';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../_shared';
-import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
+import { drawScene } from '../canvas';
+import type { DrawOptions } from '../canvas';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+
+/** Node Canvas 支持的图片编码格式 */
+export type CanvasNodeImageFormat = 'png' | 'jpeg' | 'webp';
+
+/** 将场景渲染为 Node 图片缓冲区时的配置选项 */
+export type SceneImageRenderOptions = DrawOptions & {
+  /** 输出图片的 CSS 像素宽度，须为正有限数 */
+  width: number;
+  /** 输出图片的 CSS 像素高度，须为正有限数 */
+  height: number;
+  /**
+   * 位图像素与 CSS 像素的缩放比；非正或非有限值回退为 `1`
+   * @default 1
+   */
+  devicePixelRatio?: number;
+  /**
+   * 输出图片的编码格式
+   * @default 'png'
+   */
+  format?: CanvasNodeImageFormat;
+  /** JPEG / WebP 编码质量，具体取值范围由 `@napi-rs/canvas` 决定 */
+  quality?: number;
+  /** 绘制前填充整张位图的背景色；省略时保持透明背景 */
+  background?: string;
+};
 
 const VALIDATION_TARGET = { owner: 'renderSceneToImage', code: RetikzRenderErrorCode.CanvasNode } as const;
 

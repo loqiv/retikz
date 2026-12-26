@@ -8,8 +8,8 @@ export default defineRetikzLibraryConfig({
     'src/index.ts',
     'src/svg/index.ts',
     'src/canvas/index.ts',
-    'src/canvas/dom/index.ts',
-    'src/canvas/node/index.ts',
+    'src/canvas-dom/index.ts',
+    'src/canvas-node/index.ts',
   ],
   test: {
     environment: 'node',

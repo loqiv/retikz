@@ -2,9 +2,9 @@ import type { Scene } from '@retikz/core';
 import { assertPositiveNumber } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import { calculateMeetFit } from '../../_shared';
-import { RetikzRenderError } from '../../error';
-import type { RetikzRenderErrorCode } from '../../error';
+import { RetikzRenderError } from '../error';
+import type { RetikzRenderErrorCode } from '../error';
+import { calculateMeetFit } from './viewport';
 
 type CanvasValidationErrorTarget = {
   /** 抛出错误的前缀方法名 */

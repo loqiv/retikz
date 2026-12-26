@@ -1,7 +1,7 @@
 import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import type { RenderWarning } from '../../_shared';
+import type { RenderWarning } from '../_shared';
 
 /**
  * 单个图元的动画求值指示

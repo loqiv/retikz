@@ -1,10 +1,9 @@
 import type { Scene } from '@retikz/core';
 
-import { drawScene } from '..';
-import { getCanvasPixelRatio } from '../../_shared';
-import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../_shared';
-import type { DrawOptions } from '../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, getCanvasPixelRatio, sceneFitMatrix } from '../_shared';
+import { drawScene, hitTest as canvasHitTest } from '../canvas';
+import type { DrawOptions, HitPoint, HitTestOptions } from '../canvas';
+import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 浏览器 `HTMLCanvasElement` 渲染选项 */
 export type RenderOptions = DrawOptions & {
@@ -21,6 +20,8 @@ export type RenderOptions = DrawOptions & {
 };
 
 const VALIDATION_TARGET = { owner: 'renderToCanvas', code: RetikzRenderErrorCode.Canvas } as const;
+
+let fallbackHitTestContext: CanvasRenderingContext2D | null | undefined;
 
 /** 创建指定尺寸的离屏 2D 上下文；无 `document` 环境返回 `null` */
 const createOffscreenContext = (width: number, height: number): CanvasRenderingContext2D | null => {
@@ -93,4 +94,20 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
   };
   drawScene(context2d, scene, drawOptions);
+};
+
+/**
+ * 在浏览器环境中对场景执行坐标命中测试，返回最上层带 `id` 的元素 ID
+ * @description 未传入 `context2d` 时会懒创建并复用一个离屏画布上下文；在无 `document` 环境中返回 `null`
+ * @param scene 待测试的场景对象
+ * @param point 场景坐标系中的目标点
+ * @param options 可选的 2D 上下文与描边容差配置
+ * @returns 命中的元素 ID；未命中或当前环境不可点测时返回 `null`
+ */
+export const hitTest = (scene: Scene, point: HitPoint, options?: Partial<HitTestOptions>): string | null => {
+  if (!options?.context2d && fallbackHitTestContext === undefined) {
+    fallbackHitTestContext = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  }
+  const context2d = options?.context2d ?? fallbackHitTestContext;
+  return context2d ? canvasHitTest(scene, point, { ...options, context2d }) : null;
 };

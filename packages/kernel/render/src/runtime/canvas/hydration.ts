@@ -11,7 +11,7 @@ import {
 } from '../../_hydration';
 import type { HydrationContextBuilder, HydrationHandlers, HydrationTarget, Locate } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
-import { hitTest } from '../../canvas/dom';
+import { hitTest } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
