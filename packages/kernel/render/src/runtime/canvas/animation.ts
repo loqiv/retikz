@@ -8,7 +8,7 @@ import {
   sceneAnimationDurationMs,
 } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
-import { createIdClockAnimationControls, noopAnimationControls } from '../../_hydration';
+import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import type { PrimitiveAnimationResolution } from '../../canvas';
@@ -37,38 +37,38 @@ import { bindCanvasVisibilityListeners, unwrapCanvasVisibilitySetupCause } from 
 
 export { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure };
 
-/** Canvas 动画帧使用的 identity-tokenized Scene 与逐 occurrence clock resolver */
+/** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
 export type CanvasAnimationFrame = Readonly<{
-  /** primitive id 已替换为 renderer 私有 occurrence token 的 Scene */
+  /** 图元 ID 已替换为渲染器私有令牌的场景对象 */
   scene: Scene;
-  /** 把 coarse clock 折算为独立 Scene root timeline 时刻 */
+  /** 将全局时钟时刻换算为场景根时间线时刻 */
   resolveRootAnimationTime: (time: number) => number;
-  /** 按 occurrence token 解析本帧动画状态 */
+  /** 按图元私有令牌解析当前帧的动画求值方式 */
   resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
 }>;
 
-/** Canvas 动画 candidate 在 bitmap staging 与 commit 间共享的状态 */
+/** Canvas 动画候选帧在位图准备与提交之间共享的状态 */
 type CanvasAnimationCandidate = CanvasAnimationFrame &
   Readonly<{
-    /** 发布 candidate clockStore/Scene/clock，并返回 transaction rollback */
+    /** 发布候选时钟存储与场景，并返回事务回滚函数 */
     commit: () => () => void;
   }>;
 
-/** 一次 committed Canvas 动画的 clock、per-occurrence controls 与重绘生命周期 */
+/** 已提交 Canvas 动画的时钟、逐图元控制器与重绘生命周期 */
 export type CanvasAnimationState = Readonly<{
-  /** 全场景共享 coarse clock */
+  /** 全场景共享的主动画控制器 */
   controls: AnimationControls;
-  /** 按已确定的 public id 创建控制器，供合成 enter/leave context 保持 previous target 语义 */
+  /** 按公开图元 ID 创建水合动画控制器，供进入与离开事件复用目标语义 */
   createHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
-  /** 构造不触碰 committed state 的 candidate Scene/clockStore */
+  /** 构造不触碰已提交状态的候选场景与时钟存储 */
   stage: (snapshot: SceneRuntimeSnapshot, diff: SceneAnimationDescriptorDiff) => CanvasAnimationCandidate;
-  /** 以当前 clock state 重绘 committed Scene */
+  /** 按当前时钟状态重绘已提交场景 */
   renderFrame: () => void;
-  /** 在候选 commit 中暂时关闭旧 controls，并返回原 running 状态 */
+  /** 在候选提交期间暂挂旧控制器，并返回其原先是否处于运行态 */
   suspend: () => boolean;
-  /** rollback 时恢复旧 controls 可见性与 running 状态 */
+  /** 回滚时恢复旧控制器的监听与运行状态 */
   resume: (running: boolean) => void;
-  /** 释放 clock 与可见性监听 */
+  /** 释放动画时钟与可见性监听 */
   dispose: () => void;
 }>;
 
@@ -172,15 +172,24 @@ class CanvasAnimationController implements CanvasAnimationState {
     const defaultToken = this.committed.occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
     if (defaultToken === undefined) return noopAnimationControls;
 
-    return createIdClockAnimationControls({
-      clockStore: this.committed.clockStore,
-      clockTime: () => this.clock.time,
-      ensurePlaying: () => this.startActiveTimelines(),
-      syncClock: () => this.syncActiveTimelines(),
-      renderFrame: () => this.renderFrame(),
-      defaultId: publicId,
-      resolveIds: id => this.committed.occurrenceIndex.tokensByPublicId.get(id),
-    });
+    const { clockStore } = this.committed;
+    const resolveTargets = (id: string | undefined): ReadonlyArray<string> =>
+      this.committed.occurrenceIndex.tokensByPublicId.get(id ?? publicId) ?? (id === undefined ? [publicId] : []);
+
+    const apply = (id: string | undefined, fn: (target: string) => void, resume: boolean): void => {
+      for (const target of resolveTargets(id)) fn(target);
+      if (resume) this.startActiveTimelines();
+      else this.syncActiveTimelines();
+      this.renderFrame();
+    };
+
+    return {
+      play: id => apply(id, target => clockStore.play(target, this.clock.time), true),
+      pause: id => apply(id, target => clockStore.pause(target, this.clock.time), false),
+      restart: id => apply(id, target => clockStore.restart(target, this.clock.time), true),
+      stop: id => apply(id, target => clockStore.stop(target), false),
+      seek: (timeMs, id) => apply(id, target => clockStore.seek(target, timeMs, this.clock.time), true),
+    };
   }
 
   stage(nextSnapshot: SceneRuntimeSnapshot, diff: SceneAnimationDescriptorDiff): CanvasAnimationCandidate {
@@ -448,7 +457,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   }
 }
 
-/** 创建共享 coarse clock 与独立 per-id clock store 驱动的 Canvas 动画 */
+/** 创建由共享主时钟与按图元虚拟时钟存储驱动的 Canvas 动画控制器 */
 export const createCanvasAnimation = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,

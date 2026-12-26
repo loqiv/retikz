@@ -3,28 +3,25 @@ import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { IdClockStore } from '../_animation';
 import { calculateMeetFit } from '../_shared';
 import type { RenderMode } from '../runtime';
 import type { HydrationGeometry } from './geometry';
 import { calculateHydrationGeometry, geometryAtPaths } from './geometry';
 
 /**
- * handler 内的动画控制（缺省作用于命中元素，传 id 控别的元素）
- * @description SVG 与 Canvas 都按公开 id 聚合同一 semantic owner 的全部 primitive occurrence；显式 id 控制对应聚合集合，
- *   缺省控制当前命中 owner。Canvas 在 scene 级 coarse clock 上为每个 occurrence 维护独立虚拟时钟；无 runtime / scene
- *   时各方法 no-op
+ * 事件回调中按元素 ID 控制动画播放的句柄
+ * @description 省略 `id` 时默认控制当前命中的元素；传入 `id` 时可跨元素联动控制其他具名元素。在未启用动画的环境中各方法为空操作
  */
 export type HydrationAnimationControls = {
-  /** 播放 / 继续（manual track 或已暂停的） */
+  /** 开始或继续播放目标元素的动画 */
   play: (id?: string) => void;
-  /** 暂停（保留当前时刻） */
+  /** 暂停目标元素的动画并停在当前帧 */
   pause: (id?: string) => void;
-  /** 从头重播 */
+  /** 从起点重新播放目标元素的动画 */
   restart: (id?: string) => void;
-  /** 停止并回 settled 终态 */
+  /** 停止目标元素的动画并恢复静止状态 */
   stop: (id?: string) => void;
-  /** 跳到时刻（毫秒） */
+  /** 跳转到指定播放时刻（毫秒） */
   seek: (timeMs: number, id?: string) => void;
 };
 
@@ -58,42 +55,24 @@ export type HydrationContext = {
   scene?: Scene;
 };
 
-/** 命中 id 后构造上下文：控制器恒以 `handler(event, buildContext(event, id))` 调用 */
+/** 命中元素后构造事件上下文的内部回调 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** createIdClockAnimationControls 的运行时选项（clockStore + 时钟 + 重绘） */
-type IdClockAnimationControlsOptions = {
-  /** 按 id 的虚拟时钟状态存储 */
-  clockStore: IdClockStore;
-  /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
-  clockTime: () => number;
-  /** 确保 rAF 时钟在跑（play / restart / seek 后调用，使有效时刻推进） */
-  ensurePlaying: () => void;
-  /** pause / stop 后同步收缩共享时钟期限，避免无活动轨道时继续空转 */
-  syncClock?: () => void;
-  /** 立即按当前状态重绘一帧（pause / stop 即时反映；时钟在跑时可省，但调用幂等无害） */
-  renderFrame: () => void;
-  /** 命中元素 id（`id` 省略时默认作用于它） */
-  defaultId: string;
-  /** 显式 public id 对应的一个或多个 occurrence clock key，未知 id 返回 undefined */
-  resolveIds?: (id: string) => ReadonlyArray<string> | undefined;
-};
-
-/** createContextBuilder 的 renderer 专有选项片段 */
+/** 构造水合上下文所需的后端回调集合 */
 type HydrationContextBuilderOptions = {
-  /** 渲染后端 */
+  /** 当前渲染后端 */
   renderer: RenderMode;
-  /** figure 根（svg root / canvas） */
+  /** 图形根容器元素 */
   root: Element;
-  /** 当前快照对应的 Scene */
+  /** 当前快照对应的场景 */
   scene: Scene;
-  /** 会话拓扑按 public id 聚合的 occurrence paths；缺省继续按持久 Scene id 查询 */
+  /** 按公开 ID 聚合图元路径的解析器；省略时回退按场景 ID 扫描 */
   resolvePrimitivePaths?: (id: string) => ReadonlyArray<PropertyPath> | undefined;
-  /** 命中 DOM 元素定位（svg = closest；canvas = () => null） */
+  /** 解析命中的 DOM 元素；Canvas 后端返回 `null` */
   resolveElement: (event: Event, id: string) => Element | null;
-  /** 指针逆映射到 scene user units（非指针事件 → null） */
+  /** 将指针事件坐标逆映射为场景坐标；非指针事件返回 `null` */
   resolvePoint: (event: Event) => HydrationContext['point'];
-  /** 据命中 id 与事件造动画控制（缺省作用于命中 occurrence）；无 runtime → noopAnimationControls */
+  /** 根据命中 ID 与事件构造动画控制句柄 */
   makeAnimation: (defaultId: string, event: Event) => HydrationAnimationControls;
 };
 
@@ -123,55 +102,7 @@ const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined => {
   return findMetaInPrimitives(scene.primitives);
 };
 
-/**
- * 帧驱动画布（Canvas / WebGPU）per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockStore 给每个 id 叠加独立虚拟时钟
- * @description `ctx.animation.restart(id)` 等作用于该 public id 聚合的全部 occurrence（缺省命中 owner）：状态表记
- *   offset / pause / active / stop，后端按各 occurrence 有效时刻求值。play / restart / seek 后确保时钟在跑；每次操作后重绘一帧
- */
-export const createIdClockAnimationControls = (
-  options: IdClockAnimationControlsOptions,
-): HydrationAnimationControls => {
-  const { clockStore, clockTime, ensurePlaying, syncClock, renderFrame, defaultId, resolveIds } = options;
-
-  const targets = (id: string | undefined): ReadonlyArray<string> => {
-    if (id === undefined) return resolveIds?.(defaultId) ?? [defaultId];
-    return resolveIds === undefined ? [id] : (resolveIds(id) ?? []);
-  };
-
-  return {
-    play: id => {
-      for (const target of targets(id)) clockStore.play(target, clockTime());
-      ensurePlaying();
-      renderFrame();
-    },
-    pause: id => {
-      for (const target of targets(id)) clockStore.pause(target, clockTime());
-      syncClock?.();
-      renderFrame();
-    },
-    restart: id => {
-      for (const target of targets(id)) clockStore.restart(target, clockTime());
-      ensurePlaying();
-      renderFrame();
-    },
-    stop: id => {
-      for (const target of targets(id)) clockStore.stop(target);
-      syncClock?.();
-      renderFrame();
-    },
-    seek: (timeMs, id) => {
-      for (const target of targets(id)) clockStore.seek(target, timeMs, clockTime());
-      ensurePlaying();
-      renderFrame();
-    },
-  };
-};
-
-/**
- * 经 scene layout 逆 meet-fit 把指针 client 像素映射成 scene user units（svg / canvas 共用口径）
- * @description 读 `root.getBoundingClientRect()` 降到局部 CSS 像素，去 letterbox offset、除 scale、加 layout origin
- *   （镜像 canvas `clientToScene` / `preserveAspectRatio=meet`）。非指针事件（无 clientX）/ 退化尺寸 → null
- */
+/** 创建将指针视口坐标逆映射为场景坐标的投影函数；非指针事件或退化尺寸返回 `null` */
 export const createLayoutPointProjector =
   (root: Element, layout: BoundsRect) =>
   (event: Event): HydrationContext['point'] => {

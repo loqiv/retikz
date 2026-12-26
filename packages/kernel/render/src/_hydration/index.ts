@@ -1,9 +1,4 @@
-export {
-  createContextBuilder,
-  createIdClockAnimationControls,
-  createLayoutPointProjector,
-  noopAnimationControls,
-} from './context';
+export { createContextBuilder, createLayoutPointProjector, noopAnimationControls } from './context';
 export type { HydrationAnimationControls, HydrationContext } from './context';
 export * from './controller';
 export { RetikzEvent, toDomEventType } from './events';
