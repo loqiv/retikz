@@ -66,12 +66,13 @@ To count primitives in a full draw, pass a `trace: record => …` callback in th
 
 ## Known limits
 
-Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`. The warning's `feature` field uses the `CanvasFeature` type exported by `@retikz/render/canvas`: `'paint'`, `'clip'`, or `'animation'`.
+Canvas support depends on the 2D APIs and resource loaders supplied by the host. Low-level `drawScene` accepts `warnUnsupported` for diagnostics; without it, diagnostics go to `console.warn`. The warning's `feature` field uses the `CanvasFeature` type exported by `@retikz/render/canvas`: `'paint'` or `'animation'`.
 
 - If the host lacks `createConicGradient`, conic-gradient paint is skipped with a warning.
-- Image paint needs `getImage` to return a decoded image. React `<Layout renderer="canvas">` supplies a loader and repaints after loading. In v0.4, Vanilla `mountSceneView` does not expose `getImage`, so image paint is skipped with a warning; custom hosts can call `renderToCanvas` / `drawScene` with a loader and repaint when it becomes ready.
+- Image paint needs `getImage` to return a decoded image. Both React `<Layout renderer="canvas">` and Vanilla `mountSceneView` share the built-in Canvas renderer, which provides a renderer-lifetime image loader and repaints once images load; custom hosts calling low-level `renderToCanvas` / `drawScene` directly must supply `getImage` and trigger repaint on load.
 - When calling `drawScene` directly, patterns and exact non-uniform gradient strokes depend on `createOffscreen`. Browser `renderToCanvas` supplies a default offscreen context; other hosts must inject one.
-- A missing or currently unsupported paint / clip resource is skipped with a warning.
+- Missing paint or clip resources throw a topology error (`SceneTopologyInvalid`); unsupported paint capabilities are skipped with a warning.
+- Declarative `{ onEvent }` animation triggers on Canvas respond only to built-in `RetikzEvent` hit-tested events, and non-autoplay tracks on the same `id` share a local per-id clock.
 
 ## Node image export
 
@@ -86,9 +87,7 @@ import { compileToScene } from '@retikz/vanilla';
 
 import { renderSceneToImage } from '@retikz/render/canvas-node';
 
-const {
-  compileResult: { scene },
-} = compileToScene(ir);
+const { scene } = compileToScene(ir);
 const png = await renderSceneToImage(scene, {
   width: 960,
   height: 540,

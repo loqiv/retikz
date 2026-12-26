@@ -66,12 +66,13 @@ const handle = view.hydrate({
 
 ## 已知边界
 
-Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。告警的 `feature` 字段使用 `@retikz/render/canvas` 导出的 `CanvasFeature` 类型，取值为 `'paint'`、`'clip'` 或 `'animation'`。
+Canvas 支持范围取决于宿主提供的 2D API 与资源加载能力。底层 `drawScene` 可用 `warnUnsupported` 接收诊断；未提供时，诊断写入 `console.warn`。告警的 `feature` 字段使用 `@retikz/render/canvas` 导出的 `CanvasFeature` 类型，取值为 `'paint'` 或 `'animation'`。
 
 - 宿主没有 `createConicGradient` 时，圆锥渐变会跳过绘制并告警。
-- image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 会自带 loader，并在图片就绪后重绘；v0.4 的 Vanilla `mountSceneView` 尚未暴露 `getImage`，因此 image paint 会跳过并告警。自定义宿主可给 `renderToCanvas` / `drawScene` 提供 loader，并在图片就绪后自行重绘。
+- image paint 需要 `getImage` 返回已解码图片。React `<Layout renderer="canvas">` 与 Vanilla `mountSceneView` 均复用内置 Canvas renderer，自带渲染器生命周期内的图片 loader，并在图片就绪后重绘；直接调用底层 `renderToCanvas` / `drawScene` 的自定义宿主需自行提供 `getImage` 并在图片就绪后重绘。
 - 直接调用 `drawScene` 时，pattern 和精确的非均匀 gradient stroke 依赖 `createOffscreen`；浏览器 `renderToCanvas` 会提供默认离屏 context，其他宿主需要自行注入。
-- Scene 引用了缺失或当前不支持的 paint / clip 资源时，相应效果会跳过并告警。
+- Scene 引用了缺失的 paint / clip 资源时会抛出拓扑错误（`SceneTopologyInvalid`）；引用了当前不支持的 paint 能力时会跳过并告警。
+- 动画的 `{ onEvent }` 触发器在 Canvas 下仅响应内置 `RetikzEvent` 坐标命中事件；同一 `id` 下的非自动播放轨道共享局部时钟。
 
 ## Node 图片导出
 
@@ -86,9 +87,7 @@ import { compileToScene } from '@retikz/vanilla';
 
 import { renderSceneToImage } from '@retikz/render/canvas-node';
 
-const {
-  compileResult: { scene },
-} = compileToScene(ir);
+const { scene } = compileToScene(ir);
 const png = await renderSceneToImage(scene, {
   width: 960,
   height: 540,

@@ -3,7 +3,7 @@ import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { getSceneResourceMap } from '../_shared';
-import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
+import { applyTransform, buildPath, roundedRectPath } from './path-geometry';
 
 /** 命中测试坐标点（场景坐标系） */
 export type HitPoint = {
@@ -28,7 +28,7 @@ export type HitTestOptions = {
 const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
   switch (prim.type) {
     case 'rect':
-      roundedRectPath(ctx, prim.x, prim.y, prim.width, prim.height, prim.cornerRadius);
+      roundedRectPath(ctx, prim);
       return true;
     case 'ellipse':
       ctx.beginPath();
@@ -77,21 +77,23 @@ const hitPrim = (
   if (!(halfWidth > 0)) return false;
 
   ctx.save();
-  ctx.lineWidth = 2 * halfWidth;
-  ctx.lineCap = prim.lineCap ?? 'butt';
-  ctx.lineJoin = prim.lineJoin ?? 'miter';
-  ctx.setLineDash(prim.dashPattern ?? []);
-  ctx.lineDashOffset = prim.dashOffset ?? 0;
+  try {
+    ctx.lineWidth = 2 * halfWidth;
+    ctx.lineCap = prim.lineCap ?? 'butt';
+    ctx.lineJoin = prim.lineJoin ?? 'miter';
+    ctx.setLineDash(prim.dashPattern ?? []);
+    ctx.lineDashOffset = prim.dashOffset ?? 0;
 
-  const hit = ctx.isPointInStroke(point.x, point.y);
-  ctx.restore();
-  return hit;
+    return ctx.isPointInStroke(point.x, point.y);
+  } finally {
+    ctx.restore();
+  }
 };
 
 /** 判断点是否落在分组裁剪区内（无裁剪或资源缺失时返回 `true`） */
 const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefined, point: HitPoint): boolean => {
   if (path === undefined) return true;
-  buildClipPath(ctx, path);
+  buildPath(ctx, path.commands);
   return ctx.isPointInPath(point.x, point.y, path.fillRule);
 };
 
@@ -117,25 +119,21 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
     if (prim.type === 'group') {
       ctx.save();
+      try {
+        for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
+        const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
+        const path = resource?.kind === 'clip' ? resource.path : undefined;
+        if (!insideClip(ctx, path, point)) return null;
 
-      for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
-      const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
-      const path = resource?.kind === 'clip' ? resource.path : undefined;
-      if (!insideClip(ctx, path, point)) {
-        ctx.restore();
+        for (let i = prim.children.length - 1; i >= 0; i--) {
+          const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
+          if (result !== null) return result;
+        }
+
         return null;
+      } finally {
+        ctx.restore();
       }
-
-      let result: string | null = null;
-
-      for (let i = prim.children.length - 1; i >= 0; i--) {
-        result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
-        if (result !== null) break;
-      }
-
-      ctx.restore();
-
-      return result;
     }
 
     if (selfId === undefined) return null;
@@ -148,15 +146,17 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           const placement = getPathArrowPlacement(prim.commands, end);
           if (!placement) return null;
           ctx.save();
-          for (const transform of calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth))
-            applyTransform(ctx, transform);
-          let result: string | null = null;
-          for (let index = spec.marker.length - 1; index >= 0; index--) {
-            result = hitTestPrimitive(spec.marker[index], selfId, true);
-            if (result !== null) break;
+          try {
+            for (const transform of calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth))
+              applyTransform(ctx, transform);
+            for (let index = spec.marker.length - 1; index >= 0; index--) {
+              const result = hitTestPrimitive(spec.marker[index], selfId, true);
+              if (result !== null) return result;
+            }
+            return null;
+          } finally {
+            ctx.restore();
           }
-          ctx.restore();
-          return result;
         };
 
         const endResult = hitArrow(prim.arrowEnd, 'end');

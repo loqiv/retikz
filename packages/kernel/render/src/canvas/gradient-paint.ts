@@ -188,15 +188,17 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
   }
 
   ctx.save();
-  ctx.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-  const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
-  if (gradient !== undefined) {
-    if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-    ctx.fillStyle = gradient;
-    drawFill();
+  try {
+    ctx.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
+    const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
+    if (gradient !== undefined) {
+      if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
+      ctx.fillStyle = gradient;
+      drawFill();
+    }
+  } finally {
+    ctx.restore();
   }
-
-  ctx.restore();
 };
 
 /** 构建保持 objectBoundingBox 映射且不缩放描边几何的 Canvas stroke style */
@@ -271,23 +273,26 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   }
 
   offscreen.save();
-  offscreen.setTransform(
-    size.width / domainWidth,
-    0,
-    0,
-    size.height / domainHeight,
-    (-domainX * size.width) / domainWidth,
-    (-domainY * size.height) / domainHeight,
-  );
-  const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
-  if (gradient === undefined) {
+  let builtGradient = false;
+  try {
+    offscreen.setTransform(
+      size.width / domainWidth,
+      0,
+      0,
+      size.height / domainHeight,
+      (-domainX * size.width) / domainWidth,
+      (-domainY * size.height) / domainHeight,
+    );
+    const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
+    if (gradient !== undefined) {
+      offscreen.fillStyle = gradient;
+      offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);
+      builtGradient = true;
+    }
+  } finally {
     offscreen.restore();
-    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
   }
-
-  offscreen.fillStyle = gradient;
-  offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);
-  offscreen.restore();
+  if (!builtGradient) return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
 
   const pattern = ctx.createPattern(offscreen.canvas, 'no-repeat');
   if (pattern === null) return undefined;

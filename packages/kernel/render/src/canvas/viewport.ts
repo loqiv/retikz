@@ -1,10 +1,8 @@
 import type { BoundsRect } from '@retikz/math';
 
-import { calculateMeetFit } from '../_shared';
+import { calculateMeetFit, getCanvasPixelRatio } from '../_shared';
 
-/** Canvas 宿主没有提供有效像素比时按 1:1 绘制 */
-export const getCanvasPixelRatio = (ratio: number | undefined): number =>
-  ratio !== undefined && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+export { getCanvasPixelRatio };
 
 /** 计算场景坐标到 Canvas `setTransform` 的 6 元仿射矩阵（按宽高最小缩放比居中适配并乘以 `devicePixelRatio`） */
 export const sceneFitMatrix = (

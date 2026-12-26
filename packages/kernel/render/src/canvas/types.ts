@@ -4,7 +4,7 @@ import type { PerformanceTraceSink } from '@retikz/foundation';
  * Canvas 降级告警所涉及的功能类别
  * @todo 统一渲染降级告警: 让宿主用同一契约接收 SVG 与 Canvas 的降级告警
  */
-export type CanvasFeature = 'paint' | 'clip' | 'animation';
+export type CanvasFeature = 'paint' | 'animation';
 
 /** Canvas renderer 降级告警 */
 export type CanvasWarning = {
