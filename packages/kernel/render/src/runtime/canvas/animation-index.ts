@@ -9,7 +9,7 @@ import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import type { PrimitiveAnimationResolution } from '../../canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { AnimationChangeKind, createSemanticOwnerPublicIdMap, primitiveAtPath, SceneIdentityMap } from '../_shared';
+import { createSemanticOwnerPublicIdMap, primitiveAtPath, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, SceneRuntimeSnapshot } from '../_shared';
 
 /** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
@@ -236,7 +236,7 @@ export const prepareCandidateOccurrenceState = (input: {
   for (const change of input.diff.changes) {
     const currentToken = input.committedIndex.tokenByIdentity.get(change.identity);
     const nextToken = occurrenceIndex.tokenByIdentity.get(change.identity);
-    if (change.kind === AnimationChangeKind.Removed) {
+    if (change.removed) {
       if (currentToken !== undefined) {
         clockStore.remove(currentToken);
         timelineEndByToken.delete(currentToken);

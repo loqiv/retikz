@@ -1,31 +1,17 @@
 import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
-import type { ValueOf } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './frame';
 import { doesPrimitiveUsePaintContent } from './frame';
 import { isRuntimeStructurallyEqual } from './utils';
 
-/** 动画图元的变化类型 */
-export const AnimationChangeKind = {
-  /** 新增动画轨道 */
-  Added: 'added',
-  /** 既有动画轨道发生变化 */
-  Changed: 'changed',
-  /** 原有动画轨道已移除 */
-  Removed: 'removed',
-} as const;
-
-/** 动画图元的变化类型取值 */
-export type AnimationChangeKind = ValueOf<typeof AnimationChangeKind>;
-
 /** 单个动画图元在相邻修订间的轨道变化记录 */
 type AnimationChange = Readonly<{
   /** 图元的稳定场景身份 */
   identity: SceneIdentity;
-  /** 相对上一版本的轨道变化类型 */
-  kind: AnimationChangeKind;
+  /** 原有动画轨道是否已全部移除 */
+  removed: boolean;
 }>;
 
 /** 场景根节点与各图元动画轨道的结构化差异 */
@@ -63,11 +49,7 @@ export const diffCommitAnimations = (
     if ((!old?.length && !candidate?.length) || isRuntimeStructurallyEqual(old, candidate)) return;
     changes.push({
       identity,
-      kind: !old?.length
-        ? AnimationChangeKind.Added
-        : !candidate?.length
-          ? AnimationChangeKind.Removed
-          : AnimationChangeKind.Changed,
+      removed: !candidate?.length,
     });
   }, changedPaints);
   return { rootChanged: !isRuntimeStructurallyEqual(current.scene.animations, next.scene.animations), changes };

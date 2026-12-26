@@ -92,7 +92,7 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
   };
   const candidate = frame.prepare(message);
   expect(diffCommitAnimations(current, candidate.snapshot, message, candidate).changes).toEqual(
-    childIdentities.map(identity => ({ identity, kind: 'changed' })),
+    childIdentities.map(identity => ({ identity, removed: false })),
   );
   expect(children.map(child => tracksOf(child, next))).toEqual([[track(200)], [track(200)]]);
   candidate.commit();
