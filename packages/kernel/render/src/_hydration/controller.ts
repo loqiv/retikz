@@ -36,22 +36,21 @@ const minimalContext = (root: EventTarget, id: string, renderer: RenderMode): Hy
   animation: noopAnimationControls,
 });
 
-/** 查某 id 的某事件 handler 并以 `(event, context)` 调用（缺 handler 静默；context 恒构造） */
-const invoke = (
-  handlers: HydrationHandlers,
-  id: string | null,
-  name: RetikzEvent,
-  event: Event,
-  root: EventTarget,
-  buildContext: HydrationContextBuilder | undefined,
-  renderer: RenderMode,
-): void => {
-  if (id === null || !Object.hasOwn(handlers, id)) return;
+type InvokeContext = Readonly<{
+  handlers: HydrationHandlers;
+  root: EventTarget;
+  buildContext: HydrationContextBuilder | undefined;
+  renderer: RenderMode;
+}>;
 
-  const handler: ElementHandlers[RetikzEvent] = handlers[id][name];
+/** 查某 id 的某事件 handler 并以 `(event, context)` 调用（缺 handler 静默；context 恒构造） */
+const invoke = (ctx: InvokeContext, id: string | null, name: RetikzEvent, event: Event): void => {
+  if (id === null || !Object.hasOwn(ctx.handlers, id)) return;
+
+  const handler: ElementHandlers[RetikzEvent] = ctx.handlers[id][name];
   if (handler === undefined) return;
 
-  const context = buildContext ? buildContext(event, id) : minimalContext(root, id, renderer);
+  const context = ctx.buildContext ? ctx.buildContext(event, id) : minimalContext(ctx.root, id, ctx.renderer);
   handler(event, context);
 };
 
@@ -117,9 +116,11 @@ export const createHydrationController = (
     },
   });
 
+  const invokeCtx: InvokeContext = { handlers, root, buildContext, renderer };
+
   const listen = (domType: string, listener: (event: Event) => void): void => {
-    root.addEventListener(domType, listener);
     teardowns.push(() => root.removeEventListener(domType, listener));
+    root.addEventListener(domType, listener);
   };
 
   try {
@@ -133,9 +134,7 @@ export const createHydrationController = (
       if (name === RetikzEvent.PointerEnter || name === RetikzEvent.PointerLeave) continue;
       if (name === RetikzEvent.PointerMove && needsEnterLeave) continue;
 
-      listen(EVENT_DOM_TYPE[name], event =>
-        invoke(handlers, publicIdOf(locate(event)), name, event, root, buildContext, renderer),
-      );
+      listen(EVENT_DOM_TYPE[name], event => invoke(invokeCtx, publicIdOf(locate(event)), name, event));
     }
 
     // enter/leave 合成：与 pointerMove 共用单次 pointermove 监听与 locate(event)，避免重复命中测试
@@ -147,15 +146,13 @@ export const createHydrationController = (
       listen('pointermove', event => {
         const currentTarget = locate(event);
         const currentId = publicIdOf(currentTarget);
-        if (hasMove) invoke(handlers, currentId, RetikzEvent.PointerMove, event, root, buildContext, renderer);
+        if (hasMove) invoke(invokeCtx, currentId, RetikzEvent.PointerMove, event);
         if (hydrationTargetEquals(currentTarget, lastTarget)) return;
 
         const previousId = publicIdOf(lastTarget);
         lastTarget = currentTarget;
-        if (previousId !== null)
-          invoke(handlers, previousId, RetikzEvent.PointerLeave, event, root, buildContext, renderer);
-        if (currentId !== null)
-          invoke(handlers, currentId, RetikzEvent.PointerEnter, event, root, buildContext, renderer);
+        if (previousId !== null) invoke(invokeCtx, previousId, RetikzEvent.PointerLeave, event);
+        if (currentId !== null) invoke(invokeCtx, currentId, RetikzEvent.PointerEnter, event);
       });
 
       // 离开整图：清空命中态、把 last target 的 leave 补一次（同样先清状态再 invoke）
@@ -166,7 +163,7 @@ export const createHydrationController = (
         lastTarget = null;
         if (previousId === null) return;
 
-        invoke(handlers, previousId, RetikzEvent.PointerLeave, event, root, buildContext, renderer);
+        invoke(invokeCtx, previousId, RetikzEvent.PointerLeave, event);
       };
 
       // pointerleave 不冒泡、只在指针真正离开 root 时触发——最干净的「离开整图」信号

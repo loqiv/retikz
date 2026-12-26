@@ -1,7 +1,7 @@
 import type { BoundsRect } from '@retikz/math';
 
 /** 视口 meet-fit 拟合结果（等比缩放并居中对齐） */
-export type ViewportMeetFit = Readonly<{
+type ViewportMeetFit = Readonly<{
   /** 场景单位到视口 CSS 像素的等比缩放因子 */
   scale: number;
   /** 居中后场景原点相对视口左上角的水平留白偏移 */
@@ -29,6 +29,10 @@ export const calculateDisplaySize = (
     height: height ?? (width === undefined ? intrinsicHeight : (width * intrinsicHeight) / intrinsicWidth),
   };
 };
+
+/** Canvas 宿主没有提供有效像素比时按 1:1 绘制 */
+export const getCanvasPixelRatio = (ratio: number | undefined): number =>
+  ratio !== undefined && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
 
 /** 计算场景布局在目标视口尺寸中按 `xMidYMid meet` 居中适配的缩放比与留白偏移 */
 export const calculateMeetFit = (

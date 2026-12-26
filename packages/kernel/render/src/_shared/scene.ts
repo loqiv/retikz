@@ -4,7 +4,7 @@ import { visitSceneContent } from '@retikz/core';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
-export type PreparedSceneContent = {
+type PreparedSceneContent = {
   /** 按资源 id 查询当前快照资源 */
   resourceMap: ReadonlyMap<string, SceneResource>;
   /** 含动画的图元使用处列表，共享资源按宿主分别保存 */

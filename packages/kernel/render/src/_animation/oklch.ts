@@ -17,14 +17,18 @@ const clamp01 = (n: number): number => clamp(n, 0, 1);
 
 const CSS_DECIMAL_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
+const parseDecimal = (raw: string): number | null => {
+  if (!CSS_DECIMAL_PATTERN.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+};
+
 /** 严格解析 CSS alpha 分量（十进制 `0..1` 或百分比）；缺省返回 `1`，非法返回 `null` */
 const parseAlpha = (raw: string | undefined): number | null => {
   if (raw === undefined) return 1;
   const isPercent = raw.endsWith('%');
-  const numericText = isPercent ? raw.slice(0, -1) : raw;
-  if (!CSS_DECIMAL_PATTERN.test(numericText)) return null;
-  const value = Number(numericText);
-  if (!Number.isFinite(value)) return null;
+  const value = parseDecimal(isPercent ? raw.slice(0, -1) : raw);
+  if (value === null) return null;
   return clamp01(isPercent ? value / 100 : value);
 };
 
@@ -58,10 +62,13 @@ const parseOklchLiteral = (color: string): Oklch | null => {
     alphaRaw = trimmedAlpha;
   }
 
-  const L = channelParts[0].endsWith('%') ? parseFloat(channelParts[0]) / 100 : parseFloat(channelParts[0]);
-  const C = parseFloat(channelParts[1]);
-  const H = channelParts.length >= 3 ? parseFloat(channelParts[2]) : 0;
-  if (!Number.isFinite(L) || !Number.isFinite(C) || !Number.isFinite(H)) return null;
+  const lPart = channelParts[0];
+  const lIsPercent = lPart.endsWith('%');
+  const parsedL = parseDecimal(lIsPercent ? lPart.slice(0, -1) : lPart);
+  const C = parseDecimal(channelParts[1]);
+  const H = channelParts.length >= 3 ? parseDecimal(channelParts[2]) : 0;
+  if (parsedL === null || C === null || H === null) return null;
+  const L = lIsPercent ? parsedL / 100 : parsedL;
 
   const alpha = parseAlpha(alphaRaw);
   if (alpha === null) return null;
