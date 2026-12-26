@@ -31,6 +31,7 @@
 - 使用 TypeScript ESM；同一模块的同类导入合并声明，不重复书写相同种类的 `import` / `import type`，不同符号的类型与值导入按 [导入导出规范](imports-exports.md) 保持分离。
 - 互斥判别值达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链（数值区间、`in` 窄化与异构可选字段组合除外）。
 - 简单的条件返回值优先使用三元表达式，不拆成冗余的 `if/return`；分支含多条语句或嵌套过深时改用 `if` / `switch`。
+- 仅有一处消费且逻辑短小直白（约 1–6 行的单表达式、简单三元/正则替换、属性拼装或薄转发）时，直接内联在消费处，不额外抽取顶层私有 helper；仅在存在 ≥ 2 处真实复用、独立算法/递归/类型守卫，或能实质拆解长主流程（> ~60 行）与复杂嵌套时才抽取私有 helper。纯键值映射优先使用 `as const` 常量表而非包装函数。
 - 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，仅重载、`function*` 生成器、`asserts` 或必要 hoisting 例外；函数体仅含单条 `return` 的箭头函数省略花括号与 `return`（由 Oxlint `eslint/arrow-body-style` 强制）。
 - 实现已有契约接口的独立回调函数（如 `CompositeDefinition['prepare' | 'layout' | 'compose']`）时，直接将函数变量标注为契约成员类型，不重复手写各参数与返回值类型。
 - 避免仅为筛选聚合或取极值链式调用 `map` / `filter` / `sort` 产生多余中间数组与排序，优先使用单遍循环或 `reduce`。
