@@ -685,7 +685,7 @@ export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProper
 
 ## Playback and extensions
 
-#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/\_animation/runtime.ts"} startLine={29}>AnimationControls</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/\_animation/clock.ts"} startLine={10}>AnimationControls</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -693,14 +693,14 @@ export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProper
 
 <ApiTable>
 
-| Member             | Type                       | Default | Description                                                 |
-| ------------------ | -------------------------- | ------- | ----------------------------------------------------------- |
-| `dispose`          | `() => void`               | —       | Stop and release animation frames, observers, and listeners |
-| `pause`            | `() => void`               | —       | Pause while retaining the current time                      |
-| `play`             | `() => void`               | —       | Start or resume playback                                    |
-| `readonly running` | `boolean`                  | —       | Whether playback is active                                  |
-| `seek`             | `(timeMs: number) => void` | —       | Seek to a time in milliseconds and render that frame        |
-| `readonly time`    | `number`                   | —       | Current time in milliseconds                                |
+| Member               | Type                       | Default | Description                                                 |
+| -------------------- | -------------------------- | ------- | ----------------------------------------------------------- |
+| `dispose`            | `() => void`               | —       | Stop and release animation frames, observers, and listeners |
+| `readonly isRunning` | `boolean`                  | —       | Whether playback is active                                  |
+| `pause`              | `() => void`               | —       | Pause while retaining the current time                      |
+| `play`               | `() => void`               | —       | Start or resume playback                                    |
+| `seek`               | `(timeMs: number) => void` | —       | Seek to a time in milliseconds and render that frame        |
+| `readonly time`      | `number`                   | —       | Current time in milliseconds                                |
 
 </ApiTable>
 
@@ -715,7 +715,7 @@ export type AnimationControls = {
   seek: (timeMs: number) => void;
   dispose: () => void;
   readonly time: number;
-  readonly running: boolean;
+  readonly isRunning: boolean;
 };
 ```
 

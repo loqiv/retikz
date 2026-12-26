@@ -75,7 +75,7 @@ const findPropertyDescriptor = (value: object, key: PropertyKey): PropertyDescri
 
 const captureAnimationState = <TValue extends number | boolean>(
   controls: object,
-  key: 'time' | 'running',
+  key: 'time' | 'isRunning',
   validate: (value: unknown) => value is TValue,
 ): (() => TValue) => {
   const descriptor = findPropertyDescriptor(controls, key);
@@ -127,7 +127,7 @@ const freezeAnimationControls = (
   );
   const readRunning = captureAnimationState<boolean>(
     candidate,
-    'running',
+    'isRunning',
     (value): value is boolean => typeof value === 'boolean',
   );
 
@@ -147,7 +147,7 @@ const freezeAnimationControls = (
     get time() {
       return readTime();
     },
-    get running() {
+    get isRunning() {
       return readRunning();
     },
   };
@@ -174,8 +174,7 @@ const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, Animati
 export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => {
   let options: RenderTargetOptions;
   try {
-    if (input.backend === 'svg') options = { ...input };
-    else options = { ...input };
+    options = { ...input, backend: input.backend, host: input.host } as RenderTargetOptions;
   } catch (cause) {
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause });
   }
@@ -207,6 +206,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
   if (options.rendererLease === undefined) leaseOwners.set(lease, owner);
   let committedRead: RendererRead | undefined;
   let disposed = false;
+  let disposeInProgress = false;
   const leaseRevision = options.rendererLease === undefined ? undefined : executor.read().snapshot.revision;
   const offset = leaseRevision === undefined ? 0 : leaseRevision + 1;
   const animationControlsCache = new WeakMap<object, AnimationControls>();
@@ -252,10 +252,13 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
           },
           rollback: () => {
             committed = false;
-            token.rollback();
-            committedRead = priorRead;
-            if (priorOwner === undefined) leaseOwners.delete(lease);
-            else leaseOwners.set(lease, priorOwner);
+            try {
+              token.rollback();
+            } finally {
+              committedRead = priorRead;
+              if (priorOwner === undefined) leaseOwners.delete(lease);
+              else leaseOwners.set(lease, priorOwner);
+            }
           },
           dispose: () => {
             try {
@@ -285,14 +288,20 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
       }
     },
     dispose: () => {
+      if (disposeInProgress) return;
       disposed = true;
       committedRead = undefined;
       if (
         leaseOwners.get(lease) === owner ||
         (leaseOwners.get(lease) === undefined && options.rendererLease === undefined)
       ) {
-        executor.dispose();
-        leaseOwners.delete(lease);
+        disposeInProgress = true;
+        try {
+          executor.dispose();
+          leaseOwners.delete(lease);
+        } finally {
+          disposeInProgress = false;
+        }
       }
     },
   };

@@ -3,19 +3,18 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import { hasSceneAnimations } from '../../_animation';
 import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
+import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';
 import { diffCommitAnimations } from '../runtime-options';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import { prepareCanvasScene } from '../scene-frame';
-import { createHydrationCleanupQueue, runBestEffortCleanup, isRuntimeStructurallyEqual } from '../shared';
+import { createDisposableCleanupQueue, runBestEffortCleanup, isRuntimeStructurallyEqual } from '../shared';
 import type { CanvasAnimationState } from './animation';
 import {
   recoverCanvasAnimationCommitFailure,
   createCanvasAnimation,
-  createCanvasAnimationCleanupQueue,
   recoverCanvasAnimationSetupFailure,
 } from './animation';
 import {
@@ -51,8 +50,8 @@ export const createBuiltinCanvasRenderer = (
   let currentDisplayList: ReadonlyArray<CanvasDisplayItem> | undefined;
   let currentConfig: InputRenderRuntimeConfig | undefined;
   let currentHostStyle: CanvasHostStyle | undefined;
-  const candidateHydrationCleanup = createHydrationCleanupQueue();
-  const candidateAnimationCleanup = createCanvasAnimationCleanupQueue();
+  const candidateHydrationCleanup = createDisposableCleanupQueue<HydrationController>();
+  const candidateAnimationCleanup = createDisposableCleanupQueue<CanvasAnimationState>();
 
   const redraw = (): void => {
     if (currentSnapshot === undefined || currentConfig === undefined) return;
@@ -65,17 +64,16 @@ export const createBuiltinCanvasRenderer = (
     }
 
     const time = currentConfig.animation?.snapshotAt ?? (currentConfig.animation?.enabled === false ? undefined : 0);
-    const bitmap = createBitmap(
+    const bitmap = createBitmap({
       host,
-      calculateCanvasBitmapSize(currentSnapshot, currentConfig, immutableOptions),
-      currentSnapshot,
-      currentConfig,
-      immutableOptions,
+      size: calculateCanvasBitmapSize(currentSnapshot, currentConfig, immutableOptions),
+      snapshot: currentSnapshot,
+      options: immutableOptions,
       hostStyle,
       time,
-      undefined,
-      imageLoader.getImage,
-    );
+      animationFrame: undefined,
+      getImage: imageLoader.getImage,
+    });
     currentBitmap = bitmap;
     if (host.width !== bitmap.width) host.width = bitmap.width;
     if (host.height !== bitmap.height) host.height = bitmap.height;
@@ -128,14 +126,14 @@ export const createBuiltinCanvasRenderer = (
         currentAnimation !== undefined &&
         config.animation?.enabled !== false &&
         config.animation?.snapshotAt === undefined &&
-        hasSceneAnimations(prepareCanvasScene(snapshot)) &&
+        hasSceneAnimations(prepareRuntimeSceneContent(snapshot.scene)) &&
         !replaceScene &&
         isRuntimeStructurallyEqual(currentPaintConfig, config.animation);
       const candidateTime = reuseAnimation
         ? currentAnimation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
       const animationCandidate = reuseAnimation
-        ? currentAnimation?.stage(snapshot, config, diffCommitAnimations(currentSnapshot, snapshot, patch, frame))
+        ? currentAnimation?.stage(snapshot, diffCommitAnimations(currentSnapshot, snapshot, patch, frame))
         : undefined;
 
       const targetSize = calculateCanvasBitmapSize(snapshot, config, immutableOptions);
@@ -145,6 +143,7 @@ export const createBuiltinCanvasRenderer = (
         host.width === targetSize.width &&
         host.height === targetSize.height;
       const hostStyle = readCanvasHostStyle(host);
+      const hostStyleStable = isRuntimeStructurallyEqual(currentHostStyle, hostStyle);
       const reuseBitmap =
         patch?.patches.length === 0 &&
         patch.root === undefined &&
@@ -152,28 +151,26 @@ export const createBuiltinCanvasRenderer = (
         bitmapSizeStable &&
         currentSnapshot?.scene === snapshot.scene &&
         isRuntimeStructurallyEqual(currentPaintConfig, config.animation) &&
-        isRuntimeStructurallyEqual(currentHostStyle, hostStyle);
+        hostStyleStable;
 
       const displayUpdate =
-        reuseBitmap || !bitmapSizeStable
+        reuseBitmap || !bitmapSizeStable || !hostStyleStable
           ? undefined
           : prepareDisplayListUpdate(currentDisplayList, patch, frame.rootOf);
 
       // display list 会拒绝任意层级的 animation，dirty rollback 因而可安全读取 committed bitmap
       const incrementalBitmap =
         displayUpdate !== undefined && currentBitmap !== undefined
-          ? createIncrementalBitmap(
+          ? createIncrementalBitmap({
               host,
-              currentBitmap,
+              committedBitmap: currentBitmap,
               snapshot,
-              config,
-              immutableOptions,
+              options: immutableOptions,
               hostStyle,
-              candidateTime,
-              animationCandidate,
-              imageStage.getImage,
-              displayUpdate,
-            )
+              time: candidateTime,
+              getImage: imageStage.getImage,
+              update: displayUpdate,
+            })
           : undefined;
       const bitmap = reuseBitmap
         ? currentBitmap
@@ -181,23 +178,22 @@ export const createBuiltinCanvasRenderer = (
           ? incrementalBitmap.bitmap
           : incrementalBitmap?.kind === 'offscreen'
             ? currentBitmap
-            : createBitmap(
+            : createBitmap({
                 host,
-                targetSize,
+                size: targetSize,
                 snapshot,
-                config,
-                immutableOptions,
+                options: immutableOptions,
                 hostStyle,
-                candidateTime,
-                animationCandidate,
-                imageStage.getImage,
-              );
+                time: candidateTime,
+                animationFrame: animationCandidate,
+                getImage: imageStage.getImage,
+              });
 
       const candidateDisplayList = reuseBitmap
         ? currentDisplayList
         : (displayUpdate?.items ?? buildDisplayList(snapshot));
       const rollbackBitmap =
-        reuseBitmap || currentSnapshot === undefined || incrementalBitmap !== undefined
+        reuseBitmap || incrementalBitmap !== undefined || host.width <= 0 || host.height <= 0
           ? undefined
           : captureBitmap(host);
 
@@ -288,7 +284,8 @@ export const createBuiltinCanvasRenderer = (
           }
 
           if (!reuseAnimation && previousAnimation !== undefined) {
-            previousAnimationRunning = previousAnimation.controls.running;
+            // 先记录运行态，避免 suspend() 内部抛错时 rollback 丢失恢复标记
+            previousAnimationRunning = previousAnimation.controls.isRunning;
             previousAnimationRunning = previousAnimation.suspend();
           }
 

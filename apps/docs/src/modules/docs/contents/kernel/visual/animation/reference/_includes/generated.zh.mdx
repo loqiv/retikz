@@ -700,7 +700,7 @@ export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProper
 
 ## 播放与扩展
 
-#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/\_animation/runtime.ts"} startLine={29}>AnimationControls</ApiSourceLink>
+#### <ApiSourceLink label={"AnimationControls"} path={"packages/kernel/render/src/\_animation/clock.ts"} startLine={10}>AnimationControls</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -708,14 +708,14 @@ export type AnimationTransformProperty = ValueOf<typeof AnimationTransformProper
 
 <ApiTable>
 
-| 成员               | 类型                       | 默认值 | 说明                                    |
-| ------------------ | -------------------------- | ------ | --------------------------------------- |
-| `dispose`          | `() => void`               | —      | 停止并释放（rAF / observer / listener） |
-| `pause`            | `() => void`               | —      | 暂停（保留当前时刻）                    |
-| `play`             | `() => void`               | —      | 开始 / 继续播放                         |
-| `readonly running` | `boolean`                  | —      | 是否在播放                              |
-| `seek`             | `(timeMs: number) => void` | —      | 跳到指定时刻（毫秒）并渲染该帧          |
-| `readonly time`    | `number`                   | —      | 当前时刻（毫秒）                        |
+| 成员                 | 类型                       | 默认值 | 说明                                    |
+| -------------------- | -------------------------- | ------ | --------------------------------------- |
+| `dispose`            | `() => void`               | —      | 停止并释放（rAF / observer / listener） |
+| `readonly isRunning` | `boolean`                  | —      | 是否在播放                              |
+| `pause`              | `() => void`               | —      | 暂停（保留当前时刻）                    |
+| `play`               | `() => void`               | —      | 开始 / 继续播放                         |
+| `seek`               | `(timeMs: number) => void` | —      | 跳到指定时刻（毫秒）并渲染该帧          |
+| `readonly time`      | `number`                   | —      | 当前时刻（毫秒）                        |
 
 </ApiTable>
 
@@ -730,7 +730,7 @@ export type AnimationControls = {
   seek: (timeMs: number) => void;
   dispose: () => void;
   readonly time: number;
-  readonly running: boolean;
+  readonly isRunning: boolean;
 };
 ```
 

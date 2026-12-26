@@ -5,17 +5,26 @@ import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import { SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import { createSceneIdentityMap, runBestEffortCleanup } from '../shared';
-import type { SceneIdentityMap } from '../shared';
-import { bindWaapiDescriptorElements, recoverWaapiBindingSetupFailure } from './waapi';
+import type { DisposableCleanupQueue, SceneIdentityMap } from '../shared';
+import {
+  bindWaapiDescriptorElements,
+  prepareWaapiSuspension,
+  recoverWaapiBindingSetupFailure,
+  resolveWaapiTriggerElement,
+} from './waapi';
 
 /** 可在 renderer commit / rollback 间失活并恢复的 WAAPI ownership */
 export type SvgAnimationControl = Readonly<{
   /** 对外稳定控制器 */
   controls: AnimationControls;
-  /** renderer transaction 绕过公开 gate 执行的内部暂停 */
-  suspend: () => void;
+  /** renderer transaction 绕过公开 gate 预捕获原运行态并返回暂停/恢复句柄 */
+  prepareSuspend: () => Readonly<{ pause: () => void; resume: () => void }>;
   /** 本 binding 当前对应的实际 descriptor elements */
   elements: ReadonlyArray<Element>;
+  /** 本 binding 创建时各元素上已物化的 `data-retikz-anim` 签名，用于检测几何/布局派生变更 */
+  signatures: ReadonlyArray<string | null>;
+  /** 本 binding 创建时各元素解析出的触发宿主元素，用于检测宿主元素替换 */
+  triggerElements: ReadonlyArray<Element>;
   /** commit 原子切换使用的内部可见性门 */
   gate: { enabled: boolean };
 }>;
@@ -35,6 +44,17 @@ export type SvgAnimationState = Readonly<{
   root?: SvgAnimationControl;
   /** 各 animated occurrence 的独立 controls */
   bindings: ReadonlyArray<SvgAnimationBinding>;
+}>;
+
+/** 创建 SVG WAAPI 动画状态所需的输入参数 */
+type CreateSvgAnimationStateInput = Readonly<{
+  host: SVGSVGElement;
+  snapshot: SceneRuntimeSnapshot;
+  elements: SceneIdentityMap<SVGElement>;
+  diff: SceneAnimationDescriptorDiff;
+  previous: SvgAnimationState | undefined;
+  preserve: boolean;
+  cleanupQueue: DisposableCleanupQueue<AnimationControls>;
 }>;
 
 /** 把 root 与 occurrence controls 聚合为稳定的公开动画控制器 */
@@ -71,51 +91,16 @@ const combineSvgAnimationControls = (children: ReadonlyArray<SvgAnimationControl
     get time() {
       return controls[0]?.time ?? 0;
     },
-    get running() {
-      return !cleanupStarted && controls.some(control => control.running);
+    get isRunning() {
+      return !cleanupStarted && controls.some(control => control.isRunning);
     },
   });
-};
-
-/** 跨 prepared token 保留失败 WAAPI controls 的 renderer 级清理队列 */
-type SvgAnimationCleanupQueue = Readonly<{
-  /** 尝试清理 controls；失败时保留到 pending 队列 */
-  dispose: (controls: AnimationControls) => void;
-  /** 直接保留已确认初次清理失败的 controls */
-  retain: (controls: AnimationControls) => void;
-  /** best-effort 重试全部 pending controls */
-  disposePending: () => void;
-}>;
-
-/** 创建 renderer 生命周期内的 WAAPI controls 清理队列 */
-export const createSvgAnimationCleanupQueue = (): SvgAnimationCleanupQueue => {
-  const pending = new Set<AnimationControls>();
-
-  const dispose = (controls: AnimationControls): void => {
-    try {
-      controls.dispose();
-      pending.delete(controls);
-    } catch (cause) {
-      pending.add(controls);
-      throw cause;
-    }
-  };
-
-  const retain = (controls: AnimationControls): void => {
-    pending.add(controls);
-  };
-
-  const disposePending = (): void => {
-    runBestEffortCleanup([...pending].map(controls => () => dispose(controls)));
-  };
-
-  return Object.freeze({ dispose, retain, disposePending });
 };
 
 /** 创建受内部 gate 保护、可在 rollback 恢复的 WAAPI control */
 const createSvgAnimationControl = (
   elements: ReadonlyArray<Element>,
-  cleanupQueue: SvgAnimationCleanupQueue,
+  cleanupQueue: DisposableCleanupQueue<AnimationControls>,
 ): SvgAnimationControl => {
   const gate = { enabled: true };
   let raw: AnimationControls;
@@ -149,17 +134,33 @@ const createSvgAnimationControl = (
     get time() {
       return raw.time;
     },
-    get running() {
-      return gate.enabled && raw.running;
+    get isRunning() {
+      return gate.enabled && raw.isRunning;
     },
   });
 
-  return Object.freeze({ controls, suspend: () => raw.pause(), elements: Object.freeze([...elements]), gate });
+  const signatures = Object.freeze(elements.map(element => element.getAttribute('data-retikz-anim')));
+  const triggerElements = Object.freeze(elements.map(resolveWaapiTriggerElement));
+
+  return Object.freeze({
+    controls,
+    prepareSuspend: () => prepareWaapiSuspension(raw),
+    elements: Object.freeze([...elements]),
+    signatures,
+    triggerElements,
+    gate,
+  });
 };
 
-/** 判断新 binding 是否仍指向完全相同的 materialized descriptor elements */
-const sameAnimationElements = (left: ReadonlyArray<Element>, right: ReadonlyArray<Element>): boolean =>
-  left.length === right.length && left.every((element, index) => element === right[index]);
+/** 判断新 binding 是否仍指向完全相同的 materialized descriptor elements、签名与触发宿主 */
+const canReuseAnimationControl = (existing: SvgAnimationControl, elements: ReadonlyArray<Element>): boolean =>
+  existing.elements.length === elements.length &&
+  existing.elements.every(
+    (element, index) =>
+      element === elements[index] &&
+      element.getAttribute('data-retikz-anim') === existing.signatures[index] &&
+      resolveWaapiTriggerElement(element) === existing.triggerElements[index],
+  );
 
 /** 按 SceneIdentity 归并当前 DOM 中的 WAAPI descriptor elements */
 export const groupSvgWaapiElements = (
@@ -216,18 +217,13 @@ export const groupSvgWaapiElements = (
 
 /** 创建按 SceneIdentity 增量复用的 SVG WAAPI state，并返回事务清理集合 */
 export const createSvgAnimationState = (
-  host: SVGSVGElement,
-  snapshot: SceneRuntimeSnapshot,
-  elements: SceneIdentityMap<SVGElement>,
-  diff: SceneAnimationDescriptorDiff,
-  previous: SvgAnimationState | undefined,
-  preserve: boolean,
-  cleanupQueue: SvgAnimationCleanupQueue,
+  input: CreateSvgAnimationStateInput,
 ): Readonly<{
   state: SvgAnimationState;
   created: ReadonlyArray<SvgAnimationControl>;
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
+  const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
   const grouped = groupSvgWaapiElements(host, snapshot, elements);
   const previousByIdentity = createSceneIdentityMap(
     previous?.bindings.map(binding => [binding.identity, binding]) ?? [],
@@ -246,7 +242,7 @@ export const createSvgAnimationState = (
         existing !== undefined &&
         (changeByIdentity.get(group.identity) ?? SceneAnimationOccurrenceChangeKind.Unchanged) ===
           SceneAnimationOccurrenceChangeKind.Unchanged &&
-        sameAnimationElements(existing.elements, group.elements)
+        canReuseAnimationControl(existing, group.elements)
       ) {
         reusedControls.add(existing);
         return existing;
@@ -262,7 +258,7 @@ export const createSvgAnimationState = (
       preserve &&
       !diff.rootChanged &&
       previous?.root !== undefined &&
-      sameAnimationElements(previous.root.elements, grouped.root)
+      canReuseAnimationControl(previous.root, grouped.root)
         ? previous.root
         : grouped.root.length === 0
           ? undefined

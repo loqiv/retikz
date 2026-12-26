@@ -3,7 +3,7 @@ import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { IdClockRegistry } from '../_animation';
+import type { IdClockStore } from '../_animation';
 import { calculateMeetFit } from '../_shared';
 import type { RenderMode } from '../runtime';
 import type { HydrationGeometry } from './geometry';
@@ -61,14 +61,16 @@ export type HydrationContext = {
 /** 命中 id 后构造上下文：控制器恒以 `handler(event, buildContext(event, id))` 调用 */
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
-/** createIdClockAnimationControls 的运行时选项（registry + 时钟 + 重绘） */
-export type IdClockAnimationControlsOptions = {
-  /** 按 id 的虚拟时钟登记表 */
-  registry: IdClockRegistry;
+/** createIdClockAnimationControls 的运行时选项（clockStore + 时钟 + 重绘） */
+type IdClockAnimationControlsOptions = {
+  /** 按 id 的虚拟时钟状态存储 */
+  clockStore: IdClockStore;
   /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
   clockTime: () => number;
   /** 确保 rAF 时钟在跑（play / restart / seek 后调用，使有效时刻推进） */
   ensurePlaying: () => void;
+  /** pause / stop 后同步收缩共享时钟期限，避免无活动轨道时继续空转 */
+  syncClock?: () => void;
   /** 立即按当前状态重绘一帧（pause / stop 即时反映；时钟在跑时可省，但调用幂等无害） */
   renderFrame: () => void;
   /** 命中元素 id（`id` 省略时默认作用于它） */
@@ -78,7 +80,7 @@ export type IdClockAnimationControlsOptions = {
 };
 
 /** createContextBuilder 的 renderer 专有选项片段 */
-export type HydrationContextBuilderOptions = {
+type HydrationContextBuilderOptions = {
   /** 渲染后端 */
   renderer: RenderMode;
   /** figure 根（svg root / canvas） */
@@ -105,7 +107,7 @@ export const noopAnimationControls: HydrationAnimationControls = {
 };
 
 /** 深度优先搜索首个匹配 id 的图元元数据（同 id 共享）；未命中返回 `undefined` */
-export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined => {
+const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined => {
   const findMetaInPrimitives = (prims: ReadonlyArray<ScenePrimitive>): JsonObject | undefined => {
     for (const prim of prims) {
       if (prim.id === id && prim.meta !== undefined) return prim.meta;
@@ -122,14 +124,14 @@ export const findSceneMeta = (scene: Scene, id: string): JsonObject | undefined 
 };
 
 /**
- * 帧驱动画布（Canvas / WebGPU）per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockRegistry 给每个 id 叠加独立虚拟时钟
- * @description `ctx.animation.restart(id)` 等作用于该 public id 聚合的全部 occurrence（缺省命中 owner）：登记表记
+ * 帧驱动画布（Canvas / WebGPU）per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockStore 给每个 id 叠加独立虚拟时钟
+ * @description `ctx.animation.restart(id)` 等作用于该 public id 聚合的全部 occurrence（缺省命中 owner）：状态表记
  *   offset / pause / active / stop，后端按各 occurrence 有效时刻求值。play / restart / seek 后确保时钟在跑；每次操作后重绘一帧
  */
 export const createIdClockAnimationControls = (
   options: IdClockAnimationControlsOptions,
 ): HydrationAnimationControls => {
-  const { registry, clockTime, ensurePlaying, renderFrame, defaultId, resolveIds } = options;
+  const { clockStore, clockTime, ensurePlaying, syncClock, renderFrame, defaultId, resolveIds } = options;
 
   const targets = (id: string | undefined): ReadonlyArray<string> => {
     if (id === undefined) return resolveIds?.(defaultId) ?? [defaultId];
@@ -138,25 +140,27 @@ export const createIdClockAnimationControls = (
 
   return {
     play: id => {
-      for (const target of targets(id)) registry.play(target, clockTime());
+      for (const target of targets(id)) clockStore.play(target, clockTime());
       ensurePlaying();
       renderFrame();
     },
     pause: id => {
-      for (const target of targets(id)) registry.pause(target, clockTime());
+      for (const target of targets(id)) clockStore.pause(target, clockTime());
+      syncClock?.();
       renderFrame();
     },
     restart: id => {
-      for (const target of targets(id)) registry.restart(target, clockTime());
+      for (const target of targets(id)) clockStore.restart(target, clockTime());
       ensurePlaying();
       renderFrame();
     },
     stop: id => {
-      for (const target of targets(id)) registry.stop(target);
+      for (const target of targets(id)) clockStore.stop(target);
+      syncClock?.();
       renderFrame();
     },
     seek: (timeMs, id) => {
-      for (const target of targets(id)) registry.seek(target, timeMs, clockTime());
+      for (const target of targets(id)) clockStore.seek(target, timeMs, clockTime());
       ensurePlaying();
       renderFrame();
     },

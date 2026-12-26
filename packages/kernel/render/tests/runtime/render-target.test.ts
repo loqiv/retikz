@@ -209,7 +209,6 @@ describe('prepareRuntimeConfig', () => {
       ],
       animation: { enabled: true, snapshotAt: 12 },
       canvas: { width: 320, height: 180 },
-      cachePolicy: 'static' as const,
     };
 
     const config = prepareRuntimeConfig(input);
@@ -380,7 +379,6 @@ describe('createRenderTarget', () => {
 
     session.updateConfig({
       animation: { enabled: false },
-      cachePolicy: 'dynamic',
     });
 
     expect(renderer.prepare).toHaveBeenCalledTimes(2);
@@ -729,7 +727,7 @@ describe('createRenderTarget', () => {
       seek: vi.fn(),
       dispose: vi.fn(),
       time: 12,
-      running: false,
+      isRunning: false,
     };
     const renderer = defineRenderer({
       backend: 'svg',
@@ -770,4 +768,178 @@ describe('createRenderTarget', () => {
     expect(animation.time).toBe(12);
     expect(Object.isFrozen(animation)).toBe(true);
   });
+});
+
+it('L-09：renderer dispose 同步重入时不重复调用外部 dispose，抛错后仍允许显式重试', () => {
+  const host = Object.freeze({ tagName: 'svg' }) as unknown as SVGSVGElement;
+  let reentrantAttempted = false;
+  let shouldThrow = true;
+  let calls = 0;
+  const targetHolder: { dispose?: () => void } = {};
+
+  const renderer = defineRenderer({
+    backend: 'svg',
+    host,
+    capability: 'entity',
+    prepare: () => ({ commit: () => undefined, rollback: () => undefined, dispose: () => undefined }),
+    read: () => ({ revision: 0 }),
+    dispose: () => {
+      calls += 1;
+      if (!reentrantAttempted) {
+        reentrantAttempted = true;
+        targetHolder.dispose?.();
+      }
+      if (shouldThrow) {
+        shouldThrow = false;
+        throw new Error('transient dispose error');
+      }
+    },
+  });
+
+  const handle = createRenderTarget({
+    backend: 'svg',
+    host,
+    rendererFactory: (() => renderer) as unknown as RendererFactory,
+    immutableOptions: { backend: 'svg', idPrefix: 'reentrant' },
+    configuration: () => ({}),
+  });
+  targetHolder.dispose = () => handle.target.dispose?.();
+
+  expect(() => handle.target.dispose?.()).toThrow('transient dispose error');
+  expect(calls).toBe(1);
+  expect(() => handle.target.dispose?.()).not.toThrow();
+  expect(calls).toBe(2);
+  expect(() => handle.target.dispose?.()).not.toThrow();
+  expect(calls).toBe(2);
+});
+
+it('B-01：token.rollback 抛错后 target.read 与租约所有权仍恢复至旧版本', () => {
+  const host = Object.freeze({ tagName: 'svg' }) as unknown as SVGSVGElement;
+  let committedRevision: number | undefined;
+  const renderer = defineRenderer({
+    backend: 'svg',
+    host,
+    capability: 'entity',
+    prepare: message => {
+      const previous = committedRevision;
+      return {
+        commit: () => {
+          committedRevision = message.revision;
+        },
+        rollback: () => {
+          committedRevision = previous;
+          throw new Error('rollback boom');
+        },
+        dispose: () => undefined,
+      };
+    },
+    read: () => ({ revision: committedRevision! }),
+    dispose: () => undefined,
+  });
+
+  const handle = createRenderTarget({
+    backend: 'svg',
+    host,
+    rendererFactory: (() => renderer) as unknown as RendererFactory,
+    immutableOptions: { backend: 'svg', idPrefix: 'b01' },
+    configuration: () => ({}),
+  });
+
+  const s0: SceneCommit = {
+    kind: 'snapshot',
+    revision: 0,
+    scene: {
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [],
+    },
+    identities: [],
+  };
+  const p0 = handle.target.prepare(s0);
+  p0.commit();
+  p0.dispose();
+  expect(handle.read().snapshot.revision).toBe(0);
+
+  const p1 = handle.target.prepare({ ...s0, revision: 1 });
+  p1.commit();
+  expect(handle.read().snapshot.revision).toBe(1);
+  expect(() => p1.rollback()).toThrow('rollback boom');
+  expect(handle.read().snapshot.revision).toBe(0);
+  handle.target.dispose?.();
+});
+
+it('B-02：租约交接 A → B 后，重入 dispose 抛错时不丢失租约所有权且允许显式重试', () => {
+  const host = Object.freeze({ tagName: 'svg' }) as unknown as SVGSVGElement;
+  let committedRevision: number | undefined;
+  let reenter = true;
+  let failOnce = true;
+  let disposeCalls = 0;
+  const holderB: { dispose?: () => void } = {};
+
+  const renderer = defineRenderer({
+    backend: 'svg',
+    host,
+    capability: 'entity',
+    prepare: message => ({
+      commit: () => {
+        committedRevision = message.revision;
+      },
+      rollback: () => undefined,
+      dispose: () => undefined,
+    }),
+    read: () => ({ revision: committedRevision! }),
+    dispose: () => {
+      disposeCalls += 1;
+      if (reenter) {
+        reenter = false;
+        holderB.dispose?.();
+      }
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('leased dispose fail');
+      }
+    },
+  });
+
+  const s0: SceneCommit = {
+    kind: 'snapshot',
+    revision: 0,
+    scene: {
+      layout: { x: 0, y: 0, width: 10, height: 10 },
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [],
+    },
+    identities: [],
+  };
+  const targetA = createRenderTarget({
+    backend: 'svg',
+    host,
+    rendererFactory: (() => renderer) as unknown as RendererFactory,
+    immutableOptions: { backend: 'svg', idPrefix: 'lease-a' },
+    configuration: () => ({}),
+  });
+  const p0 = targetA.target.prepare(s0);
+  p0.commit();
+  p0.dispose();
+
+  const targetB = createRenderTarget({
+    backend: 'svg',
+    host,
+    rendererFactory: (() => renderer) as unknown as RendererFactory,
+    rendererLease: targetA.lease,
+    immutableOptions: { backend: 'svg', idPrefix: 'lease-b' },
+    configuration: () => ({}),
+  });
+  const p1 = targetB.target.prepare(s0);
+  p1.commit();
+  p1.dispose();
+  targetA.target.dispose?.();
+
+  holderB.dispose = () => targetB.target.dispose?.();
+  expect(() => targetB.target.dispose?.()).toThrow('leased dispose fail');
+  expect(disposeCalls).toBe(1);
+  expect(() => targetB.target.dispose?.()).not.toThrow();
+  expect(disposeCalls).toBe(2);
 });

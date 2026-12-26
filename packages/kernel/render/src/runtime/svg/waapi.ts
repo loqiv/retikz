@@ -46,6 +46,13 @@ const waapiBindingSetupFailures = new WeakMap<
   Readonly<{ cause: unknown; controls: AnimationControls }>
 >();
 
+type WaapiSuspension = Readonly<{
+  pause: () => void;
+  resume: () => void;
+}>;
+
+const waapiSuspendHandlers = new WeakMap<AnimationControls, () => WaapiSuspension>();
+
 /** 创建 WAAPI binding 构建与初次清理双重失败 */
 const createWaapiBindingSetupError = (
   cause: unknown,
@@ -63,7 +70,8 @@ const createWaapiBindingSetupError = (
   return error;
 };
 
-const findTriggerElement = (element: Element): Element => {
+/** 解析 WAAPI descriptor 实际挂载事件或可见性监听的触发宿主元素 */
+export const resolveWaapiTriggerElement = (element: Element): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
 
@@ -365,7 +373,7 @@ export const bindWaapiDescriptorElements = (
       const first = animations[0] as Animation | undefined;
       return Number(first?.currentTime ?? 0);
     },
-    get running() {
+    get isRunning() {
       return !cleanupStarted && animations.some(animation => animation.playState === 'running');
     },
   });
@@ -384,7 +392,7 @@ export const bindWaapiDescriptorElements = (
         return;
       }
 
-      const triggerElement = findTriggerElement(element);
+      const triggerElement = resolveWaapiTriggerElement(element);
 
       for (const descriptor of descriptors) {
         if (hasCleanupStarted()) break;
@@ -419,7 +427,36 @@ export const bindWaapiDescriptorElements = (
     throw cause;
   }
 
+  waapiSuspendHandlers.set(controls, () => {
+    const running = animations.filter(animation => animation.playState === 'running');
+    return Object.freeze({
+      pause: () => {
+        for (const animation of animations) {
+          if (cleanupStarted) break;
+          animation.pause();
+        }
+      },
+      resume: () => {
+        if (cleanupStarted) return;
+        for (const animation of running) animation.play();
+      },
+    });
+  });
+
   return controls;
+};
+
+/** 预捕获 WAAPI binding 中正在运行的动画，返回可分步执行的暂停与恢复句柄 */
+export const prepareWaapiSuspension = (controls: AnimationControls): WaapiSuspension => {
+  const prepare = waapiSuspendHandlers.get(controls);
+  if (prepare !== undefined) return prepare();
+  const wasRunning = controls.isRunning;
+  return Object.freeze({
+    pause: () => controls.pause(),
+    resume: () => {
+      if (wasRunning) controls.play();
+    },
+  });
 };
 
 /** 从 WAAPI setup 双重失败中恢复 owner 必须重试的 controls 与 primary cause */
