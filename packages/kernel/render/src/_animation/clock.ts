@@ -48,19 +48,19 @@ export class AnimationClock implements AnimationControls {
   private baseTime = 0;
   private currentTime = 0;
 
-  constructor(options: ClockOptions) {
-    this.onFrame = options.onFrame;
-    this.raf = typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame : undefined;
-    this.caf = typeof globalThis.cancelAnimationFrame === 'function' ? globalThis.cancelAnimationFrame : undefined;
-    this.finiteEnd = options.durationMs != null && Number.isFinite(options.durationMs) ? options.durationMs : undefined;
-  }
-
   get time(): number {
     return this.currentTime;
   }
 
   get isRunning(): boolean {
     return this.isClockRunning && !this.cleanupStarted;
+  }
+
+  constructor(options: ClockOptions) {
+    this.onFrame = options.onFrame;
+    this.raf = typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame : undefined;
+    this.caf = typeof globalThis.cancelAnimationFrame === 'function' ? globalThis.cancelAnimationFrame : undefined;
+    this.finiteEnd = options.durationMs != null && Number.isFinite(options.durationMs) ? options.durationMs : undefined;
   }
 
   play(): void {

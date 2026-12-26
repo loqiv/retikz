@@ -101,6 +101,15 @@ const flushTeardowns = (teardowns: Array<() => void>, reverse = false): void => 
  *   不重绑 DOM 监听器且保留当前悬停目标，避免重渲染导致重复触发 `pointerEnter`。所有回调统一接收 `(event, context)`
  */
 export class HydrationController {
+  /**
+   * 增量更新事件回调、定位器或上下文构造器
+   * @description 仅按实际增删的事件类型同步根级 DOM 监听；事件类型集合不变时不触碰 DOM 且保留悬停态。
+   *   新增监听失败时回滚本次新增项并保留原始异常；已释放的控制器拒绝更新
+   */
+  readonly update: (next: HydrationUpdateInput) => void;
+  /** 解绑全部已注册的根级事件监听器；失败的清理项会保留供后续重试 */
+  readonly dispose: () => void;
+
   private readonly root: EventTarget;
   private readonly renderer: RenderMode;
   private readonly directListeners = new Map<RetikzEvent, () => void>();
@@ -126,18 +135,15 @@ export class HydrationController {
     this.locate = locate;
     this.buildContext = buildContext;
     this.renderer = renderer;
+    this.update = this.#applyUpdate.bind(this);
+    this.dispose = this.#disposeController.bind(this);
 
     const { direct, hasMove, needsHover } = classifyUsedEvents(collectUsedEvents(handlers));
     this.hasMove = hasMove;
     this.attachInitialListeners(direct, needsHover);
   }
 
-  /**
-   * 增量更新事件回调、定位器或上下文构造器
-   * @description 仅按实际增删的事件类型同步根级 DOM 监听；事件类型集合不变时不触碰 DOM 且保留悬停态。
-   *   新增监听失败时回滚本次新增项并保留原始异常；已释放的控制器拒绝更新
-   */
-  readonly update = (next: HydrationUpdateInput): void => {
+  #applyUpdate(next: HydrationUpdateInput): void {
     if (this.isDisposed) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Hydration controller is disposed');
     }
@@ -233,10 +239,9 @@ export class HydrationController {
     this.hasMove = nextHasMove;
 
     if (cleanupFailed) throw firstCleanupError;
-  };
+  }
 
-  /** 解绑全部已注册的根级事件监听器；失败的清理项会保留供后续重试 */
-  readonly dispose = (): void => {
+  #disposeController(): void {
     this.isDisposed = true;
     this.lastTarget = null;
 
@@ -277,7 +282,7 @@ export class HydrationController {
     }
 
     if (failed) throw firstCause;
-  };
+  }
 
   private invoke(id: string | null, name: RetikzEvent, event: Event): void {
     if (id === null || !Object.hasOwn(this.handlers, id)) return;

@@ -17,16 +17,6 @@ type IdClockSnapshot = ReadonlyArray<readonly [string, Readonly<IdEntry>]>;
 export class IdClockStore {
   private readonly clockEntries = new Map<string, IdEntry>();
 
-  private getOrCreateClockEntry(id: string): IdEntry {
-    let entry = this.clockEntries.get(id);
-    if (!entry) {
-      entry = { offset: 0, pausedAt: null, isActive: false, isStopped: false };
-      this.clockEntries.set(id, entry);
-    }
-
-    return entry;
-  }
-
   /** 获取指定 ID 的有效播放时刻（暂停时返回暂停时刻，否则返回相对播放起点的已流逝时间；未登记时返回 `globalTime`） */
   timeFor(id: string | undefined, globalTime: number): number {
     if (id === undefined) return globalTime;
@@ -126,5 +116,15 @@ export class IdClockStore {
   restore(snapshot: IdClockSnapshot): void {
     this.clockEntries.clear();
     for (const [id, entry] of snapshot) this.clockEntries.set(id, { ...entry });
+  }
+
+  private getOrCreateClockEntry(id: string): IdEntry {
+    let entry = this.clockEntries.get(id);
+    if (!entry) {
+      entry = { offset: 0, pausedAt: null, isActive: false, isStopped: false };
+      this.clockEntries.set(id, entry);
+    }
+
+    return entry;
   }
 }

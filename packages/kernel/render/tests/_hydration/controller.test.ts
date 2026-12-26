@@ -385,4 +385,36 @@ describe('Hydration 控制器', () => {
 
     controller.dispose();
   });
+
+  it('子类定义同名辅助方法时不会劫持基类的 update 与 dispose 绑定', () => {
+    const { root, childA1 } = setupRoot();
+    const onClick1 = vi.fn();
+    const onClick2 = vi.fn();
+    const subUpdate = vi.fn();
+    const subDispose = vi.fn();
+
+    class CustomHydrationController extends HydrationController {
+      applyUpdate(): void {
+        subUpdate();
+      }
+
+      disposeController(): void {
+        subDispose();
+      }
+    }
+
+    const controller = new CustomHydrationController(root, { a: { click: onClick1 } }, locateSvg);
+    const { update, dispose } = controller;
+
+    update({ handlers: { a: { click: onClick2 } } });
+    dispatch(childA1, 'click');
+    expect(subUpdate).not.toHaveBeenCalled();
+    expect(onClick1).not.toHaveBeenCalled();
+    expect(onClick2).toHaveBeenCalledTimes(1);
+
+    dispose();
+    dispatch(childA1, 'click');
+    expect(subDispose).not.toHaveBeenCalled();
+    expect(onClick2).toHaveBeenCalledTimes(1);
+  });
 });
