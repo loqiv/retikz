@@ -39,16 +39,6 @@ const resolveExplicitFont = (
   return font;
 };
 
-/** 提取行级显式样式并换算字号，未声明的字段不补入继承值 */
-const resolveExplicitStyle = (
-  source: Exclude<TextLineColorSource, string>,
-  context: TextLineResolveContext,
-): TextContentLineStyle => ({
-  fill: source.fill,
-  opacity: source.opacity,
-  font: resolveExplicitFont(source.font, context),
-});
-
 /** 让文字或公式片段继承行级字体，并将字号换算为数值 */
 const resolveSegment = (
   segment: InlineSegmentColorSource,
@@ -105,7 +95,15 @@ const resolveTextLine = (source: TextLineColorSource, context: TextLineResolveCo
     segments,
     plainText,
     isMixed: parsed.hasMath || (typeof source === 'object' && 'segments' in source),
-    ...(styled === undefined ? {} : { style: resolveExplicitStyle(styled, context) }),
+    ...(styled === undefined
+      ? {}
+      : {
+          style: {
+            fill: styled.fill,
+            opacity: styled.opacity,
+            font: resolveExplicitFont(styled.font, context),
+          },
+        }),
   };
 };
 

@@ -177,16 +177,11 @@ export const coerceTimestamp = (value: unknown): number | undefined => {
 };
 
 /** ⚡按列选择一次转换函数，复用同一套标量转换语义 */
-export const getValueCoercer = (type: FieldMeasurementType) => {
-  switch (type) {
-    case FieldMeasurementType.Temporal:
-      return coerceTimestamp;
-    case FieldMeasurementType.Categorical:
-      return coerceCategory;
-    default:
-      return coerceNumber;
-  }
-};
+export const VALUE_COERCER_BY_TYPE = {
+  [FieldMeasurementType.Continuous]: coerceNumber,
+  [FieldMeasurementType.Temporal]: coerceTimestamp,
+  [FieldMeasurementType.Categorical]: coerceCategory,
+} as const satisfies Record<FieldMeasurementType, (value: unknown) => string | number | undefined>;
 
 /**
  * 按字段测量类型把原始值转换为运行时规范值
@@ -196,4 +191,4 @@ export const getValueCoercer = (type: FieldMeasurementType) => {
  * @returns 转换后的规范值；无法解析或非法时统一返回 `undefined`
  */
 export const coerceValue = (value: unknown, type: FieldMeasurementType): string | number | undefined =>
-  getValueCoercer(type)(value);
+  VALUE_COERCER_BY_TYPE[type](value);

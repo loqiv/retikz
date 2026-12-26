@@ -46,13 +46,16 @@ export const GuideTickTimeUnit = {
 /** 时间刻度间隔单位取值 */
 export type GuideTickTimeUnit = ValueOf<typeof GuideTickTimeUnit>;
 
-/** 校验复用 Core 路径描边与不透明度片段的辅助线样式 */
+/** 引导组件刻度与定位使用的标量值（字符串或数值） */
+export const GuideScalarValueSchema = union([string(), number()]).describe('JSON-safe guide scalar value');
+
+/** 引导组件线条样式 */
 export const GuideLineStyleSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   ...GraphicElementOpacitySchema.shape,
 }).describe('Shared guide line style fields composed from Core stroke and opacity fragments');
 
-/** 校验复用 Core 标签视觉样式的辅助文字样式 */
+/** 引导组件文本样式 */
 export const GuideTextStyleSchema = strictObject({
   ...LabelVisualStyleSchema.shape,
   textColor: LabelVisualStyleSchema.shape.textColor.describe(
@@ -60,7 +63,7 @@ export const GuideTextStyleSchema = strictObject({
   ),
 }).describe('Shared guide text style fields composed from Core label visual style');
 
-/** 校验固定间隔的候选刻度来源，优先级低于显式值、高于数量提示 */
+/** 引导组件固定刻度间隔配置 */
 export const GuideTickIntervalSchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal(FieldMeasurementType.Continuous).describe('Continuous numeric fixed-step tick interval'),
@@ -84,15 +87,12 @@ export const GuideTickIntervalSchema = discriminatedUnion('kind', [
   }),
 ]).describe('Fixed-interval candidate tick source. Priority is values > interval > count');
 
-/**
- * 校验显式值、固定间隔或数量提示形式的刻度来源
- * @description 三者均可选且解析时仅生效一项，优先级从高到低为 `values` > `interval` > `count`，低优先级字段会被忽略
- */
+/** 引导组件刻度来源配置 */
 export const GuideTickSourceSchema = strictObject({
   count: PositiveIntegerSchema.optional().describe(
     'Target number of guide ticks; ignored when values or interval are provided',
   ),
-  values: array(union([string(), number()]))
+  values: array(GuideScalarValueSchema)
     .min(1)
     .optional()
     .describe('Explicit guide tick values. Continuous scales accept numbers; time scales also accept ISO-like strings'),
@@ -101,7 +101,7 @@ export const GuideTickSourceSchema = strictObject({
   ),
 }).describe('Shared guide tick source: explicit values, fixed interval, or count hint');
 
-/** 校验刻度标签的显示格式 */
+/** 引导组件刻度标签格式配置 */
 export const GuideTickLabelFormatSchema = strictObject({
   format: NonBlankStringSchema.optional().describe(
     'd3-format specifier for numeric ticks or UTC d3-time-format specifier for time ticks',
@@ -119,3 +119,7 @@ export type IRPlotGuideTickSource = ZodInfer<typeof GuideTickSourceSchema>;
 
 /** 引导组件的刻度标签格式配置 */
 export type IRPlotGuideTickLabelFormat = ZodInfer<typeof GuideTickLabelFormatSchema>;
+
+/** 判断刻度来源是否显式声明了 `values`、`interval` 或 `count`（供次网格 Schema 校验与轴/网格来源优先级裁决共用） */
+export const hasExplicitGuideTickSource = (ticks: IRPlotGuideTickSource | undefined): boolean =>
+  ticks !== undefined && (ticks.values !== undefined || ticks.interval !== undefined || ticks.count !== undefined);

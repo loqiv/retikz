@@ -1,0 +1,147 @@
+import type { ValueOf } from '@retikz/foundation';
+import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
+
+import { formatTrackViewId } from '../../shared';
+import { PlotCoordinateOperationSchema } from '../coordinate';
+import { CoordinateArrangementKind, ViewPolicySchema, ViewScalePolicy, ViewSpacingSchema } from './_shared';
+
+/** 共享轨道排列的 frame 共享模式 */
+export const TrackFrameMode = {
+  /** 共享基础轨道排列 frame 和 bounding box */
+  Shared: 'shared',
+  /** 复用轨道排列注册表，但每条轨道独立解析 frame */
+  Independent: 'independent',
+} as const;
+
+/** 共享轨道排列的 frame 共享模式取值 */
+export type TrackFrameMode = ValueOf<typeof TrackFrameMode>;
+
+const refineTrackArrangementLocal = (
+  arrangement: {
+    id: string;
+    sharedRoles: ReadonlyArray<string>;
+    frame?: TrackFrameMode;
+    tracks: ReadonlyArray<ZodInfer<typeof TrackSchema>>;
+    policy?: ZodInfer<typeof ViewPolicySchema>;
+    viewIdTemplate?: string;
+  },
+  ctx: RefinementCtx,
+): void => {
+  if (arrangement.sharedRoles.length === 0 && arrangement.frame === TrackFrameMode.Independent) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['sharedRoles'],
+      message: `track arrangement "${arrangement.id}" with independent frame must declare at least one shared role`,
+    });
+  }
+
+  for (const role of arrangement.sharedRoles) {
+    if (arrangement.policy?.scale?.[role] === ViewScalePolicy.Independent) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['policy', 'scale', role],
+        message: `track arrangement "${arrangement.id}" cannot mark shared role "${role}" as independent in policy.scale`,
+      });
+    }
+  }
+
+  const trackIds = new Set<string>();
+  const localViewIds = new Set<string>();
+  const tracksByRole = new Map<string, Array<ZodInfer<typeof TrackSchema>>>();
+  arrangement.tracks.forEach((track, trackIndex) => {
+    if (trackIds.has(track.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tracks', trackIndex, 'id'],
+        message: `duplicate track id "${track.id}" in arrangement "${arrangement.id}"`,
+      });
+    }
+
+    trackIds.add(track.id);
+    const trackView = formatTrackViewId(arrangement, track);
+    if (localViewIds.has(trackView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tracks', trackIndex, 'view'],
+        message: `track view id "${trackView}" conflicts with another track in arrangement "${arrangement.id}"`,
+      });
+    }
+    localViewIds.add(trackView);
+
+    if (track.band.start >= track.band.end) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tracks', trackIndex, 'band'],
+        message: `track "${track.id}" band start must be less than end`,
+      });
+    }
+
+    if (arrangement.sharedRoles.includes(track.band.role)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tracks', trackIndex, 'band', 'role'],
+        message: `track "${track.id}" band role "${track.band.role}" must not appear in sharedRoles`,
+      });
+    }
+
+    const roleTracks = tracksByRole.get(track.band.role) ?? [];
+    roleTracks.push(track);
+    tracksByRole.set(track.band.role, roleTracks);
+  });
+
+  for (const [role, tracks] of tracksByRole) {
+    const sorted = [...tracks].sort((a, b) => a.band.start - b.band.start || a.band.end - b.band.end);
+
+    for (let trackIndex = 1; trackIndex < sorted.length; trackIndex += 1) {
+      const previous = sorted[trackIndex - 1];
+      const current = sorted[trackIndex];
+      if (current.band.start < previous.band.end) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['tracks'],
+          message: `tracks "${previous.id}" and "${current.id}" overlap on band role "${role}"`,
+        });
+      }
+    }
+  }
+};
+
+const TrackBandSchema = strictObject({
+  role: NonBlankStringSchema.describe('Coordinate role localized into this track band'),
+  start: NormalizedFractionSchema.describe('Track band start fraction in arrangement-local coordinates'),
+  end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
+}).describe('Fractional role band occupied by one track arrangement lane');
+
+/** 共享轨道排列中的单条轨道配置 */
+export const TrackSchema = strictObject({
+  id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
+  view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
+  band: TrackBandSchema.describe('Local role band assigned to this track'),
+  order: number()
+    .optional()
+    .describe('Optional track ordering hint; defaults to 0 with ties broken by band start then band end'),
+  coordinate: PlotCoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
+}).describe('Track registered under a shared track arrangement');
+
+/** 共享坐标轨道排列配置 */
+export const TrackArrangementSchema = strictObject({
+  kind: literal(CoordinateArrangementKind.Track).describe('Arrangement discriminator: shared coordinate track'),
+  id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
+  coordinate: PlotCoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
+  sharedRoles: array(NonBlankStringSchema).describe(
+    'Coordinate roles whose scale domain and range are shared across tracks',
+  ),
+  frame: zodEnum(TrackFrameMode)
+    .optional()
+    .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
+  tracks: array(TrackSchema).min(1).describe('Tracks mounted in this arrangement'),
+  policy: ViewPolicySchema.optional().describe('Track-local scale, axis, and grid policy'),
+  spacing: ViewSpacingSchema.optional().describe('Track-local spacing override'),
+  viewIdTemplate: NonBlankStringSchema.optional().describe(
+    'Track view id template supporting {arrangement} and {track} placeholders',
+  ),
+})
+  .superRefine((arrangement, ctx) => refineTrackArrangementLocal(arrangement, ctx))
+  .describe('Shared track arrangement that derives coordinate views for tracks');

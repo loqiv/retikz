@@ -223,6 +223,7 @@ describe('Plot 图表扩展声明规范化', () => {
             namespace: 'plot',
             type: 'plot',
             data: { reference: 'nested' },
+            coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
             scales: [],
             marks: [{ type: 'point', encodings: { position: { x: { value: 0 }, y: { value: 0 } } }, properties: {} }],
           }}

@@ -350,23 +350,58 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 
 Supports symmetric bends and asymmetric bends or self-loops. Supplying `outAngle` or `inAngle` computes control points from exit/entry angles; omitting both enters symmetric mode (`bendDirection` defaults to `'left'`, `bendAngle` defaults to `30`). Coincident endpoints with `outAngle` / `inAngle` draw a self-loop
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member           | Type                     | Default | Description                                                                                                                                                                     |
-| ---------------- | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bendAngle?`     | `number`                 | —       | Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30.                                                                                              |
-| `bendDirection?` | `"left" \| "right"`      | —       | Bend side relative to the from-to direction. Ignored when either outAngle or inAngle is provided.                                                                               |
-| `children?`      | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children                                                                                                                              |
-| `inAngle?`       | `number`                 | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Either tangent angle activates tangent mode. Defaults to 180.       |
-| `kind`           | `"bend"`                 | —       | —                                                                                                                                                                               |
-| `label?`         | `BendStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                                                                           |
-| `looseness?`     | `number`                 | —       | Control-point distance multiplier used only in tangent mode; does not activate tangent mode by itself. Defaults to 1.                                                           |
-| `outAngle?`      | `number`                 | —       | Absolute outgoing tangent angle in screen coordinates (positive toward +y). Either tangent angle activates tangent mode and overrides symmetric bend parameters. Defaults to 0. |
-| `to`             | `InputTarget`            | —       | Bend endpoint; accepts a target reference string                                                                                                                                |
+| Member      | Type                     | Default | Description                                           |
+| ----------- | ------------------------ | ------- | ----------------------------------------------------- |
+| `children?` | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children    |
+| `kind`      | `"bend"`                 | —       | —                                                     |
+| `label?`    | `BendStepProps["label"]` | —       | Text positioned from a sample on the host centerline. |
+| `to`        | `InputTarget`            | —       | Bend endpoint; accepts a target reference string      |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="symmetric">
+
+<DocTab value="symmetric" label="Members · Symmetric bend">
+
+<ApiTable>
+
+| Member           | Type                | Default | Description                                                                        |
+| ---------------- | ------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `bendAngle?`     | `number`            | —       | Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30. |
+| `bendDirection?` | `"left" \| "right"` | —       | Bend side relative to the from-to direction; defaults to "left".                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-out" label="Members · Outgoing tangent bend">
+
+<ApiTable>
+
+| Member       | Type     | Default | Description                                                                                                                                                                                               |
+| ------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inAngle?`   | `number` | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 180. |
+| `looseness?` | `number` | —       | Control-point distance multiplier used only in tangent bend mode (with outAngle or inAngle). Defaults to 1.                                                                                               |
+| `outAngle`   | `number` | —       | Absolute outgoing tangent angle in screen coordinates (positive toward +y). Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 0.                                   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="tangent-in" label="Members · Incoming tangent bend">
+
+<ApiTable>
+
+| Member       | Type     | Default | Description                                                                                                                                                                                               |
+| ------------ | -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inAngle`    | `number` | —       | Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 180. |
+| `looseness?` | `number` | —       | Control-point distance multiplier used only in tangent bend mode (with outAngle or inAngle). Defaults to 1.                                                                                               |
 
 </ApiTable>
 
@@ -384,21 +419,44 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 #### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={67}>CirclePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member        | Type                                        | Default | Description                                                                                                                                                                      |
-| ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                               |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for a circle path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                                           |
-| `endAngle?`   | `number`                                    | —       | Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle.                                                                                       |
-| `kind`        | `"circlePath"`                              | —       | Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`.                                                         |
-| `label?`      | `CirclePathStepProps["label"]`              | —       | Text positioned from a sample on the host centerline.                                                                                                                            |
-| `radius`      | `number`                                    | —       | Circle radius in user units                                                                                                                                                      |
-| `startAngle?` | `number`                                    | —       | Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down). Give both startAngle and endAngle for a partial circle, or neither for a full circle. |
+| Member      | Type                           | Default | Description                                                                                                              |
+| ----------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `children?` | `ReactNode`                    | —       | Declare step labels through `<StepLabel>` children                                                                       |
+| `kind`      | `"circlePath"`                 | —       | Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`. |
+| `label?`    | `CirclePathStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                    |
+| `radius`    | `number`                       | —       | Circle radius in user units                                                                                              |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="Members · Full circle">
+
+<ApiTable>
+
+| Member    | Type       | Default | Description                                                 |
+| --------- | ---------- | ------- | ----------------------------------------------------------- |
+| `closed?` | `"closed"` | —       | Closing mode for a full circle; omitted defaults to closed. |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="Members · Partial arc">
+
+<ApiTable>
+
+| Member       | Type                            | Default | Description                                                                                |
+| ------------ | ------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —       | Closing mode for a partial circle arc: chord, sector, or open. Defaults to chord.          |
+| `endAngle`   | `number`                        | —       | Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle. |
+| `startAngle` | `number`                        | —       | Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down). |
 
 </ApiTable>
 
@@ -510,21 +568,44 @@ export type CycleStepProps = StepFields<
 
 #### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={70}>EllipsePathStepProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member        | Type                                        | Default | Description                                                                                                                                                          |
-| ------------- | ------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`   | `ReactNode`                                 | —       | Declare step labels through `<StepLabel>` children                                                                                                                   |
-| `closed?`     | `"chord" \| "closed" \| "open" \| "sector"` | —       | Closing mode for an ellipse path: closed, chord, sector, or open. With angles, omitted fields use chord.                                                             |
-| `endAngle?`   | `number`                                    | —       | Partial-ellipse end angle in degrees.                                                                                                                                |
-| `kind`        | `"ellipsePath"`                             | —       | Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center.                           |
-| `label?`      | `EllipsePathStepProps["label"]`             | —       | Text positioned from a sample on the host centerline.                                                                                                                |
-| `radius`      | `{ x: number; y: number; }`                 | —       | Ellipse radius object `{ x, y }` in user units.                                                                                                                      |
-| `startAngle?` | `number`                                    | —       | Partial-ellipse start angle in degrees (parametric, same convention as arc). Give both startAngle and endAngle for a partial ellipse, or neither for a full ellipse. |
+| Member      | Type                            | Default | Description                                                                                                                                |
+| ----------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children?` | `ReactNode`                     | —       | Declare step labels through `<StepLabel>` children                                                                                         |
+| `kind`      | `"ellipsePath"`                 | —       | Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center. |
+| `label?`    | `EllipsePathStepProps["label"]` | —       | Text positioned from a sample on the host centerline.                                                                                      |
+| `radius`    | `{ x: number; y: number; }`     | —       | Ellipse radius object `{ x, y }` in user units.                                                                                            |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="full">
+
+<DocTab value="full" label="Members · Full ellipse">
+
+<ApiTable>
+
+| Member    | Type       | Default | Description                                                  |
+| --------- | ---------- | ------- | ------------------------------------------------------------ |
+| `closed?` | `"closed"` | —       | Closing mode for a full ellipse; omitted defaults to closed. |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="partial" label="Members · Partial arc">
+
+<ApiTable>
+
+| Member       | Type                            | Default | Description                                                                        |
+| ------------ | ------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `closed?`    | `"chord" \| "open" \| "sector"` | —       | Closing mode for a partial ellipse arc: chord, sector, or open. Defaults to chord. |
+| `endAngle`   | `number`                        | —       | Partial-ellipse end angle in degrees.                                              |
+| `startAngle` | `number`                        | —       | Partial-ellipse start angle in degrees (parametric, same convention as arc).       |
 
 </ApiTable>
 
@@ -553,7 +634,7 @@ export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChil
 | `children?` | `ReactNode`              | —       | Declare step labels through `<StepLabel>` children                                                |
 | `kind`      | `"fold"`                 | —       | Folded orthogonal segment from cursor to target.                                                  |
 | `label?`    | `FoldStepProps["label"]` | —       | Edge label attached to this folded segment; positioned along the corresponding leg by `position`. |
-| `to`        | `InputTarget`            | —       | —                                                                                                 |
+| `to`        | `InputTarget`            | —       | Orthogonal fold endpoint; accepts a target reference string                                       |
 
 </ApiTable>
 
@@ -715,7 +796,7 @@ export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={45}>CanonicalPathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalPathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={47}>CanonicalPathLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -766,7 +847,7 @@ export type CanonicalPathLabelPlacement = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={42}>PathLabelGeometryOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathLabelGeometryOptions"} path={"packages/kernel/core/src/resolve/path/types.ts"} startLine={44}>PathLabelGeometryOptions</ApiSourceLink>
 
 ```ts
 export type PathLabelGeometryOptions = Omit<IRPathLabel, 'text' | 'textColor' | 'font' | 'opacity'>;
@@ -952,7 +1033,7 @@ export type PathDefinitionLayout<TOutputInput> = Readonly<{
 | Member                   | Type                           | Default | Description                                     |
 | ------------------------ | ------------------------------ | ------- | ----------------------------------------------- |
 | `TKind` (Type parameter) | `extends 'stroke' \| 'labels'` | —       | Part kind (`'stroke'` or `'labels'`)            |
-| `__@pathPartBrand@708`   | `TKind`                        | —       | —                                               |
+| `__@pathPartBrand@776`   | `TKind`                        | —       | —                                               |
 | `readonly boundsPoints`  | `ReadonlyArray<IRPosition>`    | —       | Complete allocation points in local coordinates |
 
 </ApiTable>
@@ -1100,7 +1181,36 @@ export const DrawWay = {
 export type DrawWay = ValueOf<typeof DrawWay>;
 ```
 
-#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={146}>resolvePathLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"pathLabelPositionRatioOf"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={54}>pathLabelPositionRatioOf</ApiSourceLink>
+
+Covers all 7 `PathLabelPosition` keywords; passes numeric values through unmodified (persisted range is enforced by `PathLabelSchema`), and defaults to `0.5` when omitted or `undefined`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name        | Type / signature              | Description                                           |
+| ---------- | ----------- | ----------------------------- | ----------------------------------------------------- |
+| Parameters | `position?` | `PathLabelPosition \| number` | Optional path label position keyword or numeric ratio |
+| Returns    | —           | `number`                      | Position ratio along the path                         |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const pathLabelPositionRatioOf: (position?: PathLabelPosition | number) => number;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"resolvePathLabelPlacement"} path={"packages/kernel/core/src/resolve/path/resolve.ts"} startLine={150}>resolvePathLabelPlacement</ApiSourceLink>
 
 Defaults position to `0.5`, distance and gap clearance to `4`, and `keepUpright` to `true`; when `side` is omitted, sloped labels default to center and others default to top
 
@@ -1169,7 +1279,7 @@ export declare const samplePathRoute: (
 
 ## Direct calls
 
-#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={128}>InputPath</ApiSourceLink>
+#### <ApiSourceLink label={"path"} path={"packages/kernel/vanilla/src/normalize/factory.ts"} startLine={38}>path</ApiSourceLink> / <ApiSourceLink label={"InputPath"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={139}>InputPath</ApiSourceLink>
 
 **Common members**
 
@@ -1255,7 +1365,7 @@ export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={107}>PathOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PathOptions"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={118}>PathOptions</ApiSourceLink>
 
 ```ts
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
@@ -1274,7 +1384,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   );
 ```
 
-#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={88}>InputStep</ApiSourceLink>
+#### <ApiSourceLink label={"InputStep"} path={"packages/kernel/vanilla/src/normalize/element/path/path.ts"} startLine={99}>InputStep</ApiSourceLink>
 
 ```ts
 export type InputStep =
@@ -1300,7 +1410,7 @@ export type InputStep =
 
 ## Extension definitions and registration
 
-#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={4}>ArrowDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDefinition"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={30}>ArrowDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1308,18 +1418,19 @@ export type InputStep =
 
 <ApiTable>
 
-| Member           | Type                                                     | Default                     | Description                                                                                                               |
-| ---------------- | -------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `backX`          | `number`                                                 | —                           | Back edge along the arrow axis; must not exceed the line contact coordinate                                               |
-| `baseSize?`      | `number`                                                 | `10`                        | Side length of the local reference square                                                                                 |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                     |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                      |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                             |
-| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                                                                            |
-| `lineContactX`   | `number`                                                 | —                           | Line contact coordinate for path shortening and endpoint placement                                                        |
-| `name`           | `string`                                                 | —                           | Registered name                                                                                                           |
-| `outerInset?`    | `number`                                                 | `resolveArrowMark`          | Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and 0 for solid definitions |
-| `tipX?`          | `number`                                                 | `resolveArrowMark`          | Tip x coordinate; defaults to the resolved baseSize, with the tip as the anchor for placement along a line                |
+| Member           | Type                                                                                | Default                     | Description                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backX`          | `number`                                                                            | —                           | Back edge along the arrow axis; must not exceed the line contact coordinate                                                                                                                              |
+| `baseSize?`      | `number`                                                                            | `10`                        | Side length of the local reference square                                                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                                                                                                     |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | Whether a stroke represents the hollow outline                                                                                                                                                           |
+| `lineContactX`   | `number`                                                                            | —                           | Line contact coordinate for path shortening and endpoint placement                                                                                                                                       |
+| `name`           | `string`                                                                            | —                           | Registered name                                                                                                                                                                                          |
+| `outerInset?`    | `number`                                                                            | `resolveArrowMark`          | Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and 0 for solid definitions                                                                                |
+| `paramsSchema?`  | `ArrowDefinition["paramsSchema"]`                                                   | —                           | Optional mark-specific parameter schema<br />When declared, validated during resolve via `parseProviderPayload` and passed into `context.params`; when omitted, raw `params` is passed through unchanged |
+| `tipX?`          | `number`                                                                            | `resolveArrowMark`          | Tip x coordinate; defaults to the resolved baseSize, with the tip as the anchor for placement along a line                                                                                               |
 
 </ApiTable>
 
@@ -1328,19 +1439,14 @@ export type InputStep =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
-  backX: number;
-  lineContactX: number;
-  outerInset?: number;
-  tipX?: number;
-};
+export type ArrowDefinition = InputArrowDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={32}>MarkDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"MarkDefinition"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={77}>MarkDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1348,15 +1454,16 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 
 <ApiTable>
 
-| Member           | Type                                                     | Default                     | Description                                                            |
-| ---------------- | -------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------- |
-| `anchor?`        | `IRPosition`                                             | `resolveMarkStyle`          | Local placement anchor; defaults to the center of the reference square |
-| `baseSize?`      | `number`                                                 | `10`                        | Side length of the local reference square                              |
-| `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                  |
-| `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                   |
-| `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters          |
-| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                         |
-| `name`           | `string`                                                 | —                           | Registered name                                                        |
+| Member           | Type                                                                                | Default                     | Description                                                                                                                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `anchor?`        | `IRPosition`                                                                        | `resolveMarkStyle`          | Local placement anchor; defaults to the center of the reference square                                                                                                                                   |
+| `baseSize?`      | `number`                                                                            | `10`                        | Side length of the local reference square                                                                                                                                                                |
+| `defaultLength?` | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                                                                                                    |
+| `defaultWidth?`  | `number`                                                                            | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                                                                                                     |
+| `emit`           | `(context: MarkEmitContext<Record<string, JsonValue>>) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                                                                                                            |
+| `isHollow?`      | `boolean`                                                                           | `false`                     | Whether a stroke represents the hollow outline                                                                                                                                                           |
+| `name`           | `string`                                                                            | —                           | Registered name                                                                                                                                                                                          |
+| `paramsSchema?`  | `MarkDefinition["paramsSchema"]`                                                    | —                           | Optional mark-specific parameter schema<br />When declared, validated during resolve via `parseProviderPayload` and passed into `context.params`; when omitted, raw `params` is passed through unchanged |
 
 </ApiTable>
 
@@ -1365,22 +1472,14 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type MarkDefinition = {
-  name: string;
-  baseSize?: number;
-  anchor?: IRPosition;
-  isHollow?: boolean;
-  defaultLength?: number;
-  defaultWidth?: number;
-  emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;
-};
+export type MarkDefinition = InputMarkDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={7}>MarkEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"MarkEmitContext"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={11}>MarkEmitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1388,22 +1487,23 @@ export type MarkDefinition = {
 
 <ApiTable>
 
-| Member           | Type                        | Default     | Description                                                                                                            |
-| ---------------- | --------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `blendMode?`     | `BlendMode`                 | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                                                |
-| `dashOffset?`    | `number`                    | —           | Dash offset                                                                                                            |
-| `dashPattern?`   | `StrokeDashPattern`         | —           | Dash pattern                                                                                                           |
-| `fill`           | `PaintValue`                | —           | Resolved fill                                                                                                          |
-| `fillOpacity?`   | `number`                    | `1`         | Fill opacity in `[0, 1]`                                                                                               |
-| `fillRule?`      | `PathFillRule`              | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                      |
-| `lineCap?`       | `PathLineCap`               | —           | Stroke line cap                                                                                                        |
-| `lineJoin?`      | `PathLineJoin`              | —           | Stroke line join                                                                                                       |
-| `params`         | `JsonObject`                | —           | Custom shape parameters                                                                                                |
-| `round`          | `(value: number) => number` | —           | Coordinate rounding function                                                                                           |
-| `shadow?`        | `CanonicalDropShadow`       | —           | Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow |
-| `stroke`         | `PaintValue`                | —           | Resolved stroke                                                                                                        |
-| `strokeOpacity?` | `number`                    | `1`         | Stroke opacity in `[0, 1]`                                                                                             |
-| `strokeWidth`    | `number`                    | —           | Outline width in local coordinates                                                                                     |
+| Member                     | Type                                           | Default     | Description                                                                                                            |
+| -------------------------- | ---------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `TParams` (Type parameter) | `extends Record<string, unknown> = JsonObject` | —           | Mark-specific parameter object type after `paramsSchema` validation                                                    |
+| `blendMode?`               | `BlendMode`                                    | `'normal'`  | Blend mode; omitted or `'normal'` uses standard source-over compositing                                                |
+| `dashOffset?`              | `number`                                       | —           | Dash offset                                                                                                            |
+| `dashPattern?`             | `StrokeDashPattern`                            | —           | Dash pattern                                                                                                           |
+| `fill`                     | `PaintValue`                                   | —           | Resolved fill                                                                                                          |
+| `fillOpacity?`             | `number`                                       | `1`         | Fill opacity in `[0, 1]`                                                                                               |
+| `fillRule?`                | `PathFillRule`                                 | `'nonzero'` | Fill rule: nonzero (default) or evenodd for holes                                                                      |
+| `lineCap?`                 | `PathLineCap`                                  | —           | Stroke line cap                                                                                                        |
+| `lineJoin?`                | `PathLineJoin`                                 | —           | Stroke line join                                                                                                       |
+| `params`                   | `TParams`                                      | —           | Custom shape parameters (validated with defaults applied when `paramsSchema` is declared)                              |
+| `round`                    | `(value: number) => number`                    | —           | Coordinate rounding function                                                                                           |
+| `shadow?`                  | `CanonicalDropShadow`                          | —           | Resolved drop shadow configuration (presets expanded and merged with explicit fields); omitted when there is no shadow |
+| `stroke`                   | `PaintValue`                                   | —           | Resolved stroke                                                                                                        |
+| `strokeOpacity?`           | `number`                                       | `1`         | Stroke opacity in `[0, 1]`                                                                                             |
+| `strokeWidth`              | `number`                                       | —           | Outline width in local coordinates                                                                                     |
 
 </ApiTable>
 
@@ -1412,11 +1512,11 @@ export type MarkDefinition = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type MarkEmitContext = Pick<
+export type MarkEmitContext<TParams extends Record<string, unknown> = JsonObject> = Pick<
   PathPrimitive,
   'fillRule' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
-  params: JsonObject;
+  params: TParams;
   stroke: PaintValue;
   fill: PaintValue;
   strokeWidth: number;
@@ -1499,7 +1599,7 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={26}>defineArrow</ApiSourceLink>
+#### <ApiSourceLink label={"defineArrow"} path={"packages/kernel/core/src/contract/path/arrow.ts"} startLine={38}>defineArrow</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1507,10 +1607,11 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature  | Description                            |
-| ---------- | ------------ | ----------------- | -------------------------------------- |
-| Parameters | `definition` | `ArrowDefinition` | Arrow geometry and drawing definition  |
-| Returns    | —            | `ArrowDefinition` | Returns the arrow definition unchanged |
+| Category        | Name         | Type / signature                               | Description                                                                                    |
+| --------------- | ------------ | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Type parameters | `TParams`    | `extends Record<string, unknown> = JsonObject` | Arrow-specific parameter object type after `paramsSchema` validation                           |
+| Parameters      | `definition` | `InputArrowDefinition<TParams>`                | Arrow geometry and drawing definition                                                          |
+| Returns         | —            | `ArrowDefinition`                              | Returns the arrow definition unchanged (type-erased to `ArrowDefinition` for registry storage) |
 
 </ApiTable>
 
@@ -1519,14 +1620,16 @@ export declare const definePath: <TPath extends IRPathBase, TOutputInput = undef
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefinition;
+export declare const defineArrow: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputArrowDefinition<TParams>,
+) => ArrowDefinition;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={69}>defineMark</ApiSourceLink>
+#### <ApiSourceLink label={"defineMark"} path={"packages/kernel/core/src/contract/path/mark.ts"} startLine={85}>defineMark</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1534,10 +1637,11 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature | Description                           |
-| ---------- | ------------ | ---------------- | ------------------------------------- |
-| Parameters | `definition` | `MarkDefinition` | Mark geometry and drawing definition  |
-| Returns    | —            | `MarkDefinition` | Returns the mark definition unchanged |
+| Category        | Name         | Type / signature                               | Description                                                                                  |
+| --------------- | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Type parameters | `TParams`    | `extends Record<string, unknown> = JsonObject` | Mark-specific parameter object type after `paramsSchema` validation                          |
+| Parameters      | `definition` | `InputMarkDefinition<TParams>`                 | Mark geometry and drawing definition                                                         |
+| Returns         | —            | `MarkDefinition`                               | Returns the mark definition unchanged (type-erased to `MarkDefinition` for registry storage) |
 
 </ApiTable>
 
@@ -1546,7 +1650,9 @@ export declare const defineArrow: (definition: ArrowDefinition) => ArrowDefiniti
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
+export declare const defineMark: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputMarkDefinition<TParams>,
+) => MarkDefinition;
 ```
 
 </DocTab>
@@ -1561,61 +1667,61 @@ A paint-only path can draw from existing anchors without publishing a name or af
 
 <ZodSchema shallow name="PathSchema" />
 
-#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={311}>StepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={343}>StepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StepSchema" />
 
-#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={82}>MoveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={65}>MoveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MoveStepSchema" />
 
-#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={89}>LineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={72}>LineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="LineStepSchema" />
 
-#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={100}>AxisLineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={83}>AxisLineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="AxisLineStepSchema" />
 
-#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={138}>FoldStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={121}>FoldStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="FoldStepSchema" />
 
-#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={143}>CycleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={126}>CycleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CycleStepSchema" />
 
-#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={149}>CurveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={132}>CurveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CurveStepSchema" />
 
-#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={158}>CubicStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={141}>CubicStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CubicStepSchema" />
 
 Either tangent angle selects tangent mode; the omitted outgoing/incoming angle defaults to 0/180. Angles are absolute screen angles (0 right, 90 down). Looseness defaults to 1 and affects only tangent mode.
 
-#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={194}>BendStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={212}>BendStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="BendStepSchema" />
 
-#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={215}>ArcStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={227}>ArcStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArcStepSchema" />
 
-#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={251}>CirclePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={273}>CirclePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CirclePathStepSchema" />
 
-#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={277}>EllipsePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={307}>EllipsePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="EllipsePathStepSchema" />
 
-#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={280}>RectangleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={312}>RectangleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RectangleStepSchema" />
 
-#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={296}>SmoothStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={328}>SmoothStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="SmoothStepSchema" />
 
@@ -1623,22 +1729,22 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathLabelSchema" />
 
-#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={48}>PathArrowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={35}>PathArrowSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathArrowSchema" />
 
-#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={34}>MarkStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MarkStyleSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={58}>MarkStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MarkStyleSchema" />
 
-#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={57}>PathMarkPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathMarkPlacementSchema"} path={"packages/kernel/core/src/schemas/path/mark.ts"} startLine={79}>PathMarkPlacementSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathMarkPlacementSchema" />
 
-#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={54}>ArrowDetailSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={41}>ArrowDetailSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowDetailSchema" />
 
-#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={38}>ArrowStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowStyleSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={25}>ArrowStyleSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowStyleSchema" />

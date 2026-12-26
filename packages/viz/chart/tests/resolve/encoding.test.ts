@@ -309,6 +309,33 @@ describe('分散 Chart 编码解析结果', () => {
         },
       ],
     });
+    expect(facet.plot.view?.views).toBeUndefined();
+
+    expect(() =>
+      resolveChartContent(
+        ScatterChartSchema.parse({
+          namespace: 'chart',
+          type: 'point',
+          data: { reference: 'rows' },
+          coordinate: { type: 'polar2D' },
+          recipe: {
+            chartType: 'scatter',
+            encodings: {
+              x: 'amount',
+              y: 'margin',
+              column: 'region',
+            },
+            properties: { domainPadding: { left: 10 } },
+          },
+        }),
+        {
+          theme: DEFAULT_CANONICAL_THEME,
+          recipe: scatterChartDefinition,
+          chartThemeDefinitions: [],
+          runtime: registry.runtime,
+        },
+      ),
+    ).toThrow(/Specific Point domain padding sides require a Cartesian coordinate/);
   });
 
   it('在编写标记继承它们之前投影丰富的根映射', () => {

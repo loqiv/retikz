@@ -11,11 +11,8 @@ export const numericIntervalRowsOf = (): Array<DataRecord> =>
 /** 使用公开 kind / params 声明实际变换 */
 export const numericIntervalOperationOf = (values: NumericIntervalValues): IRDataDeriveIntervalTransform => ({
   kind: 'derive-interval',
-  params: {
-    ...(values.mode === 'fields'
-      ? { startFrom: 'low', endFrom: 'value' }
-      : { from: 'value', baseline: values.baseline }),
-  },
+  params:
+    values.mode === 'fields' ? { startFrom: 'low', endFrom: 'value' } : { from: 'value', baseline: values.baseline },
 });
 /** 执行当前控件对应的真实变换 */
 export const numericIntervalResultOf = (values: NumericIntervalValues): Array<DataRecord> =>

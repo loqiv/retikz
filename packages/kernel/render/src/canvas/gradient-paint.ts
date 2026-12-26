@@ -1,5 +1,5 @@
 import type { IRPaint } from '@retikz/core';
-import { DEFAULT_EPSILON, isPositiveBoundsRect } from '@retikz/math';
+import { DEFAULT_EPSILON, DEG_TO_RAD, isPositiveBoundsRect, normalizeDegrees } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../_shared';
@@ -97,7 +97,7 @@ const buildUnitGradient = (
       }
 
       const [cx, cy] = spec.center ?? [0.5, 0.5];
-      gradient = createConicGradient.call(ctx, ((spec.angle ?? 0) * Math.PI) / 180, cx, cy);
+      gradient = createConicGradient.call(ctx, (spec.angle ?? 0) * DEG_TO_RAD, cx, cy);
       break;
     }
   }
@@ -145,7 +145,7 @@ const buildNativeGradient = (
       const [cx, cy] = spec.center ?? [0.5, 0.5];
       gradient = createConicGradient.call(
         ctx,
-        ((spec.angle ?? 0) * Math.PI) / 180,
+        (spec.angle ?? 0) * DEG_TO_RAD,
         bbox.x + cx * bbox.width,
         bbox.y + cy * bbox.height,
       );
@@ -156,17 +156,12 @@ const buildNativeGradient = (
   return addStops(gradient, spec, resolveStopColor);
 };
 
-const wrapGradientAngle = (angle: number | undefined): number => {
-  const value = (angle ?? 0) % 360;
-  return value < 0 ? value + 360 : value;
-};
-
 const requiresTexture = (spec: GradientPaint, bbox: BoundsRect): boolean => {
   const bboxScale = Math.max(Math.abs(bbox.width), Math.abs(bbox.height));
   if (Math.abs(bbox.width - bbox.height) <= 1e-7 * bboxScale) return false;
   if (spec.kind !== 'linearGradient') return true;
 
-  const angle = wrapGradientAngle(spec.angle);
+  const angle = normalizeDegrees(spec.angle ?? 0);
 
   return ![0, 90, 180, 270, 360].some(axis => Math.abs(angle - axis) <= 1e-7);
 };
@@ -193,15 +188,17 @@ export const fillObjectGradient = (input: InputGradientFill): void => {
   }
 
   ctx.save();
-  ctx.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-  const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
-  if (gradient !== undefined) {
-    if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-    ctx.fillStyle = gradient;
-    drawFill();
+  try {
+    ctx.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
+    const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
+    if (gradient !== undefined) {
+      if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
+      ctx.fillStyle = gradient;
+      drawFill();
+    }
+  } finally {
+    ctx.restore();
   }
-
-  ctx.restore();
 };
 
 /** 构建保持 objectBoundingBox 映射且不缩放描边几何的 Canvas stroke style */
@@ -276,23 +273,26 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   }
 
   offscreen.save();
-  offscreen.setTransform(
-    size.width / domainWidth,
-    0,
-    0,
-    size.height / domainHeight,
-    (-domainX * size.width) / domainWidth,
-    (-domainY * size.height) / domainHeight,
-  );
-  const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
-  if (gradient === undefined) {
+  let builtGradient = false;
+  try {
+    offscreen.setTransform(
+      size.width / domainWidth,
+      0,
+      0,
+      size.height / domainHeight,
+      (-domainX * size.width) / domainWidth,
+      (-domainY * size.height) / domainHeight,
+    );
+    const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
+    if (gradient !== undefined) {
+      offscreen.fillStyle = gradient;
+      offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);
+      builtGradient = true;
+    }
+  } finally {
     offscreen.restore();
-    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
   }
-
-  offscreen.fillStyle = gradient;
-  offscreen.fillRect(domainX, domainY, domainWidth, domainHeight);
-  offscreen.restore();
+  if (!builtGradient) return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
 
   const pattern = ctx.createPattern(offscreen.canvas, 'no-repeat');
   if (pattern === null) return undefined;

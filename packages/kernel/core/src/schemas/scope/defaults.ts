@@ -20,17 +20,17 @@ export const StyleChannel = {
 /** 样式继承通道标识，defaults.reset 按通道切断外层继承 */
 export type StyleChannel = ValueOf<typeof StyleChannel>;
 
-/** 节点已有标签的稀疏配置；主色供标签颜色派生 */
+/** 节点标签默认样式配置 */
 export const NodeLabelDefaultSchema = NodeLabelConfigSchema.safeExtend({
   color: CssColorSchema.optional().describe('Master color for node labels; textColor falls back to it.'),
 });
 
-/** 路径与步骤已有标签的稀疏配置 */
+/** 路径与步骤标签默认样式配置 */
 export const PathLabelDefaultSchema = PathLabelSchema.omit({ text: true }).extend({
   color: CssColorSchema.optional().describe('Master color for path and step labels; textColor falls back to it.'),
 });
 
-/** 节点主体、布局与已有标签的默认配置 */
+/** 作用域节点默认配置 */
 export const NodeDefaultSchema = strictObject(NodeSchema.shape)
   .pick({
     shape: true,
@@ -45,7 +45,7 @@ export const NodeDefaultSchema = strictObject(NodeSchema.shape)
     label: NodeLabelDefaultSchema.optional().describe('Defaults for existing node labels; does not create labels.'),
   });
 
-/** 路径主体、几何及已有标签和箭头的默认配置 */
+/** 作用域路径默认配置 */
 export const PathDefaultSchema = strictObject({
   style: PathSchema.shape.style,
   cornerRadius: PathGeometrySchema.shape.cornerRadius,
@@ -54,7 +54,7 @@ export const PathDefaultSchema = strictObject({
   arrow: ArrowDetailSchema.optional().describe('Defaults for existing arrow marks; does not create marks.'),
 });
 
-/** 后代默认通道与继承屏障 */
+/** 作用域后代默认样式与继承屏障 */
 export const ScopeDefaultsSchema = strictObject({
   style: CascadingGraphicStyleSchema.optional().describe('Shared graphic defaults inherited by descendants.'),
   node: NodeDefaultSchema.optional().describe(

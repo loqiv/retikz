@@ -19,12 +19,12 @@ export const createLabelVisualStyleShape = (descriptions: LabelVisualStyleDescri
   ),
 });
 
-/** 校验节点标签与几何标签共用的颜色、透明度及字体覆盖 */
+/** 标签通用视觉样式配置 */
 export const LabelVisualStyleSchema = strictObject(createLabelVisualStyleShape()).describe(
   'Shared visual style fields for node labels and geometry labels.',
 );
 
-/** 宿主已提供边界锚点时的共享标签配置 */
+/** 宿主边界共享标签配置 */
 export const BoundaryLabelSchema = strictObject({
   ...createLabelVisualStyleShape(),
   text: TextBlockSchema,

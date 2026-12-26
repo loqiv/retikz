@@ -6,24 +6,23 @@ import type {
   CanonicalPatternLineStyle,
 } from '../contract';
 import { definePattern } from '../contract';
-import { BuiltinPatternShape } from '../schemas';
+import type { IRDotsPatternParams, IRGridPatternParams, IRLinesPatternParams } from '../schemas';
+import {
+  BuiltinPatternShape,
+  DotsPatternParamsSchema,
+  GridPatternParamsSchema,
+  LinesPatternParamsSchema,
+} from '../schemas';
 import { buildProviderRegistry } from './registry';
 
 const DEFAULT_PATTERN_SIZE = 8;
 
 const DEFAULT_STROKE_WIDTH = 1;
 
-const withBackground = (
-  context: PatternEmitContext,
-  tileSize: number,
-  motif: ReadonlyArray<ScenePrimitive>,
-): Array<ScenePrimitive> =>
-  context.background === undefined
-    ? [...motif]
-    : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
-
 /** Pattern 基础线型上下文转为 resolved style */
-const baseLineStyleOf = (context: PatternEmitContext): CanonicalPatternLineStyle => ({
+const baseLineStyleOf = <TParams extends Record<string, unknown>>(
+  context: PatternEmitContext<TParams>,
+): CanonicalPatternLineStyle => ({
   color: context.color,
   stroke: context.stroke,
   opacity: context.opacity,
@@ -65,53 +64,69 @@ const markerLineStyleOf = (
   ...(style.lineJoin === undefined ? {} : { lineJoin: style.lineJoin }),
 });
 
-/** 构建一个水平线 motif */
-const horizontalLineOf = (tileSize: number, y: number, style: CanonicalPatternLineStyle): PathPrimitive => ({
-  type: 'path',
-  commands: [
-    { kind: 'move', to: [0, y] },
-    { kind: 'line', to: [tileSize, y] },
-  ],
-  ...markerLineStyleOf(style),
-});
-
-/** 横线 pattern motif：在 tile 中线位置绘制一条水平线 */
-const linesPattern = definePattern({
+/** 横线 pattern motif：在 tile 中线位置绘制一条水平线，或按 `params.lineStyleCycle` 展开多线周期 */
+const linesPattern = definePattern<IRLinesPatternParams>({
   name: BuiltinPatternShape.Lines,
   defaultSize: DEFAULT_PATTERN_SIZE,
+  paramsSchema: LinesPatternParamsSchema,
   emit: context => {
-    const styles = context.lineStyleCycle?.styles ?? [baseLineStyleOf(context)];
+    const baseStyle = baseLineStyleOf(context);
+    const cycle = context.params.lineStyleCycle;
+    const styles =
+      cycle === undefined
+        ? [baseStyle]
+        : (() => {
+            const overridesByIndex = new Map(cycle.overrides.map(override => [override.index, override.style]));
+            return Array.from({ length: cycle.period }, (_, index) => {
+              const override = overridesByIndex.get(index);
+              return override === undefined ? baseStyle : context.resolveLineStyle(override);
+            });
+          })();
     const tileSize = context.round(context.size * styles.length);
-    const motif = styles.map((style, index) =>
-      horizontalLineOf(tileSize, context.round(context.size * (index + 0.5)), style),
-    );
-    const withTileBackground = withBackground(context, tileSize, motif);
+    const motif: Array<PathPrimitive> = styles.map((style, index) => {
+      const y = context.round(context.size * (index + 0.5));
+      return {
+        type: 'path',
+        commands: [
+          { kind: 'move', to: [0, y] },
+          { kind: 'line', to: [tileSize, y] },
+        ],
+        ...markerLineStyleOf(style),
+      };
+    });
 
-    return context.lineStyleCycle === undefined
-      ? withTileBackground
+    return cycle === undefined
+      ? motif
       : {
           tileSize,
-          motif: withTileBackground,
+          motif,
         };
   },
 });
 
-/** 网格 pattern motif：在 tile 中线位置绘制水平线和垂直线 */
-const gridPattern = definePattern({
+/** 网格 pattern motif：在 tile 中线位置绘制水平线和垂直线，支持 `params.horizontalStyle` / `params.verticalStyle` 独立覆盖 */
+const gridPattern = definePattern<IRGridPatternParams>({
   name: BuiltinPatternShape.Grid,
   defaultSize: DEFAULT_PATTERN_SIZE,
+  paramsSchema: GridPatternParamsSchema,
   emit: (context): Array<ScenePrimitive> => {
     const half = context.round(context.size / 2);
     const baseStyle = baseLineStyleOf(context);
+    const horizontalStyle =
+      context.params.horizontalStyle === undefined
+        ? baseStyle
+        : context.resolveLineStyle(context.params.horizontalStyle);
+    const verticalStyle =
+      context.params.verticalStyle === undefined ? baseStyle : context.resolveLineStyle(context.params.verticalStyle);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'path',
         commands: [
           { kind: 'move', to: [0, half] },
           { kind: 'line', to: [context.size, half] },
         ],
-        ...markerLineStyleOf(context.horizontalStyle ?? baseStyle),
+        ...markerLineStyleOf(horizontalStyle),
       },
       {
         type: 'path',
@@ -119,21 +134,22 @@ const gridPattern = definePattern({
           { kind: 'move', to: [half, 0] },
           { kind: 'line', to: [half, context.size] },
         ],
-        ...markerLineStyleOf(context.verticalStyle ?? baseStyle),
+        ...markerLineStyleOf(verticalStyle),
       },
-    ]);
+    ];
   },
 });
 
-/** 圆点 pattern motif：在 tile 中心绘制一个圆点 */
-const dotsPattern = definePattern({
+/** 圆点 pattern motif：在 tile 中心绘制一个圆点，支持 `params.radius` 覆盖半径 */
+const dotsPattern = definePattern<IRDotsPatternParams>({
   name: BuiltinPatternShape.Dots,
   defaultSize: DEFAULT_PATTERN_SIZE,
+  paramsSchema: DotsPatternParamsSchema,
   emit: (context): Array<ScenePrimitive> => {
-    const radius = context.round(context.radius ?? context.size / 5);
+    const radius = context.round(context.params.radius ?? context.size / 5);
     const center = context.round(context.size / 2);
 
-    return withBackground(context, context.size, [
+    return [
       {
         type: 'ellipse',
         cx: center,
@@ -147,7 +163,7 @@ const dotsPattern = definePattern({
         fill: context.fill ?? context.color,
         ...(context.stroke === undefined ? {} : markerLineStyleOf(context)),
       },
-    ]);
+    ];
   },
 });
 

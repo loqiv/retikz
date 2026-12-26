@@ -10,6 +10,8 @@ import type {
 } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type {
+  BendDirection,
+  CirclePathCloseMode,
   IRArrowStyle,
   IRMarkStyle,
   IRPaint,
@@ -160,12 +162,16 @@ type CompleteCanonicalStep<TStep extends StepColorSource> = TStep extends {
   : TStep extends { kind: 'smooth' }
     ? Omit<WithCanonicalStepLabel<TStep>, 'tension'> & { tension: number }
     : TStep extends { kind: 'bend' }
-      ? Omit<WithCanonicalStepLabel<TStep>, 'bendDirection' | 'bendAngle'> & {
-          bendDirection: NonNullable<TStep['bendDirection']>;
-          bendAngle: number;
-        }
+      ? TStep extends { outAngle: number } | { inAngle: number }
+        ? WithCanonicalStepLabel<TStep>
+        : Omit<WithCanonicalStepLabel<TStep>, 'bendDirection' | 'bendAngle'> & {
+            bendDirection: BendDirection;
+            bendAngle: number;
+          }
       : TStep extends { kind: 'circlePath' | 'ellipsePath' }
-        ? Omit<WithCanonicalStepLabel<TStep>, 'closed'> & { closed: NonNullable<TStep['closed']> }
+        ? TStep extends { startAngle: number }
+          ? Omit<WithCanonicalStepLabel<TStep>, 'closed'> & { closed: Exclude<CirclePathCloseMode, 'closed'> }
+          : Omit<WithCanonicalStepLabel<TStep>, 'closed'> & { closed: 'closed' }
         : WithCanonicalStepLabel<TStep>;
 
 /** 已补齐路径步骤及其标签静态默认值的结果 */

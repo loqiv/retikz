@@ -1,5 +1,5 @@
-export * from './catalog';
 export {
+  buildNeutralPlotDefaults,
   getNeutralAxisRules,
   getNeutralLegendDefaults,
   getNeutralTypographyDefaults,

@@ -1,5 +1,4 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { ThemeMode } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { mergeThemeFields, resolveRegisteredDefaults } from '../../_link';
@@ -175,13 +174,9 @@ const createNeutralFlowTheme = (foreground: string): IRFlowDefaults =>
     }),
   });
 
-const DEFAULT_FLOW_THEMES: Readonly<Record<ThemeMode, IRFlowDefaults>> = Object.freeze({
-  [ThemeMode.Light]: createNeutralFlowTheme('#777777'),
-  [ThemeMode.Dark]: createNeutralFlowTheme('#888888'),
-});
-
-/** 返回当前 Core Theme 模式对应的内置 Neutral Flow 节点与边默认外观基线 */
-export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults => DEFAULT_FLOW_THEMES[theme.mode];
+/** 返回当前 Core Theme 语义引导色派生的内置 Neutral Flow 节点与边默认外观基线 */
+export const getDefaultFlowTheme = (theme: CanonicalTheme): IRFlowDefaults =>
+  createNeutralFlowTheme(theme.colors.semantic.guide);
 
 /** 按内置 Neutral 基线、已注册命名 Flow 主题与实例内联 `defaultFlow` 顺序解析最终默认配置。命名主题未注册或回调失败时抛出 `RetikzLinkError` */
 export const resolveFlowTheme = (

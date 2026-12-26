@@ -1113,7 +1113,7 @@ export declare const moduleBlock: (
 
 ## Persistent contracts
 
-#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={230}>IRBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={232}>IRBlock</ApiSourceLink>
 
 ```ts
 export type IRBlock = {
@@ -1121,7 +1121,7 @@ export type IRBlock = {
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={181}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={183}>BlockOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1157,7 +1157,7 @@ export const blockProviderContribution: CoreProviderContribution = Object.freeze
 });
 ```
 
-#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={147}>BlockPartSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={149}>BlockPartSchema</ApiSourceLink>
 
 ```ts
 export const BlockPartSchema = discriminatedUnion('type', [
@@ -1181,7 +1181,7 @@ export const BlockSchema = BlockRegionSchema.extend({
   note: string()
     .optional()
     .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
-}).describe('Card shell that stacks its children in order and sets the theme color for header accents.');
+}).describe('Stacked card. Its id identifies the entire card, not its title. The card color supplies header accents.');
 ```
 
 #### <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={76}>BlockHeaderSchema</ApiSourceLink>
@@ -1192,10 +1192,12 @@ export const BlockHeaderSchema = BlockRegionSchema.extend({
   prefix: BlockDrawingSchema.optional(),
   suffix: BlockDrawingSchema.optional(),
   contentGap: flexShape.gap.unwrap().optional(),
-}).describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
+}).describe(
+  'Header row. Each of prefix and suffix holds one drawing. A plain text drawing is a Core node with text and position, without a Standard namespace. Title and description parts belong in children.',
+);
 ```
 
-#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={135}>BlockTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={137}>BlockTitleSchema</ApiSourceLink>
 
 ```ts
 export const BlockTitleSchema = strictObject({
@@ -1204,7 +1206,7 @@ export const BlockTitleSchema = strictObject({
 }).describe('Primary title text for a card, styled with a default font weight of 600.');
 ```
 
-#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={141}>BlockDescriptionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={143}>BlockDescriptionSchema</ApiSourceLink>
 
 ```ts
 export const BlockDescriptionSchema = strictObject({
@@ -1213,15 +1215,15 @@ export const BlockDescriptionSchema = strictObject({
 }).describe('Secondary text for a short description, typically placed after the card title.');
 ```
 
-#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={84}>BlockContentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={86}>BlockContentSchema</ApiSourceLink>
 
 ```ts
 export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockContent) }).describe(
-  'Body of a card that stacks sections and other drawings in declaration order.',
+  'Card body (type blockContent) with gap between children. Plain text drawings use type node with text and position; omit namespace on Core nodes.',
 );
 ```
 
-#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={94}>BlockSectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={96}>BlockSectionSchema</ApiSourceLink>
 
 ```ts
 export const BlockSectionSchema = BlockRegionSchema.extend({
@@ -1235,13 +1237,13 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
     .optional()
     .describe('Hide the heading text while retaining the titled section surface and padding.'),
   summary: union([string(), BlockDrawingSchema]).optional(),
-  footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
+  footnote: string().optional().describe('Secondary muted 12px note shown at the bottom of the section.'),
 }).describe(
-  'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
+  'Section with optional heading and inline summary. No heading means omitting title, not hiding one. A plain drawn summary is a positioned Core node without a Standard namespace.',
 );
 ```
 
-#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={111}>BlockFieldSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={113}>BlockFieldSchema</ApiSourceLink>
 
 ```ts
 export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
@@ -1251,7 +1253,7 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
       'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
     ),
     direction: BlockFieldDirectionSchema.describe(
-      "Label and value layout direction ('row' or 'column'). Defaults to the section fieldDirection or 'row'.",
+      'Use row for side by side, column for a vertical stack. Omission inherits the section fieldDirection, otherwise row.',
     ),
     anchorOutset: strictObject({ left: NonNegativeNumberSchema, right: NonNegativeNumberSchema })
       .optional()
@@ -1264,15 +1266,15 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
     value: BlockFieldTextSchema.describe('Required value string or text node options without a type discriminator.'),
   })
   .describe(
-    'Two-column text row. A named field exposes in and out relative to its left and right edges at the first line centers. If the label is absent both follow the value.',
+    'An id gives the field in/out anchors on its left/right edges at first-line centers. Without a label, both follow the value. Text objects use style.textColor for lettering.',
   );
 ```
 
-#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={89}>BlockFooterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={91}>BlockFooterSchema</ApiSourceLink>
 
 ```ts
 export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardBlockType.BlockFooter) }).describe(
-  'Footer row for actions or other drawings, aligned to the end by default.',
+  'Row of actions. Set justifyContent for explicit main-axis alignment. Core text nodes retain their positions and do not inherit the Standard namespace.',
 );
 ```
 
@@ -1284,28 +1286,34 @@ export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
   attributes: AttributesSchema,
   methods: MethodsSchema,
   ...createSectionFields('templates', 'attributes', 'methods'),
-}).describe('Concrete object: properties and their current values, with optional methods.');
+}).describe(
+  'Concrete object with attributes and methods. A section keeps its key across ordering, heading, footnote and field direction. Hiding a title does not move these settings.',
+);
 ```
 
-#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={239}>TypeBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={241}>TypeBlockSchema</ApiSourceLink>
 
 ```ts
 export const TypeBlockSchema = union([
   TypeShellSchema.extend({ definition: EntityNameSchema }),
   TypeShellSchema.extend(TypeStructureSchema.shape),
-]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
+]).describe(
+  'A type is either an expression or a structure. Use a text object for a generic parameter with an id; a bare string cannot carry its identity.',
+);
 ```
 
-#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={245}>ClassBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={249}>ClassBlockSchema</ApiSourceLink>
 
 ```ts
 export const ClassBlockSchema = union([
   ClassShellSchema,
   ClassShellSchema.extend({ constructor: ConstructorRowsSchema }),
-]).describe('Class definition with access-controlled members and constructors.');
+]).describe(
+  'A string member is a shorthand name, not a type or return annotation. Use objects for explicit visibility. Keep showVisibility when specified; omit constructor when no overloads are supplied.',
+);
 ```
 
-#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={251}>InstanceBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={257}>InstanceBlockSchema</ApiSourceLink>
 
 ```ts
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
@@ -1314,10 +1322,12 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
   ...ClassMembersShape,
   constructors: ConstructorRowsSchema.optional(),
   ...createSectionFields('templates', 'attributes', 'constructors', 'methods'),
-}).describe('Concrete instance with actual state and optional class name and construction details.');
+}).describe(
+  'Instance name and className identify different entities. Put construction calls in constructors and generic bindings in templates. Actual attribute values do not imply a declared type.',
+);
 ```
 
-#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={260}>FunctionBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={268}>FunctionBlockSchema</ApiSourceLink>
 
 ```ts
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
@@ -1333,11 +1343,11 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
 })
   .superRefine(refineBodySections)
   .describe(
-    'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
+    'Function parameters use name for the signature and id for references. In a mixed body, keep field direction on the field and explicit drawing positions on their own nodes.',
   );
 ```
 
-#### <ApiSourceLink label={"LogicBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={277}>LogicBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LogicBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={285}>LogicBlockSchema</ApiSourceLink>
 
 ```ts
 export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true })
@@ -1350,11 +1360,11 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
   })
   .superRefine(refineBodySections)
   .describe(
-    'Standalone logic, rules, or state transitions composed of text, structured fields, drawings, or grouped sections.',
+    'Logic, rule or state transition. The name is the given identifier alone, without a category prefix. The body accepts text, fields, drawings or grouped sections.',
   );
 ```
 
-#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={291}>PackageBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={299}>PackageBlockSchema</ApiSourceLink>
 
 ```ts
 export const PackageBlockSchema = EntityBaseSchema.extend({
@@ -1369,17 +1379,21 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
 }).describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
 ```
 
-#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={303}>ModuleBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={311}>ModuleBlockSchema</ApiSourceLink>
 
 ```ts
 export const ModuleBlockSchema = EntityBaseSchema.extend({
   type: literal(StandardBlockType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
   modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
-  exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),
+  exports: ModuleEntriesSchema.describe(
+    'One row per export. Use a string only for a bare name. For a detailed export, put name, value (detail text alone) and direction in one row object.',
+  ),
   internals: ModuleEntriesSchema.describe('Internal or private members and helpers inside this module.'),
   ...createSectionFields('imports', 'modules', 'exports', 'internals'),
-}).describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
+}).describe(
+  'Module with one entry per member. A detail describes that same member, not a separate entry. A single entry can override its section layout.',
+);
 ```
 
 #### <ApiSourceLink label={"CodeBlockFieldsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={9}>CodeBlockFieldsSchema</ApiSourceLink>
@@ -1390,11 +1404,15 @@ export const CodeBlockFieldsSchema = strictObject({
   name: string().min(1).describe('Code entity name.'),
   description: string().optional().describe('Optional entity description.'),
   icon: ChildSchema.nullable().optional().describe('Header icon; omitted uses the entity marker, null hides it.'),
-  trail: ChildSchema.nullable().optional().describe('Header trail; omitted uses the entity marker, null hides it.'),
+  trail: ChildSchema.nullable()
+    .optional()
+    .describe(
+      'Trailing drawing. Preserve the supplied position of its node. Omit for the entity marker; null hides it.',
+    ),
 }).describe('Code entity Block surface without discriminator or authored children.');
 ```
 
-#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={18}>CodeParameterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={22}>CodeParameterSchema</ApiSourceLink>
 
 ```ts
 export const CodeParameterSchema = strictObject({
@@ -1405,7 +1423,7 @@ export const CodeParameterSchema = strictObject({
 }).describe('Descriptive parameter contract, without executable default values.');
 ```
 
-#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={64}>CodeMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={68}>CodeMethodSchema</ApiSourceLink>
 
 ```ts
 export const CodeMethodSchema = strictObject({
@@ -1416,7 +1434,7 @@ export const CodeMethodSchema = strictObject({
 }).describe('Callable member contract.');
 ```
 
-#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={55}>CodeLogicSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={59}>CodeLogicSchema</ApiSourceLink>
 
 ```ts
 export const CodeLogicSchema = strictObject({
@@ -1428,7 +1446,7 @@ export const CodeLogicSchema = strictObject({
 }).describe('A named or anonymous descriptive logic region.');
 ```
 
-#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={35}>CodePropertySchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={39}>CodePropertySchema</ApiSourceLink>
 
 ```ts
 export const CodePropertySchema = strictObject({
@@ -1441,7 +1459,7 @@ export const CodePropertySchema = strictObject({
 }).describe('Property declaration without an actual or initial value.');
 ```
 
-#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={26}>CodeSignatureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={30}>CodeSignatureSchema</ApiSourceLink>
 
 ```ts
 export const CodeSignatureSchema = strictObject({
@@ -1453,7 +1471,7 @@ export const CodeSignatureSchema = strictObject({
 }).describe('Descriptive callable signature.');
 ```
 
-#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={91}>IRCodeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={95}>IRCodeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1514,7 +1532,7 @@ export type IRCodeBlock = IRCodeBlockFields & {
 
 ## Code cards
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={498}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={462}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1546,7 +1564,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={511}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={475}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1578,7 +1596,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<typeof Standar
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={524}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={488}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1610,7 +1628,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<typeof Standa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={537}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={501}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1644,7 +1662,7 @@ export declare const createInstanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={550}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={514}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1678,7 +1696,7 @@ export declare const createFunctionBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createLogicBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={563}>createLogicBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createLogicBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={527}>createLogicBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1710,7 +1728,7 @@ export declare const createLogicBlock: (options: CodeEntityOptions<typeof Standa
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={576}>createPackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={540}>createPackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1742,7 +1760,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<typeof Stan
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={589}>createModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={553}>createModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1774,7 +1792,7 @@ export declare const createModuleBlock: (options: CodeEntityOptions<typeof Stand
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={482}>codeEntityProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityProviderContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={446}>codeEntityProviderContribution</ApiSourceLink>
 
 Includes all eight entity providers (object, type, class, instance, function, logic, package, and module) plus Block parts, Grid and Flex layouts, Surface, and path clipping.
 
@@ -1785,7 +1803,7 @@ export declare const codeEntityProviderContribution: {
 };
 ```
 
-#### <ApiSourceLink label={"CodeBlockDefinition"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={33}>CodeBlockDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CodeBlockDefinition"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={43}>CodeBlockDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1793,14 +1811,14 @@ export declare const codeEntityProviderContribution: {
 
 <ApiTable>
 
-| Member                     | Type                                                                            | Default | Description                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `TSource` (Type parameter) | `extends IRCodeBlock`                                                           | —       | Domain input validated by `schema` and passed to `compose`                                                 |
-| `readonly compose`         | `(source: TSource, context: CodeBlockComposeContext) => ReadonlyArray<IRChild>` | —       | Expand validated input into children such as a header and sections. The framework supplies the root Block. |
-| `readonly namespace`       | `TSource['namespace']`                                                          | —       | Public namespace of the custom entity                                                                      |
-| `readonly resolveTokens?`  | `(theme: CanonicalTheme) => Partial<CodeBlockTokens>`                           | —       | Override visual settings for the active Core theme. Omitted settings inherit the defaults.                 |
-| `readonly schema`          | `ZodType<TSource>`                                                              | —       | Strict Zod schema for the full input, including shared shell and domain fields                             |
-| `readonly type`            | `TSource['type']`                                                               | —       | Block entity type within the namespace                                                                     |
+| Member                     | Type                                                                            | Default | Description                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `TSource` (Type parameter) | `extends IRCodeBlock`                                                           | —       | Domain input validated by `schema` and passed to `compose`                                                                            |
+| `readonly compose`         | `(source: TSource, context: CodeBlockComposeContext) => CodeBlockComposeResult` | —       | Expand validated input into root Block children (or a compose result carrying slot transfers). The framework supplies the root Block. |
+| `readonly namespace`       | `TSource['namespace']`                                                          | —       | Public namespace of the custom entity                                                                                                 |
+| `readonly resolveTokens?`  | `(theme: CanonicalTheme) => Partial<CodeBlockTokens>`                           | —       | Override visual settings for the active Core theme. Omitted settings inherit the defaults.                                            |
+| `readonly schema`          | `ZodType<TSource>`                                                              | —       | Strict Zod schema for the full input, including shared shell and domain fields                                                        |
+| `readonly type`            | `TSource['type']`                                                               | —       | Block entity type within the namespace                                                                                                |
 
 </ApiTable>
 
@@ -1814,7 +1832,7 @@ export type CodeBlockDefinition<TSource extends IRCodeBlock> = Readonly<{
   type: TSource['type'];
   schema: ZodType<TSource>;
   resolveTokens?: (theme: CanonicalTheme) => Partial<CodeBlockTokens>;
-  compose: (source: TSource, context: CodeBlockComposeContext) => ReadonlyArray<IRChild>;
+  compose: (source: TSource, context: CodeBlockComposeContext) => CodeBlockComposeResult;
 }>;
 ```
 
@@ -1851,6 +1869,17 @@ export type CodeBlockComposeContext = Readonly<{
 </DocTab>
 
 </DocTabs>
+
+#### <ApiSourceLink label={"CodeBlockComposeResult"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={30}>CodeBlockComposeResult</ApiSourceLink>
+
+```ts
+export type CodeBlockComposeResult =
+  | ReadonlyArray<IRChild>
+  | Readonly<{
+      children: ReadonlyArray<IRChild>;
+      slots?: ReadonlyArray<CompositeSlotTransfer>;
+    }>;
+```
 
 #### <ApiSourceLink label={"CodeBlockTokens"} path={"packages/library/standard/src/block/code/contract/types.ts"} startLine={8}>CodeBlockTokens</ApiSourceLink>
 
@@ -1918,7 +1947,7 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={84}>createCodeBlockProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockProviderContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={88}>createCodeBlockProviderContribution</ApiSourceLink>
 
 Includes the entity root, Block parts, Surface, Flex and Grid layouts, and path clipping providers. The host registers them on demand and detects conflicts.
 

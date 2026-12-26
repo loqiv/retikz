@@ -56,26 +56,38 @@ export const resolveRibbonWidth = (
 
   const definition = profiles.get(width.name);
   if (definition === undefined) {
+    const available = [...profiles.keys()].sort();
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.ResolveInvalid,
-      message: `Unknown Ribbon width profile '${width.name}' at ${irPath}.`,
-      details: { name: width.name, path: irPath },
+      message: `Unknown Ribbon width profile '${width.name}' at ${irPath} (available: ${available.join(', ')}).`,
+      details: { name: width.name, path: irPath, available },
     });
   }
 
   const paramsPath = `${irPath}.params`;
   const rawParams = width.params ?? {};
-  let params: JsonObject;
+  let params: JsonObject = rawParams;
 
-  try {
-    params = definition.paramsSchema?.parse(rawParams) ?? rawParams;
-  } catch (cause) {
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.ResolveInvalid,
-      message: `Ribbon width profile '${width.name}' params are invalid at ${paramsPath}.`,
-      details: { name: width.name, path: paramsPath },
-      cause,
-    });
+  if (definition.paramsSchema !== undefined) {
+    const parsed = definition.paramsSchema.safeParse(rawParams);
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map(issue => {
+        const subPath = issue.path.map(String).join('.');
+        return {
+          path: subPath.length > 0 ? `${paramsPath}.${subPath}` : paramsPath,
+          message: issue.message,
+        };
+      });
+      const firstIssue = issues.at(0);
+      const issuePath = firstIssue?.path ?? paramsPath;
+      throw new RetikzExtensionError({
+        code: RetikzExtensionErrorCode.ResolveInvalid,
+        message: `Ribbon width profile '${width.name}' params are invalid at ${issuePath}${firstIssue === undefined ? '' : `: ${firstIssue.message}`}`,
+        details: { name: width.name, path: issuePath, issues },
+        cause: parsed.error,
+      });
+    }
+    params = parsed.data;
   }
 
   return { width, definition, params };

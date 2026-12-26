@@ -1,23 +1,13 @@
+import type { JsonObject } from '@retikz/foundation';
+
 import type { ClipDefinition, PatternDefinition, CanonicalPatternLineStyle } from '../../contract';
-import type { IRClip, IRPaint, IRPatternPaint } from '../../schemas';
+import type { IRClip, IRPaint, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
 import type { ThemeMode } from '../../shared';
 
 /** 图案单组线条的已解析样式 */
 export type PatternLineResolution = Omit<CanonicalPatternLineStyle, 'stroke'> & { stroke?: InputPaintResolution };
 
-/** 图案的基础线型及各方向、周期的线型解析结果 */
-export type PatternStyleResolution = {
-  /** 顶层基础线型 */
-  base: PatternLineResolution;
-  /** 水平线继承基础线型后的样式 */
-  horizontalStyle?: PatternLineResolution;
-  /** 垂直线继承基础线型后的样式 */
-  verticalStyle?: PatternLineResolution;
-  /** 按周期索引补齐的线型序列 */
-  lineStyleCycle?: { period: number; styles: ReadonlyArray<PatternLineResolution> };
-};
-
-/** 已绑定图案定义并确定尺寸、线型的图案 */
+/** 已绑定图案定义并确定尺寸、基础线型与校验后参数的图案 */
 export type PatternResolution = {
   /** 已绑定的图案定义 */
   definition: PatternDefinition;
@@ -25,9 +15,13 @@ export type PatternResolution = {
   mode: ThemeMode;
   /** 依次取显式值、定义默认值或内置默认值，再舍入后的基础尺寸 */
   size: number;
-  /** 已完成继承与虚线简写展开的线型 */
-  style: PatternStyleResolution;
+  /** 经 `paramsSchema` 解析校验后的图案专属参数 */
+  params: JsonObject;
+  /** 已完成继承与虚线简写展开的基础线型 */
+  style: PatternLineResolution;
   fill?: InputPaintResolution;
+  /** 相对基础线型解析局部线型覆盖（支持嵌套绘制与循环依赖保护） */
+  resolveLineStyle: (override: IRPatternLineStyle) => PatternLineResolution;
 };
 
 /** 供编译阶段生成绘制资源的解析结果 */

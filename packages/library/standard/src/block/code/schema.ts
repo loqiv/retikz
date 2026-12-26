@@ -5,7 +5,7 @@ import { array, boolean, discriminatedUnion, literal, strictObject, string } fro
 import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
 
-/** 校验代码块实体共用的块外框与基础元信息字段（名称、说明、头部图标与尾部装饰），不包含组件类型标识与直接子项 */
+/** 代码块实体共用基础字段 */
 export const CodeBlockFieldsSchema = strictObject({
   ...BlockSurfaceSchema.shape,
   name: string().min(1).describe('Code entity name.'),
@@ -18,7 +18,7 @@ export const CodeBlockFieldsSchema = strictObject({
     ),
 }).describe('Code entity Block surface without discriminator or authored children.');
 
-/** 校验可调用成员单个参数的描述性声明，包含名称、可选标记、类型文本与说明 */
+/** 可调用成员单个参数声明 */
 export const CodeParameterSchema = strictObject({
   name: string().min(1).describe('Parameter name.'),
   typeText: string().optional().describe('Descriptive type expression.'),
@@ -26,7 +26,7 @@ export const CodeParameterSchema = strictObject({
   description: string().optional().describe('Parameter description.'),
 }).describe('Descriptive parameter contract, without executable default values.');
 
-/** 校验可调用成员的描述性签名，包含有序参数列表、返回类型文本与补充说明 */
+/** 可调用成员签名声明 */
 export const CodeSignatureSchema = strictObject({
   parameters: array(CodeParameterSchema)
     .optional()
@@ -35,7 +35,7 @@ export const CodeSignatureSchema = strictObject({
   description: string().optional().describe('Signature description.'),
 }).describe('Descriptive callable signature.');
 
-/** 校验属性成员的声明信息，包含可选连线标识、名称、类型文本、可选与只读标记及说明 */
+/** 属性成员声明配置 */
 export const CodePropertySchema = strictObject({
   id: BlockSchema.shape.id,
   name: string().min(1).describe('Property name.'),
@@ -55,7 +55,7 @@ const CodeLogicStepsSchema = strictObject({
   steps: array(string().min(1)).min(1).describe('Nonempty ordered descriptive steps; positions are not identities.'),
 });
 
-/** 校验用于展示行为说明的描述性逻辑区域，支持纯文本段落或有序步骤列表 */
+/** 描述性逻辑区域配置 */
 export const CodeLogicSchema = strictObject({
   id: BlockSchema.shape.id,
   title: string().optional().describe('Optional logic title.'),
@@ -64,7 +64,7 @@ export const CodeLogicSchema = strictObject({
   ),
 }).describe('A named or anonymous descriptive logic region.');
 
-/** 校验方法成员的声明信息，包含可选连线标识、方法名、调用签名与可选行为逻辑描述 */
+/** 方法成员声明配置 */
 export const CodeMethodSchema = strictObject({
   id: BlockSchema.shape.id,
   name: string().min(1).describe('Callable member name; overload names may repeat.'),

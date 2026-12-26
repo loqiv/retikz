@@ -125,7 +125,7 @@ describe('Table React 元件', () => {
     const spec = createManualTableIR({
       id: 'encoded',
       rows: [[1]],
-      defaultVisual: { categorical: ['#123456'] },
+      defaultTable: { defaultVisual: { categorical: ['#123456'] } },
       encodings: [
         {
           id: 'palette',

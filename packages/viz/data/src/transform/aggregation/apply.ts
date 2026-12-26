@@ -4,14 +4,7 @@ import { resolveReducerComputation } from '../../operators/reducer';
 import { resolveSelectorComputation } from '../../operators/selector';
 import type { DataTransformContext } from '../contract';
 import { assertReducerMetrics, groupRowsByFields } from '../shared';
-import type { IRDataAnnotateSelector, IRDataAnnotateTransform, IRDataSummarizeTransform } from './schema';
-
-/** 读取标注选择器对应的回填值字段；`first`、`last`、`nth` 等无 `by` 字段的选择器返回 `undefined`（改为回填排名） */
-const selectorValueFieldOf = (selector: IRDataAnnotateSelector['selector']): string | undefined => {
-  if (!('by' in selector)) return undefined;
-  const field = selector.by;
-  return typeof field === 'string' ? field : undefined;
-};
+import type { IRDataAnnotateTransform, IRDataSummarizeTransform } from './schema';
 
 /** 同步执行分组归约，为每组生成聚合结果行 */
 export const applySummarize = (
@@ -56,7 +49,8 @@ export const applyAnnotate = (
   const reducers = metrics.map(metric => resolveReducerComputation(metric, context));
   const compiledSelectors = selectors.map(annotation => ({
     as: annotation.as,
-    field: selectorValueFieldOf(annotation.selector),
+    field:
+      'by' in annotation.selector && typeof annotation.selector.by === 'string' ? annotation.selector.by : undefined,
     select: resolveSelectorComputation(annotation.selector, context),
   }));
   const output: Array<DataRecord> = [];

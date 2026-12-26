@@ -10,6 +10,22 @@ import type {
 } from '../../contract';
 import { combineOpacity } from '../../resolve';
 
+/** 箭头标记放置变换的可选覆盖项 */
+export type ArrowMarkerTransformOptions = {
+  /**
+   * 固定旋转角度（度）或 `'auto'` 沿路径切线方向
+   * @default 'auto'
+   */
+  rotate?: 'auto' | number;
+  /**
+   * 附加缩放倍率
+   * @default 1
+   */
+  scale?: number;
+  /** 可选数值舍入函数，省略时保留原精度 */
+  round?: (n: number) => number;
+};
+
 /** marker 放置所需上下文 */
 export type MarkerPlacementContext = {
   /** 标记的固定角度或切线定向 */
@@ -24,6 +40,38 @@ export type MarkerPlacementContext = {
   contextStroke: PaintValue;
   /** 与标记自身及其绘制图元透明度相乘的宿主因子 */
   hostOpacity?: number;
+};
+
+/**
+ * 计算将箭头 marker 从局部 `baseSize` 坐标系放置到路径采样点的结构化变换序列
+ * @description 返回按外层到内层排列的 4 步左乘复合变换（对局部点先作用末项 `translate(-refX, -baseSize / 2)` 对齐参考点，再按 `(markerWidth * strokeWidth * scale / baseSize, markerHeight * strokeWidth * scale / baseSize)` 非等比缩放、绕原点旋转至切线或指定角度、最后平移至顶点）；调用方须保证 `spec.baseSize > 0`
+ * @param spec 箭头标记的尺寸与参考点定义（`baseSize` 须为正数）
+ * @param placement 路径端点的顶点位置与切线弧度
+ * @param strokeWidth 宿主路径线宽，用于换算两轴缩放比例
+ * @param options 可选角度覆盖、附加缩放与数值舍入配置
+ * @returns 新建的 4 步结构化变换数组
+ */
+export const calculateArrowMarkerTransforms = (
+  spec: Pick<CompiledArrowEnd, 'markerWidth' | 'markerHeight' | 'baseSize' | 'refX'>,
+  placement: PathArrowPlacement,
+  strokeWidth: number,
+  options?: ArrowMarkerTransformOptions,
+): Array<Transform> => {
+  const rotate = options?.rotate;
+  const scale = options?.scale ?? 1;
+  const round = options?.round;
+  const format = round ?? ((n: number) => n);
+  const angleDeg = typeof rotate === 'number' ? rotate : placement.angle * RAD_TO_DEG;
+  const scaleX = (spec.markerWidth * strokeWidth * scale) / spec.baseSize;
+  const scaleY = (spec.markerHeight * strokeWidth * scale) / spec.baseSize;
+  const refY = spec.baseSize / 2;
+
+  return [
+    { kind: 'translate', x: format(placement.vertex[0]), y: format(placement.vertex[1]) },
+    { kind: 'rotate', degrees: format(angleDeg) },
+    { kind: 'scale', x: format(scaleX), y: format(scaleY) },
+    { kind: 'translate', x: format(-spec.refX), y: format(-refY) },
+  ];
 };
 
 /** 保留标记结构，递归解析宿主描边色并将透明度因子应用到绘制图元 */
@@ -55,16 +103,7 @@ export const buildMarkerGroup = (
   context: MarkerPlacementContext,
 ): GroupPrimitive => {
   const { strokeWidth, round, contextStroke, rotate, scale, hostOpacity } = context;
-  const angleDeg = typeof rotate === 'number' ? rotate : placement.angle * RAD_TO_DEG;
-  const scaleX = (spec.markerWidth * strokeWidth * (scale ?? 1)) / spec.baseSize;
-  const scaleY = (spec.markerHeight * strokeWidth * (scale ?? 1)) / spec.baseSize;
-  const refY = spec.baseSize / 2;
-  const transforms: Array<Transform> = [
-    { kind: 'translate', x: round(placement.vertex[0]), y: round(placement.vertex[1]) },
-    { kind: 'rotate', degrees: round(angleDeg) },
-    { kind: 'scale', x: round(scaleX), y: round(scaleY) },
-    { kind: 'translate', x: round(-spec.refX), y: round(-refY) },
-  ];
+  const transforms = calculateArrowMarkerTransforms(spec, placement, strokeWidth, { rotate, scale, round });
 
   return {
     type: 'group',

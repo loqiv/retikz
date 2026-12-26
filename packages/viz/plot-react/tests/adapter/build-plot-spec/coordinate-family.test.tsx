@@ -64,7 +64,7 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
       }).coordinate,
     ).toEqual({
       type: 'polar1D',
-      angle: '__angle',
+      x: '__x',
     });
 
     const half = buildPlotIR(<PointMark encodings={{ position: { x: { field: 'hour' } } }} />, '__plot', {
@@ -72,7 +72,7 @@ describe('buildPlotIR 坐标系族 cartesian1D / polar1D', () => {
       coordinate: { type: 'polar1D', radius: 0.8, startAngle: 180, endAngle: 360 },
     });
 
-    expect(half.coordinate).toEqual({ type: 'polar1D', angle: '__angle', radius: 0.8, startAngle: 180, endAngle: 360 });
+    expect(half.coordinate).toEqual({ type: 'polar1D', x: '__x', radius: 0.8, startAngle: 180, endAngle: 360 });
   });
 
   it('cartesian_regression：默认 cartesian2D scale/coord 推断不变；薄 Plot 无默认轴', () => {

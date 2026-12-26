@@ -67,6 +67,7 @@ export const apiReferenceBranchLabels: Readonly<
   ],
   '@retikz/plot-react#PlotScaleProps': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
+    { value: 'pow', field: 'type', type: "'pow'", label: { zh: '幂次', en: 'Power' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },
     {
       value: 'continuous',
@@ -75,13 +76,16 @@ export const apiReferenceBranchLabels: Readonly<
       and: [
         { field: 'base', type: 'never' },
         { field: 'constant', type: 'never' },
+        { field: 'exponent', type: 'never' },
       ],
     },
     { value: 'band', field: 'type', type: "'band'", label: { zh: '分类带宽', en: 'Category bands' } },
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
+    { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
   '@retikz/plot-vanilla#InputPlotScale': [
     { value: 'log', field: 'type', type: "'log'", label: { zh: '对数', en: 'Logarithmic' } },
+    { value: 'pow', field: 'type', type: "'pow'", label: { zh: '幂次', en: 'Power' } },
     { value: 'symlog', field: 'type', type: "'symlog'", label: { zh: '对称对数', en: 'Symmetric logarithmic' } },
     {
       value: 'continuous',
@@ -90,15 +94,46 @@ export const apiReferenceBranchLabels: Readonly<
       and: [
         { field: 'base', type: 'never' },
         { field: 'constant', type: 'never' },
+        { field: 'exponent', type: 'never' },
       ],
     },
     { value: 'band', field: 'type', type: "'band'", label: { zh: '分类带宽', en: 'Category bands' } },
     { value: 'point', field: 'type', type: "'point'", label: { zh: '分类点位', en: 'Category points' } },
+    { value: 'custom', field: 'params', label: { zh: '自定义', en: 'Custom' } },
   ],
   '@retikz/plot#CellGeometry': [
     { value: 'rect', field: 'kind', type: "'rect'", label: { zh: '矩形', en: 'Rectangle' } },
     { value: 'sector', field: 'kind', type: "'sector'", label: { zh: '环形扇区', en: 'Annular sector' } },
     { value: 'contour', field: 'kind', type: "'contour'", label: { zh: '轮廓', en: 'Contour' } },
+  ],
+  '@retikz/plot#PositionAdjustmentDefinition': [
+    { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
+    { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
+  ],
+  '@retikz/plot#AnyPositionAdjustmentDefinition': [
+    { value: 'role', field: 'space', type: "'role'", label: { zh: '角色空间', en: 'Role space' } },
+    { value: 'screen', field: 'space', type: "'screen'", label: { zh: '屏幕空间', en: 'Screen space' } },
+  ],
+  '@retikz/core#IRPatternPaint': [
+    {
+      value: 'lines',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Lines',
+      label: { zh: '内置平行线', en: 'Built-in lines' },
+    },
+    {
+      value: 'dots',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Dots',
+      label: { zh: '内置圆点', en: 'Built-in dots' },
+    },
+    {
+      value: 'grid',
+      field: 'shape',
+      type: 'typeof BuiltinPatternShape.Grid',
+      label: { zh: '内置网格', en: 'Built-in grid' },
+    },
+    { value: 'custom', field: 'shape', type: 'string', label: { zh: '自定义图案', en: 'Custom pattern' } },
   ],
   '@retikz/core#IRAnimationTrack': [
     {
@@ -123,30 +158,14 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
     { value: 'children', field: 'children', required: true, label: { zh: '步骤子组件', en: 'Step children' } },
   ],
-  '@retikz/plot#ChannelDefinition': [
-    { value: 'label', field: 'kind', type: '"label"', label: { zh: '标签', en: 'Label' } },
-    { value: 'position', field: 'kind', type: '"position"', label: { zh: '位置', en: 'Position' } },
-    { value: 'mark', field: 'kind', type: '"mark"', label: { zh: '图元', en: 'Mark' } },
-    { value: 'node', field: 'kind', type: '"node"', label: { zh: '节点', en: 'Node' } },
-    { value: 'path', field: 'kind', type: '"path"', label: { zh: '路径', en: 'Path' } },
-    { value: 'scope', field: 'kind', type: '"scope"', label: { zh: '作用域', en: 'Scope' } },
-  ],
-  '@retikz/plot#AnyChannelDefinition': [
-    { value: 'label', field: 'kind', type: '"label"', label: { zh: '标签', en: 'Label' } },
-    { value: 'position', field: 'kind', type: '"position"', label: { zh: '位置', en: 'Position' } },
-    { value: 'mark', field: 'kind', type: 'typeof ChannelDefinitionKind.Mark', label: { zh: '图元', en: 'Mark' } },
-    { value: 'node', field: 'kind', type: 'typeof ChannelDefinitionKind.Node', label: { zh: '节点', en: 'Node' } },
-    { value: 'path', field: 'kind', type: 'typeof ChannelDefinitionKind.Path', label: { zh: '路径', en: 'Path' } },
-    { value: 'scope', field: 'kind', type: 'typeof ChannelDefinitionKind.Scope', label: { zh: '作用域', en: 'Scope' } },
-  ],
-  '@retikz/plot#ChannelOutputSpace': [
-    { value: 'color', field: 'outputKind', type: "'color'", label: { zh: '颜色', en: 'color' } },
-    { value: 'number', field: 'outputKind', type: "'number'", label: { zh: '数值', en: 'number' } },
-    { value: 'symbol', field: 'outputKind', type: "'symbol'", label: { zh: '符号', en: 'symbol' } },
-    { value: 'boolean', field: 'outputKind', type: "'boolean'", label: { zh: '布尔值', en: 'boolean' } },
-    { value: 'array', field: 'outputKind', type: "'array'", label: { zh: '数组', en: 'array' } },
-    { value: 'object', field: 'outputKind', type: "'object'", label: { zh: '对象', en: 'object' } },
-    { value: 'json', field: 'outputKind', type: "'json'", label: { zh: 'JSON', en: 'json' } },
+  '@retikz/plot#ChannelScaleDescriptor': [
+    { value: 'color', field: 'colorScale', required: true, label: { zh: '颜色比例尺', en: 'Color scale' } },
+    {
+      value: 'channel',
+      field: 'scaleType',
+      required: true,
+      label: { zh: '通用视觉通道', en: 'General visual channel' },
+    },
   ],
   '@retikz/plot#FieldChannel': [
     { value: 'binding', field: 'value', required: false, label: { zh: '编码绑定', en: 'Encoding binding' } },
@@ -330,6 +349,75 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '内半径比例', en: 'Inner radius ratio' },
     },
   ],
+  '@retikz/standard-react/shape#ArcProps': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
+  '@retikz/standard-vanilla/shape#InputArc': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
+  '@retikz/standard/shape#IRArc': [
+    {
+      value: 'start-end',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'endAngle', required: true }],
+      label: { zh: '起止角', en: 'Start and end angles' },
+    },
+    {
+      value: 'start-sweep',
+      field: 'startAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '起始角与扫角', en: 'Start and sweep angles' },
+    },
+    {
+      value: 'end-sweep',
+      field: 'endAngle',
+      required: true,
+      and: [{ field: 'sweepAngle', required: true }],
+      label: { zh: '终止角与扫角', en: 'End and sweep angles' },
+    },
+  ],
   '@retikz/standard-react/shape#SectorProps': [
     { value: 'innerRadius-0', field: 'innerRadius', type: '0', label: { zh: '圆形扇区', en: 'Circular sector' } },
     {
@@ -425,7 +513,7 @@ export const apiReferenceBranchLabels: Readonly<
     {
       value: 'cubic-explicit',
       field: 'control1',
-      type: 'Readonly<Position>',
+      type: 'IRTarget',
       label: { zh: '显式三次贝塞尔', en: 'Explicit cubic Bezier' },
     },
   ],
@@ -459,7 +547,7 @@ export const apiReferenceBranchLabels: Readonly<
     {
       value: 'cubic-explicit',
       field: 'control1',
-      type: 'Readonly<Position>',
+      type: 'IRTarget',
       label: { zh: '显式三次贝塞尔', en: 'Explicit cubic Bezier' },
     },
 
@@ -948,5 +1036,74 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
     { value: 'minmax', field: 'kind', type: '"minmax"', label: { zh: '上下界', en: 'Minmax' } },
     { value: 'object', field: 'justify', required: false, label: { zh: '轨道配置对象', en: 'Track object' } },
+  ],
+  '@retikz/react#BendStepProps': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/vanilla#InputBendStep': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/core#IRBendStep': [
+    { value: 'symmetric', field: 'bendDirection', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
+    {
+      value: 'tangent-out',
+      field: 'outAngle',
+      required: true,
+      label: { zh: '出射切线弯曲', en: 'Outgoing tangent bend' },
+    },
+    {
+      value: 'tangent-in',
+      field: 'inAngle',
+      required: true,
+      label: { zh: '入射切线弯曲', en: 'Incoming tangent bend' },
+    },
+  ],
+  '@retikz/react#CirclePathStepProps': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整圆', en: 'Full circle' } },
+  ],
+  '@retikz/core#IRCirclePathStep': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整圆', en: 'Full circle' } },
+  ],
+  '@retikz/react#EllipsePathStepProps': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部椭圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整椭圆', en: 'Full ellipse' } },
+  ],
+  '@retikz/core#IREllipsePathStep': [
+    { value: 'partial', field: 'startAngle', required: true, label: { zh: '局部椭圆弧', en: 'Partial arc' } },
+    { value: 'full', field: 'closed', type: '"closed"', label: { zh: '整椭圆', en: 'Full ellipse' } },
+  ],
+  '@retikz/core#IRDropShadow': [
+    { value: 'preset', field: 'preset', required: true, label: { zh: '预设投影', en: 'Preset shadow' } },
+    { value: 'custom', field: 'offsetX', required: true, label: { zh: '自定义偏移', en: 'Custom offsets' } },
+  ],
+  '@retikz/core#PolygonShapeParams': [
+    { value: 'regular', field: 'sides', type: 'number', label: { zh: '正多边形', en: 'Regular polygon' } },
+    { value: 'diamond', field: 'aspectRatio', required: true, label: { zh: '扁菱形', en: 'Aspect-ratio diamond' } },
   ],
 };

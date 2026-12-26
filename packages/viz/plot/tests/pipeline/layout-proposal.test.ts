@@ -10,8 +10,8 @@ import type { Datasets } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
-import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
+import type { PlotsLoweringOptions } from '../../src/pipeline';
+import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';

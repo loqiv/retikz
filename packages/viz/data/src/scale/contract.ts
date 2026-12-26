@@ -1,4 +1,5 @@
 import type { JsonObject } from '@retikz/foundation';
+import type { NumericRange } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { FieldMeasurementType, IRDataScalarValue } from '../model';
@@ -10,9 +11,9 @@ export type ScaleValue = number | string;
 /** 独立重建映射时替换的数学配置 */
 export type ScaleRebuildOptions = {
   /** 替换输入域（连续映射为二元数值范围，分类映射为类别数组），省略时保留当前域 */
-  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
+  domain?: NumericRange | ReadonlyArray<string | number | boolean>;
   /** 替换输出范围（按字面范围应用，不隐式重复应用 `reverse`），省略时保留当前范围 */
-  range?: readonly [number, number];
+  range?: NumericRange;
   /** 替换钳位设置，省略时保留当前设置 */
   clamp?: boolean;
 };

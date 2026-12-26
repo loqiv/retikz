@@ -17,33 +17,33 @@ import {
   PointSizeEncodingSchema,
 } from '../_shared';
 
-/** 校验气泡图位置通道的尺度操作或已有尺度引用 */
+/** 气泡图位置通道比例尺绑定 */
 export const BubblePositionScaleBindingSchema = ChartPositionScaleBindingSchema.describe(
   'Bubble position scale binding',
 );
 
-/** 校验气泡图颜色通道的尺度操作或已有尺度引用 */
+/** 气泡图颜色通道比例尺绑定 */
 export const BubbleColorScaleBindingSchema = PointColorScaleBindingSchema.describe('Bubble color scale binding');
 
-/** 校验气泡图 x 通道的字段或聚合映射及可选位置比例尺 */
+/** 气泡图水平位置字段映射 */
 export const BubbleXEncodingSchema = createChartPositionEncodingSchema('x', 'Bubble');
 
-/** 校验气泡图 y 通道的字段或聚合映射及可选位置比例尺 */
+/** 气泡图垂直位置字段映射 */
 export const BubbleYEncodingSchema = createChartPositionEncodingSchema('y', 'Bubble');
 
-/** 校验气泡图颜色通道的字段或聚合映射及可选比例尺 */
+/** 气泡图颜色通道字段映射 */
 export const BubbleColorEncodingSchema = PointColorEncodingSchema.describe('Bubble color field mapping');
 
-/** 校验气泡图尺寸通道的字段或聚合映射及可选平方根比例尺 */
+/** 气泡图尺寸通道字段映射 */
 export const BubbleSizeEncodingSchema = PointSizeEncodingSchema.describe('Bubble size field mapping');
 
-/** 校验气泡图透明度通道的字段或聚合映射及可选线性比例尺 */
+/** 气泡图透明度通道字段映射 */
 export const BubbleOpacityEncodingSchema = PointOpacityEncodingSchema.describe('Bubble opacity field mapping');
 
-/** 校验气泡图形状通道的字段名或直接字段映射 */
+/** 气泡图形状通道字段映射 */
 export const BubbleShapeEncodingSchema = PointShapeEncodingSchema.describe('Bubble shape field mapping');
 
-/** 校验气泡图必填的 x、y、size 通道及可选视觉映射和分面设置 */
+/** 气泡图字段编码映射 */
 export const BubbleChartEncodingsSchema = strictObject({
   x: BubbleXEncodingSchema,
   y: BubbleYEncodingSchema,

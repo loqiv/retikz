@@ -8,10 +8,11 @@ description: Draw specialized Retikz nodes, connection ports, arrows, path marks
 The CLI registers Extension on Core elements. Start from a centered box or an open path; add just the relevant fields. Use the inline recipes first. Follow a link only for missing details.
 
 ```js
-const box = (x, y, width, height) => ({
+const box = (x, y, width, height, style) => ({
   type: 'node',
   position: [x, y],
   layout: { padding: 0, minimumSize: { width, height } },
+  style, // Core keys: fill, stroke, strokeWidth, lineJoin, lineCap, dashPattern, opacity, font, textColor
 });
 const line = (...points) => ({
   type: 'path',
@@ -41,4 +42,4 @@ For JavaScript hosts only: [register definitions and custom ribbons](references/
 
 Define each repeated unit once and derive labels from its data. Keep text clear of paths and motion envelopes.
 
-Batch only missing fields by [catalog name](manifest.json), e.g. `retikz schema extension star-shape ticks-mark`. Use `retikz schema core path --path "arrow,marks"` for shared fields. If a provider is missing, check `retikz doctor --json`.
+**Render directly once the inline recipe or the single matching reference covers the diagram**—do not read `manifest.json`, `examples/*.json`, or run `retikz schema` to confirm fields already shown. Only on validation errors or genuinely missing fields, query the specific owner (e.g. `retikz schema extension star-shape ticks-mark --json` or `retikz schema core path --path "arrow,marks" --json`). If a provider is missing, check `retikz doctor --json`.

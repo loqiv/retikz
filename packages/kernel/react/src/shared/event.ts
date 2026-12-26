@@ -1,4 +1,4 @@
-import type { HydrationHandler, RetikzEvent } from '@retikz/render/hydration';
+import type { HydrationHandler, RetikzEvent } from '@retikz/render';
 
 /**
  * 内核图元的水合事件属性（`on<Event>`）

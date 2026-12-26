@@ -13,7 +13,7 @@ const compositeBaseShape = {
   ...ElementParticipationSchema.shape,
 };
 
-/** 校验组合节点的公共字段并拒绝未声明字段 */
+/** 复合组件基础字段配置 */
 export const CompositeBaseSchema = strictObject(compositeBaseShape);
 
 const verifiedJson = Symbol('verifiedJson');
@@ -95,7 +95,7 @@ CompositeValueSchema._zod.run = (payload, context) => {
   return state.needsValidation ? JsonValueSchema._zod.run(payload, context) : payload;
 };
 
-/** 校验组合节点公共字段，并允许领域定义进一步解析的 JSON 扩展字段 */
+/** 含扩展属性的复合组件配置 */
 export const CompositeNodeSchema = object(compositeBaseShape).catchall(CompositeValueSchema);
 
 /** 开放复合组件 IR 基类型（宽松形态；各具体组件的精确类型由对应领域 schema 推导） */

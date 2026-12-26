@@ -39,6 +39,30 @@ export type CollectedChartDeclarations = Readonly<{
 /** 具体 chartType declaration 的 direct-child 收集回调 */
 type ChartTypeDeclarationCollector = (element: ReactElement, path: PropertyPath) => boolean;
 
+/** standalone Chart 交给 Layout host 的尺寸与已移除 host dimensions 的 children */
+type StandaloneChartDeclarations = Readonly<{
+  /** 交给独立图表内容收集器的 JSX 声明 */
+  children: ReactNode;
+  /** 独立 Layout 宿主采用的宽、高与取景范围 */
+  host: Pick<LayoutProps, 'width' | 'height' | 'viewBox'>;
+}>;
+
+const assertPositiveFiniteDimension = (name: 'width' | 'height', value: number | undefined): void => {
+  if (value === undefined) return;
+  assertPositiveNumber(
+    value,
+    name,
+    () => new RetikzChartReactError(`chart react: ChartLayout ${name} must be a positive finite number`),
+  );
+};
+
+const isOrdinaryIterable = (value: unknown): value is Iterable<unknown> =>
+  value !== null &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  !isValidElement(value) &&
+  Symbol.iterator in value;
+
 /** 为公共和具体图表的重复声明保留原始 JSX 插槽路径 */
 export const duplicateDeclarationError = (name: string, path: PropertyPath): RetikzChartReactError =>
   new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
@@ -112,34 +136,6 @@ export const collectChartDeclarations = (
   };
 };
 
-const assertPositiveFiniteDimension = (name: 'width' | 'height', value: number | undefined): void => {
-  if (value === undefined) return;
-  assertPositiveNumber(
-    value,
-    name,
-    () => new RetikzChartReactError(`chart react: ChartLayout ${name} must be a positive finite number`),
-  );
-};
-
-const sourceLayoutOf = (props: ChartLayoutProps): ChartLayoutProps['layout'] => {
-  if (props.layout !== undefined) return props.layout;
-
-  const mirrored = {
-    ...(props.width === undefined ? {} : { width: props.width }),
-    ...(props.height === undefined ? {} : { height: props.height }),
-  };
-
-  return Object.keys(mirrored).length === 0 ? undefined : mirrored;
-};
-
-/** standalone Chart 交给 Layout host 的尺寸与已移除 host dimensions 的 children */
-type StandaloneChartDeclarations = Readonly<{
-  /** 交给独立图表内容收集器的 JSX 声明 */
-  children: ReactNode;
-  /** 独立 Layout 宿主采用的宽、高与取景范围 */
-  host: Pick<LayoutProps, 'width' | 'height' | 'viewBox'>;
-}>;
-
 /** 为独立渲染的图表提取外层 `<Layout>` 宿主尺寸与 `viewBox`，并将 `<ChartLayout>` 规范化为仅含 `layout` 的内部子声明；`<ChartLayout>` 重复或宽高非法时抛错 */
 export const prepareStandaloneChartDeclarations = (
   children: ReactNode,
@@ -196,14 +192,13 @@ export const prepareStandaloneChartDeclarations = (
     const props = value.props as ChartLayoutProps;
     assertPositiveFiniteDimension('width', props.width);
     assertPositiveFiniteDimension('height', props.height);
-    const layout = sourceLayoutOf(props);
+    const mirrored = {
+      ...(props.width === undefined ? {} : { width: props.width }),
+      ...(props.height === undefined ? {} : { height: props.height }),
+    };
+    const layout = props.layout ?? (Object.keys(mirrored).length === 0 ? undefined : mirrored);
     childLayout = layout;
-    if (rootLayout === undefined) {
-      childHost = {
-        ...(props.width === undefined ? {} : { width: props.width }),
-        ...(props.height === undefined ? {} : { height: props.height }),
-      };
-    }
+    if (rootLayout === undefined) childHost = mirrored;
 
     return layout === undefined ? null : createElement(ChartLayout, { key: value.key, layout });
   };
@@ -228,13 +223,6 @@ export const prepareStandaloneChartDeclarations = (
     },
   };
 };
-
-const isOrdinaryIterable = (value: unknown): value is Iterable<unknown> =>
-  value !== null &&
-  typeof value === 'object' &&
-  !Array.isArray(value) &&
-  !isValidElement(value) &&
-  Symbol.iterator in value;
 
 /** 校验 `<ChartExtension>` 子节点不包含非数组的普通 `Iterable` 容器（仅支持 Plot 声明、数组、`Fragment` 与空槽位），否则抛错 */
 export const assertChartExtensionChildren = (children: ReactNode): void => {

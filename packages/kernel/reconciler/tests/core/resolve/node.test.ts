@@ -301,7 +301,7 @@ describe('resolveNode', () => {
           label: {
             text: 'explicit',
             position: { side: 'left', fraction: 0 },
-            placement: 'inside',
+            placement: 'outside',
             distance: 0,
             keepUpright: false,
             pin: false,
@@ -313,7 +313,7 @@ describe('resolveNode', () => {
         text: { lines: [{ plainText: 'explicit' }] },
         align: 'middle',
         position: { side: 'left', fraction: 0 },
-        placement: 'inside',
+        placement: 'outside',
         distance: 0,
         keepUpright: false,
         pin: false,

@@ -34,24 +34,24 @@ export const PathLineJoin = {
 /** 路径拐角连接关键字类型 */
 export type PathLineJoin = ValueOf<typeof PathLineJoin>;
 
-/** 校验由非负长度构成的非空虚线序列，长度采用用户单位 */
+/** 描边虚线长度序列 */
 export const StrokeDashPatternSchema = array(NonNegativeNumberSchema)
   .min(1)
   .describe('Stroke dash pattern lengths in user units.');
 
-/** 校验用户单位下的虚线相位偏移，允许有限负值 */
+/** 描边虚线相位偏移 */
 export const StrokeDashOffsetSchema = number().describe('Stroke dash offset in user units.');
 
-/** 校验路径端点的线帽形状关键字 */
+/** 路径端点线帽样式 */
 export const PathLineCapSchema = zodEnum(PathLineCap);
 
-/** 校验路径拐角的连接样式关键字 */
+/** 路径拐角连接样式 */
 export const PathLineJoinSchema = zodEnum(PathLineJoin);
 
-/** 校验用户单位下的非负描边宽度 */
+/** 描边线条宽度 */
 export const StrokeWidthSchema = NonNegativeNumberSchema.describe('Stroke width in user units.');
 
-/** 校验路径端点线帽与拐角连接样式 */
+/** 路径端点线帽与拐角连接样式 */
 const StrokeCapJoinSchema = strictObject({
   lineCap: PathLineCapSchema.optional().describe(
     'Stroke endpoint shape. Omitted fields use butt; round adds a half-disc cap and square extends past the endpoint.',
@@ -61,35 +61,35 @@ const StrokeCapJoinSchema = strictObject({
   ),
 });
 
-/** 校验精确 CSS 颜色或基于有效主色计算的归一化权重 */
+/** CSS 颜色或主色派生权重 */
 export const ContextualColorSchema = union([CssColorSchema, NormalizedFractionSchema]).describe(
   'Contextual color: an exact CSS color string or a normalized weight derived from the effective master color.',
 );
 
-/** 校验上下文颜色或结构化渐变、图案填充 */
+/** 上下文颜色或结构化绘制资源 */
 export const PaintValueSchema: ZodType<IRPaintValue, IRPaintValue> = union([
   ContextualColorSchema,
   lazy(() => PaintSchema),
 ]);
 
-/** 校验供主体几何及其装饰继承的主色 */
+/** 图形主色配置 */
 export const GraphicColorSchema = strictObject({
   color: CssColorSchema.optional().describe(
     'Master color for primary geometry. Stroke, fill, labels, and arrows may inherit it unless individually overridden.',
   ),
 });
 
-/** 校验作用于整个主体图形的不透明度 */
+/** 图形整体不透明度配置 */
 export const GraphicElementOpacitySchema = strictObject({
   opacity: OpacitySchema.optional().describe('Whole-element opacity applied to primary geometry.'),
 });
 
-/** 校验填充颜色 */
+/** 图形填充绘制配置 */
 export const GraphicFillSchema = strictObject({
   fill: PaintValueSchema.optional().describe('Fill paint for primary geometry: contextual color or IRPaint.'),
 });
 
-/** 校验描边颜色、线宽与虚线样式 */
+/** 图形描边样式配置 */
 export const GraphicStrokeSchema = strictObject({
   ...StrokeCapJoinSchema.shape,
   strokeWidth: StrokeWidthSchema.optional().describe('Stroke width in user units.'),
@@ -100,7 +100,7 @@ export const GraphicStrokeSchema = strictObject({
   stroke: PaintValueSchema.optional().describe('Stroke paint for primary geometry: contextual color or IRPaint.'),
 });
 
-/** 校验可独立继承的整体、填充与描边不透明度 */
+/** 整体或分通道图形不透明度 */
 export const GraphicOpacityValueSchema = union([
   OpacitySchema,
   strictObject({
@@ -110,12 +110,12 @@ export const GraphicOpacityValueSchema = union([
   }),
 ]).describe('A scalar overall opacity or sparse overall, fill and stroke factors; omitted factors inherit.');
 
-/** 校验主体几何的渐进式透明度字段 */
+/** 图形不透明度配置 */
 export const GraphicOpacitySchema = strictObject({
   opacity: GraphicOpacityValueSchema.optional(),
 }).describe('Graphic opacity: scalar overall value or independent overall, fill and stroke factors.');
 
-/** 校验主体几何的投影与混合模式 */
+/** 图形投影与混合模式配置 */
 export const GraphicEffectsSchema = strictObject({
   shadow: union([zodEnum(ShadowPreset), DropShadowSchema])
     .optional()
@@ -127,7 +127,7 @@ export const GraphicEffectsSchema = strictObject({
     ),
 });
 
-/** 校验节点和可绘制几何的共同视觉样式 */
+/** 图形通用视觉样式配置 */
 export const GraphicStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicFillSchema.shape,
@@ -136,7 +136,7 @@ export const GraphicStyleSchema = strictObject({
   ...GraphicEffectsSchema.shape,
 });
 
-/** 校验可向节点和路径后代级联继承的图形样式 */
+/** 级联继承的图形样式配置 */
 export const CascadingGraphicStyleSchema = GraphicStyleSchema.describe(
   'Cascading graphic style fields shared by node and path-like elements.',
 );

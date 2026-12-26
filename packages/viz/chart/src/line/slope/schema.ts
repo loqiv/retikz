@@ -8,7 +8,7 @@ import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/s
 import { LineChartType } from '../constants';
 import { SlopeChartEncodingsSchema } from './encoding-schema';
 
-/** 坡度图端点的常量样式 */
+/** 坡度图端点视觉属性 */
 export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
   size: true,
   shape: true,
@@ -18,7 +18,7 @@ export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
   opacity: true,
 });
 
-/** 坡度图两端连接直线的常量描边样式 schema */
+/** 坡度图连线视觉属性 */
 export const SlopePathPropertiesSchema = StrokeLinkPropertiesSchema.pick({
   stroke: true,
   opacity: true,
@@ -30,10 +30,10 @@ export const SlopePathPropertiesSchema = StrokeLinkPropertiesSchema.pick({
   blendMode: true,
 }).extend({ strokeWidth: StrokeLinkPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
 
-/** 单个实体标签的样式；内容固定来自 entity，复用节点标签布局契约 */
+/** 坡度图实体标签样式属性 */
 export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape).omit({ text: true });
 
-/** 坡度图公开属性 */
+/** 坡度图配方视觉属性 */
 export const SlopeChartPropertiesSchema = strictObject({
   stages: tuple([NonBlankStringSchema, NonBlankStringSchema])
     .refine(stages => stages[0] !== stages[1], {
@@ -46,7 +46,7 @@ export const SlopeChartPropertiesSchema = strictObject({
   label: union([boolean(), SlopeLabelPropertiesSchema]).default(true).optional(),
 });
 
-/** 坡度图作者侧图元的稀疏样式 schema，缺省字段保留继承语义 */
+/** 坡度图图元稀疏样式属性 */
 const SlopeMarkPropertiesSchema = strictObject({
   path: SlopePathPropertiesSchema.extend({
     strokeWidth: SlopePathPropertiesSchema.shape.strokeWidth.unwrap().unwrap().optional(),
@@ -55,13 +55,13 @@ const SlopeMarkPropertiesSchema = strictObject({
   label: union([boolean(), SlopeLabelPropertiesSchema]).optional(),
 });
 
-/** 坡度图标记允许直接覆盖两个数值字段 */
+/** 坡度图图元字段覆盖配置 */
 export const SlopeMarkEncodingsSchema = strictObject({
   start: NonBlankStringSchema.optional(),
   end: NonBlankStringSchema.optional(),
 });
 
-/** 一个坡度图语义组的作者声明 */
+/** 坡度图作者侧图元配置 */
 export const SlopeChartMarkSchema = strictObject({
   kind: literal(LineChartType.Slope),
   override: boolean().optional(),
@@ -69,7 +69,7 @@ export const SlopeChartMarkSchema = strictObject({
   properties: SlopeMarkPropertiesSchema.optional(),
 });
 
-/** 坡度图精确配方 */
+/** 坡度图配方配置 */
 export const SlopeChartRecipeSchema = strictObject({
   chartType: literal(LineChartType.Slope),
   encodings: SlopeChartEncodingsSchema,
@@ -86,7 +86,7 @@ export const SlopeChartRecipeSchema = strictObject({
   { path: ['properties', 'stages'], error: 'Identical endpoint fields require distinct explicit stage names' },
 );
 
-/** 坡度图 Source IR */
+/** 坡度图配置 */
 export const SlopeChartSchema = createChartSourceSchema(ChartType.Line, SlopeChartRecipeSchema).describe(
   'Slope Chart Source IR',
 );

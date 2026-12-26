@@ -13,10 +13,6 @@ const throwMalformedPathError = (message: string): never => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, message);
 };
 
-const throwUnsupportedPathError = (message: string): never => {
-  throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
-};
-
 const tokenizePathData = (source: string): Array<string> => {
   const tokens: Array<string> = [];
   const tokenPattern = /[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
@@ -228,7 +224,7 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
         break;
       }
       default:
-        throwUnsupportedPathError(`Unsupported path command: ${activeCommand}`);
+        throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, `Unsupported path command: ${activeCommand}`);
     }
 
     lastCommand = activeCommand;

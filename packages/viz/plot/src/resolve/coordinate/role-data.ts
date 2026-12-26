@@ -1,43 +1,17 @@
 import type { DataRecord, IRDataFieldDefinition } from '@retikz/data';
 import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@retikz/data';
 
-import type { DimensionRole, TickSet } from '../../contract';
-import {
-  intervalExtentBoundOf,
-  intervalGroupFieldOf,
-  markPositionInputs,
-  positionField,
-  positionForRole,
-  positionValue,
-  resolvePathClosure,
-} from '../../contract';
+import type { TickSet } from '../../contract';
+import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { AnyMarkDefinition } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
+import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
-import { isSingleMark } from '../mark';
+import { collectMarkPositionInputs, isSingleMark, resolvePathClosure } from '../mark';
 
 /** 判断图元是否参与位置通道的值域推断 */
-const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
-
-/** 判断区间图元在指定坐标角色上是否配置了非 `edge` 的显式区间居中刻度标签 */
-const intervalHasExtentAxisTicks = (mark: IRPlotIntervalMark, role: DimensionRole): boolean => {
-  const extent = intervalExtentBoundOf(mark, role);
-  if (extent === undefined || 'edge' in extent.from || 'edge' in extent.to) return false;
-  return positionForRole(mark, role) !== undefined;
-};
-
-/** 判断一组图元在指定角色上是否会触发显式区间居中刻度（供网格快路与 `collectAxisTicks` 共用同一判定） */
-export const hasCustomExtentAxisTicksForRole = (marks: ReadonlyArray<IRPlotMark>, role: DimensionRole): boolean => {
-  const hasRegularRoleTicks = marks.some(mark => {
-    if (positionForRole(mark, role) === undefined) return false;
-    return !(mark.type === PlotMark.Interval && intervalExtentBoundOf(mark, role) !== undefined);
-  });
-  if (hasRegularRoleTicks) return false;
-
-  return marks.some(mark => mark.type === PlotMark.Interval && intervalHasExtentAxisTicks(mark, role));
-};
+const doesMarkContributeToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain !== false;
 
 /** 将显式 `[from, to]` 区间图元在指定角色上的居中刻度直接追加到输出数组，避免大数据集展开复制与栈溢出 */
 const appendIntervalExtentAxisTicks = (
@@ -47,15 +21,15 @@ const appendIntervalExtentAxisTicks = (
   values: TickSet['values'],
   labels: TickSet['labels'],
 ): void => {
-  const extent = intervalExtentBoundOf(mark, role);
+  const extent = getIntervalExtentBound(mark, role);
   if (extent === undefined || 'edge' in extent.from || 'edge' in extent.to) return;
 
-  const channel = positionForRole(mark, role);
+  const channel = getPositionForRole(mark, role);
   if (channel === undefined) return;
 
   for (const row of inputs) {
-    const start = positionValue(extent.from, row);
-    const end = positionValue(extent.to, row);
+    const start = readPositionValue(extent.from, row);
+    const end = readPositionValue(extent.to, row);
     if (typeof start !== 'number' || !Number.isFinite(start) || typeof end !== 'number' || !Number.isFinite(end)) {
       continue;
     }
@@ -64,7 +38,7 @@ const appendIntervalExtentAxisTicks = (
     if (!Number.isFinite(center)) continue;
 
     values.push(center);
-    const label = positionValue(channel, row);
+    const label = readPositionValue(channel, row);
     labels.push(label === null || label === undefined ? '' : String(label));
   }
 };
@@ -73,7 +47,6 @@ const appendIntervalExtentAxisTicks = (
 export const createRoleDataAccess = (
   node: IRPlot,
   rows: Array<DataRecord>,
-  markRegistry: Readonly<Record<PlotMark, AnyMarkDefinition>>,
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
   isExplicitDiscreteScale: (role: DimensionRole) => boolean | undefined,
 ) => {
@@ -89,16 +62,17 @@ export const createRoleDataAccess = (
     const types: Array<FieldMeasurementType> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (!contributesToDomain(mark)) continue;
-      for (const position of markPositionInputs(mark)) {
+      if (!doesMarkContributeToDomain(mark)) continue;
+      for (const position of collectMarkPositionInputs(mark)) {
         const input = position[role];
-        const field = positionField(input);
-        if (field !== undefined) {
-          const type = dataView.model.find(definition => definition.name === field)?.type;
+        if (input === undefined) continue;
+        if ('field' in input) {
+          const type = dataView.model.find(definition => definition.name === input.field)?.type;
           if (type !== undefined) types.push(type);
-        } else {
-          const value = positionValue(input);
-          if (value !== undefined) types.push(typeof value === 'string' ? 'categorical' : 'continuous');
+        } else if ('value' in input) {
+          types.push(
+            typeof input.value === 'string' ? FieldMeasurementType.Categorical : FieldMeasurementType.Continuous,
+          );
         }
       }
     }
@@ -116,20 +90,15 @@ export const createRoleDataAccess = (
   };
 
   // 单值连续 interval（非显式 [from, to]、非分组 band、非离散轴）需把基线 0 纳入连续域
-  const intervalContributesBaseline = (mark: IRPlotIntervalMark, role: DimensionRole): boolean =>
-    intervalExtentBoundOf(mark, role) === undefined &&
-    intervalGroupFieldOf(mark, role) === undefined &&
+  const doesIntervalContributeBaseline = (mark: IRPlotIntervalMark, role: DimensionRole): boolean =>
+    getIntervalExtentBound(mark, role) === undefined &&
+    getIntervalGroupField(mark, role) === undefined &&
     !isRoleDiscrete(role);
 
   // 收集指定角色下所有图元的通道原始值（不预过滤）：
   // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
-  // 角色决定通道来源（如笛卡尔为 x/y，极坐标为 angle/radius）
-  const collectValues = (
-    role: DimensionRole,
-    axis: 'primary' | 'secondary' | undefined,
-    includeBaseline: boolean,
-  ): Array<unknown> => {
-    const cacheKey = `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`;
+  const collectValues = (role: DimensionRole, includeBaseline: boolean): Array<unknown> => {
+    const cacheKey = `${role}|${includeBaseline ? 1 : 0}`;
     const cached = valuesCache.get(cacheKey);
     if (cached !== undefined) return cached;
 
@@ -137,13 +106,11 @@ export const createRoleDataAccess = (
     const sourceViews = markDataViewsForRole(role);
 
     for (const { mark, dataView } of sourceViews) {
-      if (!contributesToDomain(mark)) continue;
-      const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
-        ? [undefined]
-        : dataView.rows;
+      if (!doesMarkContributeToDomain(mark)) continue;
+      const inputs: Array<DataRecord | undefined> = isSingleMark(mark) ? [undefined] : dataView.rows;
       if (inputs.length === 0) continue;
 
-      for (const position of markPositionInputs(mark)) {
+      for (const position of collectMarkPositionInputs(mark)) {
         const input = position[role];
         if (input === undefined || 'edge' in input) continue;
         if ('value' in input) {
@@ -161,7 +128,9 @@ export const createRoleDataAccess = (
     if (
       sourceViews.some(
         ({ mark }) =>
-          contributesToDomain(mark) && mark.type === PlotMark.Interval && intervalContributesBaseline(mark, role),
+          doesMarkContributeToDomain(mark) &&
+          mark.type === PlotMark.Interval &&
+          doesIntervalContributeBaseline(mark, role),
       )
     ) {
       out.push(0);
@@ -169,7 +138,7 @@ export const createRoleDataAccess = (
 
     if (includeBaseline) {
       for (const mark of node.marks) {
-        if (contributesToDomain(mark) && mark.type === PlotMark.Path) {
+        if (doesMarkContributeToDomain(mark) && mark.type === PlotMark.Path) {
           const closure = resolvePathClosure(mark);
           if (closure?.kind === 'stack') {
             const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
@@ -188,8 +157,8 @@ export const createRoleDataAccess = (
   const collectAxisTicks = (role: DimensionRole): TickSet | undefined => {
     const sourceViews = markDataViewsForRole(role);
     const hasRegularRoleTicks = sourceViews.some(({ mark }) => {
-      if (positionForRole(mark, role) === undefined) return false;
-      return !(mark.type === PlotMark.Interval && intervalExtentBoundOf(mark, role) !== undefined);
+      if (getPositionForRole(mark, role) === undefined) return false;
+      return !(mark.type === PlotMark.Interval && getIntervalExtentBound(mark, role) !== undefined);
     });
     if (hasRegularRoleTicks) return undefined;
 
@@ -198,9 +167,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of sourceViews) {
       if (mark.type !== PlotMark.Interval) continue;
-      const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
-        ? [undefined]
-        : dataView.rows;
+      const inputs: Array<DataRecord | undefined> = isSingleMark(mark) ? [undefined] : dataView.rows;
       appendIntervalExtentAxisTicks(mark, role, inputs, values, labels);
     }
 
@@ -223,11 +190,11 @@ export const createRoleDataAccess = (
     const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (!contributesToDomain(mark)) continue;
-      for (const position of markPositionInputs(mark)) {
-        const field = positionField(position[role]);
-        if (field === undefined) continue;
-        const order = dataView.model.find(definition => definition.name === field)?.order;
+      if (!doesMarkContributeToDomain(mark)) continue;
+      for (const position of collectMarkPositionInputs(mark)) {
+        const input = position[role];
+        if (input === undefined || !('field' in input)) continue;
+        const order = dataView.model.find(definition => definition.name === input.field)?.order;
         if (order !== undefined && order !== BuiltinCategoryOrderMode.Appearance) found.push(order);
       }
     }

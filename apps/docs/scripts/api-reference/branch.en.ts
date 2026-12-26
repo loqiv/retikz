@@ -171,6 +171,18 @@ const translations: Partial<Record<string, string>> = {
   'Branch 布局定义': 'Branch layout definition',
   '原样返回传入的定义对象，用于提供类型推断与约束检查':
     'Returns the passed definition unchanged for type inference and constraint checking',
+  '可 JSON 序列化的 Branch 布局目录条目，供外部工具查询可用布局':
+    'JSON-serializable Branch layout catalog entry for external tools querying available layouts',
+  布局注册名称: 'Registered layout name',
+  是否为当前默认布局: 'Whether this layout is the active default',
+  '从当前生效的 Branch 布局注册表生成可 JSON 序列化的布局目录，供外部工具查询可用布局':
+    'Build a JSON-serializable layout catalog from the active Branch layout registry for external tools',
+  '自定义布局列表与默认布局名称；省略时列出内置布局并标记 `lanes` 为默认':
+    'Custom layout list and default layout name; omits to list built-in layouts with `lanes` marked default',
+  '按内置优先、自定义在后的顺序排列的布局目录条目数组':
+    'Layout catalog entries ordered with built-in layouts first followed by custom layouts',
+  布局名称冲突或默认布局未注册时抛出对应错误码:
+    'Throws with the corresponding error code on duplicate layout names or an unregistered default layout',
 };
 
 const missing = new Set<string>();

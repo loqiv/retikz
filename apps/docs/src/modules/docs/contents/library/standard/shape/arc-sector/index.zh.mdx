@@ -100,9 +100,9 @@ console.log(svg);
 
 **闭合方式**
 
-默认是开放弧；给 `close` 可把弧闭合成可填充区域：
+默认是开放弧；给 `closed` 可把弧闭合成可填充区域：
 
-| `close`         | 含义                   |
+| `closed`        | 含义                   |
 | --------------- | ---------------------- |
 | 缺省 / `'open'` | 开放弧，不闭合、不填充 |
 | `'chord'`       | 两端点连弦闭合，成弓形 |
@@ -175,7 +175,7 @@ Arc 与 Sector 共用椭圆半径和角度模型。掌握上面的基础写法�
 <ComponentPreview files="arc-sector-lowering-flow" mode="simple" type="flow" />
 
 - 开放 `Arc` 先用 `move` 将游标定位到圆心（不描边），再由一个 `arc` Step 绘出弧段，游标停在弧终点。
-- 闭合 `Arc` 与实心 `Sector` 使用 `circlePath` / `ellipsePath`；`Arc` 的 `close` 属性映射为底层 Step 的 `closed` 参数，决定两端连弦还是连回圆心。
+- 闭合 `Arc` 与实心 `Sector` 使用 `circlePath` / `ellipsePath`；`Arc` 的 `closed` 属性映射为底层 Step 的 `closed` 参数，决定两端连弦还是连回圆心。
 - 空心 `<Sector>` 依次画外弧、径向边、反向内弧和回起点的径向边。它必须先算出内外弧端点，因此 `center` 只能是字面量 `[x, y]`。
 
 描边、填充、箭头和整体变换统一落在外层 `<Path>`；`label` 挂在承担可见弧线的 Step 上。Standard 到这里就结束，不引入另一套路径或渲染语义。

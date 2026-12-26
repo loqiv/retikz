@@ -3,7 +3,7 @@ import type { input as ZodInput } from 'zod';
 
 import { BlockSchema } from './schema';
 
-/** 内置与自定义代码实体共同继承的卡片外框，不含根身份和内容 */
+/** 代码实体共用的卡片外框配置 */
 export const BlockSurfaceSchema = BlockSchema.omit({ namespace: true, type: true, children: true });
 
 type BlockSurface = ZodInput<typeof BlockSurfaceSchema>;

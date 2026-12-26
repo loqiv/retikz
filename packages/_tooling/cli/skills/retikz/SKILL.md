@@ -1,34 +1,29 @@
 ---
 name: retikz
-description: Draw with Retikz, discover providers and schemas, validate or render JSON scenes, and diagnose CLI errors. Start with this guide directly, without listing project files or searching dependencies.
+description: Draw with Retikz, discover providers and schemas, validate or render JSON scenes, and diagnose CLI errors. Start here directly—skip repo scans, directory listings, git status, or reading package.json.
 ---
 
 ## Choose one guide
 
-For a new drawing, open **only** the single best-matching `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md` first—do not pre-read multiple package guides up front. Choose by the calculation to delegate, even for exact dimensions:
+Local CLI: `./node_modules/.bin/retikz` (PowerShell: `.\node_modules\.bin\retikz.cmd`). Skip `ls`, `rg`, `git status`, `package.json` and `Get-Command`. Open **only** the single best-matching `node_modules/@retikz/<pkg>/skills/retikz-<pkg>/SKILL.md`—and if a topic reference below matches, open that **one** `references/<topic>.md` (plus any user input file) **in the same turn** so guides are read in one round. Never pre-read multiple package guides or `manifest.json`. Choose by the calculation to delegate:
 
-- `extension`: connectable node shapes (contour, cross, sector, star, trapezoid, parallelogram, hexagon, cylinder, elliptic capsule), even without edges; ports, arrowheads, path marks, clips, repeating fills, ribbons and animation presets.
-- `standard`: standalone outlines (circle, ellipse, rectangle, regular polygon, star, arc, sector), grid lines, axes, legends, trees, arrays, maps, matrices, queues, stacks, branching chains, cards, fields, code entities and framed surfaces.
-- `layout`: arrange children by wrapping, grid cells, overlays or shared columns.
+- `extension`: connectable node shapes (contour, cross, sector, star, trapezoid, parallelogram, hexagon, cylinder, elliptic capsule), even without edges; ports, arrowheads, path marks, clips, repeating fills, ribbons and animation presets. Refs under `references/`: `shapes.md`, `boundaries.md`, `arrows-marks.md`, `ribbons.md`, `patterns.md`, `clips.md`, `animation.md`.
+- `standard`: standalone outlines (circle, ellipse, rectangle, regular polygon, star, arc, sector), grid lines, axes, legends, trees, arrays, maps, matrices, queues, stacks, branching chains, cards, fields, code entities and framed surfaces. Refs under `references/`: `shapes.md`, `presentation.md` (grid/axes/legend/surface), `collections.md` (array/map/matrix/queue/stack/tree/chain), `cards.md`, `entities.md`.
+- `layout`: arrange children by wrapping, grid cells, overlays or shared columns (`SKILL.md` is self-contained for standard layouts).
 - `tex`: formulas (公式 / LaTeX); add `--tex` only after `doctor --json` reports `data.tex: true`.
-- `core`: freeform paths, nodes, text and connections not covered above. If no formula route is listed here, use Unicode text and paths for math, not `$...$` or math segments.
+- `core`: freeform paths, nodes, text and connections not covered above (`SKILL.md` is self-contained for most diagrams). If no formula route is listed here, use Unicode text and paths for math, not `$...$` or math segments.
 
-Use the component instead of hand-computing its geometry. When the recipe suffices, render first. Batch narrow checks or queries (e.g. `children.kind`, `--depth 2`) into one shell call, but avoid combining large subtrees (`children`, `style.fill`, `arrow`) that can exceed tool output limits. Use other installed guides and schemas only for gaps, never package scans, source, builds or declarations. Skip drawing guides for existing scenes.
+Delegate geometry to components. **Render first from the recipe**: do not run `retikz schema` or read `examples/*.json`/`manifest.json` to verify documented fields. Only on `render` failure or a genuinely absent field, batch narrow schema queries (`--path`, `--depth 2`) in one shell call—avoid wide subtrees (`children`, `style.fill`, `arrow`) that exceed output limits. Use other installed guides and schemas only for gaps, never package scans, source, builds or declarations. Skip drawing guides for existing scenes.
 
 ## Render and deliver
 
-Generate compact UTF-8 JSON, e.g. in JS `JSON.stringify({type:'scene',version:1,viewBox:{x:0,y:0,width,height},children})`. In Windows PowerShell set `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping text.
+Emit compact UTF-8 JSON `{type:'scene',version:1,viewBox:{x:0,y:0,width,height},children}`. In PowerShell set `$OutputEncoding = [Text.UTF8Encoding]::new($false)` before piping.
 
-Use stdin (`-`) for small one-offs. For large, repetitive or iterative drawings, save a JS generator that writes `scene.json`; loop over repeated elements. Patch only changed lines and rerun. Avoid large inline shell commands.
-
-Run `render` directly; it includes validation.
+- **Small/medium one-offs:** pipe JSON directly to stdin (`-`) in **one** shell command (`node --input-type=module` or here-string piped into `retikz render - -o figure.svg --json`) instead of spending a separate turn writing `scene.json`.
+- **Large/repetitive drawings:** write a UTF-8 **ESM** generator (`.mjs` with `import`, never `require`) that writes `scene.json`, loop over repeated elements, and run `render` directly (it includes validation):
 
 ```sh
 ./node_modules/.bin/retikz render scene.json -o figure.svg --json
 ```
 
-PowerShell: `.\node_modules\.bin\retikz.cmd`. Repeat `-o` only for requested targets. Read the exit status, warnings and `artifacts`. On success (`ok: true`, no blocking warnings), stop and deliver the requested files—do not re-read or blindly rewrite a working generator for a second render.
-
-Unless the user requests verification, do not generate previews, parse the exported SVG, recompute geometry or write verification scripts.
-
-On failure read `errors`, fix the IR and retry; stale files may remain. Never patch the export. Query missing fields on their owner, e.g. `retikz schema core node --path "layout,style.font" --json`. [Command reference](references/packages.md): advanced queries, validation without export, themes, PNG and troubleshooting.
+Repeat `-o` only for requested targets. On `ok: true` with no blocking warnings, **stop immediately and deliver**: do not read/parse the exported SVG, inspect XML, generate previews, recompute geometry, or re-render. On failure read `errors`, patch IR (never patch SVG) and retry; query missing fields on their owner (`retikz schema core node --path "layout,style.font" --json`). [Command reference](references/packages.md): themes, PNG, validation without export.

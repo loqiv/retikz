@@ -1,5 +1,4 @@
 import { BuiltinDataScale } from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide } from '@retikz/plot';
 
@@ -77,17 +76,6 @@ const fieldConsumers: ReadonlyArray<ChartEncodingFieldConsumer<RangedDotEncoding
   },
 ];
 
-const withColorFallback = (encodings: JsonObject): JsonObject => {
-  if (!Object.hasOwn(encodings, 'color')) return encodings;
-
-  const value = encodings.color;
-  if (typeof value === 'string') return { ...encodings, color: { field: value, scale: colorScaleName } };
-
-  const mapping = value as JsonObject;
-
-  return typeof mapping.scale === 'string' ? encodings : { ...encodings, color: { ...mapping, scale: colorScaleName } };
-};
-
 /** Ranged Dot Chart 内建 recipe Definition */
 export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> = defineChartRecipe({
   family: ChartType.Point,
@@ -103,14 +91,13 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
   ],
   resolveEncodings: context => {
     const resolution = resolveChartEncodingMappings(context, rangedDotChartEncodingSlots, fieldConsumers);
-    const encodings = withColorFallback(resolution.encodings);
     const spatial = chartSpatialResolutionOf(PointChartType.RangedDot, {
       row: context.encodings.row,
       column: context.encodings.column,
       facet: context.encodings.facet,
     });
 
-    return { ...resolution, encodings, ...(spatial === undefined ? {} : { spatial }) };
+    return spatial === undefined ? resolution : { ...resolution, spatial };
   },
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);

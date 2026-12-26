@@ -27,6 +27,6 @@ export const normalizeFlowDiagram = (input: InputFlowDiagram): IRFlowDiagram => 
     ...root,
     namespace: LINK_NAMESPACE,
     type: LinkType.Flow,
-    children,
+    ...(children === undefined ? {} : { children }),
   };
 };

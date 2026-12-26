@@ -1,9 +1,9 @@
-import { calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
-import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
+import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { getSceneResourceMap } from '../_shared';
-import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
+import { applyTransform, buildPath, roundedRectPath } from './path-geometry';
 
 /** 命中测试坐标点（场景坐标系） */
 export type HitPoint = {
@@ -28,7 +28,7 @@ export type HitTestOptions = {
 const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
   switch (prim.type) {
     case 'rect':
-      roundedRectPath(ctx, prim.x, prim.y, prim.width, prim.height, prim.cornerRadius);
+      roundedRectPath(ctx, prim);
       return true;
     case 'ellipse':
       ctx.beginPath();
@@ -48,15 +48,6 @@ const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boo
   }
 };
 
-/** 该图元的填充是否可命中（fill 存在且非 'none'） */
-const hasFill = (prim: ScenePrimitive): boolean => {
-  if (prim.type === 'group') return false;
-  if (prim.type === 'text')
-    return prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none');
-  const { fill } = prim;
-  return fill !== undefined && fill !== 'none';
-};
-
 /** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
 const hitPrim = (
   ctx: CanvasRenderingContext2D,
@@ -65,8 +56,14 @@ const hitPrim = (
   strokeTolerance: number | undefined,
 ): boolean => {
   if (!buildPrimPath(ctx, prim)) return false;
-  if (hasFill(prim) && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
-    return true;
+
+  const hasFill =
+    prim.type === 'group'
+      ? false
+      : prim.type === 'text'
+        ? prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none')
+        : prim.fill !== undefined && prim.fill !== 'none';
+  if (hasFill && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined)) return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
   const hasStroke =
@@ -77,31 +74,27 @@ const hitPrim = (
   if (!(halfWidth > 0)) return false;
 
   ctx.save();
-  ctx.lineWidth = 2 * halfWidth;
-  ctx.lineCap = prim.lineCap ?? 'butt';
-  ctx.lineJoin = prim.lineJoin ?? 'miter';
-  ctx.setLineDash(prim.dashPattern ?? []);
-  ctx.lineDashOffset = prim.dashOffset ?? 0;
+  try {
+    ctx.lineWidth = 2 * halfWidth;
+    ctx.lineCap = prim.lineCap ?? 'butt';
+    ctx.lineJoin = prim.lineJoin ?? 'miter';
+    ctx.setLineDash(prim.dashPattern ?? []);
+    ctx.lineDashOffset = prim.dashOffset ?? 0;
 
-  const hit = ctx.isPointInStroke(point.x, point.y);
-  ctx.restore();
-  return hit;
-};
-
-/** 判断点是否落在分组裁剪区内（无裁剪或资源缺失时返回 `true`） */
-const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefined, point: HitPoint): boolean => {
-  if (path === undefined) return true;
-  buildClipPath(ctx, path);
-  return ctx.isPointInPath(point.x, point.y, path.fillRule);
+    return ctx.isPointInStroke(point.x, point.y);
+  } finally {
+    ctx.restore();
+  }
 };
 
 /**
  * 在场景坐标系中执行 Canvas 命中测试，返回最上层带有 `id` 的图元或其祖先 ID
- * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区；未命中任何带 ID 图元时返回 `null`
+ * @description 按渲染逆序（后绘制的在上）遍历场景，依次检测填充区与描边区，跳过 `pointerEvents: 'none'` 及其子树
  * @param scene 待测试的场景对象
  * @param point 场景坐标系中的目标点
- * @param options 2D 上下文与可选描边容差配置
+ * @param options 2D 绘图上下文与可选描边容差配置
  * @returns 命中的元素 ID；空白区域返回 `null`
+ * @throws 场景引用了无效的资源内容时抛出 `RetikzRenderError`
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
@@ -117,25 +110,23 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
     if (prim.type === 'group') {
       ctx.save();
+      try {
+        for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
+        const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
+        if (resource?.kind === 'clip') {
+          buildPath(ctx, resource.path.commands);
+          if (!ctx.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
+        }
 
-      for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
-      const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
-      const path = resource?.kind === 'clip' ? resource.path : undefined;
-      if (!insideClip(ctx, path, point)) {
-        ctx.restore();
+        for (let i = prim.children.length - 1; i >= 0; i--) {
+          const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
+          if (result !== null) return result;
+        }
+
         return null;
+      } finally {
+        ctx.restore();
       }
-
-      let result: string | null = null;
-
-      for (let i = prim.children.length - 1; i >= 0; i--) {
-        result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
-        if (result !== null) break;
-      }
-
-      ctx.restore();
-
-      return result;
     }
 
     if (selfId === undefined) return null;
@@ -148,20 +139,17 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           const placement = getPathArrowPlacement(prim.commands, end);
           if (!placement) return null;
           ctx.save();
-          ctx.translate(placement.vertex[0], placement.vertex[1]);
-          ctx.rotate(placement.angle);
-          ctx.scale(
-            (spec.markerWidth * arrowStrokeWidth) / spec.baseSize,
-            (spec.markerHeight * arrowStrokeWidth) / spec.baseSize,
-          );
-          ctx.translate(-spec.refX, -spec.baseSize / 2);
-          let result: string | null = null;
-          for (let index = spec.marker.length - 1; index >= 0; index--) {
-            result = hitTestPrimitive(spec.marker[index], selfId, true);
-            if (result !== null) break;
+          try {
+            for (const transform of calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth))
+              applyTransform(ctx, transform);
+            for (let index = spec.marker.length - 1; index >= 0; index--) {
+              const result = hitTestPrimitive(spec.marker[index], selfId, true);
+              if (result !== null) return result;
+            }
+            return null;
+          } finally {
+            ctx.restore();
           }
-          ctx.restore();
-          return result;
         };
 
         const endResult = hitArrow(prim.arrowEnd, 'end');

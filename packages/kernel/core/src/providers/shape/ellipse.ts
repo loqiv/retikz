@@ -1,30 +1,19 @@
 import { ellipse } from '@retikz/math';
-import type { infer as ZodInfer } from 'zod';
-import { strictObject, enum as zodEnum } from 'zod';
 
 import type { ScenePrimitive } from '../../contract';
 import { defineShape } from '../../contract';
-import { BuiltinShape } from '../../schemas';
+import type { EllipseShapeParams } from '../../schemas';
+import { BuiltinShape, EllipseShapeParamsSchema } from '../../schemas';
 import { CenterAnchor, ellipseGeometry, isDirectionalAnchor } from '../../shared';
 import { ellipsePrimitiveStyle } from './style';
-
-const ellipseParamsSchema = strictObject({
-  circumscribe: zodEnum(['proportional', 'equal'])
-    .optional()
-    .describe(
-      'Circumscription policy from the inner content box: "proportional" (per-axis ×√2, ellipse) or "equal" (isotropic, circle: r = diagonal half-length). Default "proportional".',
-    ),
-});
-
-type EllipseParams = ZodInfer<typeof ellipseParamsSchema>;
 
 /**
  * 内置椭圆节点形状定义
  * @description `circumscribe` 支持按内容盒比例外接（`'proportional'`）或等轴圆形外接（`'equal'`）；内置 `circle` 预设编译时即展开为等轴椭圆
  */
-export const ellipseShape = defineShape<EllipseParams>({
+export const ellipseShape = defineShape<EllipseShapeParams>({
   name: BuiltinShape.Ellipse,
-  paramsSchema: ellipseParamsSchema,
+  paramsSchema: EllipseShapeParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) =>
     ellipse.circumscribedHalfAxes({ halfWidth: hw, halfHeight: hh }, params.circumscribe),
   computeBoundaryPoint: (r, toward) => ellipse.boundaryPoint(ellipse.inscribedInBox(r), toward),

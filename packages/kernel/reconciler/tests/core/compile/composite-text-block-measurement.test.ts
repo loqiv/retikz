@@ -456,3 +456,67 @@ describe('CompositeLayoutContext.measureTextBlock 复合组件无槽位文本块
     }
   });
 });
+
+describe('CompositeContext.defaults 作用域默认只读快照', () => {
+  it('在 prepare / layout / compose 暴露继承后的 defaults，随 withScope 更新且过期后拒绝读取', () => {
+    const snapshots: Record<string, unknown> = {};
+    let expiredContext: CompositeLayoutContext | undefined;
+
+    const defaultsProbe = defineComposite({
+      namespace: 'test',
+      type: 'defaultsProbe',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('test'),
+        type: literal('defaultsProbe'),
+      }),
+      prepare: (_source, context) => {
+        snapshots.prepare = context.defaults;
+        return undefined;
+      },
+      layout: (_structure, _request, context) => {
+        snapshots.layout = context.defaults;
+        snapshots.scoped = context.withScope({
+          defaults: { path: { style: { dashOffset: 6 } } },
+        }).defaults;
+        snapshots.reset = context.withScope({ defaults: { reset: ['path'] } }).defaults;
+        expiredContext = context;
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: { x: 0, y: 0, width: 10, height: 10 },
+            outputInput: undefined,
+          },
+        };
+      },
+      compose: (_structure, _selected, context) => {
+        snapshots.compose = context.defaults;
+        return { children: [] };
+      },
+    });
+
+    compileTestResult(
+      sceneOf([
+        {
+          type: 'scope',
+          defaults: { path: { style: { stroke: '#2563eb', dashOffset: 2 } } },
+          children: [{ namespace: 'test', type: 'defaultsProbe' }],
+        },
+      ]),
+      { composites: [defaultsProbe], measureText: fixedMeasurer },
+    );
+
+    expect(snapshots.prepare).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
+    expect(snapshots.layout).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
+    expect(snapshots.compose).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 2 } } });
+    expect(snapshots.scoped).toMatchObject({ path: { style: { stroke: '#2563eb', dashOffset: 6 } } });
+    expect(snapshots.reset).toEqual({});
+    expect(() => expiredContext?.defaults).toThrowError(
+      expect.objectContaining({ code: RetikzCoreErrorCode.ContractViolation }),
+    );
+    try {
+      void expiredContext?.defaults;
+    } catch (error) {
+      expect(isContractViolationError(error)).toBe(true);
+    }
+  });
+});

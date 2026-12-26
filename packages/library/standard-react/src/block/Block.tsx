@@ -90,20 +90,17 @@ Part.createInputEmbedProps = (props, context: ReactInputEmbedContext) =>
 
 const builders = createBlockBuilders((part: BlockPart<ReactNode>) => <Part part={part} />);
 
-/** 递归展开 React `Fragment` 并按声明顺序收集有效 React 元素，忽略纯文本与空节点 */
-const collectDrawings = (children: ReactNode): Array<ReactNode> => {
-  const result: Array<ReactNode> = [];
-  visitReactChildren(children, child => {
-    if (isValidElement(child)) result.push(child);
-  });
-
-  return result;
-};
-
 /** 将区域组件属性中的 React `children` 展开为有序元素数组，未传入 `children` 时省略该字段 */
 const convertRegionProps = <TProps extends BlockProps>(props: TProps) => {
   const { children, ...rest } = mapReactItemKey(props);
-  return children === undefined ? rest : { ...rest, children: collectDrawings(children) };
+  if (children === undefined) return rest;
+
+  const drawings: Array<ReactNode> = [];
+  visitReactChildren(children, child => {
+    if (isValidElement(child)) drawings.push(child);
+  });
+
+  return { ...rest, children: drawings };
 };
 
 /**

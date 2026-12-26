@@ -35,8 +35,14 @@ export const resolveTheme = (
   if (name === undefined) return Object.freeze({ mode, colors: getDefaultCoreThemeColors(mode) });
 
   const definition = definitions.get(name);
-  if (definition === undefined)
-    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, `Theme name '${name}' is not registered at ${path}.`);
+  if (definition === undefined) {
+    const available = [...definitions.keys()].sort();
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Resolve,
+      `Theme name '${name}' is not registered at ${path}.${available.length > 0 ? ` Registered themes: ${available.join(', ')}.` : ''}`,
+      { details: { path, name, available } },
+    );
+  }
 
   try {
     return Object.freeze({ name, mode, colors: resolveCoreThemeColors(mode, definition.resolve({ mode })) });

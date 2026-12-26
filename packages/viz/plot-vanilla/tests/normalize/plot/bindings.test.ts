@@ -277,7 +277,7 @@ describe('normalizePlotBindings', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
@@ -340,7 +340,7 @@ describe('normalizePlotBindings', () => {
       defaultView: 'ops.panel.load',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],

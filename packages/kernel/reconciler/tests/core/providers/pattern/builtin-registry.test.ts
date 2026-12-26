@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { number, strictObject } from 'zod';
 
 import type {
   EllipsePrimitive,
@@ -94,15 +95,12 @@ const customPattern = (): PatternDefinition =>
     ],
   });
 
-/** 多 primitive 自定义 pattern：背景 rect + 两 motif 元素 */
+/** 多 primitive 自定义 pattern：两 motif 元素 */
 const multiPrimPattern = (): PatternDefinition =>
   definePattern({
     name: 'multiPrimPattern',
     defaultSize: 12,
-    emit: ({ size, color, background }): Array<ScenePrimitive> => [
-      ...(background
-        ? ([{ type: 'rect', x: 0, y: 0, width: size, height: size, fill: background }] as Array<ScenePrimitive>)
-        : []),
+    emit: ({ size, color }): Array<ScenePrimitive> => [
       { type: 'ellipse', cx: size / 2, cy: size / 2, rx: 2, ry: 2, fill: color },
       {
         type: 'path',
@@ -220,15 +218,17 @@ describe('模式注册表-边界', () => {
         color: '#64748b',
         strokeWidth: 1,
         dashed: true,
-        horizontalStyle: {
-          color: '#2563eb',
-          dotted: true,
-          lineCap: 'round',
-        },
-        verticalStyle: {
-          color: '#dc2626',
-          strokeWidth: 2,
-          dashPattern: [6, 2],
+        params: {
+          horizontalStyle: {
+            color: '#2563eb',
+            dotted: true,
+            lineCap: 'round',
+          },
+          verticalStyle: {
+            color: '#dc2626',
+            strokeWidth: 2,
+            dashPattern: [6, 2],
+          },
         },
       }),
     );
@@ -255,9 +255,11 @@ describe('模式注册表-边界', () => {
       color: '#64748b',
       strokeWidth: 1,
       dotted: true,
-      lineStyleCycle: {
-        period: 5,
-        overrides: [{ index: 0, style: { strokeWidth: 3, dashed: true } }],
+      params: {
+        lineStyleCycle: {
+          period: 5,
+          overrides: [{ index: 0, style: { strokeWidth: 3, dashed: true } }],
+        },
       },
     });
     const paths = motifPaths(tile);
@@ -277,13 +279,15 @@ describe('模式注册表-边界', () => {
         size: 8,
         color: '#64748b',
         dashed: true,
-        lineStyleCycle: {
-          period: 3,
-          overrides: [
-            { index: 2, style: { dashed: false, color: '#16a34a' } },
-            { index: 0, style: { color: '#dc2626' } },
-            { index: 1, style: { dotted: true, color: '#2563eb' } },
-          ],
+        params: {
+          lineStyleCycle: {
+            period: 3,
+            overrides: [
+              { index: 2, style: { dashed: false, color: '#16a34a' } },
+              { index: 0, style: { color: '#dc2626' } },
+              { index: 1, style: { dotted: true, color: '#2563eb' } },
+            ],
+          },
         },
       }),
     );
@@ -379,12 +383,15 @@ describe('模式注册表-边界', () => {
     });
   });
 
-  it('custom_pattern_grouped_styles：自定义 definition 收到已继承和展开的方向/周期样式', () => {
-    let captured: PatternEmitContext | undefined;
+  it('custom_pattern_params_and_resolve_line_style：自定义 definition 校验 paramsSchema 并复用 resolveLineStyle', () => {
+    let capturedParams: { gap: number } | undefined;
+    let capturedLineStyle: ReturnType<PatternEmitContext['resolveLineStyle']> | undefined;
     const capture = definePattern({
       name: 'capture',
+      paramsSchema: strictObject({ gap: number().positive().default(4) }),
       emit: context => {
-        captured = context;
+        capturedParams = context.params;
+        capturedLineStyle = context.resolveLineStyle({ color: '#2563eb', dotted: true, lineCap: 'round' });
         return [];
       },
     });
@@ -396,37 +403,22 @@ describe('模式注册表-边界', () => {
         color: '#64748b',
         strokeWidth: 1,
         dashed: true,
-        horizontalStyle: { color: '#2563eb', dotted: true, lineCap: 'round' },
-        verticalStyle: { color: '#dc2626', dashPattern: [6, 2], strokeWidth: 2 },
-        lineStyleCycle: {
-          period: 2,
-          overrides: [
-            { index: 0, style: { strokeWidth: 3 } },
-            { index: 1, style: { dashed: false, dotted: false } },
-          ],
-        },
+        params: { gap: 6 },
       },
       { patterns: [capture] },
     );
 
-    expect(captured?.horizontalStyle).toEqual({
+    expect(capturedParams).toEqual({ gap: 6 });
+    expect(capturedLineStyle).toEqual({
       color: '#2563eb',
       strokeWidth: 1,
       dashPattern: [1, 2],
       lineCap: 'round',
     });
-    expect(captured?.verticalStyle).toEqual({
-      color: '#dc2626',
-      strokeWidth: 2,
-      dashPattern: [6, 2],
-    });
-    expect(captured?.lineStyleCycle).toEqual({
-      period: 2,
-      styles: [
-        { color: '#64748b', strokeWidth: 3, dashPattern: [4, 2] },
-        { color: '#64748b', strokeWidth: 1 },
-      ],
-    });
+
+    expect(() => tileOf({ kind: 'pattern', shape: 'capture', params: { gap: -1 } }, { patterns: [capture] })).toThrow(
+      /pattern 'capture' failed params validation/i,
+    );
   });
 
   it('custom_pattern_tile_size：result object 覆盖 tile 周期，Iterable 输出保持默认周期', () => {
@@ -507,15 +499,15 @@ describe('模式注册表——交互', () => {
     expect(mp?.stroke).toBe('currentColor');
   });
 
-  it('custom_motif_multiple_prims：emit 产多 ScenePrimitive（背景 rect + 多 motif 元素）', () => {
+  it('custom_motif_multiple_prims：emit 产多 ScenePrimitive 且 background 由 tile.background 承载', () => {
     const opts: CompileOptions = { patterns: [{ ...multiPrimPattern(), name: 'multi' }] };
     const tile = firstPatternResource(
       compileTestResult(patternNodeIR({ kind: 'pattern', shape: 'multi', background: '#fff' }), opts).scene.resources,
     )?.tile;
 
-    // 背景 rect + ellipse + path = 3 个 motif 元素
-    expect(tile?.motif).toHaveLength(3);
-    expect(tile?.motif.map(m => m.type)).toEqual(['rect', 'ellipse', 'path']);
+    expect(tile?.background).toBe('#fff');
+    expect(tile?.motif).toHaveLength(2);
+    expect(tile?.motif.map(m => m.type)).toEqual(['ellipse', 'path']);
   });
 
   it('round_trip_ir：含 pattern fill 的 IR JSON.stringify → parse 语义等价（shape 名保真）', () => {
@@ -571,7 +563,7 @@ it('圆点半径独立于轮廓宽度，嵌套填充资源可在同一 Scene 找
     patternNodeIR({
       kind: 'pattern',
       shape: 'dots',
-      radius: 3,
+      params: { radius: 3 },
       strokeWidth: 0,
       stroke: 'red',
       fill: {

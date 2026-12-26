@@ -94,7 +94,7 @@ export const applyDeclaration = (
     if (scale !== undefined) {
       if (dimension !== 'x' && dimension !== 'y') {
         throw new RetikzPlotVanillaError(
-          `buildPlotIR: <PlotAxis scale> only supports built-in x / y dimensions; custom coordinate role "${dimension}" must provide its scale through CoordinateDefinition`,
+          `buildPlotIR: <PlotAxis scale> only supports built-in x / y dimensions; bind custom coordinate role "${dimension}" via <PlotScale> or IRPlot.scales and coordinate scale bindings`,
         );
       }
 

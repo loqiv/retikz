@@ -1,5 +1,5 @@
 import type { IRScene } from '@retikz/core';
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import type { FC, ReactNode } from 'react';
 
 import type { Lang } from '@/i18n';

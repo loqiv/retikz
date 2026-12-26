@@ -261,11 +261,16 @@ describe('Weave 编译产物复用', () => {
     assert('tile' in withBg);
     expect(withBg.tile.background).toBe('#0f172a');
 
-    const withRadius = updateFill({ rotation: -45, background: '#0f172a', radius: 3 });
+    const withRadius = updateFill({ rotation: -45, background: '#0f172a', params: { radius: 3 } });
     assert('tile' in withRadius);
     expect(withRadius.tile.motif.find(item => item.type === 'ellipse')).toMatchObject({ rx: 3, ry: 3 });
 
-    const withFillOpacity = updateFill({ rotation: -45, background: '#0f172a', radius: 3, opacity: { fill: 0.3 } });
+    const withFillOpacity = updateFill({
+      rotation: -45,
+      background: '#0f172a',
+      params: { radius: 3 },
+      opacity: { fill: 0.3 },
+    });
     assert('tile' in withFillOpacity);
     expect(withFillOpacity.tile.motif.find(item => item.type === 'ellipse')).toMatchObject({ fillOpacity: 0.3 });
   });

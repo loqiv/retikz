@@ -5,7 +5,8 @@ export type { CompileExpansionSegment, CompileOccurrenceLocator } from './occurr
 export * from './path';
 export * from './provider';
 export * from './scene';
+export * from './scope';
 export * from './clip';
 export * from './pattern';
-export type * from './text';
+export * from './text';
 export * from './theme';

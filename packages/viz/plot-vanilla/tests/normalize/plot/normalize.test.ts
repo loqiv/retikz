@@ -1,3 +1,4 @@
+import type { JsonValue } from '@retikz/foundation';
 import { PlotCoordinateSchema, PlotSchema } from '@retikz/plot';
 import { describe, expect, it } from 'vitest';
 
@@ -138,7 +139,8 @@ describe('normalizePlot', () => {
       expect(fromPlain.coordinate).toEqual({ type: 'cartesian1D', direction });
       expect(fragment.coordinate).toEqual({ type: 'cartesian1D', direction });
       expect(fromPlain.guides).toEqual(fragment.guides);
-      expect(PlotSchema.parse(fromPlain).coordinate).toEqual({ type: 'cartesian1D', direction });
+      const parsed = PlotSchema.parse(fromPlain);
+      expect('coordinate' in parsed ? parsed.coordinate : undefined).toEqual({ type: 'cartesian1D', direction });
     }
   });
   it('保持 Polar Source 稀疏并保留显式零值', () => {
@@ -148,11 +150,11 @@ describe('normalizePlot', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius' },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius' },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius' },
       marks: [],
     });
 
-    expect(source.coordinate).toEqual({ type: 'polar2D', angle: 'angle', radius: 'radius' });
+    expect(source.coordinate).toEqual({ type: 'polar2D', x: 'angle', y: 'radius' });
     expect(PlotCoordinateSchema.parse(JSON.parse(JSON.stringify(source.coordinate)))).toEqual({
       ...source.coordinate,
       startAngle: 0,
@@ -166,7 +168,7 @@ describe('normalizePlot', () => {
         { type: 'point', name: 'angle' },
         { type: 'linear', name: 'radius' },
       ],
-      coordinate: { type: 'polar2D', angle: 'angle', radius: 'radius', startAngle: 0, endAngle: 0, innerRadius: 0 },
+      coordinate: { type: 'polar2D', x: 'angle', y: 'radius', startAngle: 0, endAngle: 0, innerRadius: 0 },
       marks: [],
     });
 
@@ -203,8 +205,8 @@ describe('normalizePlot', () => {
       ],
       coordinate: {
         type: 'polar2D',
-        angle: 'angle',
-        radius: 'radius',
+        x: 'angle',
+        y: 'radius',
         interpolation: 'chord',
       },
       marks: [],
@@ -347,20 +349,19 @@ describe('normalizePlot', () => {
     const spec = normalizePlot(input);
 
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D' },
           row: { field: 'channel' },
           column: { field: 'region', order: ['north', 'south'] },
         },
       ],
     });
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'salesPanel' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'salesPanel' });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales' });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(input).toEqual(snapshot);
   });
@@ -381,8 +382,8 @@ describe('normalizePlot', () => {
           view: 'regionTemplate',
           coordinate: {
             type: 'polar2D',
-            angle: 'xScale',
-            radius: 'yScale',
+            x: 'xScale',
+            y: 'yScale',
             startAngle: 0,
             endAngle: 360,
             innerRadius: 0,
@@ -390,7 +391,7 @@ describe('normalizePlot', () => {
           viewIdTemplate: '{arrangement}.panel.{row}.{column}',
           empty: 'show',
           header: { row: false },
-          resolve: { scale: { x: 'shared' } },
+          policy: { scale: { x: 'shared' } },
           spacing: { panelGap: 8 },
         },
       ],
@@ -406,7 +407,6 @@ describe('normalizePlot', () => {
     expect(spec.scales).toEqual(scales);
     expect(spec.view).toEqual({
       defaultView: 'regionTemplate',
-      views: [{ id: 'regionTemplate', coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' } }],
       arrangements: [
         {
           kind: 'facet',
@@ -415,12 +415,12 @@ describe('normalizePlot', () => {
           row: { field: 'region' },
           empty: 'show',
           header: { row: false },
-          resolve: { scale: { x: 'shared' } },
+          policy: { scale: { x: 'shared' } },
           spacing: { panelGap: 8 },
           coordinate: {
             type: 'polar2D',
-            angle: 'xScale',
-            radius: 'yScale',
+            x: 'xScale',
+            y: 'yScale',
             startAngle: 0,
             endAngle: 360,
             innerRadius: 0,
@@ -431,7 +431,7 @@ describe('normalizePlot', () => {
     });
   });
 
-  it('按 authored order 合并多个 facet composition 并使用首个 template view', () => {
+  it('按 authored order 合并多个 facet composition 并使用首个分面视图', () => {
     const spec = normalizePlot({
       data: { reference: 'sales' },
       scales: [],
@@ -451,13 +451,67 @@ describe('normalizePlot', () => {
 
     expect(spec.view).toMatchObject({
       defaultView: 'regionTemplate',
-      views: [{ id: 'regionTemplate' }, { id: 'channelTemplate' }],
       arrangements: [
-        { kind: 'facet', id: 'region', view: 'regionTemplate' },
-        { kind: 'facet', id: 'channel', view: 'channelTemplate' },
+        {
+          kind: 'facet',
+          id: 'region',
+          view: 'regionTemplate',
+          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+        },
+        {
+          kind: 'facet',
+          id: 'channel',
+          view: 'channelTemplate',
+          coordinate: { type: 'cartesian2D', x: 'xScale', y: 'yScale' },
+        },
       ],
     });
     expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });
+  });
+
+  it('显式分面 view 自动补齐声明式位置尺度绑定', () => {
+    const normalized = normalizePlotDeclarations(
+      {
+        declarations: [
+          { kind: 'scale', props: { dimension: 'x', type: 'time' }, path: [0] },
+          {
+            kind: 'point-mark',
+            props: { encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+            path: [1],
+          },
+        ],
+        runtimeSources: [],
+      },
+      {
+        data: { reference: 'sales' },
+        mode: 'plot-root',
+        view: {
+          path: ['view'],
+          value: {
+            defaultView: 'sales',
+            arrangements: [
+              {
+                kind: 'facet',
+                id: 'sales',
+                coordinate: { type: 'cartesian2D' },
+                column: { field: 'region' },
+              },
+            ],
+          },
+        },
+      },
+    );
+
+    expect(normalized.fragment.view).toMatchObject({
+      defaultView: 'sales',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'sales',
+          coordinate: { type: 'cartesian2D', x: '__x' },
+        },
+      ],
+    });
   });
 
   it.each([
@@ -495,9 +549,11 @@ describe('normalizePlot', () => {
     const data = { sales: xValues.map((x, y) => ({ channel: 'store', region: 'north', x, y })) };
     const svg = renderPlot(plain, data, { layout: { width: 480, height: 300 } });
     expect(svg.match(/<ellipse\b/g)).toHaveLength(2);
-    expect(renderPlot({ ...plain, ...declaration.fragment }, data, { layout: { width: 480, height: 300 } })).toEqual(
-      svg,
-    );
+    if (plain.view === undefined || declaration.fragment.view === undefined)
+      throw new Error('expected multi-view plot');
+    const { coordinate: _coordinate, ...fragment } = declaration.fragment;
+    void _coordinate;
+    expect(renderPlot({ ...plain, ...fragment }, data, { layout: { width: 480, height: 300 } })).toEqual(svg);
   });
 
   it('重复展开 nested scaffold input 时保持输入不变且输出稳定', () => {
@@ -530,7 +586,7 @@ describe('normalizePlot', () => {
     const second = normalizePlot(input);
 
     expect(first).toEqual(second);
-    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'tracks', id: 'ops' });
+    expect(first.view?.arrangements?.[0]).toMatchObject({ kind: 'track', id: 'ops' });
     expect(input).toEqual(snapshot);
   });
 
@@ -585,5 +641,95 @@ describe('normalizePlot', () => {
       { type: 'band', name: 'x', reverse: true },
       { type: 'linear', name: 'y', reverse: true },
     ]);
+  });
+
+  it('InputPlotScale 支持内置 pow（含 exponent）与自定义比例尺配置透传', () => {
+    expect(
+      buildPositionScale('__y', 'pow', {
+        dimension: 'y',
+        type: 'pow',
+        exponent: 0.5,
+        domain: [0, 100],
+        reverse: true,
+      }),
+    ).toEqual({
+      type: 'pow',
+      name: '__y',
+      exponent: 0.5,
+      domain: [0, 100],
+      reverse: true,
+    });
+
+    expect(
+      buildPositionScale('__theta', 'custom-warp', {
+        dimension: 'theta',
+        type: 'custom-warp',
+        domain: [0, 1],
+        range: [0, 180],
+        params: { gamma: 2 },
+        reverse: true,
+        domainPadding: 8,
+      }),
+    ).toEqual({
+      type: 'custom-warp',
+      name: '__theta',
+      domain: [0, 1],
+      range: [0, 180],
+      params: { gamma: 2 },
+      reverse: true,
+      domainPadding: 8,
+    });
+  });
+
+  it('自定义坐标系在 plot-root 与 chart-extension 模式下均绑定显式自定义角色比例尺', () => {
+    const declarations: Array<{
+      kind: 'scale' | 'point-mark';
+      props: Record<string, JsonValue>;
+      path: Array<number>;
+    }> = [
+      { kind: 'scale', props: { dimension: 'theta', type: 'pow', exponent: 2 }, path: [0] },
+      {
+        kind: 'scale',
+        props: { dimension: 'radius', type: 'custom-radial', params: { kink: 3 } },
+        path: [1],
+      },
+      {
+        kind: 'point-mark',
+        props: { encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
+        path: [2],
+      },
+    ];
+
+    const rootResult = normalizePlotDeclarations(
+      { declarations, runtimeSources: [] },
+      {
+        data: { reference: 'rows' },
+        mode: 'plot-root',
+        coordinate: { value: { type: 'bridge', radius: 'explicitRadius', archHeight: 60 }, path: ['coordinate'] },
+      },
+    );
+
+    expect(rootResult.fragment.coordinate).toEqual({
+      type: 'bridge',
+      theta: '__theta',
+      radius: 'explicitRadius',
+      archHeight: 60,
+    });
+    expect(rootResult.fragment.scales).toEqual([
+      { type: 'pow', name: '__theta', exponent: 2 },
+      { type: 'custom-radial', name: 'explicitRadius', params: { kink: 3 } },
+    ]);
+
+    const extResult = normalizePlotDeclarations(
+      { declarations, runtimeSources: [] },
+      {
+        data: { reference: 'rows' },
+        mode: 'chart-extension',
+        coordinate: { value: { type: 'bridge', radius: 'explicitRadius', archHeight: 60 }, path: ['coordinate'] },
+      },
+    );
+
+    expect(extResult.fragment.coordinate).toEqual(rootResult.fragment.coordinate);
+    expect(extResult.fragment.scales).toEqual(rootResult.fragment.scales);
   });
 });

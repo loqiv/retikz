@@ -3,14 +3,6 @@ import type { BoundsInsets } from '@retikz/math';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import type { IRBoxSpacing } from '../schemas';
 
-/** 构造上下左右间距相同的结果 */
-const buildUniformBoxInsets = (value: number): BoundsInsets => ({
-  top: value,
-  right: value,
-  bottom: value,
-  left: value,
-});
-
 /**
  * 将数值或分方向的间距配置展开为上下左右四边值
  * @description 单个数值会同时应用到四边；对象中每边依次取单边字段、轴向字段 `x`/`y`、`default` 与 `fallback` 中首个已提供的值
@@ -28,7 +20,7 @@ export const resolveBoxSpacing = (value: number | IRBoxSpacing | undefined, fall
   }
 
   if (typeof value === 'number') {
-    return buildUniformBoxInsets(value);
+    return { top: value, right: value, bottom: value, left: value };
   }
 
   const base = value?.default ?? fallback;

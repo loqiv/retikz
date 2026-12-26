@@ -196,13 +196,23 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         ...(label === undefined ? {} : { label }),
       };
     case 'bend':
-      return {
-        type: 'step',
-        kind: 'bend',
-        to: props.to,
-        ...pickDefined(props, ['bendDirection', 'bendAngle', 'outAngle', 'inAngle', 'looseness']),
-        ...(label === undefined ? {} : { label }),
-      };
+      return 'outAngle' in props || 'inAngle' in props
+        ? {
+            type: 'step',
+            kind: 'bend',
+            to: props.to,
+            ...('outAngle' in props
+              ? { outAngle: props.outAngle, ...pickDefined(props, ['inAngle', 'looseness']) }
+              : { inAngle: props.inAngle, ...pickDefined(props, ['looseness']) }),
+            ...(label === undefined ? {} : { label }),
+          }
+        : {
+            type: 'step',
+            kind: 'bend',
+            to: props.to,
+            ...pickDefined(props, ['bendDirection', 'bendAngle']),
+            ...(label === undefined ? {} : { label }),
+          };
     case 'arc':
       return {
         type: 'step',
@@ -214,21 +224,41 @@ export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep 
         ...(label === undefined ? {} : { label }),
       };
     case 'circlePath':
-      return {
-        type: 'step',
-        kind: 'circlePath',
-        radius: props.radius,
-        ...pickDefined(props, ['startAngle', 'endAngle', 'closed']),
-        ...(label === undefined ? {} : { label }),
-      };
+      return 'startAngle' in props
+        ? {
+            type: 'step',
+            kind: 'circlePath',
+            radius: props.radius,
+            startAngle: props.startAngle,
+            endAngle: props.endAngle,
+            ...pickDefined(props, ['closed']),
+            ...(label === undefined ? {} : { label }),
+          }
+        : {
+            type: 'step',
+            kind: 'circlePath',
+            radius: props.radius,
+            ...pickDefined(props, ['closed']),
+            ...(label === undefined ? {} : { label }),
+          };
     case 'ellipsePath':
-      return {
-        type: 'step',
-        kind: 'ellipsePath',
-        radius: props.radius,
-        ...pickDefined(props, ['startAngle', 'endAngle', 'closed']),
-        ...(label === undefined ? {} : { label }),
-      };
+      return 'startAngle' in props
+        ? {
+            type: 'step',
+            kind: 'ellipsePath',
+            radius: props.radius,
+            startAngle: props.startAngle,
+            endAngle: props.endAngle,
+            ...pickDefined(props, ['closed']),
+            ...(label === undefined ? {} : { label }),
+          }
+        : {
+            type: 'step',
+            kind: 'ellipsePath',
+            radius: props.radius,
+            ...pickDefined(props, ['closed']),
+            ...(label === undefined ? {} : { label }),
+          };
     case 'rectangle':
       return {
         type: 'step',

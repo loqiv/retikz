@@ -6,18 +6,7 @@ import { boolean, discriminatedUnion, literal, strictObject, union } from 'zod';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
-const createPointPositionDomainPaddingBounds = (bound: typeof NonNegativeNumberSchema) => ({
-  default: bound.optional(),
-  x: bound.optional(),
-  y: bound.optional(),
-  left: bound.optional(),
-  right: bound.optional(),
-  top: bound.optional(),
-  bottom: bound.optional(),
-});
-
-const hasPointPositionDomainPaddingBound = (value: Record<string, unknown>): boolean =>
-  pointPositionDomainPaddingFields.some(field => value[field] !== undefined);
+const PointPositionDomainPaddingRatioBoundSchema = NonNegativeNumberSchema.lt(1);
 
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
@@ -26,25 +15,34 @@ const PointPositionDomainPaddingRangeSchema = strictObject({
 
 const PointPositionDomainPaddingRatioSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Ratio).describe('Domain padding measured as a source-domain-span ratio'),
-  ...createPointPositionDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
+  default: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  x: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  y: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  left: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  right: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  top: PointPositionDomainPaddingRatioBoundSchema.optional(),
+  bottom: PointPositionDomainPaddingRatioBoundSchema.optional(),
 });
 
 const PointPositionDomainPaddingObjectSchema = discriminatedUnion('kind', [
   PointPositionDomainPaddingRangeSchema,
   PointPositionDomainPaddingRatioSchema,
 ])
-  .refine(hasPointPositionDomainPaddingBound, {
-    message: 'at least one position domain padding value is required',
-  })
+  .refine(
+    (value: Record<string, unknown>) => pointPositionDomainPaddingFields.some(field => value[field] !== undefined),
+    {
+      message: 'at least one position domain padding value is required',
+    },
+  )
   .meta({ description: BoxSpacingSchema.description });
 
-/** 校验位置尺度的共享或按轴分别设置的连续定义域留白 */
+/** 点图位置轴连续定义域留白配置 */
 export const PointPositionDomainPaddingSchema = union([
   NonNegativeNumberSchema,
   PointPositionDomainPaddingObjectSchema,
 ]).describe('Shared or per-role continuous position domain padding');
 
-/** 点图作者侧图元可选的字段绑定覆盖 schema，省略的通道自动继承当前配方的字段映射 */
+/** 点图图元字段覆盖配置 */
 export const PointMarkEncodingSchema = strictObject({
   x: NonBlankStringSchema.optional().describe('Optional horizontal position field override'),
   y: NonBlankStringSchema.optional().describe('Optional vertical position field override'),
@@ -54,12 +52,12 @@ export const PointMarkEncodingSchema = strictObject({
   shape: NonBlankStringSchema.optional().describe('Optional shape field override'),
 }).describe('Point Chart mark field-bound encodings');
 
-/** 不含 `size` 通道的点图作者侧图元字段绑定 schema */
+/** 不含尺寸通道的点图图元字段覆盖 */
 export const PointMarkEncodingWithoutSizeSchema = PointMarkEncodingSchema.omit({ size: true }).describe(
   'Point Chart mark field-bound encodings without size',
 );
 
-/** 点图常量视觉与布局属性 schema，仅接收常量值（数据驱动字段映射配置在 `encodings` 中） */
+/** 点图常量视觉与布局属性 */
 export const ChartPointPropertiesSchema = PointPropertiesSchema.pick({
   color: true,
   textColor: true,
@@ -98,7 +96,7 @@ export const ChartPointPropertiesSchema = PointPropertiesSchema.pick({
   })
   .describe('Point Chart constant properties');
 
-/** 不含常量 `size` 字段的点图属性 schema */
+/** 不含常量尺寸的点图视觉属性 */
 export const ChartPointPropertiesWithoutSizeSchema = ChartPointPropertiesSchema.omit({ size: true }).describe(
   'Point Chart constant properties without size',
 );

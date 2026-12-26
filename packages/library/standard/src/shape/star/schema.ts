@@ -6,10 +6,7 @@ import type { input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { StandardShapeType, ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
 
-/**
- * 星形内半径与外半径的比值 Schema（取值范围 `[0, 1]`，按外接圆半径比例推导凹陷内顶点半径）
- * @default 0.5
- */
+/** 星形内外半径比值 */
 export const StarInnerRatioSchema = NormalizedFractionSchema.default(0.5).describe(
   'Ratio of inner to outer star radius.',
 );
@@ -33,10 +30,7 @@ const properties = {
   rotate: ShapeVertexAngleSchema,
 };
 
-/**
- * 星形多边形的持久化 IR Schema
- * @description 由中心坐标、外角顶点数 `points`（至少为 `2`）、外半径 `outerRadius` 及首外顶点方向角 `rotate`（默认 `-90` 度）构成轮廓，并支持通过绝对内半径 `innerRadius`（不得大于 `outerRadius`）或内外半径比值 `innerRatio`（默认 `0.5`）两种互斥方式确定凹陷内顶点；两者均省略时按 `innerRatio` 默认值 `0.5` 计算
- */
+/** 星形多边形图形配置 */
 export const StarSchema = union([
   strictObject({
     ...properties,

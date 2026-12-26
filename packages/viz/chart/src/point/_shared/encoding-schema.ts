@@ -18,7 +18,7 @@ import {
   createChartScaleBindingSchema,
 } from '../../_chart/schemas';
 
-/** Point 颜色通道允许使用的尺度 operation */
+/** 点图颜色通道比例尺操作 */
 const PointColorScaleOperationSchema = union([
   OrdinalScaleSchema,
   SequentialColorScaleSchema,
@@ -29,37 +29,37 @@ const PointColorScaleOperationSchema = union([
   CustomScaleSchema,
 ]).describe('Point color scale operation');
 
-/** Point 颜色通道的尺度绑定 */
+/** 点图颜色通道比例尺绑定 */
 export const PointColorScaleBindingSchema = createChartScaleBindingSchema(PointColorScaleOperationSchema);
 
-/** Point 尺寸通道的 sqrt 尺度绑定 */
+/** 点图尺寸通道平方根比例尺绑定 */
 export const PointSizeScaleBindingSchema = createChartScaleBindingSchema(SqrtScaleSchema);
 
-/** Point 透明度通道的线性尺度绑定 */
+/** 点图透明度通道线性比例尺绑定 */
 export const PointOpacityScaleBindingSchema = createChartScaleBindingSchema(LinearScaleSchema);
 
-/** Point 颜色字段映射 */
+/** 点图颜色通道字段映射 */
 export const PointColorEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(PointColorScaleBindingSchema),
   createChartAggregateMappingSchema(PointColorScaleBindingSchema),
 ]).describe('Point color field mapping');
 
-/** Point 尺寸字段映射 */
+/** 点图尺寸通道字段映射 */
 export const PointSizeEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(PointSizeScaleBindingSchema),
   createChartAggregateMappingSchema(PointSizeScaleBindingSchema),
 ]).describe('Point size field mapping');
 
-/** Point 透明度字段映射 */
+/** 点图透明度通道字段映射 */
 export const PointOpacityEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(PointOpacityScaleBindingSchema),
   createChartAggregateMappingSchema(PointOpacityScaleBindingSchema),
 ]).describe('Point opacity field mapping');
 
-/** Point 形状字段映射 */
+/** 点图形状通道字段映射 */
 export const PointShapeEncodingSchema = union([NonBlankStringSchema, createChartDirectMappingSchema()]).describe(
   'Point shape field mapping',
 );

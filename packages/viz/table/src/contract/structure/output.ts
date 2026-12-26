@@ -13,7 +13,7 @@ import {
 import type { DeepReadonly } from '../../shared';
 import { TableCellSourceKind } from '../../shared';
 
-/** 校验运行时单元格最小来源信息 */
+/** 表格单元格数据来源标识 */
 export const TableCellSourceSchema = union([
   strictObject({
     kind: literal(TableCellSourceKind.Manual).describe(
@@ -36,7 +36,7 @@ export const TableCellSourceSchema = union([
   }),
 ]).describe('Runtime-only Table Cell source identity.');
 
-/** 校验表格结构定义产出的声明式行列与单元格输出 */
+/** 表格结构定义产出模型 */
 export const TableStructureOutputSchema = strictObject({
   rows: array(
     strictObject({

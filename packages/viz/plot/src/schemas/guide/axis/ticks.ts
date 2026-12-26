@@ -19,22 +19,6 @@ import {
   AxisTickShapeOrientation,
 } from './constants';
 
-/** 校验从候选刻度筛选可见刻度的密度策略 */
-export const AxisTickDensitySchema = discriminatedUnion('kind', [
-  strictObject({ kind: literal(AxisTickDensityKind.All).describe('Render all candidate ticks') }),
-  strictObject({
-    kind: literal(AxisTickDensityKind.Sample).describe('Deterministically sample candidate ticks'),
-    maxCount: PositiveIntegerSchema.optional().describe('Hard upper bound for visible ticks'),
-    minGap: NonNegativeNumberSchema.optional().describe('Minimum projected gap between adjacent visible ticks'),
-    preserveEnds: boolean()
-      .optional()
-      .describe('Whether to always preserve first and last candidate ticks; omit = true'),
-  }).refine(
-    density => density.maxCount !== undefined || density.minGap !== undefined,
-    'sample tick density requires maxCount or minGap',
-  ),
-]).describe('Candidate tick to visible tick density strategy');
-
 const AxisTickEndpointPolicySchema = union([
   literal(false),
   strictObject({
@@ -54,7 +38,12 @@ const AxisTickLineMarkSchema = strictObject({
     .describe('Line tick style; false hides line marks'),
 }).describe('Line tick mark configuration');
 
-const axisTickShapeMarkBase = {
+const AxisTickShapeMarkSchema = strictObject({
+  kind: literal(AxisTickMarkKind.Shape).describe('Core Node shape tick mark'),
+  ...GraphicFillSchema.shape,
+  ...GraphicStrokeSchema.shape,
+  ...GraphicOpacitySchema.shape,
+  shape: ShapeValueSchema.describe('Core shape reference used by this tick mark'),
   size: NonNegativeNumberSchema.optional().describe('Uniform shape tick size in user units'),
   width: NonNegativeNumberSchema.optional().describe('Shape tick width; overrides size for width'),
   height: NonNegativeNumberSchema.optional().describe('Shape tick height; overrides size for height'),
@@ -63,68 +52,51 @@ const axisTickShapeMarkBase = {
   ),
   orientation: zodEnum(AxisTickShapeOrientation).optional().describe('Shape tick rotation strategy; omit = fixed'),
   rotate: number().optional().describe('Additional rotation in degrees'),
-  ...GraphicFillSchema.shape,
-  ...GraphicStrokeSchema.shape,
-  ...GraphicOpacitySchema.shape,
-};
+}).describe('Core Node shape tick mark configuration');
 
-const AxisTickBuiltinShapeMarkSchema = strictObject({
-  kind: zodEnum([
-    AxisTickMarkKind.Circle,
-    AxisTickMarkKind.Square,
-    AxisTickMarkKind.Triangle,
-    AxisTickMarkKind.Diamond,
-  ]).describe('Builtin shape tick mark kind'),
-  ...axisTickShapeMarkBase,
-}).describe('Builtin shape tick mark configuration');
+/** 坐标轴刻度密度抽样策略 */
+export const AxisTickDensitySchema = discriminatedUnion('kind', [
+  strictObject({ kind: literal(AxisTickDensityKind.All).describe('Render all candidate ticks') }),
+  strictObject({
+    kind: literal(AxisTickDensityKind.Sample).describe('Deterministically sample candidate ticks'),
+    maxCount: PositiveIntegerSchema.optional().describe('Hard upper bound for visible ticks'),
+    minGap: NonNegativeNumberSchema.optional().describe('Minimum projected gap between adjacent visible ticks'),
+    preserveEnds: boolean()
+      .optional()
+      .describe('Whether to always preserve first and last candidate ticks; omit = true'),
+  }).refine(
+    density => density.maxCount !== undefined || density.minGap !== undefined,
+    'sample tick density requires maxCount or minGap',
+  ),
+]).describe('Candidate tick to visible tick density strategy');
 
-const AxisTickCustomShapeMarkSchema = strictObject({
-  kind: literal(AxisTickMarkKind.Custom).describe('Custom core Node shape tick mark'),
-  shape: ShapeValueSchema.describe('Core shape reference used by this tick mark'),
-  ...axisTickShapeMarkBase,
-}).describe('Custom shape tick mark configuration');
+/** 坐标轴刻度标记配置 */
+export const AxisTickMarkSchema = union([literal(false), AxisTickLineMarkSchema, AxisTickShapeMarkSchema]).describe(
+  'Axis tick mark switch and line or shape configuration',
+);
 
-/** 校验刻度标记开关及其形状配置 */
-export const AxisTickMarkSchema = union([
-  literal(false),
-  AxisTickLineMarkSchema,
-  AxisTickBuiltinShapeMarkSchema,
-  AxisTickCustomShapeMarkSchema,
-]).describe('Axis tick mark switch and shape configuration');
-
-/** 校验坐标轴刻度来源、密度与标记样式 */
-export const AxisTicksSchema = strictObject({
+const axisTicksCommonShape = {
   ...GuideTickSourceSchema.shape,
-  length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
-  line: union([literal(false), GuideLineStyleSchema])
-    .optional()
-    .describe('Tick line style; false hides tick marks but leaves labels available'),
   density: AxisTickDensitySchema.optional().describe('Visible tick density strategy; omit = all candidate ticks'),
   endpoint: AxisTickEndpointPolicySchema.optional().describe('Endpoint tick hiding policy near axis arrows'),
-  mark: AxisTickMarkSchema.optional().describe(
-    'Unified tick mark slot; omit uses length / line shorthand as a line mark',
-  ),
-})
-  .superRefine((ticks, ctx) => {
-    if (ticks.mark !== undefined && ticks.length !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['length'],
-        message: 'ticks.length cannot be used together with ticks.mark',
-      });
-    }
+} as const;
 
-    if (ticks.mark !== undefined && ticks.line !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['line'],
-        message: 'ticks.line cannot be used together with ticks.mark',
-      });
-    }
-  })
-  .describe('Axis tick source and tick mark style');
+/** 坐标轴刻度配置 */
+export const AxisTicksSchema = union([
+  strictObject({
+    ...axisTicksCommonShape,
+    length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
+    line: union([literal(false), GuideLineStyleSchema])
+      .optional()
+      .describe('Tick line style; false hides tick marks but leaves labels available'),
+  }).describe('Axis tick source with optional line-tick shorthand (length / line)'),
+  strictObject({
+    ...axisTicksCommonShape,
+    mark: AxisTickMarkSchema.describe('Unified tick mark slot (false, line mark, or shape mark)'),
+  }).describe('Axis tick source with explicit unified mark configuration'),
+]).describe('Axis tick source and tick mark style');
 
-/** 校验刻度标签自动尝试的旋转角度与失败恢复策略 */
+/** 刻度标签自动旋转策略 */
 export const AxisTickLabelAutoRotateSchema = strictObject({
   angles: array(number()).min(1).optional().describe('Candidate label rotation angles in degrees'),
   recoverWhenFailed: boolean()
@@ -132,7 +104,7 @@ export const AxisTickLabelAutoRotateSchema = strictObject({
     .describe('Whether to fall back to the original angle when all candidates overlap; omit = true'),
 }).describe('Axis tick label auto-rotation strategy');
 
-/** 校验刻度标签重叠隐藏与首末项保留策略 */
+/** 刻度标签重叠隐藏策略 */
 export const AxisTickLabelAutoHideSchema = strictObject({
   strategy: zodEnum(AxisTickLabelHideStrategy).optional().describe('Overlap hiding strategy; omit = greedy'),
   preserveEnds: boolean()
@@ -143,7 +115,7 @@ export const AxisTickLabelAutoHideSchema = strictObject({
   ),
 }).describe('Axis tick label overlap hiding strategy');
 
-/** 校验刻度标签越界处理及容差 */
+/** 刻度标签越界处理策略 */
 export const AxisTickLabelBoundsSchema = strictObject({
   overflow: zodEnum(AxisTickLabelOverflow)
     .optional()
@@ -151,7 +123,7 @@ export const AxisTickLabelBoundsSchema = strictObject({
   tolerance: NonNegativeNumberSchema.optional().describe('Overflow tolerance in user units; omit = 1'),
 }).describe('Axis tick label boundary handling strategy');
 
-/** 校验刻度标签自适应旋转、隐藏、边界与采样策略 */
+/** 刻度标签自适应布局策略 */
 export const AxisTickLabelLayoutSchema = union([
   literal(false),
   strictObject({
@@ -168,14 +140,14 @@ export const AxisTickLabelLayoutSchema = union([
   }),
 ]).describe('Axis tick label adaptive layout strategy');
 
-/** 校验刻度标签样式，文本内容由最终刻度集合产生 */
+/** 坐标轴刻度标签配置 */
 export const AxisTickLabelsSchema = strictObject({
   ...GuideTickLabelFormatSchema.shape,
+  ...GuideTextStyleSchema.shape,
   gap: LayoutGapSchema.optional().describe('Gap between tick end and tick label center, in user units'),
   orientation: zodEnum(AxisTickLabelOrientation)
     .optional()
     .describe('Explicit tick label orientation strategy; omit = horizontal with optional adaptive layout rotation'),
   rotate: number().optional().describe('Tick label rotation in degrees around the label center'),
   layout: AxisTickLabelLayoutSchema.optional().describe('Adaptive tick label rotation, hiding, and boundary handling'),
-  ...GuideTextStyleSchema.shape,
 }).describe('Axis tick label style. Text content comes from the resolved tick set');

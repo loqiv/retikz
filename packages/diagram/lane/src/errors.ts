@@ -33,7 +33,7 @@ export const RetikzLaneErrorCode = {
 export type RetikzLaneErrorCode = ValueOf<typeof RetikzLaneErrorCode>;
 
 /** `@retikz/lane` 错误附带的结构化诊断详情 */
-type RetikzLaneErrorDetails = Readonly<{
+export type RetikzLaneErrorDetails = Readonly<{
   /** 触发错误的能力类别 */
   capability?: string;
   /** 触发错误的注册键或查找键 */
@@ -57,7 +57,7 @@ type RetikzLaneErrorDetails = Readonly<{
 }>;
 
 /** 构造 `RetikzLaneError` 所需的配置参数 */
-type RetikzLaneErrorOptions = RetikzErrorOptions<RetikzLaneErrorCode, RetikzLaneErrorDetails>;
+export type RetikzLaneErrorOptions = RetikzErrorOptions<RetikzLaneErrorCode, RetikzLaneErrorDetails>;
 
 /** `@retikz/lane` 抛出的统一结构化错误 */
 export class RetikzLaneError extends RetikzError<RetikzLaneErrorCode, RetikzLaneErrorDetails> {

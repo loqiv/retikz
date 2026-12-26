@@ -211,3 +211,32 @@ export const mergeBoundsRects = (...rects: Array<BoundsRect | undefined>): Bound
 
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 };
+
+/**
+ * 判断两个轴对齐外接矩形是否相交（含边界接触）
+ * @description 调用方须保证输入矩形的宽高非负；边界重合时返回 `true`
+ * @param left 第一个外接矩形
+ * @param right 第二个外接矩形
+ * @returns 两矩形在水平和垂直区间均重叠时返回 `true`，否则返回 `false`
+ */
+export const boundsRectsIntersect = (left: BoundsRect, right: BoundsRect): boolean =>
+  left.x <= right.x + right.width &&
+  left.x + left.width >= right.x &&
+  left.y <= right.y + right.height &&
+  left.y + left.height >= right.y;
+
+/**
+ * 计算两个轴对齐外接矩形的交集矩形
+ * @description 调用方须保证输入矩形的宽高非负；仅边或角接触时返回宽或高为 `0` 的退化矩形，不相交时返回 `undefined`
+ * @param left 第一个外接矩形
+ * @param right 第二个外接矩形
+ * @returns 新建的交集外接矩形；两矩形无重叠时返回 `undefined`
+ */
+export const intersectBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect | undefined => {
+  const x = Math.max(left.x, right.x);
+  const y = Math.max(left.y, right.y);
+  const maxX = Math.min(left.x + left.width, right.x + right.width);
+  const maxY = Math.min(left.y + left.height, right.y + right.height);
+
+  return maxX < x || maxY < y ? undefined : { x, y, width: maxX - x, height: maxY - y };
+};

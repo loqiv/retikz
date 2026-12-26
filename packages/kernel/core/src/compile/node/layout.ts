@@ -10,6 +10,7 @@ import { hasPreparedOverall } from '../_shared';
 import { calculateOuterBoundaryRect } from '../boundary';
 import type { CompiledBoundaryGeometry } from '../boundary';
 import { evaluatePosition } from '../reference';
+import type { EvaluablePosition, PositionEvaluateContext } from '../reference';
 import { alignmentGuidesOfNode } from './content';
 import { measureNodeLabel, placeNodeLabel } from './label';
 import { measureNodeBody } from './measure';
@@ -42,6 +43,27 @@ const projectNodeAllocation = (layout: CompiledNodeLayout) => {
 
 type NodePlacementContext = Omit<NodeCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>;
 
+const collectMissingPositionIds = (position: EvaluablePosition, context: PositionEvaluateContext): Array<string> => {
+  if (typeof position === 'string')
+    return context.lookupReference(position, 'position') === undefined ? [position] : [];
+  if (Array.isArray(position)) return [];
+  if ('direction' in position)
+    return context.lookupReference(position.of, 'position') === undefined ? [position.of] : [];
+  if ('of' in position) return collectMissingPositionIds(position.of, context);
+  if ('between' in position) {
+    return position.between.flatMap(endpoint => {
+      if (typeof endpoint === 'string')
+        return context.lookupReference(endpoint, 'position') === undefined ? [endpoint] : [];
+      if (typeof endpoint === 'object' && 'id' in endpoint) {
+        return context.lookupReference(endpoint.id, 'position') === undefined ? [endpoint.id] : [];
+      }
+      return [];
+    });
+  }
+  if ('origin' in position && position.origin !== undefined) return collectMissingPositionIds(position.origin, context);
+  return [];
+};
+
 /** 标签按定位前的主体取锚点，占位与对齐线使用最终位置 */
 const prepareNodeLayout = (canon: CanonicalNode, context: NodePlacementContext, prepared?: PreparedNodeLayout) => {
   const { positionContext } = context;
@@ -66,9 +88,20 @@ const prepareNodeLayout = (canon: CanonicalNode, context: NodePlacementContext, 
       : (evaluatePosition(position, positionContext)?.localPoint ?? null);
 
   if (!center) {
+    const missingIds = !isAnchorPosition ? [...new Set(collectMissingPositionIds(position, positionContext))] : [];
+    const detail =
+      missingIds.length > 0
+        ? `missing referenced node id(s): ${missingIds.map(id => `'${id}'`).join(', ')}`
+        : 'polar.origin / at.of / between endpoint may reference an undefined node';
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
-      `Cannot resolve position for node ${canon.id ?? '(unnamed)'}; polar.origin / at.of / between endpoint may reference an undefined node`,
+      `Cannot resolve position for node ${canon.id ?? '(unnamed)'}; ${detail}`,
+      {
+        details: {
+          ...(context.irPath === undefined ? {} : { fieldPath: [...context.irPath, 'position'] }),
+          ...(missingIds.length === 0 ? {} : { missingIds }),
+        },
+      },
     );
   }
 

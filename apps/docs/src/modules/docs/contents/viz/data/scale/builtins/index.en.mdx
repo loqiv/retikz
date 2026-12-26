@@ -7,17 +7,17 @@ description: Compare all 15 built-in continuous, categorical, and binning scales
 
 ## Continuous scales
 
-| Type         | Mapping behavior                      | Key parameters or constraints                                          |
-| ------------ | ------------------------------------- | ---------------------------------------------------------------------- |
-| `linear`     | Proportional linear mapping           | `nice`, `clamp`; color interpolation requires `interpolation: 'color'` |
-| `log`        | Logarithmic mapping                   | Same-sign domain excluding `0`; `base` defaults to `10`                |
-| `pow`        | Power mapping                         | `exponent` defaults to `2`; non-integer exponents require domain ≥ 0   |
-| `sqrt`       | Square-root mapping (`exponent: 0.5`) | Non-negative domain                                                    |
-| `symlog`     | Linear near zero, logarithmic away    | `constant` defaults to `1`; supports domains crossing `0`              |
-| `radial`     | Output squared proportional to input  | Ideal for mapping values to circle radii proportional to area          |
-| `time`       | Linear timestamp mapping              | Millisecond timestamps or parseable dates; UTC calendar `ticks`        |
-| `sequential` | One-way continuous interpolation      | Two color endpoints or a named `context.interpolators` entry           |
-| `diverging`  | Two-way interpolation around a pivot  | Three color endpoints or a named `context.interpolators` entry         |
+| Type         | Mapping behavior                      | Key parameters or constraints                                                             |
+| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `linear`     | Proportional linear mapping           | `nice`, `clamp`; color interpolation requires `interpolation: 'color'`                    |
+| `log`        | Logarithmic mapping                   | Same-sign domain excluding `0`; `base` defaults to `10`                                   |
+| `pow`        | Power mapping                         | `exponent` defaults to `2`; non-integer exponents require domain ≥ 0                      |
+| `sqrt`       | Square-root mapping (`exponent: 0.5`) | Non-negative domain                                                                       |
+| `symlog`     | Linear near zero, logarithmic away    | `constant` defaults to `1`; supports domains crossing `0`                                 |
+| `radial`     | Output squared proportional to input  | Ideal for mapping values to circle radii proportional to area                             |
+| `time`       | Linear timestamp mapping              | Millisecond timestamps or parseable dates; UTC calendar `ticks`                           |
+| `sequential` | One-way continuous interpolation      | `nice`, `clamp`; two color endpoints or a named `context.interpolators` entry             |
+| `diverging`  | Two-way interpolation around a pivot  | `nice` (keeps pivot, rounds outer bounds), `clamp`; three endpoints or named interpolator |
 
 Scale-specific options live in `params`. Explicit color `range` overrides named interpolators on `sequential` and `diverging`.
 

@@ -1,2 +1,2 @@
-export * from './_shared';
+export * from './color-schemes';
 export * from './registry';

@@ -47,7 +47,7 @@ export const GridOverlap = {
 /** 网格布局显式区域重叠策略的可选值 */
 export type GridOverlap = ValueOf<typeof GridOverlap>;
 
-/** 校验单轴网格放置配置，包含可选的零基起始轨道索引与正整数跨度；省略起点时由自动放置决定位置 */
+/** 网格单轴放置配置 */
 export const GridPlacementSchema = strictObject({
   start: NonNegativeIntegerSchema.optional().describe('Optional zero-based explicit track start.'),
   span: PositiveIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS)
@@ -55,7 +55,7 @@ export const GridPlacementSchema = strictObject({
     .describe('Positive explicit or auto track span within the track guard.'),
 }).describe('Canonical zero-based GridLayout axis placement.');
 
-/** 校验网格布局子项的行列放置配置、槽位内对齐覆写及基础子项属性 */
+/** 网格布局子项配置 */
 export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Grid).describe('Discriminator for an item owned by GridLayout.'),
   column: GridPlacementSchema.optional().describe('Optional explicit column placement.'),
@@ -64,7 +64,7 @@ export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe('Optional vertical alignment within the grid area.'),
 }).describe('Sparse JSON-safe item owned by GridLayout.');
 
-/** 校验网格布局容器的完整输入配置，包括显式轨道、隐式轨道默认值、间距对齐与子项跨字段约束 */
+/** 网格布局容器配置 */
 export const GridLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
@@ -128,7 +128,7 @@ const GridLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   rowSpan: PositiveIntegerSchema.describe('Positive resolved row span.'),
 }).describe('GridLayout item placement artifact.');
 
-/** 校验网格布局编译产物的完整结构，包含容器边界、子项定位、行列轨道与间距片段 */
+/** 网格布局观测产物 */
 export const GridLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Grid).describe('Discriminator for a GridLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),

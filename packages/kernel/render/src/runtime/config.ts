@@ -1,56 +1,48 @@
-import type { ValueOf } from '@retikz/foundation';
-
+import type { HydrationHandlers } from '../_hydration';
+import type { RenderWarning } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { HydrationHandlers } from '../hydration';
 
-/** renderer layer cache 策略 */
-export const RenderCachePolicy = {
-  Auto: 'auto',
-  Static: 'static',
-  Dynamic: 'dynamic',
-} as const;
-
-/** renderer layer cache 策略取值 */
-export type RenderCachePolicy = ValueOf<typeof RenderCachePolicy>;
-
-/** 一份按注册顺序叠加的 hydration handlers */
+/** 按注册序号叠加的交互事件处理器贡献项 */
 export type RenderHandlerContribution = Readonly<{
-  /** view 内单调递增的注册序号 */
+  /** 视图内单调递增的非负整数注册序号，决定同事件回调的执行顺序 */
   registration: number;
-  /** 本次注册贡献的 handlers */
+  /** 本次贡献的图元事件处理器映射表 */
   handlers: HydrationHandlers;
 }>;
 
-/** Canvas CSS user-space 尺寸配置；省略字段时按 committed Scene layout 推导 */
+/**
+ * Canvas 渲染器的逻辑显示尺寸配置（CSS 像素）
+ * @description 省略宽度或高度时按最近提交场景的布局尺寸与宽高比推导
+ */
 export type RenderRuntimeCanvasConfig = Readonly<{
-  /** Canvas CSS user-space 宽度 */
+  /** 画布显示宽度（CSS 像素），须为非负有限数 */
   width?: number;
-  /** Canvas CSS user-space 高度 */
+  /** 画布显示高度（CSS 像素），须为非负有限数 */
   height?: number;
 }>;
 
-/** 可随 Runtime transaction 原子更新的 renderer 配置输入 */
+/** 可随运行时提交原子更新的渲染器运行配置 */
 export type InputRenderRuntimeConfig = Readonly<{
-  /** 按 registration 升序执行的 handlers contributions */
+  /** 按注册序号升序合并的事件处理器贡献列表 */
   handlerContributions?: ReadonlyArray<RenderHandlerContribution>;
-  /** 动画执行配置 */
+  /** 动画运行配置 */
   animation?: Readonly<{
-    /** 是否启用动画 */
+    /** 是否启用实时动画；省略时遵循渲染器默认行为 */
     enabled?: boolean;
-    /** 可选静态采样时刻 */
+    /** 静态截帧采样时刻（毫秒，非负有限数）；指定后优先按该时刻定格渲染 */
     snapshotAt?: number;
   }>;
-  /** Canvas CSS user-space 尺寸；省略字段时按 committed Scene layout 推导 */
+  /** Canvas 逻辑显示尺寸配置，仅对 Canvas 渲染器生效 */
   canvas?: RenderRuntimeCanvasConfig;
-  /** layer cache 策略 */
-  cachePolicy?: RenderCachePolicy;
+  /** 统一渲染降级告警回调（透传至 SVG / Canvas 后端） */
+  onWarn?: (warning: RenderWarning) => void;
 }>;
 
 const invalidRuntimeInput = (cause: unknown): never => {
   throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeInputInvalid, cause });
 };
 
-/** 校验数值与注册关系，仅在注册项乱序时构造有序列表 */
+/** 校验数值与注册序号合法性，仅在贡献项乱序时返回重新排序后的配置 */
 export const prepareRuntimeConfig = (input: InputRenderRuntimeConfig): InputRenderRuntimeConfig => {
   try {
     const { animation, canvas, handlerContributions } = input;

@@ -86,7 +86,7 @@ describe('Chart 正式呈现，默认，Plot 转发', () => {
     const output = compileChart(
       baseChart({
         plotExtension: {
-          defaultPlot: { palette: { series: ['#0f766e'] } },
+          defaultPlot: { palette: { categorical: ['#0f766e'] } },
         },
       }),
     );

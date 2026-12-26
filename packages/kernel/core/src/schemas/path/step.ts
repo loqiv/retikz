@@ -1,6 +1,6 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonNegativeNumberSchema, NormalizedFractionSchema, PositiveNumberSchema } from '@retikz/foundation';
-import type { RefinementCtx, ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 import { array, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
 
 import {
@@ -54,38 +54,21 @@ export const CirclePathCloseMode = {
 /** 圆或椭圆路径的闭合方式取值 */
 export type CirclePathCloseMode = ValueOf<typeof CirclePathCloseMode>;
 
-/** 检查局部圆弧的起止角是否成对，以及是否与整圈闭合冲突 */
-const refinePartialAngles = (
-  step: { kind: 'circlePath' | 'ellipsePath'; startAngle?: number; endAngle?: number; closed?: string },
-  ctx: RefinementCtx,
-): void => {
-  const hasStart = step.startAngle !== undefined;
-  const hasEnd = step.endAngle !== undefined;
-  if (hasStart !== hasEnd) {
-    ctx.addIssue({
-      code: 'custom',
-      path: hasStart ? ['endAngle'] : ['startAngle'],
-      message: `${step.kind} requires startAngle and endAngle together`,
-    });
-  }
+/** 局部圆弧或椭圆弧可用的闭合方式（不包含整圈 `closed`） */
+const PartialArcCloseModeSchema = zodEnum([
+  CirclePathCloseMode.Chord,
+  CirclePathCloseMode.Open,
+  CirclePathCloseMode.Sector,
+]);
 
-  if (step.closed === 'closed' && (hasStart || hasEnd)) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['closed'],
-      message: `${step.kind} closed:'closed' is only valid without angles`,
-    });
-  }
-};
-
-/** 校验只移动路径游标、不绘制线段的动作 */
+/** 移动路径游标步骤 */
 export const MoveStepSchema = strictObject({
   type: literal('step'),
   kind: literal('move'),
   to: TargetSchema,
 }).describe('Move action: relocate the path cursor without drawing');
 
-/** 校验从当前游标向目标绘制直线的动作 */
+/** 直线绘制步骤 */
 export const LineStepSchema = strictObject({
   type: literal('step'),
   kind: literal('line'),
@@ -93,10 +76,10 @@ export const LineStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Line action: straight-line segment from cursor to target');
 
-/** 校验轴向直线支持的笛卡尔位置或节点目标 */
+/** 单轴直线目标位置 */
 export const AxisLineTargetSchema = union([PositionSchema, NodeTargetSchema]);
 
-/** 校验将目标投影到宿主局部单轴后绘制直线的动作 */
+/** 单轴投影直线步骤 */
 export const AxisLineStepSchema = strictObject({
   type: literal('step'),
   kind: literal('axis-line'),
@@ -115,7 +98,7 @@ const foldStepCommonShape = {
   ),
 };
 
-/** 校验只有一个拐点的折线路径步骤 */
+/** 两段正交折线步骤 */
 const TwoLegFoldStepSchema = strictObject({
   ...foldStepCommonShape,
   via: zodEnum([FoldStepVia.HorizontalThenVertical, FoldStepVia.VerticalThenHorizontal]).describe(
@@ -123,7 +106,7 @@ const TwoLegFoldStepSchema = strictObject({
   ),
 });
 
-/** 校验有两个拐点的折线路径步骤 */
+/** 三段正交折线步骤 */
 const ThreeLegFoldStepSchema = strictObject({
   ...foldStepCommonShape,
   via: zodEnum([FoldStepVia.HorizontalVerticalHorizontal, FoldStepVia.VerticalHorizontalVertical]).describe(
@@ -134,18 +117,18 @@ const ThreeLegFoldStepSchema = strictObject({
   ),
 });
 
-/** 校验由 via 选择两段或三段结构的正交折线动作 */
+/** 两段或三段正交折线步骤 */
 export const FoldStepSchema = discriminatedUnion('via', [TwoLegFoldStepSchema, ThreeLegFoldStepSchema]).describe(
   'Fold action: a strict two-leg or three-leg orthogonal segment selected by `via`.',
 );
 
-/** 校验闭合当前子路径至起点的动作，不接受终点字段 */
+/** 闭合当前子路径步骤 */
 export const CycleStepSchema = strictObject({
   type: literal('step'),
   kind: literal('cycle'),
 }).describe('Close the current subpath back to its most recent move target.');
 
-/** 校验由一个控制点决定弯曲形状的二次贝塞尔动作 */
+/** 二次贝塞尔曲线步骤 */
 export const CurveStepSchema = strictObject({
   type: literal('step'),
   kind: literal('curve'),
@@ -154,7 +137,7 @@ export const CurveStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Curve action: quadratic Bezier; one control point shapes the bend');
 
-/** 校验由两个控制点分别控制两端切线的三次贝塞尔动作 */
+/** 三次贝塞尔曲线步骤 */
 export const CubicStepSchema = strictObject({
   type: literal('step'),
   kind: literal('cubic'),
@@ -164,46 +147,75 @@ export const CubicStepSchema = strictObject({
   label: PathLabelSchema.optional(),
 }).describe('Cubic action: cubic Bezier; two control points give precise tangent control at both ends');
 
-/** 对称 bend 角度的权威约束与默认 */
+/** 对称弯曲角度 */
 export const BendAngleSchema = number()
   .gt(-180)
   .lt(180)
   .describe('Symmetric bend angle in degrees; negative values reverse the side. Defaults to 30.')
   .default(DEFAULT_BEND_ANGLE);
 
-/** 切线 bend 出射角的权威约束与默认 */
+/** 弯曲出射切线角 */
 export const BendOutAngleSchema = number()
   .describe(
-    'Absolute outgoing tangent angle in screen coordinates (positive toward +y). Either tangent angle activates tangent mode and overrides symmetric bend parameters. Defaults to 0.',
+    'Absolute outgoing tangent angle in screen coordinates (positive toward +y). Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 0.',
   )
   .default(DEFAULT_BEND_OUT_ANGLE);
 
-/** 切线 bend 入射角的权威约束与默认 */
+/** 弯曲入射切线角 */
 export const BendInAngleSchema = number()
   .describe(
-    'Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Either tangent angle activates tangent mode. Defaults to 180.',
+    'Absolute incoming tangent angle in screen coordinates, measured from the endpoint toward its control point. Used in tangent bend mode (mutually exclusive with bendDirection/bendAngle). Defaults to 180.',
   )
   .default(DEFAULT_BEND_IN_ANGLE);
 
-/** 切线 bend 松弛度的权威约束与默认 */
+/** 切线弯曲松弛度倍率 */
 export const BendLoosenessSchema = PositiveNumberSchema.describe(
-  'Control-point distance multiplier used only in tangent mode; does not activate tangent mode by itself. Defaults to 1.',
+  'Control-point distance multiplier used only in tangent bend mode (with outAngle or inAngle). Defaults to 1.',
 ).default(DEFAULT_BEND_LOOSENESS);
 
-/** 校验在编译时计算控制点的弯曲路径简写 */
-export const BendStepSchema = strictObject({
+const bendStepCommonShape = {
   type: literal('step'),
   kind: literal('bend'),
   to: TargetSchema,
+  label: PathLabelSchema.optional(),
+};
+
+const bendLoosenessField = BendLoosenessSchema.unwrap().optional();
+
+/** 对称弯曲曲线步骤 */
+const SymmetricBendStepSchema = strictObject({
+  ...bendStepCommonShape,
   bendDirection: zodEnum(BendDirection)
     .optional()
-    .describe('Bend side relative to the from-to direction. Ignored when either outAngle or inAngle is provided.'),
+    .describe('Bend side relative to the from-to direction; defaults to "left".'),
   bendAngle: BendAngleSchema.unwrap().optional(),
-  outAngle: BendOutAngleSchema.unwrap().optional(),
+}).describe('Symmetric bend: shorthand arc-like cubic parameterized by bendDirection and bendAngle.');
+
+/** 切线弯曲曲线步骤（指定出射角，可选入射角与松弛度） */
+const TangentOutBendStepSchema = strictObject({
+  ...bendStepCommonShape,
+  outAngle: BendOutAngleSchema.unwrap(),
   inAngle: BendInAngleSchema.unwrap().optional(),
-  looseness: BendLoosenessSchema.unwrap().optional(),
-  label: PathLabelSchema.optional(),
-}).describe('Bend action: shorthand for an arc-like cubic; control points computed at compile time');
+  looseness: bendLoosenessField,
+}).describe('Tangent bend with outAngle (optional inAngle and looseness); cannot mix with bendDirection/bendAngle.');
+
+/** 切线弯曲曲线步骤（仅指定入射角，出射角默认 0） */
+const TangentInBendStepSchema = strictObject({
+  ...bendStepCommonShape,
+  inAngle: BendInAngleSchema.unwrap(),
+  looseness: bendLoosenessField,
+}).describe(
+  'Tangent bend with inAngle (outAngle defaults to 0, optional looseness); cannot mix with bendDirection/bendAngle.',
+);
+
+/** 弯曲曲线简写步骤（对称弯曲与切线弯曲互斥） */
+export const BendStepSchema = union([
+  SymmetricBendStepSchema,
+  TangentOutBendStepSchema,
+  TangentInBendStepSchema,
+]).describe(
+  'Bend action: mutually exclusive symmetric bend (bendDirection/bendAngle) or tangent bend (outAngle/inAngle/looseness).',
+);
 const StepAnisotropicRadiusSchema = strictObject({
   x: PositiveNumberSchema.describe('Horizontal radius in user units.'),
   y: PositiveNumberSchema.describe('Vertical radius in user units.'),
@@ -211,7 +223,7 @@ const StepAnisotropicRadiusSchema = strictObject({
 
 const StepRadiusSchema = union([PositiveNumberSchema, StepAnisotropicRadiusSchema]);
 
-/** 校验从路径游标出发的圆弧或椭圆弧动作 */
+/** 圆弧或椭圆弧步骤 */
 export const ArcStepSchema = strictObject({
   type: literal('step'),
   kind: literal('arc'),
@@ -224,59 +236,79 @@ export const ArcStepSchema = strictObject({
   'Arc action: circular or elliptical arc around a center (cursor by default, or explicit). Pen is left at the arc endpoint.',
 );
 
-/** 校验圆形路径步骤的基本字段 */
-const CirclePathStepBaseSchema = strictObject({
+const circlePathStepCommonShape = {
   type: literal('step'),
   kind: literal('circlePath').describe(
     'Circle centered at the cursor. Without angles, emits a full circle; with angles, emits a partial arc closed by `closed`.',
   ),
   radius: PositiveNumberSchema.describe('Circle radius in user units'),
-  startAngle: number()
-    .optional()
-    .describe(
-      'Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down). Give both startAngle and endAngle for a partial circle, or neither for a full circle.',
-    ),
-  endAngle: number()
-    .optional()
-    .describe('Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle.'),
-  closed: zodEnum(CirclePathCloseMode)
-    .optional()
-    .describe('Closing mode for a circle path: closed, chord, sector, or open. With angles, omitted fields use chord.'),
   label: PathLabelSchema.optional(),
+};
+
+/** 整圆路径步骤 */
+const FullCirclePathStepSchema = strictObject({
+  ...circlePathStepCommonShape,
+  closed: literal(CirclePathCloseMode.Closed)
+    .optional()
+    .describe('Closing mode for a full circle; omitted defaults to closed.'),
+}).describe('Full circle subpath centered at the cursor. The next step starts at the center.');
+
+/** 局部圆弧路径步骤 */
+const PartialCirclePathStepSchema = strictObject({
+  ...circlePathStepCommonShape,
+  startAngle: number().describe(
+    'Partial-circle start angle in degrees (same convention as arc: 0°=+x, 90°=+y screen-down).',
+  ),
+  endAngle: number().describe(
+    'Partial-circle end angle in degrees; sweep direction inferred from startAngle vs endAngle.',
+  ),
+  closed: PartialArcCloseModeSchema.optional().describe(
+    'Closing mode for a partial circle arc: chord, sector, or open. Defaults to chord.',
+  ),
 }).describe(
-  'Circle subpath. The next step starts at the center after a full circle or sector, at the arc start after a chord, or at the arc end when open.',
+  'Partial circle subpath. The next step starts at the center after a sector, at the arc start after a chord, or at the arc end when open.',
 );
 
-/** 校验以游标为圆心的圆路径；局部圆弧必须同时给出起止角 */
-export const CirclePathStepSchema = CirclePathStepBaseSchema.superRefine(refinePartialAngles);
+/** 整圆或局部圆弧路径步骤 */
+export const CirclePathStepSchema = union([PartialCirclePathStepSchema, FullCirclePathStepSchema]).describe(
+  'Circle subpath: either a full circle (no angles) or a partial arc (both startAngle and endAngle required, closed cannot be "closed").',
+);
 
-/** 校验椭圆路径步骤的基本字段 */
-const EllipsePathStepBaseSchema = strictObject({
+const ellipsePathStepCommonShape = {
   type: literal('step'),
   kind: literal('ellipsePath').describe(
     'Ellipse subpath centered only at the current cursor. For an elliptical arc centered on another point or named target, use arc with center.',
   ),
   radius: StepAnisotropicRadiusSchema.describe('Ellipse radius object `{ x, y }` in user units.'),
-  startAngle: number()
-    .optional()
-    .describe(
-      'Partial-ellipse start angle in degrees (parametric, same convention as arc). Give both startAngle and endAngle for a partial ellipse, or neither for a full ellipse.',
-    ),
-  endAngle: number().optional().describe('Partial-ellipse end angle in degrees.'),
-  closed: zodEnum(CirclePathCloseMode)
-    .optional()
-    .describe(
-      'Closing mode for an ellipse path: closed, chord, sector, or open. With angles, omitted fields use chord.',
-    ),
   label: PathLabelSchema.optional(),
+};
+
+/** 整椭圆路径步骤 */
+const FullEllipsePathStepSchema = strictObject({
+  ...ellipsePathStepCommonShape,
+  closed: literal(CirclePathCloseMode.Closed)
+    .optional()
+    .describe('Closing mode for a full ellipse; omitted defaults to closed.'),
+}).describe('Full ellipse subpath centered at the cursor. The next step starts at the center.');
+
+/** 局部椭圆弧路径步骤 */
+const PartialEllipsePathStepSchema = strictObject({
+  ...ellipsePathStepCommonShape,
+  startAngle: number().describe('Partial-ellipse start angle in degrees (parametric, same convention as arc).'),
+  endAngle: number().describe('Partial-ellipse end angle in degrees.'),
+  closed: PartialArcCloseModeSchema.optional().describe(
+    'Closing mode for a partial ellipse arc: chord, sector, or open. Defaults to chord.',
+  ),
 }).describe(
-  'Ellipse subpath. The next step starts at the center after a full ellipse or sector, at the arc start after a chord, or at the arc end when open.',
+  'Partial ellipse subpath. The next step starts at the center after a sector, at the arc start after a chord, or at the arc end when open.',
 );
 
-/** 校验以游标为中心的椭圆路径；局部椭圆弧必须同时给出起止角 */
-export const EllipsePathStepSchema = EllipsePathStepBaseSchema.superRefine(refinePartialAngles);
+/** 整椭圆或局部椭圆弧路径步骤 */
+export const EllipsePathStepSchema = union([PartialEllipsePathStepSchema, FullEllipsePathStepSchema]).describe(
+  'Ellipse subpath: either a full ellipse (no angles) or a partial arc (both startAngle and endAngle required, closed cannot be "closed").',
+);
 
-/** 校验由相对两角确定的闭合轴对齐矩形与可选圆角 */
+/** 轴对齐矩形路径步骤 */
 export const RectangleStepSchema = strictObject({
   type: literal('step'),
   kind: literal('rectangle'),
@@ -287,12 +319,12 @@ export const RectangleStepSchema = strictObject({
   ),
 }).describe('Draw an axis-aligned rectangle between from and to, independent of the cursor.');
 
-/** 校验控制平滑曲线松弛程度的切线长度倍率 */
+/** 平滑曲线张力倍率 */
 export const SmoothTensionSchema = PositiveNumberSchema.default(1).describe(
   'Tangent-length multiplier controlling curve slackness; defaults to 1.',
 );
 
-/** 校验经过当前游标与给定点列、编译为三次贝塞尔段的平滑曲线 */
+/** 经给定点列的平滑曲线步骤 */
 export const SmoothStepSchema = strictObject({
   type: literal('step'),
   kind: literal('smooth'),
@@ -307,8 +339,8 @@ export const SmoothStepSchema = strictObject({
   ),
 }).describe('Smooth action: a curve passing through the cursor and the given points, compiled to cubic Beziers.');
 
-/** 校验按 kind 区分的单个路径动作 */
-export const StepSchema = discriminatedUnion('kind', [
+/** 单个路径绘制步骤 */
+export const StepSchema = union([
   MoveStepSchema,
   LineStepSchema,
   AxisLineStepSchema,
@@ -318,13 +350,11 @@ export const StepSchema = discriminatedUnion('kind', [
   CubicStepSchema,
   BendStepSchema,
   ArcStepSchema,
-  CirclePathStepBaseSchema,
-  EllipsePathStepBaseSchema,
+  CirclePathStepSchema,
+  EllipsePathStepSchema,
   RectangleStepSchema,
   SmoothStepSchema,
-]).superRefine((step, ctx) => {
-  if (step.kind === 'circlePath' || step.kind === 'ellipsePath') refinePartialAngles(step, ctx);
-});
+]);
 
 /** 椭圆半轴半径对象，供 `arc` 与 `ellipsePath` 步骤复用 */
 export type IRStepAnisotropicRadius = ZodInfer<typeof StepAnisotropicRadiusSchema>;
@@ -384,7 +414,7 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
   control: TControl,
   axisTarget: TAxisTarget,
 ) =>
-  discriminatedUnion('kind', [
+  union([
     MoveStepSchema.omit({ type: true }).extend({ to: target }),
     LineStepSchema.omit({ type: true }).extend({ to: target }),
     AxisLineStepSchema.omit({ type: true }).extend({ to: axisTarget }),
@@ -395,10 +425,14 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
     CycleStepSchema.omit({ type: true }),
     CurveStepSchema.omit({ type: true }).extend({ to: target, control }),
     CubicStepSchema.omit({ type: true }).extend({ to: target, control1: control, control2: control }),
-    BendStepSchema.omit({ type: true }).extend({ to: target }),
+    union([
+      SymmetricBendStepSchema.omit({ type: true }).extend({ to: target }),
+      TangentOutBendStepSchema.omit({ type: true }).extend({ to: target }),
+      TangentInBendStepSchema.omit({ type: true }).extend({ to: target }),
+    ]),
     ArcStepSchema.omit({ type: true }).extend({ center: target.optional() }),
-    CirclePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
-    EllipsePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
+    union([PartialCirclePathStepSchema.omit({ type: true }), FullCirclePathStepSchema.omit({ type: true })]),
+    union([PartialEllipsePathStepSchema.omit({ type: true }), FullEllipsePathStepSchema.omit({ type: true })]),
     RectangleStepSchema.omit({ type: true }).extend({ from: target, to: target }),
     SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
   ]);

@@ -43,6 +43,9 @@ describe('Strip Chart 的精确 Source schema', () => {
         size: { field: 'weight', scale: { operation: { type: 'sqrt', name: 'size' } } },
         opacity: { field: 'confidence', scale: { operation: { type: 'linear', name: 'opacity' } } },
         shape: { field: 'shape' },
+        row: 'panel',
+        column: { field: 'cohort' },
+        facet: { empty: 'show' },
       }).success,
     ).toBe(true);
 

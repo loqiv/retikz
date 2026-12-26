@@ -1,8 +1,7 @@
 import type { CanonicalTextBlock, InputPaintResolution } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
-type PatternStyleResolution = Extract<InputPaintResolution, { pattern: unknown }>['pattern']['style'];
-type PatternLineResolution = PatternStyleResolution['base'];
+type PatternLineResolution = Extract<InputPaintResolution, { pattern: unknown }>['pattern']['style'];
 
 /** 比较图案单组线型解析结果；嵌套描边 paint 继续按 Definition 身份递归比较 */
 const isPatternLineResolutionEqual = (
@@ -26,21 +25,6 @@ const isPatternLineResolutionEqual = (
   );
 };
 
-/** 比较图案基础、方向及周期线型解析结果 */
-const isPatternStyleResolutionEqual = (left: PatternStyleResolution, right: PatternStyleResolution): boolean =>
-  left === right ||
-  (isPatternLineResolutionEqual(left.base, right.base) &&
-    isPatternLineResolutionEqual(left.horizontalStyle, right.horizontalStyle) &&
-    isPatternLineResolutionEqual(left.verticalStyle, right.verticalStyle) &&
-    (left.lineStyleCycle === right.lineStyleCycle ||
-      (left.lineStyleCycle !== undefined &&
-        right.lineStyleCycle !== undefined &&
-        left.lineStyleCycle.period === right.lineStyleCycle.period &&
-        left.lineStyleCycle.styles.length === right.lineStyleCycle.styles.length &&
-        left.lineStyleCycle.styles.every((style, index) =>
-          isPatternLineResolutionEqual(style, right.lineStyleCycle!.styles[index]),
-        ))));
-
 /** 比较有效绘制资源，图案能力按 Definition 身份判断 */
 export const isPaintResolutionEqual = (
   left: InputPaintResolution | undefined,
@@ -55,7 +39,8 @@ export const isPaintResolutionEqual = (
       left.pattern.mode === right.pattern.mode &&
       left.pattern.size === right.pattern.size &&
       isJsonStructurallyEqual(left.spec, right.spec) &&
-      isPatternStyleResolutionEqual(left.pattern.style, right.pattern.style) &&
+      isJsonStructurallyEqual(left.pattern.params, right.pattern.params) &&
+      isPatternLineResolutionEqual(left.pattern.style, right.pattern.style) &&
       isPaintResolutionEqual(left.pattern.fill, right.pattern.fill)
     );
   }

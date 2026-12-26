@@ -7,7 +7,7 @@ description: 了解图案、阴影与混合如何从样式配置进入 Scene，�
 
 ## pattern · 图案
 
-图案规格包含名称、间距和线型。Core 从当前 registry 找到由 <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={107}>`definePattern`</ApiSourceLink> 注册的 `PatternDefinition`，以显式 `size`、定义 `defaultSize` 或 `8` 决定基础尺寸；定义的 `emit` 生成可序列化重复单元。相同规格在一次编译中复用同一 Scene paint resource，图元只持有资源引用。
+图案规格包含名称、间距和线型。Core 从当前 registry 找到由 <ApiSourceLink label="definePattern" path="packages/kernel/core/src/contract/pattern.ts" startLine={109}>`definePattern`</ApiSourceLink> 注册的 `PatternDefinition`，以显式 `size`、定义 `defaultSize` 或 `8` 决定基础尺寸；定义的 `emit` 生成可序列化重复单元。相同规格在一次编译中复用同一 Scene paint resource，图元只持有资源引用。
 
 <ComponentPreview files="pattern-flow" mode="simple" type="flow" />
 

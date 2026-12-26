@@ -213,7 +213,6 @@ export const compilePlotLineageFromProps = (
       ...lowerOptions,
       environment: options.environment,
       lineage: props.lineage ?? {},
-      hostLineageMetadata: props.hostLineageMetadata,
     },
     preparedData,
   ).lineage;

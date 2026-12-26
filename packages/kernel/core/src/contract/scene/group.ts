@@ -1,3 +1,6 @@
+import type { AffineMatrix } from '@retikz/math';
+import { AFFINE_IDENTITY, DEG_TO_RAD, multiplyAffine } from '@retikz/math';
+
 import type { ClipFillRule } from '../../schemas';
 import type { ScenePrimitiveBase } from './base';
 import type { PathCommand } from './path';
@@ -90,3 +93,35 @@ export type GroupPrimitive = ScenePrimitiveBase &
     /** 图元类型标识 */
     type: 'group';
   };
+
+/**
+ * 将结构化变换序列折叠为等价的二维仿射矩阵
+ * @description 与 `Transform` 列表的 SVG 左乘复合语义一致：空序列返回 `AFFINE_IDENTITY`，否则按数组顺序依次右乘各步变换
+ * @param transforms 结构化变换列表
+ * @returns 等价的 6 元仿射变换矩阵
+ */
+export const transformsToMatrix = (transforms: ReadonlyArray<Transform>): AffineMatrix => {
+  let matrix = AFFINE_IDENTITY;
+
+  for (const transform of transforms) {
+    switch (transform.kind) {
+      case 'translate':
+        matrix = multiplyAffine(matrix, [1, 0, 0, 1, transform.x, transform.y]);
+        break;
+      case 'scale':
+        matrix = multiplyAffine(matrix, [transform.x, 0, 0, transform.y ?? transform.x, 0, 0]);
+        break;
+      case 'rotate': {
+        const radians = transform.degrees * DEG_TO_RAD;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
+        const cx = transform.cx ?? 0;
+        const cy = transform.cy ?? 0;
+        matrix = multiplyAffine(matrix, [cos, sin, -sin, cos, cx - cx * cos + cy * sin, cy - cx * sin - cy * cos]);
+        break;
+      }
+    }
+  }
+
+  return matrix;
+};

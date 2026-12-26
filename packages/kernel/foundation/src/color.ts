@@ -287,28 +287,26 @@ const parseLegacyFunction = (name: string, body: string): ParsedCssColor | null 
   if (body.includes('/')) return null;
 
   const tokens = body.split(',').map(trimAsciiWhitespace);
-  const isRgb = name === 'rgb' || name === 'rgba';
-  const requiredLength = name === 'rgba' || name === 'hsla' ? 4 : 3;
-  if (tokens.length !== requiredLength || tokens.some(token => token.length === 0)) return null;
+  if ((tokens.length !== 3 && tokens.length !== 4) || tokens.some(token => token.length === 0)) return null;
 
+  const isRgb = name === 'rgb' || name === 'rgba';
   const channels = isRgb ? parseRgbChannels(tokens.slice(0, 3)) : parseHslChannels(tokens.slice(0, 3));
   if (!channels) return null;
 
-  const alpha = requiredLength === 4 ? parseAlpha(tokens[3]) : 1;
+  const alpha = tokens.length === 4 ? parseAlpha(tokens[3]) : 1;
 
   return alpha === null ? null : { r: channels[0], g: channels[1], b: channels[2], a: alpha };
 };
 
 /** 解析现代空格分隔函数 */
 const parseModernFunction = (name: string, body: string): ParsedCssColor | null => {
-  if (name !== 'rgb' && name !== 'hsl') return null;
-
   const slashParts = body.split('/');
   if (slashParts.length > 2) return null;
 
   const channelText = trimAsciiWhitespace(slashParts[0]);
   const tokens = channelText.length === 0 ? [] : channelText.split(ASCII_WHITESPACE_PATTERN);
-  const channels = name === 'rgb' ? parseRgbChannels(tokens) : parseHslChannels(tokens);
+  const isRgb = name === 'rgb' || name === 'rgba';
+  const channels = isRgb ? parseRgbChannels(tokens) : parseHslChannels(tokens);
   if (!channels) return null;
 
   const alphaToken = slashParts.length === 2 ? trimAsciiWhitespace(slashParts[1]) : undefined;
@@ -337,7 +335,7 @@ const parseHexColor = (value: string): ParsedCssColor | null => {
 
 /**
  * 解析不依赖宿主环境的静态 CSS 颜色字符串
- * @description 支持命名颜色、`transparent`、十六进制、逗号分隔的 `rgb`/`rgba`/`hsl`/`hsla` 和空格分隔的 `rgb`/`hsl`；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
+ * @description 支持命名颜色、`transparent`、十六进制，以及逗号或空格分隔的 `rgb`/`rgba`/`hsl`/`hsla`（按 CSS Color 4 互为别名）；不解析 `currentColor` 或 `var(...)` 等依赖运行环境的表达式
  * @param input 静态 CSS 颜色字符串
  * @returns 归一化的 sRGB 通道与不透明度；无效或不支持时返回 `null`
  */

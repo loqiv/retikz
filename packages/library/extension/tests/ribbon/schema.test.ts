@@ -1,5 +1,6 @@
 import {
   CenterlineRibbonPathOptionsSchema,
+  RibbonDirectionSchema,
   RibbonPathSchema,
   RibbonPathOptionsSchema,
   RibbonWidthSchema,
@@ -26,10 +27,7 @@ describe('扩展功能区 schema', () => {
 
   it('提示内置宽度配置，同时保留自定义提供者名称', () => {
     expect(toJSONSchema(RibbonWidthProfileNameSchema)).toMatchObject({
-      anyOf: [
-        { type: 'string', enum: Object.values(BuiltinRibbonWidthProfile) },
-        { type: 'string', minLength: 1 },
-      ],
+      anyOf: [{ type: 'string', enum: Object.values(BuiltinRibbonWidthProfile) }, { type: 'string' }],
     });
     expect(RibbonWidthProfileNameSchema.parse(BuiltinRibbonWidthProfile.Bulge)).toBe(BuiltinRibbonWidthProfile.Bulge);
     expect(RibbonWidthProfileNameSchema.parse('custom.profile')).toBe('custom.profile');
@@ -106,6 +104,14 @@ describe('色带识别宽度输入', () => {
     }
 
     expect(RibbonPathOptionsSchema.safeParse({ width, start: { direction: [0, 0] } }).success).toBe(false);
+    expect(RibbonDirectionSchema.safeParse({ angle: 0, radius: 1, origin: 'node-a' }).success).toBe(false);
+    expect(RibbonDirectionSchema.safeParse({ angle: 0, radius: 1, origin: [1, 2] }).success).toBe(true);
+    expect(
+      RibbonDirectionSchema.safeParse({ angle: 0, radius: 1, origin: { angle: 90, radius: 2, origin: [0, 0] } })
+        .success,
+    ).toBe(true);
+    const directionJsonSchema = JSON.stringify(toJSONSchema(RibbonDirectionSchema, { io: 'input', reused: 'ref' }));
+    expect(directionJsonSchema).not.toContain('"type":"string"');
   });
 
   it('在边界模式下需要边界路径并拒绝仅中心线场', () => {

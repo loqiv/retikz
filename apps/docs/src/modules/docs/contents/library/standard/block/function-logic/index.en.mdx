@@ -3,7 +3,7 @@ title: Function / Logic
 description: Represent callable signatures, structured return fields, and multi-form bodies with FunctionBlock, and standalone rules or transitions with LogicBlock.
 ---
 
-`FunctionBlock` (orange `#c2410c`) models callables with generics, parameters, bodies, and return values. `LogicBlock` (purple `#7c3aed`) omits signature sections to focus on standalone rules, state machines, or dispatch flows. Both share the same three-form `body` contract.
+`FunctionBlock` (theme orange `categorical[1]`) models callables with generics, parameters, bodies, and return values. `LogicBlock` (theme purple `categorical[7]`) omits signature sections to focus on standalone rules, state machines, or dispatch flows. Both share the same three-form `body` contract.
 
 ## Using this topic
 
@@ -140,10 +140,10 @@ console.log(svg);
 
 ### Compare FunctionBlock and LogicBlock
 
-| Component       | Default badge & theme         | Optional sections (default order)        | Default hidden headings                   |
-| --------------- | ----------------------------- | ---------------------------------------- | ----------------------------------------- |
-| `FunctionBlock` | `Function` (orange `#c2410c`) | `templates`, `params`, `body`, `returns` | `templates`                               |
-| `LogicBlock`    | `Logic` (purple `#7c3aed`)    | `body`                                   | Hidden unless `sectionTitles.body` is set |
+| Component       | Default badge & theme                      | Optional sections (default order)        | Default hidden headings                   |
+| --------------- | ------------------------------------------ | ---------------------------------------- | ----------------------------------------- |
+| `FunctionBlock` | `Function` (theme orange `categorical[1]`) | `templates`, `params`, `body`, `returns` | `templates`                               |
+| `LogicBlock`    | `Logic` (theme purple `categorical[7]`)    | `body`                                   | Hidden unless `sectionTitles.body` is set |
 
 - **Parameters (`params`)**: accept strings or `{ id?, name, optional?, type?, defaultValue? }` rendered in two columns (e.g., `limit?` and `number = 20`); rows with `id` expose `in` / `out` anchors.
 - **Returns (`returns`)**: accept a string, `{ id?, text }` (single row), or `{ fields: [{ id?, name, optional?, type? }] }` (one addressable row per returned field).
@@ -216,7 +216,7 @@ See the [Block API Reference](/library/standard/block/reference) for full signat
       name: 'sectionFootnotes',
       kind: 'property',
       type: 'Partial<Record<SectionKey, string>>',
-      description: 'Secondary 12px gray footnotes per section (mutually exclusive with body.sections).',
+      description: 'Secondary 12px muted theme-colored footnotes per section (mutually exclusive with body.sections).',
     },
   ]}
 />

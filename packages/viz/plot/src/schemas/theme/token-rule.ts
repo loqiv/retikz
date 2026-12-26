@@ -33,14 +33,14 @@ const PlotAxisRuleDimensionListSchema = array(NonBlankStringSchema)
   })
   .describe('Non-empty unique Plot Axis dimensions selected by one Source rule');
 
-/** 校验 Plot 坐标轴规则的维度选择器 */
+/** 坐标轴规则维度选择器 */
 export const PlotAxisRuleSelectorSchema = strictObject({
   dimension: union([NonBlankStringSchema, PlotAxisRuleDimensionListSchema]).describe(
     'One or more open Plot Axis dimensions selected by this rule',
   ),
 }).describe('Dimension selector for one Plot Source Axis rule');
 
-/** 校验按坐标轴维度应用的有序 Plot 视觉规则 */
+/** 按维度匹配的坐标轴样式规则 */
 export const PlotAxisRuleSchema = strictObject({
   select: PlotAxisRuleSelectorSchema.describe('Axis dimensions matched by this rule'),
   axis: PlotAxisDefaultsSchema.describe('Non-empty sparse Axis visual defaults applied to matched guides'),
@@ -57,14 +57,14 @@ export const PlotAxisRuleSchema = strictObject({
   })
   .describe('Ordered Plot Source rule scoped to existing Axis guides');
 
-/** 校验有序 Plot 坐标轴规则列表 */
+/** 坐标轴样式规则列表 */
 export const PlotAxisRulesSchema = array(PlotAxisRuleSchema).describe('Ordered Plot Source Axis rules');
 
-/** Plot 坐标轴规则的维度选择器 */
+/** 坐标轴规则维度选择器 */
 export type IRPlotAxisRuleSelector = ZodInfer<typeof PlotAxisRuleSelectorSchema>;
 
-/** 按坐标轴维度应用的有序 Plot 视觉规则 */
+/** 按维度匹配的坐标轴样式规则 */
 export type IRPlotAxisRule = ZodInfer<typeof PlotAxisRuleSchema>;
 
-/** 有序 Plot 坐标轴规则列表 */
+/** 坐标轴样式规则列表 */
 export type IRPlotAxisRules = ZodInfer<typeof PlotAxisRulesSchema>;

@@ -2,7 +2,7 @@ import type { IRPlot } from '@retikz/plot';
 import { Plot } from '@retikz/plot-react';
 
 import { scaleCustomRows } from './scale-custom.data';
-import { brandColorScale, easePositionScale, easePositionChannel } from './scale-custom.definition';
+import { brandColorScale, easePositionScale, easePositionScalePolicies } from './scale-custom.definition';
 
 /** 图形参数 */
 export type ScaleCustomPreviewValues = {
@@ -47,7 +47,10 @@ export const ScaleCustomPreview = (values: ScaleCustomPreviewValues) => {
 
       width={420}
       height={220}
-      definitions={{ scales: [easePositionScale, brandColorScale], channels: [easePositionChannel] }}
+      definitions={{
+        scales: [easePositionScale, brandColorScale],
+        positionScalePolicies: easePositionScalePolicies,
+      }}
     />
   );
 };

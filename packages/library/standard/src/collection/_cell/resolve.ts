@@ -34,6 +34,16 @@ const DEFAULT_BORDER_STYLE = OpenBorderSchema.shape.style.unwrap().parse({});
 const DEFAULT_ARROWS = CollectionArrowSchema.parse(undefined);
 const DEFAULT_ARROW = OperationArrowSchema.parse(undefined);
 
+const NESTED_COLLECTION_TYPES: ReadonlySet<string> = new Set([
+  StandardCollectionType.Array,
+  StandardCollectionType.Map,
+  StandardCollectionType.Matrix,
+  StandardCollectionType.Chain,
+  StandardCollectionType.Stack,
+  StandardCollectionType.Queue,
+  StandardCollectionType.Tree,
+]);
+
 /** 单元格解析器接收的单格输入，在通用 `IRCell` 基础上额外允许按内容宽度自适应的布局策略 */
 export type CellResolveSource = Omit<IRCell, 'layout'> & {
   /** 单元格布局覆写，支持数组专属的 `'content'` 宽度策略 */
@@ -101,13 +111,7 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
     typeof content !== 'string' &&
     'namespace' in content &&
     content.namespace === STANDARD_NAMESPACE &&
-    (content.type === StandardCollectionType.Array ||
-      content.type === StandardCollectionType.Map ||
-      content.type === StandardCollectionType.Matrix ||
-      content.type === StandardCollectionType.Chain ||
-      content.type === StandardCollectionType.Stack ||
-      content.type === StandardCollectionType.Queue ||
-      content.type === StandardCollectionType.Tree);
+    NESTED_COLLECTION_TYPES.has(content.type);
   const defaultVisual = nestedCollection ? DEFAULT_NESTED_STYLE : DEFAULT_STYLE;
   const layoutDefaults = nestedCollection ? DEFAULT_NESTED_LAYOUT : DEFAULT_LAYOUT;
   const style = mergeCollectionStyle(overallStyle, roleStyle, cell.style);

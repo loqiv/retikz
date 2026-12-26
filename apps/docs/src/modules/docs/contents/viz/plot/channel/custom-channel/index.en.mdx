@@ -34,42 +34,37 @@ The example sets `domainPadding: 16` on both position scales to leave space arou
 
 ## Define the capability
 
-Use `defineScopeChannel`, `defineNodeChannel`, `definePathChannel`, or the generic `defineChannel`:
+Use the unified `defineChannel` helper to declare a visual channel definition:
 
-| Field     | Purpose                                                                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| `channel` | Unique registry name used by `encodings.channels.<name>`                                                   |
-| `output`  | Declares output type and optional range / palette / clamp metadata; it does not map or clamp values itself |
-| `legend?` | Declares the legend form                                                                                   |
-| `resolve` | Reads a field or constant binding, performs mapping and clamp, and returns a resolver plus descriptor      |
-| `deliver` | Writes each resolved value to an existing Core property                                                    |
+| Field      | Purpose                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `channel`  | Unique registry name used by `encodings.channels.<name>` (or `encodings.label.channels.<name>`)                                    |
+| `legend?`  | Declares the legend form                                                                                                           |
+| `bind`     | Receives the pre-resolved `ChannelBindingContext` and returns a per-row `evaluate` function plus optional `descriptor`             |
+| `deliver?` | Declares direct writers by Core host (`node`, `path`, `nodeLabel`, `pathLabel`); omit for semantic channels consumed from `values` |
 
-This example uses `defineNodeChannel` because opacity is delivered to each point. The complete definition below is shared by the React and Vanilla hosts:
+This example delivers opacity per point through `deliver.node`. The complete definition below is shared by the React and Vanilla hosts:
 
 ```ts
-import { channelField, defineNodeChannel, markChannelEncoding } from '@retikz/plot';
+import { defineChannel } from '@retikz/plot';
 
 /** Map a field to opacity and use properties.opacity for fixed values */
-export const intensityChannel = defineNodeChannel<number>({
+export const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  output: { outputKind: 'number', range: [0.3, 1], clamp: true },
   legend: 'ramp',
-  resolve: (ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'intensity');
-    if (binding === undefined) return undefined;
-    const field = channelField(binding);
-    const values = ctx.rows.map(row => Number(row[field])).filter(Number.isFinite);
+  bind: ctx => {
+    const values = ctx.dataView.rows.map(row => Number(ctx.read(row))).filter(Number.isFinite);
     if (values.length === 0) return undefined;
 
-    const mapping = ctx.resolveScaleMapping(
-      { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
-      { values },
-    );
+    const mapping = ctx.mapping.attribute({
+      operation: { type: 'linear', name: 'intensity', range: [0.3, 1], clamp: true },
+      values,
+    });
     const map = (value: number): number => Number(mapping.map(value));
 
     return {
-      resolver: row => {
-        const value = Number(row[field]);
+      evaluate: row => {
+        const value = Number(ctx.read(row));
         return Number.isFinite(value) ? map(value) : undefined;
       },
       descriptor: {
@@ -78,27 +73,27 @@ export const intensityChannel = defineNodeChannel<number>({
         domain: mapping.domain,
         range: mapping.range,
         mapping,
-        field,
-        fieldType: ctx.model.find(definition => definition.name === field)?.type,
+        field: ctx.field,
+        fieldType: ctx.fieldType,
       },
     };
   },
-  deliver: (node, value) => {
-    node.style = { ...node.style, opacity: value };
+  deliver: {
+    node: (node, value, { mergeGraphicStyle }) => {
+      node.style = mergeGraphicStyle(node.style, { opacity: value });
+    },
   },
 });
 ```
 
-`resolve` reads the mark’s `intensity` field binding and maps the data minimum and maximum to `[0.3, 1]`. Its `resolver` supplies opacity for each row, and its `descriptor` supplies the data and visual ranges for the legend. `output.range` and `output.clamp` declare metadata only; the definition handles mapping and clamping. The demo's constant mode sets `properties.opacity` directly.
+`bind` receives the pre-resolved field path `ctx.field`, row reader `ctx.read`, scoped `ctx.dataView`, and pre-bound mapping capabilities `ctx.mapping`, mapping the data range into `[0.3, 1]` (standard numeric channels can also use the concise `ctx.mapping.numeric({ range: [0.3, 1], clamp: true })` shorthand). Its `evaluate` supplies opacity for each row, and its `descriptor` supplies the data and visual ranges for the legend. The demo's constant mode sets `properties.opacity` directly without passing through channel binding.
 
-A Node channel's per-row `resolver` receives only real data rows. When `deliver` applies a fixed property to a standalone point with no data row, `context.row` is `undefined`.
-
-Finally, `deliver` writes the resolved opacity to the node style.
+Finally, `deliver.node` merges the evaluated opacity into the node style via the context-provided `mergeGraphicStyle`; when a row evaluates to `undefined`, the outer resolver records diagnostics and skips the write so `properties.opacity` remains as the natural fallback.
 
 <ComponentAlert
   type="tip"
   title="Delivery and execution (optional)"
-  description="Custom channels write existing Kernel node, path, or scope properties; they do not add rendering capabilities. Plot puts built-in and custom definitions in one registry. Marks declare which channel kinds they consume, then Plot resolves and delivers the values. A channel need not inspect mark.type; choose the matching define helper. You can continue with injection and usage below without learning the internal pipeline."
+  description="Custom channels write existing Kernel node, path, or label properties; they do not add rendering capabilities. Plot puts built-in and custom definitions in one 1:1 registry and matches marks by the host keys declared in deliver (node / path / nodeLabel / pathLabel). A channel need not inspect mark.type; declare the host writers it supports."
 />
 
 ## Inject and use
@@ -150,7 +145,7 @@ The definition always stays in the runtime and never enters Plot IR.
 - Custom names cannot override built-ins or be registered twice. Unregistered or unconsumed targets fail.
 - A binding accepts a nonblank field name or a required field/scale pair. Fixed values belong to the mark's supported properties.
 - This intensity definition maps fields to opacity. Fixed mode sets opacity.overall directly without introducing a new fixed property.
-- resolve does not mutate data or generate geometry; deliver writes supported host properties. Definitions remain in the runtime and never enter JSON.
+- bind does not mutate data or generate geometry; deliver writes supported host properties. Definitions remain in the runtime and never enter JSON.
 
 ## Related props
 
@@ -159,25 +154,32 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
 <ComponentProps
   items={[
     {
-      name: 'defineNodeChannel',
+      name: 'defineChannel',
       kind: 'function',
-      type: "<T extends JsonValue>(definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>) => NodeChannelDefinition<T>",
+      type: '<T extends JsonValue = JsonValue>(definition: ChannelDefinition<T>) => ChannelDefinition<T>',
       description:
-        "Defines a per-node channel. The definition supplies a unique channel name, output metadata, optional legend, resolve, and deliver. The helper supplies kind: 'node' when omitted.",
+        'Defines a unified visual channel. The definition supplies a unique channel name, optional legend metadata, bind, and optional Core host writers in deliver.',
     },
     {
-      name: 'NodeChannelDefinition',
+      name: 'ChannelDefinition',
       kind: 'type',
-      type: 'NodeChannelDefinition<T extends JsonValue = JsonValue>',
+      type: 'ChannelDefinition<T extends JsonValue = JsonValue>',
       description:
-        'The definition type used here. resolve takes the data context and current mark together and produces a per-row resolver and optional descriptor. deliver receives the node, resolved value, and delivery context. legend supports swatch, ramp, size, and symbol; this example uses ramp for continuous opacity.',
+        'The unified visual channel definition type. bind receives the prepared ChannelBindingContext, returning a per-row evaluate function and optional descriptor. deliver writes to node, path, nodeLabel, or pathLabel; omitting deliver exposes the evaluator on values for semantic mark consumption.',
     },
     {
       name: 'definitions.channels',
       kind: 'property',
       type: 'Array<AnyChannelDefinition>',
       description:
-        'Inject through Plot props in React or renderPlot options in Vanilla. Each element contains channel, kind, and the matching resolution and delivery functions. These objects stay in the runtime and do not enter IR.',
+        'Inject through Plot props in React or renderPlot options in Vanilla. Each element is a visual channel definition object that stays in the runtime and does not enter IR.',
+    },
+    {
+      name: 'definitions.positionScalePolicies',
+      kind: 'property',
+      type: 'Readonly<Record<string, PositionScalePolicy>>',
+      description:
+        'Declares positional axis policies (continuity, allowsBaseline, etc.) for custom mathematical scale types registered via definitions.scales, shared across all position roles.',
     },
     {
       name: 'PointMark.encodings.channels',
@@ -214,15 +216,15 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
 
 ## Consuming mathematical mappings
 
-A channel can call `ctx.resolveScaleMapping(operation, context)` to use the Data definitions registered with Plot. The channel selects defaults and field semantics, checks the output against attribute constraints, then delivers it to Core. A legend descriptor's `mapping` retains that same resolved mapping so the legend does not recompute size or opacity from a type name.
+A channel can call `ctx.mapping.attribute(options)` (or the higher-level shorthands `ctx.mapping.numeric`, `ctx.mapping.paint`, and `ctx.mapping.direct`) to use the Data scale definitions registered with Plot. The channel selects defaults and field semantics, checks the output against attribute constraints, then delivers it to Core. A legend descriptor's `mapping` retains that same resolved mapping so the legend does not recompute size or opacity from a type name.
 
-The intensity example uses this entry for linear mapping. `output` and `legend` declare consumption semantics; they do not perform mapping or validation on behalf of the channel.
+The intensity example uses `ctx.mapping.attribute` for linear mapping and clamping. `legend` declares the legend form only; it does not perform mapping or validation on behalf of the channel.
 
 ## Custom position consumption
 
-A position channel declares policies by mathematical type in `scales`. `continuity` specifies continuous or discrete positions; `allowsBaseline` grants zero-baseline permission. A custom mapping without a policy cannot drive a coordinate role. `role` names the coordinate role, and `pick` reads its field binding. Register the mathematical definition through `definitions.scales` and the position channel through `definitions.channels`.
+Custom mathematical mappings declare positional policies by scale type name through `definitions.positionScalePolicies`. `continuity` specifies continuous or discrete positions; `allowsBaseline` grants zero-baseline permission. A custom mapping without a policy cannot drive a coordinate role. Once declared, the policy applies across all position roles. Register the mathematical definition through `definitions.scales` and its positional policy through `definitions.positionScalePolicies`.
 
-The ease-position mapping adjusts positions with an exponent. The ease-x position channel explicitly accepts it as a continuous position mapping. The existing color channel consumes the brand-color mapping without an additional channel definition. Change the exponent to observe the position mapping.
+The ease-position mapping adjusts positions with an exponent. `easePositionScalePolicies` explicitly accepts it as a continuous position mapping. The existing color channel consumes the brand-color mapping without an additional channel definition. Change the exponent to observe the position mapping.
 
 <ComponentPreview
   files={['scale-custom', 'scale-custom.preview.tsx', 'scale-custom.definition.ts', 'scale-custom.data.ts']}

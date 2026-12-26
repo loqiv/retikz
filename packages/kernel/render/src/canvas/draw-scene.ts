@@ -1,384 +1,35 @@
-import { calculatePathBounds, getPathArrowPlacement } from '@retikz/core';
-import type {
-  BlendMode,
-  IRDropShadow,
-  IRPaint,
-  PaintValue,
-  ScenePrimitive,
-  CompiledArrowEnd,
-  CompiledPatternTile,
-  Scene,
-  SceneResource,
-  TextPrimitive,
+import {
+  calculateArrowMarkerTransforms,
+  calculatePathBounds,
+  calculateSceneEllipseBounds,
+  getPathArrowPlacement,
 } from '@retikz/core';
+import type { CompiledArrowEnd, PathArrowPlacement, Scene, ScenePrimitive, TextPrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect } from '@retikz/math';
 
 import {
-  DEFAULT_SHADOW_COLOR,
-  parsePaintColor,
-  getSceneResourceMap,
   countScenePrimitiveOccurrences,
   firstLineDy,
-  getLocalEllipseBounds,
+  getSceneResourceMap,
   RenderTracePhase,
   RenderTraceUnit,
 } from '../_shared';
 import { applyPrimitiveAnimations } from './animate';
 import { applySceneCamera } from './camera';
-import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
+import type { CanvasDrawState, SceneDrawOptions } from './draw-paint';
+import {
+  fillCurrentPath,
+  resolveColor,
+  strokeCurrentPath,
+  warnUnsupported,
+  withOpacity,
+  withPaintEffects,
+} from './draw-paint';
 import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
-import type { CanvasFeature, CanvasWarning, DrawOptions } from './types';
-
-/** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
-type SceneDrawOptions = DrawOptions & {
-  hostId?: string;
-  isResourceContent?: boolean;
-  contextStroke?: PaintValue;
-};
-
-/** Scene 资源按 id 索引（fill resourceRef 查表） */
-type ResourceMap = ReadonlyMap<string, SceneResource>;
-
-type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
-
-type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
-
-const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
-  const warning: CanvasWarning = { feature, message };
-  if (options.warnUnsupported) {
-    options.warnUnsupported(warning);
-    return;
-  }
-
-  console.warn(`[retikz/canvas] ${message}`);
-};
-
-/** 解析颜色串：将 `currentColor` 显式映射为 `DrawOptions.currentColor`（缺省或其余颜色原样返回） */
-const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
-  color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
-
-const withOpacity = (ctx: CanvasRenderingContext2D, opacity: number | undefined, draw: () => void): void => {
-  if (opacity === undefined) {
-    draw();
-    return;
-  }
-
-  ctx.save();
-  ctx.globalAlpha *= opacity;
-  draw();
-  ctx.restore();
-};
-
-const applyDash = (
-  ctx: CanvasRenderingContext2D,
-  dashPattern: Array<number> | undefined,
-  dashOffset: number | undefined,
-): void => {
-  ctx.setLineDash(dashPattern ?? []);
-  ctx.lineDashOffset = dashOffset ?? 0;
-};
-
-const applyStrokeStyle = (
-  ctx: CanvasRenderingContext2D,
-  strokeWidth: number | undefined,
-  strokeOpacity: number | undefined,
-  dashPattern: Array<number> | undefined,
-  dashOffset: number | undefined,
-): void => {
-  if (strokeWidth !== undefined) ctx.lineWidth = strokeWidth;
-  if (strokeOpacity !== undefined) ctx.globalAlpha *= strokeOpacity;
-  applyDash(ctx, dashPattern, dashOffset);
-};
-
-/** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
-const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropShadow): CanvasShadowStyle => {
-  const offsetX = shadow.offsetX ?? 0;
-  const offsetY = shadow.offsetY ?? 0;
-  const blur = shadow.blur ?? 0;
-  const getTransform = (ctx as { getTransform?: () => DOMMatrix | undefined }).getTransform;
-  if (typeof getTransform !== 'function') {
-    return { offsetX, offsetY, blur };
-  }
-
-  const transform = getTransform.call(ctx);
-  if (transform === undefined) {
-    return { offsetX, offsetY, blur };
-  }
-
-  const scaleX = Math.hypot(transform.a, transform.b);
-  const scaleY = Math.hypot(transform.c, transform.d);
-  const blurScale = Math.sqrt(scaleX * scaleY);
-  const calibratedBlurScale = Number.isFinite(blurScale) && blurScale > 0 ? blurScale : 1;
-
-  return {
-    offsetX: transform.a * offsetX + transform.c * offsetY,
-    offsetY: transform.b * offsetX + transform.d * offsetY,
-    blur: blur * calibratedBlurScale,
-  };
-};
-
-/** 将独立 opacity 乘入静态颜色的 alpha；只有无法静态解析时才询问宿主 */
-const applyColorAlpha = (
-  color: string,
-  opacity: number | undefined,
-  resolveCssColor: ((color: string) => string) | undefined,
-): string => {
-  if (opacity === undefined || opacity >= 1) return color;
-
-  let parsed = parsePaintColor(color);
-  if (!parsed) {
-    const normalized = resolveCssColor?.(color);
-    if (normalized === undefined || normalized === color) return color;
-    parsed = parsePaintColor(normalized);
-    if (!parsed) return color;
-  }
-
-  const { r, g, b, a } = parsed;
-  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
-};
-
-/** 用已解析 `IRDropShadow` 包裹绘制（按 CTM 校准偏移与模糊，并将 `opacity` 乘入颜色 alpha）；无 shadow 时直接执行 `draw` */
-const withShadow = (
-  ctx: CanvasRenderingContext2D,
-  shadow: IRDropShadow | undefined,
-  resolveCssColor: ((color: string) => string) | undefined,
-  draw: () => void,
-): void => {
-  if (shadow === undefined) {
-    draw();
-    return;
-  }
-
-  ctx.save();
-  const canvasShadow = calculateCanvasShadowStyle(ctx, shadow);
-  ctx.shadowOffsetX = canvasShadow.offsetX;
-  ctx.shadowOffsetY = canvasShadow.offsetY;
-  ctx.shadowBlur = canvasShadow.blur;
-  const color = shadow.color ?? DEFAULT_SHADOW_COLOR;
-  ctx.shadowColor = applyColorAlpha(color, shadow.opacity, resolveCssColor);
-  draw();
-  ctx.restore();
-};
-
-/** 用 `blendMode` 包裹绘制（设置并恢复 `globalCompositeOperation`）；`normal` 或省略时直接执行 `draw` */
-const withBlend = (ctx: CanvasRenderingContext2D, blendMode: BlendMode | undefined, draw: () => void): void => {
-  if (blendMode === undefined || blendMode === 'normal') {
-    draw();
-    return;
-  }
-
-  ctx.save();
-  ctx.globalCompositeOperation = blendMode;
-  draw();
-  ctx.restore();
-};
+import type { DrawOptions } from './types';
 
 const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
-
-const resolvePaintStyle = (
-  ctx: CanvasRenderingContext2D,
-  paint: PaintValue | undefined,
-  contextStroke: string | undefined,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): string | CanvasGradient | CanvasPattern | undefined => {
-  if (paint === undefined) return undefined;
-  if (typeof paint === 'string') return paint === 'none' ? undefined : resolveColor(paint, options);
-  if (paint.kind === 'contextStroke') return resolveColor(contextStroke, options) ?? String(ctx.strokeStyle);
-
-  const resource = resources.get(paint.id);
-  if (resource !== undefined && resource.kind === 'paint') {
-    if ('tile' in resource) {
-      const patternKey = `${paint.id}\u0000${options.currentColor ?? '#000'}`;
-      let pattern: CanvasPattern | undefined;
-      if (tilePatterns.has(patternKey)) {
-        pattern = tilePatterns.get(patternKey);
-      } else {
-        pattern = buildPattern(ctx, resource.tile, options, resources, tilePatterns);
-        tilePatterns.set(patternKey, pattern);
-      }
-      if (pattern !== undefined) return pattern;
-    }
-  }
-
-  warnUnsupported(
-    options,
-    'paint',
-    `Canvas renderer does not support paint resource "${paint.id}" yet; paint is skipped.`,
-  );
-
-  return undefined;
-};
-
-/** 取图片源的固有尺寸（HTMLImageElement 用 naturalWidth，其余回退 width/height） */
-const imageNaturalSize = (img: CanvasImageSource): { w: number; h: number } => {
-  const dimensions = img as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number };
-  return {
-    w: dimensions.naturalWidth || dimensions.width || 0,
-    h: dimensions.naturalHeight || dimensions.height || 0,
-  };
-};
-
-/** 按 `fit`（fill / contain / cover，默认 cover 居中）在当前路径裁剪区内绘制 image paint server；未提供 `getImage` 时降级告警，返回 `null` 时本帧静默跳过 */
-const fillImage = (
-  ctx: CanvasRenderingContext2D,
-  spec: ImagePaint,
-  bbox: BoundsRect,
-  fillOpacity: number | undefined,
-  options: SceneDrawOptions,
-): void => {
-  const img = options.getImage?.(spec.href) ?? null;
-  if (img === null) {
-    if (options.getImage === undefined) {
-      warnUnsupported(
-        options,
-        'paint',
-        `Canvas renderer requires a getImage loader to render image paint "${spec.href}"; fill is skipped.`,
-      );
-    }
-
-    return;
-  }
-
-  ctx.save();
-  if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-  ctx.clip();
-  const { w: iw, h: ih } = imageNaturalSize(img);
-  const fit = spec.fit ?? 'cover';
-  if (fit === 'fill' || iw <= 0 || ih <= 0) {
-    ctx.drawImage(img, bbox.x, bbox.y, bbox.width, bbox.height);
-  } else {
-    const scale =
-      fit === 'contain' ? Math.min(bbox.width / iw, bbox.height / ih) : Math.max(bbox.width / iw, bbox.height / ih);
-    const dw = iw * scale;
-    const dh = ih * scale;
-    ctx.drawImage(img, bbox.x + (bbox.width - dw) / 2, bbox.y + (bbox.height - dh) / 2, dw, dh);
-  }
-
-  ctx.restore();
-};
-
-const fillCurrentPath = (
-  ctx: CanvasRenderingContext2D,
-  fill: PaintValue | undefined,
-  stroke: PaintValue | undefined,
-  fillOpacity: number | undefined,
-  fillRule: CanvasFillRule | undefined,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  bbox: BoundsRect,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): void => {
-  if (fill !== undefined && typeof fill !== 'string' && fill.kind === 'resourceRef') {
-    const resource = resources.get(fill.id);
-    if (resource !== undefined && resource.kind === 'paint') {
-      if (resource.spec.kind === 'image') {
-        fillImage(ctx, resource.spec, bbox, fillOpacity, options);
-        return;
-      }
-
-      if (
-        resource.spec.kind === 'linearGradient' ||
-        resource.spec.kind === 'radialGradient' ||
-        resource.spec.kind === 'conicGradient'
-      ) {
-        fillObjectGradient({
-          ctx,
-          spec: resource.spec,
-          bbox,
-          fillOpacity,
-          drawFill: () => ctx.fill(fillRule),
-          resolveStopColor: (color, opacity) =>
-            applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
-          warn: message => warnUnsupported(options, 'paint', message),
-        });
-        return;
-      }
-    }
-  }
-
-  const fillStyle = resolvePaintStyle(
-    ctx,
-    fill,
-    typeof stroke === 'string' ? stroke : undefined,
-    options,
-    resources,
-    tilePatterns,
-  );
-  if (fillStyle === undefined) return;
-  if (fillOpacity !== undefined) {
-    ctx.save();
-    ctx.globalAlpha *= fillOpacity;
-  }
-
-  ctx.fillStyle = fillStyle;
-  ctx.fill(fillRule);
-  if (fillOpacity !== undefined) ctx.restore();
-};
-
-const strokeCurrentPath = (
-  ctx: CanvasRenderingContext2D,
-  stroke: PaintValue | undefined,
-  strokeOpacity: number | undefined,
-  strokeWidth: number | undefined,
-  dashPattern: Array<number> | undefined,
-  dashOffset: number | undefined,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  bbox: BoundsRect,
-  gradientPatterns: Map<string, CanvasPattern>,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): void => {
-  // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
-  if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
-  let strokeStyle: string | CanvasGradient | CanvasPattern | undefined;
-  let gradientHandled = false;
-  if (stroke !== undefined && typeof stroke !== 'string' && stroke.kind === 'resourceRef') {
-    const resource = resources.get(stroke.id);
-    if (
-      resource?.kind === 'paint' &&
-      (resource.spec.kind === 'linearGradient' ||
-        resource.spec.kind === 'radialGradient' ||
-        resource.spec.kind === 'conicGradient')
-    ) {
-      gradientHandled = true;
-      const miterLimit = Number.isFinite(ctx.miterLimit) ? ctx.miterLimit : 10;
-      const effectiveStrokeWidth = strokeWidth ?? ctx.lineWidth;
-      const outset = (effectiveStrokeWidth / 2) * (ctx.lineJoin === 'miter' ? miterLimit : 1);
-      strokeStyle = buildGradientStrokeStyle({
-        ctx,
-        spec: resource.spec,
-        bbox,
-        createOffscreen: options.createOffscreen,
-        outset,
-        cache: gradientPatterns,
-        cacheKey: stroke.id,
-        resolveStopColor: (color, opacity) =>
-          applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
-        warn: message => warnUnsupported(options, 'paint', message),
-      });
-    }
-  }
-
-  if (!gradientHandled) strokeStyle = resolvePaintStyle(ctx, stroke, undefined, options, resources, tilePatterns);
-  if (strokeStyle === undefined) return;
-  if (strokeOpacity !== undefined) ctx.save();
-  ctx.strokeStyle = strokeStyle;
-  applyStrokeStyle(ctx, strokeWidth, strokeOpacity, dashPattern, dashOffset);
-  ctx.stroke();
-  if (strokeOpacity !== undefined) ctx.restore();
-};
-
-const getFontFamily = (fontFamily: string | undefined, options: SceneDrawOptions): string => {
-  if (typeof fontFamily === 'string' && fontFamily.trim().length > 0) return fontFamily;
-  if (typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0) {
-    return options.defaultFontFamily;
-  }
-
-  return 'sans-serif';
-};
 
 const buildFont = (
   fontSize: number,
@@ -386,10 +37,18 @@ const buildFont = (
   fontWeight: string | number | undefined,
   fontStyle: string | undefined,
   options: SceneDrawOptions,
-): string =>
-  [fontStyle, fontWeight, `${fontSize}px`, getFontFamily(fontFamily, options)]
+): string => {
+  const resolvedFontFamily =
+    typeof fontFamily === 'string' && fontFamily.trim().length > 0
+      ? fontFamily
+      : typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0
+        ? options.defaultFontFamily
+        : 'sans-serif';
+
+  return [fontStyle, fontWeight, `${fontSize}px`, resolvedFontFamily]
     .filter(part => part !== undefined && part !== '')
     .join(' ');
+};
 
 const drawText = (ctx: CanvasRenderingContext2D, p: TextPrimitive, options: SceneDrawOptions): void => {
   ctx.font = buildFont(p.fontSize, p.fontFamily, p.fontWeight, p.fontStyle, options);
@@ -409,161 +68,99 @@ const drawText = (ctx: CanvasRenderingContext2D, p: TextPrimitive, options: Scen
       line.fontWeight !== undefined ||
       line.fontStyle !== undefined ||
       line.fill !== undefined;
-    if (shouldRestore) ctx.save();
-    if (line.opacity !== undefined) ctx.globalAlpha *= line.opacity;
-    if (
-      line.fontSize !== undefined ||
-      line.fontFamily !== undefined ||
-      line.fontWeight !== undefined ||
-      line.fontStyle !== undefined
-    ) {
-      ctx.font = buildFont(
-        line.fontSize ?? p.fontSize,
-        line.fontFamily ?? p.fontFamily,
-        line.fontWeight ?? p.fontWeight,
-        line.fontStyle ?? p.fontStyle,
-        options,
-      );
-    }
+    const drawLine = (): void => {
+      if (line.opacity !== undefined) ctx.globalAlpha *= line.opacity;
+      if (
+        line.fontSize !== undefined ||
+        line.fontFamily !== undefined ||
+        line.fontWeight !== undefined ||
+        line.fontStyle !== undefined
+      ) {
+        ctx.font = buildFont(
+          line.fontSize ?? p.fontSize,
+          line.fontFamily ?? p.fontFamily,
+          line.fontWeight ?? p.fontWeight,
+          line.fontStyle ?? p.fontStyle,
+          options,
+        );
+      }
 
-    if (line.fill !== undefined && line.fill !== 'none') ctx.fillStyle = resolveColor(line.fill, options) ?? line.fill;
-    if ((line.fill ?? p.fill) !== 'none') {
-      ctx.fillText(line.text, p.x, p.y + (index === 0 ? offset : offset + index * p.lineHeight));
-    }
+      if (line.fill !== undefined && line.fill !== 'none')
+        ctx.fillStyle = resolveColor(line.fill, options) ?? line.fill;
+      if ((line.fill ?? p.fill) !== 'none') {
+        ctx.fillText(line.text, p.x, p.y + (index === 0 ? offset : offset + index * p.lineHeight));
+      }
+    };
 
-    if (shouldRestore) ctx.restore();
+    if (shouldRestore) {
+      ctx.save();
+      try {
+        drawLine();
+      } finally {
+        ctx.restore();
+      }
+    } else {
+      drawLine();
+    }
   });
-};
-
-/** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`（应用旋转变换，颜色上下文回退 `currentColor` 或 `#000`）；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
-const buildPattern = (
-  ctx: CanvasRenderingContext2D,
-  tile: CompiledPatternTile,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): CanvasPattern | undefined => {
-  const off = options.createOffscreen?.(tile.size, tile.size) ?? null;
-  if (off === null) return undefined;
-  if (tile.background !== undefined) {
-    off.fillStyle = tile.background;
-    off.fillRect(0, 0, tile.size, tile.size);
-  }
-
-  const motifColor = options.currentColor ?? '#000';
-  const motifOptions: SceneDrawOptions = { ...options, isResourceContent: true, contextStroke: motifColor };
-
-  for (const prim of tile.motif) drawPrim(off, prim, motifOptions, resources, new Map(), tilePatterns);
-  const pattern = ctx.createPattern(off.canvas, 'repeat');
-  if (pattern === null) return undefined;
-  if (tile.rotation) {
-    const rad = tile.rotation * DEG_TO_RAD;
-    pattern.setTransform({ a: Math.cos(rad), b: Math.sin(rad), c: -Math.sin(rad), d: Math.cos(rad), e: 0, f: 0 });
-  }
-
-  return pattern;
 };
 
 /** 按 SVG `<marker>` 的 `markerUnits=strokeWidth` 与非等比拉伸语义在路径端点沿切线绘制箭头 marker，并叠加 `spec.opacity` */
 const drawArrowMarker = (
-  ctx: CanvasRenderingContext2D,
+  state: CanvasDrawState,
   spec: CompiledArrowEnd,
-  vertex: Position,
-  angle: number,
-  strokeWidth: number,
-  pathStroke: PaintValue | undefined,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  gradientPatterns: Map<string, CanvasPattern>,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
+  placement: PathArrowPlacement,
+  path: Extract<ScenePrimitive, { type: 'path' }>,
 ): void => {
+  const { ctx } = state;
+  const strokeWidth = path.strokeWidth ?? 1;
   ctx.save();
-  if (spec.opacity !== undefined) ctx.globalAlpha *= spec.opacity;
+  try {
+    if (spec.opacity !== undefined) ctx.globalAlpha *= spec.opacity;
 
-  // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin
-  ctx.lineCap = 'butt';
-  ctx.lineJoin = 'miter';
-  ctx.translate(vertex[0], vertex[1]);
-  ctx.rotate(angle);
-  ctx.scale((spec.markerWidth * strokeWidth) / spec.baseSize, (spec.markerHeight * strokeWidth) / spec.baseSize);
-  ctx.translate(-spec.refX, -spec.baseSize / 2);
+    // marker 在独立坐标系渲染（如 SVG defs marker），描边样式不继承 path 的 lineCap / lineJoin
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    for (const transform of calculateArrowMarkerTransforms(spec, placement, strokeWidth)) {
+      applyTransform(ctx, transform);
+    }
 
-  const markerOptions: SceneDrawOptions = { ...options, isResourceContent: true, contextStroke: pathStroke };
-  for (const prim of spec.marker) drawPrim(ctx, prim, markerOptions, resources, gradientPatterns, tilePatterns);
-  ctx.restore();
+    const markerState: CanvasDrawState = {
+      ...state,
+      options: { ...state.options, isResourceContent: true, contextStroke: path.stroke },
+    };
+    for (const prim of spec.marker) drawPrim(markerState, prim);
+  } finally {
+    ctx.restore();
+  }
 };
 
-const withPaintEffects = (
-  ctx: CanvasRenderingContext2D,
-  primitive: Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>,
-  options: SceneDrawOptions,
-  draw: () => void,
-): void =>
-  withBlend(ctx, primitive.blendMode, () =>
-    withShadow(ctx, primitive.shadow, options.resolveCssColor, () => withOpacity(ctx, primitive.opacity, draw)),
-  );
-
-const drawPathArrows = (
-  ctx: CanvasRenderingContext2D,
-  primitive: Extract<ScenePrimitive, { type: 'path' }>,
-  options: SceneDrawOptions,
-  resources: ResourceMap,
-  gradientPatterns: Map<string, CanvasPattern>,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): void => {
+const drawPathArrows = (state: CanvasDrawState, primitive: Extract<ScenePrimitive, { type: 'path' }>): void => {
   if (!primitive.arrowStart && !primitive.arrowEnd) return;
 
   const strokeWidth = primitive.strokeWidth ?? 1;
   if (!(strokeWidth > 0)) return;
-  const pathStroke = primitive.stroke;
   if (primitive.arrowStart) {
     const placement = getPathArrowPlacement(primitive.commands, 'start');
-    if (placement) {
-      drawArrowMarker(
-        ctx,
-        primitive.arrowStart,
-        placement.vertex,
-        placement.angle,
-        strokeWidth,
-        pathStroke,
-        options,
-        resources,
-        gradientPatterns,
-        tilePatterns,
-      );
-    }
+    if (placement) drawArrowMarker(state, primitive.arrowStart, placement, primitive);
   }
 
   if (primitive.arrowEnd) {
     const placement = getPathArrowPlacement(primitive.commands, 'end');
-    if (placement) {
-      drawArrowMarker(
-        ctx,
-        primitive.arrowEnd,
-        placement.vertex,
-        placement.angle,
-        strokeWidth,
-        pathStroke,
-        options,
-        resources,
-        gradientPatterns,
-        tilePatterns,
-      );
-    }
+    if (placement) drawArrowMarker(state, primitive.arrowEnd, placement, primitive);
   }
 };
 
-const drawPrim = (
-  ctx: CanvasRenderingContext2D,
-  inputPrimitive: ScenePrimitive,
-  inputOptions: SceneDrawOptions,
-  resources: ResourceMap,
-  gradientPatterns: Map<string, CanvasPattern>,
-  tilePatterns: Map<string, CanvasPattern | undefined>,
-): void => {
-  const nextHostId = inputOptions.isResourceContent ? inputOptions.hostId : (inputPrimitive.id ?? inputOptions.hostId);
-  const options: SceneDrawOptions =
-    nextHostId === inputOptions.hostId ? inputOptions : { ...inputOptions, hostId: nextHostId };
+const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): void => {
+  const { ctx, resources } = inputState;
+  const nextHostId = inputState.options.isResourceContent
+    ? inputState.options.hostId
+    : (inputPrimitive.id ?? inputState.options.hostId);
+  const state: CanvasDrawState =
+    nextHostId === inputState.options.hostId
+      ? inputState
+      : { ...inputState, options: { ...inputState.options, hostId: nextHostId } };
+  const { options } = state;
 
   let primitive = inputPrimitive;
   if (primitive.type !== 'group' && primitive.type !== 'text') {
@@ -580,181 +177,132 @@ const drawPrim = (
   }
 
   ctx.save();
-
-  // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
-  if (primitive.animations !== undefined && primitive.animations.length > 0) {
-    const resolution = options.resolvePrimitiveAnimation?.(options.hostId);
-    const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
-    if (resolution?.mode !== 'skip' && primTime !== undefined) {
-      primitive = applyPrimitiveAnimations(ctx, primitive, primTime, {
-        warn: message => warnUnsupported(options, 'animation', message),
-        includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
-      });
+  try {
+    // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
+    if (primitive.animations !== undefined && primitive.animations.length > 0) {
+      const resolution = options.resolvePrimitiveAnimation?.(options.hostId);
+      const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
+      if (resolution?.mode !== 'skip' && primTime !== undefined) {
+        primitive = applyPrimitiveAnimations(ctx, primitive, primTime, {
+          warn: message => warnUnsupported(options, 'animation', message),
+          includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
+        });
+      }
     }
-  }
 
-  switch (primitive.type) {
-    case 'rect': {
-      ctx.lineCap = primitive.lineCap ?? 'butt';
-      ctx.lineJoin = primitive.lineJoin ?? 'miter';
-      withPaintEffects(ctx, primitive, options, () => {
-        roundedRectPath(ctx, primitive.x, primitive.y, primitive.width, primitive.height, primitive.cornerRadius);
-        fillCurrentPath(
-          ctx,
-          primitive.fill,
-          primitive.stroke,
-          primitive.fillOpacity,
-          undefined,
-          options,
-          resources,
-          primitive,
-          tilePatterns,
-        );
-        strokeCurrentPath(
-          ctx,
-          primitive.stroke,
-          primitive.strokeOpacity,
-          primitive.strokeWidth,
-          primitive.dashPattern,
-          primitive.dashOffset,
-          options,
-          resources,
-          primitive,
-          gradientPatterns,
-          tilePatterns,
-        );
-      });
-      break;
-    }
-    case 'ellipse': {
-      ctx.lineCap = primitive.lineCap ?? 'butt';
-      ctx.lineJoin = primitive.lineJoin ?? 'miter';
-      const bbox =
-        typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
-          ? getLocalEllipseBounds(primitive)
-          : ZERO_BBOX;
-      withPaintEffects(ctx, primitive, options, () => {
-        const shouldRestore = primitive.rotate !== undefined && primitive.rotate !== 0;
-        if (shouldRestore) {
-          ctx.save();
-          ctx.translate(primitive.cx, primitive.cy);
-          ctx.rotate(primitive.rotate! * DEG_TO_RAD);
-          ctx.translate(-primitive.cx, -primitive.cy);
-        }
-
-        ctx.beginPath();
-        ctx.ellipse(primitive.cx, primitive.cy, primitive.rx, primitive.ry, 0, 0, Math.PI * 2);
-        fillCurrentPath(
-          ctx,
-          primitive.fill,
-          primitive.stroke,
-          primitive.fillOpacity,
-          undefined,
-          options,
-          resources,
-          bbox,
-          tilePatterns,
-        );
-        strokeCurrentPath(
-          ctx,
-          primitive.stroke,
-          primitive.strokeOpacity,
-          primitive.strokeWidth,
-          primitive.dashPattern,
-          primitive.dashOffset,
-          options,
-          resources,
-          bbox,
-          gradientPatterns,
-          tilePatterns,
-        );
-        if (shouldRestore) ctx.restore();
-      });
-      break;
-    }
-    case 'path':
-      withPaintEffects(ctx, primitive, options, () => {
-        buildPath(ctx, primitive.commands);
-        ctx.lineCap = primitive.lineCap ?? 'butt';
-        ctx.lineJoin = primitive.lineJoin ?? 'miter';
-
-        // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
+    const prim = primitive;
+    switch (prim.type) {
+      case 'rect': {
+        ctx.lineCap = prim.lineCap ?? 'butt';
+        ctx.lineJoin = prim.lineJoin ?? 'miter';
+        withPaintEffects(state, prim, () => {
+          roundedRectPath(ctx, prim);
+          fillCurrentPath(state, prim, prim);
+          strokeCurrentPath(state, prim, prim);
+        });
+        break;
+      }
+      case 'ellipse': {
+        ctx.lineCap = prim.lineCap ?? 'butt';
+        ctx.lineJoin = prim.lineJoin ?? 'miter';
         const bbox =
-          typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
-            ? (calculatePathBounds(primitive.commands) ?? ZERO_BBOX)
+          typeof prim.fill === 'object' || typeof prim.stroke === 'object'
+            ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
             : ZERO_BBOX;
-        fillCurrentPath(
-          ctx,
-          primitive.fill,
-          primitive.stroke,
-          primitive.fillOpacity,
-          primitive.fillRule,
-          options,
-          resources,
-          bbox,
-          tilePatterns,
-        );
-        strokeCurrentPath(
-          ctx,
-          primitive.stroke,
-          primitive.strokeOpacity,
-          primitive.strokeWidth,
-          primitive.dashPattern,
-          primitive.dashOffset,
-          options,
-          resources,
-          bbox,
-          gradientPatterns,
-          tilePatterns,
-        );
-        drawPathArrows(ctx, primitive, options, resources, gradientPatterns, tilePatterns);
-      });
-      break;
-    case 'text':
-      withOpacity(ctx, primitive.opacity, () => drawText(ctx, primitive, options));
-      break;
-    case 'group': {
-      if (primitive.transforms !== undefined) {
-        for (const transform of primitive.transforms) applyTransform(ctx, transform);
+        withPaintEffects(state, prim, () => {
+          const shouldRestore = prim.rotate !== undefined && prim.rotate !== 0;
+          const drawEllipse = (): void => {
+            ctx.beginPath();
+            ctx.ellipse(prim.cx, prim.cy, prim.rx, prim.ry, 0, 0, Math.PI * 2);
+            fillCurrentPath(state, prim, bbox);
+            strokeCurrentPath(state, prim, bbox);
+          };
+          if (shouldRestore) {
+            ctx.save();
+            try {
+              ctx.translate(prim.cx, prim.cy);
+              ctx.rotate(prim.rotate! * DEG_TO_RAD);
+              ctx.translate(-prim.cx, -prim.cy);
+              drawEllipse();
+            } finally {
+              ctx.restore();
+            }
+          } else {
+            drawEllipse();
+          }
+        });
+        break;
       }
-      if (primitive.clipRef !== undefined) {
-        const clip = resources.get(primitive.clipRef);
-        if (clip !== undefined && clip.kind === 'clip') {
-          applyClip(ctx, clip.path);
-        } else {
-          warnUnsupported(
-            options,
-            'clip',
-            `Canvas renderer: clip resource "${primitive.clipRef}" not found; clip is skipped.`,
-          );
+      case 'path':
+        withPaintEffects(state, prim, () => {
+          buildPath(ctx, prim.commands);
+          ctx.lineCap = prim.lineCap ?? 'butt';
+          ctx.lineJoin = prim.lineJoin ?? 'miter';
+
+          // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
+          const bbox =
+            typeof prim.fill === 'object' || typeof prim.stroke === 'object'
+              ? (calculatePathBounds(prim.commands) ?? ZERO_BBOX)
+              : ZERO_BBOX;
+          fillCurrentPath(state, prim, bbox);
+          strokeCurrentPath(state, prim, bbox);
+          drawPathArrows(state, prim);
+        });
+        break;
+      case 'text':
+        withOpacity(ctx, prim.opacity, () => drawText(ctx, prim, options));
+        break;
+      case 'group': {
+        if (prim.transforms !== undefined) {
+          for (const transform of prim.transforms) applyTransform(ctx, transform);
         }
+        if (prim.clipRef !== undefined) {
+          const clip = resources.get(prim.clipRef);
+          if (clip !== undefined && clip.kind === 'clip') applyClip(ctx, clip.path);
+        }
+
+        for (const child of prim.children) drawPrim(state, child);
+        break;
       }
-
-      for (const child of primitive.children) drawPrim(ctx, child, options, resources, gradientPatterns, tilePatterns);
-      break;
     }
+  } finally {
+    ctx.restore();
   }
-
-  ctx.restore();
 };
 
-/** 绘制已编译 Scene 到 Canvas 2D context */
+/**
+ * 将已编译的场景直接绘制到宿主提供的 Canvas 2D 上下文
+ * @description 调用前需由宿主完成坐标系缩放与清空画布；不支持的绘制或动画能力会通过 `options.warnUnsupported` 告警并跳过，不影响其余图元绘制
+ * @param context 目标 Canvas 2D 绘图上下文
+ * @param scene 已编译的场景对象
+ * @param options 颜色、字体、图片、离屏画布、动画时刻与追踪配置
+ * @throws 场景引用了缺失的绘制或裁剪资源时抛出 `RetikzRenderError`
+ */
 export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
-  const resources = getSceneResourceMap(scene);
-  const gradientPatterns = new Map<string, CanvasPattern>();
-  const tilePatterns = new Map<string, CanvasPattern | undefined>();
+  const state: CanvasDrawState = {
+    ctx: context,
+    options,
+    resources: getSceneResourceMap(scene),
+    gradientPatterns: new Map(),
+    tilePatterns: new Map(),
+    drawPrimitive: drawPrim,
+  };
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   if (hasCamera) {
     context.save();
-    applySceneCamera(context, scene, rootAnimationTime);
+    try {
+      applySceneCamera(context, scene, rootAnimationTime);
+      for (const primitive of scene.primitives) drawPrim(state, primitive);
+    } finally {
+      context.restore();
+    }
+  } else {
+    for (const primitive of scene.primitives) drawPrim(state, primitive);
   }
 
-  for (const primitive of scene.primitives)
-    drawPrim(context, primitive, options, resources, gradientPatterns, tilePatterns);
-  if (hasCamera) context.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {

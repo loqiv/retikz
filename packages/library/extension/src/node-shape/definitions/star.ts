@@ -29,7 +29,7 @@ const StarShapeParamsSchema = strictObject({
    * @default 0
    */
   rotate: number()
-    .optional()
+    .default(0)
     .describe(
       'Shape self-rotation in degrees; default 0 = first tip points up (screen -y / top); positive rotates clockwise (screen). Composes with Node.rotate.',
     ),
@@ -50,7 +50,7 @@ export type StarShapeParams = ZodInfer<typeof StarShapeParamsSchema>;
 
 /** 计算单个星形顶点的局部坐标，偶数序号对应外尖、奇数序号对应内凹 */
 const starVertex = (params: StarShapeParams, index: number): Position => {
-  const angle = ((params.rotate ?? 0) + index * (180 / params.points) - 90) * DEG_TO_RAD;
+  const angle = (params.rotate + index * (180 / params.points) - 90) * DEG_TO_RAD;
   const radius = index % 2 === 0 ? params.outerRadius : params.innerRadius;
   return [radius * Math.cos(angle), radius * Math.sin(angle)];
 };

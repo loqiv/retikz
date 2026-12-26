@@ -93,10 +93,11 @@ export const calculateLayeredRanks = (
       const required = (ranks.get(edge.source) ?? 0) + 1;
       const targetRank = ranks.get(edge.target) ?? 0;
       if (explicit.has(edge.target) && required > targetRank) {
+        const reason = `requires rank >= ${required}, explicit rank is ${targetRank}`;
         throw new RetikzLinkError({
           code: RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
-          message: `Flow rank constraint '${edge.source}' -> '${edge.target}' is unsatisfiable.`,
-          details: { relatedIds: [edge.source, edge.target] },
+          message: `Flow rank constraint '${edge.source}' -> '${edge.target}' is unsatisfiable (${reason}).`,
+          details: { relatedIds: [edge.source, edge.target], reason },
         });
       }
 

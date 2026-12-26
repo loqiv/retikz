@@ -21,12 +21,12 @@ export const PathPositionGeometry = {
 
 export type PathPositionGeometry = ValueOf<typeof PathPositionGeometry>;
 
-/** 路径比例解释的共享值域 */
+/** 路径归一化位置解释模式 */
 export const PathPositionModeSchema = zodEnum(PathPositionMode).describe(
   'Interpret normalized position by drawable step segments or cumulative path length.',
 );
 
-/** 定位几何的共享值域，不改变原生曲线形状 */
+/** 路径定位使用的圆角前后几何 */
 export const PathPositionGeometrySchema = zodEnum(PathPositionGeometry).describe(
   'Use geometry before or after corner rounding; native curves remain curves in both modes.',
 );

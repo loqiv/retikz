@@ -11,7 +11,7 @@ import { ChartPlotExtensionSchema } from './plot-extension';
 import { ChartPresentationSchema } from './presentation';
 import { ChartDefaultsSchema, ChartPaddingSchema } from './theme';
 
-/** 图表外层布局配置（宽高、内边距与展示区域间距）的校验 schema */
+/** 图表外层布局配置 */
 export const ChartLayoutSchema = strictObject({
   width: PositiveNumberSchema.optional().describe('External Chart border-box width'),
   height: PositiveNumberSchema.optional().describe('External Chart border-box height'),
@@ -21,7 +21,7 @@ export const ChartLayoutSchema = strictObject({
   gap: LayoutGapSchema.optional().describe('Gap between existing Chart presentation regions and Plot content'),
 }).describe('Chart shell layout; width and height never enter Plot Source IR');
 
-/** 内部 erased recipe shell schema；仅用于推导通用 Source 类型 */
+/** 通用图表配方外壳结构 */
 const ChartRecipeShellSchema = object({
   chartType: NonBlankStringSchema.describe('Globally unique recipe key'),
   encodings: JsonObjectSchema.describe('Recipe-owned field-bound encoding roles'),
@@ -31,20 +31,22 @@ const ChartRecipeShellSchema = object({
     .describe('Ordered Chart marks'),
 }).catchall(JsonValueSchema);
 
+const plotCoordinateShape = PlotSchema.options[0].shape;
+
 const ChartSourceFieldsSchema = strictObject({
   namespace: literal(CHART_NAMESPACE).describe('Chart namespace discriminator'),
   id: NonBlankStringSchema.optional().describe('Optional Chart identity'),
   background: SurfaceBackgroundSchema.optional().describe('Chart surface background'),
   presentation: ChartPresentationSchema.optional(),
   defaultChart: ChartDefaultsSchema.optional(),
-  data: PlotSchema.shape.data.describe('Unique external dataset reference'),
-  dataExecution: PlotSchema.shape.dataExecution,
+  data: plotCoordinateShape.data.describe('Unique external dataset reference'),
+  dataExecution: plotCoordinateShape.dataExecution,
   layout: ChartLayoutSchema.optional(),
-  coordinate: PlotSchema.shape.coordinate,
+  coordinate: plotCoordinateShape.coordinate.optional(),
   plotExtension: ChartPlotExtensionSchema.optional(),
 }).describe('Shared Chart Source fields composed with a family discriminator and an exact recipe.');
 
-/** 内部 erased Source shell schema；不参与最终 Source parse */
+/** 通用图表源配置外壳结构 */
 const ChartSourceShellSchema = strictObject({
   ...ChartSourceFieldsSchema.shape,
   type: NonBlankStringSchema.describe('Registered Chart family discriminator'),

@@ -216,4 +216,41 @@ describe('Flow Group Graph 曲面', () => {
       true,
     );
   });
+
+  it('默认 Group 外壳背景与边界标签文字色均从 CanonicalTheme.colors.semantic.guide 派生', () => {
+    const customGuide = '#475569';
+    const output = compileTestResultWithArtifacts(
+      {
+        type: 'scene',
+        version: 1,
+        theme: { name: 'slate' },
+        children: [flow({ labels: [{ text: 'Boundary', position: 'bottom' }] })],
+      },
+      {
+        ...resolveCoreProviderDependencies({
+          contributions: [
+            Flow.createFlowDiagramProviderContribution({
+              linkThemeDefinitions: [{ name: 'slate', resolve: () => ({}) }],
+              flowThemeDefinitions: [{ name: 'slate', resolve: () => ({}) }],
+            }),
+          ],
+        }),
+        themeDefinitions: [{ name: 'slate', resolve: () => ({ semantic: { guide: customGuide } }) }],
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+      },
+    );
+    const flat = primitives(output.scene.primitives);
+    const boundaryLabel = flat.find(
+      value => value.type === 'text' && value.lines.some(line => line.text === 'Boundary'),
+    );
+    const shellBg = flat.find(
+      (value): value is Extract<ScenePrimitive, { type: 'path' }> =>
+        value.type === 'path' && value.fill === customGuide,
+    );
+
+    expect(boundaryLabel).toMatchObject({ type: 'text', fill: customGuide });
+    expect(shellBg).toBeDefined();
+    expect(shellBg?.fillOpacity).toBe(0.08);
+  });
 });

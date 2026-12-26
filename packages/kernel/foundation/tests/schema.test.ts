@@ -92,13 +92,16 @@ describe('createOpenStringSchema', () => {
     expect(TestRoleSchema.safeParse(value).success).toBe(false);
   });
 
-  it('在 JSON schema 中保留内置枚举提示和开放的非空字符串分支', () => {
-    expect(toJSONSchema(TestRoleSchema)).toMatchObject({
+  it('在 JSON schema 中保留内置枚举提示和开放的非空白字符串分支', () => {
+    const jsonSchema = toJSONSchema(TestRoleSchema);
+
+    expect(jsonSchema).toMatchObject({
       anyOf: [
         { type: 'string', enum: ['participant', 'activity'] },
-        { type: 'string', minLength: 1 },
+        { type: 'string', pattern: '\\S' },
       ],
     });
+    expect((jsonSchema as { anyOf: Array<Record<string, unknown>> }).anyOf[1]).not.toHaveProperty('minLength');
   });
 });
 

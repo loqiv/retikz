@@ -29,15 +29,19 @@ export type { ClipRegistry, PaintRegistry } from './resource';
 export {
   DEFAULT_PRECISION,
   allocationPointsOf,
+  calculateArrowMarkerTransforms,
   calculateBoundsOfPrimitives,
   calculatePathBounds,
+  calculatePathLength,
+  calculatePrimitiveLength,
   calculateLayoutFromBounds,
   canonicalizeBoundsRect,
   createRound,
+  expandBoundsForShadow,
   mergeLayoutBounds,
   viewBoxToLayout,
 } from './scene';
-export type { CompileBounds, LayoutBoundsContribution } from './scene';
+export type { ArrowMarkerTransformOptions, CompileBounds, LayoutBoundsContribution } from './scene';
 export * from './scope';
 export {
   BuiltinCompileWarningCode,

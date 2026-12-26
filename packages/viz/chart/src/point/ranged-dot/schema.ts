@@ -9,7 +9,7 @@ import { PointPositionDomainPaddingSchema } from '../_shared';
 import { PointChartType } from '../constants';
 import { RangedDotChartEncodingsSchema } from './encoding-schema';
 
-/** Ranged Dot endpoint 允许的常量 Point 表现 */
+/** 范围点图端点视觉属性 */
 export const RangedDotPointPropertiesSchema = PointPropertiesSchema.pick({
   color: true,
   size: true,
@@ -22,7 +22,7 @@ export const RangedDotPointPropertiesSchema = PointPropertiesSchema.pick({
   minimumSize: true,
 }).describe('Ranged Dot endpoint constant Point appearance');
 
-/** Ranged Dot connector 允许的常量 Link 表现 */
+/** 范围点图连接线段视觉属性 */
 export const RangedDotRangePropertiesSchema = StrokeLinkPropertiesSchema.pick({
   stroke: true,
   strokeWidth: true,
@@ -35,7 +35,7 @@ export const RangedDotRangePropertiesSchema = StrokeLinkPropertiesSchema.pick({
   blendMode: true,
 }).describe('Ranged Dot connector constant Link appearance');
 
-/** 范围点标记的作者侧成员属性 */
+/** 范围点图图元成员属性 */
 const RangedDotMarkPropertiesSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
   point: RangedDotPointPropertiesSchema.optional(),
@@ -44,19 +44,19 @@ const RangedDotMarkPropertiesSchema = strictObject({
   range: RangedDotRangePropertiesSchema.optional(),
 }).describe('Ranged Dot member appearance properties');
 
-/** 范围点配方的属性 */
+/** 范围点图配方视觉属性 */
 export const RangedDotChartPropertiesSchema = RangedDotMarkPropertiesSchema.extend({
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Ranged Dot recipe properties');
 
-/** Ranged Dot authored mark 允许覆盖的直接字段 */
+/** 范围点图图元字段覆盖配置 */
 export const RangedDotMarkEncodingsSchema = strictObject({
   category: NonBlankStringSchema.optional(),
   start: NonBlankStringSchema.optional(),
   end: NonBlankStringSchema.optional(),
 }).describe('Ranged Dot authored mark direct field overrides');
 
-/** 范围点标记的作者侧载荷 */
+/** 范围点图作者侧图元配置 */
 export const RangedDotChartMarkSchema = strictObject({
   kind: literal(PointChartType.RangedDot),
   override: boolean().optional(),
@@ -64,7 +64,7 @@ export const RangedDotChartMarkSchema = strictObject({
   properties: RangedDotMarkPropertiesSchema.optional(),
 }).describe('Ranged Dot Chart mark payload');
 
-/** 范围点配方的封装结构 */
+/** 范围点图配方配置 */
 export const RangedDotChartRecipeSchema = strictObject({
   chartType: literal(PointChartType.RangedDot),
   encodings: RangedDotChartEncodingsSchema,
@@ -73,7 +73,7 @@ export const RangedDotChartRecipeSchema = strictObject({
   marks: array(RangedDotChartMarkSchema).optional(),
 }).describe('Ranged Dot Chart recipe payload');
 
-/** 校验范围点图精确输入结构的 schema */
+/** 范围点图配置 */
 export const RangedDotChartSchema = createChartSourceSchema(ChartType.Point, RangedDotChartRecipeSchema).describe(
   'Ranged Dot Chart Source IR',
 );

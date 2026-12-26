@@ -15,7 +15,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { BuiltinDataFieldFormat, BuiltinCategoryOrderMode, FieldMeasurementType } from './constants';
 
-/** 各测量类型共享的字段名称与解析格式 */
+/** 数据字段基础定义 */
 const FieldDefinitionBaseSchema = strictObject({
   name: NonBlankStringSchema.describe('Field name or dotted path'),
   format: createOpenStringSchema(BuiltinDataFieldFormat)
@@ -23,7 +23,7 @@ const FieldDefinitionBaseSchema = strictObject({
     .describe('Value-parsing format; omitted means default coercion'),
 });
 
-/** 分类字段的顺序声明；省略时按数据出现顺序 */
+/** 分类字段顺序配置 */
 const FieldOrderSchema = union([
   createOpenStringSchema(BuiltinCategoryOrderMode),
   array(union([string(), number()])).min(1),
@@ -31,7 +31,7 @@ const FieldOrderSchema = union([
   .optional()
   .describe('Category order; omitted means appearance order');
 
-/** 校验字段声明；仅分类字段或待推断为分类的字段可声明类别顺序 */
+/** 数据字段定义 */
 export const FieldDefinitionSchema = union([
   FieldDefinitionBaseSchema.extend({
     type: literal(FieldMeasurementType.Categorical)
@@ -47,7 +47,7 @@ export const FieldDefinitionSchema = union([
   }),
 ]).describe('Field declaration for type, format, and category order');
 
-/** 校验字段名互不重复的外部数据模型声明 */
+/** 数据集字段模型声明 */
 export const DataModelSchema = array(FieldDefinitionSchema)
   .superRefine((fields, context) => {
     const names = new Set<string>();
@@ -65,13 +65,13 @@ export const DataModelSchema = array(FieldDefinitionSchema)
   })
   .describe('External data field declarations with unique names');
 
-/** 校验按名称绑定的外部数据集引用，实际数据保持在 IR 之外 */
+/** 外部数据集引用配置 */
 export const DataReferenceSchema = strictObject({
   reference: NonBlankStringSchema.describe('External dataset name; data values stay outside the IR'),
   model: DataModelSchema.optional().describe('Optional field declarations'),
 }).describe('IR data binding by external dataset name');
 
-/** 校验可 JSON 序列化的字符串、数值、布尔或 null 标量 */
+/** 数据标量值 */
 export const ScalarValueSchema = union([string(), number(), boolean(), zodNull()]).describe('JSON scalar value');
 
 /** 单个字段的 IR 声明，包含逻辑字段名及可选的测量类型、解析格式与分类顺序 */

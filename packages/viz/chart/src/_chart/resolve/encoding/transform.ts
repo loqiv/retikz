@@ -2,7 +2,6 @@ import type {
   DataTransformOutputDescriptor,
   DataTransformOutputModel,
   IRDataReducerOperation,
-  DataTransformSemanticContext,
   IRDataTransform,
 } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
@@ -14,14 +13,18 @@ import type { IRChartSource } from '../../schemas';
 import { directFieldsOf, invalidEncoding, mappingKindOf, mappingPathOf, objectValueOf } from './shared';
 import type { ChartEncodingFieldConsumer, ChartAggregateOperation } from './types';
 
-const outputDescriptorsOf = (model: DataTransformOutputModel): ReadonlyArray<DataTransformOutputDescriptor> =>
-  model.kind === 'preserve' ? model.outputs : model.fields;
+/** 字段绑定与聚合操作的解析结果 */
+type ChartEncodingTransformResolution = Readonly<{
+  /** 已改写为直接字段消费形式的映射 */
+  encodings: JsonObject;
+  /** 由聚合映射合并生成的数据操作 */
+  records: ReadonlyArray<ChartAggregateOperation>;
+}>;
 
-const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<string> => {
-  const descriptors = outputDescriptorsOf(model);
-  return model.kind === 'preserve'
-    ? descriptors.map(descriptor => descriptor.field)
-    : descriptors
+const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<string> =>
+  model.kind === 'preserve'
+    ? model.outputs.map(descriptor => descriptor.field)
+    : model.fields
         .filter(
           descriptor =>
             descriptor.type === undefined ||
@@ -29,17 +32,6 @@ const producedFieldsOfOutputModel = (model: DataTransformOutputModel): Array<str
             descriptor.type.from !== descriptor.field,
         )
         .map(descriptor => descriptor.field);
-};
-
-const assertOutputType = (descriptor: DataTransformOutputDescriptor, consumer: ChartEncodingFieldConsumer): void => {
-  if (consumer.outputType === undefined || typeof descriptor.type !== 'string') return;
-  if (descriptor.type !== consumer.outputType) {
-    throw invalidEncoding(
-      `Chart encoding "${consumer.slot}" requires a ${consumer.outputType} transform output`,
-      mappingPathOf(consumer.slot),
-    );
-  }
-};
 
 const resolveAggregateMapping = (
   context: ChartEncodingResolveContext,
@@ -68,11 +60,21 @@ const resolveAggregateMapping = (
       throw invalidEncoding(`Chart aggregate reducer "${operation.kind}" must declare exactly one scalar output`, path);
     }
 
-    assertOutputType(descriptors[0], consumer);
+    const descriptor = descriptors[0];
+    if (
+      consumer.outputType !== undefined &&
+      typeof descriptor.type === 'string' &&
+      descriptor.type !== consumer.outputType
+    ) {
+      throw invalidEncoding(
+        `Chart encoding "${consumer.slot}" requires a ${consumer.outputType} transform output`,
+        mappingPathOf(consumer.slot),
+      );
+    }
 
     return {
       operation: parsed,
-      descriptor: descriptors[0],
+      descriptor,
       inputs: definition.inputFields?.(parsed) ?? [],
     };
   } catch (error) {
@@ -80,15 +82,6 @@ const resolveAggregateMapping = (
     throw invalidEncoding(`Chart aggregate reducer "${operation.kind}" is invalid`, path, error);
   }
 };
-
-const transformContextOf = (context: ChartEncodingResolveContext): DataTransformSemanticContext => ({
-  model: context.source.data.model ?? [],
-  registries: {
-    reducers: context.runtime.reducers,
-    regressions: context.runtime.regressions,
-    selectors: context.runtime.selectors,
-  },
-});
 
 const canonicalJson = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(item => canonicalJson(item)).join(',')}]`;
@@ -113,8 +106,14 @@ const extensionTransformOutputs = (
   const parsed = definition.schema.safeParse(operation);
   if (!parsed.success) return [];
 
-  const transformContext = transformContextOf(context);
-  const model = definition.outputModel(parsed.data as never, transformContext);
+  const model = definition.outputModel(parsed.data as never, {
+    model: context.source.data.model ?? [],
+    registries: {
+      reducers: context.runtime.reducers,
+      regressions: context.runtime.regressions,
+      selectors: context.runtime.selectors,
+    },
+  });
 
   return producedFieldsOfOutputModel(model);
 };
@@ -145,14 +144,6 @@ const assertExtensionTransformConflicts = (
     }
   }
 };
-
-/** 字段绑定与聚合操作的解析结果 */
-type ChartEncodingTransformResolution = Readonly<{
-  /** 已改写为直接字段消费形式的映射 */
-  encodings: JsonObject;
-  /** 由聚合映射合并生成的数据操作 */
-  records: ReadonlyArray<ChartAggregateOperation>;
-}>;
 
 /** 解析直接字段映射并将全部聚合映射合并为一条 Data `summarize` 操作；槽位未声明、聚合器非法、输出重名或与 `plotExtension.transform` 冲突时抛错 */
 export const resolveChartEncodingTransforms = <

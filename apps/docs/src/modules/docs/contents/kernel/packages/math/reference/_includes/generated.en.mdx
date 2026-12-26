@@ -56,12 +56,12 @@ Preserves zero span when `start === end`; for nonzero multiples of 360°, return
 
 <ApiTable variant="parameters">
 
-| Category   | Name               | Type / signature                 | Description                                                                 |
-| ---------- | ------------------ | -------------------------------- | --------------------------------------------------------------------------- |
-| Parameters | `start`            | `number`                         | Start angle in degrees                                                      |
-|            | `end`              | `number`                         | Original end angle in degrees                                               |
-|            | `counterClockwise` | `boolean`                        | Whether to sweep counterclockwise (decreasing angles) in screen coordinates |
-| Returns    | —                  | `{ start: number; end: number }` | Start and end angles aligned to the sweep direction                         |
+| Category   | Name               | Type / signature                                       | Description                                                                 |
+| ---------- | ------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Parameters | `start`            | `number`                                               | Start angle in degrees                                                      |
+|            | `end`              | `number`                                               | Original end angle in degrees                                               |
+|            | `counterClockwise` | `boolean`                                              | Whether to sweep counterclockwise (decreasing angles) in screen coordinates |
+| Returns    | —                  | `{`<br />`start: number;`<br />`end: number;`<br />`}` | Start and end angles aligned to the sweep direction                         |
 
 </ApiTable>
 
@@ -900,9 +900,9 @@ export type EllipseCircumscribeMode = 'proportional' | 'equal';
 
 <ApiTable variant="methods">
 
-| Member             | Signature                                                      | Description                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `minimalEnclosing` | `(points: Array<Vector2>, epsilon?: number) => Circle \| null` | Computes the minimum enclosing circle of a 2D point set (iterative Welzl algorithm)<br />`points`: 2D point set to enclose; neither the input array nor its order is mutated<br />`epsilon?`: Floating-point tolerance for point-in-circle checks, defaulting to `DEFAULT_EPSILON`<br />Returns: Minimum enclosing circle, or `null` when the input is empty |
+| Member             | Signature                                                       | Description                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `minimalEnclosing` | `(points: Array<Position>, epsilon?: number) => Circle \| null` | Computes the minimum enclosing circle of a 2D point set (iterative Welzl algorithm)<br />`points`: 2D point set to enclose; neither the input array nor its order is mutated<br />`epsilon?`: Floating-point tolerance for point-in-circle checks, defaulting to `DEFAULT_EPSILON`<br />Returns: Minimum enclosing circle, or `null` when the input is empty |
 
 </ApiTable>
 
@@ -911,7 +911,7 @@ export type EllipseCircumscribeMode = 'proportional' | 'equal';
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilon?: number) => Circle | null };
+export declare const circle: { minimalEnclosing: (points: Array<Position>, epsilon?: number) => Circle | null };
 ```
 
 </DocTab>
@@ -928,11 +928,12 @@ export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilo
 
 | Member                  | Signature                                                                           | Description                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `boundaryPoint`         | `(e: Ellipse, toward: Vector2) => Vector2`                                          | Computes the intersection between an ellipse boundary and a ray from its center toward a target point<br />Returns the ellipse center when the ellipse is degenerate (zero semi-axis) or the target coincides with the center<br />`e`: Ellipse definition<br />`toward`: Target point the ray is directed toward<br />Returns: Intersection coordinate on the ellipse boundary |
-| `center`                | `(e: Ellipse) => Vector2`                                                           | Returns the ellipse center as a new coordinate tuple                                                                                                                                                                                                                                                                                                                            |
-| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | Computes ellipse half-axes enclosing an inner box<br />`proportional` preserves the inner box aspect ratio; `equal` encloses the box in a circle<br />`innerHalfAxes`: Half-width and half-height of the box to enclose<br />`mode?`: Semiaxis strategy; defaults to 'proportional'<br />Returns: A new object containing the semiaxes of the enclosing ellipse                 |
-| `contains`              | `(e: Ellipse, p: Vector2) => boolean`                                               | Tests whether a point is inside an ellipse, including its boundary                                                                                                                                                                                                                                                                                                              |
+| `center`                | `(e: Ellipse) => Position`                                                          | Returns the ellipse center as a new coordinate tuple                                                                                                                                                                                                                                                                                                                            |
 | `inscribedInBox`        | `(box: CenteredBox) => Ellipse`                                                     | Ellipse inscribed in a rectangular box                                                                                                                                                                                                                                                                                                                                          |
+| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | Computes ellipse half-axes enclosing an inner box<br />`proportional` preserves the inner box aspect ratio; `equal` encloses the box in a circle<br />`innerHalfAxes`: Half-width and half-height of the box to enclose<br />`mode?`: Semiaxis strategy; defaults to 'proportional'<br />Returns: A new object containing the semiaxes of the enclosing ellipse                 |
+| `contains`              | `(e: Ellipse, p: Position) => boolean`                                              | Tests whether a point is inside an ellipse, including its boundary                                                                                                                                                                                                                                                                                                              |
+| `boundaryPoint`         | `(e: Ellipse, toward: Position) => Position`                                        | Computes the intersection between an ellipse boundary and a ray from its center toward a target point<br />Returns the ellipse center when the ellipse is degenerate (zero semi-axis) or the target coincides with the center<br />`e`: Ellipse definition<br />`toward`: Target point the ray is directed toward<br />Returns: Intersection coordinate on the ellipse boundary |
+| `bounds`                | `(e: Ellipse) => BoundsRect`                                                        | Computes the axis-aligned bounding rectangle of an ellipse with optional rotation in radians<br />Returns the unrotated local bounding rectangle when `rotate` is omitted or `0`; otherwise computes the exact analytic axis-aligned bounds after rotation<br />`e`: Ellipse definition (`rotate` in radians)<br />Returns: A new axis-aligned bounding rectangle               |
 
 </ApiTable>
 
@@ -942,11 +943,12 @@ export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilo
 
 ```ts
 export declare const ellipse: {
-  boundaryPoint: (e: Ellipse, toward: Vector2) => Vector2;
-  center: (e: Ellipse) => Vector2;
-  circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
-  contains: (e: Ellipse, p: Vector2) => boolean;
+  center: (e: Ellipse) => Position;
   inscribedInBox: (box: CenteredBox) => Ellipse;
+  circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
+  contains: (e: Ellipse, p: Position) => boolean;
+  boundaryPoint: (e: Ellipse, toward: Position) => Position;
+  bounds: (e: Ellipse) => BoundsRect;
 };
 ```
 
@@ -962,9 +964,9 @@ export declare const ellipse: {
 
 <ApiTable variant="methods">
 
-| Member          | Signature                                           | Description                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `containsPoint` | `(vertices: Array<Vector2>, p: Vector2) => boolean` | Tests whether a point lies inside a simple polygon (ray-casting parity rule)<br />Vertices only need to follow boundary order regardless of convexity or winding; results for points exactly on the boundary are unspecified and left to the caller<br />`vertices`: Ordered polygon vertices; always returns `false` for fewer than 3 vertices<br />`p`: Target point to test<br />Returns: Returns `true` when the point lies inside the polygon |
+| Member          | Signature                                             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `containsPoint` | `(vertices: Array<Position>, p: Position) => boolean` | Tests whether a point lies inside a simple polygon (ray-casting parity rule)<br />Vertices only need to follow boundary order regardless of convexity or winding; results for points exactly on the boundary are unspecified and left to the caller<br />`vertices`: Ordered polygon vertices; always returns `false` for fewer than 3 vertices<br />`p`: Target point to test<br />Returns: Returns `true` when the point lies inside the polygon |
 
 </ApiTable>
 
@@ -973,7 +975,7 @@ export declare const ellipse: {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vector2) => boolean };
+export declare const polygon: { containsPoint: (vertices: Array<Position>, p: Position) => boolean };
 ```
 
 </DocTab>
@@ -988,10 +990,10 @@ export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vec
 
 <ApiTable variant="methods">
 
-| Member         | Signature                                                | Description                                                                                                                                                                                                                                                   |
-| -------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circumCircle` | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Computes the circumcircle of a triangle (the circle passing through all three vertices)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Circumcircle, or `null` when the three vertices are collinear or nearly collinear |
-| `incircle`     | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | Computes the incircle of a triangle (the circle tangent to all three sides)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Incircle, or `null` when the vertices are collinear or degenerate                             |
+| Member         | Signature                                                   | Description                                                                                                                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `circumCircle` | `(a: Position, b: Position, c: Position) => Circle \| null` | Computes the circumcircle of a triangle (the circle passing through all three vertices)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Circumcircle, or `null` when the three vertices are collinear or nearly collinear |
+| `incircle`     | `(a: Position, b: Position, c: Position) => Circle \| null` | Computes the incircle of a triangle (the circle tangent to all three sides)<br />`a`: First vertex<br />`b`: Second vertex<br />`c`: Third vertex<br />Returns: Incircle, or `null` when the vertices are collinear or degenerate                             |
 
 </ApiTable>
 
@@ -1001,8 +1003,8 @@ export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vec
 
 ```ts
 export declare const triangle: {
-  circumCircle: (a: Vector2, b: Vector2, c: Vector2) => Circle | null;
-  incircle: (a: Vector2, b: Vector2, c: Vector2) => Circle | null;
+  circumCircle: (a: Position, b: Position, c: Position) => Circle | null;
+  incircle: (a: Position, b: Position, c: Position) => Circle | null;
 };
 ```
 
@@ -1403,6 +1405,36 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
+#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={222}>boundsRectsIntersect</ApiSourceLink>
+
+Callers must ensure input widths and heights are non-negative; returns `true` when edges touch
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature | Description                                                                |
+| ---------- | ------- | ---------------- | -------------------------------------------------------------------------- |
+| Parameters | `left`  | `BoundsRect`     | First bounding rectangle                                                   |
+|            | `right` | `BoundsRect`     | Second bounding rectangle                                                  |
+| Returns    | —       | `boolean`        | Returns `true` when the rectangles overlap on both axes, otherwise `false` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const boundsRectsIntersect: (left: BoundsRect, right: BoundsRect) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={97}>boundsToRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -1536,6 +1568,36 @@ export declare const expandBounds: (
 
 ```ts
 export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBounds) => BoundsHalfAxes;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={235}>intersectBoundsRects</ApiSourceLink>
+
+Callers must ensure input widths and heights are non-negative; returns a degenerate rectangle with zero width or height when only edges or corners touch, or `undefined` when disjoint
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature          | Description                                                                     |
+| ---------- | ------- | ------------------------- | ------------------------------------------------------------------------------- |
+| Parameters | `left`  | `BoundsRect`              | First bounding rectangle                                                        |
+|            | `right` | `BoundsRect`              | Second bounding rectangle                                                       |
+| Returns    | —       | `BoundsRect \| undefined` | A new intersection rectangle, or `undefined` when the rectangles do not overlap |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const intersectBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect | undefined;
 ```
 
 </DocTab>
@@ -1789,12 +1851,12 @@ export type InputLineLine = {
 
 <ApiTable variant="methods">
 
-| Member           | Signature                                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circleCircle`   | `(input: InputCircleCircle) => Array<Vector2>` | Computes the intersection points of two circles<br />Returns an empty array when concentric, contained, or disjoint; returns two coincident points for tangency for callers to deduplicate if needed<br />`input`: Center and radius of each circle<br />Returns: Array of intersection points (0 or 2 points)                                                                                                                              |
-| `lineCircle`     | `(input: InputLineCircle) => Array<Vector2>`   | Computes the intersection points of an infinite line and a circle<br />The line is defined by `origin` and `direction` (`direction` need not be unit length); tangency returns two coincident points for callers to deduplicate if needed<br />`input`: Line origin and direction, and circle center and radius<br />Returns: Array of intersection points (0 or 2 points), or an empty array for a degenerate direction or no intersection |
-| `lineLine`       | `(input: InputLineLine) => Vector2 \| null`    | Computes the intersection point of two infinite lines<br />`input`: Two defining points for each infinite line<br />Returns: Unique intersection point, or `null` when the lines are parallel or collinear                                                                                                                                                                                                                                  |
-| `segmentSegment` | `(input: InputLineLine) => Vector2 \| null`    | Computes the intersection point of two line segments<br />Includes endpoint contact; returns `null` when parallel, collinear (including overlapping), or disjoint<br />`input`: Endpoints of the two line segments<br />Returns: Unique intersection point, or `null` when disjoint or collinear                                                                                                                                            |
+| Member           | Signature                                                                        | Description                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `lineLine`       | `({ a1, a2, b1, b2 }: InputLineLine) => Position \| null`                        | `{ a1, a2, b1, b2 }`: Two defining points for each infinite line                                 |
+| `lineCircle`     | `({ origin, direction, center, radius }: InputLineCircle) => Array<Position>`    | `{ origin, direction, center, radius }`: Line origin and direction, and circle center and radius |
+| `circleCircle`   | `({ centerA, radiusA, centerB, radiusB }: InputCircleCircle) => Array<Position>` | `{ centerA, radiusA, centerB, radiusB }`: Center and radius of each circle                       |
+| `segmentSegment` | `({ a1, a2, b1, b2 }: InputLineLine) => Position \| null`                        | `{ a1, a2, b1, b2 }`: Endpoints of the two line segments                                         |
 
 </ApiTable>
 
@@ -1992,11 +2054,11 @@ Unlike the one-shot polyline estimate of `curve.approximateLength`, these utilit
 
 <ApiTable variant="methods">
 
-| Member        | Signature                                                                                                                                                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number`                                                                                                                           | Queries the cumulative arc length from the start of the curve to a normalized parameter<br />`model`: Curve length model built by `curveMetrics.prepare`<br />`parameter`: Normalized parameter; returns `0` for `<= 0` and `model.length` for `>= 1`<br />Returns: Prefix arc length from the start to `parameter`                                                                                                                                                                        |
-| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`                                                                                                                            | Inverts a cumulative distance along the curve to a normalized parameter `t`<br />Binary-searches the cumulative table to locate a subinterval, then solves with high-precision bisection inside that interval without remeasuring the whole curve<br />`model`: Curve length model built by `curveMetrics.prepare`<br />`distance`: Distance along the curve; returns `0` when `<= 0` or total length is `0`, and `1` when `>= totalLength`<br />Returns: Normalized parameter in `[0, 1]` |
-| `prepare`     | `(segment: CurveSegment) => Readonly<{ distances: readonly Array<number>; length: number; parameters: readonly Array<number>; segment: CurveSegment; tolerance: number }> \| null` | Prebuilds a reusable high-precision curve length model<br />Tabulates lines and circular arcs analytically and refines Bézier curves and elliptical arcs via adaptive 5-point Gauss quadrature; ideal for repeated forward/inverse arc-length queries on the same curve<br />`segment`: Curve segment to tabulate; must not be mutated during the model lifetime<br />Returns: Curve length model, or `null` if the length is non-finite or the subdivision budget is exhausted            |
+| Member        | Signature                                                | Description                                                                                                                                                                          |
+| ------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prepare`     | `(segment: CurveSegment) => CurveLengthModel \| null`    | `segment`: Curve segment to tabulate; must not be mutated during the model lifetime                                                                                                  |
+| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number` | `model`: Curve length model built by `curveMetrics.prepare`<br />`parameter`: Normalized parameter; returns `0` for `<= 0` and `model.length` for `>= 1`                             |
+| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`  | `model`: Curve length model built by `curveMetrics.prepare`<br />`distance`: Distance along the curve; returns `0` when `<= 0` or total length is `0`, and `1` when `>= totalLength` |
 
 </ApiTable>
 
@@ -2065,7 +2127,59 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 #### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={95}>CurveSegment</ApiSourceLink>
 
-<DocTabs defaultValue="line">
+<DocTabs defaultValue="arc">
+
+<DocTab value="arc" label="Members · Circular arc">
+
+<ApiTable>
+
+| Member              | Type       | Default | Description                                                                                         |
+| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position` | —       | Circle center                                                                                       |
+| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'arc'`    | —       | Curve kind                                                                                          |
+| `radius`            | `number`   | —       | Radius                                                                                              |
+| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="Members · Cubic Bézier">
+
+<ApiTable>
+
+| Member     | Type            | Default | Description          |
+| ---------- | --------------- | ------- | -------------------- |
+| `control1` | `Position`      | —       | First control point  |
+| `control2` | `Position`      | —       | Second control point |
+| `from`     | `Position`      | —       | Start point          |
+| `kind`     | `'cubicBezier'` | —       | Curve kind           |
+| `to`       | `Position`      | —       | End point            |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="ellipse-arc" label="Members · Elliptical arc">
+
+<ApiTable>
+
+| Member              | Type           | Default | Description                                                                                         |
+| ------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `center`            | `Position`     | —       | Ellipse center                                                                                      |
+| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
+| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                      |
+| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                          |
+| `radiusX`           | `number`       | —       | Local x half-axis                                                                                   |
+| `radiusY`           | `number`       | —       | Local y half-axis                                                                                   |
+| `rotationDeg?`      | `number`       | `0`     | Rotation angle of the ellipse relative to world coordinates in degrees                              |
+| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                    |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="line" label="Members · Line">
 
@@ -2091,58 +2205,6 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 | `from`    | `Position`          | —       | Start point   |
 | `kind`    | `'quadraticBezier'` | —       | Curve kind    |
 | `to`      | `Position`          | —       | End point     |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="cubic" label="Members · Cubic Bézier">
-
-<ApiTable>
-
-| Member     | Type            | Default | Description          |
-| ---------- | --------------- | ------- | -------------------- |
-| `control1` | `Position`      | —       | First control point  |
-| `control2` | `Position`      | —       | Second control point |
-| `from`     | `Position`      | —       | Start point          |
-| `kind`     | `'cubicBezier'` | —       | Curve kind           |
-| `to`       | `Position`      | —       | End point            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="arc" label="Members · Circular arc">
-
-<ApiTable>
-
-| Member              | Type       | Default | Description                                                                                         |
-| ------------------- | ---------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `center`            | `Position` | —       | Circle center                                                                                       |
-| `counterClockwise?` | `boolean`  | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
-| `endAngleDeg`       | `number`   | —       | End parameter angle in degrees                                                                      |
-| `kind`              | `'arc'`    | —       | Curve kind                                                                                          |
-| `radius`            | `number`   | —       | Radius                                                                                              |
-| `startAngleDeg`     | `number`   | —       | Start parameter angle in degrees                                                                    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="ellipse-arc" label="Members · Elliptical arc">
-
-<ApiTable>
-
-| Member              | Type           | Default | Description                                                                                         |
-| ------------------- | -------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `center`            | `Position`     | —       | Ellipse center                                                                                      |
-| `counterClockwise?` | `boolean`      | —       | Whether to sweep counterclockwise; when omitted, determined by the ordering of start and end angles |
-| `endAngleDeg`       | `number`       | —       | End parameter angle in degrees                                                                      |
-| `kind`              | `'ellipseArc'` | —       | Curve kind                                                                                          |
-| `radiusX`           | `number`       | —       | Local x half-axis                                                                                   |
-| `radiusY`           | `number`       | —       | Local y half-axis                                                                                   |
-| `rotationDeg?`      | `number`       | `0`     | Rotation angle of the ellipse relative to world coordinates in degrees                              |
-| `startAngleDeg`     | `number`       | —       | Start parameter angle in degrees                                                                    |
 
 </ApiTable>
 
@@ -2311,12 +2373,12 @@ export type QuadraticBezierCurveSegment = {
 
 | Member                | Signature                                                                                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                        | Computes the exact scalar projection range (`min` and `max`) of the curve along the given vector<br />Returns: Minimum and maximum dot products of points on the curve with `axis`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `catmullRomToCubic`   | `(knots: Array<Position>, tension: number) => Array<CubicSegment>`                               | Interpolates the knots with a centripetal Catmull-Rom spline (`α = 0.5`) and converts it into a continuous chain of cubic Bézier segments<br />Returns an empty array for fewer than 2 points; each segment ends exactly at the next input point<br />Returns: An array of `knots.length - 1` cubic Bézier segments                                                                                                                                                                                                                                                                                                                                       |
+| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | Samples the curve point and forward unit tangent at a normalized parameter<br />Clamps the parameter to `[0, 1]`; falls back to `[1, 0]` when the derivative is zero<br />Returns: Sampled point and unit tangent vector                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | Estimates the arc length of a curve segment<br />Returns analytic lengths for lines and circular arcs, and uniform-parameter polyline approximations with `sampleCount` for Bézier curves and elliptical arcs; use `curveMetrics` for high precision or repeated queries<br />`segment`: Curve segment to measure<br />`options?`: Sampling options; defaults to `{}` (`sampleCount` defaults to `32`)<br />Returns: Estimated curve length                                                                                                                                                                                                               |
-| `catmullRomToCubic`   | `(knots: Array<Vector2>, tension: number) => Array<CubicSegment>`                                | Converts a sequence of control points into a centripetal Catmull-Rom (α=0.5) cubic Bézier chain; returns an empty array for fewer than 2 points and hits each subsequent knot exactly<br />Returns an empty array for fewer than 2 points; each segment ends exactly at the next input point                                                                                                                                                                                                                                                                                                                                                              |
 | `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | Inverts a distance along a curve to a normalized parameter `t`<br />Uses the same discrete length model as `approximateLength`; a supplied `totalLength` must match the same `sampleCount`. Returns early when the midpoint length is within `DEFAULT_EPSILON` of the target distance<br />`segment`: Curve segment used to invert the distance<br />`distance`: Distance along the curve, clamped to `[0, totalLength]` when out of range<br />`options?`: Inversion options; defaults to `{}`, using each field default<br />Returns: Curve parameter in `[0, 1]`; returns `0` when the total length is non-finite or no greater than `DEFAULT_EPSILON` |
-| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { max: number; min: number }`                         | Scalar projection range of a curve along a vector, including interior extrema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | Samples the curve point and forward unit tangent at a normalized parameter<br />Clamps the parameter to `[0, 1]`; falls back to `[1, 0]` when the derivative is zero<br />`segment`: Curve segment to sample<br />`parameter`: Normalized parameter (`0` at start, `1` at end)<br />Returns: Sampled point and unit tangent vector                                                                                                                                                                                                                                                                                                                        |
-| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | Extracts a shape-preserving subsegment over the parameter interval `[fromParameter, toParameter]`<br />Clamps both parameters to `[0, 1]` and orders them ascending; uses exact De Casteljau subdivision for Bézier curves and preserves sweep direction for arcs<br />`segment`: Original curve segment<br />`fromParameter`: One endpoint parameter of the interval<br />`toParameter`: Other endpoint parameter of the interval<br />Returns: Sliced curve segment of the same kind                                                                                                                                                                    |
+| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | Extracts a shape-preserving subsegment over the parameter interval `[fromParameter, toParameter]`<br />Clamps both parameters to `[0, 1]` and orders them ascending; uses exact De Casteljau subdivision for Bézier curves and preserves sweep direction for arcs<br />Returns: Sliced curve segment of the same kind                                                                                                                                                                                                                                                                                                                                     |
 
 </ApiTable>
 
@@ -2326,11 +2388,11 @@ export type QuadraticBezierCurveSegment = {
 
 ```ts
 export declare const curve: {
-  approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
-  catmullRomToCubic: (knots: Array<Vector2>, tension: number) => Array<CubicSegment>;
-  parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;
-  projectedRange: (segment: CurveSegment, axis: Vector2) => { max: number; min: number };
+  projectedRange: (segment: CurveSegment, axis: Vector2) => { min: number; max: number };
+  catmullRomToCubic: (knots: Array<Position>, tension: number) => Array<CubicSegment>;
   sampleAt: (segment: CurveSegment, parameter: number) => CurveSegmentSample;
+  approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
+  parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;
   slice: (segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment;
 };
 ```
@@ -2340,6 +2402,12 @@ export declare const curve: {
 </DocTabs>
 
 ## Vectors and numbers
+
+#### <ApiSourceLink label={"NumericRange"} path={"packages/kernel/math/src/primitives/range.ts"} startLine={2}>NumericRange</ApiSourceLink>
+
+```ts
+export type NumericRange = readonly [number, number];
+```
 
 #### <ApiSourceLink label={"Position"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={8}>Position</ApiSourceLink>
 
@@ -2373,13 +2441,13 @@ export const DEFAULT_EPSILON = 1e-9;
 
 <ApiTable variant="methods">
 
-| Member        | Signature                                                                   | Description                                                                                                                                                                                   |
-| ------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `against`     | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Moves backward opposite a given direction: `origin - direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector  |
-| `along`       | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | Moves forward along a given direction: `origin + direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector      |
-| `distance`    | `(a: Vector2, b: Vector2) => number`                                        | Computes the Euclidean distance between two points                                                                                                                                            |
-| `isEqual`     | `(a: Vector2, b: Vector2) => boolean`                                       | Checks whether two points have strictly equal coordinates without tolerance                                                                                                                   |
-| `shiftToward` | `(sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2` | Moves the source point toward the target point by the given distance<br />Returns `sourcePoint` as-is when `distance` is 0 or points coincide; negative `distance` moves away from the target |
+| Member        | Signature                                                                      | Description                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `distance`    | `(a: Position, b: Position) => number`                                         | Computes the Euclidean distance between two points                                                                                                                                            |
+| `along`       | `(origin: Position, direction: Vector2, length: number) => Position`           | Moves forward along a given direction: `origin + direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector      |
+| `against`     | `(origin: Position, direction: Vector2, length: number) => Position`           | Moves backward opposite a given direction: `origin - direction * length`<br />Does not normalize `direction`; actual displacement equals `\|length\|` only when `direction` is a unit vector  |
+| `shiftToward` | `(sourcePoint: Position, targetPoint: Position, distance: number) => Position` | Moves the source point toward the target point by the given distance<br />Returns `sourcePoint` as-is when `distance` is 0 or points coincide; negative `distance` moves away from the target |
+| `isEqual`     | `(a: Position, b: Position) => boolean`                                        | Checks whether two points have strictly equal coordinates without tolerance                                                                                                                   |
 
 </ApiTable>
 
@@ -2389,11 +2457,11 @@ export const DEFAULT_EPSILON = 1e-9;
 
 ```ts
 export declare const point: {
-  against: (origin: Vector2, direction: Vector2, length: number) => Vector2;
-  along: (origin: Vector2, direction: Vector2, length: number) => Vector2;
-  distance: (a: Vector2, b: Vector2) => number;
-  isEqual: (a: Vector2, b: Vector2) => boolean;
-  shiftToward: (sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2;
+  distance: (a: Position, b: Position) => number;
+  along: (origin: Position, direction: Vector2, length: number) => Position;
+  against: (origin: Position, direction: Vector2, length: number) => Position;
+  shiftToward: (sourcePoint: Position, targetPoint: Position, distance: number) => Position;
+  isEqual: (a: Position, b: Position) => boolean;
 };
 ```
 
@@ -2412,15 +2480,15 @@ export declare const point: {
 | Member             | Signature                                                       | Description                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `add`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector addition: `a + b`                                                                                                                                                                                                                                                                                                                                           |
-| `cross`            | `(a: Vector2, b: Vector2) => number`                            | Scalar 2D cross product (`a.x * b.y - a.y * b.x`)                                                                                                                                                                                                                                                                                                                  |
+| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector subtraction: `a - b`                                                                                                                                                                                                                                                                                                                                        |
+| `scale`            | `(a: Vector2, k: number) => Vector2`                            | Scalar multiplication: `a * k`                                                                                                                                                                                                                                                                                                                                     |
 | `dot`              | `(a: Vector2, b: Vector2) => number`                            | Vector dot product                                                                                                                                                                                                                                                                                                                                                 |
-| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | Converts an angle in degrees into a unit direction vector                                                                                                                                                                                                                                                                                                          |
+| `cross`            | `(a: Vector2, b: Vector2) => number`                            | Scalar 2D cross product (`a.x * b.y - a.y * b.x`)                                                                                                                                                                                                                                                                                                                  |
 | `length`           | `(a: Vector2) => number`                                        | Vector length (Euclidean norm)                                                                                                                                                                                                                                                                                                                                     |
-| `normal`           | `(a: Vector2) => Vector2`                                       | Perpendicular normal vector `[-y, x]`, preserving vector length                                                                                                                                                                                                                                                                                                    |
 | `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | Normalizes a vector; returns the fallback vector when length is below tolerance<br />`a`: Vector to normalize<br />`fallback?`: Fallback vector returned by reference when degenerate, defaulting to `[1, 0]`<br />`epsilon?`: Length threshold below which the vector is treated as zero, defaulting to `DEFAULT_EPSILON`<br />Returns: Unit vector or `fallback` |
 | `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | Normalizes a vector; returns `null` when length is non-finite or no greater than tolerance<br />`a`: Vector to normalize<br />`epsilon?`: Length threshold for treating the vector as zero, defaulting to `0`<br />Returns: Unit vector, or `null` when degenerate                                                                                                 |
-| `scale`            | `(a: Vector2, k: number) => Vector2`                            | Scalar multiplication: `a * k`                                                                                                                                                                                                                                                                                                                                     |
-| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | Vector subtraction: `a - b`                                                                                                                                                                                                                                                                                                                                        |
+| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | Converts an angle in degrees into a unit direction vector                                                                                                                                                                                                                                                                                                          |
+| `normal`           | `(a: Vector2) => Vector2`                                       | Perpendicular normal vector `[-y, x]`, preserving vector length                                                                                                                                                                                                                                                                                                    |
 
 </ApiTable>
 
@@ -2431,15 +2499,15 @@ export declare const point: {
 ```ts
 export declare const vector2: {
   add: (a: Vector2, b: Vector2) => Vector2;
-  cross: (a: Vector2, b: Vector2) => number;
+  sub: (a: Vector2, b: Vector2) => Vector2;
+  scale: (a: Vector2, k: number) => Vector2;
   dot: (a: Vector2, b: Vector2) => number;
-  fromAngleDegrees: (angle: number) => Vector2;
+  cross: (a: Vector2, b: Vector2) => number;
   length: (a: Vector2) => number;
-  normal: (a: Vector2) => Vector2;
   normalize: (a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2;
   normalizeOrNull: (a: Vector2, epsilon?: number) => Vector2 | null;
-  scale: (a: Vector2, k: number) => Vector2;
-  sub: (a: Vector2, b: Vector2) => Vector2;
+  fromAngleDegrees: (angle: number) => Vector2;
+  normal: (a: Vector2) => Vector2;
 };
 ```
 

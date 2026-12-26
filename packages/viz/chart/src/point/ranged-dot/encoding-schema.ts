@@ -11,19 +11,19 @@ import {
 } from '../../_chart/schemas';
 import { PointColorEncodingSchema } from '../_shared';
 
-/** Ranged Dot category 字段映射 */
+/** 范围点图分类轴字段映射 */
 export const RangedDotCategoryEncodingSchema = createChartPositionEncodingSchema('y', 'Ranged Dot');
 
-/** Ranged Dot start 字段映射 */
+/** 范围点图起点数值字段映射 */
 export const RangedDotStartEncodingSchema = createChartPositionEncodingSchema('x', 'Ranged Dot');
 
-/** Ranged Dot end 字段映射 */
+/** 范围点图终点数值字段映射 */
 export const RangedDotEndEncodingSchema = createChartPositionEncodingSchema('x', 'Ranged Dot');
 
-/** Ranged Dot 共享颜色字段映射 */
+/** 范围点图共享颜色字段映射 */
 export const RangedDotColorEncodingSchema = PointColorEncodingSchema.describe('Ranged Dot shared color field mapping');
 
-/** Ranged Dot Chart 精确字段映射计划 */
+/** 范围点图字段编码映射 */
 export const RangedDotChartEncodingsSchema = strictObject({
   category: RangedDotCategoryEncodingSchema,
   start: RangedDotStartEncodingSchema,

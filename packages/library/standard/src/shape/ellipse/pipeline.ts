@@ -31,12 +31,9 @@ export const lowerEllipse = (source: IREllipse): IRPath => {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
-      {
-        type: 'step',
-        kind: 'ellipsePath',
-        radius,
-        ...(angles ? { ...angles, closed: source.closed ?? ShapeCloseMode.Chord } : {}),
-      },
+      angles
+        ? { type: 'step', kind: 'ellipsePath', radius, ...angles, closed: source.closed ?? ShapeCloseMode.Chord }
+        : { type: 'step', kind: 'ellipsePath', radius },
     ],
   };
 };

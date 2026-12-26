@@ -14,7 +14,7 @@ export const DataSortOrder = {
 /** 数据排序方向取值 */
 export type DataSortOrder = ValueOf<typeof DataSortOrder>;
 
-/** 校验单条行排序规则（字段名与可选排序方向） */
+/** 单字段排序规则 */
 export const OrderBySchema = strictObject({
   field: NonBlankStringSchema.describe('Order field'),
   order: zodEnum(DataSortOrder).optional().describe('Sort direction; default ascending'),

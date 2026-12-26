@@ -56,12 +56,12 @@ export const RAD_TO_DEG = 180 / Math.PI;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称               | 类型 / 签名                      | 说明                                   |
-| ------ | ------------------ | -------------------------------- | -------------------------------------- |
-| 参数   | `start`            | `number`                         | 起始角（度）                           |
-|        | `end`              | `number`                         | 原始终止角（度）                       |
-|        | `counterClockwise` | `boolean`                        | 是否沿屏幕坐标系逆时针（角度递减）扫描 |
-| 返回值 | —                  | `{ start: number; end: number }` | 对齐扫描方向后的起止角                 |
+| 类别   | 名称               | 类型 / 签名                                            | 说明                                   |
+| ------ | ------------------ | ------------------------------------------------------ | -------------------------------------- |
+| 参数   | `start`            | `number`                                               | 起始角（度）                           |
+|        | `end`              | `number`                                               | 原始终止角（度）                       |
+|        | `counterClockwise` | `boolean`                                              | 是否沿屏幕坐标系逆时针（角度递减）扫描 |
+| 返回值 | —                  | `{`<br />`start: number;`<br />`end: number;`<br />`}` | 对齐扫描方向后的起止角                 |
 
 </ApiTable>
 
@@ -900,9 +900,9 @@ export type EllipseCircumscribeMode = 'proportional' | 'equal';
 
 <ApiTable variant="methods">
 
-| 成员               | 签名                                                           | 说明                                                                                                                                                                                                                            |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimalEnclosing` | `(points: Array<Vector2>, epsilon?: number) => Circle \| null` | 计算覆盖二维点集的最小外接圆（Welzl 迭代式算法）<br />`points`: 待包围的二维点集；不会修改输入数组或顺序<br />`epsilon?`: 判断点是否落在圆内的浮点容差，默认 `DEFAULT_EPSILON`<br />返回值: 最小外接圆；输入为空集时返回 `null` |
+| 成员               | 签名                                                            | 说明                                                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimalEnclosing` | `(points: Array<Position>, epsilon?: number) => Circle \| null` | 计算覆盖二维点集的最小外接圆（Welzl 迭代式算法）<br />`points`: 待包围的二维点集；不会修改输入数组或顺序<br />`epsilon?`: 判断点是否落在圆内的浮点容差，默认 `DEFAULT_EPSILON`<br />返回值: 最小外接圆；输入为空集时返回 `null` |
 
 </ApiTable>
 
@@ -911,7 +911,7 @@ export type EllipseCircumscribeMode = 'proportional' | 'equal';
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilon?: number) => Circle | null };
+export declare const circle: { minimalEnclosing: (points: Array<Position>, epsilon?: number) => Circle | null };
 ```
 
 </DocTab>
@@ -928,11 +928,12 @@ export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilo
 
 | 成员                    | 签名                                                                                | 说明                                                                                                                                                                                                                                 |
 | ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `boundaryPoint`         | `(e: Ellipse, toward: Vector2) => Vector2`                                          | 计算从椭圆中心射向目标点的射线与椭圆边界的交点<br />椭圆退化（半轴为 0）或目标点与中心重合时返回椭圆中心<br />`e`: 椭圆定义<br />`toward`: 射线指向的目标点<br />返回值: 椭圆边界上的交点坐标                                        |
-| `center`                | `(e: Ellipse) => Vector2`                                                           | 返回椭圆中心的新坐标元组                                                                                                                                                                                                             |
-| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | 包住内部盒的椭圆外接半轴<br />`proportional` 保持内部盒宽高比例，`equal` 使用等轴圆包住内部盒<br />`innerHalfAxes`: 待包围矩形盒的半宽与半高<br />`mode?`: 半轴策略；默认 'proportional'<br />返回值: 包住矩形盒的椭圆半轴，新建对象 |
-| `contains`              | `(e: Ellipse, p: Vector2) => boolean`                                               | 判断点是否在椭圆内，含边界                                                                                                                                                                                                           |
+| `center`                | `(e: Ellipse) => Position`                                                          | 返回椭圆中心的新坐标元组                                                                                                                                                                                                             |
 | `inscribedInBox`        | `(box: CenteredBox) => Ellipse`                                                     | 矩形盒的内接椭圆                                                                                                                                                                                                                     |
+| `circumscribedHalfAxes` | `(innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes` | 包住内部盒的椭圆外接半轴<br />`proportional` 保持内部盒宽高比例，`equal` 使用等轴圆包住内部盒<br />`innerHalfAxes`: 待包围矩形盒的半宽与半高<br />`mode?`: 半轴策略；默认 'proportional'<br />返回值: 包住矩形盒的椭圆半轴，新建对象 |
+| `contains`              | `(e: Ellipse, p: Position) => boolean`                                              | 判断点是否在椭圆内，含边界                                                                                                                                                                                                           |
+| `boundaryPoint`         | `(e: Ellipse, toward: Position) => Position`                                        | 计算从椭圆中心射向目标点的射线与椭圆边界的交点<br />椭圆退化（半轴为 0）或目标点与中心重合时返回椭圆中心<br />`e`: 椭圆定义<br />`toward`: 射线指向的目标点<br />返回值: 椭圆边界上的交点坐标                                        |
+| `bounds`                | `(e: Ellipse) => BoundsRect`                                                        | 计算椭圆（支持可选旋转弧度）的轴对齐外接矩形<br />`rotate` 省略或为 `0` 时直接返回局部未旋转外接矩形；否则按解析极值计算旋转后的精确轴对齐包围盒<br />`e`: 椭圆定义（`rotate` 单位为弧度）<br />返回值: 新建的轴对齐外接矩形         |
 
 </ApiTable>
 
@@ -942,11 +943,12 @@ export declare const circle: { minimalEnclosing: (points: Array<Vector2>, epsilo
 
 ```ts
 export declare const ellipse: {
-  boundaryPoint: (e: Ellipse, toward: Vector2) => Vector2;
-  center: (e: Ellipse) => Vector2;
-  circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
-  contains: (e: Ellipse, p: Vector2) => boolean;
+  center: (e: Ellipse) => Position;
   inscribedInBox: (box: CenteredBox) => Ellipse;
+  circumscribedHalfAxes: (innerHalfAxes: BoundsHalfAxes, mode?: EllipseCircumscribeMode) => BoundsHalfAxes;
+  contains: (e: Ellipse, p: Position) => boolean;
+  boundaryPoint: (e: Ellipse, toward: Position) => Position;
+  bounds: (e: Ellipse) => BoundsRect;
 };
 ```
 
@@ -962,9 +964,9 @@ export declare const ellipse: {
 
 <ApiTable variant="methods">
 
-| 成员            | 签名                                                | 说明                                                                                                                                                                                                                                                                                        |
-| --------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `containsPoint` | `(vertices: Array<Vector2>, p: Vector2) => boolean` | 判断点是否位于简单多边形内部（射线奇偶规则）<br />顶点按边界顺序提供即可，不限制凹凸性或顺逆时针绕向；点恰好落在边界上时结果未定义，调用方需按自身语义处理<br />`vertices`: 多边形顶点列表；少于 3 个顶点时恒返回 `false`<br />`p`: 待判断的目标点<br />返回值: 点在多边形内部时返回 `true` |
+| 成员            | 签名                                                  | 说明                                                                                                                                                                                                                                                                                        |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `containsPoint` | `(vertices: Array<Position>, p: Position) => boolean` | 判断点是否位于简单多边形内部（射线奇偶规则）<br />顶点按边界顺序提供即可，不限制凹凸性或顺逆时针绕向；点恰好落在边界上时结果未定义，调用方需按自身语义处理<br />`vertices`: 多边形顶点列表；少于 3 个顶点时恒返回 `false`<br />`p`: 待判断的目标点<br />返回值: 点在多边形内部时返回 `true` |
 
 </ApiTable>
 
@@ -973,7 +975,7 @@ export declare const ellipse: {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vector2) => boolean };
+export declare const polygon: { containsPoint: (vertices: Array<Position>, p: Position) => boolean };
 ```
 
 </DocTab>
@@ -988,10 +990,10 @@ export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vec
 
 <ApiTable variant="methods">
 
-| 成员           | 签名                                                     | 说明                                                                                                                                                       |
-| -------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circumCircle` | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | 计算三角形的外接圆（经过三个顶点的圆）<br />`a`: 第一个顶点<br />`b`: 第二个顶点<br />`c`: 第三个顶点<br />返回值: 外接圆；三点共线或近似共线时返回 `null` |
-| `incircle`     | `(a: Vector2, b: Vector2, c: Vector2) => Circle \| null` | 计算三角形的内切圆（与三条边相切的圆）<br />`a`: 第一个顶点<br />`b`: 第二个顶点<br />`c`: 第三个顶点<br />返回值: 内切圆；三点共线或退化时返回 `null`     |
+| 成员           | 签名                                                        | 说明                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `circumCircle` | `(a: Position, b: Position, c: Position) => Circle \| null` | 计算三角形的外接圆（经过三个顶点的圆）<br />`a`: 第一个顶点<br />`b`: 第二个顶点<br />`c`: 第三个顶点<br />返回值: 外接圆；三点共线或近似共线时返回 `null` |
+| `incircle`     | `(a: Position, b: Position, c: Position) => Circle \| null` | 计算三角形的内切圆（与三条边相切的圆）<br />`a`: 第一个顶点<br />`b`: 第二个顶点<br />`c`: 第三个顶点<br />返回值: 内切圆；三点共线或退化时返回 `null`     |
 
 </ApiTable>
 
@@ -1001,8 +1003,8 @@ export declare const polygon: { containsPoint: (vertices: Array<Vector2>, p: Vec
 
 ```ts
 export declare const triangle: {
-  circumCircle: (a: Vector2, b: Vector2, c: Vector2) => Circle | null;
-  incircle: (a: Vector2, b: Vector2, c: Vector2) => Circle | null;
+  circumCircle: (a: Position, b: Position, c: Position) => Circle | null;
+  incircle: (a: Position, b: Position, c: Position) => Circle | null;
 };
 ```
 
@@ -1403,6 +1405,36 @@ export declare const boundsOf: (points: ReadonlyArray<Position>) => AxisAlignedB
 
 </DocTabs>
 
+#### <ApiSourceLink label={"boundsRectsIntersect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={222}>boundsRectsIntersect</ApiSourceLink>
+
+调用方须保证输入矩形的宽高非负；边界重合时返回 `true`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名  | 说明                                                        |
+| ------ | ------- | ------------ | ----------------------------------------------------------- |
+| 参数   | `left`  | `BoundsRect` | 第一个外接矩形                                              |
+|        | `right` | `BoundsRect` | 第二个外接矩形                                              |
+| 返回值 | —       | `boolean`    | 两矩形在水平和垂直区间均重叠时返回 `true`，否则返回 `false` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const boundsRectsIntersect: (left: BoundsRect, right: BoundsRect) => boolean;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"boundsToRect"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={97}>boundsToRect</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -1536,6 +1568,36 @@ export declare const expandBounds: (
 
 ```ts
 export declare const halfAxesOfBounds: ({ maxX, maxY, minX, minY }: AxisAlignedBounds) => BoundsHalfAxes;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"intersectBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={235}>intersectBoundsRects</ApiSourceLink>
+
+调用方须保证输入矩形的宽高非负；仅边或角接触时返回宽或高为 `0` 的退化矩形，不相交时返回 `undefined`
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名               | 说明                                               |
+| ------ | ------- | ------------------------- | -------------------------------------------------- |
+| 参数   | `left`  | `BoundsRect`              | 第一个外接矩形                                     |
+|        | `right` | `BoundsRect`              | 第二个外接矩形                                     |
+| 返回值 | —       | `BoundsRect \| undefined` | 新建的交集外接矩形；两矩形无重叠时返回 `undefined` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const intersectBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect | undefined;
 ```
 
 </DocTab>
@@ -1789,12 +1851,12 @@ export type InputLineLine = {
 
 <ApiTable variant="methods">
 
-| 成员             | 签名                                           | 说明                                                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circleCircle`   | `(input: InputCircleCircle) => Array<Vector2>` | 计算两个圆的交点<br />同心、内含或相离时返回空数组；外切或内切时返回两个重合点，由调用方按需去重<br />`input`: 两个圆各自的圆心和半径<br />返回值: 交点数组（0 个或 2 个点）                                                                    |
-| `lineCircle`     | `(input: InputLineCircle) => Array<Vector2>`   | 计算无限直线与圆的交点<br />直线由 `origin` 与 `direction` 定义（`direction` 无需单位化）；相切时返回两个重合点，由调用方按需去重<br />`input`: 直线原点、方向与圆心、半径<br />返回值: 交点数组（0 个或 2 个点）；方向退化或无交点时返回空数组 |
-| `lineLine`       | `(input: InputLineLine) => Vector2 \| null`    | 计算两条无限直线的交点<br />`input`: 两条直线各自的两个定义点<br />返回值: 唯一交点坐标；两直线平行或共线时返回 `null`                                                                                                                          |
-| `segmentSegment` | `(input: InputLineLine) => Vector2 \| null`    | 计算两条线段的交点<br />含端点接触；平行、共线（含重叠）或不相交时返回 `null`<br />`input`: 两条线段各自的端点<br />返回值: 唯一交点坐标；不相交或共线时返回 `null`                                                                             |
+| 成员             | 签名                                                                             | 说明                                                                |
+| ---------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `lineLine`       | `({ a1, a2, b1, b2 }: InputLineLine) => Position \| null`                        | `{ a1, a2, b1, b2 }`: 两条直线各自的两个定义点                      |
+| `lineCircle`     | `({ origin, direction, center, radius }: InputLineCircle) => Array<Position>`    | `{ origin, direction, center, radius }`: 直线原点、方向与圆心、半径 |
+| `circleCircle`   | `({ centerA, radiusA, centerB, radiusB }: InputCircleCircle) => Array<Position>` | `{ centerA, radiusA, centerB, radiusB }`: 两个圆各自的圆心和半径    |
+| `segmentSegment` | `({ a1, a2, b1, b2 }: InputLineLine) => Position \| null`                        | `{ a1, a2, b1, b2 }`: 两条线段各自的端点                            |
 
 </ApiTable>
 
@@ -1992,11 +2054,11 @@ export type CurveLengthModel = Readonly<{
 
 <ApiTable variant="methods">
 
-| 成员          | 签名                                                                                                                                                                               | 说明                                                                                                                                                                                                                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number`                                                                                                                           | 根据归一化参数查询从曲线起点到该处的累计弧长<br />`model`: 由 `curveMetrics.prepare` 构建的曲线长度模型<br />`parameter`: 归一化参数；小于等于 0 返回 `0`，大于等于 1 返回 `model.length`<br />返回值: 从起点到 `parameter` 处的前缀弧长                                                                         |
-| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`                                                                                                                            | 根据沿曲线的累计距离反解归一化参数 `t`<br />先在累计距离表中二分定位小区间，再在区间内高精度二分求解，不重新测量整条曲线<br />`model`: 由 `curveMetrics.prepare` 构建的曲线长度模型<br />`distance`: 沿曲线的距离；小于等于 0 或总长为 0 返回 `0`，大于等于总长返回 `1`<br />返回值: `[0, 1]` 范围内的归一化参数 |
-| `prepare`     | `(segment: CurveSegment) => Readonly<{ distances: readonly Array<number>; length: number; parameters: readonly Array<number>; segment: CurveSegment; tolerance: number }> \| null` | 预构建可反复查询的高精度曲线长度模型<br />直线与圆弧直接解析建表；贝塞尔曲线与椭圆弧通过自适应 5 点 Gauss 求积细分区间，适合需要对同一条曲线多次执行弧长正反解的场景<br />`segment`: 待建表的曲线段；在模型使用期间不得原地修改<br />返回值: 曲线长度模型；若曲线长度非有限或细分预算耗尽，返回 `null`           |
+| 成员          | 签名                                                     | 说明                                                                                                                                      |
+| ------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `prepare`     | `(segment: CurveSegment) => CurveLengthModel \| null`    | `segment`: 待建表的曲线段；在模型使用期间不得原地修改                                                                                     |
+| `distanceAt`  | `(model: CurveLengthModel, parameter: number) => number` | `model`: 由 `curveMetrics.prepare` 构建的曲线长度模型<br />`parameter`: 归一化参数；小于等于 0 返回 `0`，大于等于 1 返回 `model.length`   |
+| `parameterAt` | `(model: CurveLengthModel, distance: number) => number`  | `model`: 由 `curveMetrics.prepare` 构建的曲线长度模型<br />`distance`: 沿曲线的距离；小于等于 0 或总长为 0 返回 `0`，大于等于总长返回 `1` |
 
 </ApiTable>
 
@@ -2065,7 +2127,59 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 #### <ApiSourceLink label={"CurveSegment"} path={"packages/kernel/math/src/algorithms/curve.ts"} startLine={95}>CurveSegment</ApiSourceLink>
 
-<DocTabs defaultValue="line">
+<DocTabs defaultValue="arc">
+
+<DocTab value="arc" label="属性 · 圆弧">
+
+<ApiTable>
+
+| 成员                | 类型       | 默认值 | 说明                                       |
+| ------------------- | ---------- | ------ | ------------------------------------------ |
+| `center`            | `Position` | —      | 圆心                                       |
+| `counterClockwise?` | `boolean`  | —      | 是否逆时针扫描；省略时由起止角大小关系决定 |
+| `endAngleDeg`       | `number`   | —      | 终止参数角（度）                           |
+| `kind`              | `'arc'`    | —      | 曲线种类                                   |
+| `radius`            | `number`   | —      | 半径                                       |
+| `startAngleDeg`     | `number`   | —      | 起始参数角（度）                           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="cubic" label="属性 · 三次贝塞尔">
+
+<ApiTable>
+
+| 成员       | 类型            | 默认值 | 说明         |
+| ---------- | --------------- | ------ | ------------ |
+| `control1` | `Position`      | —      | 第一个控制点 |
+| `control2` | `Position`      | —      | 第二个控制点 |
+| `from`     | `Position`      | —      | 起点         |
+| `kind`     | `'cubicBezier'` | —      | 曲线种类     |
+| `to`       | `Position`      | —      | 终点         |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="ellipse-arc" label="属性 · 椭圆弧">
+
+<ApiTable>
+
+| 成员                | 类型           | 默认值 | 说明                                       |
+| ------------------- | -------------- | ------ | ------------------------------------------ |
+| `center`            | `Position`     | —      | 椭圆中心                                   |
+| `counterClockwise?` | `boolean`      | —      | 是否逆时针扫描；省略时由起止角大小关系决定 |
+| `endAngleDeg`       | `number`       | —      | 终止参数角（度）                           |
+| `kind`              | `'ellipseArc'` | —      | 曲线种类                                   |
+| `radiusX`           | `number`       | —      | 本地 x 半轴                                |
+| `radiusY`           | `number`       | —      | 本地 y 半轴                                |
+| `rotationDeg?`      | `number`       | `0`    | 椭圆相对世界坐标系的旋转角（度）           |
+| `startAngleDeg`     | `number`       | —      | 起始参数角（度）                           |
+
+</ApiTable>
+
+</DocTab>
 
 <DocTab value="line" label="属性 · 直线">
 
@@ -2091,58 +2205,6 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 | `from`    | `Position`          | —      | 起点     |
 | `kind`    | `'quadraticBezier'` | —      | 曲线种类 |
 | `to`      | `Position`          | —      | 终点     |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="cubic" label="属性 · 三次贝塞尔">
-
-<ApiTable>
-
-| 成员       | 类型            | 默认值 | 说明         |
-| ---------- | --------------- | ------ | ------------ |
-| `control1` | `Position`      | —      | 第一个控制点 |
-| `control2` | `Position`      | —      | 第二个控制点 |
-| `from`     | `Position`      | —      | 起点         |
-| `kind`     | `'cubicBezier'` | —      | 曲线种类     |
-| `to`       | `Position`      | —      | 终点         |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="arc" label="属性 · 圆弧">
-
-<ApiTable>
-
-| 成员                | 类型       | 默认值 | 说明                                       |
-| ------------------- | ---------- | ------ | ------------------------------------------ |
-| `center`            | `Position` | —      | 圆心                                       |
-| `counterClockwise?` | `boolean`  | —      | 是否逆时针扫描；省略时由起止角大小关系决定 |
-| `endAngleDeg`       | `number`   | —      | 终止参数角（度）                           |
-| `kind`              | `'arc'`    | —      | 曲线种类                                   |
-| `radius`            | `number`   | —      | 半径                                       |
-| `startAngleDeg`     | `number`   | —      | 起始参数角（度）                           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="ellipse-arc" label="属性 · 椭圆弧">
-
-<ApiTable>
-
-| 成员                | 类型           | 默认值 | 说明                                       |
-| ------------------- | -------------- | ------ | ------------------------------------------ |
-| `center`            | `Position`     | —      | 椭圆中心                                   |
-| `counterClockwise?` | `boolean`      | —      | 是否逆时针扫描；省略时由起止角大小关系决定 |
-| `endAngleDeg`       | `number`       | —      | 终止参数角（度）                           |
-| `kind`              | `'ellipseArc'` | —      | 曲线种类                                   |
-| `radiusX`           | `number`       | —      | 本地 x 半轴                                |
-| `radiusY`           | `number`       | —      | 本地 y 半轴                                |
-| `rotationDeg?`      | `number`       | `0`    | 椭圆相对世界坐标系的旋转角（度）           |
-| `startAngleDeg`     | `number`       | —      | 起始参数角（度）                           |
 
 </ApiTable>
 
@@ -2311,12 +2373,12 @@ export type QuadraticBezierCurveSegment = {
 
 | 成员                  | 签名                                                                                             | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { min: number; max: number; }`                        | 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）<br />返回值: 曲线上所有点与 `axis` 点积的最小值和最大值                                                                                                                                                                                                                                                                                                                                                      |
+| `catmullRomToCubic`   | `(knots: Array<Position>, tension: number) => Array<CubicSegment>`                               | 用向心 Catmull-Rom 样条（`α = 0.5`）穿过给定控制点序列，转换为连续三次贝塞尔段链<br />输入少于 2 个点时返回空数组；每段终点严格经过下一个输入点<br />返回值: 长度为 `knots.length - 1` 的三次贝塞尔段数组                                                                                                                                                                                                                                                               |
+| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | 在指定归一化参数位置采样曲线坐标与前进方向切线<br />参数会自动夹紧到 `[0, 1]`；零导数时切线回退为 `[1, 0]`<br />返回值: 采样点与单位切线向量                                                                                                                                                                                                                                                                                                                            |
 | `approximateLength`   | `(segment: CurveSegment, options?: CurveApproximationOptions) => number`                         | 估算曲线段的弧长<br />直线与圆弧直接返回解析长度；贝塞尔曲线与椭圆弧按 `sampleCount` 等参数折线近似；需要高精度或多次复用查询时请使用 `curveMetrics`<br />`segment`: 待测量的曲线段<br />`options?`: 采样配置；默认 `{}`（`sampleCount` 默认 `32`）<br />返回值: 曲线估算长度                                                                                                                                                                                           |
-| `catmullRomToCubic`   | `(knots: Array<Vector2>, tension: number) => Array<CubicSegment>`                                | 将控制点序列转为向心 Catmull-Rom（α=0.5）三次贝塞尔段链，少于 2 点返回空数组且每段终点命中下一节点<br />输入少于 2 个点时返回空数组；每段终点严格经过下一个输入点                                                                                                                                                                                                                                                                                                       |
 | `parameterAtDistance` | `(segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number` | 将沿曲线的距离反解为归一化参数 `t`<br />与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回<br />`segment`: 用于距离反解的曲线段<br />`distance`: 沿曲线的距离，超出范围时自动夹紧到 `[0, totalLength]`<br />`options?`: 反解配置；默认 `{}`，采用各字段默认值<br />返回值: `[0, 1]` 范围内的曲线参数；完整长度非有限或不大于 `DEFAULT_EPSILON` 时返回 `0` |
-| `projectedRange`      | `(segment: CurveSegment, axis: Vector2) => { max: number; min: number }`                         | 曲线在给定向量上的标量投影范围，包含内部极值                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `sampleAt`            | `(segment: CurveSegment, parameter: number) => CurveSegmentSample`                               | 在指定归一化参数位置采样曲线坐标与前进方向切线<br />参数会自动夹紧到 `[0, 1]`；零导数时切线回退为 `[1, 0]`<br />`segment`: 待采样的曲线段<br />`parameter`: 归一化参数（`0` 为起点，`1` 为终点）<br />返回值: 采样点与单位切线向量                                                                                                                                                                                                                                      |
-| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | 截取曲线在参数区间 `[fromParameter, toParameter]` 内的保形子段<br />两个参数会先夹紧到 `[0, 1]` 并按升序排列；贝塞尔曲线使用 De Casteljau 精确分割，圆弧与椭圆弧保留原扫描方向<br />`segment`: 原始曲线段<br />`fromParameter`: 区间一端参数<br />`toParameter`: 区间另一端参数<br />返回值: 截取后的同类型新曲线段                                                                                                                                                     |
+| `slice`               | `(segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment`            | 截取曲线在参数区间 `[fromParameter, toParameter]` 内的保形子段<br />两个参数会先夹紧到 `[0, 1]` 并按升序排列；贝塞尔曲线使用 De Casteljau 精确分割，圆弧与椭圆弧保留原扫描方向<br />返回值: 截取后的同类型新曲线段                                                                                                                                                                                                                                                      |
 
 </ApiTable>
 
@@ -2326,11 +2388,11 @@ export type QuadraticBezierCurveSegment = {
 
 ```ts
 export declare const curve: {
-  approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
-  catmullRomToCubic: (knots: Array<Vector2>, tension: number) => Array<CubicSegment>;
-  parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;
-  projectedRange: (segment: CurveSegment, axis: Vector2) => { max: number; min: number };
+  projectedRange: (segment: CurveSegment, axis: Vector2) => { min: number; max: number };
+  catmullRomToCubic: (knots: Array<Position>, tension: number) => Array<CubicSegment>;
   sampleAt: (segment: CurveSegment, parameter: number) => CurveSegmentSample;
+  approximateLength: (segment: CurveSegment, options?: CurveApproximationOptions) => number;
+  parameterAtDistance: (segment: CurveSegment, distance: number, options?: CurveParameterAtDistanceOptions) => number;
   slice: (segment: CurveSegment, fromParameter: number, toParameter: number) => CurveSegment;
 };
 ```
@@ -2340,6 +2402,12 @@ export declare const curve: {
 </DocTabs>
 
 ## 向量与数值
+
+#### <ApiSourceLink label={"NumericRange"} path={"packages/kernel/math/src/primitives/range.ts"} startLine={2}>NumericRange</ApiSourceLink>
+
+```ts
+export type NumericRange = readonly [number, number];
+```
 
 #### <ApiSourceLink label={"Position"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={8}>Position</ApiSourceLink>
 
@@ -2373,13 +2441,13 @@ export const DEFAULT_EPSILON = 1e-9;
 
 <ApiTable variant="methods">
 
-| 成员          | 签名                                                                        | 说明                                                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `against`     | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | 沿给定反方向后退指定距离：`origin - direction * length`<br />不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `\|length\|` |
-| `along`       | `(origin: Vector2, direction: Vector2, length: number) => Vector2`          | 沿给定方向前进指定距离：`origin + direction * length`<br />不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `\|length\|`   |
-| `distance`    | `(a: Vector2, b: Vector2) => number`                                        | 计算两点之间的欧氏距离                                                                                                                                |
-| `isEqual`     | `(a: Vector2, b: Vector2) => boolean`                                       | 判断两点坐标是否严格相等，不使用容差                                                                                                                  |
-| `shiftToward` | `(sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2` | 将起点朝目标点方向移动指定距离<br />`distance` 为 0 或两点重合时原样返回 `sourcePoint`；`distance` 为负时背离目标点移动                               |
+| 成员          | 签名                                                                           | 说明                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `distance`    | `(a: Position, b: Position) => number`                                         | 计算两点之间的欧氏距离                                                                                                                                |
+| `along`       | `(origin: Position, direction: Vector2, length: number) => Position`           | 沿给定方向前进指定距离：`origin + direction * length`<br />不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `\|length\|`   |
+| `against`     | `(origin: Position, direction: Vector2, length: number) => Position`           | 沿给定反方向后退指定距离：`origin - direction * length`<br />不会自动单位化 `direction`；仅当 `direction` 为单位向量时，实际位移距离等于 `\|length\|` |
+| `shiftToward` | `(sourcePoint: Position, targetPoint: Position, distance: number) => Position` | 将起点朝目标点方向移动指定距离<br />`distance` 为 0 或两点重合时原样返回 `sourcePoint`；`distance` 为负时背离目标点移动                               |
+| `isEqual`     | `(a: Position, b: Position) => boolean`                                        | 判断两点坐标是否严格相等，不使用容差                                                                                                                  |
 
 </ApiTable>
 
@@ -2389,11 +2457,11 @@ export const DEFAULT_EPSILON = 1e-9;
 
 ```ts
 export declare const point: {
-  against: (origin: Vector2, direction: Vector2, length: number) => Vector2;
-  along: (origin: Vector2, direction: Vector2, length: number) => Vector2;
-  distance: (a: Vector2, b: Vector2) => number;
-  isEqual: (a: Vector2, b: Vector2) => boolean;
-  shiftToward: (sourcePoint: Vector2, targetPoint: Vector2, distance: number) => Vector2;
+  distance: (a: Position, b: Position) => number;
+  along: (origin: Position, direction: Vector2, length: number) => Position;
+  against: (origin: Position, direction: Vector2, length: number) => Position;
+  shiftToward: (sourcePoint: Position, targetPoint: Position, distance: number) => Position;
+  isEqual: (a: Position, b: Position) => boolean;
 };
 ```
 
@@ -2412,15 +2480,15 @@ export declare const point: {
 | 成员               | 签名                                                            | 说明                                                                                                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `add`              | `(a: Vector2, b: Vector2) => Vector2`                           | 向量加法：`a + b`                                                                                                                                                                                                                              |
-| `cross`            | `(a: Vector2, b: Vector2) => number`                            | 二维叉积标量（`a.x * b.y - a.y * b.x`）                                                                                                                                                                                                        |
+| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | 向量减法：`a - b`                                                                                                                                                                                                                              |
+| `scale`            | `(a: Vector2, k: number) => Vector2`                            | 标量乘法：`a * k`                                                                                                                                                                                                                              |
 | `dot`              | `(a: Vector2, b: Vector2) => number`                            | 向量点积                                                                                                                                                                                                                                       |
-| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | 将角度（度）转换为单位方向向量                                                                                                                                                                                                                 |
+| `cross`            | `(a: Vector2, b: Vector2) => number`                            | 二维叉积标量（`a.x * b.y - a.y * b.x`）                                                                                                                                                                                                        |
 | `length`           | `(a: Vector2) => number`                                        | 向量长度（欧氏范数）                                                                                                                                                                                                                           |
-| `normal`           | `(a: Vector2) => Vector2`                                       | 垂直法向量 `[-y, x]`，不改变向量长度                                                                                                                                                                                                           |
 | `normalize`        | `(a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2` | 将向量单位化；长度小于容差时返回兜底向量<br />`a`: 待单位化的向量<br />`fallback?`: 向量退化时返回的兜底向量（原样返回引用），默认 `[1, 0]`<br />`epsilon?`: 判定为零向量的长度阈值，默认 `DEFAULT_EPSILON`<br />返回值: 单位向量或 `fallback` |
 | `normalizeOrNull`  | `(a: Vector2, epsilon?: number) => Vector2 \| null`             | 将向量单位化；长度为非有限数或不大于容差时返回 `null`<br />`a`: 待单位化的向量<br />`epsilon?`: 判定为零向量的长度阈值，默认 `0`<br />返回值: 单位向量；退化时返回 `null`                                                                      |
-| `scale`            | `(a: Vector2, k: number) => Vector2`                            | 标量乘法：`a * k`                                                                                                                                                                                                                              |
-| `sub`              | `(a: Vector2, b: Vector2) => Vector2`                           | 向量减法：`a - b`                                                                                                                                                                                                                              |
+| `fromAngleDegrees` | `(angle: number) => Vector2`                                    | 将角度（度）转换为单位方向向量                                                                                                                                                                                                                 |
+| `normal`           | `(a: Vector2) => Vector2`                                       | 垂直法向量 `[-y, x]`，不改变向量长度                                                                                                                                                                                                           |
 
 </ApiTable>
 
@@ -2431,15 +2499,15 @@ export declare const point: {
 ```ts
 export declare const vector2: {
   add: (a: Vector2, b: Vector2) => Vector2;
-  cross: (a: Vector2, b: Vector2) => number;
+  sub: (a: Vector2, b: Vector2) => Vector2;
+  scale: (a: Vector2, k: number) => Vector2;
   dot: (a: Vector2, b: Vector2) => number;
-  fromAngleDegrees: (angle: number) => Vector2;
+  cross: (a: Vector2, b: Vector2) => number;
   length: (a: Vector2) => number;
-  normal: (a: Vector2) => Vector2;
   normalize: (a: Vector2, fallback?: Vector2, epsilon?: number) => Vector2;
   normalizeOrNull: (a: Vector2, epsilon?: number) => Vector2 | null;
-  scale: (a: Vector2, k: number) => Vector2;
-  sub: (a: Vector2, b: Vector2) => Vector2;
+  fromAngleDegrees: (angle: number) => Vector2;
+  normal: (a: Vector2) => Vector2;
 };
 ```
 

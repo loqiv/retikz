@@ -1,4 +1,4 @@
-import type { CanonicalTheme, IRNode, IRPathStyle } from '@retikz/core';
+import type { CanonicalTheme, IRNode, IRPathStyle, IRTheme } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { IRLinkGroupShell } from '../../_link';
@@ -18,12 +18,22 @@ import type {
 } from '../schemas';
 import type { FlowEdgeDirection } from '../shared';
 
+/** 可按嵌套作用域派生子主题的只读主题上下文 */
+export type FlowThemeScope = Readonly<{
+  /** 当前作用域生效的完整 Core Theme */
+  theme: CanonicalTheme;
+  /** 基于当前作用域叠加局部 `IRTheme`，返回派生后的子主题上下文 */
+  withTheme: (theme: IRTheme) => FlowThemeScope;
+}>;
+
 /** 解析 Flow 流程图所需的主题与扩展注册上下文 */
 export type FlowResolveContext = Readonly<{
   /** 当前生效的完整 Core Theme */
   theme: CanonicalTheme;
   /** 按名称索引的 Flow 主题定义注册表 */
   flowThemeDefinitions: ReadonlyMap<string, FlowThemeDefinition>;
+  /** 可选的子主题派生函数（与 Core `CompositeLayoutContext.withTheme` 同构）；省略时仅按 Core 内置空主题表解析局部 `group.theme` */
+  withTheme?: (theme: IRTheme) => FlowThemeScope;
 }>;
 
 /** 解析完成后的规范 Flow 节点 */
