@@ -287,7 +287,6 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       handlerContributions: [{ registration: 1, handlers: { owner: { click: canvasHandler } } }],
     } as const;
     const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
-      idPrefix: 'multi-owner-canvas',
       devicePixelRatio: 1,
     });
 
@@ -407,7 +406,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         },
       ],
     } as const;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-leave-animation', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(snapshot), config);
     mount.commit();
@@ -640,7 +639,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     host.width = 200;
     host.height = 100;
     const add = vi.spyOn(host, 'addEventListener');
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-hydration-rollback', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const config = {
       handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn(), doubleClick: vi.fn() } } }],
@@ -1139,7 +1138,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       y: 0,
       toJSON: () => ({}),
     });
-    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, { idPrefix: 'd03-canvas', devicePixelRatio: 1 });
+    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, { devicePixelRatio: 1 });
     const canvasMount = canvasExecutor.prepare(snapshotMessage(snap), {
       handlerContributions: [{ registration: 0, handlers: { grp: { click: canvasClick } } }],
     });
@@ -1149,5 +1148,102 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     expect(canvasClick).toHaveBeenCalledTimes(1);
     expect(requestFrame).toHaveBeenCalledTimes(1);
     canvasExecutor.dispose();
+  });
+
+  it('D-05：Canvas snapshotAt 截帧与实时动画命中测试均遵循动画平移后的实际显示几何', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'translateX',
+                duration: 200,
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 50 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    // 追踪 CTM translate 偏移并在 isPointInPath 中使用平移后路径区域
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      let tx = 0;
+      const txStack: Array<number> = [];
+      let pathRect = { x: 0, y: 0, w: 0, h: 0 };
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'save') return () => txStack.push(tx);
+          if (key === 'restore') return () => (tx = txStack.pop() ?? 0);
+          if (key === 'setTransform') return () => (tx = 0);
+          if (key === 'translate') return (dx: number) => (tx += dx);
+          if (key === 'rect')
+            return (x: number, y: number, w: number, h: number) => {
+              pathRect = { x: x + tx, y, w, h };
+            };
+          if (key === 'isPointInPath')
+            return (x: number, y: number) =>
+              x >= pathRect.x && x <= pathRect.x + pathRect.w && y >= pathRect.y && y <= pathRect.y + pathRect.h;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 100;
+    host.height = 40;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 40,
+      right: 100,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const onClick = vi.fn();
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const mount = executor.prepare(snapshotMessage(snap), {
+      animation: { snapshotAt: 200 },
+      handlerContributions: [{ registration: 0, handlers: { box: { click: onClick } } }],
+    });
+    mount.commit();
+    mount.dispose();
+
+    // 原始位置 (10, 10) 未命中，平移 50 后的 (60, 10) 命中
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+    expect(onClick).not.toHaveBeenCalled();
+
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 60, clientY: 10 }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    executor.dispose();
   });
 });

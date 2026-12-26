@@ -231,10 +231,11 @@ export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
   renderToCanvas(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
     devicePixelRatio: options.devicePixelRatio,
     time,
-    ...(animationFrame === undefined ? {} : { rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0) }),
     ...(animationFrame === undefined
       ? {}
       : {
+          rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0),
+          includeManualCamera: animationFrame.includeManualCamera,
           resolvePrimitiveAnimation: (id: string | undefined) =>
             animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
         }),

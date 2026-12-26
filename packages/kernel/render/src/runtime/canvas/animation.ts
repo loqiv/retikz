@@ -6,6 +6,7 @@ import type { AnimationControls } from '../../_animation';
 import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
+import type { HitTestOptions } from '../../canvas';
 import { renderToCanvas } from '../../canvas-dom';
 import { runBestEffortCleanup } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
@@ -63,6 +64,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private clockEnd: number | null;
   private visibleTeardown: (() => void) | undefined;
   private coarsePlayback: 'auto' | 'playing' | 'paused' = 'auto';
+  private manualEnabled = false;
   private enabled = true;
   private cleanupStarted = false;
   private cleanupInProgress = false;
@@ -111,8 +113,13 @@ class CanvasAnimationController implements CanvasAnimationState {
     this.controls = Object.freeze({
       play: () => {
         if (!this.isActive()) return;
-        this.clock.play();
-        if (this.isActive()) this.coarsePlayback = 'playing';
+        this.coarsePlayback = 'playing';
+        if (!this.manualEnabled) {
+          this.manualEnabled = true;
+          this.syncManualEnvelope(true);
+        } else {
+          this.clock.play();
+        }
       },
       pause: () => {
         if (!this.isActive()) return;
@@ -120,7 +127,19 @@ class CanvasAnimationController implements CanvasAnimationState {
         if (this.isActive()) this.coarsePlayback = 'paused';
       },
       seek: (timeMs: number) => {
-        if (this.isActive()) this.clock.seek(timeMs);
+        if (!this.isActive()) return;
+        if (!this.manualEnabled) {
+          this.manualEnabled = true;
+          refreshOccurrenceTimelineEnds({
+            snapshot: this.committed.animationSnapshot,
+            occurrenceIndex: this.committed.occurrenceIndex,
+            clockStore: this.committed.clockStore,
+            timelineEndByToken: this.committed.timelineEndByToken,
+            currentTime: timeMs,
+            includeManual: true,
+          });
+        }
+        this.clock.seek(timeMs);
       },
       dispose: () => this.dispose(),
       get time() {
@@ -167,6 +186,35 @@ class CanvasAnimationController implements CanvasAnimationState {
     };
   }
 
+  triggerPublicId(publicId: string, triggerKey: string): void {
+    if (!this.isActive()) return;
+    const { clockStore, occurrenceIndex } = this.committed;
+    const targets = occurrenceIndex.tokensByPublicId.get(publicId);
+    if (targets === undefined || targets.length === 0) return;
+
+    for (const target of targets) clockStore.activateTrigger(target, triggerKey, this.clock.time);
+    this.startActiveTimelines();
+    this.renderFrame();
+  }
+
+  resolveHitTestOptions(): Omit<HitTestOptions, 'context2d' | 'strokeTolerance'> {
+    const time = this.clock.time;
+    const { clockStore, occurrenceIndex, rootTimelineStart } = this.committed;
+    const includeManual = this.manualEnabled;
+    return {
+      time,
+      rootAnimationTime: Math.max(0, time - rootTimelineStart),
+      includeManualCamera: includeManual,
+      resolvePrimitiveAnimation: pathToken =>
+        resolveWithClockStore(
+          clockStore,
+          pathToken === undefined ? undefined : occurrenceIndex.tokenByPath.get(pathToken),
+          time,
+          includeManual,
+        ),
+    };
+  }
+
   stage(
     nextSnapshot: SceneRuntimeSnapshot,
     diff: AnimationDiff,
@@ -181,13 +229,16 @@ class CanvasAnimationController implements CanvasAnimationState {
       committedConsumedVisibleTokens: this.committed.consumedVisibleTokens,
       committedRootStart: this.committed.rootTimelineStart,
       candidateTime: this.clock.time,
+      includeManual: this.manualEnabled,
       allocateToken: () => this.allocateToken(),
     });
 
+    const includeManual = this.manualEnabled;
     const candidateFrame: CanvasAnimationFrame = Object.freeze({
       scene: candidate.occurrenceIndex.scene,
       resolveRootAnimationTime: time => Math.max(0, time - candidate.rootTimelineStart),
-      resolvePrimitiveAnimation: (id, time) => resolveWithClockStore(candidate.clockStore, id, time),
+      includeManualCamera: includeManual,
+      resolvePrimitiveAnimation: (id, time) => resolveWithClockStore(candidate.clockStore, id, time, includeManual),
     });
 
     return Object.freeze({
@@ -327,7 +378,8 @@ class CanvasAnimationController implements CanvasAnimationState {
       devicePixelRatio: this.options.devicePixelRatio,
       time,
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
-      resolvePrimitiveAnimation: id => resolveWithClockStore(this.committed.clockStore, id, time),
+      includeManualCamera: this.manualEnabled,
+      resolvePrimitiveAnimation: id => resolveWithClockStore(this.committed.clockStore, id, time, this.manualEnabled),
       getImage: this.getImage,
       ...(this.committed.onWarn === undefined ? {} : { onWarn: this.committed.onWarn }),
     });
@@ -338,7 +390,25 @@ class CanvasAnimationController implements CanvasAnimationState {
       this.committed.scene,
       this.committed.rootTimelineStart,
       this.committed.timelineEndByToken,
+      this.manualEnabled,
     );
+  }
+
+  private syncManualEnvelope(shouldPlay: boolean): void {
+    const currentTime = this.clock.time;
+    refreshOccurrenceTimelineEnds({
+      snapshot: this.committed.animationSnapshot,
+      occurrenceIndex: this.committed.occurrenceIndex,
+      clockStore: this.committed.clockStore,
+      timelineEndByToken: this.committed.timelineEndByToken,
+      currentTime,
+      includeManual: this.manualEnabled,
+    });
+    const requiredEnd = this.animationEnvelopeEnd();
+    const requiresReplacement =
+      requiredEnd === null ? this.clockEnd !== null : this.clockEnd === null || requiredEnd > this.clockEnd;
+    if (requiresReplacement) this.replaceClock(currentTime, shouldPlay);
+    else if (shouldPlay) this.clock.play();
   }
 
   private bindVisibility(): void {
@@ -408,6 +478,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       clockStore: this.committed.clockStore,
       timelineEndByToken: this.committed.timelineEndByToken,
       currentTime,
+      includeManual: this.manualEnabled,
     });
 
     const requiredEnd = this.animationEnvelopeEnd();
@@ -428,6 +499,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       clockStore: this.committed.clockStore,
       timelineEndByToken: this.committed.timelineEndByToken,
       currentTime,
+      includeManual: this.manualEnabled,
     });
 
     const requiredEnd = this.animationEnvelopeEnd();

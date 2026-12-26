@@ -3,11 +3,11 @@ import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
-import { IdClockStore, tracksDurationMs } from '../../_animation';
+import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
-import type { PrimitiveAnimationResolution } from '../../canvas';
+import type { HitTestOptions, PrimitiveAnimationResolution } from '../../canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
@@ -18,6 +18,8 @@ export type CanvasAnimationFrame = Readonly<{
   scene: Scene;
   /** 将全局时钟时刻换算为场景根时间线时刻 */
   resolveRootAnimationTime: (time: number) => number;
+  /** 是否允许根镜头动画采样 `manual` 触发轨道 */
+  includeManualCamera: boolean;
   /** 按图元私有令牌解析当前帧的动画求值方式 */
   resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
 }>;
@@ -35,6 +37,10 @@ export type CanvasAnimationState = Readonly<{
   controls: AnimationControls;
   /** 按公开图元 ID 创建水合动画控制器，供进入与离开事件复用目标语义 */
   createHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
+  /** 按触发器键仅激活目标公开 ID 对应的单类非自动播放轨道（如 `'event:click'`） */
+  triggerPublicId: (publicId: string, triggerKey: string) => void;
+  /** 构造当前动画帧对应的 Canvas 命中测试时间与解析器选项 */
+  resolveHitTestOptions: () => Omit<HitTestOptions, 'context2d' | 'strokeTolerance'>;
   /** 构造不触碰已提交状态的候选场景与时钟存储 */
   stage: (
     snapshot: SceneRuntimeSnapshot,
@@ -57,6 +63,8 @@ export type CanvasAnimationOccurrenceIndex = Readonly<{
   scene: Scene;
   /** 场景身份到私有令牌的映射 */
   tokenByIdentity: SceneIdentityMap<string>;
+  /** 编码属性路径到私有令牌的映射，供命中场景桥接逐图元虚拟时钟 */
+  tokenByPath: ReadonlyMap<string, string>;
   /** 当前帧全部存活的私有令牌集合 */
   liveTokens: ReadonlySet<string>;
   /** 公开图元 ID 到全部对应私有令牌的映射，供交互动画按 ID 控制 */
@@ -94,13 +102,19 @@ export const resolveWithClockStore = (
   clockStore: IdClockStore,
   id: string | undefined,
   time: number,
+  includeManual = false,
 ): PrimitiveAnimationResolution =>
   id !== undefined && clockStore.isStopped(id)
     ? { mode: 'skip' }
     : {
         mode: 'at',
         time: clockStore.timeFor(id, time),
-        includeNonAutoplay: clockStore.isActive(id),
+        includeNonAutoplay: clockStore.isActive(id) || includeManual,
+        resolveTriggerTime: triggerKey => {
+          if (clockStore.isTriggerActive(id, triggerKey)) return clockStore.timeForTrigger(id, triggerKey, time);
+          if (includeManual && triggerKey === 'manual') return clockStore.timeFor(id, time);
+          return undefined;
+        },
       };
 
 /** 创建 Canvas 动画初始化与清理双重失败错误，并附加可重试状态 */
@@ -212,6 +226,7 @@ export const createCanvasAnimationOccurrenceIndex = (
       ),
     }),
     tokenByIdentity,
+    tokenByPath,
     liveTokens,
     tokensByPublicId: new Map(
       Array.from(tokensByPublicId, ([publicId, tokens]) => [publicId, Object.freeze(tokens)] as const),
@@ -224,8 +239,12 @@ export const computeAnimationEnvelopeEnd = (
   scene: Scene,
   rootTimelineStart: number,
   timelineEndByToken: ReadonlyMap<string, number | null>,
+  includeManualCamera = false,
 ): number | null => {
-  const rootDuration = tracksDurationMs(scene.animations, true);
+  const rootTracks = includeManualCamera
+    ? scene.animations.filter(track => isAutoplayTrigger(track) || track.trigger === 'manual')
+    : scene.animations.filter(isAutoplayTrigger);
+  const rootDuration = tracksDurationMs(rootTracks, false);
   if (rootDuration === null) return null;
 
   let max = rootDuration > 0 ? rootTimelineStart + rootDuration : 0;
@@ -237,22 +256,43 @@ export const computeAnimationEnvelopeEnd = (
   return max;
 };
 
-/** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点 */
+/** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点（按触发器粒度聚合） */
 const computeTokenTimelineEnd = (
   primitive: ScenePrimitive,
   scene: Scene,
   token: string,
   clockStore: IdClockStore,
   currentTime: number,
+  includeManual = false,
 ): number | null => {
   if (clockStore.isStopped(token) || clockStore.isPaused(token)) return 0;
 
-  const duration = primitiveAnimationDurationMs(primitive, scene, clockStore.isActive(token));
-  if (duration === null) return null;
-  if (duration <= 0) return 0;
+  const tracks = prepareSceneContent(scene).primitiveTracksMap.get(primitive);
+  if (tracks === undefined || tracks.length === 0) return 0;
 
-  const effectiveTime = clockStore.timeFor(token, currentTime);
-  return Math.max(0, currentTime + (duration - effectiveTime));
+  let max = 0;
+  for (const track of tracks) {
+    const triggerKey = animationTriggerKey(track.trigger);
+    let effectiveTime: number;
+    if (triggerKey === undefined) {
+      effectiveTime = clockStore.timeFor(token, currentTime);
+    } else if (clockStore.isTriggerActive(token, triggerKey)) {
+      effectiveTime = clockStore.timeForTrigger(token, triggerKey, currentTime);
+    } else if (includeManual && triggerKey === 'manual') {
+      effectiveTime = clockStore.timeFor(token, currentTime);
+    } else {
+      continue;
+    }
+
+    const duration = tracksDurationMs([track], false);
+    if (duration === null) return null;
+    if (duration <= 0) continue;
+
+    const end = Math.max(0, currentTime + (duration - effectiveTime));
+    if (end > max) max = end;
+  }
+
+  return max;
 };
 
 /** 构造候选提交所需的图元索引、虚拟时钟快照、时间线终点表与可见性消费集合 */
@@ -265,6 +305,7 @@ export const prepareCandidateOccurrenceState = (input: {
   committedConsumedVisibleTokens: ReadonlySet<string>;
   committedRootStart: number;
   candidateTime: number;
+  includeManual: boolean;
   allocateToken: () => string;
 }): Readonly<{
   occurrenceIndex: CanvasAnimationOccurrenceIndex;
@@ -326,7 +367,14 @@ export const prepareCandidateOccurrenceState = (input: {
       if (hasPrimitiveAnimationTracks(primitive, input.nextSnapshot.scene)) {
         timelineEndByToken.set(
           nextToken,
-          computeTokenTimelineEnd(primitive, input.nextSnapshot.scene, nextToken, clockStore, input.candidateTime),
+          computeTokenTimelineEnd(
+            primitive,
+            input.nextSnapshot.scene,
+            nextToken,
+            clockStore,
+            input.candidateTime,
+            input.includeManual,
+          ),
         );
       } else {
         timelineEndByToken.delete(nextToken);
@@ -354,8 +402,9 @@ export const refreshOccurrenceTimelineEnds = (input: {
   clockStore: IdClockStore;
   timelineEndByToken: Map<string, number | null>;
   currentTime: number;
+  includeManual: boolean;
 }): void => {
-  const { snapshot, occurrenceIndex, clockStore, timelineEndByToken, currentTime } = input;
+  const { snapshot, occurrenceIndex, clockStore, timelineEndByToken, currentTime, includeManual } = input;
   timelineEndByToken.clear();
   for (const node of snapshot.topology) {
     const token = occurrenceIndex.tokenByIdentity.get(node.identity);
@@ -363,6 +412,9 @@ export const refreshOccurrenceTimelineEnds = (input: {
     const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
     if (primitive === undefined || !hasPrimitiveAnimationTracks(primitive, snapshot.scene)) continue;
 
-    timelineEndByToken.set(token, computeTokenTimelineEnd(primitive, snapshot.scene, token, clockStore, currentTime));
+    timelineEndByToken.set(
+      token,
+      computeTokenTimelineEnd(primitive, snapshot.scene, token, clockStore, currentTime, includeManual),
+    );
   }
 };

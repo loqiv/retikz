@@ -44,7 +44,7 @@ export function mountSceneView(
     renderer = {
       backend: 'canvas',
       host,
-      options: { idPrefix, devicePixelRatio: options.canvas?.devicePixelRatio },
+      options: { devicePixelRatio: options.canvas?.devicePixelRatio },
     };
   } else {
     const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

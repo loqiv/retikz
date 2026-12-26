@@ -1,4 +1,4 @@
-import type { ScenePrimitive } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
@@ -10,7 +10,9 @@ import {
 } from '../../_hydration';
 import type { HydrationTarget, Locate } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
+import type { HitTestOptions } from '../../canvas';
 import { hitTest } from '../../canvas-dom';
+import { warnUnsupported } from '../../canvas/paint';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, mergeRenderHandlers } from '../_shared';
 import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
@@ -22,8 +24,9 @@ export type CanvasHydrationBinding = RuntimeHydrationBinding;
 /** 与特定 `SceneRuntimeSnapshot` 绑定的命中场景与拓扑索引缓存（纯回调更新时直接复用） */
 export type CanvasHitCache = Readonly<{
   snapshot: SceneRuntimeSnapshot;
+  hitScene: Scene;
+  targets: ReadonlyMap<string, HydrationTarget>;
   projectPoint: ReturnType<typeof createLayoutPointProjector>;
-  locate: Locate;
   publicIdByOwner: ReturnType<typeof createSemanticOwnerPublicIdMap>;
   primitivePathsByPublicId: ReturnType<typeof createPublicIdPrimitivePathMap>;
 }>;
@@ -75,29 +78,36 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
 
   const projectPoint = createLayoutPointProjector(host, scene.layout);
 
-  const locate: Locate = event => {
-    const point = projectPoint(event);
+  return Object.freeze({ snapshot, hitScene, targets, projectPoint, publicIdByOwner, primitivePathsByPublicId });
+};
+
+const createCanvasLocate =
+  (
+    host: HTMLCanvasElement,
+    hitCache: CanvasHitCache,
+    resolveAnimationHitOptions: () => Omit<HitTestOptions, 'context2d' | 'strokeTolerance'> | undefined,
+  ): Locate =>
+  event => {
+    const point = hitCache.projectPoint(event);
     const context = host.getContext('2d') ?? undefined;
     context?.setTransform(1, 0, 0, 1, 0, 0);
     if (point === null) return null;
 
-    const token = hitTest(hitScene, point, { context2d: context });
-    return token === null ? null : (targets.get(token) ?? null);
+    const animOptions = resolveAnimationHitOptions();
+    const token = hitTest(hitCache.hitScene, point, { context2d: context, ...animOptions });
+    return token === null ? null : (hitCache.targets.get(token) ?? null);
   };
-
-  return Object.freeze({ snapshot, projectPoint, locate, publicIdByOwner, primitivePathsByPublicId });
-};
 
 /** 构造与当前 snapshot、handlers、per-id animation 对应的绑定描述，同 snapshot 复用 hitCache */
 export const buildCanvasHydrationBinding = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  handlerContributions: InputRenderRuntimeConfig['handlerContributions'],
+  config: Pick<InputRenderRuntimeConfig, 'handlerContributions' | 'animation' | 'onWarn'>,
   animation: CanvasAnimationState | undefined,
   previousHitCache: CanvasHitCache | undefined,
 ): Readonly<{ binding: CanvasHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
   const scene = snapshot.scene;
-  const userHandlers = mergeRenderHandlers(handlerContributions);
+  const userHandlers = mergeRenderHandlers(config.handlerContributions);
   const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;
   if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
     return Object.freeze({
@@ -117,36 +127,56 @@ export const buildCanvasHydrationBinding = (
   const handlers =
     tracksByPrimitive === undefined || tracksByPrimitive.size === 0 || topologyByPath === undefined
       ? userHandlers
-      : mergeAnimationEventHandlers(userHandlers, visit => {
-          for (const node of snapshot.topology) {
-            const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
-            if (primitive === undefined) continue;
-            const tracks = tracksByPrimitive.get(primitive);
-            if (tracks === undefined) continue;
-            let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
-            // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
-            for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
-              const path = node.primitivePath.slice(0, length);
-              const parent = topologyByPath.get(encodePropertyPath(path))!;
-              hostId =
-                parent.publicId ??
-                publicIdByOwner.get(parent.semanticOwner) ??
-                (readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined)?.id;
+      : mergeAnimationEventHandlers(
+          userHandlers,
+          visit => {
+            for (const node of snapshot.topology) {
+              const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
+              if (primitive === undefined) continue;
+              const tracks = tracksByPrimitive.get(primitive);
+              if (tracks === undefined) continue;
+              let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
+              // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
+              for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
+                const path = node.primitivePath.slice(0, length);
+                const parent = topologyByPath.get(encodePropertyPath(path))!;
+                hostId =
+                  parent.publicId ??
+                  publicIdByOwner.get(parent.semanticOwner) ??
+                  (readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined)?.id;
+              }
+              visit(hostId, tracks);
             }
-            visit(hostId, tracks);
-          }
-        });
+          },
+          {
+            onTriggerEvent: (id, eventName) => animation?.triggerPublicId(id, `event:${eventName}`),
+            onUnsupportedEvent: (hostId, eventName) =>
+              warnUnsupported(
+                config.onWarn,
+                'animation',
+                `Canvas animation: unsupported event trigger "${eventName}" on "${hostId}"; skipping.`,
+              ),
+          },
+        );
   if (Object.keys(handlers).length === 0) {
     return Object.freeze({ binding: undefined, hitCache: reusableHitCache });
   }
 
   const hitCache = reusableHitCache ?? buildCanvasHitCache(host, snapshot);
+  const staticHitTime = config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0);
+  const locate = createCanvasLocate(host, hitCache, () =>
+    animation !== undefined
+      ? animation.resolveHitTestOptions()
+      : staticHitTime === undefined
+        ? undefined
+        : { time: staticHitTime },
+  );
 
   return Object.freeze({
     hitCache,
     binding: Object.freeze({
       handlers,
-      locate: hitCache.locate,
+      locate,
       buildContext: createContextBuilder({
         renderer: 'canvas',
         root: host,

@@ -149,10 +149,7 @@ export const createSession = (
       : createRenderTarget({
           backend,
           host: host as HTMLCanvasElement,
-          options: {
-            idPrefix: 'builtin-test',
-            ...(options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 }),
-          },
+          options: options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 },
           configuration: () => config,
         });
   const target: ReconcilerCommitTarget = {

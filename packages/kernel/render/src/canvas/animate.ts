@@ -2,7 +2,13 @@ import type { Scene, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, calculatePrimitiveLength } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { animationSkipReason, calculateTransformOrigin, evaluateTrack, isAutoplayTrigger } from '../_animation';
+import {
+  animationSkipReason,
+  animationTriggerKey,
+  calculateTransformOrigin,
+  evaluateTrack,
+  isAutoplayTrigger,
+} from '../_animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {
@@ -10,6 +16,10 @@ type AnimateContext = {
   warn: (message: string) => void;
   /** 是否施加非自动播（manual / visible / onEvent）track（per-id 激活时为 true；缺省仅自动播） */
   includeNonAutoplay?: boolean;
+  /** 按非自动播放触发器键解析独立激活时刻；提供时优先于 `includeNonAutoplay` 粗粒度开关 */
+  resolveTriggerTime?: (triggerKey: string) => number | undefined;
+  /** 仅施加影响命中几何的变换与描边宽度，跳过颜色/透明度/描边进度等纯视觉属性 */
+  geometryOnly?: boolean;
 };
 
 /** 按图元缓存需要数值求积的轮廓总长度，避免逐帧重复建表（调用方在消费期间保持图元不可变） */
@@ -40,8 +50,17 @@ export const applyPrimitiveAnimations = (
   let groupOpacity: number | undefined;
 
   for (const track of primitive.animations ?? []) {
-    // 按 trigger 过滤：默认只施加 auto（load/缺省）track；manual / onEvent / visible 仅在该 id 被 per-id 激活时播
-    if (!isAutoplayTrigger(track) && !context.includeNonAutoplay) continue;
+    const triggerKey = animationTriggerKey(track.trigger);
+    let trackTime = time;
+    if (triggerKey !== undefined) {
+      if (context.resolveTriggerTime !== undefined) {
+        const resolved = context.resolveTriggerTime(triggerKey);
+        if (resolved === undefined) continue;
+        trackTime = resolved;
+      } else if (!context.includeNonAutoplay) {
+        continue;
+      }
+    }
 
     const reason = animationSkipReason(primitive, track);
     if (reason !== undefined) {
@@ -49,27 +68,29 @@ export const applyPrimitiveAnimations = (
       continue;
     }
 
-    const result = evaluateTrack(track, time);
+    const result = evaluateTrack(track, trackTime);
     if (!result) continue;
 
     const value = result.value;
 
     switch (track.property) {
       case AnimationProperty.Opacity:
-        if (primitive.type === 'group') groupOpacity = Number(value);
-        else overrides.opacity = Number(value);
+        if (!context.geometryOnly) {
+          if (primitive.type === 'group') groupOpacity = Number(value);
+          else overrides.opacity = Number(value);
+        }
         break;
       case AnimationProperty.Fill:
-        overrides.fill = value;
+        if (!context.geometryOnly) overrides.fill = value;
         break;
       case AnimationProperty.Stroke:
-        overrides.stroke = value;
+        if (!context.geometryOnly) overrides.stroke = value;
         break;
       case AnimationProperty.FillOpacity:
-        overrides.fillOpacity = Number(value);
+        if (!context.geometryOnly) overrides.fillOpacity = Number(value);
         break;
       case AnimationProperty.StrokeOpacity:
-        overrides.strokeOpacity = Number(value);
+        if (!context.geometryOnly) overrides.strokeOpacity = Number(value);
         break;
       case AnimationProperty.DashOffset:
         overrides.dashOffset = Number(value);
@@ -108,6 +129,7 @@ export const applyPrimitiveAnimations = (
         break;
       }
       case AnimationProperty.PathDraw: {
+        if (context.geometryOnly) break;
         const v = Number(value);
 
         // 进度达到 1 时直接按完整静态描边绘制，避免浮点误差导致尾部出现缺口
@@ -125,12 +147,18 @@ export const applyPrimitiveAnimations = (
   return Object.keys(overrides).length > 0 ? { ...primitive, ...overrides } : primitive;
 };
 
-/** 在绘制全部图元前按数组序叠加场景根的自动播放 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内）；非自动播放镜头交由 per-id 激活路径 */
-export const applySceneCamera = (context2d: CanvasRenderingContext2D, scene: Scene, time: number): void => {
+/** 在绘制全部图元前按数组序叠加场景根的 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内） */
+export const applySceneCamera = (
+  context2d: CanvasRenderingContext2D,
+  scene: Scene,
+  time: number,
+  includeManual = false,
+): void => {
   const { x: lx, y: ly, width: lw, height: lh } = scene.layout;
 
   for (const track of scene.animations) {
-    if (track.property !== 'viewBox' || !isAutoplayTrigger(track)) continue;
+    if (track.property !== 'viewBox') continue;
+    if (!isAutoplayTrigger(track) && !(includeManual && track.trigger === 'manual')) continue;
 
     const result = evaluateTrack(track, time);
     if (!result || !Array.isArray(result.value)) continue;

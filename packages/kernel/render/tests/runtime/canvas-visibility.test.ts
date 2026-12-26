@@ -52,7 +52,6 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-visibility-dispose',
         devicePixelRatio: 1,
       });
 
@@ -126,7 +125,6 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-visibility-register-reentry',
         devicePixelRatio: 1,
       });
 
@@ -178,7 +176,6 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-visibility-sync-frame',
         devicePixelRatio: 1,
       });
 
@@ -229,7 +226,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-visibility-setup', devicePixelRatio: 1 });
+      const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
 
@@ -260,7 +257,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-visibility-cleanup', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
 

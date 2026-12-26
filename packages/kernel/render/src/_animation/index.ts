@@ -1,4 +1,10 @@
-export { animationSkipReason, calculateTransformOrigin, isAutoplayTrigger, isTransformTrack } from './channels';
+export {
+  animationSkipReason,
+  animationTriggerKey,
+  calculateTransformOrigin,
+  isAutoplayTrigger,
+  isTransformTrack,
+} from './channels';
 export type { TransformAnimationTrack } from './channels';
 export { AnimationClock } from './clock';
 export type { AnimationControls } from './clock';

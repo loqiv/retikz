@@ -259,7 +259,7 @@ export const Layout: FC<LayoutProps> = props => {
     } else {
       const host = canvasRef.current;
       if (!host) return;
-      rendererInput = { backend: 'canvas', host, options: { idPrefix: resolvedIdPrefix } };
+      rendererInput = { backend: 'canvas', host };
     }
     const { host } = rendererInput;
     if (

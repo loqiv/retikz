@@ -94,7 +94,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
 
     try {
       const host = document.createElement('canvas');
-      const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-dispose-failure', devicePixelRatio: 1 });
+      const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -131,7 +131,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-dispose-reentry', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(snapshot), {});
     mount.commit();
@@ -176,7 +176,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-clock-replace-reentry',
         devicePixelRatio: 1,
       });
 
@@ -222,7 +221,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-candidate-cleanup', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -266,7 +265,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-suspend-rollback', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -335,7 +334,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-resume-register-reentry',
         devicePixelRatio: 1,
       });
 
@@ -404,7 +402,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-coarse-pause-failure',
         devicePixelRatio: 1,
       });
 
@@ -462,7 +459,6 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     try {
       const host = document.createElement('canvas');
       const executor = createBuiltinCanvasRenderer(host, {
-        idPrefix: 'canvas-clock-pause-rollback',
         devicePixelRatio: 1,
       });
 
@@ -530,7 +526,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       });
     });
     const host = document.createElement('canvas');
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-clock-recovery', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -677,7 +673,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       y: 0,
       toJSON: () => ({}),
     });
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'root-animation-test', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), config);
     mount.commit();
@@ -740,7 +736,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.height = 100;
     document.body.appendChild(host);
     const pair = createCorePair(animatedScene('#ef4444', 'manual'), animatedScene('#22c55e', 'manual'));
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'clock', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
     mount.dispose();
@@ -838,7 +834,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.width = 240;
     host.height = 100;
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'animation-test', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -930,7 +926,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 100;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-anonymous-animation', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1008,7 +1004,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 40;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-animation-envelope', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1085,7 +1081,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     const host = document.createElement('canvas');
     host.width = 40;
     host.height = 40;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-ended-autoplay', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1176,7 +1172,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
     host.width = 100;
     host.height = 40;
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-visible-rebind', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1279,7 +1275,7 @@ describe('内置 Canvas 渲染器：动画时钟与事务恢复', () => {
       toJSON: () => ({}),
     });
     document.body.appendChild(host);
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-candidate-clock', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -1623,7 +1619,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
         },
       ],
     };
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'f04', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
     const s0 = makePairSnap(0, 300);
     const p0 = executor.prepare(snapshotMessage(s0), handlerConfig);
     p0.commit();
@@ -1881,6 +1877,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
       clockStore,
       timelineEndByToken: timelineEnds,
       currentTime: 0,
+      includeManual: false,
     });
     // 静态图元不写入 timelineEnds
     expect([...timelineEnds.keys()]).toEqual([animToken]);
@@ -1894,6 +1891,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
       committedConsumedVisibleTokens: new Set([staticToken]),
       committedRootStart: 0,
       candidateTime: 50,
+      includeManual: false,
       allocateToken: alloc,
     });
 
@@ -1998,7 +1996,7 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     let capturedAnim: HydrationAnimationControls | undefined;
     const warn1 = vi.fn();
     const warn2 = vi.fn();
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'd07-f12', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const p0 = executor.prepare(snapshotMessage(makeSnap(0, '#f00')), {
       onWarn: warn1,
@@ -2043,6 +2041,217 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     expect(alphaValues.some(value => Math.abs(value - 0.5) < 0.01)).toBe(true);
     expect(warn1).not.toHaveBeenCalled();
     expect(warn2).toHaveBeenCalled();
+
+    executor.dispose();
+  });
+
+  it('D-04：Canvas 单事件触发仅激活对应触发器轨道、不连带激活 manual/其他事件轨道，并对不支持事件名告警', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+
+    const observedLineWidths: Array<number> = [];
+    const observedAlphas: Array<number> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1, lineWidth: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => {
+          if (key === 'globalAlpha' && typeof value === 'number') observedAlphas.push(value);
+          if (key === 'lineWidth' && typeof value === 'number') observedLineWidths.push(value);
+          return Reflect.set(target, key, value);
+        },
+      });
+    });
+
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 40, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            stroke: '#111',
+            strokeWidth: 2,
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: { onEvent: 'click' },
+                keyframes: [
+                  { at: 0, value: 0.2 },
+                  { at: 1, value: 1 },
+                ],
+              },
+              {
+                property: 'strokeWidth',
+                duration: 200,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 16 },
+                  { at: 1, value: 20 },
+                ],
+              },
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: { onEvent: 'focus' },
+                keyframes: [
+                  { at: 0, value: 0.5 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    const onWarn = vi.fn();
+    const host = document.createElement('canvas');
+    host.width = 40;
+    host.height = 40;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 40,
+      height: 40,
+      right: 40,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const mount = executor.prepare(snapshotMessage(snap), { onWarn });
+    mount.commit();
+    mount.dispose();
+
+    expect(onWarn).toHaveBeenCalledWith(
+      expect.objectContaining({ backend: 'canvas', feature: 'animation', message: expect.stringContaining('focus') }),
+    );
+
+    observedAlphas.length = 0;
+    observedLineWidths.length = 0;
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+
+    // click 激活了 opacity=0.2，但未激活 manual 的 strokeWidth=16
+    expect(observedAlphas).toContain(0.2);
+    expect(observedLineWidths).not.toContain(16);
+    expect(observedLineWidths).toContain(2);
+
+    executor.dispose();
+  });
+
+  it('D-06：Canvas 全局 AnimationControls play()/seek() 驱动 manual 图元与 manual 根镜头轨道', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+
+    const observedAlphas: Array<number> = [];
+    const observedScales: Array<readonly [number, number]> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'scale') return (sx: number, sy: number) => observedScales.push([sx, sy]);
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => {
+          if (key === 'globalAlpha' && typeof value === 'number') observedAlphas.push(value);
+          return Reflect.set(target, key, value);
+        },
+      });
+    });
+
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 100 },
+        resources: { paints: [], clips: [] },
+        animations: [
+          {
+            property: 'viewBox',
+            duration: 200,
+            trigger: 'manual',
+            keyframes: [
+              { at: 0, value: [0, 0, 100, 100] },
+              { at: 1, value: [0, 0, 50, 50] },
+            ],
+          },
+        ],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    const host = document.createElement('canvas');
+    host.width = 100;
+    host.height = 100;
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
+    const mount = executor.prepare(snapshotMessage(snap), {});
+    mount.commit();
+    mount.dispose();
+
+    const controls = executor.read().animation!;
+    observedAlphas.length = 0;
+    observedScales.length = 0;
+    controls.seek(200);
+    expect(observedAlphas).toContain(1);
+    expect(observedScales).toContainEqual([2, 2]);
+
+    controls.play();
+    expect(controls.isRunning).toBe(true);
 
     executor.dispose();
   });

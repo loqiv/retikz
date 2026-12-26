@@ -46,6 +46,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
         primitive = applyPrimitiveAnimations(context2d, primitive, primTime, {
           warn: message => warnUnsupported(options.onWarn, 'animation', message),
           includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
+          resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
         });
       }
     }

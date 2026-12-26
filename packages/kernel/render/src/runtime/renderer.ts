@@ -44,8 +44,6 @@ export type SvgRendererOptions = Readonly<{
 
 /** Canvas 渲染器在挂载生命周期内固定不变的初始化选项 */
 export type CanvasRendererOptions = Readonly<{
-  /** 资源与动画标识符前缀，用于隔离同页多个实例 */
-  idPrefix: string;
   /** 挂载时锁定的设备像素比；省略时自动读取宿主环境值 */
   devicePixelRatio?: number;
 }>;
@@ -67,7 +65,7 @@ export type InputCanvasRenderHost = Readonly<{
   /** 渲染目标关联的 Canvas 根元素 */
   host: HTMLCanvasElement;
   /** 挂载生命周期内固定的 Canvas 后端选项 */
-  options: CanvasRendererOptions;
+  options?: CanvasRendererOptions;
 }>;
 
 /** 宿主与后端初始化选项的判别输入联合 */

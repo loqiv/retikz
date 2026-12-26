@@ -124,7 +124,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'image-race-test', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -261,7 +261,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'image-prepare-test', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('bitmap prepare failed');
     expect(TestImage.latest?.onload).toBeNull();
@@ -316,7 +316,7 @@ describe('内置 Canvas 渲染器：图片资源缓存与事务生命周期', ()
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'image-ensure-cleanup', devicePixelRatio: 1 });
+    const executor = createBuiltinCanvasRenderer(host, { devicePixelRatio: 1 });
 
     expect(() => executor.prepare(snapshotMessage(snapshot), {})).toThrow('second image rejected');
     expect(TestImage.instances).toHaveLength(2);

@@ -19,6 +19,8 @@ export type PrimitiveAnimationResolution =
       time: number;
       /** 是否同时采样非自动播放轨道（`manual` / `visible` / `{ onEvent }`） */
       includeNonAutoplay: boolean;
+      /** 按非自动播放触发器键独立解析有效采样时刻；返回 `undefined` 表示该触发器轨道当前未激活 */
+      resolveTriggerTime?: (triggerKey: string) => number | undefined;
     };
 
 /** Canvas 场景绘制选项 */
@@ -51,6 +53,8 @@ export type DrawOptions = {
   time?: number;
   /** 场景根镜头动画的独立绘制时刻（毫秒）；省略时复用 `time` */
   rootAnimationTime?: number;
+  /** 是否允许场景根镜头动画采样 `manual` 触发轨道（全局 `play()` / `seek()` 激活后为 `true`） */
+  includeManualCamera?: boolean;
   /**
    * 按元素 ID 解析单个图元的动画模式与时刻，用于支持按元素独立控制的播放时钟
    * @description 省略时统一使用 `time` 且仅播放自动触发轨道

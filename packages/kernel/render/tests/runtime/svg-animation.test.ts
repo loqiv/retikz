@@ -408,7 +408,6 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
       });
     });
     const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
-      idPrefix: 'canvas-stale-controls',
       devicePixelRatio: 1,
     });
 
@@ -1428,5 +1427,86 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
       else Object.defineProperty(Element.prototype, 'animate', origAnimate);
     }
+  });
+
+  it('D-06：SVG 仅含 CSS load 动画时，全局 AnimationControls 可读取状态并控制 play/pause/seek/dispose', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 60, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'load',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    };
+
+    const cssAnim = {
+      animationName: 'retikz-d06-k0',
+      playState: 'running',
+      currentTime: 40,
+      play: vi.fn(() => {
+        cssAnim.playState = 'running';
+      }),
+      pause: vi.fn(() => {
+        cssAnim.playState = 'paused';
+      }),
+      cancel: vi.fn(() => {
+        cssAnim.playState = 'idle';
+      }),
+    };
+
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'd06' });
+    const mount = executor.prepare(snapshotMessage(snap), {});
+    mount.commit();
+    mount.dispose();
+
+    const animatedEl = host.querySelector('[class]')!;
+    Object.defineProperty(animatedEl, 'getAnimations', { configurable: true, value: () => [cssAnim] });
+
+    const controls = executor.read().animation!;
+    expect(controls.isRunning).toBe(true);
+    expect(controls.time).toBe(40);
+
+    controls.pause();
+    expect(cssAnim.pause).toHaveBeenCalledTimes(1);
+    expect(controls.isRunning).toBe(false);
+
+    controls.seek(120);
+    expect(cssAnim.currentTime).toBe(120);
+
+    controls.play();
+    expect(cssAnim.play).toHaveBeenCalledTimes(1);
+    expect(controls.isRunning).toBe(true);
+
+    executor.dispose();
+    expect(cssAnim.cancel).toHaveBeenCalledTimes(1);
   });
 });

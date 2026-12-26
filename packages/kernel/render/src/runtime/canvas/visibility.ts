@@ -97,7 +97,7 @@ class CanvasVisibilityBinding {
     for (const id of this.visibleIds) {
       if (this.activated.has(id) || !isAnimationIdVisible(this.context.host, this.context.scene, id)) continue;
 
-      this.context.clockStore.restart(id, this.context.getClockTime());
+      this.context.clockStore.activateTrigger(id, 'visible', this.context.getClockTime());
       this.activated.add(id);
       this.context.consumedVisibleTokens.add(id);
       changed = true;

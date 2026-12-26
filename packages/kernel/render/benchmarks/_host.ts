@@ -19,7 +19,7 @@ const targetFor = (host: ReturnType<typeof createHost>) =>
       : ({
           backend: 'canvas',
           host,
-          options: { idPrefix: 'bench', devicePixelRatio: 1 },
+          options: { devicePixelRatio: 1 },
         } as const)),
     configuration: () => ({ animation: { snapshotAt: 100 }, width: 900, height: 450 }),
   });

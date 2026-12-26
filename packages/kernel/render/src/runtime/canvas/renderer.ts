@@ -259,7 +259,7 @@ class BuiltinCanvasRenderer {
           const preparedHydration = buildCanvasHydrationBinding(
             this.host,
             snapshot,
-            config.handlerContributions,
+            config,
             animation,
             previous.hitCache,
           );
@@ -454,7 +454,7 @@ class BuiltinCanvasRenderer {
 /** 创建内置 Canvas 渲染执行器 */
 export const createBuiltinCanvasRenderer = (
   host: HTMLCanvasElement,
-  options: CanvasRendererOptions,
+  options: CanvasRendererOptions = {},
 ): RendererExecutor => {
   const renderer = new BuiltinCanvasRenderer(host, options);
 

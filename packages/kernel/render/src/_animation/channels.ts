@@ -37,6 +37,13 @@ export const calculateTransformOrigin = (
 export const isAutoplayTrigger = (track: IRAnimationTrack): boolean =>
   track.trigger === undefined || track.trigger === 'load';
 
+/** 为非自动播放轨道生成稳定的触发器键；自动播放轨道返回 `undefined` */
+export const animationTriggerKey = (trigger: IRAnimationTrack['trigger']): string | undefined => {
+  if (trigger === undefined || trigger === 'load') return undefined;
+  if (trigger === 'manual' || trigger === 'visible') return trigger;
+  return `event:${trigger.onEvent}`;
+};
+
 /** 返回动画目标不适用或通道冲突的原因 */
 export const animationSkipReason = (primitive: ScenePrimitive, track: IRAnimationTrack): string | undefined => {
   const property = track.property;

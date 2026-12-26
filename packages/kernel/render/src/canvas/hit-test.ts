@@ -2,6 +2,8 @@ import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowP
 import type { Scene, ScenePrimitive } from '@retikz/core';
 
 import { getSceneResourceMap } from '../_shared';
+import type { PrimitiveAnimationResolution } from './_shared';
+import { applyPrimitiveAnimations, applySceneCamera } from './animate';
 import { applyTransforms, buildCommandPath, buildEllipsePath, buildRectPath } from './primitives';
 
 /** 命中测试坐标点（场景坐标系） */
@@ -21,6 +23,14 @@ export type HitTestOptions = {
   strokeTolerance?: number;
   /** 用于构建路径并执行点测的宿主 2D 绘图上下文 */
   context2d: CanvasRenderingContext2D;
+  /** 可选动画采样时刻（毫秒）；传入时按该时刻的变换后几何执行点测 */
+  time?: number;
+  /** 场景根镜头动画的独立采样时刻（毫秒）；省略时复用 `time` */
+  rootAnimationTime?: number;
+  /** 是否允许场景根镜头采样 `manual` 触发轨道 */
+  includeManualCamera?: boolean;
+  /** 按图元 ID 解析独立动画采样模式与时刻 */
+  resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };
 
 /** 在当前变换下构建图元点测路径；文本使用基础契约的已度量矩形 */
@@ -97,67 +107,113 @@ const hitPrim = (
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
-  const { context2d, strokeTolerance } = options;
+  const { context2d, strokeTolerance, time, includeManualCamera, resolvePrimitiveAnimation } = options;
+  const rootAnimationTime = options.rootAnimationTime ?? time;
+  const noopWarn = () => undefined;
+
   // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
   const hitTestPrimitive = (
-    prim: ScenePrimitive,
+    inputPrim: ScenePrimitive,
     nearestId: string | undefined,
     isResourceContent = false,
   ): string | null => {
-    if (prim.pointerEvents === 'none') return null;
+    if (inputPrim.pointerEvents === 'none') return null;
 
-    const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
-    if (prim.type === 'group') {
-      context2d.save();
-      try {
-        applyTransforms(context2d, prim.transforms);
-        const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
-        if (resource?.kind === 'clip') {
-          buildCommandPath(context2d, resource.path.commands);
-          if (!context2d.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
-        }
+    const selfId = isResourceContent ? nearestId : (inputPrim.id ?? nearestId);
+    const resolution =
+      inputPrim.animations !== undefined && inputPrim.animations.length > 0
+        ? resolvePrimitiveAnimation?.(selfId)
+        : undefined;
+    const primTime = resolution?.mode === 'at' ? resolution.time : time;
+    const shouldAnimate =
+      inputPrim.animations !== undefined &&
+      inputPrim.animations.length > 0 &&
+      resolution?.mode !== 'skip' &&
+      primTime !== undefined;
 
-        for (let i = prim.children.length - 1; i >= 0; i--) {
-          const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
-          if (result !== null) return result;
-        }
-
-        return null;
-      } finally {
-        context2d.restore();
-      }
-    }
-
-    if (selfId === undefined) return null;
-
-    if (prim.type === 'path' && (prim.arrowEnd !== undefined || prim.arrowStart !== undefined)) {
-      const arrowStrokeWidth = prim.strokeWidth ?? 1;
-      if (arrowStrokeWidth > 0) {
-        const hitArrow = (spec: typeof prim.arrowEnd, end: 'start' | 'end'): string | null => {
-          if (!spec) return null;
-          const placement = getPathArrowPlacement(prim.commands, end);
-          if (!placement) return null;
-          context2d.save();
-          try {
-            applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
-            for (let index = spec.marker.length - 1; index >= 0; index--) {
-              const result = hitTestPrimitive(spec.marker[index], selfId, true);
-              if (result !== null) return result;
-            }
-            return null;
-          } finally {
-            context2d.restore();
+    const testBody = (prim: ScenePrimitive): string | null => {
+      if (prim.type === 'group') {
+        context2d.save();
+        try {
+          applyTransforms(context2d, prim.transforms);
+          const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
+          if (resource?.kind === 'clip') {
+            buildCommandPath(context2d, resource.path.commands);
+            if (!context2d.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
           }
-        };
 
-        const endResult = hitArrow(prim.arrowEnd, 'end');
-        if (endResult !== null) return endResult;
-        const startResult = hitArrow(prim.arrowStart, 'start');
-        if (startResult !== null) return startResult;
+          for (let i = prim.children.length - 1; i >= 0; i--) {
+            const result = hitTestPrimitive(prim.children[i], selfId, isResourceContent);
+            if (result !== null) return result;
+          }
+
+          return null;
+        } finally {
+          context2d.restore();
+        }
       }
+
+      if (selfId === undefined) return null;
+
+      if (prim.type === 'path' && (prim.arrowEnd !== undefined || prim.arrowStart !== undefined)) {
+        const arrowStrokeWidth = prim.strokeWidth ?? 1;
+        if (arrowStrokeWidth > 0) {
+          const hitArrow = (spec: typeof prim.arrowEnd, end: 'start' | 'end'): string | null => {
+            if (!spec) return null;
+            const placement = getPathArrowPlacement(prim.commands, end);
+            if (!placement) return null;
+            context2d.save();
+            try {
+              applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
+              for (let index = spec.marker.length - 1; index >= 0; index--) {
+                const result = hitTestPrimitive(spec.marker[index], selfId, true);
+                if (result !== null) return result;
+              }
+              return null;
+            } finally {
+              context2d.restore();
+            }
+          };
+
+          const endResult = hitArrow(prim.arrowEnd, 'end');
+          if (endResult !== null) return endResult;
+          const startResult = hitArrow(prim.arrowStart, 'start');
+          if (startResult !== null) return startResult;
+        }
+      }
+      return hitPrim(context2d, prim, point, strokeTolerance) ? selfId : null;
+    };
+
+    if (!shouldAnimate) return testBody(inputPrim);
+
+    context2d.save();
+    try {
+      const animated = applyPrimitiveAnimations(context2d, inputPrim, primTime, {
+        warn: noopWarn,
+        includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
+        resolveTriggerTime: resolution?.mode === 'at' ? resolution.resolveTriggerTime : undefined,
+        geometryOnly: true,
+      });
+      return testBody(animated);
+    } finally {
+      context2d.restore();
     }
-    return hitPrim(context2d, prim, point, strokeTolerance) ? selfId : null;
   };
+
+  const hasCamera = rootAnimationTime !== undefined && scene.animations.some(track => track.property === 'viewBox');
+  if (hasCamera) {
+    context2d.save();
+    try {
+      applySceneCamera(context2d, scene, rootAnimationTime, includeManualCamera);
+      for (let i = scene.primitives.length - 1; i >= 0; i--) {
+        const result = hitTestPrimitive(scene.primitives[i], undefined);
+        if (result !== null) return result;
+      }
+      return null;
+    } finally {
+      context2d.restore();
+    }
+  }
 
   for (let i = scene.primitives.length - 1; i >= 0; i--) {
     const result = hitTestPrimitive(scene.primitives[i], undefined);

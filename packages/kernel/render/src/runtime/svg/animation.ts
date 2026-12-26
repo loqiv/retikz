@@ -61,26 +61,61 @@ type CreateSvgAnimationStateInput = Readonly<{
   cleanupQueue: DisposableCleanupQueue<AnimationControls>;
 }>;
 
-/** 聚合场景根与各图元的 SVG 动画控制器并管理统一失活与释放生命周期 */
+/** 收集宿主 SVG 上通过 CSS `@keyframes` 产生的动画实例（排除 WAAPI 已接管元素上的非 CSS 动画） */
+const collectHostCssAnimations = (host: SVGSVGElement, waapiElements: ReadonlySet<Element>): Array<Animation> => {
+  const seen = new Set<Animation>();
+  const animations: Array<Animation> = [];
+  const inspect = (element: Element): void => {
+    const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
+    if (typeof getAnimations !== 'function') return;
+    const isWaapiElement = waapiElements.has(element);
+    for (const animation of getAnimations.call(element)) {
+      if (seen.has(animation)) continue;
+      const isCssAnimation = typeof (animation as { animationName?: unknown }).animationName === 'string';
+      if (isWaapiElement && !isCssAnimation) continue;
+      seen.add(animation);
+      animations.push(animation);
+    }
+  };
+
+  if (host.hasAttribute('class')) inspect(host);
+  for (const element of host.querySelectorAll('[class]')) inspect(element);
+  return animations;
+};
+
+/** 聚合场景根与各图元的 SVG 动画控制器（含 WAAPI 绑定与 CSS 自动播放动画）并管理统一失活与释放生命周期 */
 class SvgAnimationGroup {
   readonly controls: AnimationControls;
 
   private readonly childControls: ReadonlyArray<AnimationControls>;
+  private readonly waapiElements: ReadonlySet<Element>;
   private active = true;
   private cleanupStarted = false;
   private cleanupInProgress = false;
   private cleanupComplete = false;
 
   get time(): number {
-    return this.active && !this.cleanupStarted ? (this.childControls[0]?.time ?? 0) : 0;
+    if (!this.active || this.cleanupStarted) return 0;
+    if (this.childControls.length > 0) return this.childControls[0].time;
+    const firstCss = this.cssAnimations()[0] as Animation | undefined;
+    return Number(firstCss?.currentTime ?? 0);
   }
 
   get isRunning(): boolean {
-    return this.active && !this.cleanupStarted && this.childControls.some(control => control.isRunning);
+    return (
+      this.active &&
+      !this.cleanupStarted &&
+      (this.childControls.some(control => control.isRunning) ||
+        this.cssAnimations().some(animation => animation.playState === 'running'))
+    );
   }
 
-  constructor(private readonly children: ReadonlyArray<SvgAnimationControl>) {
+  constructor(
+    private readonly host: SVGSVGElement,
+    private readonly children: ReadonlyArray<SvgAnimationControl>,
+  ) {
     this.childControls = children.map(child => child.controls);
+    this.waapiElements = new Set(children.flatMap(child => child.targets.map(target => target.element)));
     const group = this;
     this.controls = Object.freeze({
       play: () => this.play(),
@@ -101,15 +136,21 @@ class SvgAnimationGroup {
   }
 
   play(): void {
-    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.play());
+    if (!this.active || this.cleanupStarted) return;
+    this.childControls.forEach(control => control.play());
+    for (const animation of this.cssAnimations()) animation.play();
   }
 
   pause(): void {
-    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.pause());
+    if (!this.active || this.cleanupStarted) return;
+    this.childControls.forEach(control => control.pause());
+    for (const animation of this.cssAnimations()) animation.pause();
   }
 
   seek(timeMs: number): void {
-    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.seek(timeMs));
+    if (!this.active || this.cleanupStarted) return;
+    this.childControls.forEach(control => control.seek(timeMs));
+    for (const animation of this.cssAnimations()) animation.currentTime = timeMs;
   }
 
   dispose(): void {
@@ -120,11 +161,16 @@ class SvgAnimationGroup {
 
     try {
       this.children.forEach(child => (child.gate.enabled = false));
-      runBestEffortCleanup(this.childControls.map(control => () => control.dispose()));
+      const cssCleanups = this.cssAnimations().map(animation => () => animation.cancel());
+      runBestEffortCleanup([...this.childControls.map(control => () => control.dispose()), ...cssCleanups]);
       this.cleanupComplete = true;
     } finally {
       this.cleanupInProgress = false;
     }
+  }
+
+  private cssAnimations(): Array<Animation> {
+    return collectHostCssAnimations(this.host, this.waapiElements);
   }
 }
 
@@ -339,7 +385,7 @@ export const createSvgAnimationState = (
     const state: SvgAnimationState = reuseAggregate
       ? previous
       : (() => {
-          const group = new SvgAnimationGroup(all);
+          const group = new SvgAnimationGroup(host, all);
           return Object.freeze({
             controls: group.controls,
             setActive: (active: boolean) => group.setActive(active),

@@ -166,7 +166,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
   const executor =
     input.backend === RenderMode.Svg
       ? createBuiltinSvgRenderer(input.host, input.options)
-      : createBuiltinCanvasRenderer(input.host, input.options);
+      : createBuiltinCanvasRenderer(input.host, input.options ?? {});
 
   return createRenderTargetWithExecutor(input, executor);
 };
