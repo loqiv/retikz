@@ -45,7 +45,7 @@ import {
 import { reconcileFullIdentityDocument } from './subtree';
 import { buildFullElementIndex, buildSubtreeDescriptor, svgPatchSubtree } from './subtree-index';
 
-/** 生成一次完整 SVG 候选 descriptor */
+/** 构建当前场景快照对应的完整 SVG 描述树 */
 const buildDescriptor = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
@@ -57,7 +57,7 @@ const buildDescriptor = (
     snapshotAt: config.animation?.snapshotAt,
   });
 
-/** 创建内置 SVG renderer */
+/** 创建内置 SVG 渲染器 */
 export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererImmutableOptions): SvgRenderer => {
   let currentSnapshot: SceneRuntimeSnapshot | undefined;
   let currentAnimation: SvgAnimationState | undefined;

@@ -35,7 +35,7 @@ type ReconcileFullIdentityDocumentInput = Readonly<{
   previouslyOwnedStyles: ReadonlySet<string>;
 }>;
 
-/** 移除 parent 下除保留单子外的所有多余节点并记录可逆 journal */
+/** 移除包装节点下除目标子元素外的多余节点，并将删除记录到可逆日志 */
 const pruneExtraWrapperChildren = (parent: SVGElement, desiredChild: SVGElement, journal: MutationJournal): void => {
   for (const child of Array.from(parent.childNodes)) {
     if (child === desiredChild) continue;
@@ -47,7 +47,7 @@ const pruneExtraWrapperChildren = (parent: SVGElement, desiredChild: SVGElement,
   }
 };
 
-/** 按 subtree identity 复用 occurrence 元素、逐层对账动画 wrapper 链并递归 reconcile group descendants */
+/** 按子树身份复用图元元素、逐层同步动画包装分组并递归对账子图元 */
 const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void => {
   const { rootElement, rootDescriptor, subtree, config, currentElements, indexedElements, journal } = input;
   let topologyByPath: ReadonlyMap<string, SvgSubtreeNode> | undefined;
@@ -145,7 +145,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
   visit(rootElement, rootDescriptor, subtree.primitive, []);
 };
 
-/** 在 resource/layout/full reconcile 中按 `SceneIdentity` 保留稳定图元 occurrence，任一失败由同一 journal 逆序回滚 */
+/** 在全量文档对账中按 `SceneIdentity` 尽量保留稳定图元元素，任一步失败时由同一日志逆序回滚 */
 export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocumentInput): void => {
   const {
     host,

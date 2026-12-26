@@ -7,7 +7,7 @@ import { runBestEffortCleanup } from '../shared';
 
 type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 
-/** Canvas visibility 监听绑定所需的运行时回调上下文 */
+/** Canvas 可见性监听绑定所需的运行时回调上下文 */
 type VisibilityBindingContext = {
   host: HTMLCanvasElement;
   scene: Scene;
@@ -22,7 +22,7 @@ type VisibilityBindingContext = {
 
 const canvasVisibilitySetupFailures = new WeakMap<RetikzRenderError, Readonly<{ cause: unknown }>>();
 
-/** 创建 Canvas visibility 注册与初次清理双重失败 */
+/** 创建 Canvas 可见性监听注册与初次清理双重失败错误 */
 const createCanvasVisibilitySetupError = (cause: unknown, cleanupCause: unknown): RetikzRenderError => {
   const error = new RetikzRenderError({
     code: RetikzRenderErrorCode.CanvasVisibilitySetupFailed,
@@ -35,11 +35,11 @@ const createCanvasVisibilitySetupError = (cause: unknown, cleanupCause: unknown)
   return error;
 };
 
-/** 若异常为 visibility setup 双重失败则解包其 primary cause */
+/** 若异常为可见性监听初始化双重失败则解包其中的原始错误 */
 export const unwrapCanvasVisibilitySetupCause = (cause: unknown): unknown =>
   cause instanceof RetikzRenderError ? (canvasVisibilitySetupFailures.get(cause)?.cause ?? cause) : cause;
 
-/** 绑定可见性监听与 rAF 节流激活循环，支持注册期间同步重入 cleanup 的原子回收 */
+/** 绑定可见性监听与 `requestAnimationFrame` 节流激活循环，支持注册期间同步重入清理的原子回收 */
 export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
   const visibleIds = collectVisibleAnimationIds(context.scene);
   if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;

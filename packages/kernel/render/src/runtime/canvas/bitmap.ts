@@ -10,13 +10,13 @@ import type { CanvasAnimationFrame } from './animation';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
 import type { CanvasImageResolver } from './images';
 
-/** Full 与 incremental bitmap 必须继承的宿主 CSS 绘制上下文 */
+/** 全量与增量离屏位图需继承的宿主 CSS 绘制样式 */
 export type CanvasHostStyle = Readonly<{
   defaultFontFamily?: string;
   currentColor?: string;
 }>;
 
-/** Canvas transaction 的目标设备像素尺寸 */
+/** Canvas 提交的目标设备像素尺寸 */
 type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
 
 /** 创建完整候选离屏位图所需的输入参数 */
@@ -31,7 +31,7 @@ type CreateBitmapInput = Readonly<{
   getImage: CanvasImageResolver;
 }>;
 
-/** 创建增量 dirty 离屏位图所需的输入参数 */
+/** 创建增量脏区离屏位图所需的输入参数 */
 type CreateIncrementalBitmapInput = Readonly<{
   host: HTMLCanvasElement;
   committedBitmap: HTMLCanvasElement;
@@ -43,7 +43,7 @@ type CreateIncrementalBitmapInput = Readonly<{
   update: Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }>;
 }>;
 
-/** 读取 host 当前的字体族与 currentColor，供离屏 bitmap 保持 full parity */
+/** 读取宿主当前的计算字体族与 `currentColor`，保持离屏位图与宿主绘制一致 */
 export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle => {
   if (typeof getComputedStyle === 'undefined') return {};
 
@@ -60,7 +60,7 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
 export const getDevicePixelRatio = (options: CanvasRendererImmutableOptions): number =>
   getCanvasPixelRatio(options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio);
 
-/** 按 committed Scene 与 transaction config 解析目标设备像素尺寸 */
+/** 按场景布局与运行时配置解析目标设备像素尺寸 */
 export const calculateCanvasBitmapSize = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
@@ -75,7 +75,7 @@ export const calculateCanvasBitmapSize = (
   });
 };
 
-/** 将完整 snapshot 绘制到目标尺寸的候选离屏 bitmap */
+/** 将完整场景快照绘制到目标尺寸的候选离屏位图 */
 export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
   const { host, size, snapshot, options, hostStyle, time, animationFrame, getImage } = input;
   const bitmap = host.ownerDocument.createElement('canvas');
@@ -99,25 +99,25 @@ export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
   return bitmap;
 };
 
-/** Canvas 增量事务使用的候选像素、回滚像素与设备像素区域 */
+/** Canvas 增量事务使用的候选像素、回滚像素与设备像素脏区 */
 type CanvasDirtyBitmap = Readonly<{
   kind: 'dirty';
-  /** 与 host 同尺寸、只在 dirty region 内物化候选像素的透明位图 */
+  /** 与宿主同尺寸、仅在脏区内绘制候选像素的透明位图 */
   bitmap: HTMLCanvasElement;
-  /** 只包含提交前 dirty region 像素的 region-size 回滚位图 */
+  /** 仅包含提交前脏区像素的局部回滚位图 */
   rollback: HTMLCanvasElement;
-  /** 在 host 与 full-size bitmap 上使用的 device-pixel 坐标区域 */
+  /** 宿主与全尺寸位图上的设备像素脏区坐标 */
   region: Readonly<{ x: number; y: number; width: number; height: number }>;
 }>;
 
-/** Canvas 增量事务的像素工作；完全离屏时只提交逻辑状态 */
+/** Canvas 增量事务的像素准备结果；脏区完全离屏时仅提交逻辑状态 */
 type CanvasIncrementalBitmap =
   | CanvasDirtyBitmap
   | Readonly<{
       kind: 'offscreen';
     }>;
 
-/** 只 staging dirty region，并按原 z-order 重放相交项 */
+/** 仅准备脏区内的候选与回滚位图，并按原绘制顺序重放与脏区相交的顶层图元 */
 export const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasIncrementalBitmap => {
   const { host, committedBitmap, snapshot, options, hostStyle, time, getImage, update } = input;
   const ratio = getDevicePixelRatio(options);
@@ -195,7 +195,7 @@ export const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): Ca
   return Object.freeze({ kind: 'dirty', bitmap, rollback, region });
 };
 
-/** 把候选 bitmap 同步交换到 host */
+/** 将候选位图同步绘制到宿主画布 */
 export const paintBitmap = (host: HTMLCanvasElement, bitmap: HTMLCanvasElement | undefined): void => {
   const context = host.getContext('2d');
   if (context === null)
@@ -206,7 +206,7 @@ export const paintBitmap = (host: HTMLCanvasElement, bitmap: HTMLCanvasElement |
   if (bitmap !== undefined) context.drawImage(bitmap, 0, 0);
 };
 
-/** 把 full-size candidate 或 region-size rollback 的 dirty pixels 交换到目标 bitmap */
+/** 将全尺寸候选位图或局部回滚位图中的脏区像素复制到目标位图 */
 export const paintBitmapRegion = (
   target: HTMLCanvasElement,
   source: HTMLCanvasElement,
@@ -234,7 +234,7 @@ export const paintBitmapRegion = (
   );
 };
 
-/** 捕获 host 当前像素，供 commit 中途失败时回滚 */
+/** 捕获宿主当前像素，供提交失败时回滚恢复 */
 export const captureBitmap = (host: HTMLCanvasElement): HTMLCanvasElement => {
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = host.width;

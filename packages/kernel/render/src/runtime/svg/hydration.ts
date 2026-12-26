@@ -8,10 +8,10 @@ import type { SceneIdentityMap } from '../shared';
 import { createPublicIdPrimitivePathMap, createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../shared';
 import { groupSvgWaapiElements } from './animation';
 
-/** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
+/** 转义属性选择器中的引号与反斜杠 */
 const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
 
-/** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
+/** 为 SVG 场景创建按图元 ID 控制的交互动画句柄，操作所有匹配元素上的运行动画 */
 const createSvgAnimationControls = (
   root: Element,
   defaultId: string,
@@ -59,7 +59,7 @@ const createSvgAnimationControls = (
   };
 };
 
-/** 创建与当前 SVG DOM、handlers 和动画控制器对应的 hydration */
+/** 创建绑定到当前 SVG DOM、事件处理器与动画控制器的水合控制器 */
 export const createSvgHydration = (
   host: SVGSVGElement,
   snapshot: SceneRuntimeSnapshot,

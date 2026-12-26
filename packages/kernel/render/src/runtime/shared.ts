@@ -15,17 +15,17 @@ type SceneIdentityMapNode<TValue> = {
   entry?: Readonly<{ value: TValue }>;
 };
 
-/** 以结构化 identity path 建立经 Runtime contract 校验的值索引 */
+/** 基于结构化身份路径的值索引 */
 export type SceneIdentityMap<TValue> = Readonly<{
-  /** 查询 exact identity 对应的值 */
+  /** 查询指定身份对应的值 */
   get: (identity: SceneIdentity) => TValue | undefined;
-  /** 写入尚不存在的 exact identity */
+  /** 为尚不存在的身份写入值，已存在时返回 `false` */
   set: (identity: SceneIdentity, value: TValue) => boolean;
-  /** 删除 exact identity */
+  /** 删除指定身份的记录，不存在时返回 `false` */
   delete: (identity: SceneIdentity) => boolean;
 }>;
 
-/** 创建基于路径 trie（不拼接 key）的 Runtime identity 值索引；初始条目存在重复路径时抛出错误 */
+/** 创建基于前缀树的场景身份值索引；初始条目存在重复路径时抛出错误 */
 export const createSceneIdentityMap = <TValue>(
   entries: ReadonlyArray<readonly [SceneIdentity, TValue]>,
 ): SceneIdentityMap<TValue> => {
@@ -93,15 +93,15 @@ export const createSceneIdentityMap = <TValue>(
   return Object.freeze({ get, set, delete: remove });
 };
 
-/** 同一 semantic owner 的公开 id 聚合状态 */
+/** 同一语义归属者的公开 ID 聚合状态 */
 type SemanticOwnerPublicIdState = {
-  /** 首个公开 id */
+  /** 首次出现的公开 ID */
   publicId: string;
-  /** 是否观察到相互冲突的公开 id */
+  /** 是否出现相互冲突的公开 ID */
   ambiguous: boolean;
 };
 
-/** 按 semantic owner 聚合可供匿名 occurrence 继承的唯一公开 id；同一 id 重复出现仍视为唯一，冲突 id 则不提供回退 */
+/** 按语义归属者聚合可供匿名图元继承的唯一公开 ID；相同 ID 重复出现视为唯一，冲突时不提供回退 */
 export const createSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {
@@ -124,7 +124,7 @@ export const createSemanticOwnerPublicIdMap = (
   );
 };
 
-/** 按 effective public id 聚合完整 topology primitive paths */
+/** 按有效公开 ID 聚合拓扑中的全部图元属性路径 */
 export const createPublicIdPrimitivePathMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; primitivePath: PropertyPath; publicId?: string }>>,
   publicIdByOwner: SceneIdentityMap<string>,
@@ -143,7 +143,7 @@ export const createPublicIdPrimitivePathMap = (
   return new Map(Array.from(pathsByPublicId, ([publicId, paths]) => [publicId, Object.freeze(paths)] as const));
 };
 
-/** 比较 Runtime public DTO；函数与非普通对象按 identity 比较 */
+/** 对运行时数据做结构相等性比较；函数与非普通对象按引用相等比较 */
 export const isRuntimeStructurallyEqual = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
   if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) return false;
@@ -168,7 +168,7 @@ export const isRuntimeStructurallyEqual = (left: unknown, right: unknown): boole
   return leftKeys.every(key => isRuntimeStructurallyEqual(Reflect.get(left, key), Reflect.get(right, key)));
 };
 
-/** 依序执行全部清理任务，并在完成 best-effort 清理后重抛首个失败 */
+/** 依次执行全部清理任务，全部尝试完成后重抛首个捕获的异常 */
 export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void => {
   let failed = false;
   let firstCause: unknown;
@@ -187,17 +187,17 @@ export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void 
   if (failed) throw firstCause;
 };
 
-/** 跨 prepared token 生命周期保留失败可释放对象的清理队列 */
+/** 跨提交周期保留释放失败对象的延迟清理队列 */
 export type DisposableCleanupQueue<T extends Readonly<{ dispose: () => void }>> = Readonly<{
-  /** 尝试清理对象；失败时保留到 pending 队列 */
+  /** 尝试释放对象；失败时保留到待重试队列 */
   dispose: (item: T) => void;
-  /** 直接保留已确认初次清理失败的对象 */
+  /** 直接登记已确认初次释放失败的对象 */
   retain: (item: T) => void;
-  /** best-effort 重试全部 pending 对象 */
+  /** 尽力重试队列中全部待释放对象 */
   disposePending: () => void;
 }>;
 
-/** 创建跨 prepared token 生命周期保留失败可释放对象的清理队列 */
+/** 创建跨提交周期保留释放失败对象的延迟清理队列 */
 export const createDisposableCleanupQueue = <
   T extends Readonly<{ dispose: () => void }>,
 >(): DisposableCleanupQueue<T> => {

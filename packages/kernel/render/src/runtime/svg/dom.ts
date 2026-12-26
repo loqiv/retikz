@@ -4,13 +4,13 @@ import { isWaapiAnimationStyleOwned } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/** SVG 原地 commit 的可逆 mutation journal */
+/** SVG 原地提交使用的可逆 DOM 变更日志 */
 export type MutationJournal = Readonly<{
   mutate: (apply: () => void, undo: () => void) => void;
   rollback: () => void;
 }>;
 
-/** 创建按执行逆序恢复 DOM mutation 的 journal；失败时执行 best-effort 清理并重抛首个错误 */
+/** 创建按执行逆序撤销 DOM 变更的日志；回滚失败时尽力完成剩余撤销并重抛首个错误 */
 export const createMutationJournal = (): MutationJournal => {
   const undoActions: Array<() => void> = [];
   return Object.freeze({
@@ -26,7 +26,7 @@ export const createMutationJournal = (): MutationJournal => {
   });
 };
 
-/** 从 SvgNode descriptor 创建尚未接入 身份索引 的 SVG subtree */
+/** 根据 SVG 描述节点创建尚未写入身份索引的 DOM 子树 */
 export const createSvgElement = (document: Document, node: SvgNode): SVGElement => {
   const element = document.createElementNS(SVG_NAMESPACE, node.tag);
 
@@ -45,7 +45,7 @@ export const createSvgElement = (document: Document, node: SvgNode): SVGElement 
   return element;
 };
 
-/** 对单个 renderer-owned attribute 记录可逆更新 */
+/** 为单个由渲染器托管的属性记录可逆更新 */
 const reconcileAttribute = (
   element: SVGElement,
   key: string,
@@ -61,7 +61,7 @@ const reconcileAttribute = (
   );
 };
 
-/** 对单个 renderer-owned inline style 记录可逆更新 */
+/** 为单个由渲染器托管的内联样式属性记录可逆更新 */
 const reconcileStyle = (
   element: SVGElement,
   key: string,
@@ -77,14 +77,14 @@ const reconcileStyle = (
   );
 };
 
-/** 提取 descriptor 在非 identity reconcile 路径使用的稳定候选 key */
+/** 提取描述节点在非身份对账路径下使用的稳定匹配键 */
 const descriptorKey = (node: SvgNode): string | undefined => {
   const publicId = node.attrs['data-retikz-id'];
   if (publicId !== undefined) return `public:${String(publicId)}`;
   return node.attrs.id === undefined ? undefined : `id:${node.attrs.id}`;
 };
 
-/** 提取既有 SVG element 在非 identity reconcile 路径使用的稳定候选 key */
+/** 提取既有 SVG 元素在非身份对账路径下使用的稳定匹配键 */
 const elementKey = (element: Element): string | undefined => {
   const publicId = element.getAttribute('data-retikz-id');
   if (publicId !== null) return `public:${publicId}`;
@@ -94,7 +94,7 @@ const elementKey = (element: Element): string | undefined => {
   return id === null ? undefined : `id:${id}`;
 };
 
-/** 在 parent 后缀 children 中定位与 descriptor tag/key 匹配的复用候选 */
+/** 在父节点的后缀子元素中查找与描述节点标签和匹配键一致的复用候选 */
 export const findElementCandidate = (parent: SVGElement, start: number, node: SvgNode): SVGElement | undefined => {
   const key = descriptorKey(node);
   const children = parent.childNodes;
@@ -117,7 +117,7 @@ type ReconcileElementOptions = Readonly<{
   reconcileChildren?: boolean;
 }>;
 
-/** 把 descriptor 原地 reconcile 到既有元素并记录所有可逆变更 */
+/** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到日志以便回滚 */
 export const reconcileElement = (
   element: SVGElement,
   node: SvgNode,

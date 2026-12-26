@@ -3,29 +3,29 @@ import { toDomEventType } from '../../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
 
-/** WAAPI 接管前的 inline transform style 快照 */
+/** WAAPI 接管前元素原有的内联变换样式快照 */
 type WaapiStyleBase = Readonly<{
-  /** ownership 链的基础节点判别值 */
+  /** 归属链基础节点的判别标记 */
   kind: 'base';
-  /** 接管前的 transform-origin */
+  /** 接管前的 `transform-origin` 值 */
   transformOrigin: string;
-  /** 接管前的 transform-box */
+  /** 接管前的 `transform-box` 值 */
   transformBox: string;
 }>;
 
-/** 单个 controls 对 SVG element inline transform style 的 ownership */
+/** 单个控制器对 SVG 元素内联变换样式的归属记录 */
 type WaapiStyleOwnership = {
-  /** ownership 链节点判别值 */
+  /** 归属链控制节点的判别标记 */
   kind: 'owner';
-  /** 区分同一次 binding 创建的稳定 owner token */
+  /** 区分同一次绑定创建的稳定归属标识 */
   owner: object;
-  /** 本 owner 写入的 transform-origin */
+  /** 本次绑定写入的 `transform-origin` 值 */
   transformOrigin: string;
-  /** 本 owner 写入的 transform-box */
+  /** 本次绑定写入的 `transform-box` 值 */
   transformBox: string;
-  /** 被本 owner 覆盖的前序 ownership 或基础快照 */
+  /** 被本次绑定覆盖的前序归属记录或基础样式快照 */
   previous: WaapiStyleOwnership | WaapiStyleBase;
-  /** 当前 controls 是否已释放 */
+  /** 当前绑定是否已释放 */
   disposed: boolean;
 };
 
@@ -53,7 +53,7 @@ type WaapiSuspension = Readonly<{
 
 const waapiSuspendHandlers = new WeakMap<AnimationControls, () => WaapiSuspension>();
 
-/** 创建 WAAPI binding 构建与初次清理双重失败 */
+/** 创建 WAAPI 绑定初始化与初次清理双重失败错误，并附加可重试控制器 */
 const createWaapiBindingSetupError = (
   cause: unknown,
   cleanupCause: unknown,
@@ -70,7 +70,7 @@ const createWaapiBindingSetupError = (
   return error;
 };
 
-/** 解析 WAAPI descriptor 实际挂载事件或可见性监听的触发宿主元素 */
+/** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
 export const resolveWaapiTriggerElement = (element: Element): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
@@ -237,12 +237,12 @@ const bindEventTrigger = (
   }
 };
 
-/** 判断指定 inline style 当前是否由 WAAPI binding 接管 */
+/** 判断指定内联样式属性当前是否由 WAAPI 动画绑定接管 */
 export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): boolean =>
   (key === 'transform-origin' || key === 'transformOrigin' || key === 'transform-box' || key === 'transformBox') &&
   waapiStyleOwnerships.has(element);
 
-/** 为一组实际 descriptor elements 创建可门控的 WAAPI binding；gate 仅控制事件与可见性触发，供 renderer 在 commit / rollback 间原子切换所有权 */
+/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定；门控控制事件与可见性触发，供渲染器在提交与回滚间原子切换所有权 */
 export const bindWaapiDescriptorElements = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
@@ -446,7 +446,7 @@ export const bindWaapiDescriptorElements = (
   return controls;
 };
 
-/** 预捕获 WAAPI binding 中正在运行的动画，返回可分步执行的暂停与恢复句柄 */
+/** 预捕获 WAAPI 绑定中正在运行的动画，返回可分步执行的暂停与恢复句柄 */
 export const prepareWaapiSuspension = (controls: AnimationControls): WaapiSuspension => {
   const prepare = waapiSuspendHandlers.get(controls);
   if (prepare !== undefined) return prepare();
@@ -459,7 +459,7 @@ export const prepareWaapiSuspension = (controls: AnimationControls): WaapiSuspen
   });
 };
 
-/** 从 WAAPI setup 双重失败中恢复 owner 必须重试的 controls 与 primary cause */
+/** 从 WAAPI 初始化双重失败中提取原始错误与待重试释放的控制器 */
 export const recoverWaapiBindingSetupFailure = (
   cause: unknown,
 ): Readonly<{ cause: unknown; controls: AnimationControls }> | undefined =>

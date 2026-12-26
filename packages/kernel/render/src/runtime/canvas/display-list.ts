@@ -11,13 +11,13 @@ import { createSceneIdentityMap } from '../shared';
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
 export type CanvasBounds = Readonly<BoundsRect>;
 
-/** 顶层稳定 occurrence 与其保守绘制范围 */
+/** 顶层稳定图元及其保守绘制范围 */
 export type CanvasDisplayItem = Readonly<{
-  /** 顶层 occurrence 的稳定 Runtime identity */
+  /** 顶层图元的稳定场景身份 */
   identity: SceneIdentity;
-  /** 当前 lineage 中的顶层 primitive */
+  /** 当前修订中的顶层图元 */
   primitive: ScenePrimitive;
-  /** 覆盖 stroke、shadow 与 transform 的保守失效范围 */
+  /** 覆盖描边、投影与变换的保守脏区边界 */
   bounds: CanvasBounds;
 }>;
 
@@ -31,7 +31,7 @@ const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
   height: bounds.height + amount * 2,
 });
 
-/** 计算可安全局部重绘的保守 ink bounds，不可证明时返回 undefined 触发 full */
+/** 计算可安全局部重绘的保守墨水边界，无法安全证明时返回 `undefined` 以回退全量重绘 */
 const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined => {
   const candidate = primitive as ScenePrimitive & Readonly<Record<string, unknown>>;
   if (
@@ -90,7 +90,7 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
   return expandBounds(bounds, strokeExpansion);
 };
 
-/** 按 primitivePath 建立顶层 display list，不依赖 topology 数组排列 */
+/** 按属性路径顺序建立顶层显示列表，不依赖拓扑数组排列 */
 export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<CanvasDisplayItem> | undefined => {
   if (
     snapshot.scene.resources.paints.length > 0 ||
@@ -120,7 +120,7 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
   return Object.freeze(items);
 };
 
-/** 把稳定顶层 update Patch 解释为候选 display list 与新旧 dirty union */
+/** 将仅包含顶层更新的补丁转换为候选显示列表与新旧脏区并集 */
 export const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,

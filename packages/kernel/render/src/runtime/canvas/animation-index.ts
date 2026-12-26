@@ -15,13 +15,13 @@ import { createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../share
 import type { SceneIdentityMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
 
-/** Canvas animation Scene 的 SceneIdentity 与 public id 索引 */
+/** Canvas 动画场景的身份与公开 ID 索引 */
 export type CanvasAnimationOccurrenceIndex = Readonly<{
-  /** 用 renderer 私有 occurrence token 替换 primitive id 的 Scene */
+  /** 图元 ID 已替换为渲染器私有令牌的场景对象 */
   scene: Scene;
-  /** SceneIdentity 到私有 occurrence token */
+  /** 场景身份到私有令牌的映射 */
   tokenByIdentity: SceneIdentityMap<string>;
-  /** public id 到全部 occurrence token，供显式 hydration id 控制 */
+  /** 公开图元 ID 到全部对应私有令牌的映射，供交互动画按 ID 控制 */
   tokensByPublicId: ReadonlyMap<string, ReadonlyArray<string>>;
 }>;
 
@@ -35,14 +35,14 @@ const canvasAnimationCommitRecoveryFailures = new WeakMap<
   Readonly<{ cause: unknown; retryRollback: () => void }>
 >();
 
-/** 读取单个 occurrence 自身动画 descriptor 的有限结束时刻（按是否已激活区分全部轨道与仅自动播轨道） */
+/** 读取单个图元自身动画轨道的有限结束时刻，按是否已激活区分全部轨道与仅自动播放轨道 */
 export const primitiveAnimationDurationMs = (
   primitive: ScenePrimitive,
   snapshot: SceneRuntimeSnapshot,
   includeNonAutoplay: boolean,
 ): number | null => tracksDurationMs(occurrenceAnimationTracks(primitive, snapshot), !includeNonAutoplay);
 
-/** 判断 readonly Runtime descriptor 集合是否含 load / 缺省自动播放 track */
+/** 判断动画轨道列表中是否包含 `load` 或缺省自动播放轨道 */
 export const runtimeAnimationsHaveAutoplay = (
   animations: ScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
 ): boolean => animations?.some(track => track.trigger === undefined || track.trigger === 'load') === true;
@@ -60,7 +60,7 @@ export const resolveWithClockStore = (
         includeNonAutoplay: clockStore.isActive(id),
       };
 
-/** 创建 Canvas animation 构建与清理双重失败 */
+/** 创建 Canvas 动画初始化与清理双重失败错误，并附加可重试状态 */
 export const createCanvasAnimationSetupError = (
   cause: unknown,
   cleanupCause: unknown,
@@ -77,7 +77,7 @@ export const createCanvasAnimationSetupError = (
   return error;
 };
 
-/** 创建 Canvas clock candidate 与内部恢复双重失败 */
+/** 创建 Canvas 动画时钟替换与回滚双重失败错误，并附加回滚重试回调 */
 export const createCanvasAnimationCommitRecoveryError = (
   cause: unknown,
   rollbackCause: unknown,
@@ -94,19 +94,19 @@ export const createCanvasAnimationCommitRecoveryError = (
   return error;
 };
 
-/** 恢复 Canvas animation setup 双重失败中的 primary cause 与 retryable state */
+/** 从 Canvas 动画初始化双重失败中提取原始错误与待重试释放状态 */
 export const recoverCanvasAnimationSetupFailure = (
   cause: unknown,
 ): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined =>
   !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationSetupFailures.get(cause);
 
-/** 恢复 Canvas animation clock 替换与回滚双重失败中的 primary cause 与 retryRollback */
+/** 从 Canvas 动画时钟提交双重失败中提取原始错误与回滚重试回调 */
 export const recoverCanvasAnimationCommitFailure = (
   cause: unknown,
 ): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined =>
   !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationCommitRecoveryFailures.get(cause);
 
-/** 为 Canvas animation runtime 建立稳定 occurrence token 与内部 Scene */
+/** 为 Canvas 动画运行时建立稳定的图元私有令牌索引与内部场景副本 */
 export const createCanvasAnimationOccurrenceIndex = (
   snapshot: SceneRuntimeSnapshot,
   previous: CanvasAnimationOccurrenceIndex | undefined,
@@ -157,7 +157,7 @@ export const createCanvasAnimationOccurrenceIndex = (
   });
 };
 
-/** 计算当前 Scene 自动播轨道与已激活 occurrence timeline 的全局 envelope 终点 */
+/** 计算当前场景自动播放轨道与已激活图元时间线的全局包络终点 */
 export const computeAnimationEnvelopeEnd = (
   scene: Scene,
   rootTimelineStart: number,
@@ -172,7 +172,7 @@ export const computeAnimationEnvelopeEnd = (
   return Math.max(sceneDuration, rootTimelineStart + rootDuration, ...finiteOccurrenceEnds);
 };
 
-/** 构造事务候选阶段的 occurrence 索引、虚拟时钟快照与 timeline 终点表 */
+/** 构造候选提交所需的图元索引、虚拟时钟快照与时间线终点表 */
 export const prepareCandidateOccurrenceState = (input: {
   nextSnapshot: SceneRuntimeSnapshot;
   diff: SceneAnimationDescriptorDiff;
@@ -241,7 +241,7 @@ export const prepareCandidateOccurrenceState = (input: {
   });
 };
 
-/** 按当前时钟与虚拟时钟态刷新各 occurrence 的有效结束时刻 */
+/** 按当前全局时钟与虚拟时钟状态刷新各图元的有效结束时刻 */
 export const refreshOccurrenceTimelineEnds = (input: {
   snapshot: SceneRuntimeSnapshot;
   occurrenceIndex: CanvasAnimationOccurrenceIndex;

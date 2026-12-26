@@ -33,7 +33,7 @@ import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
 import { createCanvasHydration } from './hydration';
 import { collectCanvasImageHrefs, createCanvasImageLoader } from './images';
 
-/** 创建内置 Canvas renderer */
+/** 创建内置 Canvas 渲染器 */
 export const createBuiltinCanvasRenderer = (
   host: HTMLCanvasElement,
   options: CanvasRendererImmutableOptions,

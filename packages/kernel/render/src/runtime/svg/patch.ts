@@ -38,7 +38,7 @@ export const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boo
   return false;
 };
 
-/** 缓存可安全执行 entity 级 DOM patch 的 Scene，模块私有避免外部直接改写 */
+/** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
 const simpleScenes = new WeakMap<Scene, boolean>();
 
 export const markSimpleScene = (scene: Scene): void => {
@@ -97,7 +97,7 @@ export const canApplyEntityPatch = (
   return supported;
 };
 
-/** prepare 已解析完成、commit 无需再判断字段是否存在的 entity mutation plan */
+/** 准备阶段已完成目标解析的实体级 DOM 变更指令 */
 type PreparedEntityPatch =
   | Readonly<{ kind: 'remove'; element: SVGElement }>
   | Readonly<({ kind: 'move' } | { kind: 'insert' }) & { element: SVGElement; parent: Node; before: Node | null }>
@@ -133,7 +133,7 @@ const stageSvgElements = (current: SceneIdentityMap<SVGElement>) => {
   };
 };
 
-/** 准备 entity 级 DOM 变更计划与候选元素索引 */
+/** 准备实体级 DOM 变更计划与候选元素索引 */
 export const prepareEntityPatchPlan = (input: {
   host: SVGSVGElement;
   patch: ScenePatch;
@@ -191,7 +191,7 @@ export const prepareEntityPatchPlan = (input: {
   return { patches, publish: candidates.publish, restore: candidates.restore };
 };
 
-/** 按 mutation journal 原子应用已准备好的 entity DOM 变更计划 */
+/** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划 */
 export const applyEntityPatchPlan = (
   plan: Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }>,
   journal: MutationJournal,

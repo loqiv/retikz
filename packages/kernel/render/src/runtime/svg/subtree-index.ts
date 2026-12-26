@@ -24,15 +24,15 @@ export type SvgSubtree = Readonly<{
 }>;
 
 type SvgRootDescriptorPlan = Readonly<{
-  /** defs/style 等 renderer-owned 资源头 */
+  /** `<style>` 与 `<defs>` 等由渲染器托管的资源头节点 */
   head: ReadonlyArray<SvgNode>;
-  /** Scene root viewBox 动画产生的 camera wrapper 链 */
+  /** 场景根 `viewBox` 动画生成的镜头包装分组链 */
   wrappers: ReadonlyArray<SvgNode>;
-  /** 与 snapshot 顶层 primitives 同序的 descriptors */
+  /** 与快照顶层图元同序的描述节点列表 */
   primitives: ReadonlyArray<SvgNode>;
 }>;
 
-/** 统计当前播放或截帧配置下实际会物化的动画 wrapper */
+/** 统计当前播放或截帧配置下实际会生成的动画包装分组层数 */
 export const animationWrapperCount = (
   tracks: ScenePrimitive['animations'] | Scene['animations'],
   config: InputRenderRuntimeConfig,
@@ -47,7 +47,7 @@ export const animationWrapperCount = (
   return config.animation?.enabled === false ? 0 : candidates.length;
 };
 
-/** 定位已匹配 DOM 中 transform 动画 wrapper 内真正承载 primitive children 的 descriptor 与元素 */
+/** 穿过变换动画包装分组，定位真正承载图元子节点的描述节点与 SVG 元素 */
 const unwrapPrimitiveContent = (
   primitive: ScenePrimitive,
   descriptor: SvgNode,
@@ -93,7 +93,7 @@ const isMaterializedCameraTrack = (track: IRAnimationTrack, snapshotAt: number |
   });
 };
 
-/** 拆分 SVG document 的资源头、camera wrapper 链与顶层 primitive descriptors */
+/** 将完整 SVG 文档根节点拆分为资源头、镜头包装分组链与顶层图元描述列表 */
 export const buildRootDescriptorPlan = (
   snapshot: SceneRuntimeSnapshot,
   descriptor: SvgNode,
@@ -165,7 +165,7 @@ export const buildSubtreeDescriptor = (
   return child;
 };
 
-/** 从完整 descriptor、DOM 与 topology 建立 SceneIdentity 元素索引 */
+/** 根据完整描述树、SVG DOM 与场景拓扑建立按 `SceneIdentity` 寻址的元素索引 */
 export const buildFullElementIndex = (
   host: SVGSVGElement,
   descriptor: SvgNode,
@@ -238,7 +238,7 @@ export const buildFullElementIndex = (
   return createSceneIdentityMap(entries);
 };
 
-/** 把已 materialize 的无动画 subtree 写入候选 SceneIdentity 索引 */
+/** 将已创建的无动画子树元素写入候选 `SceneIdentity` 索引 */
 export const indexSubtreeElements = (
   root: SVGElement,
   subtree: SvgSubtree,
@@ -267,7 +267,7 @@ export const indexSubtreeElements = (
   visit(subtree.primitive, root, []);
 };
 
-/** 从已按顶层 occurrence 分组的 topology 构建相对 subtree */
+/** 从按顶层图元分组的拓扑构建相对路径子树描述 */
 export const buildRootSubtree = (
   snapshot: SceneRuntimeSnapshot,
   index: number,

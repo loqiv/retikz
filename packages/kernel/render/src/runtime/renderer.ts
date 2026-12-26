@@ -7,70 +7,76 @@ import type { InputRenderRuntimeConfig } from './config';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { RenderSceneFrame } from './scene-frame';
 
-/** renderer 增量能力等级 */
+/** 渲染器支持的增量更新能力等级 */
 export const RendererCapability = {
+  /** 不支持增量补丁，每次更新按完整场景重绘 */
   None: 'none',
+  /** 支持按顶层分组粒度增量更新 */
   Group: 'group',
+  /** 支持按单个图元实体粒度增量更新 */
   Entity: 'entity',
 } as const;
 
-/** renderer 增量能力等级取值 */
+/** 渲染器增量更新能力等级取值 */
 export type RendererCapability = ValueOf<typeof RendererCapability>;
 
-/** renderer 支持的宿主元素 */
+/** 渲染器支持的宿主 DOM 元素类型 */
 export type RendererHost = SVGSVGElement | HTMLCanvasElement;
 
-/** SVG renderer 的 session-lifetime immutable options */
+/** SVG 渲染器在挂载生命周期内固定不变的初始化选项 */
 export type SvgRendererImmutableOptions = Readonly<{
-  /** 渲染后端种类 */
+  /** 标识 SVG 渲染后端 */
   backend: 'svg';
-  /** 资源与 descriptor id 前缀 */
+  /** 资源与动画标识符前缀，用于隔离同页多个实例 */
   idPrefix: string;
 }>;
 
-/** Canvas renderer 的 session-lifetime immutable options */
+/** Canvas 渲染器在挂载生命周期内固定不变的初始化选项 */
 export type CanvasRendererImmutableOptions = Readonly<{
-  /** 渲染后端种类 */
+  /** 标识 Canvas 渲染后端 */
   backend: 'canvas';
-  /** 资源与 descriptor id 前缀 */
+  /** 资源与动画标识符前缀，用于隔离同页多个实例 */
   idPrefix: string;
-  /** mount 时固定的设备像素比 */
+  /** 挂载时锁定的设备像素比；省略时自动读取宿主环境值 */
   devicePixelRatio?: number;
 }>;
 
-/** 后端提交回执；完整帧由 Render 持有，不要求第三方重放补丁以供读回 */
+/** 自定义渲染器提交后返回的轻量回执，完整场景快照由运行时统一维护 */
 export type RendererReceipt = Readonly<{
-  /** 最近成功应用到宿主的版本 */
+  /** 最近成功提交到宿主的场景修订号 */
   revision: number;
-  /** 与该版本配套的动画控制器 */
+  /** 与该修订版本对应的动画控制器 */
   animation?: AnimationControls;
 }>;
 
-/** 宿主可读取的完整已提交帧 */
+/** 宿主可读取的最近已提交渲染状态 */
 export type RendererRead = Readonly<{
-  /** Render 持有的权威快照 */
+  /** 运行时维护的已提交场景与拓扑快照 */
   snapshot: SceneRuntimeSnapshot;
-  /** 与同一 revision 对应的动画控制器 */
+  /** 与当前已提交版本对应的动画控制器 */
   animation?: AnimationControls;
 }>;
 
-/** renderer 私有 executor 公共作者契约 */
+/** 自定义渲染器实现需提供的公共生命周期契约 */
 export type RendererDefinitionBase = Readonly<{
-  /** renderer 支持的最大增量粒度 */
+  /** 渲染器支持的最高增量更新粒度 */
   capability: RendererCapability;
-  /** 准备一次快照或局部更新；mode 仅用于首次接入宿主 */
+  /**
+   * 准备一次完整快照或增量补丁提交
+   * @description `mode` 仅在首次接入宿主时传入，区分新建内容（`'create'`）与接管已有内容（`'adopt'`）
+   */
   prepare: (
     message: SceneCommit,
     config: InputRenderRuntimeConfig,
     mode?: 'create' | 'adopt',
   ) => ReconcilerPreparedCommit;
-  /** 读取已 commit 的 renderer state */
+  /** 读取当前已提交到宿主的修订号与动画控制器回执 */
   read: () => RendererReceipt;
-  /** 释放 renderer 与 host 资源 */
+  /** 释放渲染器持有的监听、动画与宿主资源 */
   dispose: () => void;
 }>;
 
-/** SVG renderer 作者输入 */
+/** 自定义 SVG 渲染器的定义输入 */
 export type InputSvgRendererDefinition = RendererDefinitionBase &
   Readonly<{
     /** 标识 SVG 渲染后端 */
@@ -79,7 +85,7 @@ export type InputSvgRendererDefinition = RendererDefinitionBase &
     host: SVGSVGElement;
   }>;
 
-/** Canvas renderer 作者输入 */
+/** 自定义 Canvas 渲染器的定义输入 */
 export type InputCanvasRendererDefinition = RendererDefinitionBase &
   Readonly<{
     /** 标识 Canvas 渲染后端 */
@@ -88,20 +94,20 @@ export type InputCanvasRendererDefinition = RendererDefinitionBase &
     host: HTMLCanvasElement;
   }>;
 
-/** renderer 作者输入 */
+/** 自定义渲染器的定义输入联合 */
 export type InputRendererDefinition = InputSvgRendererDefinition | InputCanvasRendererDefinition;
 
 declare const rendererBrand: unique symbol;
 
-/** renderer nominal token 的共享字段 */
+/** 已注册渲染器令牌的公共字段 */
 export type RendererTokenBase = Readonly<{
-  /** renderer 增量能力 */
+  /** 渲染器支持的最高增量更新粒度 */
   capability: RendererCapability;
-  /** 用于区分名义类型的不透明标记 */
+  /** 用于区分已注册渲染器令牌的名义类型标记 */
   [rendererBrand]: true;
 }>;
 
-/** 保留式 SVG 渲染器的名义类型令牌 */
+/** 已注册 SVG 渲染器的不可伪造句柄 */
 export type SvgRenderer = RendererTokenBase &
   Readonly<{
     /** 标识 SVG 渲染后端 */
@@ -110,7 +116,7 @@ export type SvgRenderer = RendererTokenBase &
     host: SVGSVGElement;
   }>;
 
-/** 保留式 Canvas 渲染器的名义类型令牌 */
+/** 已注册 Canvas 渲染器的不可伪造句柄 */
 export type CanvasRenderer = RendererTokenBase &
   Readonly<{
     /** 标识 Canvas 渲染后端 */
@@ -119,48 +125,48 @@ export type CanvasRenderer = RendererTokenBase &
     host: HTMLCanvasElement;
   }>;
 
-/** 保留式渲染器的名义类型令牌 */
+/** 已注册渲染器的句柄联合 */
 export type Renderer = SvgRenderer | CanvasRenderer;
 
-/** 渲染后端类型，由内置渲染器的 backend 判别字段派生 */
+/** 渲染后端名称联合（`'svg'` 或 `'canvas'`） */
 export type RenderMode = Renderer['backend'];
 
-/** renderer factory 的判别输入 */
+/** 渲染器工厂函数的判别输入，按后端类型匹配宿主元素与不可变选项 */
 export type InputRendererFactory =
   | Readonly<{
       /** 选择与宿主元素匹配的渲染后端 */
       backend: 'svg';
-      /** 工厂创建的渲染器所关联的根元素 */
+      /** 工厂创建的渲染器所关联的 SVG 根元素 */
       host: SVGSVGElement;
-      /** 该挂载生命周期内固定的后端参数 */
+      /** 挂载生命周期内固定的 SVG 后端参数 */
       immutableOptions: SvgRendererImmutableOptions;
     }>
   | Readonly<{
       /** 选择与宿主元素匹配的渲染后端 */
       backend: 'canvas';
-      /** 工厂创建的渲染器所关联的根元素 */
+      /** 工厂创建的渲染器所关联的 Canvas 根元素 */
       host: HTMLCanvasElement;
-      /** 该挂载生命周期内固定的后端参数 */
+      /** 挂载生命周期内固定的 Canvas 后端参数 */
       immutableOptions: CanvasRendererImmutableOptions;
     }>;
 
-/** Adapter 可注入的 renderer factory */
+/** 供上层适配器注入的渲染器工厂函数，按后端类型创建对应的渲染器句柄 */
 export type RendererFactory = {
-  /** 创建 SVG renderer */
+  /** 创建 SVG 渲染器句柄 */
   (input: Extract<InputRendererFactory, Readonly<{ backend: 'svg' }>>): SvgRenderer;
-  /** 创建 Canvas renderer */
+  /** 创建 Canvas 渲染器句柄 */
   (input: Extract<InputRendererFactory, Readonly<{ backend: 'canvas' }>>): CanvasRenderer;
 };
 
-/** nominal renderer define helper 的判别重载 */
+/** 用于注册自定义渲染器的重载函数类型 */
 export type DefineRenderer = {
-  /** 定义 SVG renderer */
+  /** 注册自定义 SVG 渲染器并返回句柄 */
   (input: InputSvgRendererDefinition): SvgRenderer;
-  /** 定义 Canvas renderer */
+  /** 注册自定义 Canvas 渲染器并返回句柄 */
   (input: InputCanvasRendererDefinition): CanvasRenderer;
 };
 
-/** Render 私有 renderer executor */
+/** 运行时内部持有的渲染器执行器 */
 type RendererExecutor = Pick<RendererDefinitionBase, 'dispose'> & {
   read: () => RendererRead;
   prepare: (
@@ -292,25 +298,35 @@ const defineRendererImplementation = (input: InputRendererDefinition): Renderer 
   }
 };
 
-/** 判断动态宿主是否为 SVGSVGElement，兼容跨 realm 与无 DOM 构造器测试环境 */
+/** 判断值是否为 SVG 根元素，兼容跨窗口环境与无 DOM 构造器测试环境 */
 export const isSvgHost = (value: unknown): value is SVGSVGElement => isHostElement(value, 'SVGSVGElement', 'svg');
 
-/** 判断动态宿主是否为 HTMLCanvasElement，兼容跨 realm 与无 DOM 构造器测试环境 */
+/** 判断值是否为 Canvas 元素，兼容跨窗口环境与无 DOM 构造器测试环境 */
 export const isCanvasHost = (value: unknown): value is HTMLCanvasElement =>
   isHostElement(value, 'HTMLCanvasElement', 'canvas');
 
-/** 定义 nominal renderer */
+/**
+ * 注册自定义渲染器实现并返回受运行时校验的渲染器句柄
+ * @description 会校验宿主元素与后端类型是否匹配，并为提交阶段附加修订号一致性检查与释放态保护
+ * @param input 包含后端类型、宿主元素、增量能力与生命周期回调的渲染器定义
+ * @returns 与输入后端对应的渲染器句柄
+ * @throws `RetikzRenderError`（`RuntimeRendererInvalid`）宿主元素与后端不匹配或定义无效时抛出
+ */
 export const defineRenderer = defineRendererImplementation as DefineRenderer;
 
-/** 判断动态值是否为当前 Render 实例创建的 renderer token */
+/**
+ * 判断任意值是否为当前运行时注册生成的有效渲染器句柄
+ * @param value 待检查的值
+ * @returns 若该值是由 `defineRenderer` 或内置渲染器工厂创建的句柄则返回 `true`
+ */
 export const isRenderer = (value: unknown): value is Renderer =>
   typeof value === 'object' && value !== null && rendererExecutors.has(value);
 
-/** 读取 nominal renderer 的 Render 私有 executor */
+/** 读取已注册渲染器句柄对应的内部执行器 */
 export const getRendererExecutor = (renderer: Renderer): RendererExecutor | undefined =>
   rendererExecutors.get(renderer);
 
-/** 内置后端直接借用已应用消息的帧，不再次解释或比对补丁 */
+/** 注册内置渲染器，直接复用运行时维护的候选帧与变更遍历能力 */
 export const defineBuiltinRenderer = registerRenderer as {
   (input: Omit<InputSvgRendererDefinition, 'prepare'>, prepare: PrepareFrame): SvgRenderer;
   (input: Omit<InputCanvasRendererDefinition, 'prepare'>, prepare: PrepareFrame): CanvasRenderer;

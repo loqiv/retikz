@@ -6,15 +6,15 @@ import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
-/** Runtime participant 消费的完整 Scene 与 identity topology */
+/** 运行时已提交的完整场景与节点拓扑快照 */
 export type SceneRuntimeSnapshot = Readonly<{
-  /** snapshot 所属 session revision */
+  /** 快照对应的会话修订号 */
   revision: number;
-  /** 按只读契约消费的完整 Scene */
+  /** 按只读契约消费的完整场景对象 */
   scene: Scene;
-  /** 不对应 Scene primitive 的 document root identity */
+  /** 场景文档根节点对应的稳定标识（不指向具体图元） */
   root: SceneIdentity;
-  /** 与 Scene primitive occurrences 严格双射的 topology */
+  /** 与场景中所有图元出现位置一一对应的拓扑列表 */
   topology: ReadonlyArray<SceneOccurrence>;
 }>;
 
@@ -144,11 +144,11 @@ class FrameSiblingOrder {
   }
 }
 
-/** 按 snapshot primitive path 读取 exact occurrence */
+/** 按属性路径从场景快照中读取对应位置的图元 */
 export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
   readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
-/** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
+/** 判断图元是否可能从引用的填充、描边或内嵌箭头中携带动画 */
 export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean => {
   if (primitive.type === 'text' || primitive.type === 'group') return false;
   return (
@@ -158,7 +158,7 @@ export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean
   );
 };
 
-/** 保留绘制树和寻址索引。准备仅写入局部覆盖表，提交或回滚才切换已发布的索引 */
+/** 维护保留式绘制树与身份索引；准备阶段仅写入局部覆盖表，提交或回滚时才切换已发布状态 */
 export class RenderSceneFrame {
   private locations = new Map<string, Location>();
 
@@ -168,12 +168,12 @@ export class RenderSceneFrame {
 
   private current?: SceneRuntimeSnapshot;
 
-  /** 仅返回已提交状态 */
+  /** 仅返回最近已提交的场景快照 */
   get snapshot() {
     return this.current;
   }
 
-  /** 后端销毁时释放画面；lease 交接不调用此方法 */
+  /** 渲染器销毁时清空保留树与索引，会话交接时不调用 */
   clear() {
     this.locations.clear();
     this.paintUsers.clear();

@@ -20,7 +20,7 @@ import { primitiveAtPath } from '../scene-frame';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
 
-/** 创建与当前 snapshot、handlers、per-id animation 对应的 Canvas hydration */
+/** 创建绑定到当前场景快照、事件处理器与按图元动画控制的 Canvas 水合控制器 */
 export const createCanvasHydration = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
