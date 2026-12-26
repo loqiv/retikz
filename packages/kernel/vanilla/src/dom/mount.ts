@@ -1,5 +1,5 @@
 import type { IRScene } from '@retikz/core';
-import type { InputRendererFactory, RendererHost } from '@retikz/render';
+import type { InputRenderHost, RendererHost } from '@retikz/render';
 
 import type { InputScene } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';
@@ -36,7 +36,7 @@ export function mountSceneView(
   }
 
   const { idPrefix = DEFAULT_ID_PREFIX } = options;
-  let renderer: InputRendererFactory;
+  let renderer: InputRenderHost;
   if (options.renderer === 'canvas') {
     const host = document.createElement('canvas');
     host.style.objectFit = 'contain';
@@ -44,11 +44,11 @@ export function mountSceneView(
     renderer = {
       backend: 'canvas',
       host,
-      options: { backend: 'canvas', idPrefix, devicePixelRatio: options.canvas?.devicePixelRatio },
+      options: { idPrefix, devicePixelRatio: options.canvas?.devicePixelRatio },
     };
   } else {
     const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    renderer = { backend: 'svg', host, options: { backend: 'svg', idPrefix } };
+    renderer = { backend: 'svg', host, options: { idPrefix } };
   }
 
   const view = new SceneView<RendererHost>(ir, options, renderer, bindings);

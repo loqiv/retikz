@@ -27,8 +27,6 @@ export const RetikzRenderErrorCode = {
   RuntimeScenePatchSnapshotMismatch: 'RENDER_RUNTIME_SCENE_PATCH_SNAPSHOT_MISMATCH',
   /** Scene Patch revision 不匹配 */
   RuntimeScenePatchRevisionMismatch: 'RENDER_RUNTIME_SCENE_PATCH_REVISION_MISMATCH',
-  /** renderer 无效 */
-  RuntimeRendererInvalid: 'RENDER_RUNTIME_RENDERER_INVALID',
   /** renderer prepare 失败 */
   RuntimeRendererPrepareFailed: 'RENDER_RUNTIME_RENDERER_PREPARE_FAILED',
   /** renderer 已释放 */

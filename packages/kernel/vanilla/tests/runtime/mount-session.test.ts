@@ -2,8 +2,9 @@
 import type { IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
-import type { InputRendererFactory, InputRenderRuntimeConfig, RendererFactory } from '@retikz/render';
-import { defineRenderer, RetikzRenderErrorCode } from '@retikz/render';
+import type * as RenderModule from '@retikz/render';
+import type { InputRenderRuntimeConfig, RenderTarget, RenderTargetOptions } from '@retikz/render';
+import { RetikzRenderError, RetikzRenderErrorCode } from '@retikz/render';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { literal, string, enum as zodEnum } from 'zod';
 
@@ -12,6 +13,17 @@ import { embed, SceneRuntime } from '../../src';
 import type { MountOptions } from '../../src/dom';
 import { mountSceneView } from '../../src/dom';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
+
+let createRenderTargetOverride: ((input: RenderTargetOptions) => RenderTarget) | undefined;
+
+vi.mock('@retikz/render', async importOriginal => {
+  const actual = await importOriginal<typeof RenderModule>();
+  return {
+    ...actual,
+    createRenderTarget: (input: RenderTargetOptions) =>
+      createRenderTargetOverride ? createRenderTargetOverride(input) : actual.createRenderTarget(input),
+  };
+});
 
 const source = (fill: string): IRScene => ({
   version: 1,
@@ -53,8 +65,8 @@ const createRecordingContext = (): CanvasRenderingContext2D => {
   }) as unknown as CanvasRenderingContext2D;
 };
 
-/** 构造只保留 committed snapshot 的第三方 renderer，用于 adapter transaction 测试 */
-const createMemoryRendererFactory = (
+/** 构造只保留 committed snapshot 的测试 RenderTarget 覆盖器，用于 adapter transaction 测试 */
+const useMemoryRenderTarget = (
   failUpdate: boolean | (() => boolean) = false,
   onConfig?: (config: InputRenderRuntimeConfig) => void,
   onPatch?: (patch: unknown) => void,
@@ -62,23 +74,37 @@ const createMemoryRendererFactory = (
   onFrame?: (snapshot: SceneCommit) => void,
   failMount: boolean | (() => boolean) = false,
   onCreate?: () => void,
-): RendererFactory =>
-  ((input: InputRendererFactory) => {
+): void => {
+  createRenderTargetOverride = (input: RenderTargetOptions): RenderTarget => {
     onCreate?.();
     let current: SceneCommit | undefined;
+    let disposed = false;
 
-    const prepare = (snapshot: SceneCommit): ReconcilerPreparedCommit => {
+    const prepare = (message: SceneCommit): ReconcilerPreparedCommit => {
+      if (disposed) throw new Error('Processing controller is disposed');
+      if (!current && (typeof failMount === 'function' ? failMount() : failMount)) {
+        throw new RetikzRenderError({
+          code: RetikzRenderErrorCode.RuntimeRendererPrepareFailed,
+          cause: new Error('expected mount failure'),
+        });
+      }
+      if (current) onPatch?.(message);
+      onConfig?.(input.configuration());
       if (current !== undefined) {
         const shouldFail = typeof failUpdate === 'function' ? failUpdate() : failUpdate;
-        if (shouldFail) throw new Error('expected update failure');
+        if (shouldFail) {
+          throw new RetikzRenderError({
+            code: RetikzRenderErrorCode.RuntimeRendererPrepareFailed,
+            cause: new Error('expected update failure'),
+          });
+        }
       }
 
       const previous = current;
-
       return Object.freeze({
         commit: () => {
-          current = snapshot;
-          onFrame?.(snapshot);
+          current = message;
+          onFrame?.(message);
         },
         rollback: () => {
           current = previous;
@@ -87,28 +113,40 @@ const createMemoryRendererFactory = (
       });
     };
 
-    const definition = {
-      prepare: (message: SceneCommit, config: InputRenderRuntimeConfig) => {
-        if (!current && (typeof failMount === 'function' ? failMount() : failMount))
-          throw new Error('expected mount failure');
-        if (current) onPatch?.(message);
-        onConfig?.(config);
-        return prepare(message);
+    return {
+      target: {
+        prepare,
+        dispose: () => {
+          if (disposed) return;
+          current = undefined;
+          onDispose?.();
+          disposed = true;
+        },
       },
       read: () => {
-        if (current === undefined) throw new Error('memory renderer is not committed');
-        return Object.freeze({ revision: current.revision });
-      },
-      dispose: () => {
-        current = undefined;
-        onDispose?.();
+        if (current === undefined) {
+          throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchSnapshotMismatch });
+        }
+        return {
+          snapshot: {
+            revision: current.revision,
+            scene:
+              current.kind === 'snapshot'
+                ? current.scene
+                : {
+                    layout: { x: 0, y: 0, width: 0, height: 0 },
+                    primitives: [],
+                    resources: { paints: [], clips: [] },
+                    animations: [],
+                  },
+            root: { path: ['root'] },
+            topology: [],
+          },
+        };
       },
     };
-
-    return input.backend === 'svg'
-      ? defineRenderer({ ...definition, backend: 'svg', host: input.host })
-      : defineRenderer({ ...definition, backend: 'canvas', host: input.host });
-  }) as RendererFactory;
+  };
+};
 
 const datasetCompositeSchema = CompositeBaseSchema.extend({
   namespace: literal('fixture'),
@@ -163,6 +201,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  createRenderTargetOverride = undefined;
   vi.restoreAllMocks();
 });
 
@@ -233,14 +272,12 @@ describe('mountSceneView 会话生命周期', () => {
       children: [embed({ adapter, id: 'dataset', props: { color } })],
     });
     let rejectNextUpdate = true;
-    const rendererFactory = createMemoryRendererFactory(() => {
+    useMemoryRenderTarget(() => {
       const reject = rejectNextUpdate;
       rejectNextUpdate = false;
       return reject;
     });
-    const view = mountSceneView(document.createElement('div'), cachedDatasetScene('#ef4444'), {
-      rendererFactory,
-    });
+    const view = mountSceneView(document.createElement('div'), cachedDatasetScene('#ef4444'));
 
     expect(() => view.replace(cachedDatasetScene('#22c55e'))).toThrow(
       /Failed to publish the compilation|RENDER_RUNTIME_RENDERER_PREPARE_FAILED/,
@@ -274,8 +311,8 @@ describe('mountSceneView 会话生命周期', () => {
     const frames: Array<SceneCommit> = [];
     const dispose = vi.fn();
     let rejectNextPrepare = false;
-    let rendererFactoryCalls = 0;
-    const rendererFactory = createMemoryRendererFactory(
+    let targetCreateCalls = 0;
+    useMemoryRenderTarget(
       () => rejectNextPrepare,
       undefined,
       undefined,
@@ -283,17 +320,15 @@ describe('mountSceneView 会话生命周期', () => {
       snapshot => frames.push(snapshot),
       false,
       () => {
-        rendererFactoryCalls += 1;
+        targetCreateCalls += 1;
       },
     );
-    const view = mountSceneView(document.createElement('div'), source('#ef4444'), {
-      rendererFactory,
-    });
+    const view = mountSceneView(document.createElement('div'), source('#ef4444'));
     const initialCompileResult = view.compileResult;
 
     view.replace(datasetScene('#22c55e'));
 
-    expect(rendererFactoryCalls).toBe(1);
+    expect(targetCreateCalls).toBe(1);
     expect(frames).toHaveLength(2);
     expect(Number(frames[1]?.revision)).toBe(Number(frames[0]?.revision) + 1);
     expect(view.compileResult).not.toBe(initialCompileResult);
@@ -347,13 +382,8 @@ describe('mountSceneView 会话生命周期', () => {
 
   it('重新水合不改变 renderer 缺省配置', () => {
     const observedCanvasConfigs: Array<InputRenderRuntimeConfig['canvas']> = [];
-    const view = mountSceneView(
-      document.createElement('div'),
-      { type: 'scene', children: source('#fff').children },
-      {
-        rendererFactory: createMemoryRendererFactory(false, config => observedCanvasConfigs.push(config.canvas)),
-      },
-    );
+    useMemoryRenderTarget(false, config => observedCanvasConfigs.push(config.canvas));
+    const view = mountSceneView(document.createElement('div'), { type: 'scene', children: source('#fff').children });
     try {
       view.hydrate({ handlers: {} });
       expect(observedCanvasConfigs).toEqual([undefined, undefined]);
@@ -457,9 +487,9 @@ describe('mountSceneView 会话生命周期', () => {
     fullRuntime.dispose();
     autoRuntime.dispose();
 
+    useMemoryRenderTarget(false, undefined, patch => fullPatches.push(patch));
     const fullView = mountSceneView(document.createElement('div'), source('#ef4444'), {
       reconciler: { mode: 'incremental', updateStrategy: 'full' },
-      rendererFactory: createMemoryRendererFactory(false, undefined, patch => fullPatches.push(patch)),
     });
     fullPatches.length = 0;
     fullView.replace(source('#22c55e'));
@@ -488,7 +518,7 @@ describe('mountSceneView 会话生命周期', () => {
     const container = document.createElement('div');
     const observedConfigs: Array<InputRenderRuntimeConfig> = [];
     let rejectNextUpdate = true;
-    const rendererFactory = createMemoryRendererFactory(
+    useMemoryRenderTarget(
       () => {
         const reject = rejectNextUpdate;
         rejectNextUpdate = false;
@@ -496,7 +526,7 @@ describe('mountSceneView 会话生命周期', () => {
       },
       config => observedConfigs.push(config),
     );
-    const view = mountSceneView(container, source('#ef4444'), { rendererFactory });
+    const view = mountSceneView(container, source('#ef4444'));
     const rejected = vi.fn();
     const accepted = vi.fn();
 
@@ -515,7 +545,7 @@ describe('mountSceneView 会话生命周期', () => {
     const container = document.createElement('div');
     const observedContributionCounts: Array<number> = [];
     let rejectNextUpdate = false;
-    const rendererFactory = createMemoryRendererFactory(
+    useMemoryRenderTarget(
       () => {
         const reject = rejectNextUpdate;
         rejectNextUpdate = false;
@@ -523,7 +553,7 @@ describe('mountSceneView 会话生命周期', () => {
       },
       config => observedContributionCounts.push(config.handlerContributions?.length ?? 0),
     );
-    const view = mountSceneView(container, source('#ef4444'), { rendererFactory });
+    const view = mountSceneView(container, source('#ef4444'));
     const handler = vi.fn();
     const hydration = view.hydrate({ handlers: { changed: { click: handler } } });
 
@@ -568,12 +598,11 @@ describe('mountSceneView 会话生命周期', () => {
     session.dispose();
   });
 
-  it('replace-only renderer 接受完整替换，不报告局部能力回退', () => {
+  it('完整替换提交 snapshot，不报告局部能力回退', () => {
     const container = document.createElement('div');
     const patches: Array<unknown> = [];
-    const view = mountSceneView(container, source('#ef4444'), {
-      rendererFactory: createMemoryRendererFactory(false, undefined, patch => patches.push(patch)),
-    });
+    useMemoryRenderTarget(false, undefined, patch => patches.push(patch));
+    const view = mountSceneView(container, source('#ef4444'));
 
     view.replace(source('#22c55e'));
 
@@ -583,43 +612,60 @@ describe('mountSceneView 会话生命周期', () => {
 
   it('renderer update 失败时保留已提交的编译结果与非空 DOM 画面，并允许后续重试更新', () => {
     let shouldFailUpdate = true;
-    const domRendererFactory: RendererFactory = ((input: InputRendererFactory) => {
+    createRenderTargetOverride = (input: RenderTargetOptions): RenderTarget => {
       if (input.backend !== 'svg') throw new Error('expected svg host');
       let current: SceneCommit | undefined;
-      return defineRenderer({
-        backend: 'svg',
-        host: input.host,
-        prepare: message => {
-          if (current !== undefined && shouldFailUpdate) throw new Error('expected dom update failure');
-          const previous = current;
-          const previousHtml = input.host.innerHTML;
-          return Object.freeze({
-            commit: () => {
-              current = message;
-              input.host.innerHTML = `<g data-revision="${message.revision}"></g>`;
-            },
-            rollback: () => {
-              current = previous;
-              input.host.innerHTML = previousHtml;
-            },
-            dispose: () => undefined,
-          });
+      return {
+        target: {
+          prepare: message => {
+            if (current !== undefined && shouldFailUpdate) {
+              throw new RetikzRenderError({
+                code: RetikzRenderErrorCode.RuntimeRendererPrepareFailed,
+                cause: new Error('expected dom update failure'),
+              });
+            }
+            const previous = current;
+            const previousHtml = input.host.innerHTML;
+            return Object.freeze({
+              commit: () => {
+                current = message;
+                input.host.innerHTML = `<g data-revision="${message.revision}"></g>`;
+              },
+              rollback: () => {
+                current = previous;
+                input.host.innerHTML = previousHtml;
+              },
+              dispose: () => undefined,
+            });
+          },
+          dispose: () => {
+            current = undefined;
+          },
         },
         read: () => {
           if (current === undefined) throw new Error('dom renderer is not committed');
-          return Object.freeze({ revision: current.revision });
+          return {
+            snapshot: {
+              revision: current.revision,
+              scene:
+                current.kind === 'snapshot'
+                  ? current.scene
+                  : {
+                      layout: { x: 0, y: 0, width: 0, height: 0 },
+                      primitives: [],
+                      resources: { paints: [], clips: [] },
+                      animations: [],
+                    },
+              root: { path: ['root'] },
+              topology: [],
+            },
+          };
         },
-        dispose: () => {
-          current = undefined;
-        },
-      });
-    }) as RendererFactory;
+      };
+    };
 
     const container = document.createElement('div');
-    const view = mountSceneView(container, source('#ef4444'), {
-      compile: {},
-      rendererFactory: domRendererFactory,
-    });
+    const view = mountSceneView(container, source('#ef4444'), { compile: {} });
     const compileResult = view.compileResult;
     const committedHtml = view.root.innerHTML;
     expect(committedHtml).toBe('<g data-revision="0"></g>');
@@ -648,9 +694,8 @@ describe('mountSceneView 会话生命周期', () => {
       }
     });
     const container = document.createElement('div');
-    const view = mountSceneView(container, source('#ef4444'), {
-      rendererFactory: createMemoryRendererFactory(false, undefined, undefined, dispose),
-    });
+    useMemoryRenderTarget(false, undefined, undefined, dispose);
+    const view = mountSceneView(container, source('#ef4444'));
 
     expect(() => view.dispose()).not.toThrow();
     expect(dispose).toHaveBeenCalledTimes(1);

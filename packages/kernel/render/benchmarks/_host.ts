@@ -1,6 +1,6 @@
 import { resolveSceneTopology } from '@retikz/reconciler';
 import type { ReconcilerResult } from '@retikz/reconciler';
-import { createRenderTarget, createBuiltinRenderer } from '@retikz/render';
+import { createRenderTarget } from '@retikz/render';
 import type { RenderTarget, RenderMode } from '@retikz/render';
 import { renderToCanvas } from '@retikz/render/canvas-dom';
 import { expect } from 'vitest';
@@ -15,13 +15,12 @@ const createHost = (backend: RenderMode) =>
 const targetFor = (host: ReturnType<typeof createHost>) =>
   createRenderTarget({
     ...(host instanceof SVGSVGElement
-      ? ({ backend: 'svg', host, options: { backend: 'svg', idPrefix: 'bench' } } as const)
+      ? ({ backend: 'svg', host, options: { idPrefix: 'bench' } } as const)
       : ({
           backend: 'canvas',
           host,
-          options: { backend: 'canvas', idPrefix: 'bench', devicePixelRatio: 1 },
+          options: { idPrefix: 'bench', devicePixelRatio: 1 },
         } as const)),
-    rendererFactory: createBuiltinRenderer,
     configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),
   });
 const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: ReconcilerResult) => {

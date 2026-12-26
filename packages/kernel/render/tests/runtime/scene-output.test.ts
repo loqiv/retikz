@@ -5,9 +5,9 @@ import { ReconcilerMode, SceneReconciler, SCENE_ROOT_IDENTITY, createSceneIdenti
 import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
-import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
+import { createRenderTarget } from '../../src/runtime';
 import { RenderSceneFrame } from '../../src/runtime/_shared';
-import { RendererExecutor } from '../../src/runtime/renderer';
+import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {
@@ -73,12 +73,7 @@ it('分页组件局部替换、重排和失败后的重试保持完整编译画�
 
 it('SVG 在同批引用新宿主，逆序撤销移动和删除时使用删除当刻的后继', () => {
   const host = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  const renderer = createBuiltinRenderer({
-    backend: 'svg',
-    host,
-    options: { backend: 'svg', idPrefix: 'order' },
-  });
-  const executor = RendererExecutor.from(renderer)!;
+  const executor = createBuiltinSvgRenderer(host, { idPrefix: 'order' });
   const bind = (id: string) => {
     const identity = createSceneIdentity([id]);
     return { identity, semanticOwner: identity };
@@ -132,8 +127,7 @@ it('根镜头下前插图元并仅更改采样时刻时，图元仍在当前镜�
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    options: { backend: 'svg', idPrefix: 'cam' },
-    rendererFactory: createBuiltinRenderer,
+    options: { idPrefix: 'cam' },
     configuration: () => ({ animation: { enabled: false, snapshotAt } }),
   });
   const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, target: target.target });
@@ -178,8 +172,7 @@ it('移动节点会同步更新依赖连线，保留无关 SVG 宿主', () => {
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    options: { backend: 'svg', idPrefix: 'local' },
-    rendererFactory: createBuiltinRenderer,
+    options: { idPrefix: 'local' },
     configuration: () => ({}),
   });
   const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, target: target.target });

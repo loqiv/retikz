@@ -1,6 +1,3 @@
-import type { SceneCommit } from '@retikz/reconciler';
-import { defineRenderer } from '@retikz/render';
-import type { RendererFactory, InputRendererFactory, InputRenderRuntimeConfig } from '@retikz/render';
 import { mountSceneView } from '@retikz/vanilla/dom';
 import type { SceneView } from '@retikz/vanilla/dom';
 import { expect } from 'vitest';
@@ -8,43 +5,13 @@ import { expect } from 'vitest';
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { pathScene } from '../_scene-workloads';
 
-/** 只接收已提交帧，不执行 SVG 或 Canvas 绘制 */
-const recordingFactory = (observe: (config: InputRenderRuntimeConfig) => void): RendererFactory =>
-  ((input: InputRendererFactory) => {
-    let snapshot: SceneCommit;
-    const prepare = (next: SceneCommit, config: InputRenderRuntimeConfig) => {
-      const previous = snapshot;
-      return {
-        commit: () => {
-          snapshot = next;
-          observe(config);
-        },
-        rollback: () => {
-          snapshot = previous;
-        },
-        dispose: () => {},
-      };
-    };
-    const renderer = {
-      prepare,
-      read: () => ({ revision: snapshot.revision }),
-      dispose: () => {},
-    };
-    return input.backend === 'svg'
-      ? defineRenderer({ ...renderer, backend: 'svg', host: input.host })
-      : defineRenderer({ ...renderer, backend: 'canvas', host: input.host });
-  }) as RendererFactory;
 for (const operation of ['mount', 'hydrate', 'unbind', 'dispose']) {
   const initial = pathScene(1);
   defineBenchmark({ id: operation, dimensions: ['视图', operation, '1 路径'] }, () => {
     const container = document.createElement('div');
     let view: SceneView | undefined;
     let registration: ReturnType<SceneView['hydrate']>;
-    let handlers = 0;
-    const rendererFactory = recordingFactory(config => {
-      handlers = config.handlerContributions?.length ?? 0;
-    });
-    const mount = () => mountSceneView(container, initial, { rendererFactory });
+    const mount = () => mountSceneView(container, initial);
     return {
       beforeEach: () => {
         view?.dispose();
@@ -69,7 +36,6 @@ for (const operation of ['mount', 'hydrate', 'unbind', 'dispose']) {
         return view!.root;
       },
       verify: root => {
-        expect(handlers).toBe(operation === 'hydrate' ? 1 : 0);
         expect(container.contains(root)).toBe(operation !== 'dispose');
         expect(root.getAttribute('width')).toBe('256');
       },

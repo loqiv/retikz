@@ -5,8 +5,7 @@ import type { ReconcilerCommitTarget, SceneCommit } from '@retikz/reconciler';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinRenderer } from '../../src/runtime';
-import { RendererExecutor } from '../../src/runtime/renderer';
+import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
 import {
   animatedScene,
   createCorePair,
@@ -205,13 +204,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     host.width = 200;
     host.height = 100;
     document.body.appendChild(host);
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'topology-order', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'topology-order', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(reverseTopology(pair.current)), {});
     mount.commit();
@@ -279,13 +272,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     host.width = 200;
     host.height = 100;
     document.body.appendChild(host);
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'dirty-overlap', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'dirty-overlap', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -342,13 +329,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'dirty-copy', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'dirty-copy', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
     mount.commit();
@@ -432,13 +413,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'offscreen-update', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'offscreen-update', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -486,13 +461,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'animated-full-update', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'animated-full-update', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), { animation: { snapshotAt: 100 } });
     mount.commit();
@@ -632,13 +601,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     host.width = 120;
     host.height = 80;
     document.body.appendChild(host);
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'pixel-oracle', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'pixel-oracle', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(current), {});
     mount.commit();
@@ -927,12 +890,7 @@ describe('Canvas 事务回滚与宿主样式失效守卫（L-03 / L-07）', () =
     preCtx.fillRect(0, 0, 40, 40);
     const beforePixels = Buffer.from(backingOf(host).getContext('2d').getImageData(0, 0, 40, 40).data);
 
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'l03', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer)!;
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'l03', devicePixelRatio: 1 });
     const snap: SceneRuntimeSnapshot = {
       revision: 0,
       root: createSceneIdentity(['root']),
@@ -1023,12 +981,7 @@ describe('Canvas 事务回滚与宿主样式失效守卫（L-03 / L-07）', () =
     const host = document.createElement('canvas');
     host.width = 100;
     host.height = 50;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'l07', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer)!;
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'l07', devicePixelRatio: 1 });
     const s0 = makeSnap(0, 0);
     const p0 = executor.prepare(snapshotMessage(s0), {});
     p0.commit();

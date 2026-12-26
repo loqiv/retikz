@@ -16,8 +16,8 @@ import {
   SceneIdentityMap,
 } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
-import type { RendererReceipt, SvgRenderer, SvgRendererOptions } from '../renderer';
-import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
+import type { RendererReceipt, SvgRendererOptions } from '../renderer';
+import { RendererExecutor, RenderMountMode } from '../renderer';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
 import {
@@ -444,18 +444,14 @@ class BuiltinSvgRenderer {
   }
 }
 
-/** 创建内置 SVG 渲染器 */
-export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererOptions): SvgRenderer => {
+/** 创建内置 SVG 渲染执行器 */
+export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRendererOptions): RendererExecutor => {
   const renderer = new BuiltinSvgRenderer(host, options);
 
-  return RendererExecutor.register(
-    {
-      backend: RenderMode.Svg,
-      host,
-      read: () => renderer.read(),
-      dispose: () => renderer.dispose(),
-    },
+  return new RendererExecutor(
     (message, snapshot, config, frame) =>
       renderer.prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame),
+    () => renderer.read(),
+    () => renderer.dispose(),
   );
 };

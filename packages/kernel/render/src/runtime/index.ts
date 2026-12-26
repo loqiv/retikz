@@ -5,24 +5,15 @@ export type {
   RenderRuntimeCanvasConfig,
   SceneRuntimeSnapshot,
 } from './_shared';
-export { RenderMode, RenderMountMode, defineRenderer } from './renderer';
+export { RenderMode, RenderMountMode } from './renderer';
 export type {
-  CanvasRenderer,
   CanvasRendererOptions,
-  InputCanvasRendererDefinition,
-  InputCanvasRendererFactory,
-  InputRendererDefinition,
-  InputRendererFactory,
-  InputSvgRendererDefinition,
-  InputSvgRendererFactory,
-  Renderer,
-  RendererDefinitionBase,
-  RendererFactory,
+  InputCanvasRenderHost,
+  InputRenderHost,
+  InputSvgRenderHost,
   RendererHost,
   RendererRead,
-  RendererReceipt,
-  RendererTokenBase,
-  SvgRenderer,
   SvgRendererOptions,
 } from './renderer';
-export * from './target';
+export { createRenderTarget } from './target';
+export type { RenderTarget, RenderTargetOptions } from './target';

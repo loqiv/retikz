@@ -11,11 +11,13 @@ import {
   RetikzRenderError,
   RetikzRenderErrorCode,
   createRenderTarget,
-  defineRenderer,
 } from '../../src';
-import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src';
+import type { InputRenderRuntimeConfig } from '../../src';
 import { isRetikzRenderError } from '../../src/error';
 import { prepareRuntimeConfig } from '../../src/runtime/_shared';
+import { RendererExecutor } from '../../src/runtime/renderer';
+import type { RendererReceipt } from '../../src/runtime/renderer';
+import { createRenderTargetWithExecutor } from '../../src/runtime/target';
 
 const scene = (text: string): IRScene => ({
   version: 1,
@@ -25,8 +27,6 @@ const scene = (text: string): IRScene => ({
 
 const svgHost = Object.freeze({ tagName: 'svg', namespaceURI: 'http://www.w3.org/2000/svg' }) as SVGSVGElement;
 
-const canvasHost = Object.freeze({ tagName: 'canvas' }) as HTMLCanvasElement;
-
 const noopToken = (): ReconcilerPreparedCommit =>
   Object.freeze({
     commit: () => undefined,
@@ -34,7 +34,7 @@ const noopToken = (): ReconcilerPreparedCommit =>
     dispose: () => undefined,
   });
 
-const createRendererHarness = () => {
+const createExecutorHarness = () => {
   let current: SceneCommit | undefined;
   const messages: Array<SceneCommit> = [];
   const prepare = vi.fn((message: SceneCommit) => {
@@ -54,15 +54,10 @@ const createRendererHarness = () => {
     if (current === undefined) throw new Error('renderer is not committed');
     return Object.freeze({ revision: current.revision });
   });
-  const renderer = defineRenderer({
-    backend: 'svg',
-    host: svgHost,
-    prepare,
-    read,
-    dispose: vi.fn(),
-  });
+  const dispose = vi.fn();
+  const executor = new RendererExecutor(message => prepare(message), read, dispose);
 
-  return { renderer, prepare, read, messages };
+  return { executor, prepare, read, dispose, messages };
 };
 
 const createHarness = (
@@ -70,18 +65,19 @@ const createHarness = (
   trace?: PerformanceTraceSink,
   expectedInitialScene?: Scene,
 ) => {
-  const renderer = createRendererHarness();
+  const renderer = createExecutorHarness();
   let config: InputRenderRuntimeConfig = {};
-  const factory = vi.fn(() => renderer.renderer) as unknown as RendererFactory;
-  const handle = createRenderTarget({
-    trace,
-    expectedInitialScene,
-    backend: 'svg',
-    host: svgHost,
-    rendererFactory: factory,
-    options: { backend: 'svg', idPrefix: 'test' },
-    configuration: () => config,
-  });
+  const handle = createRenderTargetWithExecutor(
+    {
+      trace,
+      expectedInitialScene,
+      backend: 'svg',
+      host: svgHost,
+      options: { idPrefix: 'test' },
+      configuration: () => config,
+    },
+    renderer.executor,
+  );
   const session = Object.assign(
     new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }),
     {
@@ -98,7 +94,7 @@ const createHarness = (
     },
   );
   session.mount(initialScene);
-  return { renderer, handle, session, factory };
+  return { renderer, handle, session };
 };
 
 describe('@retikz/render 公共契约', () => {
@@ -137,56 +133,6 @@ describe('@retikz/render 公共契约', () => {
     expect(Object.getOwnPropertyNames(error)).toContain('cause');
     expect(isRetikzError(error)).toBe(true);
     expect(isRetikzRenderError(error)).toBe(true);
-  });
-
-  it('以判别联合绑定 backend、host 和 immutable options', () => {
-    const svgRenderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: noopToken,
-      read: () => {
-        throw new Error('unused');
-      },
-      dispose: () => undefined,
-    });
-
-    expect(Object.isFrozen(svgRenderer)).toBe(true);
-    expect(svgRenderer).toEqual({
-      backend: 'svg',
-      host: svgHost,
-    });
-    expect('read' in svgRenderer).toBe(false);
-    expect('prepare' in svgRenderer).toBe(false);
-  });
-
-  it('拒绝无法与宿主 provenance 对齐的 renderer backend', () => {
-    expect(() =>
-      defineRenderer({
-        backend: 'webgl',
-        host: canvasHost,
-        prepare: noopToken,
-        read: () => {
-          throw new Error('unused');
-        },
-        dispose: () => undefined,
-      } as unknown as Parameters<typeof defineRenderer>[0]),
-    ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeRendererInvalid }));
-  });
-
-  it('把 renderer Proxy getter throw 收敛为稳定 renderer error', () => {
-    const getterFailure = new Error('getter failed');
-    const input = new Proxy({} as Parameters<typeof defineRenderer>[0], {
-      get: () => {
-        throw getterFailure;
-      },
-    });
-
-    expect(() => defineRenderer(input)).toThrowError(
-      expect.objectContaining({
-        code: RetikzRenderErrorCode.RuntimeRendererInvalid,
-        cause: getterFailure,
-      }),
-    );
   });
 });
 
@@ -249,26 +195,26 @@ describe('prepareRuntimeConfig', () => {
 });
 
 describe('createRenderTarget', () => {
-  it('首次准备失败后释放尚未取得 lease ownership 的 renderer', () => {
+  it('首次准备失败后释放未提交的 renderer 执行器', () => {
     const dispose = vi.fn();
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: () => {
+    const executor = new RendererExecutor(
+      () => {
         throw new Error('prepare failed');
       },
-      read: () => {
+      () => {
         throw new Error('not mounted');
       },
       dispose,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: vi.fn(() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'failed' },
-      configuration: () => ({}),
-    });
+    );
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'failed' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
     const session = new SceneReconciler({}, { target: handle.target, shouldCaptureProvenance: true });
     expect(() => session.mount(scene('A'))).toThrow();
     session.dispose();
@@ -289,9 +235,8 @@ describe('createRenderTarget', () => {
   });
 
   it('initial mount 后只经 session committed cache 暴露 renderer read', () => {
-    const { renderer, handle, factory } = createHarness();
+    const { renderer, handle } = createHarness();
 
-    expect(factory).toHaveBeenCalledTimes(1);
     expect(renderer.prepare).toHaveBeenCalledTimes(1);
     expect(renderer.read).toHaveBeenCalledTimes(1);
 
@@ -358,31 +303,27 @@ describe('createRenderTarget', () => {
   });
 
   it('renderer read 与 committed lineage 不一致时回滚并保留旧 public read', () => {
-    const renderer = createRendererHarness();
-    const originalRead = renderer.renderer;
-    void originalRead;
-
     let stale: SceneCommit | undefined;
-    const mismatching = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: message => {
+    const executor = new RendererExecutor(
+      message => {
         stale ??= message;
         return noopToken();
       },
-      read: () => {
+      () => {
         if (stale === undefined) throw new Error('missing snapshot');
         return Object.freeze({ revision: stale.revision });
       },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => mismatching) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'stale' },
-      configuration: () => ({}),
-    });
+      () => undefined,
+    );
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'stale' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
 
     const session = new SceneReconciler(
       { onWarn: () => undefined },
@@ -405,39 +346,6 @@ describe('createRenderTarget', () => {
     expect(renderer.read()).toEqual({ revision: 0 });
     expect(handle.read().snapshot.scene).toBe(session.read().compilation.result.scene);
     session.dispose();
-  });
-
-  it('invalid renderer cleanup throw 不覆盖稳定 primary error', () => {
-    const disposeFailure = new Error('cleanup failed');
-    const mismatching = defineRenderer({
-      backend: 'canvas',
-      host: canvasHost,
-      prepare: noopToken,
-      read: () => {
-        throw new Error('unused');
-      },
-      dispose: () => {
-        throw disposeFailure;
-      },
-    });
-
-    try {
-      createRenderTarget({
-        backend: 'svg',
-        host: svgHost,
-        rendererFactory: (() => mismatching) as unknown as RendererFactory,
-        options: { backend: 'svg', idPrefix: 'mismatch' },
-        configuration: () => ({}),
-      });
-      throw new Error('expected renderer mismatch');
-    } catch (error) {
-      expect(error).toEqual(
-        expect.objectContaining({
-          code: RetikzRenderErrorCode.RuntimeRendererInvalid,
-          cause: expect.objectContaining({ renderer: mismatching, disposeFailure }),
-        }),
-      );
-    }
   });
 
   it('公开 Runtime 仅重试失败 renderer cleanup，成功后进入幂等 disposed 状态', () => {
@@ -464,24 +372,24 @@ describe('createRenderTarget', () => {
       });
     };
 
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare,
-      read: () => {
+    const executor = new RendererExecutor(
+      message => prepare(message),
+      () => {
         if (current === undefined) throw new Error('renderer is not committed');
         return Object.freeze({ revision: current.revision });
       },
       dispose,
-    });
+    );
 
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'dispose-retry' },
-      configuration: () => ({}),
-    });
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'dispose-retry' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
 
     const session = new SceneReconciler(
       { onWarn: () => undefined },
@@ -503,56 +411,36 @@ describe('createRenderTarget', () => {
     expect(dispose).toHaveBeenCalledTimes(3);
   });
 
-  it('在 factory 前拒绝 backend/host mismatch，并以 Render error 暴露 cause', () => {
-    const factory = vi.fn();
-
+  it('拒绝 backend/host mismatch，并以 Render error 暴露 cause', () => {
     expect(() =>
       createRenderTarget({
         backend: 'svg',
         host: Object.freeze({ tagName: 'canvas' }) as unknown as SVGSVGElement,
-        rendererFactory: factory as RendererFactory,
-        options: { backend: 'svg', idPrefix: 'invalid' },
+        options: { idPrefix: 'invalid' },
         configuration: () => ({}),
       }),
     ).toThrowError(expect.objectContaining({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid }));
-    expect(factory).not.toHaveBeenCalled();
-  });
-
-  it('把 participant options getter throw 收敛为稳定 input error', () => {
-    const getterFailure = new Error('options getter failed');
-    const options = new Proxy({} as Parameters<typeof createRenderTarget>[0], {
-      get: () => {
-        throw getterFailure;
-      },
-    });
-
-    expect(() => createRenderTarget(options)).toThrowError(
-      expect.objectContaining({
-        code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid,
-        cause: getterFailure,
-      }),
-    );
   });
 
   it('把 renderer 未知 prepare throw 包装为稳定 RetikzRenderError cause', () => {
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: () => {
+    const executor = new RendererExecutor(
+      () => {
         throw new Error('renderer failed');
       },
-      read: () => {
+      () => {
         throw new Error('unused');
       },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'throw' },
-      configuration: () => ({}),
-    });
+      () => undefined,
+    );
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'throw' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
 
     try {
       new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
@@ -575,24 +463,24 @@ describe('createRenderTarget', () => {
       cause: Object.freeze({ fixture: true }),
     });
 
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: () => {
+    const executor = new RendererExecutor(
+      () => {
         throw expected;
       },
-      read: () => {
+      () => {
         throw new Error('unused');
       },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'session-error' },
-      configuration: () => ({}),
-    });
+      () => undefined,
+    );
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'session-error' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
 
     try {
       new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
@@ -608,25 +496,25 @@ describe('createRenderTarget', () => {
   it('把 renderer read getter throw 包装为稳定 snapshot mismatch cause', () => {
     const getterFailure = new Error('read getter failed');
 
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: noopToken,
-      read: () =>
+    const executor = new RendererExecutor(
+      noopToken,
+      () =>
         new Proxy({ revision: 0 } satisfies RendererReceipt, {
           get: () => {
             throw getterFailure;
           },
         }),
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'read-getter' },
-      configuration: () => ({}),
-    });
+      () => undefined,
+    );
+    const handle = createRenderTargetWithExecutor(
+      {
+        backend: 'svg',
+        host: svgHost,
+        options: { idPrefix: 'read-getter' },
+        configuration: () => ({}),
+      },
+      executor,
+    );
 
     try {
       new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
@@ -642,91 +530,6 @@ describe('createRenderTarget', () => {
       expect(runtime.cause).toBe(getterFailure);
     }
   });
-
-  it('在 publish 前拒绝 malformed AnimationControls', () => {
-    let committed: SceneCommit | undefined;
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: snapshot => {
-        committed = snapshot;
-        return noopToken();
-      },
-      read: () => {
-        if (committed === undefined) throw new Error('missing snapshot');
-        return { revision: committed.revision, animation: {} as NonNullable<RendererRead['animation']> };
-      },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'malformed-animation' },
-      configuration: () => ({}),
-    });
-
-    expect(() =>
-      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
-        scene('A'),
-      ),
-    ).toThrowError(
-      expect.objectContaining({
-        code: RetikzRenderErrorCode.RuntimeRendererInvalid,
-      }),
-    );
-  });
-
-  it('固定捕获 AnimationControls callback 与 data state，不保留可变容器 alias', () => {
-    let committed: SceneCommit | undefined;
-    const originalPlay = vi.fn();
-    const replacementPlay = vi.fn();
-    const controls = {
-      play: originalPlay,
-      pause: vi.fn(),
-      seek: vi.fn(),
-      dispose: vi.fn(),
-      time: 12,
-      isRunning: false,
-    };
-    const renderer = defineRenderer({
-      backend: 'svg',
-      host: svgHost,
-      prepare: snapshot => {
-        committed = snapshot;
-        return noopToken();
-      },
-      read: () => {
-        if (committed === undefined) throw new Error('missing snapshot');
-        return { revision: committed.revision, animation: controls };
-      },
-      dispose: () => undefined,
-    });
-    const handle = createRenderTarget({
-      backend: 'svg',
-      host: svgHost,
-      rendererFactory: (() => renderer) as unknown as RendererFactory,
-      options: { backend: 'svg', idPrefix: 'animation-capture' },
-      configuration: () => ({}),
-    });
-
-    const session = new SceneReconciler(
-      { onWarn: () => undefined },
-      { target: handle.target, shouldCaptureProvenance: true },
-    );
-    session.mount(scene('A'));
-    const animation = handle.read().animation;
-    if (animation === undefined) throw new Error('expected animation controls');
-
-    controls.play = replacementPlay;
-    controls.time = 99;
-    animation.play();
-
-    expect(originalPlay).toHaveBeenCalledTimes(1);
-    expect(replacementPlay).not.toHaveBeenCalled();
-    expect(animation.time).toBe(12);
-    expect(Object.isFrozen(animation)).toBe(true);
-  });
 });
 
 it('L-09：renderer dispose 同步重入时不重复调用外部 dispose，抛错后仍允许显式重试', () => {
@@ -736,12 +539,10 @@ it('L-09：renderer dispose 同步重入时不重复调用外部 dispose，抛�
   let calls = 0;
   const targetHolder: { dispose?: () => void } = {};
 
-  const renderer = defineRenderer({
-    backend: 'svg',
-    host,
-    prepare: () => ({ commit: () => undefined, rollback: () => undefined, dispose: () => undefined }),
-    read: () => ({ revision: 0 }),
-    dispose: () => {
+  const executor = new RendererExecutor(
+    () => ({ commit: () => undefined, rollback: () => undefined, dispose: () => undefined }),
+    () => ({ revision: 0 }),
+    () => {
       calls += 1;
       if (!reentrantAttempted) {
         reentrantAttempted = true;
@@ -752,15 +553,17 @@ it('L-09：renderer dispose 同步重入时不重复调用外部 dispose，抛�
         throw new Error('transient dispose error');
       }
     },
-  });
+  );
 
-  const handle = createRenderTarget({
-    backend: 'svg',
-    host,
-    rendererFactory: (() => renderer) as unknown as RendererFactory,
-    options: { backend: 'svg', idPrefix: 'reentrant' },
-    configuration: () => ({}),
-  });
+  const handle = createRenderTargetWithExecutor(
+    {
+      backend: 'svg',
+      host,
+      options: { idPrefix: 'reentrant' },
+      configuration: () => ({}),
+    },
+    executor,
+  );
   targetHolder.dispose = () => handle.target.dispose?.();
 
   expect(() => handle.target.dispose?.()).toThrow('transient dispose error');
@@ -771,13 +574,11 @@ it('L-09：renderer dispose 同步重入时不重复调用外部 dispose，抛�
   expect(calls).toBe(2);
 });
 
-it('B-01：token.rollback 抛错后 target.read 与租约所有权仍恢复至旧版本', () => {
+it('B-01：token.rollback 抛错后 target.read 仍恢复至旧版本', () => {
   const host = Object.freeze({ tagName: 'svg' }) as unknown as SVGSVGElement;
   let committedRevision: number | undefined;
-  const renderer = defineRenderer({
-    backend: 'svg',
-    host,
-    prepare: message => {
+  const executor = new RendererExecutor(
+    message => {
       const previous = committedRevision;
       return {
         commit: () => {
@@ -790,17 +591,19 @@ it('B-01：token.rollback 抛错后 target.read 与租约所有权仍恢复至�
         dispose: () => undefined,
       };
     },
-    read: () => ({ revision: committedRevision! }),
-    dispose: () => undefined,
-  });
+    () => ({ revision: committedRevision! }),
+    () => undefined,
+  );
 
-  const handle = createRenderTarget({
-    backend: 'svg',
-    host,
-    rendererFactory: (() => renderer) as unknown as RendererFactory,
-    options: { backend: 'svg', idPrefix: 'b01' },
-    configuration: () => ({}),
-  });
+  const handle = createRenderTargetWithExecutor(
+    {
+      backend: 'svg',
+      host,
+      options: { idPrefix: 'b01' },
+      configuration: () => ({}),
+    },
+    executor,
+  );
 
   const s0: SceneCommit = {
     kind: 'snapshot',
@@ -834,18 +637,16 @@ it('B-02：重入 dispose 抛错时不阻断后续显式重试', () => {
   let disposeCalls = 0;
   const holder: { dispose?: () => void } = {};
 
-  const renderer = defineRenderer({
-    backend: 'svg',
-    host,
-    prepare: message => ({
+  const executor = new RendererExecutor(
+    message => ({
       commit: () => {
         committedRevision = message.revision;
       },
       rollback: () => undefined,
       dispose: () => undefined,
     }),
-    read: () => ({ revision: committedRevision! }),
-    dispose: () => {
+    () => ({ revision: committedRevision! }),
+    () => {
       disposeCalls += 1;
       if (reenter) {
         reenter = false;
@@ -856,7 +657,7 @@ it('B-02：重入 dispose 抛错时不阻断后续显式重试', () => {
         throw new Error('dispose fail');
       }
     },
-  });
+  );
 
   const s0: SceneCommit = {
     kind: 'snapshot',
@@ -869,13 +670,15 @@ it('B-02：重入 dispose 抛错时不阻断后续显式重试', () => {
     },
     identities: [],
   };
-  const renderTarget = createRenderTarget({
-    backend: 'svg',
-    host,
-    rendererFactory: (() => renderer) as unknown as RendererFactory,
-    options: { backend: 'svg', idPrefix: 'dispose-retry' },
-    configuration: () => ({}),
-  });
+  const renderTarget = createRenderTargetWithExecutor(
+    {
+      backend: 'svg',
+      host,
+      options: { idPrefix: 'dispose-retry' },
+      configuration: () => ({}),
+    },
+    executor,
+  );
   const p0 = renderTarget.target.prepare(s0);
   p0.commit();
   p0.dispose();

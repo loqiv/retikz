@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createBuiltinRenderer } from '../../src/runtime';
-import { RendererExecutor } from '../../src/runtime/renderer';
+import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
 import { animatedScene, createCorePair, createSession, scene, snapshotMessage } from '../helpers/runtime-session';
 
 afterEach(() => {
@@ -52,13 +51,10 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const renderer = createBuiltinRenderer({
-        backend: 'canvas',
-        host,
-        options: { backend: 'canvas', idPrefix: 'canvas-visibility-dispose', devicePixelRatio: 1 },
+      const executor = createBuiltinCanvasRenderer(host, {
+        idPrefix: 'canvas-visibility-dispose',
+        devicePixelRatio: 1,
       });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -129,13 +125,10 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const renderer = createBuiltinRenderer({
-        backend: 'canvas',
-        host,
-        options: { backend: 'canvas', idPrefix: 'canvas-visibility-register-reentry', devicePixelRatio: 1 },
+      const executor = createBuiltinCanvasRenderer(host, {
+        idPrefix: 'canvas-visibility-register-reentry',
+        devicePixelRatio: 1,
       });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -184,13 +177,10 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const renderer = createBuiltinRenderer({
-        backend: 'canvas',
-        host,
-        options: { backend: 'canvas', idPrefix: 'canvas-visibility-sync-frame', devicePixelRatio: 1 },
+      const executor = createBuiltinCanvasRenderer(host, {
+        idPrefix: 'canvas-visibility-sync-frame',
+        devicePixelRatio: 1,
       });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -239,13 +229,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     try {
       const host = document.createElement('canvas');
-      const renderer = createBuiltinRenderer({
-        backend: 'canvas',
-        host,
-        options: { backend: 'canvas', idPrefix: 'canvas-visibility-setup', devicePixelRatio: 1 },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+      const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-visibility-setup', devicePixelRatio: 1 });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
 
@@ -276,13 +260,7 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
     const host = document.createElement('canvas');
     host.width = 200;
     host.height = 100;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'canvas-visibility-cleanup', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-visibility-cleanup', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(pair.current), {});
 

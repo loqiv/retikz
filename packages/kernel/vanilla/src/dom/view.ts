@@ -7,12 +7,11 @@ import {
 } from '@retikz/render';
 import type {
   HydrationHandlers,
+  InputRenderHost,
   InputRenderRuntimeConfig,
-  InputRendererFactory,
   RenderHandlerContribution,
   RenderRuntimeCanvasConfig,
   RenderTarget,
-  RendererFactory,
   RendererHost,
 } from '@retikz/render';
 
@@ -23,8 +22,6 @@ import { createDomRenderTarget } from './target';
 
 /** 场景视图配置与 Vanilla DOM 专属挂载选项 */
 export type MountOptions = SceneViewOptions & {
-  /** 自定义渲染器工厂，缺省使用内置实现 */
-  rendererFactory?: RendererFactory;
   /** 挂载时确定设备像素比，缺省读取宿主的设备像素比 */
   canvas?: { readonly devicePixelRatio?: number };
 };
@@ -54,7 +51,7 @@ const createRenderConfig = (
 /** 管理一个 DOM 视图的编译、渲染与事件注册会话 */
 export class SceneView<TRoot extends RendererHost = RendererHost> {
   private readonly runtime: SceneRuntime;
-  private readonly renderer: InputRendererFactory & { readonly host: TRoot };
+  private readonly renderer: InputRenderHost & { readonly host: TRoot };
   private readonly size: Pick<SceneViewOptions, 'width' | 'height'>;
   // SceneRuntime 创建首帧时同步建立渲染目标
   private render!: RenderTarget;
@@ -82,10 +79,10 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
   constructor(
     ir: IRScene,
     mountOptions: MountOptions,
-    renderer: InputRendererFactory & { readonly host: TRoot },
+    renderer: InputRenderHost & { readonly host: TRoot },
     bindings?: SceneInputBindings,
   ) {
-    const { animate, snapshotAt, compile, width, height, reconciler, rendererFactory, handlers } = mountOptions;
+    const { animate, snapshotAt, compile, width, height, reconciler, handlers } = mountOptions;
     this.renderer = renderer;
     this.size = { width, height };
     this.currentAnimation = { animate, snapshotAt };
@@ -97,10 +94,8 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
       bindings,
       reconciler,
       createTarget: () => {
-        this.render = createDomRenderTarget(
-          renderer,
-          () => createRenderConfig(this.currentAnimation, this.handlerContributions, canvas),
-          rendererFactory,
+        this.render = createDomRenderTarget(renderer, () =>
+          createRenderConfig(this.currentAnimation, this.handlerContributions, canvas),
         );
         return this.render.target;
       },

@@ -12,8 +12,8 @@ import {
   runBestEffortCleanup,
 } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
-import type { CanvasRenderer, CanvasRendererOptions, RendererReceipt } from '../renderer';
-import { RendererExecutor, RenderMode } from '../renderer';
+import type { CanvasRendererOptions, RendererReceipt } from '../renderer';
+import { RendererExecutor } from '../renderer';
 import { createCanvasAnimation } from './animation';
 import { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure } from './animation-index';
 import type { CanvasAnimationState } from './animation-index';
@@ -437,21 +437,17 @@ class BuiltinCanvasRenderer {
   }
 }
 
-/** 创建内置 Canvas 渲染器 */
+/** 创建内置 Canvas 渲染执行器 */
 export const createBuiltinCanvasRenderer = (
   host: HTMLCanvasElement,
   options: CanvasRendererOptions,
-): CanvasRenderer => {
+): RendererExecutor => {
   const renderer = new BuiltinCanvasRenderer(host, options);
 
-  return RendererExecutor.register(
-    {
-      backend: RenderMode.Canvas,
-      host,
-      read: () => renderer.read(),
-      dispose: () => renderer.dispose(),
-    },
+  return new RendererExecutor(
     (message, snapshot, config, frame) =>
       renderer.prepare(message.kind === 'patch' ? message : undefined, snapshot, config, frame),
+    () => renderer.read(),
+    () => renderer.dispose(),
   );
 };

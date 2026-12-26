@@ -3,7 +3,7 @@ import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import { mergeRenderHandlers } from '@retikz/render';
-import type { AnimationControls, InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render';
+import type { AnimationControls, InputRenderHost, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render';
 import type {
   InputScene,
   LayerReconcilerOptions,
@@ -254,15 +254,15 @@ export const Layout: FC<LayoutProps> = props => {
   useEffect(() => {
     const previous = activeSessionRef.current;
     let session: SceneRuntime;
-    let rendererInput: InputRendererFactory;
+    let rendererInput: InputRenderHost;
     if (renderer === 'svg') {
       const host = svgRef.current;
       if (!host) return;
-      rendererInput = { backend: 'svg', host, options: { backend: 'svg', idPrefix: resolvedIdPrefix } };
+      rendererInput = { backend: 'svg', host, options: { idPrefix: resolvedIdPrefix } };
     } else {
       const host = canvasRef.current;
       if (!host) return;
-      rendererInput = { backend: 'canvas', host, options: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
+      rendererInput = { backend: 'canvas', host, options: { idPrefix: resolvedIdPrefix } };
     }
     const { host } = rendererInput;
     if (

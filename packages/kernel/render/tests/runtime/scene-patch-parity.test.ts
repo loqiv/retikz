@@ -6,7 +6,7 @@ import type { CompileOptions, WeaveBatch } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 import { boolean, literal } from 'zod';
 
-import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
+import { createRenderTarget } from '../../src/runtime';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
@@ -14,8 +14,7 @@ const makeHost = (mode: ReconcilerMode, options: CompileOptions) => {
   const target = createRenderTarget({
     backend: 'svg',
     host,
-    options: { backend: 'svg', idPrefix: 'parity' },
-    rendererFactory: createBuiltinRenderer,
+    options: { idPrefix: 'parity' },
     configuration: () => ({}),
   });
   const session = new SceneReconciler(options, { mode, target: target.target });

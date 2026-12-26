@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinRenderer } from '../../src/runtime';
-import { RendererExecutor } from '../../src/runtime/renderer';
+import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
+import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
 import { isWaapiAnimationStyleOwned } from '../../src/runtime/svg/waapi';
 import {
   SVG_NAMESPACE,
@@ -85,13 +85,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-test' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-test' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -226,13 +220,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-element' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-element' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -285,13 +273,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     Object.defineProperty(SVGElement.prototype, 'animate', { configurable: true, value: animate });
 
     try {
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-retire' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-retire' });
 
       const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
@@ -343,13 +325,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     });
 
     try {
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-pause-rollback' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-pause-rollback' });
 
       const mount = executor.prepare(snapshotMessage(pair.current), {});
       mount.commit();
@@ -390,13 +366,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
     });
 
     try {
-      const svgRenderer = createBuiltinRenderer({
-        backend: 'svg',
-        host: svgHost,
-        options: { backend: 'svg', idPrefix: 'svg-stale-controls' },
-      });
-      const svgExecutor = RendererExecutor.from(svgRenderer);
-      if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'svg-stale-controls' });
 
       const svgMount = svgExecutor.prepare(snapshotMessage(svgPair.current), {});
       svgMount.commit();
@@ -437,13 +407,10 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
         set: (target, key, value) => Reflect.set(target, key, value),
       });
     });
-    const canvasRenderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host: canvasHost,
-      options: { backend: 'canvas', idPrefix: 'canvas-stale-controls', devicePixelRatio: 1 },
+    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
+      idPrefix: 'canvas-stale-controls',
+      devicePixelRatio: 1,
     });
-    const canvasExecutor = RendererExecutor.from(canvasRenderer);
-    if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
     const canvasMount = canvasExecutor.prepare(snapshotMessage(canvasPair.current), {});
     canvasMount.commit();
@@ -536,13 +503,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-style' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-style' });
 
       const mount = executor.prepare(snapshotMessage(current), {});
       mount.commit();
@@ -640,13 +601,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-failure' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-failure' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
 
@@ -708,13 +663,7 @@ describe('内置 SVG 渲染器：按身份复用动画与控制器生命周期',
 
     try {
       host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-animation-reentry' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-animation-reentry' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {});
       mount.commit();
@@ -779,12 +728,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'l06' },
-      });
-      const executor = RendererExecutor.from(renderer)!;
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'l06' });
 
       const s0 = makeSnap(0, 20);
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -974,12 +918,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'b03' },
-      });
-      const executor = RendererExecutor.from(renderer)!;
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'b03' });
 
       const s0 = makeSnap(0, false);
       const p0 = executor.prepare(snapshotMessage(s0), {});
@@ -1089,12 +1028,7 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
 
     try {
       const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'b05' },
-      });
-      const executor = RendererExecutor.from(renderer)!;
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'b05' });
 
       const s0 = makeSnap(0, '#f00');
       const p0 = executor.prepare(snapshotMessage(s0), {});

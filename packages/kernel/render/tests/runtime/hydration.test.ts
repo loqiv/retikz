@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { HydrationAnimationControls, HydrationContext } from '../../src/_hydration';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinRenderer } from '../../src/runtime';
-import { RendererExecutor } from '../../src/runtime/renderer';
+import { createBuiltinCanvasRenderer } from '../../src/runtime/canvas';
+import { createBuiltinSvgRenderer } from '../../src/runtime/svg';
 import {
   SVG_NAMESPACE,
   animatedScene,
@@ -193,13 +193,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     } as const;
 
     const svgHost = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const svgRenderer = createBuiltinRenderer({
-      backend: 'svg',
-      host: svgHost,
-      options: { backend: 'svg', idPrefix: 'multi-owner-svg' },
-    });
-    const svgExecutor = RendererExecutor.from(svgRenderer);
-    if (svgExecutor === undefined) throw new Error('expected builtin SVG renderer executor');
+    const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'multi-owner-svg' });
 
     const svgMount = svgExecutor.prepare(snapshotMessage(snapshot), svgConfig);
     svgMount.commit();
@@ -292,13 +286,10 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     const canvasConfig = {
       handlerContributions: [{ registration: 1, handlers: { owner: { click: canvasHandler } } }],
     } as const;
-    const canvasRenderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host: canvasHost,
-      options: { backend: 'canvas', idPrefix: 'multi-owner-canvas', devicePixelRatio: 1 },
+    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, {
+      idPrefix: 'multi-owner-canvas',
+      devicePixelRatio: 1,
     });
-    const canvasExecutor = RendererExecutor.from(canvasRenderer);
-    if (canvasExecutor === undefined) throw new Error('expected builtin Canvas renderer executor');
 
     const canvasMount = canvasExecutor.prepare(snapshotMessage(snapshot), canvasConfig);
 
@@ -416,13 +407,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
         },
       ],
     } as const;
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'canvas-leave-animation', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-leave-animation', devicePixelRatio: 1 });
 
     const mount = executor.prepare(snapshotMessage(snapshot), config);
     mount.commit();
@@ -655,13 +640,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     host.width = 200;
     host.height = 100;
     const add = vi.spyOn(host, 'addEventListener');
-    const renderer = createBuiltinRenderer({
-      backend: 'canvas',
-      host,
-      options: { backend: 'canvas', idPrefix: 'canvas-hydration-rollback', devicePixelRatio: 1 },
-    });
-    const executor = RendererExecutor.from(renderer);
-    if (executor === undefined) throw new Error('expected builtin Canvas renderer executor');
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'canvas-hydration-rollback', devicePixelRatio: 1 });
 
     const config = {
       handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn(), doubleClick: vi.fn() } } }],
@@ -887,13 +866,7 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
     });
 
     try {
-      const renderer = createBuiltinRenderer({
-        backend: 'svg',
-        host,
-        options: { backend: 'svg', idPrefix: 'svg-dispose-failure' },
-      });
-      const executor = RendererExecutor.from(renderer);
-      if (executor === undefined) throw new Error('expected builtin SVG renderer executor');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-dispose-failure' });
 
       const mount = executor.prepare(snapshotMessage(snapshot), {
         handlerContributions: [{ registration: 1, handlers: { 'node-a': { click: vi.fn() } } }],

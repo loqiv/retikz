@@ -30,7 +30,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 ## Mount options and backend selection
 
-`MountOptions` extends the `SceneViewOptions` contract shared with `@retikz/react` (`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`) and adds two DOM-specific options (`rendererFactory` and `canvas`):
+`MountOptions` extends the `SceneViewOptions` contract shared with `@retikz/react` (`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`) and adds the DOM-specific `canvas` option:
 
 **Key shared view options**:
 
@@ -39,13 +39,12 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 **DOM-specific options**:
 
-- `rendererFactory`: Custom renderer factory; defaults to the built-in `@retikz/render` implementation.
 - `canvas.devicePixelRatio`: Fixes the Canvas device pixel ratio at mount time; if omitted or not a positive finite number, falls back to `globalThis.devicePixelRatio` and then `1`.
 
 <ComponentAlert
   type="warn"
   title="Options fixed at mount time"
-  description="compile, renderer, reconciler (mode and updateStrategy), rendererFactory, canvas.devicePixelRatio, width, height, and idPrefix are fixed when mounted. Call view.dispose() and remount if any of them need to change."
+  description="compile, renderer, reconciler (mode and updateStrategy), canvas.devicePixelRatio, width, height, and idPrefix are fixed when mounted. Call view.dispose() and remount if any of them need to change."
 />
 
 ## View lifecycle and transactional updates
@@ -114,8 +113,8 @@ const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]
 const runtime = SceneRuntime.fromInput(diagram, {
   createTarget: () =>
     createDomRenderTarget(
-      // Both top-level and options carry backend as the SVG / Canvas union discriminator
-      { backend: 'svg', host: svg, options: { backend: 'svg', idPrefix: 'custom' } },
+      // backend discriminates the SVG / Canvas host and options union
+      { backend: 'svg', host: svg, options: { idPrefix: 'custom' } },
       // Read live host config on each commit; handlerContributions is an ordered array of registered handler maps
       () => ({ handlerContributions: [], animation: { enabled: true } }),
     ).target,

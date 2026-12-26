@@ -2,38 +2,29 @@ import type { Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
-import type { AnimationControls } from '../_animation';
 import { RenderTracePhase, RenderTraceUnit } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import { isRuntimeStructurallyEqual, prepareRuntimeConfig } from './_shared';
 import type { InputRenderRuntimeConfig } from './_shared';
 import { createBuiltinCanvasRenderer } from './canvas';
-import { isHostElement, RendererExecutor, RenderMode } from './renderer';
-import type {
-  InputCanvasRendererFactory,
-  InputRendererFactory,
-  InputSvgRendererFactory,
-  RendererFactory,
-  RendererRead,
-} from './renderer';
+import { isHostElement, RenderMode } from './renderer';
+import type { InputCanvasRenderHost, InputSvgRenderHost, RendererExecutor, RendererRead } from './renderer';
 import { createBuiltinSvgRenderer } from './svg';
 
 /** `createRenderTarget` 的配置项，用于将协调器提交接入保留式 DOM 宿主 */
 export type RenderTargetOptions = Readonly<{
   /** 宿主提交阶段的可选性能追踪回调 */
   trace?: PerformanceTraceSink;
-  /** 创建宿主渲染器实例的工厂函数 */
-  rendererFactory: RendererFactory;
   /** 每次准备提交时读取当前运行时配置的回调 */
   configuration: () => InputRenderRuntimeConfig;
 }> &
   (
-    | (InputSvgRendererFactory &
+    | (InputSvgRenderHost &
         Readonly<{
           /** 接管 SVG 宿主时用于校验首帧一致性的预期场景 */
           expectedInitialScene?: Scene;
         }>)
-    | InputCanvasRendererFactory
+    | InputCanvasRenderHost
   );
 
 /** 运行时对外的单宿主提交目标与状态读取句柄 */
@@ -47,124 +38,10 @@ export type RenderTarget = Readonly<{
   read: () => RendererRead;
 }>;
 
-const invalidRendererRead = (cause: unknown): never => {
-  throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
-};
-
-const findPropertyDescriptor = (value: object, key: PropertyKey): PropertyDescriptor | undefined => {
-  let current: object | null = value;
-
-  while (current !== null) {
-    const descriptor = Object.getOwnPropertyDescriptor(current, key);
-    if (descriptor !== undefined) return descriptor;
-    current = Object.getPrototypeOf(current);
-  }
-
-  return undefined;
-};
-
-const captureAnimationState = <TValue extends number | boolean>(
-  controls: object,
-  key: 'time' | 'isRunning',
-  validate: (value: unknown) => value is TValue,
-): (() => TValue) => {
-  const descriptor = findPropertyDescriptor(controls, key);
-  if (descriptor === undefined) return invalidRendererRead({ controls, key });
-
-  const read =
-    descriptor.get === undefined ? () => descriptor.value as unknown : () => descriptor.get?.call(controls) as unknown;
-  const initial = read();
-  if (!validate(initial)) return invalidRendererRead({ controls, key, value: initial });
-
-  return () => {
-    try {
-      const value = read();
-      return validate(value) ? value : invalidRendererRead({ controls, key, value });
-    } catch (cause) {
-      if (isRetikzRenderError(cause)) throw cause;
-      return invalidRendererRead(cause);
-    }
-  };
-};
-
-const freezeAnimationControls = (
-  controls: AnimationControls,
-  cache: WeakMap<object, AnimationControls>,
-): AnimationControls => {
-  const candidate: unknown = controls;
-  if (typeof candidate !== 'object' || candidate === null) return invalidRendererRead(controls);
-
-  const cached = cache.get(candidate);
-  if (cached !== undefined) return cached;
-
-  const play = Reflect.get(candidate, 'play');
-  const pause = Reflect.get(candidate, 'pause');
-  const seek = Reflect.get(candidate, 'seek');
-  const dispose = Reflect.get(candidate, 'dispose');
-  if (
-    typeof play !== 'function' ||
-    typeof pause !== 'function' ||
-    typeof seek !== 'function' ||
-    typeof dispose !== 'function'
-  ) {
-    return invalidRendererRead(controls);
-  }
-
-  const readTime = captureAnimationState<number>(
-    candidate,
-    'time',
-    (value): value is number => typeof value === 'number' && Number.isFinite(value),
-  );
-  const readRunning = captureAnimationState<boolean>(
-    candidate,
-    'isRunning',
-    (value): value is boolean => typeof value === 'boolean',
-  );
-
-  const wrapper: AnimationControls = {
-    play: () => {
-      Reflect.apply(play, candidate, []);
-    },
-    pause: () => {
-      Reflect.apply(pause, candidate, []);
-    },
-    seek: (timeMs: number) => {
-      Reflect.apply(seek, candidate, [timeMs]);
-    },
-    dispose: () => {
-      Reflect.apply(dispose, candidate, []);
-    },
-    get time() {
-      return readTime();
-    },
-    get isRunning() {
-      return readRunning();
-    },
-  };
-
-  const frozen = Object.freeze(wrapper);
-  cache.set(candidate, frozen);
-
-  return frozen;
-};
-
-const snapshotRendererRead = (read: RendererRead, cache: WeakMap<object, AnimationControls>): RendererRead => {
-  try {
-    return Object.freeze({
-      snapshot: read.snapshot,
-      ...(read.animation === undefined ? {} : { animation: freezeAnimationControls(read.animation, cache) }),
-    });
-  } catch (cause) {
-    if (isRetikzRenderError(cause)) throw cause;
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
-  }
-};
-
 /** 管理单宿主提交目标的已提交读取快照、事务回滚与释放重入守卫 */
 class RenderTargetController {
   readonly target: ReconcilerCommitTarget;
 
-  private readonly animationControlsCache = new WeakMap<object, AnimationControls>();
   private committedRead: RendererRead | undefined;
   private disposed = false;
   private disposeInProgress = false;
@@ -210,7 +87,7 @@ class RenderTargetController {
       return {
         commit: () => {
           token.commit();
-          this.committedRead = snapshotRendererRead(this.executor.read(), this.animationControlsCache);
+          this.committedRead = this.executor.read();
           committed = true;
         },
         rollback: () => {
@@ -262,63 +139,33 @@ class RenderTargetController {
   }
 }
 
-/**
- * 根据输入后端类型创建内置 SVG 或 Canvas 渲染器句柄
- * @param input 包含后端类型、宿主 DOM 元素与初始化选项的工厂输入
- * @returns 与输入后端对应的内置渲染器句柄
- */
-export const createBuiltinRenderer = ((input: InputRendererFactory) =>
-  input.backend === RenderMode.Svg
-    ? createBuiltinSvgRenderer(input.host, input.options)
-    : createBuiltinCanvasRenderer(input.host, input.options)) as RendererFactory;
-
-/**
- * 创建绑定到单个 SVG 或 Canvas 宿主的事务式提交目标
- * @description 负责校验宿主与渲染器归属、回滚失败提交并冻结对外读取的动画控制器
- * @param input 宿主元素、渲染器工厂与运行时配置读取器等参数
- * @returns 包含事务提交协议与已提交状态读取方法的目标对象
- * @throws `RetikzRenderError`（`RuntimeParticipantInputInvalid` / `RuntimeRendererInvalid`）输入宿主非法或工厂返回的渲染器与宿主不匹配时抛出
- */
-export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => {
-  let targetOptions: RenderTargetOptions;
-  try {
-    targetOptions = { ...input, backend: input.backend, host: input.host } as RenderTargetOptions;
-  } catch (cause) {
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause });
-  }
-  if (!isHostElement(targetOptions.host, targetOptions.backend))
-    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause: targetOptions });
-  const renderer =
-    targetOptions.backend === RenderMode.Svg
-      ? targetOptions.rendererFactory({
-          backend: RenderMode.Svg,
-          host: targetOptions.host,
-          options: targetOptions.options,
-        })
-      : targetOptions.rendererFactory({
-          backend: RenderMode.Canvas,
-          host: targetOptions.host,
-          options: targetOptions.options,
-        });
-  const executor = RendererExecutor.from(renderer);
-  if (executor === undefined || renderer.backend !== targetOptions.backend || renderer.host !== targetOptions.host) {
-    let disposeFailure: unknown;
-    if (executor !== undefined) {
-      try {
-        executor.dispose();
-      } catch (cause) {
-        disposeFailure = cause;
-      }
-    }
-    throw new RetikzRenderError({
-      code: RetikzRenderErrorCode.RuntimeRendererInvalid,
-      cause: { renderer, disposeFailure },
-    });
-  }
-  const controller = new RenderTargetController(targetOptions, executor);
+/** 使用指定内部执行器创建提交目标（仅供包内测试注入） */
+export const createRenderTargetWithExecutor = (
+  input: RenderTargetOptions,
+  executor: RendererExecutor,
+): RenderTarget => {
+  const controller = new RenderTargetController(input, executor);
 
   return {
     target: controller.target,
     read: () => controller.read(),
   };
+};
+
+/**
+ * 创建绑定到单个 SVG 或 Canvas 宿主的事务式提交目标
+ * @description 负责校验宿主元素归属、协调事务提交与回滚并暴露最近已提交读取状态
+ * @param input 宿主元素、后端选项与运行时配置读取器等参数
+ * @returns 包含事务提交协议与已提交状态读取方法的目标对象
+ * @throws `RetikzRenderError`（`RuntimeParticipantInputInvalid`）输入宿主与后端类型不匹配时抛出
+ */
+export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => {
+  if (!isHostElement(input.host, input.backend))
+    throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeParticipantInputInvalid, cause: input });
+  const executor =
+    input.backend === RenderMode.Svg
+      ? createBuiltinSvgRenderer(input.host, input.options)
+      : createBuiltinCanvasRenderer(input.host, input.options);
+
+  return createRenderTargetWithExecutor(input, executor);
 };

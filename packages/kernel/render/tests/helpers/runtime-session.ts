@@ -5,7 +5,7 @@ import type { ReconcilerCommitTarget, SceneCommit, SceneOutputPatch, SceneRootPa
 
 import type { AnimationControls } from '../../src/_animation';
 import type { InputRenderRuntimeConfig, RenderMode, RenderMountMode, SceneRuntimeSnapshot } from '../../src/runtime';
-import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
+import { createRenderTarget } from '../../src/runtime';
 import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
 import { compileTestSnapshot } from './compilation';
 
@@ -140,9 +140,7 @@ export const createSession = (
       ? createRenderTarget({
           backend,
           host: host as SVGSVGElement,
-          rendererFactory: createBuiltinRenderer,
           options: {
-            backend,
             idPrefix: 'builtin-test',
             ...(options.mountMode === undefined ? {} : { mountMode: options.mountMode }),
           },
@@ -151,9 +149,7 @@ export const createSession = (
       : createRenderTarget({
           backend,
           host: host as HTMLCanvasElement,
-          rendererFactory: createBuiltinRenderer,
           options: {
-            backend,
             idPrefix: 'builtin-test',
             ...(options.useAmbientDevicePixelRatio === true ? {} : { devicePixelRatio: 1 }),
           },

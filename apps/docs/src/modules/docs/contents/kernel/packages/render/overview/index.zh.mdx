@@ -26,7 +26,7 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 `InputRenderRuntimeConfig` 是 closed transaction config：`handlerContributions` 按注册序合并水合 handler，`animation` 控制播放与截帧，`canvas.width` / `canvas.height` 声明 Canvas CSS user-space 尺寸。Render 借用配置，不冻结调用方的对象。只有 handler 注册项乱序时，才另外建立有序列表。渲染器使用这些值期间，请保持它们及其成员稳定；更新时传入新值，而不要原地修改旧帧引用的数据。Canvas 尺寸字段省略时从 committed Scene layout 推导，再乘 session-lifetime DPR 得到设备像素；尺寸更新与位图绘制原子 commit，dirty reuse 仅在目标尺寸稳定时成立。
 
-宿主接线从 `@retikz/render` 导入。第三方后端通过 `RendererFactory` 创建 SVG 或 Canvas renderer，声明 `none`、`group` 或 `entity` 能力。后端决定如何重绘，不需要比较两个完整场景来发现变化。
+宿主接线从 `@retikz/render` 导入。`createRenderTarget()` 按 `backend`（`'svg'` 或 `'canvas'`）直接实例化对应的内置渲染后端，后端直接消费补丁决定如何重绘，不需要比较两个完整场景来发现变化。
 
 ### Scene 快照
 
@@ -41,8 +41,6 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 `insert` 传完整新子树及其身份表，`move` 通过目标父级和可选的后继兄弟确定位置，`remove` 删除子树。`update` 给出同类别图元自身的完整下一状态；修改组变换时不传 `children`，现有孩子保留。在场景顶层插入或移动图元时，用 `@retikz/reconciler` 导出的 `SCENE_ROOT_IDENTITY` 作为 `parent`。
 
 静态绘制仍直接接收 `Scene`。运行时的宿主调用者通过提交目标的 `read().snapshot` 读取最近成功提交的完整帧。
-
-自定义后端实现 `prepare(message, config, mode?)`，并在 `read()` 中返回 `RendererReceipt`：`{ revision, animation? }`。只回报已成功应用的版本，不要回传完整 Scene。若提交后仍返回旧版本，本次更新会回滚。
 
 宿主可从 `@retikz/render` 导入 `calculateDisplaySize(scene.layout, width?, height?)` 计算显示尺寸。只指定宽或高时，另一轴按场景比例补齐；这不会改变场景的取景范围。
 

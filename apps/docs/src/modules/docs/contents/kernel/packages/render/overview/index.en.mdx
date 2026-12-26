@@ -26,7 +26,7 @@ Final disposal performs reverse best-effort cleanup across hydration, animation,
 
 `InputRenderRuntimeConfig` is a closed transaction config. `handlerContributions` merge hydration handlers in registration order, `animation` controls playback and snapshots, and `canvas.width` / `canvas.height` declare Canvas CSS user-space dimensions. Render borrows the configuration without freezing caller-owned objects. It builds a separate ordered list only when handler registrations arrive out of order. Keep them and their members stable while the renderer uses them. For updates, supply new values rather than mutating data referenced by an earlier frame. Omitted Canvas dimensions derive from the committed Scene layout and are multiplied by the session-lifetime DPR. Size changes and bitmap painting commit atomically, while dirty reuse is allowed only when the target size is stable.
 
-Import host integration from `@retikz/render`. A third-party `RendererFactory` creates an SVG or Canvas renderer with `none`, `group`, or `entity` capability. The backend chooses how to redraw without comparing two complete scenes to discover changes.
+Import host integration from `@retikz/render`. `createRenderTarget()` instantiates the built-in SVG or Canvas backend directly from `backend`, and the backend consumes patches to decide how to redraw without comparing two complete scenes.
 
 ### Scene snapshots
 
@@ -41,8 +41,6 @@ Render snapshots borrow the compiled Scene as read-only; they do not recursively
 `insert` carries a complete new subtree and its bindings. `move` selects a destination parent and optional following sibling; `remove` deletes a subtree. `update` carries the complete own properties of a primitive of the same kind. Updating a group transform does not send `children` or replace its children. For a top-level insertion or move, use `SCENE_ROOT_IDENTITY` from `@retikz/reconciler` as the parent.
 
 Static drawing still accepts a `Scene`. Runtime host callers can read the last successfully committed full frame through the target’s `read().snapshot`.
-
-Custom backends implement `prepare(message, config, mode?)` and return a `RendererReceipt` from `read()`: `{ revision, animation? }`. Report the revision actually applied, not a full Scene. A stale receipt after commit causes the update to roll back.
 
 Hosts can import `calculateDisplaySize(scene.layout, width?, height?)` from `@retikz/render` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
 

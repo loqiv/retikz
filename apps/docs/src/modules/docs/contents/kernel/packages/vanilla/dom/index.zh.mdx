@@ -30,7 +30,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 ## 挂载配置与后端选择
 
-`MountOptions` 扩展自 Vanilla 与 `@retikz/react` 共享的 `SceneViewOptions`（`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`），并额外增加 `rendererFactory` 与 `canvas` 两项 DOM 专属选项：
+`MountOptions` 扩展自 Vanilla 与 `@retikz/react` 共享的 `SceneViewOptions`（`{ renderer, width, height, idPrefix, animate, snapshotAt, handlers, compile, reconciler }`），并额外增加 DOM 专属的 `canvas` 选项：
 
 **共享视图选项重点**：
 
@@ -39,13 +39,12 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 **DOM 专属选项**：
 
-- `rendererFactory`：自定义底层渲染器工厂，缺省使用 `@retikz/render` 内置实现。
 - `canvas.devicePixelRatio`：挂载时显式指定 Canvas 设备像素比；省略或非正有限数时依次回退到 `globalThis.devicePixelRatio` 与 `1`。
 
 <ComponentAlert
   type="warn"
   title="挂载时固化的配置"
-  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、rendererFactory、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
+  description="compile、renderer、reconciler（包含 mode 与 updateStrategy）、canvas.devicePixelRatio、width、height 与 idPrefix 都在挂载时确定。需要更换其中任一项时，请先调用 view.dispose() 再重新挂载。"
 />
 
 ## 视图生命周期与事务更新
@@ -114,8 +113,8 @@ const diagram = scene([node({ id: 'a', position: [0, 0], text: 'Custom host' })]
 const runtime = SceneRuntime.fromInput(diagram, {
   createTarget: () =>
     createDomRenderTarget(
-      // 顶层与 options 均以 backend 判别 SVG / Canvas 联合分支
-      { backend: 'svg', host: svg, options: { backend: 'svg', idPrefix: 'custom' } },
+      // 以 backend 判别 SVG / Canvas 联合分支，绑定对应宿主元素与初始化选项
+      { backend: 'svg', host: svg, options: { idPrefix: 'custom' } },
       // 每次提交实时读取宿主配置：handlerContributions 为带注册序号的事件表数组
       () => ({ handlerContributions: [], animation: { enabled: true } }),
     ).target,
