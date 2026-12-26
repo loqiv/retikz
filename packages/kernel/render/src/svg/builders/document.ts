@@ -1,7 +1,13 @@
-import { calculateArrowMarkerTransforms, calculateBoundsOfPrimitives, getPathArrowPlacement } from '@retikz/core';
-import type { CanonicalDropShadow, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
+import {
+  AnimationProperty,
+  calculateArrowMarkerTransforms,
+  calculateBoundsOfPrimitives,
+  getPathArrowPlacement,
+} from '@retikz/core';
+import type { CanonicalDropShadow, IRAnimationTrack, PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
+import { evaluateTrack, isAutoplayTrigger } from '../../_animation';
 import { getSceneResourceMap, countScenePrimitiveOccurrences, RenderTracePhase, RenderTraceUnit } from '../../_shared';
 import { createSvgAnimationCollector } from '../animation';
 import { buildTransform } from '../transform-builder';
@@ -38,14 +44,8 @@ export type SvgDocumentOptions = {
   trace?: PerformanceTraceSink;
 };
 
-/**
- * 将场景构建为 SVG 内容节点列表（含可选 `<style>`、`<defs>` 与图元，不含外层 `<svg>`）
- * @description 适用于向已有 `<svg>` 容器挂载或自定义 `<svg>` 外壳的场景
- * @param scene 待渲染的场景对象
- * @param options ID 前缀、字体与动画等构建配置
- * @returns SVG 子节点描述数组
- */
-export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
+/** 将场景构建为 SVG 内容节点列表（含可选 `<style>`、`<defs>` 与图元，不含外层 `<svg>`） */
+const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const resources = getSceneResourceMap(scene);
 
@@ -86,6 +86,49 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
       clipRefUrl: id => `url(#${clipIdFor(id)})`,
       arrowContentFor: primitive => {
         const children: Array<SvgNode> = [];
+        let effectiveStrokeWidth = primitive.strokeWidth ?? 1;
+        let effectiveStroke: PaintValue | undefined =
+          typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
+            ? contextStroke
+            : primitive.stroke;
+
+        // 静态截帧时与 Canvas 一致：先求值路径的 stroke / strokeWidth 轨道，使箭头颜色与缩放同步
+        if (options.snapshotAt !== undefined && primitive.animations?.length) {
+          for (const track of primitive.animations) {
+            if (!isAutoplayTrigger(track)) continue;
+            if (track.property !== AnimationProperty.Stroke && track.property !== AnimationProperty.StrokeWidth)
+              continue;
+            const evaluated = evaluateTrack(track, options.snapshotAt);
+            if (!evaluated) continue;
+            if (track.property === AnimationProperty.Stroke) effectiveStroke = String(evaluated.value);
+            else effectiveStrokeWidth = Number(evaluated.value);
+          }
+        }
+
+        // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元
+        const liveStrokeTracks: Array<IRAnimationTrack> =
+          options.snapshotAt === undefined && options.animate !== false && primitive.animations?.length
+            ? primitive.animations.filter(track => track.property === AnimationProperty.Stroke)
+            : [];
+
+        const syncArrowAnimations = (child: ScenePrimitive): ScenePrimitive => {
+          if (liveStrokeTracks.length === 0) return child;
+          if (child.type === 'group') return { ...child, children: child.children.map(syncArrowAnimations) };
+          if (child.type === 'text') return child;
+          const inherited: Array<IRAnimationTrack> = [];
+          if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
+            for (const track of liveStrokeTracks) {
+              inherited.push({ ...track, property: AnimationProperty.Fill } as IRAnimationTrack);
+            }
+          }
+          if (typeof child.stroke === 'object' && child.stroke.kind === 'contextStroke') {
+            inherited.push(...liveStrokeTracks);
+          }
+          if (inherited.length === 0) return child;
+          return { ...child, animations: [...(child.animations ?? []), ...inherited] };
+        };
+
+        const arrowHostId = isResourceContent ? hostId : (primitive.id ?? hostId);
         for (const [spec, end] of [
           [primitive.arrowStart, 'start'],
           [primitive.arrowEnd, 'end'],
@@ -93,18 +136,15 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
           if (!spec) continue;
           const placement = getPathArrowPlacement(primitive.commands, end);
           if (!placement) continue;
-          const strokeWidth = primitive.strokeWidth ?? 1;
-          const stroke =
-            typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke'
-              ? contextStroke
-              : primitive.stroke;
           children.push({
             tag: 'g',
             attrs: {
-              transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, strokeWidth), n => n),
+              transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth), n => n),
               ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
             },
-            children: spec.marker.map(child => buildPrimitive(child, contextFor(hostId, true, stroke ?? 'none'))),
+            children: spec.marker.map(child =>
+              buildPrimitive(syncArrowAnimations(child), contextFor(arrowHostId, true, effectiveStroke ?? 'none')),
+            ),
           });
         }
         return children;

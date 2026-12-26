@@ -43,16 +43,18 @@ const shorthandTiming = (track: IRAnimationTrack): string =>
   ].join(' ');
 
 /** scene 根 viewBox track + 静态 layout → transform 帧（把取景 [x,y,w,h] 折算成 group transform） */
-const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): ExpandedTrack => {
-  const frames = sampleAnimationTrack(track).map(kf => {
+const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
+  const frames: ExpandedTrack['frames'] = [];
+  for (const kf of sampleAnimationTrack(track)) {
     const [vx, vy, vw, vh] = kf.value as Array<number>;
+    if (!vw || !vh) continue;
     const sx = layout.width / vw;
     const sy = layout.height / vh;
     const tx = layout.x - sx * vx;
     const ty = layout.y - sy * vy;
-
-    return { offset: kf.offset, value: `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`, easing: 'linear' };
-  });
+    frames.push({ offset: kf.offset, value: `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`, easing: 'linear' });
+  }
+  if (frames.length === 0) return undefined;
   return { cssProperty: 'transform', frames, transformOrigin: '0px 0px' };
 };
 
@@ -66,7 +68,7 @@ const addAttrs = (node: SvgNode, attrs: SvgAttrs): SvgNode => {
 };
 
 /** SVG 动画收集器选项 */
-export type SvgAnimationOptions = {
+type SvgAnimationOptions = {
   /** 资源 id 前缀（keyframes / class 名共用，确保确定性 + 多实例隔离） */
   idPrefix: string;
   /** 降级诊断告警；缺省 console.warn */
@@ -79,7 +81,7 @@ export type SvgAnimationOptions = {
 };
 
 /** per-document 动画收集器 */
-export type SvgAnimationCollector = {
+type SvgAnimationCollector = {
   /** 元素 prim → 装饰后的 SvgNode（挂 CSS 动画 class / WAAPI data；transform 通道包 `<g>`） */
   decorate: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
   /** scene 根镜头：按 viewBox track 包裹一层（或多层）动画 `<g>` */
@@ -161,8 +163,9 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
     if (descriptors.length > 0) nodeAttrs['data-retikz-anim'] = JSON.stringify(descriptors);
     if (Object.keys(nodeAttrs).length > 0) current = addAttrs(current, nodeAttrs);
 
-    // 2) transform 通道：各包一层 `<g>`
-    for (const track of tracks) {
+    // 2) transform 通道：逆序包裹 `<g>`，使声明在前的轨道位于外层（与 Canvas 矩阵乘法顺序一致）
+    for (let index = tracks.length - 1; index >= 0; index -= 1) {
+      const track = tracks[index];
       if (!isTransformTrack(track)) continue;
 
       const expanded = expandTrack(track, prim);
@@ -182,10 +185,12 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     let current = children;
 
-    for (const track of tracks) {
+    for (let index = tracks.length - 1; index >= 0; index -= 1) {
+      const track = tracks[index];
       if (track.property !== 'viewBox') continue;
 
       const expanded = expandCameraTrack(track, scene.layout);
+      if (expanded === undefined) continue;
       if (isAutoplayTrigger(track)) {
         const kf = nextName('k');
         rules.push(buildKeyframesRule(kf, expanded));
@@ -222,8 +227,11 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     let current = node;
 
-    // 1) 元素级通道（css 直属 + pathDraw）→ 静态属性
+    // 1) 元素级通道（css 直属 + pathDraw）→ 静态属性（覆盖可能存在的 var() inline style）
     const staticAttrs: SvgAttrs = {};
+    const clearedAttrs = new Set<'fill' | 'stroke'>();
+    const staticStyle: SvgStyle = {};
+    const clearedStyle = new Set<'fill' | 'stroke'>();
 
     for (const track of tracks) {
       if (!isAutoplayTrigger(track)) continue; // 仅自动播 track 参与截帧，交互触发的留 base（settled）
@@ -239,9 +247,21 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
       if (!result) continue; // 该时刻 track 不活动 → 用 base
       switch (track.property) {
         case 'fill':
-        case 'stroke':
-          staticAttrs[track.property] = String(result.value);
+        case 'stroke': {
+          const color = String(result.value);
+          if (color.includes('var(')) {
+            staticStyle[track.property] = color;
+            clearedStyle.delete(track.property);
+            delete staticAttrs[track.property];
+            clearedAttrs.add(track.property);
+          } else {
+            staticAttrs[track.property] = color;
+            clearedAttrs.delete(track.property);
+            delete staticStyle[track.property];
+            clearedStyle.add(track.property);
+          }
           break;
+        }
         case 'opacity':
           staticAttrs.opacity = Number(result.value);
           break;
@@ -266,10 +286,28 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
       }
     }
 
-    if (Object.keys(staticAttrs).length > 0) current = addAttrs(current, staticAttrs);
+    if (Object.keys(staticAttrs).length > 0 || clearedAttrs.size > 0) {
+      current = addAttrs(current, staticAttrs);
+      if (clearedAttrs.size > 0) {
+        const nextAttrs = { ...current.attrs };
+        for (const key of clearedAttrs) delete nextAttrs[key];
+        current = { ...current, attrs: nextAttrs };
+      }
+    }
+    if (Object.keys(staticStyle).length > 0 || clearedStyle.size > 0) {
+      const nextStyle: SvgStyle = { ...(current.style ?? {}), ...staticStyle };
+      for (const key of clearedStyle) delete nextStyle[key];
+      if (Object.keys(nextStyle).length > 0) {
+        current = { ...current, style: nextStyle };
+      } else if (current.style !== undefined) {
+        const { style: _removed, ...rest } = current;
+        current = rest;
+      }
+    }
 
-    // 2) transform 通道：各包一层带静态 transform 的 `<g>`
-    for (const track of tracks) {
+    // 2) transform 通道：逆序包裹带静态 transform 的 `<g>`
+    for (let index = tracks.length - 1; index >= 0; index -= 1) {
+      const track = tracks[index];
       if (!isAutoplayTrigger(track)) continue;
       if (!isTransformTrack(track)) continue;
 
@@ -293,13 +331,15 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     let current = children;
 
-    for (const track of tracks) {
+    for (let index = tracks.length - 1; index >= 0; index -= 1) {
+      const track = tracks[index];
       if (track.property !== 'viewBox' || !isAutoplayTrigger(track)) continue;
 
       const result = evaluateTrack(track, snapshotAt);
       if (!result) continue;
 
       const [vx, vy, vw, vh] = result.value as Array<number>;
+      if (!vw || !vh) continue;
       const sx = scene.layout.width / vw;
       const sy = scene.layout.height / vh;
       const tx = scene.layout.x - sx * vx;

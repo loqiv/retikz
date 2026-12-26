@@ -85,14 +85,22 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
 
   if (isTransformTrack(track)) {
     const origin = calculateTransformOrigin(prim, track.origin);
+    const frames: Array<ExpandedFrame> = track.keyframes.map(kf => ({
+      offset: kf.at,
+      value: transformValue(track.property, kf.value),
+      // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
+      easing: easingToCss(kf.easing ?? track.easing),
+    }));
+    // 补齐首尾端点，保持首个关键帧前持首值、末帧后持末值（与共享求值器一致）
+    if (frames.length > 0 && frames[0].offset > 0) {
+      frames.unshift({ offset: 0, value: frames[0].value, easing: 'linear' });
+    }
+    if (frames.length > 0 && frames[frames.length - 1].offset < 1) {
+      frames.push({ offset: 1, value: frames[frames.length - 1].value });
+    }
     return {
       cssProperty: 'transform',
-      frames: track.keyframes.map(kf => ({
-        offset: kf.at,
-        value: transformValue(track.property, kf.value),
-        // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
-        easing: easingToCss(kf.easing ?? track.easing),
-      })),
+      frames,
       ...(origin ? { transformOrigin: `${origin[0]}px ${origin[1]}px` } : {}),
     };
   }

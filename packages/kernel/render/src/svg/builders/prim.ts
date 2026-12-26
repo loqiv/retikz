@@ -1,11 +1,5 @@
-import type {
-  BlendMode,
-  CanonicalDropShadow,
-  PaintValue,
-  PathPrimitive,
-  CompiledArrowEnd,
-  ScenePrimitive,
-} from '@retikz/core';
+import type { BlendMode, CanonicalDropShadow, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
+import { AnimationProperty } from '@retikz/core';
 
 import { firstLineDy } from '../../_shared';
 import { buildPathD } from '../path-d-builder';
@@ -32,8 +26,6 @@ export type SvgPrimitiveBuildContext = {
   isResourceContent?: boolean;
   /** 资源使用处继承的播放宿主 */
   hostId?: string;
-  /** 按 arrow 端点 spec 查 `<marker id>` id 的回调（按 detail hash 区分起末异形 / 异色） */
-  arrowMarkerIdFor?: (spec: CompiledArrowEnd) => string;
   /** paint 资源 id → `url(#...)` 引用（加实例前缀避免跨实例撞）；缺省 `url(#id)` */
   paintRefUrl?: (id: string) => string;
   /** clip 资源 id → `url(#...)` 引用（GroupPrimitive.clipRef 物化用）；缺省 `url(#id)` */
@@ -130,7 +122,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             y: p.y,
             width: p.width,
             height: p.height,
-            fill: f.attr,
+            fill: f.stylePaint === undefined ? (f.attr ?? 'none') : undefined,
             'fill-opacity': p.fillOpacity,
             stroke: s.attr,
             'stroke-opacity': p.strokeOpacity,
@@ -163,7 +155,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             rx: p.rx,
             ry: p.ry,
             transform,
-            fill: f.attr,
+            fill: f.stylePaint === undefined ? (f.attr ?? 'none') : undefined,
             'fill-opacity': p.fillOpacity,
             stroke: s.attr,
             'stroke-opacity': p.strokeOpacity,
@@ -225,8 +217,6 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
       );
     }
     case 'path': {
-      const startId = p.arrowStart && context.arrowMarkerIdFor ? context.arrowMarkerIdFor(p.arrowStart) : undefined;
-      const endId = p.arrowEnd && context.arrowMarkerIdFor ? context.arrowMarkerIdFor(p.arrowEnd) : undefined;
       const f = paintToSvg(bindPaint(p.fill), paintRefUrl);
       const s = paintToSvg(bindPaint(p.stroke), paintRefUrl);
 
@@ -236,7 +226,7 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
           attrs: compact({
             'data-retikz-id': p.id,
             d: buildPathD(p.commands),
-            fill: f.attr,
+            fill: f.stylePaint === undefined ? (f.attr ?? 'none') : undefined,
             'fill-opacity': p.fillOpacity,
             'fill-rule': p.fillRule,
             stroke: s.attr,
@@ -246,8 +236,6 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
             'stroke-dashoffset': p.dashOffset,
             'stroke-linecap': p.lineCap,
             'stroke-linejoin': p.lineJoin,
-            'marker-start': startId ? `url(#${startId})` : undefined,
-            'marker-end': endId ? `url(#${endId})` : undefined,
             opacity: p.opacity,
             filter: shadowFilterRef(p, context.shadowIdFor),
           }),
@@ -274,6 +262,15 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
   }
 };
 
+const isPathElementAnimation = (property: string): boolean =>
+  property === AnimationProperty.PathDraw ||
+  property === AnimationProperty.DashOffset ||
+  property === AnimationProperty.Stroke ||
+  property === AnimationProperty.StrokeWidth ||
+  property === AnimationProperty.StrokeOpacity ||
+  property === AnimationProperty.Fill ||
+  property === AnimationProperty.FillOpacity;
+
 /**
  * Scene primitive → `SvgNode`（含动画装饰）
  * @description 先建静态 base 节点（buildPrimRaw），再经 context.decorate 挂动画（CSS class / WAAPI data /
@@ -284,7 +281,8 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
   let node = buildPrimRaw(primitive, context);
   if (primitive.type === 'path' && context.arrowContentFor && (primitive.arrowStart || primitive.arrowEnd)) {
     const arrows = context.arrowContentFor(primitive);
-    const pathTracks = primitive.animations?.filter(track => track.property === 'pathDraw');
+    const pathTracks = primitive.animations?.filter(track => isPathElementAnimation(track.property));
+    const groupTracks = primitive.animations?.filter(track => !isPathElementAnimation(track.property));
     const attrs = compact({
       'data-retikz-id': node.attrs['data-retikz-id'],
       opacity: node.attrs.opacity,
@@ -293,23 +291,21 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
     delete node.attrs['data-retikz-id'];
     delete node.attrs.opacity;
     delete node.attrs.filter;
-    if (
-      pathTracks?.length &&
-      context.hostId !== undefined &&
-      (context.isResourceContent || primitive.id === undefined)
-    ) {
-      node.attrs['data-retikz-animation-owner'] = context.hostId;
+    const pathOwnerId = context.isResourceContent ? context.hostId : (primitive.id ?? context.hostId);
+    // 外层 <g> 接管了 data-retikz-id，内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
+    if (pathTracks?.length && pathOwnerId !== undefined) {
+      node.attrs['data-retikz-animation-owner'] = pathOwnerId;
     }
     const pathNode =
       context.decorate && pathTracks?.length
         ? context.decorate(node, {
             ...primitive,
-            id: context.isResourceContent ? context.hostId : (primitive.id ?? context.hostId),
+            id: pathOwnerId,
             animations: pathTracks,
           })
         : node;
     node = { tag: 'g', attrs, children: [pathNode, ...arrows] };
-    primitive = { ...primitive, animations: primitive.animations?.filter(track => track.property !== 'pathDraw') };
+    primitive = { ...primitive, animations: groupTracks };
   }
   if (context.isResourceContent) {
     delete node.attrs['data-retikz-id'];
@@ -330,14 +326,8 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
   return decorated;
 };
 
-/** 为场景和组构造紧凑的 SVG 子节点列表，沿用跳过空槽位的行为 */
+/** 为场景和组构造 SVG 子节点列表 */
 export const buildPrimitiveNodes = (
-  primitives: ReadonlyArray<ScenePrimitive | undefined>,
+  primitives: ReadonlyArray<ScenePrimitive>,
   context: SvgPrimitiveBuildContext,
-): Array<SvgNode> => {
-  const nodes: Array<SvgNode> = [];
-  for (const primitive of primitives) {
-    if (primitive) nodes.push(buildPrimitive(primitive, context));
-  }
-  return nodes;
-};
+): Array<SvgNode> => primitives.map(primitive => buildPrimitive(primitive, context));

@@ -59,11 +59,11 @@ The three entries have different input contracts:
 
 ## Adding interaction to an SVG figure
 
-SVG primitives carry the element `id` when rendered (as a `data-retikz-id` attribute), so the client can bind event handlers back to them — see [Hydration](/kernel/packages/render/hydration). When a primitive sets `pointerEvents: 'none'`, SVG emits `pointer-events="none"` on that node so pointer events pass through the entire subtree; `paintOnly` primitives still render with `data-retikz-id` and stay hit-testable unless `pointerEvents: 'none'` is also set.
+SVG primitives carry the element `id` when rendered (as a `data-retikz-id` attribute), so the client can bind event handlers back to them — see [Hydration](/kernel/packages/render/hydration). When a primitive sets `pointerEvents: 'none'`, SVG emits `pointer-events="none"` on that node so pointer events pass through the entire subtree; `paintOnly` primitives still render with `data-retikz-id` and stay hit-testable unless `pointerEvents: 'none'` is also set. For animations, `load` tracks play declaratively via inline CSS `@keyframes` (zero-JS SSR), while runtime `AnimationControls` manage mounted interactive and manual WAAPI tracks (`visible`, `manual`, `{ onEvent }`).
 
 <ComponentAlert
   title="Low-level descriptor layer (for custom integrations)"
-  description="@retikz/render/svg exposes a renderer-agnostic descriptor layer: buildSvgDocument / buildSvgFragment produce an SvgNode tree, and renderToSvgString serializes it. Reach for this when wiring SVG descriptors into another framework or controlling serialization yourself; ordinary usage only needs the three entries top."
+  description="@retikz/render/svg exposes a renderer-agnostic descriptor layer: buildSvgDocument produces an SvgNode tree from a Scene, and renderToSvgString serializes a Scene directly into an SVG string. Reach for this when wiring SVG descriptors into another framework or controlling serialization yourself; ordinary usage only needs the three entries above."
 />
 
 To count primitives in a full draw, pass a `trace: record => …` callback in the options for `buildSvgDocument`. It receives a Foundation `PerformanceTraceRecord` with `owner` set to `kernel/render/svg`; `visited` counts groups as well as their children.

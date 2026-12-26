@@ -1,2 +1,2 @@
-export * from './keyframes';
-export type { WaapiDescriptor, WaapiKeyframe, WaapiTiming } from './waapi';
+export { createSvgAnimationCollector } from './keyframes';
+export type { WaapiDescriptor } from './waapi';

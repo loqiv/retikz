@@ -12,8 +12,8 @@ retikz 的渲染后端：消费 `@retikz/core` 编译出的 `Scene`。根入口 
 pnpm add @retikz/render @retikz/core
 ```
 
-This package is ESM-only and requires Node.js 24 or newer.
-本包仅发布 ES modules，要求 Node.js 24 或更高版本。
+This package is ESM-only and requires Node.js 22.12 or newer.
+本包仅发布 ES modules，要求 Node.js 22.12 或更高版本。
 
 Node Canvas output additionally needs the optional peer:
 
@@ -26,7 +26,7 @@ pnpm add @napi-rs/canvas
 | Entrypoint                   | Use                                                                                                 | Environment                    | Optional peer     |
 | ---------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
 | `@retikz/render`             | Shared render runtime, target/session contracts, hydration controller, animation controls & errors. | Browser and Node runtimes      | None              |
-| `@retikz/render/svg`         | Build an `SvgNode` descriptor tree, SVG fragment, or SVG string from a compiled `Scene`.            | Browser, Node, SSR, build time | None              |
+| `@retikz/render/svg`         | Build an `SvgNode` descriptor tree or SVG string from a compiled `Scene`.                           | Browser, Node, SSR, build time | None              |
 | `@retikz/render/canvas`      | Draw or hit-test a compiled `Scene` using a supplied Canvas 2D context.                             | Canvas 2D hosts                | None              |
 | `@retikz/render/canvas-dom`  | Draw into an HTML canvas or hit-test using a browser-provided context.                              | Browser                        | None              |
 | `@retikz/render/canvas-node` | Render a compiled `Scene` to a Node canvas and export image bytes.                                  | Node.js                        | `@napi-rs/canvas` |
@@ -44,7 +44,7 @@ const node = buildSvgDocument(scene, { idPrefix: 'doc-1' }); // SvgNode tree
 
 `idPrefix` is required so defs, fragment references, and animation names remain deterministic across SSR, hydration, and multiple diagrams on one page. Arbitrary external prefixes are accepted; unsafe characters are normalized internally before SVG ids and CSS class names are emitted.
 
-Exports include `SvgNode` / `SvgAttrs` / `SvgStyle` types, `buildSvgDocument` / `buildSvgFragment`, `renderToSvgString`, and the neutral helpers `buildPathD` / `buildTransform` / `formatViewBox`.
+Exports include `SvgNode` / `SvgAttrs` / `SvgStyle` / `SvgDocumentOptions` types, `buildSvgDocument`, and `renderToSvgString`.
 
 ## `@retikz/render/canvas`
 

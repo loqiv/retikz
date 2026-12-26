@@ -2,11 +2,11 @@ import type { PropertiesHyphen, SvgPropertiesHyphen } from 'csstype';
 
 /**
  * SVG 结构 / 几何属性表（手工维护，用 SVG 真实拼写）
- * @description 键名一律用 SVG 真名：几何 / defs 属性裸 SVG 本就是 camelCase（`viewBox` / `refX` /
- *   `markerWidth`...），故照写。`data-*` 是水合挂点（如 `data-retikz-id`）
+ * @description 键名一律用 SVG 真名：几何 / defs 属性裸 SVG 本就是 camelCase（`viewBox` / `patternUnits` /
+ *   `gradientUnits`...），故照写。`data-*` 是水合挂点（如 `data-retikz-id`）
  */
 export type SvgStructuralAttrs = {
-  /** 元素 id（marker / clipPath / paint server 等被 `url(#id)` 引用） */
+  /** 元素 id（clipPath / paint server / filter 等被 `url(#id)` 引用） */
   id?: string;
   /** CSS class（动画播放：load track 的 `@keyframes` 经 class 挂到元素） */
   class?: string;
@@ -50,19 +50,6 @@ export type SvgStructuralAttrs = {
   href?: string;
   /** 渐变色标在渐变轴上的位置，可用数值或百分比 */
   offset?: number | string;
-  /** 标记朝向，可指定角度或按路径方向自动定向 */
-  orient?: string;
-  // —— marker ——
-  /** 标记局部坐标中与路径端点对齐的横向参考位置 */
-  refX?: number | string;
-  /** 标记局部坐标中与路径端点对齐的纵向参考位置 */
-  refY?: number | string;
-  /** 标记视口的宽度，由 markerUnits 确定单位 */
-  markerWidth?: number | string;
-  /** 标记视口的高度，由 markerUnits 确定单位 */
-  markerHeight?: number | string;
-  /** 标记尺寸采用用户坐标还是描边宽度倍率 */
-  markerUnits?: string;
   // —— gradient ——
   /** 线段或线性渐变起点的横坐标 */
   x1?: number | string;
@@ -148,10 +135,6 @@ export type SvgPresentationAttrs = {
   'stop-opacity'?: number | string;
   /** 应用到当前元素的裁剪路径资源引用 */
   'clip-path'?: string;
-  /** 在路径起点绘制的标记资源引用 */
-  'marker-start'?: string;
-  /** 在路径终点绘制的标记资源引用 */
-  'marker-end'?: string;
   /** drop shadow 滤镜引用（`url(#shadowId)`，指向去重注册的 `<filter><feDropShadow></filter>`） */
   filter?: string;
   /** feDropShadow flood-color（阴影颜色） */
@@ -185,7 +168,6 @@ export type SvgTag =
   | 'text'
   | 'tspan'
   | 'polygon'
-  | 'marker'
   | 'clipPath'
   | 'linearGradient'
   | 'radialGradient'

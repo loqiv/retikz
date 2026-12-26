@@ -59,11 +59,11 @@ const svg = renderToSvg(compileResult.scene); // '<svg ...>...</svg>'，可直�
 
 ## 给 SVG 图加交互
 
-SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)。图元带有 `pointerEvents: 'none'` 时，SVG 会在对应节点上输出 `pointer-events="none"` 属性，使整棵子树穿透指针事件；`paintOnly` 图元照常绘制并保留 `data-retikz-id`，不影响命中。
+SVG 图元渲染时会带上元素 `id`（写成 `data-retikz-id` 属性），客户端据此把事件 handler 绑回去——见 [水合](/kernel/packages/render/hydration)。图元带有 `pointerEvents: 'none'` 时，SVG 会在对应节点上输出 `pointer-events="none"` 属性，使整棵子树穿透指针事件；`paintOnly` 图元照常绘制并保留 `data-retikz-id`，不影响命中。动画方面，`load` 轨道通过内联 CSS `@keyframes` 声明式播放（SSR 零 JS）；运行时的 `AnimationControls` 负责管理挂载后的交互 / 手动 WAAPI 轨道（`visible`、`manual`、`{ onEvent }`）。
 
 <ComponentAlert
   title="底层描述层（自定义集成用）"
-  description="@retikz/render/svg 暴露 renderer 无关的描述层：buildSvgDocument / buildSvgFragment 产 SvgNode 描述树，renderToSvgString 序列化成字符串。把 SVG 描述接进其它框架、或自己控制序列化时用这层；普通用法用上面三个入口即可。"
+  description="@retikz/render/svg 暴露 renderer 无关的描述层：buildSvgDocument 把 Scene 构建为 SvgNode 描述树，renderToSvgString 直接把 Scene 序列化成字符串。把 SVG 描述接进其它框架、或自己控制序列化时用这层；普通用法用上面三个入口即可。"
 />
 
 要统计一次完整绘制处理的图元数，在 `buildSvgDocument` 的选项中传入 `trace: record => …`。回调接收 Foundation 的 `PerformanceTraceRecord`；其中 `owner` 为 `kernel/render/svg`，`visited` 包含分组及其子图元。

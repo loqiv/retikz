@@ -3,7 +3,7 @@ import type { IRAnimationTrack } from '@retikz/core';
 import type { ExpandedTrack } from './shared';
 
 /** WAAPI keyframe：offset + 该 CSS 属性值（camelCase 键，直接喂 element.animate）+ 可选段 easing */
-export type WaapiKeyframe = {
+type WaapiKeyframe = {
   /** 关键帧在单次动画周期内的归一化位置 */
   offset: number;
   /** 从当前帧到下一帧使用的 CSS 缓动表达式 */
@@ -11,7 +11,7 @@ export type WaapiKeyframe = {
 } & Record<string, string | number>;
 
 /** WAAPI timing options（直接喂 element.animate 第二参；iterations 'infinite' 由 runtime 转 Infinity） */
-export type WaapiTiming = {
+type WaapiTiming = {
   /** 单次动画周期时长，单位为毫秒 */
   duration: number;
   /** 播放前等待时间，单位为毫秒 */
