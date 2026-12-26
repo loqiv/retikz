@@ -148,8 +148,8 @@ describe('Core 规范 Runtime 拓扑', () => {
     expect(topology[1].identity).not.toEqual(topology[3].identity);
   });
 
-  it('从真实 semantic owner 与 emission role/ordinal 派生唯一 primitive identity', () => {
-    const records = recordsOf({
+  it('从真实 semantic owner 与 emission role/ordinal 派生唯一 primitive identity、完整双射与父级链', () => {
+    const ir: IRScene = {
       version: 1,
       type: 'scene',
       children: [
@@ -168,20 +168,47 @@ describe('Core 规范 Runtime 拓扑', () => {
           ],
         },
       ],
-    });
-    const identityKeys = records.map(record => identityKey(record.identity));
-    const semanticOwnerPaths = new Set(records.map(record => record.semanticOwner.path.join('/')));
+    };
+    const {
+      result,
+      snapshot: { topology, root },
+    } = compileWithTopology(ir, {}, { candidateRevision: 0 });
+    const primitivePaths = (
+      primitives: ReadonlyArray<ScenePrimitive>,
+      prefix: ReadonlyArray<string | number> = ['primitives'],
+    ): Array<ReadonlyArray<string | number>> => {
+      const paths: Array<ReadonlyArray<string | number>> = [];
+      primitives.forEach((primitive, index) => {
+        const path = [...prefix, index];
+        paths.push(path);
+        if (primitive.type === 'group') paths.push(...primitivePaths(primitive.children, [...path, 'children']));
+      });
+      return paths;
+    };
+
+    const identityKeys = topology.map(node => identityKey(node.identity));
+    const topologyByPath = new Map(topology.map(node => [node.primitivePath.join('.'), node]));
+    const semanticOwnerPaths = new Set(topology.map(node => node.semanticOwner.path.join('/')));
 
     expect(new Set(identityKeys).size).toBe(identityKeys.length);
+    expect(topology.map(node => node.primitivePath.join('.')).sort()).toEqual(
+      primitivePaths(result.scene.primitives)
+        .map(path => path.join('.'))
+        .sort(),
+    );
     expect(semanticOwnerPaths).toContain('root/node/node-a');
     expect(semanticOwnerPaths).toContain('root/scope/scope-a');
     expect(semanticOwnerPaths).toContain('root/scope/scope-a/node/node-b');
     expect(semanticOwnerPaths).toContain('root/path/path-a');
 
-    records.forEach(record => {
-      expect(record.identity.path.slice(0, record.semanticOwner.path.length)).toEqual(record.semanticOwner.path);
-      expect(record.identity.path[record.semanticOwner.path.length]).toBe('emission');
-    });
+    for (const node of topology) {
+      expect(node.identity.path.slice(0, node.semanticOwner.path.length)).toEqual(node.semanticOwner.path);
+      expect(node.identity.path[node.semanticOwner.path.length]).toBe('emission');
+      const parentPath = node.primitivePath.slice(0, -2).join('.');
+      const expectedParent = node.primitivePath.length > 2 ? topologyByPath.get(parentPath)?.identity : root;
+      expect(expectedParent).toBeDefined();
+      expect(node.parent).toEqual(expectedParent);
+    }
   });
 
   it('unique id 前插与 reorder 后 identity 稳定，anonymous/duplicate 只使用 candidate-local owner', () => {
