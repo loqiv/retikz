@@ -1,4 +1,5 @@
 import type { AnimationControls } from '../../_animation';
+import { toDomEventType } from '../../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
 
@@ -404,7 +405,7 @@ export const bindWaapiDescriptorElements = (
         } else if (trigger === 'visible' && hasIO) {
           bindVisibleTrigger(triggerElement, animate, triggerContext);
         } else if (typeof trigger === 'object') {
-          bindEventTrigger(triggerElement, trigger.onEvent, animate, triggerContext);
+          bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate, triggerContext);
         }
       }
     });

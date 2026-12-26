@@ -33,19 +33,21 @@ const RETIKZ_EVENT_NAMES: ReadonlySet<string> = new Set(Object.values(RetikzEven
 /** 判断字符串是否为有效的 `RetikzEvent` 名称 */
 export const isRetikzEvent = (event: string): event is RetikzEvent => RETIKZ_EVENT_NAMES.has(event);
 
-/**
- * `RetikzEvent` 到原生 DOM 事件名的映射表（供根级 `addEventListener` 使用）
- * @description 不包含 `pointerEnter` 与 `pointerLeave`，这两项由水合控制器通过 `pointermove` 统一合成
- */
-export const EVENT_DOM_TYPE: Record<Exclude<RetikzEvent, 'pointerEnter' | 'pointerLeave'>, string> = {
+/** `RetikzEvent` 到浏览器原生 DOM 事件名的映射表（`addEventListener` 区分大小写且部分命名与语义名不同） */
+export const EVENT_DOM_TYPE: Readonly<Record<RetikzEvent, string>> = {
   click: 'click',
   doubleClick: 'dblclick',
   rightClick: 'contextmenu',
   pointerDown: 'pointerdown',
   pointerUp: 'pointerup',
   pointerMove: 'pointermove',
+  pointerEnter: 'pointerenter',
+  pointerLeave: 'pointerleave',
   wheel: 'wheel',
 };
+
+/** 将 `RetikzEvent` 映射为原生 DOM 事件名；非语义名原样透传 */
+export const toDomEventType = (event: string): string => (isRetikzEvent(event) ? EVENT_DOM_TYPE[event] : event);
 
 /**
  * 水合事件回调函数，接收原生事件与渲染无关的运行时上下文
