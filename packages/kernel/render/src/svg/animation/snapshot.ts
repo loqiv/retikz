@@ -7,7 +7,7 @@ import {
   isAutoplayTrigger,
   isTransformTrack,
 } from '../../_animation';
-import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
+import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import { addSvgNodeAttrs, defaultSvgAnimationWarn, SVG_ANIMATION_NUMERIC_ATTR, transformValue } from './shared';
 
 /** 静态截帧烘焙选项 */

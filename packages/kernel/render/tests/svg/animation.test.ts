@@ -2,10 +2,8 @@ import type { IRAnimationTrack, PathPrimitive, RectPrimitive, Scene, ScenePrimit
 import { describe, expect, it } from 'vitest';
 
 import { evaluateTrack } from '../../src/_animation';
-import { renderToSvgString } from '../../src/svg';
-import type { SvgDocumentOptions } from '../../src/svg';
-import { buildSvgDocument } from '../../src/svg';
-import type { SvgNode } from '../../src/svg/types';
+import { buildSvgDocument, renderToSvgString } from '../../src/svg';
+import type { SvgDocumentOptions, SvgNode } from '../../src/svg';
 
 /**
  * SVG 动画播放：load→CSS @keyframes（SSR 零 JS）+ 交互→WAAPI 描述；property→SVG 映射；camera→group transform；

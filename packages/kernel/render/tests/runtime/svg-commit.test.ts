@@ -140,8 +140,15 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
   const mount = executor.prepare(snapshotMessage(current), {}, 'create');
   mount.commit();
   mount.dispose();
+  const patternIds = () => Array.from(host.querySelectorAll('defs > pattern'), element => element.getAttribute('id'));
+  const paintRefs = () =>
+    Array.from(host.querySelectorAll('[fill]'), element => element.getAttribute('fill')).filter(fill =>
+      fill?.startsWith('url(#retikz-paint-'),
+    );
   const values = () => Array.from(host.querySelectorAll('pattern text'), element => element.textContent);
-  expect(values()).toEqual(['old', 'old']);
+  expect(patternIds()).toHaveLength(1);
+  expect(paintRefs()).toEqual([`url(#${patternIds()[0]})`, `url(#${patternIds()[0]})`]);
+  expect(values()).toEqual(['old']);
   const update = executor.prepare(
     {
       kind: 'patch' as const,
@@ -152,12 +159,12 @@ it('共享 Pattern 文本在 session 提交与回滚时对所有宿主原子生�
     },
     {},
   );
-  expect(values()).toEqual(['old', 'old']);
+  expect(values()).toEqual(['old']);
   update.commit();
-  expect(values()).toEqual(['new', 'new']);
+  expect(values()).toEqual(['new']);
   expect(executor.read().snapshot.revision).toBe(next.revision);
   update.rollback();
-  expect(values()).toEqual(['old', 'old']);
+  expect(values()).toEqual(['old']);
   expect(executor.read().snapshot.revision).toBe(current.revision);
   expect(host.querySelector('[data-retikz-id="local"]')).toBeNull();
   update.dispose();

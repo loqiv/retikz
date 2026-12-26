@@ -1,11 +1,18 @@
 import type { ArcPathCommand, EllipseArcPathCommand, PathCommand } from '@retikz/core';
-import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } from '@retikz/core';
+import {
+  commandArcPointAt,
+  commandArcStart,
+  commandArcSweep,
+  commandEndpoint,
+  createRound,
+  DEFAULT_PRECISION,
+} from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { defaultRound } from './utils';
-
 type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
+
+const defaultRound = createRound(DEFAULT_PRECISION);
 
 /** 计算 SVG `<path>` `A` 命令的 `largeArc`（弧跨度绝对值 > 180° 时为 1）与 `sweep`（屏幕坐标顺时针为 1，逆时针为 0）标志 */
 const arcSvgFlags = (

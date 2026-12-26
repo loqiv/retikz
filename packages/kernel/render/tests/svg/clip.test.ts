@@ -1,11 +1,25 @@
-import type { ClipResource, GroupPrimitive } from '@retikz/core';
+import type { ClipResource, GroupPrimitive, Scene } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { buildSvgDocument } from '../../src/svg';
 import type { SvgNode } from '../../src/svg';
-import { buildClipDefinition } from '../../src/svg/builders/clip-defs';
-import { buildPrimitive } from '../../src/svg/builders/prim';
+import { buildPrimitive } from '../../src/svg/primitives';
 
-describe('buildClipDefinition', () => {
+const layout = { x: 0, y: 0, width: 100, height: 100 };
+
+const extractClipDefinition = (resource: ClipResource, idPrefix = 'scene'): SvgNode => {
+  const scene: Scene = {
+    resources: { paints: [], clips: [resource] },
+    animations: [],
+    primitives: [{ type: 'group', clipRef: resource.id, children: [] }],
+    layout,
+  };
+  const doc = buildSvgDocument(scene, { idPrefix });
+  const defs = (doc.children ?? []).find((node): node is SvgNode => typeof node !== 'string' && node.tag === 'defs');
+  return defs?.children?.[0] as SvgNode;
+};
+
+describe('SVG clipPath 定义构建', () => {
   it('将 canonical clip path 物化为单个遵循 fillRule 的 <clipPath><path/></clipPath>', () => {
     const resource: ClipResource = {
       kind: 'clip',
@@ -23,10 +37,10 @@ describe('buildClipDefinition', () => {
       },
     };
 
-    const definition = buildClipDefinition(resource, 'scene-clip-1');
+    const definition = extractClipDefinition(resource);
 
     expect(definition.tag).toBe('clipPath');
-    expect(definition.attrs.id).toBe('scene-clip-1');
+    expect(definition.attrs.id).toBe('retikz-clip-scene-clip-1');
     expect(definition.children).toEqual([
       {
         tag: 'path',
@@ -39,28 +53,25 @@ describe('buildClipDefinition', () => {
   });
 
   it('close 后的 arc 从声明起点建立新子路径，负坐标原样保留', () => {
-    const closeArc = buildClipDefinition(
-      {
-        kind: 'clip',
-        id: 'clip-1',
-        path: {
-          fillRule: 'nonzero',
-          commands: [
-            { kind: 'move', to: [0, 0] },
-            { kind: 'line', to: [1, 0] },
-            { kind: 'close' },
-            { kind: 'arc', center: [5, 5], radius: 2, startAngle: 0, endAngle: 180 },
-          ],
-        },
+    const closeArc = extractClipDefinition({
+      kind: 'clip',
+      id: 'clip-1',
+      path: {
+        fillRule: 'nonzero',
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [1, 0] },
+          { kind: 'close' },
+          { kind: 'arc', center: [5, 5], radius: 2, startAngle: 0, endAngle: 180 },
+        ],
       },
-      'scene-clip-1',
-    );
+    });
     expect(closeArc.children?.[0]).toEqual({
       tag: 'path',
       attrs: { d: 'M 0 0 L 1 0 Z M 7 5 A 2 2 0 0 1 3 5', 'clip-rule': 'nonzero' },
     });
 
-    const negative = buildClipDefinition(
+    const negative = extractClipDefinition(
       {
         kind: 'clip',
         id: 'clip-neg',
@@ -74,11 +85,52 @@ describe('buildClipDefinition', () => {
           ],
         },
       },
-      'c-clip-neg',
+      'c',
     );
+    expect(negative.attrs.id).toBe('retikz-clip-c-clip-neg');
     const shape = negative.children?.[0] as SvgNode;
     expect(String(shape.attrs.d)).toContain('M -5 -10');
     expect(String(shape.attrs.d)).toContain('L 40 0');
+  });
+
+  it('按需登记 clipPath：未被引用的裁剪资源不输出 <defs>，多次引用只输出一份定义', () => {
+    const resource: ClipResource = {
+      kind: 'clip',
+      id: 'shared-clip',
+      path: {
+        fillRule: 'nonzero',
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [10, 0] },
+          { kind: 'line', to: [10, 10] },
+          { kind: 'close' },
+        ],
+      },
+    };
+    const unusedDoc = buildSvgDocument(
+      { resources: { paints: [], clips: [resource] }, animations: [], primitives: [], layout },
+      { idPrefix: 'lazy' },
+    );
+    expect((unusedDoc.children ?? []).find(node => typeof node !== 'string' && node.tag === 'defs')).toBeUndefined();
+
+    const sharedDoc = buildSvgDocument(
+      {
+        resources: { paints: [], clips: [resource] },
+        animations: [],
+        primitives: [
+          { type: 'group', clipRef: 'shared-clip', children: [] },
+          { type: 'group', clipRef: 'shared-clip', children: [] },
+        ],
+        layout,
+      },
+      { idPrefix: 'lazy' },
+    );
+    const defs = (sharedDoc.children ?? []).find(
+      (node): node is SvgNode => typeof node !== 'string' && node.tag === 'defs',
+    );
+    expect(defs?.children).toHaveLength(1);
+    const clipNode = defs?.children?.[0] as SvgNode | undefined;
+    expect(clipNode?.attrs.id).toBe('retikz-clip-lazy-shared-clip');
   });
 });
 

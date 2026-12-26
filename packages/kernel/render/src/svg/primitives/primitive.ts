@@ -2,11 +2,10 @@ import type { BlendMode, CanonicalDropShadow, PaintValue, PathPrimitive, ScenePr
 import { AnimationProperty } from '@retikz/core';
 
 import { firstLineDy } from '../../_shared';
-import { buildPathD } from '../path-d-builder';
-import { buildTransform } from '../transform-builder';
-import type { SvgNode, SvgStyle } from '../types';
-import { compact } from '../utils';
-import { shadowHash } from './shadow-defs';
+import { compact } from '../_shared';
+import type { SvgNode, SvgStyle } from '../_shared';
+import { buildPathD } from './path-d';
+import { buildTransform } from './transform';
 
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';
 type ShadowPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
@@ -86,16 +85,12 @@ const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (styl
 const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | undefined): SvgStyle | undefined =>
   blendMode === undefined || blendMode === 'normal' ? style : { ...(style ?? {}), 'mix-blend-mode': blendMode };
 
-/** 生成阴影的 `url(#...)` 滤镜引用；未提供 `shadowIdFor` 时回退到按内容哈希生成的不带前缀稳定 id `retikz-shadow-<hash>` */
+/** 生成阴影的 `url(#...)` 滤镜引用；仅在文档上下文提供 `shadowIdFor` 时输出 */
 const shadowFilterRef = (
   primitive: ShadowPrimitive,
   shadowIdFor: SvgPrimitiveBuildContext['shadowIdFor'],
-): string | undefined => {
-  const { shadow } = primitive;
-  if (!shadow) return undefined;
-  const id = shadowIdFor ? shadowIdFor(shadow, primitive) : `retikz-shadow-${shadowHash(shadow)}`;
-  return `url(#${id})`;
-};
+): string | undefined =>
+  primitive.shadow && shadowIdFor ? `url(#${shadowIdFor(primitive.shadow, primitive)})` : undefined;
 
 /** 将场景图元转换为基础 `SvgNode`（不附加动画装饰）；含 `var(` 的颜色落 `style`，其余落规范 SVG `attrs`，group 递归并跳过空槽位 */
 const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): SvgNode => {
@@ -323,4 +318,8 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
 export const buildPrimitiveNodes = (
   primitives: ReadonlyArray<ScenePrimitive>,
   context: SvgPrimitiveBuildContext,
-): Array<SvgNode> => primitives.map(primitive => buildPrimitive(primitive, context));
+): Array<SvgNode> => {
+  const children: Array<SvgNode> = [];
+  for (const primitive of primitives) children.push(buildPrimitive(primitive, context));
+  return children;
+};

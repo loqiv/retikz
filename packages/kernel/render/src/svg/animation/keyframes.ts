@@ -1,8 +1,8 @@
 import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 
 import { isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../_animation';
-import type { SvgAttrs, SvgNode } from '../types';
-import { toSafeSvgToken } from '../utils';
+import { toSafeSvgToken } from '../_shared';
+import type { SvgAttrs, SvgNode } from '../_shared';
 import type { ExpandedTrack } from './shared';
 import { addSvgNodeAttrs, defaultSvgAnimationWarn, expandTrack, iterationsToCss } from './shared';
 import type { WaapiDescriptor } from './waapi';

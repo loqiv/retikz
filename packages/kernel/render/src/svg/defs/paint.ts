@@ -1,13 +1,13 @@
-import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
+import type { CompiledPatternTile, IRPaint, PaintResource } from '@retikz/core';
 import { parseStaticCssColor } from '@retikz/foundation';
-import { DEFAULT_EPSILON, clamp, pointAtArcAngle } from '@retikz/math';
+import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../_shared';
-import type { SvgNode } from '../types';
-import { compact } from '../utils';
-import { buildPrimitive } from './prim';
-import type { SvgPrimitiveBuildContext } from './prim';
+import { compact } from '../_shared';
+import type { SvgNode } from '../_shared';
+import { buildPrimitive } from '../primitives';
+import type { SvgPrimitiveBuildContext } from '../primitives';
 
 /** 将图片适配模式映射为 SVG `preserveAspectRatio` 属性值，缺省为 `cover` */
 const fitToPAR = (fit: 'fill' | 'contain' | 'cover' | undefined): string =>
