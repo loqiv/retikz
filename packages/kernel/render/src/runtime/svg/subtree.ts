@@ -57,7 +57,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
     }
 
     topologyByPath ??= new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-    const wrapperCount = animationWrapperCount(primitive.animations, config, isTransformTrack);
+    const wrapperCount = animationWrapperCount(primitive.animations, config.animation, isTransformTrack);
     const svgCtor = element.ownerDocument.defaultView!.SVGElement;
 
     let currentDescriptor = descriptor;
@@ -161,7 +161,7 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
     previouslyOwnedStyles,
     reconcileChildren: false,
   });
-  const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
+  const plan = buildRootDescriptorPlan(snapshot.scene, descriptor, config.animation);
   const topologyByRoot = new Map<number, Array<SceneOccurrence>>();
   for (const node of snapshot.topology) {
     const rootIndex = node.primitivePath[1] as number;
@@ -230,7 +230,7 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
 
   snapshot.scene.primitives.forEach((_, index) => {
     const primitiveDescriptor = plan.primitives[index];
-    const subtree = buildRootSubtree(snapshot, index, topologyByRoot.get(index) ?? []);
+    const subtree = buildRootSubtree(snapshot.scene.primitives, index, topologyByRoot.get(index) ?? []);
     const childIndex = plan.wrappers.length === 0 ? plan.head.length + index : index;
     const current = contentElement.childNodes[childIndex] ?? null;
     const indexed = currentElements.get(subtree.root);

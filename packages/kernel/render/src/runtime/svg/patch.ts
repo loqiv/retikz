@@ -1,6 +1,6 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
-import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
+import type { SceneCommit, SceneIdentity, SceneOutputPatch } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
@@ -47,8 +47,8 @@ const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean =>
   return false;
 };
 
-const patchIntroducesComplexFeature = (patch: ScenePatch): boolean => {
-  for (const outputPatch of patch.patches) {
+const patchIntroducesComplexFeature = (patches: ReadonlyArray<SceneOutputPatch>): boolean => {
+  for (const outputPatch of patches) {
     const primitive =
       outputPatch.kind === 'insert'
         ? outputPatch.subtree.primitive
@@ -109,38 +109,38 @@ export const markSimpleScene = (scene: Scene): void => {
   simpleScenes.set(scene, true);
 };
 
-export const canUseEntityPatch = (snapshot: SceneRuntimeSnapshot): boolean => {
-  const cached = simpleScenes.get(snapshot.scene);
+export const canUseEntityPatch = (scene: Scene): boolean => {
+  const cached = simpleScenes.get(scene);
   if (cached !== undefined) return cached;
   const supported =
-    snapshot.scene.animations.length === 0 &&
-    snapshot.scene.resources.paints.length === 0 &&
-    snapshot.scene.resources.clips.length === 0 &&
-    !snapshot.scene.primitives.some(
+    scene.animations.length === 0 &&
+    scene.resources.paints.length === 0 &&
+    scene.resources.clips.length === 0 &&
+    !scene.primitives.some(
       primitive => hasPrimitiveAnimation(primitive) || doesPrimitiveNeedDerivedResource(primitive),
     );
-  simpleScenes.set(snapshot.scene, supported);
+  simpleScenes.set(scene, supported);
   return supported;
 };
 
 export const canApplyEntityPatch = (
-  current: SceneRuntimeSnapshot | undefined,
+  current: Scene | undefined,
   patch: ScenePatch | undefined,
-  next: SceneRuntimeSnapshot,
+  next: Scene,
 ): patch is ScenePatch => {
   if (current === undefined || patch === undefined || patch.root !== undefined || !canUseEntityPatch(current)) {
     return false;
   }
 
-  const cached = simpleScenes.get(next.scene);
+  const cached = simpleScenes.get(next);
   if (cached !== undefined) return cached;
 
   const supported =
-    next.scene.animations.length === 0 &&
-    next.scene.resources.paints.length === 0 &&
-    next.scene.resources.clips.length === 0 &&
-    !patchIntroducesComplexFeature(patch);
-  simpleScenes.set(next.scene, supported);
+    next.animations.length === 0 &&
+    next.resources.paints.length === 0 &&
+    next.resources.clips.length === 0 &&
+    !patchIntroducesComplexFeature(patch.patches);
+  simpleScenes.set(next, supported);
   return supported;
 };
 
@@ -166,7 +166,12 @@ export const preparePureAttributeUpdates = (input: {
     if (!element || !host.contains(element)) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
     }
-    const descriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
+    const descriptor = buildSubtreeDescriptor(
+      snapshot.scene.layout,
+      subtree.primitive,
+      config.animation,
+      options.idPrefix,
+    );
     if (element.localName !== descriptor.tag) return undefined;
     updates.push({ element, descriptor, reconcileChildren: item.primitive.type !== 'group' });
   }
@@ -206,7 +211,12 @@ export const prepareEntityPatchPlan = (input: {
         before: outputPatch.before ? elementFor(outputPatch.before) : null,
       };
     const subtree = svgPatchSubtree(outputPatch);
-    const subtreeDescriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
+    const subtreeDescriptor = buildSubtreeDescriptor(
+      snapshot.scene.layout,
+      subtree.primitive,
+      config.animation,
+      options.idPrefix,
+    );
     if (outputPatch.kind === 'insert') {
       const parent = elementFor(outputPatch.parent);
       const before = outputPatch.before ? elementFor(outputPatch.before) : null;

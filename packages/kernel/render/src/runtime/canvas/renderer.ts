@@ -69,7 +69,7 @@ class BuiltinCanvasRenderer {
   ) {
     this.options = Object.freeze({
       ...options,
-      devicePixelRatio: getDevicePixelRatio(options),
+      devicePixelRatio: getDevicePixelRatio(options.devicePixelRatio),
     });
     const onRedraw = () => this.redraw();
     this.imageLoader = new CanvasImageLoader(onRedraw);
@@ -96,7 +96,7 @@ class BuiltinCanvasRenderer {
       this.committed.bitmap &&
       isObjectPropertiesEqual(this.committed.config, config, { depth: 5 })
     ) {
-      const size = calculateCanvasBitmapSize(snapshot, config, this.options);
+      const size = calculateCanvasBitmapSize(snapshot.scene.layout, config, this.options.devicePixelRatio);
       if (
         this.host.width === size.width &&
         this.host.height === size.height &&
@@ -115,7 +115,7 @@ class BuiltinCanvasRenderer {
       }
     }
 
-    const imageStage = this.imageLoader.stage(collectCanvasImageHrefs(snapshot));
+    const imageStage = this.imageLoader.stage(collectCanvasImageHrefs(snapshot.scene.resources.paints));
 
     try {
       const replaceScene = patch === undefined;
@@ -132,7 +132,7 @@ class BuiltinCanvasRenderer {
       const animationCandidate = reuseAnimation
         ? this.committed.animation?.stage(
             snapshot,
-            diffCommitAnimations(this.committed.snapshot, snapshot, patch, frame),
+            diffCommitAnimations(this.committed.snapshot?.scene, snapshot.scene, patch, frame),
           )
         : undefined;
 
@@ -209,7 +209,7 @@ class BuiltinCanvasRenderer {
           if (reuseAnimation) animation = previous.animation;
           else if (incrementalBitmap === undefined) {
             try {
-              animation = createCanvasAnimation(this.host, snapshot, config, this.options, this.getImage);
+              animation = createCanvasAnimation(this.host, snapshot, config.animation, this.options, this.getImage);
             } catch (cause) {
               const setupFailure = recoverCanvasAnimationSetupFailure(cause);
               if (setupFailure !== undefined) {
@@ -245,7 +245,7 @@ class BuiltinCanvasRenderer {
           const preparedHydration = buildCanvasHydrationBinding(
             this.host,
             snapshot,
-            config,
+            config.handlerContributions,
             animation,
             previous.hitCache,
           );
@@ -417,7 +417,11 @@ class BuiltinCanvasRenderer {
       (this.committed.config.animation?.enabled === false ? undefined : 0);
     const bitmap = createBitmap({
       host: this.host,
-      size: calculateCanvasBitmapSize(this.committed.snapshot, this.committed.config, this.options),
+      size: calculateCanvasBitmapSize(
+        this.committed.snapshot.scene.layout,
+        this.committed.config,
+        this.options.devicePixelRatio,
+      ),
       snapshot: this.committed.snapshot,
       config: this.committed.config,
       options: this.options,

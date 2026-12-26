@@ -11,12 +11,12 @@ type CanvasFontSpec = {
   fontStyle?: string;
 };
 
-const buildFont = (spec: CanvasFontSpec, options: DrawOptions): string => {
+const buildFont = (spec: CanvasFontSpec, defaultFontFamily: string | undefined): string => {
   const resolvedFontFamily =
     typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0
       ? spec.fontFamily
-      : typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0
-        ? options.defaultFontFamily
+      : typeof defaultFontFamily === 'string' && defaultFontFamily.trim().length > 0
+        ? defaultFontFamily
         : 'sans-serif';
 
   return [spec.fontStyle, spec.fontWeight, `${spec.fontSize}px`, resolvedFontFamily]
@@ -26,14 +26,14 @@ const buildFont = (spec: CanvasFontSpec, options: DrawOptions): string => {
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
 export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPrimitive, options: DrawOptions): void => {
-  context2d.font = buildFont(primitive, options);
+  context2d.font = buildFont(primitive, options.defaultFontFamily);
   context2d.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
   context2d.textBaseline = primitive.baseline;
 
   // 确定 fill 基线：缺省 #000（与 SVG 文本省略 fill 时的默认黑一致），避免继承上一个图元残留的脏 fillStyle
   context2d.fillStyle = '#000000';
   if (primitive.fill !== undefined && primitive.fill !== 'none') {
-    context2d.fillStyle = resolveColor(primitive.fill, options) ?? primitive.fill;
+    context2d.fillStyle = resolveColor(primitive.fill, options.currentColor) ?? primitive.fill;
   }
 
   const offset = firstLineDy(primitive);
@@ -60,12 +60,12 @@ export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPri
             fontWeight: line.fontWeight ?? primitive.fontWeight,
             fontStyle: line.fontStyle ?? primitive.fontStyle,
           },
-          options,
+          options.defaultFontFamily,
         );
       }
 
       if (line.fill !== undefined && line.fill !== 'none') {
-        context2d.fillStyle = resolveColor(line.fill, options) ?? line.fill;
+        context2d.fillStyle = resolveColor(line.fill, options.currentColor) ?? line.fill;
       }
       if ((line.fill ?? primitive.fill) !== 'none') {
         context2d.fillText(

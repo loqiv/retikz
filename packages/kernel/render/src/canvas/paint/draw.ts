@@ -20,19 +20,23 @@ type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'pa
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
 
-export const warnUnsupported = (options: DrawOptions, feature: RenderWarningFeature, message: string): void => {
+export const warnUnsupported = (
+  onWarn: DrawOptions['onWarn'],
+  feature: RenderWarningFeature,
+  message: string,
+): void => {
   const warning: RenderWarning = { backend: 'canvas', feature, message };
-  if (options.onWarn) {
-    options.onWarn(warning);
+  if (onWarn) {
+    onWarn(warning);
     return;
   }
 
   console.warn(`[retikz/canvas] ${message}`);
 };
 
-/** 解析颜色串：将 `currentColor` 显式映射为 `DrawOptions.currentColor`（缺省或其余颜色原样返回） */
-export const resolveColor = (color: string | undefined, options: DrawOptions): string | undefined =>
-  color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
+/** 解析颜色串：将 `currentColor` 显式映射为调用方传入的 `currentColor`（缺省或其余颜色原样返回） */
+export const resolveColor = (color: string | undefined, currentColor: string | undefined): string | undefined =>
+  color === 'currentColor' && currentColor !== undefined ? currentColor : color;
 
 export const withOpacity = (
   context2d: CanvasRenderingContext2D,
@@ -133,9 +137,13 @@ const withBlend = (context2d: CanvasRenderingContext2D, blendMode: BlendMode | u
   }
 };
 
-export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void =>
-  withBlend(runtime.context2d, primitive.blendMode, () =>
-    withShadow(runtime.context2d, primitive.shadow, () => withOpacity(runtime.context2d, primitive.opacity, draw)),
+export const withPaintEffects = (
+  context2d: CanvasRenderingContext2D,
+  primitive: PaintedPrimitive,
+  draw: () => void,
+): void =>
+  withBlend(context2d, primitive.blendMode, () =>
+    withShadow(context2d, primitive.shadow, () => withOpacity(context2d, primitive.opacity, draw)),
   );
 
 const hasAnimatedPaintRef = (
@@ -179,7 +187,7 @@ const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): Ca
   const off = options.createOffscreen?.(tile.size, tile.size) ?? null;
   if (off === null) return undefined;
   if (tile.background !== undefined) {
-    const background = resolveColor(tile.background, options);
+    const background = resolveColor(tile.background, options.currentColor);
     if (background !== undefined && background !== 'none') {
       off.fillStyle = background;
       off.fillRect(0, 0, tile.size, tile.size);
@@ -212,9 +220,10 @@ const resolvePaintStyle = (
   contextStroke: string | undefined,
 ): string | CanvasGradient | CanvasPattern | undefined => {
   if (paint === undefined) return undefined;
-  if (typeof paint === 'string') return paint === 'none' ? undefined : resolveColor(paint, runtime.options);
+  if (typeof paint === 'string')
+    return paint === 'none' ? undefined : resolveColor(paint, runtime.options.currentColor);
   if (paint.kind === 'contextStroke')
-    return resolveColor(contextStroke, runtime.options) ?? String(runtime.context2d.strokeStyle);
+    return resolveColor(contextStroke, runtime.options.currentColor) ?? String(runtime.context2d.strokeStyle);
 
   const resource = runtime.resources.get(paint.id);
   if (resource !== undefined && resource.kind === 'paint' && 'tile' in resource) {
@@ -233,7 +242,7 @@ const resolvePaintStyle = (
   }
 
   warnUnsupported(
-    runtime.options,
+    runtime.options.onWarn,
     'paint',
     `Canvas renderer does not support paint resource "${paint.id}" yet; paint is skipped.`,
   );
@@ -254,7 +263,7 @@ const fillImage = (
   if (img === null) {
     if (options.getImage === undefined) {
       warnUnsupported(
-        options,
+        options.onWarn,
         'paint',
         `Canvas renderer requires a getImage loader to render image paint "${spec.href}"; fill is skipped.`,
       );
@@ -309,8 +318,9 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
           bbox,
           fillOpacity,
           drawFill: () => context2d.fill(fillRule),
-          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? color, opacity),
-          warn: message => warnUnsupported(options, 'paint', message),
+          resolveStopColor: (color, opacity) =>
+            applyColorAlpha(resolveColor(color, options.currentColor) ?? color, opacity),
+          warn: message => warnUnsupported(options.onWarn, 'paint', message),
         });
         return;
       }
@@ -362,8 +372,9 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
         outset,
         cache: gradientPatternCache,
         cacheKey: stroke.id,
-        resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? color, opacity),
-        warn: message => warnUnsupported(options, 'paint', message),
+        resolveStopColor: (color, opacity) =>
+          applyColorAlpha(resolveColor(color, options.currentColor) ?? color, opacity),
+        warn: message => warnUnsupported(options.onWarn, 'paint', message),
       });
     }
   }

@@ -1,6 +1,7 @@
 import type { IRAnimationTrack, Scene, ScenePrimitive } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
+import type { BoundsRect } from '@retikz/math';
 import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
 
 import { evaluateTrack, isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../_animation';
@@ -9,7 +10,6 @@ import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
 import { SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
-import type { SvgRendererOptions } from '../renderer';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
@@ -33,16 +33,16 @@ type SvgRootDescriptorPlan = Readonly<{
 /** 统计当前播放或截帧配置下实际会生成的动画包装分组层数 */
 export const animationWrapperCount = (
   tracks: ScenePrimitive['animations'] | Scene['animations'],
-  config: InputRenderRuntimeConfig,
+  animation: InputRenderRuntimeConfig['animation'],
   matches: (track: IRAnimationTrack) => boolean,
 ): number => {
   const candidates = tracks?.filter(matches) ?? [];
-  const snapshotAt = config.animation?.snapshotAt;
+  const snapshotAt = animation?.snapshotAt;
   if (snapshotAt !== undefined) {
     return candidates.filter(track => isAutoplayTrigger(track) && evaluateTrack(track, snapshotAt) !== null).length;
   }
 
-  return config.animation?.enabled === false ? 0 : candidates.length;
+  return animation?.enabled === false ? 0 : candidates.length;
 };
 
 /** 穿过变换动画包装分组，定位真正承载图元子节点的描述节点与 SVG 元素 */
@@ -50,9 +50,9 @@ const unwrapPrimitiveContent = (
   primitive: ScenePrimitive,
   descriptor: SvgNode,
   element: SVGElement,
-  config: InputRenderRuntimeConfig,
+  animation: InputRenderRuntimeConfig['animation'],
 ): Readonly<{ descriptor: SvgNode; element: SVGElement }> => {
-  const wrapperCount = animationWrapperCount(primitive.animations, config, isTransformTrack);
+  const wrapperCount = animationWrapperCount(primitive.animations, animation, isTransformTrack);
   let contentDescriptor = descriptor;
   let contentElement = element;
 
@@ -93,18 +93,18 @@ const isMaterializedCameraTrack = (track: IRAnimationTrack, snapshotAt: number |
 
 /** 将完整 SVG 文档根节点拆分为资源头、镜头包装分组链与顶层图元描述列表 */
 export const buildRootDescriptorPlan = (
-  snapshot: SceneRuntimeSnapshot,
+  scene: Scene,
   descriptor: SvgNode,
-  config: InputRenderRuntimeConfig,
+  animation: InputRenderRuntimeConfig['animation'],
 ): SvgRootDescriptorPlan => {
   const children = (descriptor.children ?? []).filter((child): child is SvgNode => typeof child !== 'string');
-  const snapshotAt = config.animation?.snapshotAt;
+  const snapshotAt = animation?.snapshotAt;
   const wrapperCount =
-    snapshotAt === undefined && config.animation?.enabled === false
+    snapshotAt === undefined && animation?.enabled === false
       ? 0
-      : snapshot.scene.animations.filter(track => isMaterializedCameraTrack(track, snapshotAt)).length;
+      : scene.animations.filter(track => isMaterializedCameraTrack(track, snapshotAt)).length;
   if (wrapperCount === 0) {
-    const headCount = children.length - snapshot.scene.primitives.length;
+    const headCount = children.length - scene.primitives.length;
     if (headCount < 0)
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root descriptor primitive count is invalid');
 
@@ -130,7 +130,7 @@ export const buildRootDescriptorPlan = (
   }
 
   const primitives = (cursor?.children ?? []).filter((child): child is SvgNode => typeof child !== 'string');
-  if (primitives.length !== snapshot.scene.primitives.length) {
+  if (primitives.length !== scene.primitives.length) {
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper primitive count is invalid');
   }
 
@@ -138,22 +138,22 @@ export const buildRootDescriptorPlan = (
 };
 
 export const buildSubtreeDescriptor = (
-  snapshot: SceneRuntimeSnapshot,
-  subtree: SvgSubtree,
-  config: InputRenderRuntimeConfig,
-  options: SvgRendererOptions,
+  layout: BoundsRect,
+  primitive: ScenePrimitive,
+  animation: InputRenderRuntimeConfig['animation'],
+  idPrefix: string,
 ): SvgNode => {
   const descriptor = buildSvgDocument(
     {
-      layout: snapshot.scene.layout,
-      primitives: [subtree.primitive],
+      layout,
+      primitives: [primitive],
       resources: { paints: [], clips: [] },
       animations: [],
     },
     {
-      idPrefix: options.idPrefix,
-      animate: config.animation?.enabled,
-      snapshotAt: config.animation?.snapshotAt,
+      idPrefix,
+      animate: animation?.enabled,
+      snapshotAt: animation?.snapshotAt,
     },
   );
   const child = descriptor.children?.at(-1);
@@ -173,7 +173,7 @@ export const buildFullElementIndex = (
 ): SceneIdentityMap<SVGElement> => {
   const entries: Array<readonly [SceneIdentity, SVGElement]> = [[snapshot.root, rootElement]];
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-  const plan = buildRootDescriptorPlan(snapshot, descriptor, config);
+  const plan = buildRootDescriptorPlan(snapshot.scene, descriptor, config.animation);
   let contentElement: SVGElement = host;
   if (plan.wrappers.length > 0) {
     const outer = host.children[plan.head.length];
@@ -206,7 +206,7 @@ export const buildFullElementIndex = (
     entries.push([topology.identity, element]);
     if (primitive.type !== 'group') return;
 
-    const content = unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config);
+    const content = unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config.animation);
     const children = content.descriptor.children ?? [];
     primitive.children.forEach((child, index) => {
       const childElement = content.element.childNodes[index];
@@ -267,7 +267,7 @@ export const indexSubtreeElements = (
 
 /** 从按顶层图元分组的拓扑构建相对路径子树描述 */
 export const buildRootSubtree = (
-  snapshot: SceneRuntimeSnapshot,
+  primitives: ReadonlyArray<ScenePrimitive>,
   index: number,
   rootTopology: ReadonlyArray<SceneOccurrence>,
 ): SvgSubtree => {
@@ -278,12 +278,12 @@ export const buildRootSubtree = (
     }),
   );
   const root = topology.find(node => node.primitivePath.length === 0);
-  if (root === undefined || index < 0 || index >= snapshot.scene.primitives.length)
+  if (root === undefined || index < 0 || index >= primitives.length)
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root subtree topology is missing');
 
   return Object.freeze({
     root: root.identity,
-    primitive: snapshot.scene.primitives[index],
+    primitive: primitives[index],
     topology: Object.freeze(topology),
   });
 };

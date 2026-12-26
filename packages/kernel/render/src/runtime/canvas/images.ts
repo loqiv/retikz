@@ -1,4 +1,4 @@
-import type { SceneRuntimeSnapshot } from '../_shared';
+import type { PaintResource } from '@retikz/core';
 
 /** 按资源地址从渲染器生命周期图片缓存中读取已就绪图像 */
 export type CanvasImageResolver = (href: string) => CanvasImageSource | null;
@@ -129,7 +129,5 @@ export class CanvasImageLoader {
 }
 
 /** 收集当前场景引用的全部图片填充资源地址 */
-export const collectCanvasImageHrefs = (snapshot: SceneRuntimeSnapshot): ReadonlySet<string> =>
-  new Set(
-    snapshot.scene.resources.paints.flatMap(resource => (resource.spec.kind === 'image' ? [resource.spec.href] : [])),
-  );
+export const collectCanvasImageHrefs = (paints: ReadonlyArray<PaintResource>): ReadonlySet<string> =>
+  new Set(paints.flatMap(resource => (resource.spec.kind === 'image' ? [resource.spec.href] : [])));

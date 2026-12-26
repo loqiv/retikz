@@ -1,4 +1,4 @@
-import type { SceneIdentity } from '@retikz/reconciler';
+import type { SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../_animation';
 import { runBestEffortCleanup, SceneIdentityMap } from '../_shared';
@@ -184,7 +184,7 @@ const canReuseAnimationControl = (existing: SvgAnimationControl, elements: Reado
 /** 按场景身份归并当前 SVG DOM 中带 `data-retikz-anim` 属性的元素 */
 export const groupSvgWaapiElements = (
   host: SVGSVGElement,
-  snapshot: SceneRuntimeSnapshot,
+  topology: ReadonlyArray<SceneOccurrence>,
   elements: SceneIdentityMap<SVGElement>,
 ): Readonly<{
   root: ReadonlyArray<Element>;
@@ -201,7 +201,7 @@ export const groupSvgWaapiElements = (
     let owner: Readonly<{ identity: SceneIdentity; element: SVGElement }> | undefined;
 
     const resourceHost = descriptor.getAttribute('data-retikz-animation-owner');
-    for (const node of snapshot.topology) {
+    for (const node of topology) {
       const occurrence = elements.get(node.identity);
       if (occurrence === undefined) continue;
       if (resourceHost !== null && resourceHost === node.publicId) {
@@ -226,7 +226,7 @@ export const groupSvgWaapiElements = (
   return Object.freeze({
     root: Object.freeze(root),
     occurrences: Object.freeze(
-      snapshot.topology.flatMap(node => {
+      topology.flatMap(node => {
         const owned = grouped.get(node.identity);
         return owned === undefined ? [] : [Object.freeze({ identity: node.identity, elements: Object.freeze(owned) })];
       }),
@@ -243,7 +243,7 @@ export const createSvgAnimationState = (
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
   const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
-  const grouped = groupSvgWaapiElements(host, snapshot, elements);
+  const grouped = groupSvgWaapiElements(host, snapshot.topology, elements);
   const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
   const changedIdentities = new SceneIdentityMap(diff.changes.map(change => [change.identity, true] as const));
   const created: Array<SvgAnimationControl> = [];

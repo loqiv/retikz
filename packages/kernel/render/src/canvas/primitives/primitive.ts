@@ -44,7 +44,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
       const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
       if (resolution?.mode !== 'skip' && primTime !== undefined) {
         primitive = applyPrimitiveAnimations(context2d, primitive, primTime, {
-          warn: message => warnUnsupported(options, 'animation', message),
+          warn: message => warnUnsupported(options.onWarn, 'animation', message),
           includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
         });
       }
@@ -55,7 +55,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
       case 'rect': {
         context2d.lineCap = prim.lineCap ?? 'butt';
         context2d.lineJoin = prim.lineJoin ?? 'miter';
-        withPaintEffects(runtime, prim, () => {
+        withPaintEffects(context2d, prim, () => {
           buildRectPath(context2d, prim);
           fillCurrentPath(runtime, prim, prim);
           strokeCurrentPath(runtime, prim, prim);
@@ -69,7 +69,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
           typeof prim.fill === 'object' || typeof prim.stroke === 'object'
             ? calculateSceneEllipseBounds(prim, { ignoreRotate: true })
             : ZERO_BBOX;
-        withPaintEffects(runtime, prim, () => {
+        withPaintEffects(context2d, prim, () => {
           const rotate = prim.rotate;
           const drawEllipse = (): void => {
             buildEllipsePath(context2d, prim);
@@ -93,7 +93,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
         break;
       }
       case 'path':
-        withPaintEffects(runtime, prim, () => {
+        withPaintEffects(context2d, prim, () => {
           buildCommandPath(context2d, prim.commands);
           context2d.lineCap = prim.lineCap ?? 'butt';
           context2d.lineJoin = prim.lineJoin ?? 'miter';

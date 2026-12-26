@@ -1,9 +1,9 @@
-import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
+import type { IRAnimationTrack, Scene, ScenePrimitive, SceneResources } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './frame';
+import type { PreparedSceneFrame } from './frame';
 import { doesPrimitiveUsePaintContent } from './frame';
 
 /** 单个动画图元在相邻修订间的轨道变化记录 */
@@ -24,8 +24,8 @@ export type AnimationDiff = Readonly<{
 
 /** 局部消息中只有已修改或退役的图元需要核对轨道；整表资源替换可能改变任意使用处 */
 export const diffCommitAnimations = (
-  current: SceneRuntimeSnapshot | undefined,
-  next: SceneRuntimeSnapshot,
+  current: Scene | undefined,
+  next: Scene,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
   frame: Pick<PreparedSceneFrame, 'visitChanges'>,
 ): AnimationDiff => {
@@ -33,24 +33,24 @@ export const diffCommitAnimations = (
   if (!patch.patches.length && !patch.root) return { rootChanged: false, changes: [] };
   const changedPaints =
     patch.root?.resources !== undefined &&
-    (current.scene.resources.paints.some(p => 'tile' in p) || next.scene.resources.paints.some(p => 'tile' in p));
+    (current.resources.paints.some(p => 'tile' in p) || next.resources.paints.some(p => 'tile' in p));
   const changes: Array<AnimationChange> = [];
-  const tracks = (primitive: ScenePrimitive | undefined, snapshot: SceneRuntimeSnapshot) => {
+  const tracks = (primitive: ScenePrimitive | undefined, resources: SceneResources) => {
     if (!primitive || !doesPrimitiveUsePaintContent(primitive)) return primitive?.animations;
     const result: Array<IRAnimationTrack> = [];
-    visitSceneContent({ primitives: [primitive], resources: snapshot.scene.resources }, item => {
+    visitSceneContent({ primitives: [primitive], resources }, item => {
       if (item.animations) for (const track of item.animations) result.push(track);
     });
     return result;
   };
   frame.visitChanges((identity, before, after) => {
-    const old = tracks(before, current);
-    const candidate = tracks(after, next);
+    const old = tracks(before, current.resources);
+    const candidate = tracks(after, next.resources);
     if ((!old?.length && !candidate?.length) || isJsonStructurallyEqual(old, candidate)) return;
     changes.push({
       identity,
       removed: !candidate?.length,
     });
   }, changedPaints);
-  return { rootChanged: !isJsonStructurallyEqual(current.scene.animations, next.scene.animations), changes };
+  return { rootChanged: !isJsonStructurallyEqual(current.animations, next.animations), changes };
 };

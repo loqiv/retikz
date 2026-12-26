@@ -1,3 +1,4 @@
+import type { Scene } from '@retikz/core';
 import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
@@ -50,14 +51,10 @@ type CommittedSvgState = {
 };
 
 /** 构建当前场景快照对应的完整 SVG 描述树 */
-const buildDescriptor = (
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  options: SvgRendererOptions,
-): SvgNode => {
-  const size = calculateDisplaySize(snapshot.scene.layout, config.width, config.height);
-  const document = buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene), {
-    idPrefix: options.idPrefix,
+const buildDescriptor = (scene: Scene, config: InputRenderRuntimeConfig, idPrefix: string): SvgNode => {
+  const size = calculateDisplaySize(scene.layout, config.width, config.height);
+  const document = buildSvgDocument(prepareRuntimeSceneContent(scene), {
+    idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
     ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
@@ -130,7 +127,7 @@ class BuiltinSvgRenderer {
       !this.committed.hydrationBinding &&
       this.committed.config &&
       isObjectPropertiesEqual(this.committed.config, config, { depth: 5 }) &&
-      canUseEntityPatch(this.committed.snapshot)
+      canUseEntityPatch(this.committed.snapshot.scene)
     ) {
       const updates = preparePureAttributeUpdates({
         host: this.host,
@@ -167,10 +164,11 @@ class BuiltinSvgRenderer {
       isJsonStructurallyEqual(config.animation, this.committed.animationConfig) &&
       config.width === this.committed.config?.width &&
       config.height === this.committed.config?.height &&
-      canApplyEntityPatch(this.committed.snapshot, patch, snapshot)
+      canApplyEntityPatch(this.committed.snapshot?.scene, patch, snapshot.scene)
         ? patch
         : undefined;
-    const descriptor = entityPatch === undefined ? buildDescriptor(snapshot, config, this.options) : undefined;
+    const descriptor =
+      entityPatch === undefined ? buildDescriptor(snapshot.scene, config, this.options.idPrefix) : undefined;
     const isInitialMount = this.committed.snapshot === undefined;
     const mountMode = this.options.mountMode ?? RenderMountMode.Create;
     let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
@@ -305,7 +303,7 @@ class BuiltinSvgRenderer {
         // entityPatch 仅用于已证实无动画、无资源的简单场景，直接短路避免触发全树 visitSceneContent
         const sceneHasAnimations = entityPatch === undefined && hasSceneAnimations(snapshot.scene);
         if (sceneHasAnimations && config.animation?.enabled !== false && config.animation?.snapshotAt === undefined) {
-          const animationDiff = diffCommitAnimations(this.committed.snapshot, snapshot, patch, frame);
+          const animationDiff = diffCommitAnimations(this.committed.snapshot?.scene, snapshot.scene, patch, frame);
           const transition = createSvgAnimationState({
             host: this.host,
             snapshot,

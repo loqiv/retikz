@@ -70,10 +70,10 @@ const canvasAnimationCommitRecoveryFailures = new WeakMap<
 /** 读取单个图元自身动画轨道的有限结束时刻，按是否已激活区分全部轨道与仅自动播放轨道 */
 export const primitiveAnimationDurationMs = (
   primitive: ScenePrimitive,
-  snapshot: SceneRuntimeSnapshot,
+  scene: Scene,
   includeNonAutoplay: boolean,
 ): number | null =>
-  tracksDurationMs(prepareSceneContent(snapshot.scene).primitiveTracksMap.get(primitive) ?? [], !includeNonAutoplay);
+  tracksDurationMs(prepareSceneContent(scene).primitiveTracksMap.get(primitive) ?? [], !includeNonAutoplay);
 
 /** 判断动画轨道列表中是否包含 `load` 或缺省自动播放轨道 */
 export const runtimeAnimationsHaveAutoplay = (
@@ -258,7 +258,11 @@ export const prepareCandidateOccurrenceState = (input: {
         );
       }
 
-      const duration = primitiveAnimationDurationMs(primitive, input.nextSnapshot, clockStore.isActive(nextToken));
+      const duration = primitiveAnimationDurationMs(
+        primitive,
+        input.nextSnapshot.scene,
+        clockStore.isActive(nextToken),
+      );
       timelineEndByToken.set(nextToken, duration === null ? null : input.candidateTime + duration);
       restartedAutoplay ||= runtimeAnimationsHaveAutoplay(
         prepareSceneContent(input.nextSnapshot.scene).primitiveTracksMap.get(primitive),
@@ -298,7 +302,7 @@ export const refreshOccurrenceTimelineEnds = (input: {
       continue;
     }
 
-    const duration = primitiveAnimationDurationMs(primitive, snapshot, active);
+    const duration = primitiveAnimationDurationMs(primitive, snapshot.scene, active);
     if (active) {
       const effectiveTime = clockStore.timeFor(token, currentTime);
       timelineEndByToken.set(token, duration === null ? null : currentTime + Math.max(0, duration - effectiveTime));

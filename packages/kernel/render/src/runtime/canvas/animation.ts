@@ -93,7 +93,10 @@ class CanvasAnimationController implements CanvasAnimationState {
       const token = this.committed.occurrenceIndex.tokenByIdentity.get(node.identity);
       const primitive = readPropertyPath(input.snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
       if (token !== undefined && primitive !== undefined)
-        this.committed.timelineEndByToken.set(token, primitiveAnimationDurationMs(primitive, input.snapshot, false));
+        this.committed.timelineEndByToken.set(
+          token,
+          primitiveAnimationDurationMs(primitive, input.snapshot.scene, false),
+        );
     }
 
     this.clockEnd = sceneAnimationDurationMs(this.committed.scene, true);
@@ -424,13 +427,13 @@ class CanvasAnimationController implements CanvasAnimationState {
 export const createCanvasAnimation = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
+  animation: InputRenderRuntimeConfig['animation'],
   options: CanvasRendererOptions,
   getImage: CanvasImageResolver,
 ): CanvasAnimationState | undefined => {
   if (
-    config.animation?.enabled === false ||
-    config.animation?.snapshotAt !== undefined ||
+    animation?.enabled === false ||
+    animation?.snapshotAt !== undefined ||
     !hasSceneAnimations(prepareRuntimeSceneContent(snapshot.scene))
   ) {
     return undefined;

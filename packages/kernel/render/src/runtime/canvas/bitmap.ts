@@ -1,4 +1,5 @@
 import { isJsonStructurallyEqual } from '@retikz/foundation';
+import type { BoundsRect } from '@retikz/math';
 import { boundsRectsIntersect } from '@retikz/math';
 import type { SceneCommit } from '@retikz/reconciler';
 
@@ -203,17 +204,17 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
   };
 };
 
-export const getDevicePixelRatio = (options: CanvasRendererOptions): number =>
-  getCanvasPixelRatio(options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio);
+export const getDevicePixelRatio = (devicePixelRatio: number | undefined): number =>
+  getCanvasPixelRatio(devicePixelRatio !== undefined ? devicePixelRatio : globalThis.devicePixelRatio);
 
 /** 按场景布局与运行时配置解析目标设备像素尺寸 */
 export const calculateCanvasBitmapSize = (
-  snapshot: SceneRuntimeSnapshot,
+  layout: BoundsRect,
   config: InputRenderRuntimeConfig,
-  options: CanvasRendererOptions,
+  devicePixelRatio: number | undefined,
 ): CanvasBitmapSize => {
-  const ratio = getDevicePixelRatio(options);
-  const size = calculateDisplaySize(snapshot.scene.layout, config.width, config.height);
+  const ratio = getDevicePixelRatio(devicePixelRatio);
+  const size = calculateDisplaySize(layout, config.width, config.height);
 
   return Object.freeze({
     width: Math.max(1, Math.round(size.width * ratio)),
@@ -304,7 +305,7 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
     rootOf,
   } = input;
 
-  const targetSize = calculateCanvasBitmapSize(snapshot, config, options);
+  const targetSize = calculateCanvasBitmapSize(snapshot.scene.layout, config, options.devicePixelRatio);
   const bitmapSizeStable =
     currentBitmap?.width === targetSize.width &&
     currentBitmap.height === targetSize.height &&

@@ -90,12 +90,12 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
 export const buildCanvasHydrationBinding = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
+  handlerContributions: InputRenderRuntimeConfig['handlerContributions'],
   animation: CanvasAnimationState | undefined,
   previousHitCache: CanvasHitCache | undefined,
 ): Readonly<{ binding: CanvasHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
   const scene = snapshot.scene;
-  const userHandlers = mergeRenderHandlers(config.handlerContributions);
+  const userHandlers = mergeRenderHandlers(handlerContributions);
   const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;
   if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
     return Object.freeze({

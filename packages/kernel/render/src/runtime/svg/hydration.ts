@@ -88,7 +88,7 @@ export const buildSvgHydrationBinding = (input: {
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const animationElementsByIdentity = hasAnimations
     ? new SceneIdentityMap(
-        groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
+        groupSvgWaapiElements(host, snapshot.topology, elements).occurrences.map(
           group => [group.identity, group.elements] as const,
         ),
       )
