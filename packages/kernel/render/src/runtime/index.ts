@@ -1,10 +1,5 @@
 export { mergeRenderHandlers } from './_shared';
-export type {
-  InputRenderRuntimeConfig,
-  RenderHandlerContribution,
-  RenderRuntimeCanvasConfig,
-  SceneRuntimeSnapshot,
-} from './_shared';
+export type { InputRenderRuntimeConfig, RenderHandlerContribution, SceneRuntimeSnapshot } from './_shared';
 export { RenderMode, RenderMountMode } from './renderer';
 export type {
   CanvasRendererOptions,

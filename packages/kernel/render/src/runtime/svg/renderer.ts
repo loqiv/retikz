@@ -4,7 +4,7 @@ import { hasSceneAnimations } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
-import { prepareRuntimeSceneContent } from '../../_shared';
+import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
@@ -59,13 +59,24 @@ const buildDescriptor = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   options: SvgRendererOptions,
-): SvgNode =>
-  buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene), {
+): SvgNode => {
+  const size = calculateDisplaySize(snapshot.scene.layout, config.width, config.height);
+  const document = buildSvgDocument(prepareRuntimeSceneContent(snapshot.scene), {
     idPrefix: options.idPrefix,
     animate: config.animation?.enabled,
     snapshotAt: config.animation?.snapshotAt,
     ...(config.onWarn === undefined ? {} : { onWarn: config.onWarn }),
   });
+
+  return {
+    ...document,
+    attrs: {
+      ...document.attrs,
+      width: size.width,
+      height: size.height,
+    },
+  };
+};
 
 /** 维护内置 SVG 渲染器的 DOM 身份索引、属性归属、水合与动画事务生命周期 */
 class BuiltinSvgRenderer {
@@ -159,6 +170,8 @@ class BuiltinSvgRenderer {
 
     const entityPatch =
       isRuntimeStructurallyEqual(config.animation, this.committed.animationConfig) &&
+      config.width === this.committed.config?.width &&
+      config.height === this.committed.config?.height &&
       canApplyEntityPatch(this.committed.snapshot, patch, snapshot)
         ? patch
         : undefined;

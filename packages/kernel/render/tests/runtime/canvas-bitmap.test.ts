@@ -755,12 +755,12 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     });
     const host = document.createElement('canvas');
     document.body.appendChild(host);
-    const { session } = createSession('canvas', host, { config: { canvas: { width: 200, height: 100 } } });
+    const { session } = createSession('canvas', host, { config: { width: 200, height: 100 } });
 
     expect([host.width, host.height]).toEqual([200, 100]);
     expect(drawImage).toHaveBeenCalledTimes(1);
 
-    session.updateConfig({ canvas: { width: 300, height: 120 } });
+    session.updateConfig({ width: 300, height: 120 });
 
     expect([host.width, host.height]).toEqual([300, 120]);
     expect(drawImage).toHaveBeenCalledTimes(2);
@@ -789,7 +789,7 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const host = document.createElement('canvas');
     document.body.appendChild(host);
     const { session } = createSession('canvas', host, {
-      config: { canvas: { width: 100, height: 50 } },
+      config: { width: 100, height: 50 },
       useAmbientDevicePixelRatio: true,
     });
 
@@ -797,7 +797,8 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
 
     Object.defineProperty(globalThis, 'devicePixelRatio', { configurable: true, value: 2 });
     session.updateConfig({
-      canvas: { width: 100, height: 50 },
+      width: 100,
+      height: 50,
     });
 
     expect([host.width, host.height]).toEqual([100, 50]);
@@ -838,12 +839,12 @@ describe('内置 Canvas 渲染器：离屏位图、局部重绘与像素一致',
     const host = document.createElement('canvas');
     document.body.appendChild(host);
     const { handle, session } = createSession('canvas', host, {
-      config: { canvas: { width: 200, height: 100 } },
+      config: { width: 200, height: 100 },
       probe: failure,
     });
     const previous = handle.read();
 
-    expect(() => session.updateConfig({ canvas: { width: 300, height: 120 } })).toThrow();
+    expect(() => session.updateConfig({ width: 300, height: 120 })).toThrow();
     expect([host.width, host.height]).toEqual([200, 100]);
     expect(handle.read()).toBe(previous);
 

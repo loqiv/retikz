@@ -205,15 +205,14 @@ export const Layout: FC<LayoutProps> = props => {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const canvasWidth = renderer === 'canvas' ? width : undefined;
-  const canvasHeight = renderer === 'canvas' ? height : undefined;
   const renderConfig = useMemo<InputRenderRuntimeConfig>(
     () => ({
       animation: { enabled: animate, snapshotAt },
       handlerContributions: [{ registration: 0, handlers: resolvedHandlers }],
-      canvas: renderer === 'canvas' ? { width: canvasWidth, height: canvasHeight } : undefined,
+      ...(width === undefined ? {} : { width }),
+      ...(height === undefined ? {} : { height }),
     }),
-    [animate, snapshotAt, resolvedHandlers, renderer, canvasWidth, canvasHeight],
+    [animate, snapshotAt, resolvedHandlers, width, height],
   );
   const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
     () => {

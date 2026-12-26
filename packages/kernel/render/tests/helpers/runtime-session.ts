@@ -134,7 +134,7 @@ export const createSession = (
     useAmbientDevicePixelRatio?: boolean;
   }> = {},
 ) => {
-  let config = options.config ?? {};
+  let config: InputRenderRuntimeConfig = options.config ?? {};
   const handle =
     backend === 'svg'
       ? createRenderTarget({

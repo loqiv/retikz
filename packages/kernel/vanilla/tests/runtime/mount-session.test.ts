@@ -381,12 +381,12 @@ describe('mountSceneView 会话生命周期', () => {
   });
 
   it('重新水合不改变 renderer 缺省配置', () => {
-    const observedCanvasConfigs: Array<InputRenderRuntimeConfig['canvas']> = [];
-    useMemoryRenderTarget(false, config => observedCanvasConfigs.push(config.canvas));
+    const observedSizes: Array<boolean> = [];
+    useMemoryRenderTarget(false, config => observedSizes.push('width' in config || 'height' in config));
     const view = mountSceneView(document.createElement('div'), { type: 'scene', children: source('#fff').children });
     try {
       view.hydrate({ handlers: {} });
-      expect(observedCanvasConfigs).toEqual([undefined, undefined]);
+      expect(observedSizes).toEqual([false, false]);
     } finally {
       view.dispose();
     }

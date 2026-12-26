@@ -148,7 +148,8 @@ describe('prepareRuntimeConfig', () => {
         },
       ],
       animation: { enabled: true, snapshotAt: 12 },
-      canvas: { width: 320, height: 180 },
+      width: 320,
+      height: 180,
     };
 
     const config = prepareRuntimeConfig(input);
@@ -177,8 +178,8 @@ describe('prepareRuntimeConfig', () => {
         ],
       },
       { animation: { snapshotAt: Number.NaN } },
-      { canvas: { width: -1 } },
-      { canvas: { height: Number.POSITIVE_INFINITY } },
+      { width: -1 },
+      { height: Number.POSITIVE_INFINITY },
     ]) {
       try {
         prepareRuntimeConfig(input);

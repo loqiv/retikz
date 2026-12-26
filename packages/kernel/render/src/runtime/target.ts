@@ -13,10 +13,10 @@ import { createBuiltinSvgRenderer } from './svg';
 
 /** `createRenderTarget` 的配置项，用于将协调器提交接入保留式 DOM 宿主 */
 export type RenderTargetOptions = Readonly<{
-  /** 宿主提交阶段的可选性能追踪回调 */
-  trace?: PerformanceTraceSink;
   /** 每次准备提交时读取当前运行时配置的回调 */
   configuration: () => InputRenderRuntimeConfig;
+  /** 宿主提交阶段的可选性能追踪回调 */
+  trace?: PerformanceTraceSink;
 }> &
   (
     | (InputSvgRenderHost &

@@ -21,7 +21,7 @@ const targetFor = (host: ReturnType<typeof createHost>) =>
           host,
           options: { idPrefix: 'bench', devicePixelRatio: 1 },
         } as const)),
-    configuration: () => ({ animation: { snapshotAt: 100 }, canvas: { width: 900, height: 450 } }),
+    configuration: () => ({ animation: { snapshotAt: 100 }, width: 900, height: 450 }),
   });
 const submit = (target: RenderTarget, frame: ReconcilerResult, previous?: ReconcilerResult) => {
   const prepared = target.target.prepare(

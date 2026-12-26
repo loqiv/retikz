@@ -1,4 +1,5 @@
 import type { FC, Ref } from 'react';
+import { useState } from 'react';
 
 import type { LayoutProps } from '../Layout';
 
@@ -8,8 +9,10 @@ export type SvgHostProps = Required<Pick<LayoutProps, 'width' | 'height'>> &
     svgRef: Ref<SVGSVGElement>;
   };
 
-/** React 持有 SVG 根元素，子节点由原生 renderer 管理 */
+/** 服务端输出首帧 SVG 尺寸；挂载后尺寸与子节点由 SVG renderer 原子管理 */
 export const SvgHost: FC<SvgHostProps> = props => {
-  const { svgRef, ...attributes } = props;
-  return <svg ref={svgRef} {...attributes} />;
+  const { svgRef, width, height, className, style } = props;
+  // 宽高属性只提供服务端与首帧初值，后续更新由 renderer 事务管理
+  const [seed] = useState(() => ({ width, height }));
+  return <svg ref={svgRef} {...seed} className={className} style={style} />;
 };

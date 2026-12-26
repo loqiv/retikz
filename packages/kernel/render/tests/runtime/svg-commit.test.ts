@@ -836,4 +836,35 @@ describe('SVG 保留式对账回归守卫（L-01 / L-02）', () => {
     expect(seededText!.textContent).toBe('One');
     session.dispose();
   });
+
+  it('SVG 显示尺寸随配置与布局原子提交，失败回滚恢复旧尺寸', () => {
+    const sizedIr: IRScene = {
+      version: 1,
+      type: 'scene',
+      viewBox: { x: 0, y: 0, width: 200, height: 100 },
+      children: [{ type: 'node', id: 'box', position: [50, 50], text: 'Box' }],
+    };
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const executor = createBuiltinSvgRenderer(host, { idPrefix: 'svg-size' });
+    const { current } = createCorePair(sizedIr, sizedIr);
+
+    const mount = executor.prepare(snapshotMessage(current), { width: 400 });
+    mount.commit();
+    mount.dispose();
+    expect(host.getAttribute('width')).toBe('400');
+    expect(host.getAttribute('height')).toBe('200');
+
+    const resize = executor.prepare(
+      { kind: 'patch', baseRevision: current.revision, revision: current.revision + 1, patches: [] },
+      { width: 300, height: 120 },
+    );
+    resize.commit();
+    expect(host.getAttribute('width')).toBe('300');
+    expect(host.getAttribute('height')).toBe('120');
+    resize.rollback();
+    expect(host.getAttribute('width')).toBe('400');
+    expect(host.getAttribute('height')).toBe('200');
+    resize.dispose();
+    executor.dispose();
+  });
 });

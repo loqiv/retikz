@@ -10,7 +10,6 @@ import type {
   InputRenderHost,
   InputRenderRuntimeConfig,
   RenderHandlerContribution,
-  RenderRuntimeCanvasConfig,
   RenderTarget,
   RendererHost,
 } from '@retikz/render';
@@ -29,11 +28,11 @@ export type MountOptions = SceneViewOptions & {
 /** 与下一帧场景一起提交的动画配置；Canvas 宿主选项在挂载时确定 */
 export type ViewUpdateOptions = Pick<SceneViewOptions, 'animate' | 'snapshotAt'>;
 
-/** 根据当前动画、事件和 Canvas 选项构造渲染配置 */
+/** 根据当前动画、事件和显示尺寸构造渲染配置 */
 const createRenderConfig = (
   animation: ViewUpdateOptions,
   handlers: ReadonlyArray<RenderHandlerContribution>,
-  canvas: RenderRuntimeCanvasConfig | undefined,
+  size: Pick<SceneViewOptions, 'width' | 'height'>,
 ): InputRenderRuntimeConfig => ({
   handlerContributions: handlers,
   animation: {
@@ -45,7 +44,8 @@ const createRenderConfig = (
           : shouldEnableAnimation(undefined, prefersReducedMotion()),
     ...(animation.snapshotAt === undefined ? {} : { snapshotAt: animation.snapshotAt }),
   },
-  ...(canvas === undefined ? {} : { canvas }),
+  ...(size.width === undefined ? {} : { width: size.width }),
+  ...(size.height === undefined ? {} : { height: size.height }),
 });
 
 /** 管理一个 DOM 视图的编译、渲染与事件注册会话 */
@@ -87,7 +87,6 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
     this.size = { width, height };
     this.currentAnimation = { animate, snapshotAt };
     if (handlers !== undefined) this.handlerContributions = [{ registration: this.nextRegistration++, handlers }];
-    const canvas = renderer.backend === 'canvas' ? { width, height } : undefined;
 
     this.runtime = new SceneRuntime(ir, {
       compile,
@@ -95,7 +94,7 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
       reconciler,
       createTarget: () => {
         this.render = createDomRenderTarget(renderer, () =>
-          createRenderConfig(this.currentAnimation, this.handlerContributions, canvas),
+          createRenderConfig(this.currentAnimation, this.handlerContributions, this.size),
         );
         return this.render.target;
       },
@@ -158,20 +157,16 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
     }
   }
 
-  /** 仅在编译结果成功提交后同步宿主尺寸 */
+  /** 仅在编译结果成功提交后同步 Canvas 宿主 CSS 固有尺寸 */
   private updateHostSize() {
+    const { renderer } = this;
+    if (renderer.backend !== 'canvas') return;
     const { width, height } = this.size;
     const displaySize = calculateDisplaySize(this.compileResult.scene.layout, width, height);
-    const { renderer } = this;
-    if (renderer.backend === 'svg') {
-      renderer.host.setAttribute('width', String(displaySize.width));
-      renderer.host.setAttribute('height', String(displaySize.height));
-    } else {
-      // 独立于 DPR 位图设置固有尺寸，不占用作者样式的 width 和 height
-      renderer.host.style.contain = 'size';
-      renderer.host.style.containIntrinsicSize = `${displaySize.width}px ${displaySize.height}px`;
-      renderer.host.style.aspectRatio = `${displaySize.width} / ${displaySize.height}`;
-    }
+    // 独立于 DPR 位图设置固有尺寸，不占用作者样式的 width 和 height
+    renderer.host.style.contain = 'size';
+    renderer.host.style.containIntrinsicSize = `${displaySize.width}px ${displaySize.height}px`;
+    renderer.host.style.aspectRatio = `${displaySize.width} / ${displaySize.height}`;
   }
 
   /** 将事件注册或解绑提交给渲染目标，失败时保留原注册 */

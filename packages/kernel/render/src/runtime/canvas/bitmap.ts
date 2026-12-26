@@ -213,7 +213,7 @@ export const calculateCanvasBitmapSize = (
   options: CanvasRendererOptions,
 ): CanvasBitmapSize => {
   const ratio = getDevicePixelRatio(options);
-  const size = calculateDisplaySize(snapshot.scene.layout, config.canvas?.width, config.canvas?.height);
+  const size = calculateDisplaySize(snapshot.scene.layout, config.width, config.height);
 
   return Object.freeze({
     width: Math.max(1, Math.round(size.width * ratio)),
