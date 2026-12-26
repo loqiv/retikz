@@ -12,6 +12,7 @@ type VisibilityBindingContext = {
   host: HTMLCanvasElement;
   scene: Scene;
   clockStore: IdClockStore;
+  consumedVisibleTokens: Set<string>;
   getClockTime: () => number;
   canSchedule: () => boolean;
   onActivateChanged: () => void;
@@ -49,7 +50,9 @@ class CanvasVisibilityBinding {
     private readonly context: VisibilityBindingContext,
     private readonly visibleIds: ReadonlySet<string>,
   ) {
-    this.activated = new Set(Array.from(visibleIds).filter(id => context.clockStore.isActive(id)));
+    this.activated = new Set(
+      Array.from(visibleIds).filter(id => context.consumedVisibleTokens.has(id) || context.clockStore.isActive(id)),
+    );
     this.boundSchedule = () => this.schedule();
     this.boundTeardown = () => this.teardown();
   }
@@ -94,6 +97,7 @@ class CanvasVisibilityBinding {
 
       this.context.clockStore.restart(id, this.context.getClockTime());
       this.activated.add(id);
+      this.context.consumedVisibleTokens.add(id);
       changed = true;
     }
 

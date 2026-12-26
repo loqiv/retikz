@@ -377,4 +377,93 @@ describe('内置 Canvas 渲染器：可见性与事件触发器', () => {
 
     session.dispose();
   });
+
+  it('F-05：visible 动画触发后调用 stop()，后续无关提交重建监听不得二次触发', () => {
+    const frames: Array<FrameRequestCallback> = [];
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((callback: FrameRequestCallback) => {
+        frames.push(callback);
+        return frames.length;
+      }),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key === 'measureText') return () => ({ width: 0 });
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 200;
+    host.height = 100;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(host);
+
+    let stopFn: (() => void) | undefined;
+    const ir = animatedScene('#ef4444', 'visible');
+    const { handle, session } = createSession('canvas', host, {
+      ir,
+      config: {
+        handlerContributions: [
+          {
+            registration: 0,
+            handlers: {
+              'node-a': {
+                click: (_event, ctx) => {
+                  stopFn = () => ctx.animation.stop();
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    // 首次进入视口触发动画
+    frames.shift()?.(0);
+    expect(handle.read().animation?.isRunning).toBe(true);
+
+    // 停止动画
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100, clientY: 50 }));
+    expect(stopFn).toBeDefined();
+    stopFn!();
+    expect(handle.read().animation?.isRunning).toBe(false);
+
+    // 触发无关回调更新并排空重新注册的 visibility rAF：不得再次启动已消费的 visible 动画
+    frames.length = 0;
+    session.updateConfig({
+      handlerContributions: [
+        {
+          registration: 1,
+          handlers: {
+            'node-a': {
+              click: () => undefined,
+            },
+          },
+        },
+      ],
+    });
+    while (frames.length > 0) frames.shift()?.(10);
+    expect(handle.read().animation?.isRunning).toBe(false);
+
+    session.dispose();
+  });
 });

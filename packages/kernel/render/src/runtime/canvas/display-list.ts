@@ -78,13 +78,20 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
     }
   }
 
-  const strokeWidth = Reflect.get(candidate, 'strokeWidth');
+  const hasVisibleStroke =
+    primitive.type !== 'text' &&
+    primitive.stroke !== undefined &&
+    primitive.stroke !== 'none' &&
+    primitive.strokeOpacity !== 0;
+  const effectiveStrokeWidth = hasVisibleStroke
+    ? primitive.strokeWidth === undefined
+      ? 1
+      : Number.isFinite(primitive.strokeWidth) && primitive.strokeWidth > 0
+        ? primitive.strokeWidth
+        : 0
+    : 0;
   const strokeExpansion =
-    typeof strokeWidth === 'number' && Number.isFinite(strokeWidth)
-      ? primitive.type === 'path'
-        ? strokeWidth * 5
-        : strokeWidth
-      : 0;
+    effectiveStrokeWidth > 0 ? (primitive.type === 'path' ? effectiveStrokeWidth * 5 : effectiveStrokeWidth) : 0;
 
   return expandBounds(bounds, strokeExpansion);
 };

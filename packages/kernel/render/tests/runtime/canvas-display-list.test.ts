@@ -33,3 +33,41 @@ it('Canvas 局部重绘范围覆盖首行基线下方的全部文本及字号余
 
   expect(items?.[0].bounds).toEqual({ x: 24, y: 10, width: 32, height: 72 });
 });
+
+it('F-01：省略 strokeWidth 但存在可见描边时按默认线宽 1 扩展脏区，strokeWidth<=0 或无描边不扩展', () => {
+  const root = createSceneIdentity(['root']);
+  const ids = ['rect-default', 'path-default', 'rect-zero', 'rect-fill-only'].map(name => createSceneIdentity([name]));
+  const items = buildDisplayList({
+    root,
+    revision: 1,
+    topology: ids.map((identity, index) => ({
+      identity,
+      semanticOwner: identity,
+      parent: root,
+      primitivePath: ['primitives', index],
+    })),
+    scene: {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        { type: 'rect', x: 10, y: 10, width: 20, height: 20, stroke: '#111' },
+        {
+          type: 'path',
+          commands: [
+            { kind: 'move', to: [10, 10] },
+            { kind: 'line', to: [30, 30] },
+          ],
+          stroke: '#111',
+        },
+        { type: 'rect', x: 10, y: 10, width: 20, height: 20, stroke: '#111', strokeWidth: 0 },
+        { type: 'rect', x: 10, y: 10, width: 20, height: 20, fill: '#f00' },
+      ],
+    },
+  });
+
+  expect(items?.[0].bounds).toEqual({ x: 9, y: 9, width: 22, height: 22 });
+  expect(items?.[1].bounds).toEqual({ x: 5, y: 5, width: 30, height: 30 });
+  expect(items?.[2].bounds).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+  expect(items?.[3].bounds).toEqual({ x: 10, y: 10, width: 20, height: 20 });
+});

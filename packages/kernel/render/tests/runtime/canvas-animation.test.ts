@@ -1511,4 +1511,395 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
 
     session.dispose();
   });
+
+  it('F-04：自动播放重启后暂停无关 ID 保持原时间线偏移，停止无限自动播放立即暂停，暂停的无限手动轨道不污染有限包络', () => {
+    const root = createSceneIdentity(['root']);
+    const idA = createSceneIdentity(['a']);
+    const idB = createSceneIdentity(['b']);
+    let now = 0;
+    const frames: Array<FrameRequestCallback> = [];
+    const requestFrame = vi.fn((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal('requestAnimationFrame', requestFrame);
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    // 场景 1：自动播放 A 在 250ms 重启（duration 600 -> 850ms），随后暂停无关 B，A 仍推进到 850ms
+    const makePairSnap = (revision: number, durA: number): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'a',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'opacity',
+                duration: durA,
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'rect',
+            id: 'b',
+            x: 40,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#3b82f6',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'manual',
+                iterations: 'infinite',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: idA, semanticOwner: idA, parent: root, primitivePath: ['primitives', 0], publicId: 'a' },
+        { identity: idB, semanticOwner: idB, parent: root, primitivePath: ['primitives', 1], publicId: 'b' },
+      ],
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 100;
+    host.height = 40;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 100,
+      height: 40,
+      right: 100,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    let ctxB: HydrationAnimationControls | undefined;
+    const handlerConfig = {
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: {
+            b: {
+              click: (_e: Event, ctx: { animation: HydrationAnimationControls }) => {
+                ctxB = ctx.animation;
+              },
+            },
+          },
+        },
+      ],
+    };
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'f04', devicePixelRatio: 1 });
+    const s0 = makePairSnap(0, 300);
+    const p0 = executor.prepare(snapshotMessage(s0), handlerConfig);
+    p0.commit();
+    p0.dispose();
+    const controls = executor.read().animation!;
+
+    // 启动无限手动 B 后再暂停 B，再于 250ms 修改自动播放 A 到 duration 600（期望终点 850ms）
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 50, clientY: 20 }));
+    expect(ctxB).toBeDefined();
+    ctxB!.play();
+    ctxB!.pause();
+
+    controls.seek(250);
+    const s1 = makePairSnap(1, 600);
+    const p1 = executor.prepare(
+      {
+        kind: 'patch',
+        baseRevision: 0,
+        revision: 1,
+        patches: [updatePrimitive(idA, idA, s1.scene.primitives[0])],
+      },
+      handlerConfig,
+    );
+    p1.commit();
+    p1.dispose();
+
+    // 再次暂停 B 触发 syncActiveTimelines：不得丢失 A 的 250ms 偏移，也不得因已暂停的无限 B 导致无限空转
+    ctxB!.pause();
+    now = 600;
+    frames.at(-1)?.(now);
+    expect(controls.time).toBe(850);
+    expect(controls.isRunning).toBe(false);
+
+    // 停止唯一无限 autoplay 后，时钟立即停止而不是被 sceneAnimationDurationMs 强行保持无限运行
+    const sInf: SceneRuntimeSnapshot = {
+      revision: 2,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'b',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill: '#ef4444',
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                iterations: 'infinite',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [{ identity: idB, semanticOwner: idB, parent: root, primitivePath: ['primitives', 0], publicId: 'b' }],
+    };
+    const p2 = executor.prepare(snapshotMessage(sInf), handlerConfig);
+    p2.commit();
+    p2.dispose();
+    const infControls = executor.read().animation!;
+    expect(infControls.isRunning).toBe(true);
+    ctxB = undefined;
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+    expect(ctxB).toBeDefined();
+    ctxB!.stop();
+    expect(infControls.isRunning).toBe(false);
+
+    executor.dispose();
+  });
+
+  it('F-05：Canvas 手动动画激活后经全局 pause() 暂停，无关回调提交不得撤销暂停状态', () => {
+    const now = 0;
+    const frames: Array<FrameRequestCallback> = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((callback: FrameRequestCallback) => {
+        frames.push(callback);
+        return frames.length;
+      }),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 40;
+    host.height = 40;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 40,
+      height: 40,
+      right: 40,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    let hydrationAnim: HydrationAnimationControls | undefined;
+    const ir = {
+      version: 1 as const,
+      type: 'scene' as const,
+      children: [
+        {
+          type: 'node' as const,
+          id: 'manual-node',
+          position: [0, 0] as [number, number],
+          animations: [
+            {
+              property: 'opacity' as const,
+              duration: 500,
+              trigger: 'manual' as const,
+              keyframes: [
+                { at: 0, value: 0 },
+                { at: 1, value: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { handle, session } = createSession('canvas', host, {
+      ir,
+      config: {
+        handlerContributions: [
+          {
+            registration: 0,
+            handlers: {
+              'manual-node': {
+                click: (_event, ctx) => {
+                  hydrationAnim = ctx.animation;
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 20 }));
+    expect(hydrationAnim).toBeDefined();
+    const controls = handle.read().animation!;
+
+    hydrationAnim!.play();
+    expect(controls.isRunning).toBe(true);
+
+    controls.pause();
+    expect(controls.isRunning).toBe(false);
+
+    // 仅更新无关回调：复用动画控制器时不得恢复播放
+    session.updateConfig({
+      handlerContributions: [
+        {
+          registration: 1,
+          handlers: {
+            'manual-node': {
+              click: () => undefined,
+            },
+          },
+        },
+      ],
+    });
+    expect(handle.read().animation?.isRunning).toBe(false);
+
+    session.dispose();
+  });
+
+  it('F-09：移除静态图元时候选状态同步裁剪已退役 token，不在 timelineEndByToken 或 clockStore 中残留', async () => {
+    const { createCanvasAnimationOccurrenceIndex, prepareCandidateOccurrenceState, refreshOccurrenceTimelineEnds } =
+      await import('../../src/runtime/canvas/animation-index');
+    const { IdClockStore } = await import('../../src/_animation');
+
+    const root = createSceneIdentity(['root']);
+    const animId = createSceneIdentity(['anim']);
+    const staticId = createSceneIdentity(['static']);
+    const animPrim: ScenePrimitive = {
+      type: 'rect',
+      id: 'anim',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      animations: [
+        {
+          property: 'opacity',
+          duration: 300,
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 1 },
+          ],
+        },
+      ],
+    };
+    const staticPrim: ScenePrimitive = { type: 'rect', id: 'static', x: 20, y: 0, width: 10, height: 10 };
+    const snap0: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 50, height: 20 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [animPrim, staticPrim],
+      },
+      topology: [
+        { identity: animId, semanticOwner: animId, parent: root, primitivePath: ['primitives', 0], publicId: 'anim' },
+        {
+          identity: staticId,
+          semanticOwner: staticId,
+          parent: root,
+          primitivePath: ['primitives', 1],
+          publicId: 'static',
+        },
+      ],
+    };
+    const snap1: SceneRuntimeSnapshot = {
+      revision: 1,
+      root,
+      scene: { ...snap0.scene, primitives: [animPrim] },
+      topology: [snap0.topology[0]],
+    };
+
+    let seq = 0;
+    const alloc = () => `t-${seq++}`;
+    const index0 = createCanvasAnimationOccurrenceIndex(snap0, undefined, alloc);
+    const clockStore = new IdClockStore();
+    const staticToken = index0.tokenByIdentity.get(staticId)!;
+    const animToken = index0.tokenByIdentity.get(animId)!;
+    clockStore.play(staticToken, 0);
+
+    const timelineEnds = new Map<string, number | null>();
+    refreshOccurrenceTimelineEnds({
+      snapshot: snap0,
+      occurrenceIndex: index0,
+      clockStore,
+      timelineEndByToken: timelineEnds,
+      currentTime: 0,
+    });
+    // 静态图元不写入 timelineEnds
+    expect([...timelineEnds.keys()]).toEqual([animToken]);
+
+    const candidate = prepareCandidateOccurrenceState({
+      nextSnapshot: snap1,
+      diff: { rootChanged: false, changes: [] },
+      committedIndex: index0,
+      committedClockStore: clockStore,
+      committedTimelineEnds: timelineEnds,
+      committedConsumedVisibleTokens: new Set([staticToken]),
+      committedRootStart: 0,
+      candidateTime: 50,
+      allocateToken: alloc,
+    });
+
+    expect(candidate.clockStore.isActive(staticToken)).toBe(false);
+    expect(candidate.clockStore.capture()).toEqual([]);
+    expect([...candidate.timelineEndByToken.keys()]).toEqual([animToken]);
+    expect(candidate.consumedVisibleTokens.has(staticToken)).toBe(false);
+  });
 });

@@ -3,7 +3,7 @@ import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
-import { IdClockStore, sceneAnimationDurationMs, tracksDurationMs } from '../../_animation';
+import { IdClockStore, tracksDurationMs } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
@@ -53,6 +53,8 @@ export type CanvasAnimationOccurrenceIndex = Readonly<{
   scene: Scene;
   /** 场景身份到私有令牌的映射 */
   tokenByIdentity: SceneIdentityMap<string>;
+  /** 当前帧全部存活的私有令牌集合 */
+  liveTokens: ReadonlySet<string>;
   /** 公开图元 ID 到全部对应私有令牌的映射，供交互动画按 ID 控制 */
   tokensByPublicId: ReadonlyMap<string, ReadonlyArray<string>>;
 }>;
@@ -66,6 +68,10 @@ const canvasAnimationCommitRecoveryFailures = new WeakMap<
   RetikzRenderError,
   Readonly<{ cause: unknown; retryRollback: () => void }>
 >();
+
+/** 判断图元自身及其引用资源是否包含任意动画轨道 */
+export const hasPrimitiveAnimationTracks = (primitive: ScenePrimitive, scene: Scene): boolean =>
+  (prepareSceneContent(scene).primitiveTracksMap.get(primitive)?.length ?? 0) > 0;
 
 /** 读取单个图元自身动画轨道的有限结束时刻，按是否已激活区分全部轨道与仅自动播放轨道 */
 export const primitiveAnimationDurationMs = (
@@ -146,6 +152,7 @@ export const createCanvasAnimationOccurrenceIndex = (
   allocateToken: () => string,
 ): CanvasAnimationOccurrenceIndex => {
   const tokenByIdentity = new SceneIdentityMap<string>();
+  const liveTokens = new Set<string>();
   const tokenByPath = new Map<string, string>();
   const tokensByPublicId = new Map<string, Array<string>>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
@@ -155,6 +162,7 @@ export const createCanvasAnimationOccurrenceIndex = (
     if (!tokenByIdentity.set(node.identity, token))
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas animation topology has duplicate identity');
 
+    liveTokens.add(token);
     tokenByPath.set(encodePropertyPath(node.primitivePath), token);
     const publicId = node.publicId ?? publicIdByOwner.get(node.semanticOwner);
     if (publicId !== undefined) {
@@ -184,34 +192,57 @@ export const createCanvasAnimationOccurrenceIndex = (
       primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index])),
     }),
     tokenByIdentity,
+    liveTokens,
     tokensByPublicId: new Map(
       Array.from(tokensByPublicId, ([publicId, tokens]) => [publicId, Object.freeze(tokens)] as const),
     ),
   });
 };
 
-/** 计算当前场景自动播放轨道与已激活图元时间线的全局包络终点 */
+/** 计算当前场景根镜头轨道与活跃图元时间线的全局包络终点 */
 export const computeAnimationEnvelopeEnd = (
   scene: Scene,
   rootTimelineStart: number,
   timelineEndByToken: ReadonlyMap<string, number | null>,
 ): number | null => {
-  const sceneDuration = sceneAnimationDurationMs(scene, true);
   const rootDuration = tracksDurationMs(scene.animations, true);
-  const occurrenceEnds = [...timelineEndByToken.values()];
-  if (sceneDuration === null || rootDuration === null || occurrenceEnds.includes(null)) return null;
+  if (rootDuration === null) return null;
 
-  const finiteOccurrenceEnds = occurrenceEnds.filter((value): value is number => value !== null);
-  return Math.max(sceneDuration, rootTimelineStart + rootDuration, ...finiteOccurrenceEnds);
+  let max = rootDuration > 0 ? rootTimelineStart + rootDuration : 0;
+  for (const end of timelineEndByToken.values()) {
+    if (end === null) return null;
+    if (end > max) max = end;
+  }
+
+  return max;
 };
 
-/** 构造候选提交所需的图元索引、虚拟时钟快照与时间线终点表 */
+/** 计算单个带轨道图元在当前虚拟时钟状态下的全局时间线终点 */
+const computeTokenTimelineEnd = (
+  primitive: ScenePrimitive,
+  scene: Scene,
+  token: string,
+  clockStore: IdClockStore,
+  currentTime: number,
+): number | null => {
+  if (clockStore.isStopped(token) || clockStore.isPaused(token)) return 0;
+
+  const duration = primitiveAnimationDurationMs(primitive, scene, clockStore.isActive(token));
+  if (duration === null) return null;
+  if (duration <= 0) return 0;
+
+  const effectiveTime = clockStore.timeFor(token, currentTime);
+  return Math.max(0, currentTime + (duration - effectiveTime));
+};
+
+/** 构造候选提交所需的图元索引、虚拟时钟快照、时间线终点表与可见性消费集合 */
 export const prepareCandidateOccurrenceState = (input: {
   nextSnapshot: SceneRuntimeSnapshot;
   diff: AnimationDiff;
   committedIndex: CanvasAnimationOccurrenceIndex;
   committedClockStore: IdClockStore;
   committedTimelineEnds: ReadonlyMap<string, number | null>;
+  committedConsumedVisibleTokens: ReadonlySet<string>;
   committedRootStart: number;
   candidateTime: number;
   allocateToken: () => string;
@@ -219,6 +250,7 @@ export const prepareCandidateOccurrenceState = (input: {
   occurrenceIndex: CanvasAnimationOccurrenceIndex;
   clockStore: IdClockStore;
   timelineEndByToken: Map<string, number | null>;
+  consumedVisibleTokens: Set<string>;
   rootTimelineStart: number;
   restartedAutoplay: boolean;
 }> => {
@@ -227,9 +259,20 @@ export const prepareCandidateOccurrenceState = (input: {
     input.committedIndex,
     input.allocateToken,
   );
+  const { liveTokens } = occurrenceIndex;
   const clockStore = new IdClockStore();
-  clockStore.restore(input.committedClockStore.capture());
-  const timelineEndByToken = new Map(input.committedTimelineEnds);
+  clockStore.restore(input.committedClockStore.capture().filter(([token]) => liveTokens.has(token)));
+
+  const timelineEndByToken = new Map<string, number | null>();
+  for (const [token, end] of input.committedTimelineEnds) {
+    if (liveTokens.has(token)) timelineEndByToken.set(token, end);
+  }
+
+  const consumedVisibleTokens = new Set<string>();
+  for (const token of input.committedConsumedVisibleTokens) {
+    if (liveTokens.has(token)) consumedVisibleTokens.add(token);
+  }
+
   const rootTimelineStart = input.diff.rootChanged ? input.candidateTime : input.committedRootStart;
   let restartedAutoplay = input.diff.rootChanged && runtimeAnimationsHaveAutoplay(input.nextSnapshot.scene.animations);
 
@@ -240,11 +283,13 @@ export const prepareCandidateOccurrenceState = (input: {
       if (currentToken !== undefined) {
         clockStore.remove(currentToken);
         timelineEndByToken.delete(currentToken);
+        consumedVisibleTokens.delete(currentToken);
       }
       continue;
     }
 
     if (nextToken !== undefined) {
+      consumedVisibleTokens.delete(nextToken);
       clockStore.restartTimeline(nextToken, input.candidateTime);
       const node = input.nextSnapshot.topology.find(item => isSceneIdentityEqual(item.identity, change.identity));
       const primitive =
@@ -258,12 +303,14 @@ export const prepareCandidateOccurrenceState = (input: {
         );
       }
 
-      const duration = primitiveAnimationDurationMs(
-        primitive,
-        input.nextSnapshot.scene,
-        clockStore.isActive(nextToken),
-      );
-      timelineEndByToken.set(nextToken, duration === null ? null : input.candidateTime + duration);
+      if (hasPrimitiveAnimationTracks(primitive, input.nextSnapshot.scene)) {
+        timelineEndByToken.set(
+          nextToken,
+          computeTokenTimelineEnd(primitive, input.nextSnapshot.scene, nextToken, clockStore, input.candidateTime),
+        );
+      } else {
+        timelineEndByToken.delete(nextToken);
+      }
       restartedAutoplay ||= runtimeAnimationsHaveAutoplay(
         prepareSceneContent(input.nextSnapshot.scene).primitiveTracksMap.get(primitive),
       );
@@ -274,40 +321,28 @@ export const prepareCandidateOccurrenceState = (input: {
     occurrenceIndex,
     clockStore,
     timelineEndByToken,
+    consumedVisibleTokens,
     rootTimelineStart,
     restartedAutoplay,
   });
 };
 
-/** 按当前全局时钟与虚拟时钟状态刷新各图元的有效结束时刻 */
+/** 按当前全局时钟与虚拟时钟状态刷新全部带轨道图元的有效结束时刻 */
 export const refreshOccurrenceTimelineEnds = (input: {
   snapshot: SceneRuntimeSnapshot;
   occurrenceIndex: CanvasAnimationOccurrenceIndex;
   clockStore: IdClockStore;
   timelineEndByToken: Map<string, number | null>;
   currentTime: number;
-  onlyActive: boolean;
 }): void => {
-  const { snapshot, occurrenceIndex, clockStore, timelineEndByToken, currentTime, onlyActive } = input;
+  const { snapshot, occurrenceIndex, clockStore, timelineEndByToken, currentTime } = input;
+  timelineEndByToken.clear();
   for (const node of snapshot.topology) {
     const token = occurrenceIndex.tokenByIdentity.get(node.identity);
     if (token === undefined) continue;
-    const active = clockStore.isActive(token);
-    if (onlyActive && !active) continue;
     const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
-    if (primitive === undefined) continue;
+    if (primitive === undefined || !hasPrimitiveAnimationTracks(primitive, snapshot.scene)) continue;
 
-    if (!onlyActive && (clockStore.isStopped(token) || clockStore.isPaused(token))) {
-      timelineEndByToken.set(token, 0);
-      continue;
-    }
-
-    const duration = primitiveAnimationDurationMs(primitive, snapshot.scene, active);
-    if (active) {
-      const effectiveTime = clockStore.timeFor(token, currentTime);
-      timelineEndByToken.set(token, duration === null ? null : currentTime + Math.max(0, duration - effectiveTime));
-    } else {
-      timelineEndByToken.set(token, duration);
-    }
+    timelineEndByToken.set(token, computeTokenTimelineEnd(primitive, snapshot.scene, token, clockStore, currentTime));
   }
 };

@@ -1,13 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 
-import {
-  AnimationClock,
-  IdClockStore,
-  hasSceneAnimations,
-  hasSceneAutoplayTrigger,
-  sceneAnimationDurationMs,
-} from '../../_animation';
+import { AnimationClock, IdClockStore, hasSceneAnimations, hasSceneAutoplayTrigger } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
@@ -27,6 +21,7 @@ import {
   createCanvasAnimationCommitRecoveryError,
   createCanvasAnimationOccurrenceIndex,
   createCanvasAnimationSetupError,
+  hasPrimitiveAnimationTracks,
   prepareCandidateOccurrenceState,
   primitiveAnimationDurationMs,
   refreshOccurrenceTimelineEnds,
@@ -41,6 +36,7 @@ type CommittedAnimationSnapshot = {
   scene: Scene;
   clockStore: IdClockStore;
   timelineEndByToken: Map<string, number | null>;
+  consumedVisibleTokens: Set<string>;
   rootTimelineStart: number;
 };
 
@@ -64,7 +60,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private clock: AnimationClock;
   private clockEnd: number | null;
   private visibleTeardown: (() => void) | undefined;
-  private coarsePlayRequested = false;
+  private coarsePlayback: 'auto' | 'playing' | 'paused' = 'auto';
   private enabled = true;
   private cleanupStarted = false;
   private cleanupInProgress = false;
@@ -86,20 +82,25 @@ class CanvasAnimationController implements CanvasAnimationState {
       scene: initialOccurrenceIndex.scene,
       clockStore: new IdClockStore(),
       timelineEndByToken: new Map<string, number | null>(),
+      consumedVisibleTokens: new Set<string>(),
       rootTimelineStart: 0,
     };
 
     for (const node of input.snapshot.topology) {
       const token = this.committed.occurrenceIndex.tokenByIdentity.get(node.identity);
       const primitive = readPropertyPath(input.snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
-      if (token !== undefined && primitive !== undefined)
+      if (
+        token !== undefined &&
+        primitive !== undefined &&
+        hasPrimitiveAnimationTracks(primitive, input.snapshot.scene)
+      )
         this.committed.timelineEndByToken.set(
           token,
           primitiveAnimationDurationMs(primitive, input.snapshot.scene, false),
         );
     }
 
-    this.clockEnd = sceneAnimationDurationMs(this.committed.scene, true);
+    this.clockEnd = this.animationEnvelopeEnd();
     this.clock = new AnimationClock({ durationMs: this.clockEnd, onFrame: time => this.renderFrameAt(time) });
 
     // 对外暴露冻结箭头对象，确保调用方解构 controls 方法时不丢失 this
@@ -108,12 +109,12 @@ class CanvasAnimationController implements CanvasAnimationState {
       play: () => {
         if (!this.isActive()) return;
         this.clock.play();
-        if (this.isActive()) this.coarsePlayRequested = true;
+        if (this.isActive()) this.coarsePlayback = 'playing';
       },
       pause: () => {
         if (!this.isActive()) return;
         this.clock.pause();
-        if (this.isActive()) this.coarsePlayRequested = false;
+        if (this.isActive()) this.coarsePlayback = 'paused';
       },
       seek: (timeMs: number) => {
         if (this.isActive()) this.clock.seek(timeMs);
@@ -165,6 +166,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       committedIndex: this.committed.occurrenceIndex,
       committedClockStore: this.committed.clockStore,
       committedTimelineEnds: this.committed.timelineEndByToken,
+      committedConsumedVisibleTokens: this.committed.consumedVisibleTokens,
       committedRootStart: this.committed.rootTimelineStart,
       candidateTime: this.clock.time,
       allocateToken: () => this.allocateToken(),
@@ -190,15 +192,21 @@ class CanvasAnimationController implements CanvasAnimationState {
           scene: candidate.occurrenceIndex.scene,
           clockStore: candidate.clockStore,
           timelineEndByToken: candidate.timelineEndByToken,
+          consumedVisibleTokens: candidate.consumedVisibleTokens,
           rootTimelineStart: candidate.rootTimelineStart,
         });
 
         const nextAutoplay = hasSceneAutoplayTrigger(this.committed.scene);
+        const requiredEnd = this.animationEnvelopeEnd();
+        const hasUnfinishedEnvelope = requiredEnd === null || previousTime < requiredEnd;
         const shouldPlay =
-          this.coarsePlayRequested ||
-          this.committed.clockStore.hasActive() ||
-          candidate.restartedAutoplay ||
-          (nextAutoplay && (previousAutoplay ? previousRunning : true));
+          this.coarsePlayback === 'paused'
+            ? false
+            : this.coarsePlayback === 'playing'
+              ? true
+              : candidate.restartedAutoplay ||
+                (this.committed.clockStore.hasActive() && hasUnfinishedEnvelope) ||
+                (nextAutoplay && (previousAutoplay ? previousRunning : true) && hasUnfinishedEnvelope);
 
         const restoreCommitted = (): void => {
           Object.assign(this.committed, previousSnapshot);
@@ -327,6 +335,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       host: this.host,
       scene: this.committed.scene,
       clockStore: this.committed.clockStore,
+      consumedVisibleTokens: this.committed.consumedVisibleTokens,
       getClockTime: () => this.clock.time,
       canSchedule: () => this.isActive(),
       onActivateChanged: () => {
@@ -377,6 +386,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private startActiveTimelines(): void {
     if (!this.isActive()) return;
 
+    if (this.coarsePlayback === 'paused') this.coarsePlayback = 'auto';
     const currentTime = this.clock.time;
     refreshOccurrenceTimelineEnds({
       snapshot: this.committed.animationSnapshot,
@@ -384,12 +394,11 @@ class CanvasAnimationController implements CanvasAnimationState {
       clockStore: this.committed.clockStore,
       timelineEndByToken: this.committed.timelineEndByToken,
       currentTime,
-      onlyActive: true,
     });
 
     const requiredEnd = this.animationEnvelopeEnd();
     const requiresReplacement =
-      requiredEnd === null ? this.clockEnd !== null : this.clockEnd !== null && requiredEnd > this.clockEnd;
+      requiredEnd === null ? this.clockEnd !== null : this.clockEnd === null || requiredEnd > this.clockEnd;
     if (requiresReplacement) this.replaceClock(currentTime, true);
     else this.clock.play();
   }
@@ -405,14 +414,16 @@ class CanvasAnimationController implements CanvasAnimationState {
       clockStore: this.committed.clockStore,
       timelineEndByToken: this.committed.timelineEndByToken,
       currentTime,
-      onlyActive: false,
     });
 
     const requiredEnd = this.animationEnvelopeEnd();
+    const hasUnfinishedEnvelope = requiredEnd === null || currentTime < requiredEnd;
     const shouldRun =
-      this.coarsePlayRequested ||
-      this.committed.clockStore.hasActive() ||
-      (hasSceneAutoplayTrigger(this.committed.scene) && (requiredEnd === null || currentTime < requiredEnd));
+      this.coarsePlayback !== 'paused' &&
+      hasUnfinishedEnvelope &&
+      (this.coarsePlayback === 'playing' ||
+        this.committed.clockStore.hasActive() ||
+        hasSceneAutoplayTrigger(this.committed.scene));
 
     if (!shouldRun) {
       if (requiredEnd !== this.clockEnd) this.replaceClock(currentTime, false);
