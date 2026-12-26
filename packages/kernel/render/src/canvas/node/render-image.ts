@@ -87,21 +87,21 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   const bitmapWidth = Math.max(1, Math.ceil(options.width * devicePixelRatio));
   const bitmapHeight = Math.max(1, Math.ceil(options.height * devicePixelRatio));
   const canvas = canvasApi.createCanvas(bitmapWidth, bitmapHeight);
-  const ctx = canvas.getContext('2d');
-  if (!ctx)
+  const context2d = canvas.getContext('2d');
+  if (!context2d)
     throw new RetikzRenderError(
       RetikzRenderErrorCode.CanvasNode,
       'renderSceneToImage: unable to acquire 2d canvas context.',
     );
 
   if (options.background !== undefined) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = options.background;
-    ctx.fillRect(0, 0, bitmapWidth, bitmapHeight);
+    context2d.setTransform(1, 0, 0, 1, 0, 0);
+    context2d.fillStyle = options.background;
+    context2d.fillRect(0, 0, bitmapWidth, bitmapHeight);
   }
 
-  ctx.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
-  drawScene(ctx, scene, {
+  context2d.setTransform(...sceneFitMatrix(scene.layout, options.width, options.height, devicePixelRatio));
+  drawScene(context2d, scene, {
     ...options,
     defaultFontFamily: options.defaultFontFamily ?? 'sans-serif',
     currentColor: options.currentColor ?? '#000000',

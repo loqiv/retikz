@@ -52,8 +52,8 @@ const formatCssColorViaCanvas = createCssColorNormalizer(() =>
  * @throws 无法获取 2D 上下文、画布或场景布局尺寸非法，或场景资源无效时抛出 `RetikzRenderError`
  */
 export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options: RenderOptions = {}): void => {
-  const ctx = canvas.getContext('2d');
-  if (!ctx)
+  const context2d = canvas.getContext('2d');
+  if (!context2d)
     throw new RetikzRenderError(RetikzRenderErrorCode.Canvas, 'renderToCanvas: unable to acquire 2d canvas context.');
 
   const devicePixelRatio = getCanvasPixelRatio(
@@ -65,11 +65,11 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
 
   const clear = options.clear ?? true;
   if (clear) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    context2d.setTransform(1, 0, 0, 1, 0, 0);
+    context2d.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  ctx.setTransform(
+  context2d.setTransform(
     ...sceneFitMatrix(
       scene.layout,
       canvas.width / devicePixelRatio,
@@ -103,5 +103,5 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
     resolveCssColor: options.resolveCssColor ?? formatCssColorViaCanvas,
   };
-  drawScene(ctx, scene, drawOptions);
+  drawScene(context2d, scene, drawOptions);
 };

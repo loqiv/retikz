@@ -8,8 +8,8 @@ import { gradientLineFromAngle } from '../../_shared';
 type GradientPaint = Extract<IRPaint, { kind: 'linearGradient' | 'radialGradient' | 'conicGradient' }>;
 
 type InputGradientCommon = {
-  /** 目标 Canvas context */
-  ctx: CanvasRenderingContext2D;
+  /** 目标 Canvas 2D 上下文 */
+  context2d: CanvasRenderingContext2D;
   /** 渐变定义 */
   spec: GradientPaint;
   /** 渐变映射的局部几何 bbox */
@@ -68,7 +68,7 @@ const addStops = (
 
 /** 在当前 context 的单位方框坐标中创建 gradient */
 const buildUnitGradient = (
-  ctx: CanvasRenderingContext2D,
+  context2d: CanvasRenderingContext2D,
   spec: GradientPaint,
   resolveStopColor: InputGradientCommon['resolveStopColor'],
   warn: InputGradientCommon['warn'],
@@ -79,17 +79,17 @@ const buildUnitGradient = (
   switch (spec.kind) {
     case 'linearGradient': {
       const line = gradientLineFromAngle(spec.angle);
-      gradient = ctx.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
+      gradient = context2d.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
       break;
     }
     case 'radialGradient': {
       const [cx, cy] = spec.center ?? [0.5, 0.5];
-      gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, spec.radius ?? 0.5);
+      gradient = context2d.createRadialGradient(cx, cy, 0, cx, cy, spec.radius ?? 0.5);
       break;
     }
     case 'conicGradient': {
       const createConicGradient = (
-        ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
+        context2d as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
       ).createConicGradient;
       if (typeof createConicGradient !== 'function') {
         warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
@@ -97,7 +97,7 @@ const buildUnitGradient = (
       }
 
       const [cx, cy] = spec.center ?? [0.5, 0.5];
-      gradient = createConicGradient.call(ctx, (spec.angle ?? 0) * DEG_TO_RAD, cx, cy);
+      gradient = createConicGradient.call(context2d, (spec.angle ?? 0) * DEG_TO_RAD, cx, cy);
       break;
     }
   }
@@ -107,7 +107,7 @@ const buildUnitGradient = (
 
 /** 在 user-space bbox 中创建无需纹理的原生 gradient */
 const buildNativeGradient = (
-  ctx: CanvasRenderingContext2D,
+  context2d: CanvasRenderingContext2D,
   spec: GradientPaint,
   bbox: BoundsRect,
   resolveStopColor: InputGradientCommon['resolveStopColor'],
@@ -118,7 +118,7 @@ const buildNativeGradient = (
   switch (spec.kind) {
     case 'linearGradient': {
       const line = gradientLineFromAngle(spec.angle);
-      gradient = ctx.createLinearGradient(
+      gradient = context2d.createLinearGradient(
         bbox.x + line.x1 * bbox.width,
         bbox.y + line.y1 * bbox.height,
         bbox.x + line.x2 * bbox.width,
@@ -130,12 +130,19 @@ const buildNativeGradient = (
       const [cx, cy] = spec.center ?? [0.5, 0.5];
       const x = bbox.x + cx * bbox.width;
       const y = bbox.y + cy * bbox.height;
-      gradient = ctx.createRadialGradient(x, y, 0, x, y, (spec.radius ?? 0.5) * Math.max(bbox.width, bbox.height));
+      gradient = context2d.createRadialGradient(
+        x,
+        y,
+        0,
+        x,
+        y,
+        (spec.radius ?? 0.5) * Math.max(bbox.width, bbox.height),
+      );
       break;
     }
     case 'conicGradient': {
       const createConicGradient = (
-        ctx as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
+        context2d as { createConicGradient?: (startAngle: number, x: number, y: number) => CanvasGradient }
       ).createConicGradient;
       if (typeof createConicGradient !== 'function') {
         warn('Canvas renderer does not support conicGradient paint on this host; paint is skipped.');
@@ -144,7 +151,7 @@ const buildNativeGradient = (
 
       const [cx, cy] = spec.center ?? [0.5, 0.5];
       gradient = createConicGradient.call(
-        ctx,
+        context2d,
         (spec.angle ?? 0) * DEG_TO_RAD,
         bbox.x + cx * bbox.width,
         bbox.y + cy * bbox.height,
@@ -181,45 +188,45 @@ const textureSize = (width: number, height: number): { width: number; height: nu
 
 /** 在已构建的 current path 上按 objectBoundingBox 语义执行一次 gradient fill */
 export const fillObjectGradient = (input: InputGradientFill): void => {
-  const { ctx, spec, bbox, fillOpacity, drawFill, resolveStopColor, warn } = input;
+  const { context2d, spec, bbox, fillOpacity, drawFill, resolveStopColor, warn } = input;
   if (!isPositiveBoundsRect(bbox)) {
     warnInvalidBBox(warn);
     return;
   }
 
-  ctx.save();
+  context2d.save();
   try {
-    ctx.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
-    const gradient = buildUnitGradient(ctx, spec, resolveStopColor, warn);
+    context2d.transform(bbox.width, 0, 0, bbox.height, bbox.x, bbox.y);
+    const gradient = buildUnitGradient(context2d, spec, resolveStopColor, warn);
     if (gradient !== undefined) {
-      if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-      ctx.fillStyle = gradient;
+      if (fillOpacity !== undefined) context2d.globalAlpha *= fillOpacity;
+      context2d.fillStyle = gradient;
       drawFill();
     }
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
 /** 构建保持 objectBoundingBox 映射且不缩放描边几何的 Canvas stroke style */
 export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGradient | CanvasPattern | undefined => {
-  const { ctx, spec, bbox, resolveStopColor, warn, outset: configuredOutset, cacheKey, cache } = input;
+  const { context2d, spec, bbox, resolveStopColor, warn, outset: configuredOutset, cacheKey, cache } = input;
   if (!isPositiveBoundsRect(bbox)) {
     warnInvalidBBox(warn);
     return undefined;
   }
 
-  if (!requiresTexture(spec, bbox)) return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+  if (!requiresTexture(spec, bbox)) return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
 
   if (input.createOffscreen === undefined) {
     warn(
       'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
     );
-    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
   }
 
-  const getTransform = (ctx as { getTransform?: () => DOMMatrix }).getTransform;
-  const transform = typeof getTransform === 'function' ? getTransform.call(ctx) : undefined;
+  const getTransform = (context2d as { getTransform?: () => DOMMatrix }).getTransform;
+  const transform = typeof getTransform === 'function' ? getTransform.call(context2d) : undefined;
   const deviceScaleX = transform ? Math.hypot(transform.a, transform.b) : 1;
   const deviceScaleY = transform ? Math.hypot(transform.c, transform.d) : 1;
   if (!Number.isFinite(deviceScaleX) || !Number.isFinite(deviceScaleY)) {
@@ -241,7 +248,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   const size = textureSize(rawWidth, rawHeight);
   if (size === undefined) {
     warn('Canvas renderer cannot allocate a stable objectBoundingBox gradient texture; native approximation is used.');
-    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
   }
 
   const resolvedStops = spec.stops.map(stop => resolveStopColor(stop.color, stop.opacity));
@@ -269,7 +276,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
     warn(
       'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
     );
-    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+    return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
   }
 
   offscreen.save();
@@ -292,9 +299,9 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   } finally {
     offscreen.restore();
   }
-  if (!builtGradient) return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+  if (!builtGradient) return buildNativeGradient(context2d, spec, bbox, resolveStopColor, warn);
 
-  const pattern = ctx.createPattern(offscreen.canvas, 'no-repeat');
+  const pattern = context2d.createPattern(offscreen.canvas, 'no-repeat');
   if (pattern === null) return undefined;
 
   pattern.setTransform({

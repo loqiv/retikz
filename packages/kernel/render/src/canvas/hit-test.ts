@@ -24,21 +24,21 @@ export type HitTestOptions = {
 };
 
 /** 在当前变换下构建图元点测路径；文本使用基础契约的已度量矩形 */
-const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
+const buildPrimPath = (context2d: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
   switch (prim.type) {
     case 'rect':
-      buildRectPath(ctx, prim);
+      buildRectPath(context2d, prim);
       return true;
     case 'ellipse':
-      buildEllipsePath(ctx, prim, true);
+      buildEllipsePath(context2d, prim, true);
       return true;
     case 'path':
-      buildCommandPath(ctx, prim.commands);
+      buildCommandPath(context2d, prim.commands);
       return true;
     case 'text': {
       const bounds = calculateSceneTextBounds(prim);
-      ctx.beginPath();
-      ctx.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+      context2d.beginPath();
+      context2d.rect(bounds.x, bounds.y, bounds.width, bounds.height);
       return true;
     }
     case 'group':
@@ -48,12 +48,12 @@ const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boo
 
 /** 在当前变换栈下对单图元先测填充区再测描边线；描边判定按 `2 * (strokeTolerance ?? strokeWidth / 2)` 设置 `lineWidth` */
 const hitPrim = (
-  ctx: CanvasRenderingContext2D,
+  context2d: CanvasRenderingContext2D,
   prim: ScenePrimitive,
   point: HitPoint,
   strokeTolerance: number | undefined,
 ): boolean => {
-  if (!buildPrimPath(ctx, prim)) return false;
+  if (!buildPrimPath(context2d, prim)) return false;
 
   const hasFill =
     prim.type === 'group'
@@ -61,27 +61,28 @@ const hitPrim = (
       : prim.type === 'text'
         ? prim.fill !== 'none' || prim.lines.some(line => line.fill !== undefined && line.fill !== 'none')
         : prim.fill !== undefined && prim.fill !== 'none';
-  if (hasFill && ctx.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined)) return true;
+  if (hasFill && context2d.isPointInPath(point.x, point.y, prim.type === 'path' ? prim.fillRule : undefined))
+    return true;
   if (prim.type === 'text' || prim.type === 'group') return false;
 
   const hasStroke =
     prim.stroke !== undefined && prim.stroke !== 'none' && (prim.strokeWidth === undefined || prim.strokeWidth > 0);
   if (!hasStroke) return false;
 
-  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? ctx.lineWidth) / 2;
+  const halfWidth = strokeTolerance ?? (prim.strokeWidth ?? context2d.lineWidth) / 2;
   if (!(halfWidth > 0)) return false;
 
-  ctx.save();
+  context2d.save();
   try {
-    ctx.lineWidth = 2 * halfWidth;
-    ctx.lineCap = prim.lineCap ?? 'butt';
-    ctx.lineJoin = prim.lineJoin ?? 'miter';
-    ctx.setLineDash(prim.dashPattern ?? []);
-    ctx.lineDashOffset = prim.dashOffset ?? 0;
+    context2d.lineWidth = 2 * halfWidth;
+    context2d.lineCap = prim.lineCap ?? 'butt';
+    context2d.lineJoin = prim.lineJoin ?? 'miter';
+    context2d.setLineDash(prim.dashPattern ?? []);
+    context2d.lineDashOffset = prim.dashOffset ?? 0;
 
-    return ctx.isPointInStroke(point.x, point.y);
+    return context2d.isPointInStroke(point.x, point.y);
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
@@ -96,7 +97,7 @@ const hitPrim = (
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
   const resourceMap = getSceneResourceMap(scene);
-  const { context2d: ctx, strokeTolerance } = options;
+  const { context2d, strokeTolerance } = options;
   // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
   const hitTestPrimitive = (
     prim: ScenePrimitive,
@@ -107,13 +108,13 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
 
     const selfId = isResourceContent ? nearestId : (prim.id ?? nearestId);
     if (prim.type === 'group') {
-      ctx.save();
+      context2d.save();
       try {
-        applyTransforms(ctx, prim.transforms);
+        applyTransforms(context2d, prim.transforms);
         const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
         if (resource?.kind === 'clip') {
-          buildCommandPath(ctx, resource.path.commands);
-          if (!ctx.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
+          buildCommandPath(context2d, resource.path.commands);
+          if (!context2d.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
         }
 
         for (let i = prim.children.length - 1; i >= 0; i--) {
@@ -123,7 +124,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
 
         return null;
       } finally {
-        ctx.restore();
+        context2d.restore();
       }
     }
 
@@ -136,16 +137,16 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           if (!spec) return null;
           const placement = getPathArrowPlacement(prim.commands, end);
           if (!placement) return null;
-          ctx.save();
+          context2d.save();
           try {
-            applyTransforms(ctx, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
+            applyTransforms(context2d, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
             for (let index = spec.marker.length - 1; index >= 0; index--) {
               const result = hitTestPrimitive(spec.marker[index], selfId, true);
               if (result !== null) return result;
             }
             return null;
           } finally {
-            ctx.restore();
+            context2d.restore();
           }
         };
 
@@ -155,7 +156,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
         if (startResult !== null) return startResult;
       }
     }
-    return hitPrim(ctx, prim, point, strokeTolerance) ? selfId : null;
+    return hitPrim(context2d, prim, point, strokeTolerance) ? selfId : null;
   };
 
   for (let i = scene.primitives.length - 1; i >= 0; i--) {

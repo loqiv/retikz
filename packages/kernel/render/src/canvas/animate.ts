@@ -29,9 +29,9 @@ const cachedPrimitiveLength = (primitive: ScenePrimitive): number => {
   return length;
 };
 
-/** 按时刻 `time` 将图元动画轨道应用到 `canvasContext` 并返回带覆盖值的图元（无覆盖时原样返回）；上下文变换与虚线变更须处于调用方 `save` / `restore` 作用域内 */
+/** 按时刻 `time` 将图元动画轨道应用到 `context2d` 并返回带覆盖值的图元（无覆盖时原样返回）；上下文变换与虚线变更须处于调用方 `save` / `restore` 作用域内 */
 export const applyPrimitiveAnimations = (
-  canvasContext: CanvasRenderingContext2D,
+  context2d: CanvasRenderingContext2D,
   primitive: ScenePrimitive,
   time: number,
   context: AnimateContext,
@@ -78,33 +78,33 @@ export const applyPrimitiveAnimations = (
         overrides.strokeWidth = Number(value);
         break;
       case AnimationProperty.TranslateX:
-        canvasContext.translate(Number(value), 0);
+        context2d.translate(Number(value), 0);
         break;
       case AnimationProperty.TranslateY:
-        canvasContext.translate(0, Number(value));
+        context2d.translate(0, Number(value));
         break;
       case AnimationProperty.Rotate:
       case AnimationProperty.Scale:
       case AnimationProperty.ScaleX:
       case AnimationProperty.ScaleY: {
         const [ox, oy] = calculateTransformOrigin(primitive, track.origin) ?? [0, 0];
-        canvasContext.translate(ox, oy);
+        context2d.translate(ox, oy);
         switch (track.property) {
           case AnimationProperty.Rotate:
-            canvasContext.rotate(Number(value) * DEG_TO_RAD);
+            context2d.rotate(Number(value) * DEG_TO_RAD);
             break;
           case AnimationProperty.ScaleX:
-            canvasContext.scale(Number(value), 1);
+            context2d.scale(Number(value), 1);
             break;
           case AnimationProperty.ScaleY:
-            canvasContext.scale(1, Number(value));
+            context2d.scale(1, Number(value));
             break;
           default:
-            canvasContext.scale(Number(value), Number(value));
+            context2d.scale(Number(value), Number(value));
             break;
         }
 
-        canvasContext.translate(-ox, -oy);
+        context2d.translate(-ox, -oy);
         break;
       }
       case AnimationProperty.PathDraw: {
@@ -115,18 +115,18 @@ export const applyPrimitiveAnimations = (
         const length = cachedPrimitiveLength(primitive);
         overrides.dashPattern = [length];
         overrides.dashOffset = length * (1 - v);
-        canvasContext.lineDashOffset = length * (1 - v);
+        context2d.lineDashOffset = length * (1 - v);
         break;
       }
     }
   }
 
-  if (groupOpacity !== undefined) canvasContext.globalAlpha *= groupOpacity;
+  if (groupOpacity !== undefined) context2d.globalAlpha *= groupOpacity;
   return Object.keys(overrides).length > 0 ? { ...primitive, ...overrides } : primitive;
 };
 
 /** 在绘制全部图元前按数组序叠加场景根的自动播放 `viewBox` 镜头变换（须处于调用方 `save` / `restore` 内）；非自动播放镜头交由 per-id 激活路径 */
-export const applySceneCamera = (ctx: CanvasRenderingContext2D, scene: Scene, time: number): void => {
+export const applySceneCamera = (context2d: CanvasRenderingContext2D, scene: Scene, time: number): void => {
   const { x: lx, y: ly, width: lw, height: lh } = scene.layout;
 
   for (const track of scene.animations) {
@@ -140,7 +140,7 @@ export const applySceneCamera = (ctx: CanvasRenderingContext2D, scene: Scene, ti
 
     const sx = lw / vw;
     const sy = lh / vh;
-    ctx.translate(lx - sx * vx, ly - sy * vy);
-    ctx.scale(sx, sy);
+    context2d.translate(lx - sx * vx, ly - sy * vy);
+    context2d.scale(sx, sy);
   }
 };

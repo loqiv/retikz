@@ -1,26 +1,25 @@
 import type { Scene } from '@retikz/core';
 
 import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
-import type { DrawOptions } from './_shared';
+import type { CanvasDrawRuntime, DrawOptions } from './_shared';
 import { applySceneCamera } from './animate';
-import type { CanvasDrawState } from './paint';
 import { drawPrimitive } from './primitives';
 
 /**
  * 将已编译的场景直接绘制到宿主提供的 Canvas 2D 上下文
  * @description 调用前需由宿主完成坐标系缩放与清空画布；不支持的绘制或动画能力会通过 `options.warnUnsupported` 告警并跳过，不影响其余图元绘制
- * @param context 目标 Canvas 2D 绘图上下文
+ * @param context2d 目标 Canvas 2D 绘图上下文
  * @param scene 已编译的场景对象
  * @param options 颜色、字体、图片、离屏画布、动画时刻与追踪配置
  * @throws 场景引用了缺失的绘制或裁剪资源时抛出 `RetikzRenderError`
  */
-export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
-  const state: CanvasDrawState = {
-    ctx: context,
+export const drawScene = (context2d: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
+  const runtime: CanvasDrawRuntime = {
+    context2d,
     options,
     resources: getSceneResourceMap(scene),
-    gradientPatterns: new Map(),
-    tilePatterns: new Map(),
+    gradientPatternCache: new Map(),
+    tilePatternCache: new Map(),
     drawPrimitive,
   };
 
@@ -29,15 +28,15 @@ export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, optio
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   let visited = 0;
   if (hasCamera) {
-    context.save();
+    context2d.save();
     try {
-      applySceneCamera(context, scene, rootAnimationTime);
-      for (const primitive of scene.primitives) visited += drawPrimitive(state, primitive);
+      applySceneCamera(context2d, scene, rootAnimationTime);
+      for (const primitive of scene.primitives) visited += drawPrimitive(runtime, primitive);
     } finally {
-      context.restore();
+      context2d.restore();
     }
   } else {
-    for (const primitive of scene.primitives) visited += drawPrimitive(state, primitive);
+    for (const primitive of scene.primitives) visited += drawPrimitive(runtime, primitive);
   }
 
   if (options.trace !== undefined) {

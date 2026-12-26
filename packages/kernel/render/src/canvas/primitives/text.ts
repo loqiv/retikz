@@ -1,8 +1,8 @@
 import type { TextPrimitive } from '@retikz/core';
 
 import { firstLineDy } from '../../_shared';
+import type { SceneDrawOptions } from '../_shared';
 import { resolveColor } from '../paint';
-import type { SceneDrawOptions } from '../paint';
 
 type CanvasFontSpec = {
   fontSize: number;
@@ -25,15 +25,19 @@ const buildFont = (spec: CanvasFontSpec, options: SceneDrawOptions): string => {
 };
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
-export const drawText = (ctx: CanvasRenderingContext2D, primitive: TextPrimitive, options: SceneDrawOptions): void => {
-  ctx.font = buildFont(primitive, options);
-  ctx.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
-  ctx.textBaseline = primitive.baseline;
+export const drawText = (
+  context2d: CanvasRenderingContext2D,
+  primitive: TextPrimitive,
+  options: SceneDrawOptions,
+): void => {
+  context2d.font = buildFont(primitive, options);
+  context2d.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
+  context2d.textBaseline = primitive.baseline;
 
   // 确定 fill 基线：缺省 #000（与 SVG 文本省略 fill 时的默认黑一致），避免继承上一个图元残留的脏 fillStyle
-  ctx.fillStyle = '#000000';
+  context2d.fillStyle = '#000000';
   if (primitive.fill !== undefined && primitive.fill !== 'none') {
-    ctx.fillStyle = resolveColor(primitive.fill, options) ?? primitive.fill;
+    context2d.fillStyle = resolveColor(primitive.fill, options) ?? primitive.fill;
   }
 
   const offset = firstLineDy(primitive);
@@ -46,14 +50,14 @@ export const drawText = (ctx: CanvasRenderingContext2D, primitive: TextPrimitive
       line.fontStyle !== undefined ||
       line.fill !== undefined;
     const drawLine = (): void => {
-      if (line.opacity !== undefined) ctx.globalAlpha *= line.opacity;
+      if (line.opacity !== undefined) context2d.globalAlpha *= line.opacity;
       if (
         line.fontSize !== undefined ||
         line.fontFamily !== undefined ||
         line.fontWeight !== undefined ||
         line.fontStyle !== undefined
       ) {
-        ctx.font = buildFont(
+        context2d.font = buildFont(
           {
             fontSize: line.fontSize ?? primitive.fontSize,
             fontFamily: line.fontFamily ?? primitive.fontFamily,
@@ -65,10 +69,10 @@ export const drawText = (ctx: CanvasRenderingContext2D, primitive: TextPrimitive
       }
 
       if (line.fill !== undefined && line.fill !== 'none') {
-        ctx.fillStyle = resolveColor(line.fill, options) ?? line.fill;
+        context2d.fillStyle = resolveColor(line.fill, options) ?? line.fill;
       }
       if ((line.fill ?? primitive.fill) !== 'none') {
-        ctx.fillText(
+        context2d.fillText(
           line.text,
           primitive.x,
           primitive.y + (index === 0 ? offset : offset + index * primitive.lineHeight),
@@ -77,11 +81,11 @@ export const drawText = (ctx: CanvasRenderingContext2D, primitive: TextPrimitive
     };
 
     if (shouldRestore) {
-      ctx.save();
+      context2d.save();
       try {
         drawLine();
       } finally {
-        ctx.restore();
+        context2d.restore();
       }
     } else {
       drawLine();

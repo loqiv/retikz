@@ -1,4 +1,11 @@
-export type { CanvasFeature, CanvasWarning, DrawOptions, PrimitiveAnimationResolution } from './types';
+export type {
+  CanvasDrawRuntime,
+  CanvasFeature,
+  CanvasWarning,
+  DrawOptions,
+  PrimitiveAnimationResolution,
+  SceneDrawOptions,
+} from './types';
 export {
   assertCanvasPositiveNumber,
   assertCanvasSceneLayout,

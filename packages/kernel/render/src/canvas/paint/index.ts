@@ -6,4 +6,3 @@ export {
   withOpacity,
   withPaintEffects,
 } from './draw';
-export type { CanvasDrawState, SceneDrawOptions } from './draw';

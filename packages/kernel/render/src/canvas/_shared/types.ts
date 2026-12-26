@@ -1,3 +1,4 @@
+import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import type { RenderWarning, RenderWarningFeature } from '../../_shared';
@@ -68,4 +69,21 @@ export type DrawOptions = {
    * @description 省略时统一使用 `time` 且仅播放自动触发轨道
    */
   resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
+};
+
+/** 内部场景绘制选项，补充资源嵌套渲染时继承的宿主与描边上下文 */
+export type SceneDrawOptions = DrawOptions & {
+  hostId?: string;
+  isResourceContent?: boolean;
+  contextStroke?: PaintValue;
+};
+
+/** 单次 Canvas 绘制的共享运行时，组合只读上下文、递归绘制能力与可变 pattern 缓存 */
+export type CanvasDrawRuntime = {
+  context2d: CanvasRenderingContext2D;
+  options: SceneDrawOptions;
+  resources: ReadonlyMap<string, SceneResource>;
+  gradientPatternCache: Map<string, CanvasPattern>;
+  tilePatternCache: Map<string, CanvasPattern | undefined>;
+  drawPrimitive: (runtime: CanvasDrawRuntime, primitive: ScenePrimitive) => void;
 };

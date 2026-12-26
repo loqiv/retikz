@@ -11,29 +11,10 @@ import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import type { CanvasFeature, CanvasWarning, DrawOptions } from '../_shared';
+import type { CanvasDrawRuntime, CanvasFeature, CanvasWarning, SceneDrawOptions } from '../_shared';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
-/** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
-export type SceneDrawOptions = DrawOptions & {
-  hostId?: string;
-  isResourceContent?: boolean;
-  contextStroke?: PaintValue;
-};
-
-/** Scene 资源按 id 索引（fill / stroke / clip 查表） */
 type ResourceMap = ReadonlyMap<string, SceneResource>;
-
-/** 单次 Canvas 绘制共享上下文与缓存 */
-export type CanvasDrawState = Readonly<{
-  ctx: CanvasRenderingContext2D;
-  options: SceneDrawOptions;
-  resources: ResourceMap;
-  gradientPatterns: Map<string, CanvasPattern>;
-  tilePatterns: Map<string, CanvasPattern | undefined>;
-  drawPrimitive: (state: CanvasDrawState, primitive: ScenePrimitive) => void;
-}>;
-
 type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
@@ -53,31 +34,38 @@ export const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeatur
 export const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
   color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
 
-export const withOpacity = (ctx: CanvasRenderingContext2D, opacity: number | undefined, draw: () => void): void => {
+export const withOpacity = (
+  context2d: CanvasRenderingContext2D,
+  opacity: number | undefined,
+  draw: () => void,
+): void => {
   if (opacity === undefined) {
     draw();
     return;
   }
 
-  ctx.save();
+  context2d.save();
   try {
-    ctx.globalAlpha *= opacity;
+    context2d.globalAlpha *= opacity;
     draw();
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
 /** 读取当前 CTM 将 user-unit 阴影参数校准为 Canvas `shadowOffset` / `shadowBlur`（与 SVG user-space filter 对齐）；无 `getTransform` 时按原值返回 */
-const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: CanonicalDropShadow): CanvasShadowStyle => {
+const calculateCanvasShadowStyle = (
+  context2d: CanvasRenderingContext2D,
+  shadow: CanonicalDropShadow,
+): CanvasShadowStyle => {
   const { offsetX, offsetY } = shadow;
   const blur = shadow.blur ?? 0;
-  const getTransform = (ctx as { getTransform?: () => DOMMatrix | undefined }).getTransform;
+  const getTransform = (context2d as { getTransform?: () => DOMMatrix | undefined }).getTransform;
   if (typeof getTransform !== 'function') {
     return { offsetX, offsetY, blur };
   }
 
-  const transform = getTransform.call(ctx);
+  const transform = getTransform.call(context2d);
   if (transform === undefined) {
     return { offsetX, offsetY, blur };
   }
@@ -116,7 +104,7 @@ const applyColorAlpha = (
 
 /** 用已解析 `CanonicalDropShadow` 包裹绘制（按 CTM 校准偏移与模糊，并将 `opacity` 乘入颜色 alpha）；无 shadow 时直接执行 `draw` */
 const withShadow = (
-  ctx: CanvasRenderingContext2D,
+  context2d: CanvasRenderingContext2D,
   shadow: CanonicalDropShadow | undefined,
   resolveCssColor: ((color: string) => string) | undefined,
   draw: () => void,
@@ -126,39 +114,39 @@ const withShadow = (
     return;
   }
 
-  ctx.save();
+  context2d.save();
   try {
-    const canvasShadow = calculateCanvasShadowStyle(ctx, shadow);
-    ctx.shadowOffsetX = canvasShadow.offsetX;
-    ctx.shadowOffsetY = canvasShadow.offsetY;
-    ctx.shadowBlur = canvasShadow.blur;
-    ctx.shadowColor = applyColorAlpha(shadow.color, shadow.opacity, resolveCssColor);
+    const canvasShadow = calculateCanvasShadowStyle(context2d, shadow);
+    context2d.shadowOffsetX = canvasShadow.offsetX;
+    context2d.shadowOffsetY = canvasShadow.offsetY;
+    context2d.shadowBlur = canvasShadow.blur;
+    context2d.shadowColor = applyColorAlpha(shadow.color, shadow.opacity, resolveCssColor);
     draw();
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
 /** 用 `blendMode` 包裹绘制（设置并恢复 `globalCompositeOperation`）；`normal` 或省略时直接执行 `draw` */
-const withBlend = (ctx: CanvasRenderingContext2D, blendMode: BlendMode | undefined, draw: () => void): void => {
+const withBlend = (context2d: CanvasRenderingContext2D, blendMode: BlendMode | undefined, draw: () => void): void => {
   if (blendMode === undefined || blendMode === 'normal') {
     draw();
     return;
   }
 
-  ctx.save();
+  context2d.save();
   try {
-    ctx.globalCompositeOperation = blendMode;
+    context2d.globalCompositeOperation = blendMode;
     draw();
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
-export const withPaintEffects = (state: CanvasDrawState, primitive: PaintedPrimitive, draw: () => void): void =>
-  withBlend(state.ctx, primitive.blendMode, () =>
-    withShadow(state.ctx, primitive.shadow, state.options.resolveCssColor, () =>
-      withOpacity(state.ctx, primitive.opacity, draw),
+export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void =>
+  withBlend(runtime.context2d, primitive.blendMode, () =>
+    withShadow(runtime.context2d, primitive.shadow, runtime.options.resolveCssColor, () =>
+      withOpacity(runtime.context2d, primitive.opacity, draw),
     ),
   );
 
@@ -198,8 +186,8 @@ const hasAnimatedContent = (
   });
 
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
-const buildPattern = (state: CanvasDrawState, tile: CompiledPatternTile): CanvasPattern | undefined => {
-  const { ctx, options, resources, tilePatterns, drawPrimitive } = state;
+const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): CanvasPattern | undefined => {
+  const { context2d, options, resources, tilePatternCache, drawPrimitive } = runtime;
   const off = options.createOffscreen?.(tile.size, tile.size) ?? null;
   if (off === null) return undefined;
   if (tile.background !== undefined) {
@@ -211,17 +199,17 @@ const buildPattern = (state: CanvasDrawState, tile: CompiledPatternTile): Canvas
   }
 
   const motifColor = options.currentColor ?? '#000';
-  const motifState: CanvasDrawState = {
-    ctx: off,
+  const motifRuntime: CanvasDrawRuntime = {
+    context2d: off,
     options: { ...options, isResourceContent: true, contextStroke: motifColor },
     resources,
-    gradientPatterns: new Map(),
-    tilePatterns,
+    gradientPatternCache: new Map(),
+    tilePatternCache,
     drawPrimitive,
   };
 
-  for (const prim of tile.motif) drawPrimitive(motifState, prim);
-  const pattern = ctx.createPattern(off.canvas, 'repeat');
+  for (const prim of tile.motif) drawPrimitive(motifRuntime, prim);
+  const pattern = context2d.createPattern(off.canvas, 'repeat');
   if (pattern === null) return undefined;
   if (tile.rotation) {
     const rad = tile.rotation * DEG_TO_RAD;
@@ -232,33 +220,33 @@ const buildPattern = (state: CanvasDrawState, tile: CompiledPatternTile): Canvas
 };
 
 const resolvePaintStyle = (
-  state: CanvasDrawState,
+  runtime: CanvasDrawRuntime,
   paint: PaintValue | undefined,
   contextStroke: string | undefined,
 ): string | CanvasGradient | CanvasPattern | undefined => {
   if (paint === undefined) return undefined;
-  if (typeof paint === 'string') return paint === 'none' ? undefined : resolveColor(paint, state.options);
+  if (typeof paint === 'string') return paint === 'none' ? undefined : resolveColor(paint, runtime.options);
   if (paint.kind === 'contextStroke')
-    return resolveColor(contextStroke, state.options) ?? String(state.ctx.strokeStyle);
+    return resolveColor(contextStroke, runtime.options) ?? String(runtime.context2d.strokeStyle);
 
-  const resource = state.resources.get(paint.id);
+  const resource = runtime.resources.get(paint.id);
   if (resource !== undefined && resource.kind === 'paint' && 'tile' in resource) {
-    const animated = hasAnimatedContent(resource.tile.motif, state.resources, new Set([paint.id]));
+    const animated = hasAnimatedContent(resource.tile.motif, runtime.resources, new Set([paint.id]));
     const patternKey = animated
-      ? `${paint.id}\u0000${state.options.currentColor ?? '#000'}\u0000${state.options.hostId ?? ''}`
-      : `${paint.id}\u0000${state.options.currentColor ?? '#000'}`;
+      ? `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}\u0000${runtime.options.hostId ?? ''}`
+      : `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}`;
     let pattern: CanvasPattern | undefined;
-    if (state.tilePatterns.has(patternKey)) {
-      pattern = state.tilePatterns.get(patternKey);
+    if (runtime.tilePatternCache.has(patternKey)) {
+      pattern = runtime.tilePatternCache.get(patternKey);
     } else {
-      pattern = buildPattern(state, resource.tile);
-      state.tilePatterns.set(patternKey, pattern);
+      pattern = buildPattern(runtime, resource.tile);
+      runtime.tilePatternCache.set(patternKey, pattern);
     }
     if (pattern !== undefined) return pattern;
   }
 
   warnUnsupported(
-    state.options,
+    runtime.options,
     'paint',
     `Canvas renderer does not support paint resource "${paint.id}" yet; paint is skipped.`,
   );
@@ -268,13 +256,13 @@ const resolvePaintStyle = (
 
 /** 按 `fit`（fill / contain / cover，默认 cover 居中）在当前路径裁剪区内绘制 image paint server */
 const fillImage = (
-  state: CanvasDrawState,
+  runtime: CanvasDrawRuntime,
   spec: ImagePaint,
   bbox: BoundsRect,
   fillOpacity: number | undefined,
   fillRule: CanvasFillRule | undefined,
 ): void => {
-  const { ctx, options } = state;
+  const { context2d, options } = runtime;
   const img = options.getImage?.(spec.href) ?? null;
   if (img === null) {
     if (options.getImage === undefined) {
@@ -288,38 +276,38 @@ const fillImage = (
     return;
   }
 
-  ctx.save();
+  context2d.save();
   try {
-    if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
-    if (fillRule !== undefined) ctx.clip(fillRule);
-    else ctx.clip();
+    if (fillOpacity !== undefined) context2d.globalAlpha *= fillOpacity;
+    if (fillRule !== undefined) context2d.clip(fillRule);
+    else context2d.clip();
     const dimensions = img as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number };
     const iw = dimensions.naturalWidth || dimensions.width || 0;
     const ih = dimensions.naturalHeight || dimensions.height || 0;
     const fit = spec.fit ?? 'cover';
     if (fit === 'fill' || iw <= 0 || ih <= 0) {
-      ctx.drawImage(img, bbox.x, bbox.y, bbox.width, bbox.height);
+      context2d.drawImage(img, bbox.x, bbox.y, bbox.width, bbox.height);
     } else {
       const scale =
         fit === 'contain' ? Math.min(bbox.width / iw, bbox.height / ih) : Math.max(bbox.width / iw, bbox.height / ih);
       const dw = iw * scale;
       const dh = ih * scale;
-      ctx.drawImage(img, bbox.x + (bbox.width - dw) / 2, bbox.y + (bbox.height - dh) / 2, dw, dh);
+      context2d.drawImage(img, bbox.x + (bbox.width - dw) / 2, bbox.y + (bbox.height - dh) / 2, dw, dh);
     }
   } finally {
-    ctx.restore();
+    context2d.restore();
   }
 };
 
-export const fillCurrentPath = (state: CanvasDrawState, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
-  const { ctx, options, resources } = state;
+export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
+  const { context2d, options, resources } = runtime;
   const { fill, stroke, fillOpacity } = primitive;
   const fillRule = primitive.type === 'path' ? primitive.fillRule : undefined;
   if (fill !== undefined && typeof fill !== 'string' && fill.kind === 'resourceRef') {
     const resource = resources.get(fill.id);
     if (resource !== undefined && resource.kind === 'paint') {
       if (resource.spec.kind === 'image') {
-        fillImage(state, resource.spec, bbox, fillOpacity, fillRule);
+        fillImage(runtime, resource.spec, bbox, fillOpacity, fillRule);
         return;
       }
 
@@ -329,11 +317,11 @@ export const fillCurrentPath = (state: CanvasDrawState, primitive: PaintedPrimit
         resource.spec.kind === 'conicGradient'
       ) {
         fillObjectGradient({
-          ctx,
+          context2d,
           spec: resource.spec,
           bbox,
           fillOpacity,
-          drawFill: () => ctx.fill(fillRule),
+          drawFill: () => context2d.fill(fillRule),
           resolveStopColor: (color, opacity) =>
             applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
           warn: message => warnUnsupported(options, 'paint', message),
@@ -343,26 +331,26 @@ export const fillCurrentPath = (state: CanvasDrawState, primitive: PaintedPrimit
     }
   }
 
-  const fillStyle = resolvePaintStyle(state, fill, typeof stroke === 'string' ? stroke : undefined);
+  const fillStyle = resolvePaintStyle(runtime, fill, typeof stroke === 'string' ? stroke : undefined);
   if (fillStyle === undefined) return;
   if (fillOpacity !== undefined) {
-    ctx.save();
+    context2d.save();
     try {
-      ctx.globalAlpha *= fillOpacity;
-      ctx.fillStyle = fillStyle;
-      ctx.fill(fillRule);
+      context2d.globalAlpha *= fillOpacity;
+      context2d.fillStyle = fillStyle;
+      context2d.fill(fillRule);
     } finally {
-      ctx.restore();
+      context2d.restore();
     }
     return;
   }
 
-  ctx.fillStyle = fillStyle;
-  ctx.fill(fillRule);
+  context2d.fillStyle = fillStyle;
+  context2d.fill(fillRule);
 };
 
-export const strokeCurrentPath = (state: CanvasDrawState, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
-  const { ctx, options, resources, gradientPatterns } = state;
+export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, bbox: BoundsRect): void => {
+  const { context2d, options, resources, gradientPatternCache } = runtime;
   const { stroke, strokeOpacity, strokeWidth, dashPattern, dashOffset } = primitive;
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
@@ -377,16 +365,16 @@ export const strokeCurrentPath = (state: CanvasDrawState, primitive: PaintedPrim
         resource.spec.kind === 'conicGradient')
     ) {
       gradientHandled = true;
-      const miterLimit = Number.isFinite(ctx.miterLimit) ? ctx.miterLimit : 10;
-      const effectiveStrokeWidth = strokeWidth ?? ctx.lineWidth;
-      const outset = (effectiveStrokeWidth / 2) * (ctx.lineJoin === 'miter' ? miterLimit : 1);
+      const miterLimit = Number.isFinite(context2d.miterLimit) ? context2d.miterLimit : 10;
+      const effectiveStrokeWidth = strokeWidth ?? context2d.lineWidth;
+      const outset = (effectiveStrokeWidth / 2) * (context2d.lineJoin === 'miter' ? miterLimit : 1);
       strokeStyle = buildGradientStrokeStyle({
-        ctx,
+        context2d,
         spec: resource.spec,
         bbox,
         createOffscreen: options.createOffscreen,
         outset,
-        cache: gradientPatterns,
+        cache: gradientPatternCache,
         cacheKey: stroke.id,
         resolveStopColor: (color, opacity) =>
           applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
@@ -395,24 +383,25 @@ export const strokeCurrentPath = (state: CanvasDrawState, primitive: PaintedPrim
     }
   }
 
-  if (!gradientHandled) strokeStyle = resolvePaintStyle(state, stroke, undefined);
+  if (!gradientHandled) strokeStyle = resolvePaintStyle(runtime, stroke, undefined);
   if (strokeStyle === undefined) return;
+  const resolvedStrokeStyle = strokeStyle;
 
   const paintStroke = (): void => {
-    ctx.strokeStyle = strokeStyle!;
-    if (strokeWidth !== undefined) ctx.lineWidth = strokeWidth;
-    if (strokeOpacity !== undefined) ctx.globalAlpha *= strokeOpacity;
-    ctx.setLineDash(dashPattern ?? []);
-    ctx.lineDashOffset = dashOffset ?? 0;
-    ctx.stroke();
+    context2d.strokeStyle = resolvedStrokeStyle;
+    if (strokeWidth !== undefined) context2d.lineWidth = strokeWidth;
+    if (strokeOpacity !== undefined) context2d.globalAlpha *= strokeOpacity;
+    context2d.setLineDash(dashPattern ?? []);
+    context2d.lineDashOffset = dashOffset ?? 0;
+    context2d.stroke();
   };
 
   if (strokeOpacity !== undefined) {
-    ctx.save();
+    context2d.save();
     try {
       paintStroke();
     } finally {
-      ctx.restore();
+      context2d.restore();
     }
     return;
   }
