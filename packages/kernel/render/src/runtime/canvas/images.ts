@@ -15,121 +15,118 @@ type CanvasImageStage = Readonly<{
   dispose: () => void;
 }>;
 
-/** Canvas 图片缓存的读取、暂存与释放协议 */
-type CanvasImageLoader = Readonly<{
-  /** 读取已提交的图片缓存 */
-  getImage: CanvasImageResolver;
-  /** 为候选图片地址集合建立事务式引用 */
-  stage: (hrefs: ReadonlySet<string>) => CanvasImageStage;
+/** 渲染器生命周期图片资源缓存器，负责事务式引用管理并在已引用图片就绪时请求重绘 */
+export class CanvasImageLoader {
+  private readonly entries = new Map<string, Readonly<{ image: HTMLImageElement; loaded: () => boolean }>>();
+  private isActive = true;
+  private committed = new Set<string>();
+
+  constructor(private readonly onReady: () => void) {}
+
+  /** 读取已就绪的图片缓存，未加载时发起异步加载 */
+  getImage(href: string): CanvasImageSource | null {
+    this.loadImageIfAbsent(href);
+    const entry = this.entries.get(href);
+    return entry?.loaded() === true ? entry.image : null;
+  }
+
+  /** 为候选图片地址集合建立事务式资源引用 */
+  stage(hrefs: ReadonlySet<string>): CanvasImageStage {
+    const created = new Set<string>();
+    const requestedBeforeReady = new Set<string>();
+    const previous = new Set(this.committed);
+
+    try {
+      for (const href of hrefs) {
+        if (!this.entries.has(href)) created.add(href);
+        this.loadImageIfAbsent(href);
+      }
+    } catch (cause) {
+      for (const href of created) if (!this.committed.has(href)) this.release(href);
+      throw cause;
+    }
+
+    let didCommit = false;
+    let didRollback = false;
+
+    return Object.freeze({
+      getImage: (href: string) => {
+        if (!hrefs.has(href)) return null;
+
+        const image = this.getImage(href);
+        if (image === null && this.entries.has(href)) requestedBeforeReady.add(href);
+
+        return image;
+      },
+      commit: () => {
+        if (didCommit || didRollback) return;
+
+        didCommit = true;
+        this.committed = new Set(hrefs);
+        if (
+          this.isActive &&
+          [...requestedBeforeReady].some(href => this.committed.has(href) && this.entries.get(href)?.loaded() === true)
+        ) {
+          const { onReady } = this;
+          onReady();
+        }
+      },
+      rollback: () => {
+        if (didRollback) return;
+
+        didRollback = true;
+        if (didCommit) this.committed = previous;
+
+        for (const href of created) if (!this.committed.has(href)) this.release(href);
+      },
+      dispose: () => {
+        if (!didCommit || didRollback) return;
+        for (const href of previous) if (!this.committed.has(href)) this.release(href);
+      },
+    });
+  }
+
   /** 释放整个渲染器生命周期的图片缓存 */
-  dispose: () => void;
-}>;
+  dispose(): void {
+    if (!this.isActive) return;
 
-/** 创建渲染器生命周期图片缓存，并在已引用图片加载完成时请求重绘 */
-export const createCanvasImageLoader = (onReady: () => void): CanvasImageLoader => {
-  const entries = new Map<string, Readonly<{ image: HTMLImageElement; loaded: () => boolean }>>();
-  let isActive = true;
-  let committed = new Set<string>();
+    this.isActive = false;
 
-  const loadImageIfAbsent = (href: string): void => {
-    if (entries.has(href) || typeof Image === 'undefined') return;
+    for (const { image } of this.entries.values()) {
+      image.onload = null;
+      image.onerror = null;
+    }
+
+    this.entries.clear();
+    this.committed.clear();
+  }
+
+  private loadImageIfAbsent(href: string): void {
+    if (this.entries.has(href) || typeof Image === 'undefined') return;
 
     const image = new Image();
     let loaded = false;
     image.onload = () => {
       loaded = true;
-      if (isActive && committed.has(href)) onReady();
+      if (this.isActive && this.committed.has(href)) {
+        const { onReady } = this;
+        onReady();
+      }
     };
     image.onerror = () => undefined;
-    entries.set(href, Object.freeze({ image, loaded: () => loaded }));
+    this.entries.set(href, Object.freeze({ image, loaded: () => loaded }));
     image.src = href;
-  };
+  }
 
-  const getImage: CanvasImageResolver = href => {
-    loadImageIfAbsent(href);
-    const entry = entries.get(href);
-    return entry?.loaded() === true ? entry.image : null;
-  };
-
-  const release = (href: string): void => {
-    const entry = entries.get(href);
+  private release(href: string): void {
+    const entry = this.entries.get(href);
     if (entry === undefined) return;
 
     entry.image.onload = null;
     entry.image.onerror = null;
-    entries.delete(href);
-  };
-
-  return Object.freeze({
-    getImage,
-    stage: hrefs => {
-      const created = new Set<string>();
-      const requestedBeforeReady = new Set<string>();
-      const previous = new Set(committed);
-
-      try {
-        for (const href of hrefs) {
-          if (!entries.has(href)) created.add(href);
-          loadImageIfAbsent(href);
-        }
-      } catch (cause) {
-        for (const href of created) if (!committed.has(href)) release(href);
-        throw cause;
-      }
-
-      let didCommit = false;
-      let didRollback = false;
-
-      return Object.freeze({
-        getImage: (href: string) => {
-          if (!hrefs.has(href)) return null;
-
-          const image = getImage(href);
-          if (image === null && entries.has(href)) requestedBeforeReady.add(href);
-
-          return image;
-        },
-        commit: () => {
-          if (didCommit || didRollback) return;
-
-          didCommit = true;
-          committed = new Set(hrefs);
-          if (
-            isActive &&
-            [...requestedBeforeReady].some(href => committed.has(href) && entries.get(href)?.loaded() === true)
-          ) {
-            onReady();
-          }
-        },
-        rollback: () => {
-          if (didRollback) return;
-
-          didRollback = true;
-          if (didCommit) committed = previous;
-
-          for (const href of created) if (!committed.has(href)) release(href);
-        },
-        dispose: () => {
-          if (!didCommit || didRollback) return;
-          for (const href of previous) if (!committed.has(href)) release(href);
-        },
-      });
-    },
-    dispose: () => {
-      if (!isActive) return;
-
-      isActive = false;
-
-      for (const { image } of entries.values()) {
-        image.onload = null;
-        image.onerror = null;
-      }
-
-      entries.clear();
-      committed.clear();
-    },
-  });
-};
+    this.entries.delete(href);
+  }
+}
 
 /** 收集当前场景引用的全部图片填充资源地址 */
 export const collectCanvasImageHrefs = (snapshot: SceneRuntimeSnapshot): ReadonlySet<string> =>

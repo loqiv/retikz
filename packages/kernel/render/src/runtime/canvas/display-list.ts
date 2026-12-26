@@ -5,8 +5,7 @@ import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import type { SceneIdentityMap } from '../shared';
-import { createSceneIdentityMap } from '../shared';
+import { SceneIdentityMap } from '../shared';
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
 export type CanvasBounds = Readonly<BoundsRect>;
@@ -132,7 +131,7 @@ export const prepareDisplayListUpdate = (
 
   let byIdentity = displayListIndexCache.get(current);
   if (byIdentity === undefined) {
-    byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
+    byIdentity = new SceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
     displayListIndexCache.set(current, byIdentity);
   }
   const candidate = [...current];

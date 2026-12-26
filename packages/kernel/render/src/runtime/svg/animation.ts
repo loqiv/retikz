@@ -4,8 +4,8 @@ import type { AnimationControls } from '../../_animation';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import { SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { createSceneIdentityMap, runBestEffortCleanup } from '../shared';
-import type { DisposableCleanupQueue, SceneIdentityMap } from '../shared';
+import { runBestEffortCleanup, SceneIdentityMap } from '../shared';
+import type { DisposableCleanupQueue } from '../shared';
 import {
   bindWaapiDescriptorElements,
   prepareWaapiSuspension,
@@ -57,45 +57,71 @@ type CreateSvgAnimationStateInput = Readonly<{
   cleanupQueue: DisposableCleanupQueue<AnimationControls>;
 }>;
 
+/** 聚合场景根与各图元的 SVG 动画控制器并管理统一失活与释放生命周期 */
+class SvgAnimationGroup {
+  readonly controls: AnimationControls;
+
+  private readonly childControls: ReadonlyArray<AnimationControls>;
+  private cleanupStarted = false;
+  private cleanupInProgress = false;
+  private cleanupComplete = false;
+
+  get time(): number {
+    return this.childControls[0]?.time ?? 0;
+  }
+
+  get isRunning(): boolean {
+    return !this.cleanupStarted && this.childControls.some(control => control.isRunning);
+  }
+
+  constructor(private readonly children: ReadonlyArray<SvgAnimationControl>) {
+    this.childControls = children.map(child => child.controls);
+    const group = this;
+    this.controls = Object.freeze({
+      play: () => this.play(),
+      pause: () => this.pause(),
+      seek: timeMs => this.seek(timeMs),
+      dispose: () => this.dispose(),
+      get time() {
+        return group.time;
+      },
+      get isRunning() {
+        return group.isRunning;
+      },
+    });
+  }
+
+  play(): void {
+    if (!this.cleanupStarted) this.childControls.forEach(control => control.play());
+  }
+
+  pause(): void {
+    if (!this.cleanupStarted) this.childControls.forEach(control => control.pause());
+  }
+
+  seek(timeMs: number): void {
+    if (!this.cleanupStarted) this.childControls.forEach(control => control.seek(timeMs));
+  }
+
+  dispose(): void {
+    if (this.cleanupComplete || this.cleanupInProgress) return;
+
+    this.cleanupStarted = true;
+    this.cleanupInProgress = true;
+
+    try {
+      this.children.forEach(child => (child.gate.enabled = false));
+      runBestEffortCleanup(this.childControls.map(control => () => control.dispose()));
+      this.cleanupComplete = true;
+    } finally {
+      this.cleanupInProgress = false;
+    }
+  }
+}
+
 /** 将场景根与各图元的动画控制句柄聚合为单个公开控制器 */
-const combineSvgAnimationControls = (children: ReadonlyArray<SvgAnimationControl>): AnimationControls => {
-  const controls = children.map(child => child.controls);
-  let cleanupStarted = false;
-  let cleanupInProgress = false;
-  let cleanupComplete = false;
-
-  return Object.freeze({
-    play: () => {
-      if (!cleanupStarted) controls.forEach(control => control.play());
-    },
-    pause: () => {
-      if (!cleanupStarted) controls.forEach(control => control.pause());
-    },
-    seek: (timeMs: number) => {
-      if (!cleanupStarted) controls.forEach(control => control.seek(timeMs));
-    },
-    dispose: () => {
-      if (cleanupComplete || cleanupInProgress) return;
-
-      cleanupStarted = true;
-      cleanupInProgress = true;
-
-      try {
-        children.forEach(child => (child.gate.enabled = false));
-        runBestEffortCleanup(controls.map(control => () => control.dispose()));
-        cleanupComplete = true;
-      } finally {
-        cleanupInProgress = false;
-      }
-    },
-    get time() {
-      return controls[0]?.time ?? 0;
-    },
-    get isRunning() {
-      return !cleanupStarted && controls.some(control => control.isRunning);
-    },
-  });
-};
+const combineSvgAnimationControls = (children: ReadonlyArray<SvgAnimationControl>): AnimationControls =>
+  new SvgAnimationGroup(children).controls;
 
 /** 创建受内部门控保护、支持回滚恢复的 WAAPI 动画控制句柄 */
 const createSvgAnimationControl = (
@@ -175,7 +201,7 @@ export const groupSvgWaapiElements = (
     ...(host.matches('[data-retikz-anim]') ? [host] : []),
     ...host.querySelectorAll('[data-retikz-anim]'),
   ];
-  const grouped = createSceneIdentityMap<Array<Element>>([]);
+  const grouped = new SceneIdentityMap<Array<Element>>();
   const root: Array<Element> = [];
 
   for (const descriptor of descriptors) {
@@ -225,10 +251,8 @@ export const createSvgAnimationState = (
 }> => {
   const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
   const grouped = groupSvgWaapiElements(host, snapshot, elements);
-  const previousByIdentity = createSceneIdentityMap(
-    previous?.bindings.map(binding => [binding.identity, binding]) ?? [],
-  );
-  const changeByIdentity = createSceneIdentityMap(
+  const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
+  const changeByIdentity = new SceneIdentityMap(
     diff.occurrences.map(change => [change.identity, change.kind] as const),
   );
   const created: Array<SvgAnimationControl> = [];

@@ -4,63 +4,60 @@ import type { SceneIdentity } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
+type SceneIdentityMapNode<TValue> = {
+  children: Map<string, SceneIdentityMapNode<TValue>>;
+  entry?: Readonly<{ value: TValue }>;
+};
+
+/** 同一语义归属者的公开 ID 聚合状态 */
+type SemanticOwnerPublicIdState = {
+  /** 首次出现的公开 ID */
+  publicId: string;
+  /** 是否出现相互冲突的公开 ID */
+  ambiguous: boolean;
+};
+
 /** 判断动态值是否为普通对象 */
 const isPlainObject = (value: object): boolean => {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };
 
-type SceneIdentityMapNode<TValue> = {
-  children: Map<string, SceneIdentityMapNode<TValue>>;
-  entry?: Readonly<{ value: TValue }>;
-};
+/** 基于前缀树维护路径唯一性与自动裁剪的场景身份值索引 */
+export class SceneIdentityMap<TValue> {
+  private readonly root: SceneIdentityMapNode<TValue> = { children: new Map() };
 
-/** 基于结构化身份路径的值索引 */
-export type SceneIdentityMap<TValue> = Readonly<{
-  /** 查询指定身份对应的值 */
-  get: (identity: SceneIdentity) => TValue | undefined;
-  /** 为尚不存在的身份写入值，已存在时返回 `false` */
-  set: (identity: SceneIdentity, value: TValue) => boolean;
-  /** 删除指定身份的记录，不存在时返回 `false` */
-  delete: (identity: SceneIdentity) => boolean;
-}>;
-
-/** 创建基于前缀树的场景身份值索引；初始条目存在重复路径时抛出错误 */
-export const createSceneIdentityMap = <TValue>(
-  entries: ReadonlyArray<readonly [SceneIdentity, TValue]>,
-): SceneIdentityMap<TValue> => {
-  const root: SceneIdentityMapNode<TValue> = { children: new Map() };
-
-  const locate = (identity: SceneIdentity, create: boolean): SceneIdentityMapNode<TValue> | undefined => {
-    let current = root;
-    for (const segment of identity.path) {
-      let child: SceneIdentityMapNode<TValue> | undefined = current.children.get(segment);
-      if (child === undefined) {
-        if (!create) return undefined;
-        child = { children: new Map() };
-        current.children.set(segment, child);
+  constructor(entries: ReadonlyArray<readonly [SceneIdentity, TValue]> = []) {
+    for (const [identity, value] of entries) {
+      if (!this.set(identity, value)) {
+        throw new RetikzRenderError({
+          code: RetikzRenderErrorCode.SceneIdentityInvalid,
+          message: 'Duplicate runtime identity path',
+          cause: createSceneIdentity(identity.path),
+        });
       }
-
-      current = child;
     }
+  }
 
-    return current;
-  };
+  /** 查询指定身份对应的值 */
+  get(identity: SceneIdentity): TValue | undefined {
+    return this.locate(identity, false)?.entry?.value;
+  }
 
-  const get = (identity: SceneIdentity): TValue | undefined => locate(identity, false)?.entry?.value;
-
-  const set = (identity: SceneIdentity, value: TValue): boolean => {
-    const node = locate(identity, true);
+  /** 为尚不存在的身份写入值，已存在时返回 `false` */
+  set(identity: SceneIdentity, value: TValue): boolean {
+    const node = this.locate(identity, true);
     if (node === undefined || node.entry !== undefined) return false;
 
     node.entry = { value };
 
     return true;
-  };
+  }
 
-  const remove = (identity: SceneIdentity): boolean => {
+  /** 删除指定身份的记录并自底向上裁剪空分支，不存在时返回 `false` */
+  delete(identity: SceneIdentity): boolean {
     const trail: Array<readonly [SceneIdentityMapNode<TValue>, string, SceneIdentityMapNode<TValue>]> = [];
-    let current = root;
+    let current = this.root;
     for (const segment of identity.path) {
       const child = current.children.get(segment);
       if (child === undefined) return false;
@@ -79,33 +76,30 @@ export const createSceneIdentityMap = <TValue>(
     }
 
     return true;
-  };
-
-  for (const [identity, value] of entries) {
-    if (!set(identity, value))
-      throw new RetikzRenderError({
-        code: RetikzRenderErrorCode.SceneIdentityInvalid,
-        message: 'Duplicate runtime identity path',
-        cause: createSceneIdentity(identity.path),
-      });
   }
 
-  return Object.freeze({ get, set, delete: remove });
-};
+  private locate(identity: SceneIdentity, create: boolean): SceneIdentityMapNode<TValue> | undefined {
+    let current = this.root;
+    for (const segment of identity.path) {
+      let child: SceneIdentityMapNode<TValue> | undefined = current.children.get(segment);
+      if (child === undefined) {
+        if (!create) return undefined;
+        child = { children: new Map() };
+        current.children.set(segment, child);
+      }
 
-/** 同一语义归属者的公开 ID 聚合状态 */
-type SemanticOwnerPublicIdState = {
-  /** 首次出现的公开 ID */
-  publicId: string;
-  /** 是否出现相互冲突的公开 ID */
-  ambiguous: boolean;
-};
+      current = child;
+    }
+
+    return current;
+  }
+}
 
 /** 按语义归属者聚合可供匿名图元继承的唯一公开 ID；相同 ID 重复出现视为唯一，冲突时不提供回退 */
 export const createSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {
-  const stateByOwner = createSceneIdentityMap<SemanticOwnerPublicIdState>([]);
+  const stateByOwner = new SceneIdentityMap<SemanticOwnerPublicIdState>();
   const states: Array<readonly [SceneIdentity, SemanticOwnerPublicIdState]> = [];
 
   for (const node of topology) {
@@ -119,7 +113,7 @@ export const createSemanticOwnerPublicIdMap = (
     } else if (existing.publicId !== node.publicId) existing.ambiguous = true;
   }
 
-  return createSceneIdentityMap(
+  return new SceneIdentityMap(
     states.flatMap(([identity, state]) => (state.ambiguous ? [] : ([[identity, state.publicId]] as const))),
   );
 };
@@ -188,38 +182,27 @@ export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void 
 };
 
 /** 跨提交周期保留释放失败对象的延迟清理队列 */
-export type DisposableCleanupQueue<T extends Readonly<{ dispose: () => void }>> = Readonly<{
+export class DisposableCleanupQueue<T extends Readonly<{ dispose: () => void }>> {
+  private readonly pending = new Set<T>();
+
   /** 尝试释放对象；失败时保留到待重试队列 */
-  dispose: (item: T) => void;
-  /** 直接登记已确认初次释放失败的对象 */
-  retain: (item: T) => void;
-  /** 尽力重试队列中全部待释放对象 */
-  disposePending: () => void;
-}>;
-
-/** 创建跨提交周期保留释放失败对象的延迟清理队列 */
-export const createDisposableCleanupQueue = <
-  T extends Readonly<{ dispose: () => void }>,
->(): DisposableCleanupQueue<T> => {
-  const pending = new Set<T>();
-
-  const dispose = (item: T): void => {
+  dispose(item: T): void {
     try {
       item.dispose();
-      pending.delete(item);
+      this.pending.delete(item);
     } catch (cause) {
-      pending.add(item);
+      this.pending.add(item);
       throw cause;
     }
-  };
+  }
 
-  const retain = (item: T): void => {
-    pending.add(item);
-  };
+  /** 直接登记已确认初次释放失败的对象 */
+  retain(item: T): void {
+    this.pending.add(item);
+  }
 
-  const disposePending = (): void => {
-    runBestEffortCleanup([...pending].map(item => () => dispose(item)));
-  };
-
-  return Object.freeze({ dispose, retain, disposePending });
-};
+  /** 尽力重试队列中全部待释放对象 */
+  disposePending(): void {
+    runBestEffortCleanup([...this.pending].map(item => () => this.dispose(item)));
+  }
+}

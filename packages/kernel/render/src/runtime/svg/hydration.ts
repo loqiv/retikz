@@ -10,8 +10,7 @@ import type {
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
-import type { SceneIdentityMap } from '../shared';
-import { createPublicIdPrimitivePathMap, createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../shared';
+import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../shared';
 import { groupSvgWaapiElements } from './animation';
 
 /** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
@@ -87,7 +86,7 @@ export const buildSvgHydrationBinding = (
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const animationElementsByIdentity = hasSceneAnimations(scene)
-    ? createSceneIdentityMap(
+    ? new SceneIdentityMap(
         groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
           group => [group.identity, group.elements] as const,
         ),

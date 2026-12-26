@@ -12,15 +12,26 @@ import type { MutationJournal } from './dom';
 import { createSvgElement, reconcileElement } from './dom';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgPatchSubtree } from './subtree-index';
 
+/** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
+const simpleScenes = new WeakMap<Scene, boolean>();
+
+export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
+
 type PatchPrimitive =
   | ScenePrimitive
   | (Omit<Extract<ScenePrimitive, { type: 'group' }>, 'children'> & { children?: undefined });
 
-export const hasPrimitiveAnimation = (primitive: PatchPrimitive): boolean =>
+/** 准备阶段已完成目标解析的实体级 DOM 变更指令 */
+type PreparedEntityPatch =
+  | Readonly<{ kind: 'remove'; element: SVGElement }>
+  | Readonly<({ kind: 'move' } | { kind: 'insert' }) & { element: SVGElement; parent: Node; before: Node | null }>
+  | Readonly<{ kind: 'update'; descriptor: SvgNode; element: SVGElement; existing: SVGElement; isGroup: boolean }>;
+
+const hasPrimitiveAnimation = (primitive: PatchPrimitive): boolean =>
   (primitive.animations?.length ?? 0) > 0 ||
   (primitive.type === 'group' && (primitive.children?.some(child => hasPrimitiveAnimation(child)) ?? false));
 
-export const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean => {
+const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean => {
   const candidate = primitive as PatchPrimitive & Readonly<Record<string, unknown>>;
   if (
     Reflect.get(candidate, 'shadow') !== undefined ||
@@ -38,8 +49,63 @@ export const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boo
   return false;
 };
 
-/** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
-const simpleScenes = new WeakMap<Scene, boolean>();
+const patchIntroducesComplexFeature = (patch: ScenePatch): boolean => {
+  for (const outputPatch of patch.patches) {
+    const primitive =
+      outputPatch.kind === 'insert'
+        ? outputPatch.subtree.primitive
+        : outputPatch.kind === 'update'
+          ? outputPatch.primitive
+          : undefined;
+    if (primitive !== undefined && (hasPrimitiveAnimation(primitive) || doesPrimitiveNeedDerivedResource(primitive))) {
+      return true;
+    }
+  }
+  return false;
+};
+
+/** 事务内的新宿主立即参与后续寻址；仅在提交或回滚时切换实际索引项 */
+class StagedSvgElementIndex {
+  private readonly edits = new Map<string, { identity: SceneIdentity; before?: SVGElement; next?: SVGElement }>();
+
+  constructor(private readonly current: SceneIdentityMap<SVGElement>) {}
+
+  get(identity: SceneIdentity): SVGElement | undefined {
+    const entry = this.edits.get(encodePropertyPath(identity.path));
+    return entry ? entry.next : this.current.get(identity);
+  }
+
+  set(identity: SceneIdentity, next?: SVGElement): boolean {
+    const key = encodePropertyPath(identity.path);
+    const prior = this.edits.get(key);
+    this.edits.set(key, { identity, before: prior ? prior.before : this.current.get(identity), next });
+    return true;
+  }
+
+  delete(identity: SceneIdentity): boolean {
+    return this.set(identity);
+  }
+
+  isPrepared(identity: SceneIdentity): boolean {
+    return this.edits.has(encodePropertyPath(identity.path));
+  }
+
+  publish(): void {
+    this.apply('next');
+  }
+
+  restore(): void {
+    this.apply('before');
+  }
+
+  private apply(side: 'before' | 'next'): void {
+    for (const entry of this.edits.values()) {
+      this.current.delete(entry.identity);
+      const element = entry[side];
+      if (element) this.current.set(entry.identity, element);
+    }
+  }
+}
 
 export const markSimpleScene = (scene: Scene): void => {
   simpleScenes.set(scene, true);
@@ -57,23 +123,6 @@ export const canUseEntityPatch = (snapshot: SceneRuntimeSnapshot): boolean => {
     );
   simpleScenes.set(snapshot.scene, supported);
   return supported;
-};
-
-export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
-
-const patchIntroducesComplexFeature = (patch: ScenePatch): boolean => {
-  for (const outputPatch of patch.patches) {
-    const primitive =
-      outputPatch.kind === 'insert'
-        ? outputPatch.subtree.primitive
-        : outputPatch.kind === 'update'
-          ? outputPatch.primitive
-          : undefined;
-    if (primitive !== undefined && (hasPrimitiveAnimation(primitive) || doesPrimitiveNeedDerivedResource(primitive))) {
-      return true;
-    }
-  }
-  return false;
 };
 
 export const canApplyEntityPatch = (
@@ -97,40 +146,34 @@ export const canApplyEntityPatch = (
   return supported;
 };
 
-/** 准备阶段已完成目标解析的实体级 DOM 变更指令 */
-type PreparedEntityPatch =
-  | Readonly<{ kind: 'remove'; element: SVGElement }>
-  | Readonly<({ kind: 'move' } | { kind: 'insert' }) & { element: SVGElement; parent: Node; before: Node | null }>
-  | Readonly<{ kind: 'update'; descriptor: SvgNode; element: SVGElement; existing: SVGElement; isGroup: boolean }>;
+/** 准备局部纯属性更新列表；任一补丁不满足原地更新条件时返回 `undefined` 以回退常规路径 */
+export const preparePureAttributeUpdates = (input: {
+  host: SVGSVGElement;
+  patch: ScenePatch;
+  snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
+  options: SvgRendererImmutableOptions;
+  currentElements: SceneIdentityMap<SVGElement>;
+}): ReadonlyArray<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> | undefined => {
+  const { host, patch, snapshot, config, options, currentElements } = input;
+  if (!patch.patches.every(item => item.kind === 'update')) return undefined;
 
-/** 事务内的新宿主立即参与后续寻址；只在提交时切换实际索引项 */
-const stageSvgElements = (current: SceneIdentityMap<SVGElement>) => {
-  const edits = new Map<string, { identity: SceneIdentity; before?: SVGElement; next?: SVGElement }>();
-  const get = (identity: SceneIdentity) => {
-    const entry = edits.get(encodePropertyPath(identity.path));
-    return entry ? entry.next : current.get(identity);
-  };
-  const put = (identity: SceneIdentity, next?: SVGElement) => {
-    const key = encodePropertyPath(identity.path);
-    const prior = edits.get(key);
-    edits.set(key, { identity, before: prior ? prior.before : current.get(identity), next });
-    return true;
-  };
-  const apply = (side: 'before' | 'next') => {
-    for (const entry of edits.values()) {
-      current.delete(entry.identity);
-      const element = entry[side];
-      if (element) current.set(entry.identity, element);
+  const updates: Array<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> = [];
+  for (const item of patch.patches) {
+    const subtree = svgPatchSubtree(item);
+    if (hasPrimitiveAnimation(subtree.primitive) || doesPrimitiveNeedDerivedResource(subtree.primitive)) {
+      return undefined;
     }
-  };
-  return {
-    get,
-    set: put,
-    delete: (id: SceneIdentity) => put(id),
-    publish: () => apply('next'),
-    restore: () => apply('before'),
-    isPrepared: (identity: SceneIdentity) => edits.has(encodePropertyPath(identity.path)),
-  };
+    const element = currentElements.get(item.identity);
+    if (!element || !host.contains(element)) {
+      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
+    }
+    const descriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
+    if (element.localName !== descriptor.tag) return undefined;
+    updates.push({ element, descriptor, reconcileChildren: item.primitive.type !== 'group' });
+  }
+
+  return updates;
 };
 
 /** 准备实体级 DOM 变更计划与候选元素索引 */
@@ -144,7 +187,7 @@ export const prepareEntityPatchPlan = (input: {
   frame: Pick<PreparedSceneFrame, 'visitChanges'>;
 }): Readonly<{ patches: ReadonlyArray<PreparedEntityPatch>; publish: () => void; restore: () => void }> => {
   const { host, patch, snapshot, config, options, currentElements, frame } = input;
-  const candidates = stageSvgElements(currentElements);
+  const candidates = new StagedSvgElementIndex(currentElements);
   const elementFor = (identity: SceneIdentity) => {
     const element = candidates.get(identity);
     if (!element || (!candidates.isPrepared(identity) && element !== host && !host.contains(element)))
@@ -188,7 +231,7 @@ export const prepareEntityPatchPlan = (input: {
   frame.visitChanges((identity, _before, after) => {
     if (!after) candidates.delete(identity);
   });
-  return { patches, publish: candidates.publish, restore: candidates.restore };
+  return { patches, publish: () => candidates.publish(), restore: () => candidates.restore() };
 };
 
 /** 通过可逆变更日志原子应用已准备好的实体级 DOM 变更计划 */

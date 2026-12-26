@@ -10,8 +10,7 @@ import { buildSvgDocument } from '../../svg';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { SvgRendererImmutableOptions } from '../renderer';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
-import type { SceneIdentityMap } from '../shared';
-import { createSceneIdentityMap } from '../shared';
+import { SceneIdentityMap } from '../shared';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;
@@ -235,14 +234,14 @@ export const buildFullElementIndex = (
     visit(primitive, primitiveDescriptor, element, ['primitives', index]);
   });
 
-  return createSceneIdentityMap(entries);
+  return new SceneIdentityMap(entries);
 };
 
 /** 将已创建的无动画子树元素写入候选 `SceneIdentity` 索引 */
 export const indexSubtreeElements = (
   root: SVGElement,
   subtree: SvgSubtree,
-  target: SceneIdentityMap<SVGElement>,
+  target: Pick<SceneIdentityMap<SVGElement>, 'set'>,
 ): void => {
   const topologyByPath = new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
 

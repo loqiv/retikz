@@ -11,8 +11,7 @@ import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '.
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import { primitiveAtPath } from '../scene-frame';
-import { createSceneIdentityMap, createSemanticOwnerPublicIdMap } from '../shared';
-import type { SceneIdentityMap } from '../shared';
+import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
 
 /** Canvas 动画场景的身份与公开 ID 索引 */
@@ -112,7 +111,7 @@ export const createCanvasAnimationOccurrenceIndex = (
   previous: CanvasAnimationOccurrenceIndex | undefined,
   allocateToken: () => string,
 ): CanvasAnimationOccurrenceIndex => {
-  const tokenByIdentity = createSceneIdentityMap<string>([]);
+  const tokenByIdentity = new SceneIdentityMap<string>();
   const tokenByPath = new Map<string, string>();
   const tokensByPublicId = new Map<string, Array<string>>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);

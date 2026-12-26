@@ -4,46 +4,13 @@ import { isWaapiAnimationStyleOwned } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/** SVG 原地提交使用的可逆 DOM 变更日志 */
-export type MutationJournal = Readonly<{
-  mutate: (apply: () => void, undo: () => void) => void;
-  rollback: () => void;
+/** `reconcileElement` 的可选控制项 */
+type ReconcileElementOptions = Readonly<{
+  preserveExternalAttributes?: boolean;
+  previouslyOwnedAttributes?: ReadonlySet<string>;
+  previouslyOwnedStyles?: ReadonlySet<string>;
+  reconcileChildren?: boolean;
 }>;
-
-/** 创建按执行逆序撤销 DOM 变更的日志；回滚失败时尽力完成剩余撤销并重抛首个错误 */
-export const createMutationJournal = (): MutationJournal => {
-  const undoActions: Array<() => void> = [];
-  return Object.freeze({
-    mutate: (apply, undo) => {
-      undoActions.push(undo);
-      apply();
-    },
-    rollback: () => {
-      const pending = [...undoActions].reverse();
-      undoActions.length = 0;
-      runBestEffortCleanup(pending);
-    },
-  });
-};
-
-/** 根据 SVG 描述节点创建尚未写入身份索引的 DOM 子树 */
-export const createSvgElement = (document: Document, node: SvgNode): SVGElement => {
-  const element = document.createElementNS(SVG_NAMESPACE, node.tag);
-
-  for (const [key, value] of Object.entries(node.attrs)) {
-    if (value !== undefined) element.setAttribute(key, String(value));
-  }
-
-  for (const [key, value] of Object.entries(node.style ?? {})) {
-    if (value !== undefined && value !== null) element.style.setProperty(key, String(value));
-  }
-
-  for (const child of node.children ?? []) {
-    element.appendChild(typeof child === 'string' ? document.createTextNode(child) : createSvgElement(document, child));
-  }
-
-  return element;
-};
 
 /** 为单个由渲染器托管的属性记录可逆更新 */
 const reconcileAttribute = (
@@ -94,6 +61,43 @@ const elementKey = (element: Element): string | undefined => {
   return id === null ? undefined : `id:${id}`;
 };
 
+/** SVG 原地提交使用的可逆 DOM 变更日志；回滚时按逆序尽力撤销全部变更并重抛首个错误 */
+export class MutationJournal {
+  private readonly undoActions: Array<() => void> = [];
+
+  /** 先登记撤销回调再执行变更，确保中途失败仍可回滚 */
+  mutate(apply: () => void, undo: () => void): void {
+    this.undoActions.push(undo);
+    apply();
+  }
+
+  /** 按执行逆序撤销所有已记录的变更并清空日志 */
+  rollback(): void {
+    const pending = [...this.undoActions].reverse();
+    this.undoActions.length = 0;
+    runBestEffortCleanup(pending);
+  }
+}
+
+/** 根据 SVG 描述节点创建尚未写入身份索引的 DOM 子树 */
+export const createSvgElement = (document: Document, node: SvgNode): SVGElement => {
+  const element = document.createElementNS(SVG_NAMESPACE, node.tag);
+
+  for (const [key, value] of Object.entries(node.attrs)) {
+    if (value !== undefined) element.setAttribute(key, String(value));
+  }
+
+  for (const [key, value] of Object.entries(node.style ?? {})) {
+    if (value !== undefined && value !== null) element.style.setProperty(key, String(value));
+  }
+
+  for (const child of node.children ?? []) {
+    element.appendChild(typeof child === 'string' ? document.createTextNode(child) : createSvgElement(document, child));
+  }
+
+  return element;
+};
+
 /** 在父节点的后缀子元素中查找与描述节点标签和匹配键一致的复用候选 */
 export const findElementCandidate = (parent: SVGElement, start: number, node: SvgNode): SVGElement | undefined => {
   const key = descriptorKey(node);
@@ -108,14 +112,6 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
 
   return undefined;
 };
-
-/** `reconcileElement` 的可选控制项 */
-type ReconcileElementOptions = Readonly<{
-  preserveExternalAttributes?: boolean;
-  previouslyOwnedAttributes?: ReadonlySet<string>;
-  previouslyOwnedStyles?: ReadonlySet<string>;
-  reconcileChildren?: boolean;
-}>;
 
 /** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到日志以便回滚 */
 export const reconcileElement = (
