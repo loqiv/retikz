@@ -6,7 +6,7 @@ import type { HydrationContextBuilder, HydrationContext } from './context';
 import { noopAnimationControls } from './context';
 import type { ElementHandlers, HydrationHandlers, Locate, HydrationTarget } from './events';
 import { EVENT_DOM_TYPE, RetikzEvent } from './events';
-import { createHydrationSetupError } from './setup-failure';
+import { createHydrationSetupError } from './setup';
 
 /** `HydrationController.update` 接受的增量更新输入 */
 export type HydrationUpdateInput = Readonly<{
