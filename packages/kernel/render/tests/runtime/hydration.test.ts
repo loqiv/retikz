@@ -1246,4 +1246,46 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
 
     executor.dispose();
   });
+
+  it('F-14：Canvas 空补丁纯回调更新直接复用既有 CanvasHitCache，不重复克隆命中场景', async () => {
+    const { buildCanvasHydrationBinding } = await import('../../src/runtime/canvas/hydration');
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const sharedScene: SceneRuntimeSnapshot['scene'] = {
+      layout: { x: 0, y: 0, width: 40, height: 40 },
+      resources: { paints: [], clips: [] },
+      animations: [],
+      primitives: [{ type: 'rect', id: 'box', x: 0, y: 0, width: 20, height: 20, fill: '#ef4444' }],
+    };
+    const makeSnap = (revision: number): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: sharedScene,
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+    const host = document.createElement('canvas');
+
+    const first = buildCanvasHydrationBinding(
+      host,
+      makeSnap(0),
+      { handlerContributions: [{ registration: 0, handlers: { box: { click: vi.fn() } } }] },
+      undefined,
+      undefined,
+      false,
+    );
+    expect(first.hitCache).toBeDefined();
+
+    // 新 revision 的空补丁 snapshot 对象不同，但 canReuseHitCache=true 时必须复用同一 hitCache 实例
+    const second = buildCanvasHydrationBinding(
+      host,
+      makeSnap(1),
+      { handlerContributions: [{ registration: 1, handlers: { box: { click: vi.fn() } } }] },
+      undefined,
+      first.hitCache,
+      true,
+    );
+    expect(second.hitCache).toBe(first.hitCache);
+  });
 });

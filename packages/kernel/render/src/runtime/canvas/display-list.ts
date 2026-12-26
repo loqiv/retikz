@@ -16,7 +16,7 @@ export type CanvasDisplayItem = Readonly<{
   identity: SceneIdentity;
   /** 当前修订中的顶层图元 */
   primitive: ScenePrimitive;
-  /** 覆盖描边、投影与变换的保守脏区边界 */
+  /** 覆盖描边与文本余量的保守脏区边界（含阴影、裁剪、箭头、变换或动画的图元会回退全量重绘） */
   bounds: CanvasBounds;
 }>;
 
@@ -32,19 +32,10 @@ const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
 
 /** 计算可安全局部重绘的保守墨水边界，无法安全证明时返回 `undefined` 以回退全量重绘 */
 const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined => {
-  const candidate = primitive as ScenePrimitive & Readonly<Record<string, unknown>>;
-  if (
-    Reflect.get(candidate, 'shadow') !== undefined ||
-    Reflect.get(candidate, 'clipRef') !== undefined ||
-    Reflect.get(candidate, 'arrowStart') !== undefined ||
-    Reflect.get(candidate, 'arrowEnd') !== undefined ||
-    (primitive.animations?.length ?? 0) > 0
-  ) {
-    return undefined;
-  }
+  if ((primitive.animations?.length ?? 0) > 0) return undefined;
 
   if (primitive.type === 'group') {
-    if ((primitive.transforms?.length ?? 0) > 0) return undefined;
+    if (primitive.clipRef !== undefined || (primitive.transforms?.length ?? 0) > 0) return undefined;
 
     let bounds: CanvasBounds | undefined;
 
@@ -55,6 +46,11 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
     }
 
     return bounds;
+  }
+
+  if (primitive.type !== 'text' && primitive.shadow !== undefined) return undefined;
+  if (primitive.type === 'path' && (primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined)) {
+    return undefined;
   }
 
   let bounds: CanvasBounds;
@@ -120,13 +116,13 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
     const bounds = primitiveBounds(primitive);
     if (node === undefined || bounds === undefined) return undefined;
 
-    items.push(Object.freeze({ identity: node.identity, primitive, bounds }));
+    items.push({ identity: node.identity, primitive, bounds });
   }
 
-  return Object.freeze(items);
+  return items;
 };
 
-/** 将仅包含顶层更新的补丁转换为候选显示列表与新旧脏区并集 */
+/** 将仅包含更新的补丁按所属顶层图元归并后转换为候选显示列表与新旧脏区并集（支持嵌套子图元更新） */
 export const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
@@ -141,26 +137,29 @@ export const prepareDisplayListUpdate = (
     byIdentity = new SceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
     displayListIndexCache.set(current, byIdentity);
   }
-  const candidate = [...current];
-  let dirty: CanvasBounds | undefined;
 
+  // 多个子补丁命中同一顶层图元时先按顶层下标去重，避免重复计算同一棵子树的保守边界
+  const updatedRoots = new Map<number, Readonly<{ identity: SceneIdentity; primitive: ScenePrimitive }>>();
   for (const outputPatch of patch.patches) {
     const { binding, primitive } = rootOf(outputPatch.identity);
     const index = byIdentity.get(binding.identity);
+    if (index === undefined) return undefined;
+    updatedRoots.set(index, { identity: binding.identity, primitive });
+  }
+
+  const candidate = [...current];
+  let dirty: CanvasBounds | undefined;
+
+  for (const [index, { identity, primitive }] of updatedRoots) {
     const bounds = primitiveBounds(primitive);
-    if (index === undefined || bounds === undefined) return undefined;
+    if (bounds === undefined) return undefined;
 
     const previous = candidate[index];
-    candidate[index] = Object.freeze({
-      identity: binding.identity,
-      primitive,
-      bounds,
-    });
+    candidate[index] = { identity, primitive, bounds };
     dirty = mergeBoundsRects(dirty, previous.bounds, bounds);
   }
 
   if (dirty === undefined) return undefined;
-  const frozenCandidate = Object.freeze(candidate);
-  displayListIndexCache.set(frozenCandidate, byIdentity);
-  return Object.freeze({ items: frozenCandidate, dirty });
+  displayListIndexCache.set(candidate, byIdentity);
+  return { items: candidate, dirty };
 };

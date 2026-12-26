@@ -4,6 +4,32 @@ import { runBestEffortCleanup } from '../_shared';
 import { isWaapiAnimationStyleOwned, prepareWaapiOwnedStyleBaseClaim } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
+
+/** 将节点可逆移动或插入到指定父节点及参照子节点之前 */
+export const moveNode = (parent: Node, node: Node, before: Node | null, journal: MutationJournal): void => {
+  const previousParent = node.parentNode;
+  const previousNext = node.nextSibling;
+  journal.mutate(
+    () => parent.insertBefore(node, before),
+    () => {
+      if (previousParent === null) node.parentNode?.removeChild(node);
+      else previousParent.insertBefore(node, previousNext);
+    },
+  );
+};
+
+/** 可逆移除父节点下标 `count` 之后的全部尾部子节点 */
+export const truncateChildren = (parent: Node, count: number, journal: MutationJournal): void => {
+  while (parent.childNodes.length > count) {
+    const child = parent.childNodes[count];
+    const next = child.nextSibling;
+    journal.mutate(
+      () => parent.removeChild(child),
+      () => parent.insertBefore(child, next),
+    );
+  }
+};
 
 /** `reconcileElement` 的可选控制项 */
 type ReconcileElementOptions = Readonly<{
@@ -127,8 +153,8 @@ export const reconcileElement = (
 ): void => {
   const {
     preserveExternalAttributes = false,
-    previouslyOwnedAttributes = new Set<string>(),
-    previouslyOwnedStyles = new Set<string>(),
+    previouslyOwnedAttributes = EMPTY_STRING_SET,
+    previouslyOwnedStyles = EMPTY_STRING_SET,
     reconcileChildren = true,
   } = options;
   const nextAttributes = new Map(
@@ -211,24 +237,13 @@ export const reconcileElement = (
       continue;
     }
     if (candidate !== current) {
-      const previousNext = candidate.nextSibling;
-      journal.mutate(
-        () => element.insertBefore(candidate, current ?? null),
-        () => element.insertBefore(candidate, previousNext),
-      );
+      moveNode(element, candidate, current ?? null, journal);
     }
 
     reconcileElement(candidate, desired, journal);
   }
 
-  while (element.childNodes.length > desiredChildren.length) {
-    const child = element.childNodes[desiredChildren.length];
-    const next = child.nextSibling;
-    journal.mutate(
-      () => child.remove(),
-      () => element.insertBefore(child, next),
-    );
-  }
+  truncateChildren(element, desiredChildren.length, journal);
 };
 
 export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, root: boolean): boolean => {

@@ -42,7 +42,6 @@ type CommittedCanvasState = {
   hydration: HydrationController | undefined;
   hydrationBinding: CanvasHydrationBinding | undefined;
   hitCache: CanvasHitCache | undefined;
-  paintConfig: InputRenderRuntimeConfig['animation'];
   displayList: ReadonlyArray<CanvasDisplayItem> | undefined;
   config: InputRenderRuntimeConfig | undefined;
   hostStyle: CanvasHostStyle | undefined;
@@ -58,7 +57,6 @@ class BuiltinCanvasRenderer {
     hydration: undefined,
     hydrationBinding: undefined,
     hitCache: undefined,
-    paintConfig: undefined,
     displayList: undefined,
     config: undefined,
     hostStyle: undefined,
@@ -79,7 +77,7 @@ class BuiltinCanvasRenderer {
     });
     const onRedraw = () => this.redraw();
     this.imageLoader = new CanvasImageLoader(onRedraw);
-    this.getImage = href => this.imageLoader.getImage(href);
+    this.getImage = href => this.imageLoader.ensureImage(href);
     this.themeObserver = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(onRedraw);
     this.themeObserver?.observe(host.ownerDocument.documentElement, {
       attributes: true,
@@ -131,7 +129,12 @@ class BuiltinCanvasRenderer {
         config.animation?.snapshotAt === undefined &&
         hasSceneAnimations(prepareRuntimeSceneContent(snapshot.scene)) &&
         !replaceScene &&
-        isJsonStructurallyEqual(this.committed.paintConfig, config.animation);
+        isJsonStructurallyEqual(this.committed.config?.animation, config.animation);
+      const canReuseHitCache =
+        patch !== undefined &&
+        patch.patches.length === 0 &&
+        patch.root === undefined &&
+        this.committed.snapshot?.scene === snapshot.scene;
       const candidateTime = reuseAnimation
         ? this.committed.animation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
@@ -152,7 +155,7 @@ class BuiltinCanvasRenderer {
           options: this.options,
           currentSnapshot: this.committed.snapshot,
           currentBitmap: this.committed.bitmap,
-          currentPaintConfig: this.committed.paintConfig,
+          currentPaintConfig: this.committed.config?.animation,
           currentDisplayList: this.committed.displayList,
           currentHostStyle: this.committed.hostStyle,
           candidateTime,
@@ -162,7 +165,7 @@ class BuiltinCanvasRenderer {
         });
 
       const previous: CommittedCanvasState = { ...this.committed };
-      const previousHostSize = Object.freeze({ width: this.host.width, height: this.host.height });
+      const previousHostSize = { width: this.host.width, height: this.host.height };
       let animation: CanvasAnimationState | undefined;
 
       const disposeCandidateAnimation = (): void => {
@@ -197,7 +200,7 @@ class BuiltinCanvasRenderer {
       let committedBitmapMutated = false;
       let hydrationApplied = false;
 
-      return Object.freeze({
+      return {
         commit: () => {
           if (!reuseBitmap) {
             if (incrementalBitmap?.kind === 'dirty' && previous.bitmap !== undefined) {
@@ -262,6 +265,7 @@ class BuiltinCanvasRenderer {
             config,
             animation,
             previous.hitCache,
+            canReuseHitCache,
           );
           hydrationBinding = preparedHydration.binding;
           hitCache = preparedHydration.hitCache;
@@ -286,7 +290,6 @@ class BuiltinCanvasRenderer {
             hydrationBinding,
             hitCache,
             animation,
-            paintConfig: config.animation,
             displayList: candidateDisplayList,
             config,
             hostStyle,
@@ -367,7 +370,7 @@ class BuiltinCanvasRenderer {
             () => imageStage.dispose(),
           ]);
         },
-      });
+      };
     } catch (cause) {
       imageStage.rollback();
       throw cause;
@@ -409,9 +412,9 @@ class BuiltinCanvasRenderer {
       () => {
         this.committed.bitmap = undefined;
         this.committed.snapshot = undefined;
-        this.committed.paintConfig = undefined;
         this.committed.displayList = undefined;
         this.committed.config = undefined;
+        this.committed.hostStyle = undefined;
       },
     ]);
   }

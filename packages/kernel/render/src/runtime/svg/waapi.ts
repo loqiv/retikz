@@ -53,8 +53,6 @@ const waapiBindingSetupFailures = new WeakMap<
   Readonly<{ cause: unknown; controls: AnimationControls }>
 >();
 
-const waapiSuspendHandlers = new WeakMap<AnimationControls, () => WaapiSuspension>();
-
 /** 创建 WAAPI 绑定初始化与初次清理双重失败错误，并附加可重试控制器 */
 const createWaapiBindingSetupError = (
   cause: unknown,
@@ -302,8 +300,6 @@ class WaapiBinding {
 
       throw cause;
     }
-
-    waapiSuspendHandlers.set(this.controls, () => this.createSuspension());
   }
 
   /** 释放已创建动画、观察器、事件监听及样式归属，失败时保留未释放项供重试 */
@@ -424,9 +420,9 @@ class WaapiBinding {
     };
   }
 
-  private createSuspension(): WaapiSuspension {
+  createSuspension(): WaapiSuspension {
     const running = this.animations.filter(animation => animation.playState === 'running');
-    return Object.freeze({
+    return {
       pause: () => {
         for (const animation of this.animations) {
           if (this.cleanupStarted) break;
@@ -437,7 +433,7 @@ class WaapiBinding {
         if (this.cleanupStarted) return;
         for (const animation of running) animation.play();
       },
-    });
+    };
   }
 }
 
@@ -468,29 +464,26 @@ export const prepareWaapiOwnedStyleBaseClaim = (
   };
 };
 
-/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定；门控控制事件与可见性触发，供渲染器在提交与回滚间原子切换所有权 */
+/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 内部绑定句柄（直接暴露控制器与事务暂停能力） */
+export const bindWaapiDescriptorHandle = (
+  elements: ReadonlyArray<Element>,
+  isEnabled: () => boolean,
+  ownersById?: ReadonlyMap<string, Element>,
+): Readonly<{ controls: AnimationControls; prepareSuspend: () => WaapiSuspension }> => {
+  const binding = new WaapiBinding(isEnabled);
+  binding.bind(elements, ownersById);
+  return {
+    controls: binding.controls,
+    prepareSuspend: () => binding.createSuspension(),
+  };
+};
+
+/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定控制器 */
 export const bindWaapiDescriptorElements = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
   ownersById?: ReadonlyMap<string, Element>,
-): AnimationControls => {
-  const binding = new WaapiBinding(isEnabled);
-  binding.bind(elements, ownersById);
-  return binding.controls;
-};
-
-/** 预捕获 WAAPI 绑定中正在运行的动画，返回可分步执行的暂停与恢复句柄 */
-export const prepareWaapiSuspension = (controls: AnimationControls): WaapiSuspension => {
-  const prepare = waapiSuspendHandlers.get(controls);
-  if (prepare !== undefined) return prepare();
-  const wasRunning = controls.isRunning;
-  return Object.freeze({
-    pause: () => controls.pause(),
-    resume: () => {
-      if (wasRunning) controls.play();
-    },
-  });
-};
+): AnimationControls => bindWaapiDescriptorHandle(elements, isEnabled, ownersById).controls;
 
 /** 从 WAAPI 初始化双重失败中提取原始错误与待重试释放的控制器 */
 export const recoverWaapiBindingSetupFailure = (

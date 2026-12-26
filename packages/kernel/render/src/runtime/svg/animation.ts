@@ -4,12 +4,17 @@ import type { AnimationControls } from '../../_animation';
 import { runBestEffortCleanup, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, DisposableCleanupQueue, SceneRuntimeSnapshot } from '../_shared';
 import {
-  bindWaapiDescriptorElements,
+  bindWaapiDescriptorHandle,
   collectWaapiOwnersById,
-  prepareWaapiSuspension,
   recoverWaapiBindingSetupFailure,
   resolveWaapiTriggerElement,
 } from './waapi';
+
+/** SVG WAAPI 动画元素按场景根与各 occurrence 归组后的索引结果 */
+export type GroupedSvgWaapiElements = Readonly<{
+  root: ReadonlyArray<Element>;
+  occurrences: ReadonlyArray<Readonly<{ identity: SceneIdentity; elements: ReadonlyArray<Element> }>>;
+}>;
 
 /** 可在渲染器提交与回滚之间暂停并恢复的 WAAPI 动画控制句柄 */
 export type SvgAnimationControl = Readonly<{
@@ -55,6 +60,7 @@ type CreateSvgAnimationStateInput = Readonly<{
   host: SVGSVGElement;
   snapshot: SceneRuntimeSnapshot;
   elements: SceneIdentityMap<SVGElement>;
+  grouped?: GroupedSvgWaapiElements;
   diff: AnimationDiff;
   previous: SvgAnimationState | undefined;
   preserve: boolean;
@@ -181,10 +187,10 @@ const createSvgAnimationControl = (
   ownersById: ReadonlyMap<string, Element> | undefined,
 ): SvgAnimationControl => {
   const gate = { enabled: true };
-  let raw: AnimationControls;
+  let bound: ReturnType<typeof bindWaapiDescriptorHandle>;
 
   try {
-    raw = bindWaapiDescriptorElements(elements, () => gate.enabled, ownersById);
+    bound = bindWaapiDescriptorHandle(elements, () => gate.enabled, ownersById);
   } catch (cause) {
     const setupFailure = recoverWaapiBindingSetupFailure(cause);
     if (setupFailure !== undefined) {
@@ -195,6 +201,7 @@ const createSvgAnimationControl = (
     throw cause;
   }
 
+  const raw = bound.controls;
   const controls: AnimationControls = Object.freeze({
     play: () => {
       if (gate.enabled) raw.play();
@@ -217,22 +224,18 @@ const createSvgAnimationControl = (
     },
   });
 
-  const targets = Object.freeze(
-    elements.map(element =>
-      Object.freeze({
-        element,
-        signature: element.getAttribute('data-retikz-anim'),
-        triggerElement: resolveWaapiTriggerElement(element, ownersById),
-      }),
-    ),
-  );
+  const targets = elements.map(element => ({
+    element,
+    signature: element.getAttribute('data-retikz-anim'),
+    triggerElement: resolveWaapiTriggerElement(element, ownersById),
+  }));
 
-  return Object.freeze({
+  return {
     controls,
-    prepareSuspend: () => prepareWaapiSuspension(raw),
+    prepareSuspend: bound.prepareSuspend,
     targets,
     gate,
-  });
+  };
 };
 
 /** 判断新绑定是否仍指向完全相同的 DOM 元素、动画签名与触发宿主 */
@@ -254,10 +257,7 @@ export const groupSvgWaapiElements = (
   host: SVGSVGElement,
   topology: ReadonlyArray<SceneOccurrence>,
   elements: SceneIdentityMap<SVGElement>,
-): Readonly<{
-  root: ReadonlyArray<Element>;
-  occurrences: ReadonlyArray<Readonly<{ identity: SceneIdentity; elements: ReadonlyArray<Element> }>>;
-}> => {
+): GroupedSvgWaapiElements => {
   const descriptors = [
     ...(host.matches('[data-retikz-anim]') ? [host] : []),
     ...host.querySelectorAll('[data-retikz-anim]'),
@@ -306,15 +306,13 @@ export const groupSvgWaapiElements = (
     grouped.set(owner.identity, owned);
   }
 
-  return Object.freeze({
-    root: Object.freeze(root),
-    occurrences: Object.freeze(
-      topology.flatMap(node => {
-        const owned = grouped.get(node.identity);
-        return owned === undefined ? [] : [Object.freeze({ identity: node.identity, elements: Object.freeze(owned) })];
-      }),
-    ),
-  });
+  return {
+    root,
+    occurrences: topology.flatMap(node => {
+      const owned = grouped.get(node.identity);
+      return owned === undefined ? [] : [{ identity: node.identity, elements: owned }];
+    }),
+  };
 };
 
 /** 按场景身份增量复用 SVG WAAPI 动画状态，并返回新建与待退役的控制句柄列表 */
@@ -326,7 +324,7 @@ export const createSvgAnimationState = (
   retired: ReadonlyArray<SvgAnimationControl>;
 }> => {
   const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
-  const grouped = groupSvgWaapiElements(host, snapshot.topology, elements);
+  const grouped = input.grouped ?? groupSvgWaapiElements(host, snapshot.topology, elements);
   const hasAnimationOwner =
     grouped.root.some(element => element.hasAttribute('data-retikz-animation-owner')) ||
     grouped.occurrences.some(group =>
@@ -354,7 +352,7 @@ export const createSvgAnimationState = (
       const control = createSvgAnimationControl(group.elements, cleanupQueue, ownersById);
       created.push(control);
 
-      return Object.freeze({ identity: group.identity, ...control });
+      return { identity: group.identity, ...control };
     });
 
     const root =
@@ -386,19 +384,15 @@ export const createSvgAnimationState = (
       ? previous
       : (() => {
           const group = new SvgAnimationGroup(host, all);
-          return Object.freeze({
+          return {
             controls: group.controls,
             setActive: (active: boolean) => group.setActive(active),
             ...(root === undefined ? {} : { root }),
             bindings,
-          });
+          };
         })();
 
-    return Object.freeze({
-      state,
-      created: Object.freeze(created),
-      retired: Object.freeze(retired),
-    });
+    return { state, created, retired };
   } catch (cause) {
     try {
       runBestEffortCleanup([...created].reverse().map(control => () => control.controls.dispose()));

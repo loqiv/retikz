@@ -19,22 +19,27 @@ type CanvasImageStage = Readonly<{
 export class CanvasImageLoader {
   private readonly entries = new Map<string, Readonly<{ image: HTMLImageElement; loaded: () => boolean }>>();
   private isActive = true;
-  private committed = new Set<string>();
+  private committed: ReadonlySet<string> = new Set();
 
   constructor(private readonly onReady: () => void) {}
 
-  /** 读取已就绪的图片缓存，未加载时发起异步加载 */
+  /** 仅从缓存中同步读取已就绪的图片，不触发新的网络加载 */
   getImage(href: string): CanvasImageSource | null {
-    this.loadImageIfAbsent(href);
     const entry = this.entries.get(href);
     return entry?.loaded() === true ? entry.image : null;
+  }
+
+  /** 读取已就绪的图片缓存，尚未缓存时发起异步加载 */
+  ensureImage(href: string): CanvasImageSource | null {
+    this.loadImageIfAbsent(href);
+    return this.getImage(href);
   }
 
   /** 为候选图片地址集合建立事务式资源引用 */
   stage(hrefs: ReadonlySet<string>): CanvasImageStage {
     const created = new Set<string>();
     const requestedBeforeReady = new Set<string>();
-    const previous = new Set(this.committed);
+    const previous = this.committed;
 
     try {
       for (const href of hrefs) {
@@ -49,11 +54,11 @@ export class CanvasImageLoader {
     let didCommit = false;
     let didRollback = false;
 
-    return Object.freeze({
+    return {
       getImage: (href: string) => {
         if (!hrefs.has(href)) return null;
 
-        const image = this.getImage(href);
+        const image = this.ensureImage(href);
         if (image === null && this.entries.has(href)) requestedBeforeReady.add(href);
 
         return image;
@@ -62,7 +67,7 @@ export class CanvasImageLoader {
         if (didCommit || didRollback) return;
 
         didCommit = true;
-        this.committed = new Set(hrefs);
+        this.committed = hrefs;
         if (
           this.isActive &&
           [...requestedBeforeReady].some(href => this.committed.has(href) && this.entries.get(href)?.loaded() === true)
@@ -83,7 +88,7 @@ export class CanvasImageLoader {
         if (!didCommit || didRollback) return;
         for (const href of previous) if (!this.committed.has(href)) this.release(href);
       },
-    });
+    };
   }
 
   /** 释放整个渲染器生命周期的图片缓存 */
@@ -98,7 +103,7 @@ export class CanvasImageLoader {
     }
 
     this.entries.clear();
-    this.committed.clear();
+    this.committed = new Set();
   }
 
   private loadImageIfAbsent(href: string): void {
@@ -114,7 +119,7 @@ export class CanvasImageLoader {
       }
     };
     image.onerror = () => undefined;
-    this.entries.set(href, Object.freeze({ image, loaded: () => loaded }));
+    this.entries.set(href, { image, loaded: () => loaded });
     image.src = href;
   }
 

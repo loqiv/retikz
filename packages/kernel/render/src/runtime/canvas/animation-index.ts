@@ -1,7 +1,7 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { isSceneIdentityEqual } from '@retikz/reconciler';
+import type { SceneOccurrence } from '@retikz/reconciler';
 
 import { animationTriggerKey, IdClockStore, isAutoplayTrigger, tracksDurationMs } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
@@ -92,11 +92,6 @@ export const primitiveAnimationDurationMs = (
   includeNonAutoplay: boolean,
 ): number | null =>
   tracksDurationMs(prepareSceneContent(scene).primitiveTracksMap.get(primitive) ?? [], !includeNonAutoplay);
-
-/** 判断动画轨道列表中是否包含 `load` 或缺省自动播放轨道 */
-export const runtimeAnimationsHaveAutoplay = (
-  animations: ScenePrimitive['animations'] | SceneRuntimeSnapshot['scene']['animations'],
-): boolean => animations?.some(track => track.trigger === undefined || track.trigger === 'load') === true;
 
 export const resolveWithClockStore = (
   clockStore: IdClockStore,
@@ -218,7 +213,7 @@ export const createCanvasAnimationOccurrenceIndex = (
     };
   };
 
-  return Object.freeze({
+  return {
     scene: prepareRuntimeSceneContent({
       ...snapshot.scene,
       primitives: snapshot.scene.primitives.map((primitive, index) =>
@@ -228,14 +223,12 @@ export const createCanvasAnimationOccurrenceIndex = (
     tokenByIdentity,
     tokenByPath,
     liveTokens,
-    tokensByPublicId: new Map(
-      Array.from(tokensByPublicId, ([publicId, tokens]) => [publicId, Object.freeze(tokens)] as const),
-    ),
-  });
+    tokensByPublicId,
+  };
 };
 
 /** 计算当前场景根镜头轨道与活跃图元时间线的全局包络终点 */
-export const computeAnimationEnvelopeEnd = (
+export const calculateAnimationEnvelopeEnd = (
   scene: Scene,
   rootTimelineStart: number,
   timelineEndByToken: ReadonlyMap<string, number | null>,
@@ -335,7 +328,11 @@ export const prepareCandidateOccurrenceState = (input: {
   }
 
   const rootTimelineStart = input.diff.rootChanged ? input.candidateTime : input.committedRootStart;
-  let restartedAutoplay = input.diff.rootChanged && runtimeAnimationsHaveAutoplay(input.nextSnapshot.scene.animations);
+  let restartedAutoplay = input.diff.rootChanged && input.nextSnapshot.scene.animations.some(isAutoplayTrigger);
+  const nextNodeByIdentity =
+    input.diff.changes.length === 0
+      ? undefined
+      : new SceneIdentityMap<SceneOccurrence>(input.nextSnapshot.topology.map(node => [node.identity, node]));
 
   for (const change of input.diff.changes) {
     const currentToken = input.committedIndex.tokenByIdentity.get(change.identity);
@@ -352,7 +349,7 @@ export const prepareCandidateOccurrenceState = (input: {
     if (nextToken !== undefined) {
       consumedVisibleTokens.delete(nextToken);
       clockStore.restartTimeline(nextToken, input.candidateTime);
-      const node = input.nextSnapshot.topology.find(item => isSceneIdentityEqual(item.identity, change.identity));
+      const node = nextNodeByIdentity?.get(change.identity);
       const primitive =
         node === undefined
           ? undefined
@@ -379,20 +376,20 @@ export const prepareCandidateOccurrenceState = (input: {
       } else {
         timelineEndByToken.delete(nextToken);
       }
-      restartedAutoplay ||= runtimeAnimationsHaveAutoplay(
-        prepareSceneContent(input.nextSnapshot.scene).primitiveTracksMap.get(primitive),
-      );
+      restartedAutoplay ||=
+        prepareSceneContent(input.nextSnapshot.scene).primitiveTracksMap.get(primitive)?.some(isAutoplayTrigger) ===
+        true;
     }
   }
 
-  return Object.freeze({
+  return {
     occurrenceIndex,
     clockStore,
     timelineEndByToken,
     consumedVisibleTokens,
     rootTimelineStart,
     restartedAutoplay,
-  });
+  };
 };
 
 /** 按当前全局时钟与虚拟时钟状态刷新全部带轨道图元的有效结束时刻 */

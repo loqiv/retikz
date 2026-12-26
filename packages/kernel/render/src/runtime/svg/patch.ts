@@ -7,8 +7,8 @@ import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { SvgRendererOptions } from '../renderer';
 import type { MutationJournal } from './dom';
-import { createSvgElement, reconcileElement } from './dom';
-import { buildSubtreeDescriptor, indexSubtreeElements, svgPatchSubtree } from './subtree-index';
+import { createSvgElement, moveNode, reconcileElement } from './dom';
+import { buildSubtreeDescriptor, indexSubtreeElements, svgInsertSubtree } from './subtree-index';
 
 /** 缓存可安全执行实体级 DOM 补丁的场景，模块私有以避免外部改写 */
 const simpleScenes = new WeakMap<Scene, boolean>();
@@ -30,22 +30,24 @@ const hasPrimitiveAnimation = (primitive: PatchPrimitive): boolean =>
   (primitive.type === 'group' && (primitive.children?.some(child => hasPrimitiveAnimation(child)) ?? false));
 
 const doesPrimitiveNeedDerivedResource = (primitive: PatchPrimitive): boolean => {
-  const candidate = primitive as PatchPrimitive & Readonly<Record<string, unknown>>;
-  if (
-    Reflect.get(candidate, 'shadow') !== undefined ||
-    Reflect.get(candidate, 'clipRef') !== undefined ||
-    Reflect.get(candidate, 'arrowStart') !== undefined ||
-    Reflect.get(candidate, 'arrowEnd') !== undefined
-  ) {
-    return true;
+  switch (primitive.type) {
+    case 'group':
+      return (
+        primitive.clipRef !== undefined ||
+        (primitive.children?.some(child => doesPrimitiveNeedDerivedResource(child)) ?? false)
+      );
+    case 'path':
+      return primitive.shadow !== undefined || primitive.arrowStart !== undefined || primitive.arrowEnd !== undefined;
+    case 'rect':
+    case 'ellipse':
+      return primitive.shadow !== undefined;
+    case 'text':
+      return false;
   }
-
-  if (primitive.type === 'group') {
-    return primitive.children?.some(child => doesPrimitiveNeedDerivedResource(child)) ?? false;
-  }
-
-  return false;
 };
+
+const toStandaloneUpdatePrimitive = (primitive: PatchPrimitive): ScenePrimitive =>
+  primitive.type === 'group' ? { ...primitive, children: [] } : primitive;
 
 const patchIntroducesComplexFeature = (patches: ReadonlyArray<SceneOutputPatch>): boolean => {
   for (const outputPatch of patches) {
@@ -73,15 +75,14 @@ class StagedSvgElementIndex {
     return entry ? entry.next : this.current.get(identity);
   }
 
-  set(identity: SceneIdentity, next?: SVGElement): boolean {
+  set(identity: SceneIdentity, next?: SVGElement): void {
     const key = encodePropertyPath(identity.path);
     const prior = this.edits.get(key);
     this.edits.set(key, { identity, before: prior ? prior.before : this.current.get(identity), next });
-    return true;
   }
 
-  delete(identity: SceneIdentity): boolean {
-    return this.set(identity);
+  delete(identity: SceneIdentity): void {
+    this.set(identity);
   }
 
   isPrepared(identity: SceneIdentity): boolean {
@@ -158,8 +159,8 @@ export const preparePureAttributeUpdates = (input: {
 
   const updates: Array<Readonly<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }>> = [];
   for (const item of patch.patches) {
-    const subtree = svgPatchSubtree(item);
-    if (hasPrimitiveAnimation(subtree.primitive) || doesPrimitiveNeedDerivedResource(subtree.primitive)) {
+    const primitive = toStandaloneUpdatePrimitive(item.primitive);
+    if (hasPrimitiveAnimation(primitive) || doesPrimitiveNeedDerivedResource(primitive)) {
       return undefined;
     }
     const element = currentElements.get(item.identity);
@@ -168,7 +169,7 @@ export const preparePureAttributeUpdates = (input: {
     }
     const descriptor = buildSubtreeDescriptor(
       snapshot.scene.layout,
-      subtree.primitive,
+      primitive,
       config.animation,
       options.idPrefix,
       config.onWarn,
@@ -211,21 +212,28 @@ export const prepareEntityPatchPlan = (input: {
         parent: elementFor(outputPatch.parent),
         before: outputPatch.before ? elementFor(outputPatch.before) : null,
       };
-    const subtree = svgPatchSubtree(outputPatch);
-    const subtreeDescriptor = buildSubtreeDescriptor(
-      snapshot.scene.layout,
-      subtree.primitive,
-      config.animation,
-      options.idPrefix,
-      config.onWarn,
-    );
     if (outputPatch.kind === 'insert') {
+      const subtree = svgInsertSubtree(outputPatch);
+      const subtreeDescriptor = buildSubtreeDescriptor(
+        snapshot.scene.layout,
+        subtree.primitive,
+        config.animation,
+        options.idPrefix,
+        config.onWarn,
+      );
       const parent = elementFor(outputPatch.parent);
       const before = outputPatch.before ? elementFor(outputPatch.before) : null;
       const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
       indexSubtreeElements(element, subtree, candidates);
       return { kind: 'insert', element, parent, before };
     }
+    const subtreeDescriptor = buildSubtreeDescriptor(
+      snapshot.scene.layout,
+      toStandaloneUpdatePrimitive(outputPatch.primitive),
+      config.animation,
+      options.idPrefix,
+      config.onWarn,
+    );
     const existing = elementFor(outputPatch.identity);
     const element =
       existing.localName === subtreeDescriptor.tag ? existing : createSvgElement(host.ownerDocument, subtreeDescriptor);
@@ -262,18 +270,7 @@ export const applyEntityPatchPlan = (
     }
 
     if (prepared.kind === 'move') {
-      const element = prepared.element;
-      const parent = prepared.parent;
-      const before = prepared.before;
-      const previousParent = element.parentNode;
-      const previousNext = element.nextSibling;
-      journal.mutate(
-        () => parent.insertBefore(element, before),
-        () => {
-          if (previousParent === null) element.remove();
-          else previousParent.insertBefore(element, previousNext);
-        },
-      );
+      moveNode(prepared.parent, prepared.element, prepared.before, journal);
       continue;
     }
 

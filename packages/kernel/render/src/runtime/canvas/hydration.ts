@@ -31,10 +31,16 @@ export type CanvasHitCache = Readonly<{
   primitivePathsByPublicId: ReturnType<typeof createPublicIdPrimitivePathMap>;
 }>;
 
-const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnapshot): CanvasHitCache => {
+const buildCanvasHitCache = (
+  host: HTMLCanvasElement,
+  snapshot: SceneRuntimeSnapshot,
+  sharedPublicIdByOwner?: ReturnType<typeof createSemanticOwnerPublicIdMap>,
+  sharedTopologyByPath?: ReadonlyMap<string, SceneRuntimeSnapshot['topology'][number]>,
+): CanvasHitCache => {
   const scene = snapshot.scene;
-  const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-  const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
+  const topologyByPath =
+    sharedTopologyByPath ?? new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
+  const publicIdByOwner = sharedPublicIdByOwner ?? createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const targets = new Map<string, HydrationTarget>();
 
@@ -49,14 +55,11 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas hydration topology is incomplete');
 
     const effectivePublicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner) ?? inheritedPublicId;
-    targets.set(
-      token,
-      Object.freeze({
-        identity: topology.identity,
-        semanticOwner: topology.semanticOwner,
-        ...(effectivePublicId === undefined ? {} : { publicId: effectivePublicId }),
-      }),
-    );
+    targets.set(token, {
+      identity: topology.identity,
+      semanticOwner: topology.semanticOwner,
+      ...(effectivePublicId === undefined ? {} : { publicId: effectivePublicId }),
+    });
 
     return {
       ...primitive,
@@ -78,7 +81,7 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
 
   const projectPoint = createLayoutPointProjector(host, scene.layout);
 
-  return Object.freeze({ snapshot, hitScene, targets, projectPoint, publicIdByOwner, primitivePathsByPublicId });
+  return { snapshot, hitScene, targets, projectPoint, publicIdByOwner, primitivePathsByPublicId };
 };
 
 const createCanvasLocate =
@@ -98,25 +101,26 @@ const createCanvasLocate =
     return token === null ? null : (hitCache.targets.get(token) ?? null);
   };
 
-/** 构造与当前 snapshot、handlers、per-id animation 对应的绑定描述，同 snapshot 复用 hitCache */
+/** 构造与当前 snapshot、handlers、per-id animation 对应的绑定描述，空补丁场景未变时直接复用 hitCache */
 export const buildCanvasHydrationBinding = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
   config: Pick<InputRenderRuntimeConfig, 'handlerContributions' | 'animation' | 'onWarn'>,
   animation: CanvasAnimationState | undefined,
   previousHitCache: CanvasHitCache | undefined,
+  canReuseHitCache = false,
 ): Readonly<{ binding: CanvasHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
   const scene = snapshot.scene;
   const userHandlers = mergeRenderHandlers(config.handlerContributions);
   const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;
+  const reusableHitCache =
+    previousHitCache !== undefined && (canReuseHitCache || previousHitCache.snapshot === snapshot)
+      ? previousHitCache
+      : undefined;
   if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
-    return Object.freeze({
-      binding: undefined,
-      hitCache: previousHitCache?.snapshot === snapshot ? previousHitCache : undefined,
-    });
+    return { binding: undefined, hitCache: reusableHitCache };
   }
 
-  const reusableHitCache = previousHitCache?.snapshot === snapshot ? previousHitCache : undefined;
   const publicIdByOwner = reusableHitCache?.publicIdByOwner ?? createSemanticOwnerPublicIdMap(snapshot.topology);
   const topologyByPath =
     tracksByPrimitive === undefined || tracksByPrimitive.size === 0
@@ -159,10 +163,10 @@ export const buildCanvasHydrationBinding = (
           },
         );
   if (Object.keys(handlers).length === 0) {
-    return Object.freeze({ binding: undefined, hitCache: reusableHitCache });
+    return { binding: undefined, hitCache: reusableHitCache };
   }
 
-  const hitCache = reusableHitCache ?? buildCanvasHitCache(host, snapshot);
+  const hitCache = reusableHitCache ?? buildCanvasHitCache(host, snapshot, publicIdByOwner, topologyByPath);
   const staticHitTime = config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0);
   const locate = createCanvasLocate(host, hitCache, () =>
     animation !== undefined
@@ -172,9 +176,9 @@ export const buildCanvasHydrationBinding = (
         : { time: staticHitTime },
   );
 
-  return Object.freeze({
+  return {
     hitCache,
-    binding: Object.freeze({
+    binding: {
       handlers,
       locate,
       buildContext: createContextBuilder({
@@ -186,6 +190,6 @@ export const buildCanvasHydrationBinding = (
         resolvePoint: hitCache.projectPoint,
         makeAnimation: id => animation?.createHydrationControlsForPublicId(id) ?? noopAnimationControls,
       }),
-    }),
-  });
+    },
+  };
 };

@@ -21,8 +21,8 @@ import {
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { RendererReceipt, SvgRendererOptions } from '../renderer';
 import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
-import type { SvgAnimationControl, SvgAnimationState } from './animation';
-import { createSvgAnimationState } from './animation';
+import type { GroupedSvgWaapiElements, SvgAnimationControl, SvgAnimationState } from './animation';
+import { createSvgAnimationState, groupSvgWaapiElements } from './animation';
 import {
   createSvgElement,
   descriptorOwnedAttributes,
@@ -53,7 +53,6 @@ type CommittedSvgState = {
   ownedAttributes: Set<string>;
   ownedStyles: Set<string>;
   elements: SceneIdentityMap<SVGElement>;
-  animationConfig: InputRenderRuntimeConfig['animation'];
   config: InputRenderRuntimeConfig | undefined;
 };
 
@@ -87,7 +86,6 @@ class BuiltinSvgRenderer {
     ownedAttributes: new Set<string>(),
     ownedStyles: new Set<string>(),
     elements: new SceneIdentityMap<SVGElement>(),
-    animationConfig: undefined,
     config: undefined,
   };
   private readonly candidateHydrationCleanup = new DisposableCleanupQueue<HydrationController>();
@@ -103,7 +101,7 @@ class BuiltinSvgRenderer {
     patch: ScenePatch | undefined,
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
-    frame: Pick<PreparedSceneFrame, 'rootOf' | 'visitChanges'>,
+    frame: Pick<PreparedSceneFrame, 'visitChanges'>,
   ): ReconcilerPreparedCommit {
     if (
       patch &&
@@ -168,7 +166,7 @@ class BuiltinSvgRenderer {
     }
 
     const entityPatch =
-      isJsonStructurallyEqual(config.animation, this.committed.animationConfig) &&
+      isJsonStructurallyEqual(config.animation, this.committed.config?.animation) &&
       config.width === this.committed.config?.width &&
       config.height === this.committed.config?.height &&
       canApplyEntityPatch(this.committed.snapshot?.scene, patch, snapshot.scene)
@@ -242,9 +240,9 @@ class BuiltinSvgRenderer {
     let hydrationApplied = false;
     const replaceScene = patch === undefined;
     const preserveAnimation =
-      !replaceScene && isJsonStructurallyEqual(this.committed.animationConfig, config.animation);
+      !replaceScene && isJsonStructurallyEqual(this.committed.config?.animation, config.animation);
 
-    return Object.freeze({
+    return {
       commit: () => {
         journal = new MutationJournal();
         if (entityPlan !== undefined) {
@@ -310,12 +308,15 @@ class BuiltinSvgRenderer {
 
         // entityPatch 仅用于已证实无动画、无资源的简单场景，直接短路避免触发全树 visitSceneContent
         const sceneHasAnimations = entityPatch === undefined && hasSceneAnimations(snapshot.scene);
+        let groupedWaapi: GroupedSvgWaapiElements | undefined;
         if (sceneHasAnimations && config.animation?.enabled !== false && config.animation?.snapshotAt === undefined) {
           const animationDiff = diffCommitAnimations(this.committed.snapshot?.scene, snapshot.scene, patch, frame);
+          groupedWaapi = groupSvgWaapiElements(this.host, snapshot.topology, this.committed.elements);
           const transition = createSvgAnimationState({
             host: this.host,
             snapshot,
             elements: this.committed.elements,
+            grouped: groupedWaapi,
             diff: animationDiff,
             previous: previous.animation,
             preserve: preserveAnimation,
@@ -324,13 +325,13 @@ class BuiltinSvgRenderer {
           animation = transition.state;
           animationTransition = transition;
         } else if (previous.animation !== undefined) {
-          animationTransition = Object.freeze({
-            created: Object.freeze([]),
-            retired: Object.freeze([
+          animationTransition = {
+            created: [],
+            retired: [
               ...(previous.animation.root === undefined ? [] : [previous.animation.root]),
               ...previous.animation.bindings,
-            ]),
-          });
+            ],
+          };
         }
 
         hydrationBinding = buildSvgHydrationBinding({
@@ -339,6 +340,7 @@ class BuiltinSvgRenderer {
           config,
           elements: this.committed.elements,
           hasAnimations: sceneHasAnimations,
+          groupedWaapi,
         });
         hydrationApplied = true;
 
@@ -376,7 +378,6 @@ class BuiltinSvgRenderer {
           animation,
           ownedAttributes: nextOwnedAttributes,
           ownedStyles: nextOwnedStyles,
-          animationConfig: config.animation,
           config,
         });
         committed = true;
@@ -428,7 +429,7 @@ class BuiltinSvgRenderer {
             : []),
         ]);
       },
-    });
+    };
   }
 
   /** 读取最近已提交的修订号与动画控制器回执 */
@@ -465,7 +466,6 @@ class BuiltinSvgRenderer {
         this.committed.ownedAttributes = new Set();
         this.committed.ownedStyles = new Set();
         this.committed.elements = new SceneIdentityMap();
-        this.committed.animationConfig = undefined;
         this.committed.config = undefined;
       },
     ]);

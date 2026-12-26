@@ -31,13 +31,12 @@ type SvgRootDescriptorPlan = Readonly<{
   primitives: ReadonlyArray<SvgNode>;
 }>;
 
-/** 统计当前播放或截帧配置下实际会生成的动画包装分组层数 */
-export const animationWrapperCount = (
-  tracks: ScenePrimitive['animations'] | Scene['animations'],
+/** 统计图元在当前播放或截帧配置下实际会生成的变换动画包装分组层数 */
+export const transformAnimationWrapperCount = (
+  tracks: ScenePrimitive['animations'],
   animation: InputRenderRuntimeConfig['animation'],
-  matches: (track: IRAnimationTrack) => boolean,
 ): number => {
-  const candidates = tracks?.filter(matches) ?? [];
+  const candidates = tracks?.filter(isTransformTrack) ?? [];
   const snapshotAt = animation?.snapshotAt;
   if (snapshotAt !== undefined) {
     return candidates.filter(track => isAutoplayTrigger(track) && evaluateTrack(track, snapshotAt) !== null).length;
@@ -53,7 +52,7 @@ const unwrapPrimitiveContent = (
   element: SVGElement,
   animation: InputRenderRuntimeConfig['animation'],
 ): Readonly<{ descriptor: SvgNode; element: SVGElement }> => {
-  const wrapperCount = animationWrapperCount(primitive.animations, animation, isTransformTrack);
+  const wrapperCount = transformAnimationWrapperCount(primitive.animations, animation);
   let contentDescriptor = descriptor;
   let contentElement = element;
 
@@ -239,15 +238,16 @@ export const buildFullElementIndex = (
 export const indexSubtreeElements = (
   root: SVGElement,
   subtree: SvgSubtree,
-  target: Pick<SceneIdentityMap<SVGElement>, 'set'>,
+  target: Readonly<{ set: (identity: SceneIdentity, element: SVGElement) => unknown }>,
 ): void => {
   const topologyByPath = new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
 
   const visit = (primitive: ScenePrimitive, element: SVGElement, path: PropertyPath): void => {
     const topology = topologyByPath.get(encodePropertyPath(path));
-    if (topology === undefined || !target.set(topology.identity, element)) {
+    if (topology === undefined) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate topology index is invalid');
     }
+    target.set(topology.identity, element);
 
     if (primitive.type !== 'group') return;
 
@@ -270,32 +270,24 @@ export const buildRootSubtree = (
   index: number,
   rootTopology: ReadonlyArray<SceneOccurrence>,
 ): SvgSubtree => {
-  const topology = rootTopology.map(node =>
-    Object.freeze({
-      identity: node.identity,
-      primitivePath: Object.freeze(node.primitivePath.slice(2)),
-    }),
-  );
+  const topology: Array<SvgSubtreeNode> = rootTopology.map(node => ({
+    identity: node.identity,
+    primitivePath: node.primitivePath.slice(2),
+  }));
   const root = topology.find(node => node.primitivePath.length === 0);
   if (root === undefined || index < 0 || index >= primitives.length)
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root subtree topology is missing');
 
-  return Object.freeze({
+  return {
     root: root.identity,
     primitive: primitives[index],
-    topology: Object.freeze(topology),
-  });
+    topology,
+  };
 };
 
 /** 从本次插入的子树生成 SVG 绑定所需的局部路径，不读取全帧拓扑 */
-export const svgPatchSubtree = (patch: Extract<SceneOutputPatch, { kind: 'update' | 'insert' }>): SvgSubtree => {
-  const subtree =
-    patch.kind === 'insert'
-      ? patch.subtree
-      : {
-          primitive: patch.primitive.type === 'group' ? { ...patch.primitive, children: [] } : patch.primitive,
-          identities: [patch],
-        };
+export const svgInsertSubtree = (patch: Extract<SceneOutputPatch, { kind: 'insert' }>): SvgSubtree => {
+  const { subtree } = patch;
   const topology: Array<SvgSubtreeNode> = [];
   const visit = (primitive: ScenePrimitive, primitivePath: PropertyPath) => {
     const { identity } = subtree.identities[topology.length];

@@ -3,15 +3,14 @@ import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneOccurrence } from '@retikz/reconciler';
 
-import { isTransformTrack } from '../../_animation';
 import { isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { MutationJournal } from './dom';
-import { createSvgElement, findElementCandidate, reconcileElement } from './dom';
+import { createSvgElement, findElementCandidate, moveNode, reconcileElement, truncateChildren } from './dom';
 import type { SvgSubtree, SvgSubtreeNode } from './subtree-index';
-import { animationWrapperCount, buildRootDescriptorPlan, buildRootSubtree } from './subtree-index';
+import { buildRootDescriptorPlan, buildRootSubtree, transformAnimationWrapperCount } from './subtree-index';
 
 type ReconcilePrimitiveSubtreeInput = Readonly<{
   rootElement: SVGElement;
@@ -58,7 +57,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
     }
 
     topologyByPath ??= new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
-    const wrapperCount = animationWrapperCount(primitive.animations, config.animation, isTransformTrack);
+    const wrapperCount = transformAnimationWrapperCount(primitive.animations, config.animation);
 
     let currentDescriptor = descriptor;
     let currentElement = element;
@@ -113,28 +112,13 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
           ? indexed
           : createSvgElement(element.ownerDocument, childDescriptor);
       if (candidate !== current) {
-        const previousParent = candidate.parentNode;
-        const previousNext = candidate.nextSibling;
-        journal.mutate(
-          () => currentElement.insertBefore(candidate, current),
-          () => {
-            if (previousParent === null) candidate.remove();
-            else previousParent.insertBefore(candidate, previousNext);
-          },
-        );
+        moveNode(currentElement, candidate, current, journal);
       }
 
       visit(candidate, childDescriptor, child, childPath);
     }
 
-    while (currentElement.childNodes.length > primitive.children.length) {
-      const child = currentElement.childNodes[primitive.children.length];
-      const next = child.nextSibling;
-      journal.mutate(
-        () => child.remove(),
-        () => currentElement.insertBefore(child, next),
-      );
-    }
+    truncateChildren(currentElement, primitive.children.length, journal);
 
     for (let index = wrapperLinks.length - 1; index >= 0; index -= 1) {
       pruneExtraWrapperChildren(wrapperLinks[index].parent, wrapperLinks[index].child, journal);
@@ -182,15 +166,7 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
     const existing = findElementCandidate(host, index, descriptorNode);
     const candidate = existing ?? createSvgElement(host.ownerDocument, descriptorNode);
     if (candidate !== current) {
-      const previousParent = candidate.parentNode;
-      const previousNext = candidate.nextSibling;
-      journal.mutate(
-        () => host.insertBefore(candidate, current),
-        () => {
-          if (previousParent === null) candidate.remove();
-          else previousParent.insertBefore(candidate, previousNext);
-        },
-      );
+      moveNode(host, candidate, current, journal);
     }
 
     if (existing !== undefined) reconcileElement(candidate, descriptorNode, journal);
@@ -210,19 +186,11 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
       ? current
       : createSvgElement(host.ownerDocument, { ...wrapperDescriptor, children: [] });
     if (candidate !== current) {
-      const previousParent = candidate.parentNode;
-      const previousNext = candidate.nextSibling;
-      journal.mutate(
-        () => parentElement.insertBefore(candidate, current),
-        () => {
-          if (previousParent === null) candidate.remove();
-          else previousParent.insertBefore(candidate, previousNext);
-        },
-      );
+      moveNode(parentElement, candidate, current, journal);
     }
 
     if (reusedWrapper) reconcileElement(candidate, wrapperDescriptor, journal, { reconcileChildren: false });
-    wrapperParents.push(Object.freeze({ parent: parentElement, child: candidate }));
+    wrapperParents.push({ parent: parentElement, child: candidate });
     contentElement = candidate;
   }
 
@@ -237,15 +205,7 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
         ? indexed
         : createSvgElement(host.ownerDocument, primitiveDescriptor);
     if (candidate !== current) {
-      const previousParent = candidate.parentNode;
-      const previousNext = candidate.nextSibling;
-      journal.mutate(
-        () => contentElement.insertBefore(candidate, current),
-        () => {
-          if (previousParent === null) candidate.remove();
-          else previousParent.insertBefore(candidate, previousNext);
-        },
-      );
+      moveNode(contentElement, candidate, current, journal);
     }
 
     reconcilePrimitiveSubtree({
@@ -260,29 +220,13 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
   });
   const contentCount = plan.wrappers.length === 0 ? plan.head.length + plan.primitives.length : plan.primitives.length;
 
-  while (contentElement.childNodes.length > contentCount) {
-    const child = contentElement.childNodes[contentCount];
-    const next = child.nextSibling;
-    journal.mutate(
-      () => child.remove(),
-      () => contentElement.insertBefore(child, next),
-    );
-  }
+  truncateChildren(contentElement, contentCount, journal);
 
   for (const { parent, child: desiredChild } of wrapperParents.toReversed()) {
     if (parent !== host) pruneExtraWrapperChildren(parent, desiredChild, journal);
   }
 
   if (plan.wrappers.length > 0) {
-    const desiredTopCount = plan.head.length + 1;
-
-    while (host.childNodes.length > desiredTopCount) {
-      const child = host.childNodes[desiredTopCount];
-      const next = child.nextSibling;
-      journal.mutate(
-        () => child.remove(),
-        () => host.insertBefore(child, next),
-      );
-    }
+    truncateChildren(host, plan.head.length + 1, journal);
   }
 };

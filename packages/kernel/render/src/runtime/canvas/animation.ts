@@ -1,4 +1,4 @@
-import type { Scene, ScenePrimitive } from '@retikz/core';
+import type { ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 
 import { AnimationClock, IdClockStore, hasSceneAnimations, hasSceneAutoplayTrigger } from '../../_animation';
@@ -18,7 +18,7 @@ import type {
   CanvasAnimationState,
 } from './animation-index';
 import {
-  computeAnimationEnvelopeEnd,
+  calculateAnimationEnvelopeEnd,
   createCanvasAnimationCommitRecoveryError,
   createCanvasAnimationOccurrenceIndex,
   createCanvasAnimationSetupError,
@@ -34,7 +34,6 @@ import { bindCanvasVisibilityListeners, unwrapCanvasVisibilitySetupCause } from 
 type CommittedAnimationSnapshot = {
   occurrenceIndex: CanvasAnimationOccurrenceIndex;
   animationSnapshot: SceneRuntimeSnapshot;
-  scene: Scene;
   clockStore: IdClockStore;
   timelineEndByToken: Map<string, number | null>;
   consumedVisibleTokens: Set<string>;
@@ -83,7 +82,6 @@ class CanvasAnimationController implements CanvasAnimationState {
     this.committed = {
       occurrenceIndex: initialOccurrenceIndex,
       animationSnapshot: input.snapshot,
-      scene: initialOccurrenceIndex.scene,
       clockStore: new IdClockStore(),
       timelineEndByToken: new Map<string, number | null>(),
       consumedVisibleTokens: new Set<string>(),
@@ -153,7 +151,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 
   initialize(): void {
     this.bindVisibility();
-    if (hasSceneAutoplayTrigger(this.committed.scene)) this.clock.play();
+    if (hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene)) this.clock.play();
   }
 
   createHydrationControlsForPublicId(publicId: string): HydrationAnimationControls {
@@ -234,25 +232,24 @@ class CanvasAnimationController implements CanvasAnimationState {
     });
 
     const includeManual = this.manualEnabled;
-    const candidateFrame: CanvasAnimationFrame = Object.freeze({
+    const candidateFrame: CanvasAnimationFrame = {
       scene: candidate.occurrenceIndex.scene,
       resolveRootAnimationTime: time => Math.max(0, time - candidate.rootTimelineStart),
       includeManualCamera: includeManual,
       resolvePrimitiveAnimation: (id, time) => resolveWithClockStore(candidate.clockStore, id, time, includeManual),
-    });
+    };
 
-    return Object.freeze({
+    return {
       ...candidateFrame,
       commit: () => {
         const previousSnapshot: CommittedAnimationSnapshot = { ...this.committed };
         const previousTime = this.clock.time;
         const previousRunning = this.clock.isRunning;
-        const previousAutoplay = hasSceneAutoplayTrigger(this.committed.scene);
+        const previousAutoplay = hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene);
 
         Object.assign(this.committed, {
           occurrenceIndex: candidate.occurrenceIndex,
           animationSnapshot: nextSnapshot,
-          scene: candidate.occurrenceIndex.scene,
           clockStore: candidate.clockStore,
           timelineEndByToken: candidate.timelineEndByToken,
           consumedVisibleTokens: candidate.consumedVisibleTokens,
@@ -260,7 +257,7 @@ class CanvasAnimationController implements CanvasAnimationState {
           onWarn,
         });
 
-        const nextAutoplay = hasSceneAutoplayTrigger(this.committed.scene);
+        const nextAutoplay = hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene);
         const requiredEnd = this.animationEnvelopeEnd();
         const hasUnfinishedEnvelope = requiredEnd === null || previousTime < requiredEnd;
         const shouldPlay =
@@ -296,7 +293,7 @@ class CanvasAnimationController implements CanvasAnimationState {
           this.replaceClock(previousTime, previousRunning);
         };
       },
-    });
+    };
   }
 
   renderFrame(): void {
@@ -374,7 +371,7 @@ class CanvasAnimationController implements CanvasAnimationState {
   private renderFrameAt(time: number): void {
     if (!this.isActive()) return;
 
-    renderToCanvas(this.host, this.committed.scene, {
+    renderToCanvas(this.host, this.committed.occurrenceIndex.scene, {
       devicePixelRatio: this.options.devicePixelRatio,
       time,
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
@@ -386,8 +383,8 @@ class CanvasAnimationController implements CanvasAnimationState {
   }
 
   private animationEnvelopeEnd(): number | null {
-    return computeAnimationEnvelopeEnd(
-      this.committed.scene,
+    return calculateAnimationEnvelopeEnd(
+      this.committed.occurrenceIndex.scene,
       this.committed.rootTimelineStart,
       this.committed.timelineEndByToken,
       this.manualEnabled,
@@ -417,7 +414,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 
     bindCanvasVisibilityListeners({
       host: this.host,
-      scene: this.committed.scene,
+      scene: this.committed.occurrenceIndex.scene,
       clockStore: this.committed.clockStore,
       consumedVisibleTokens: this.committed.consumedVisibleTokens,
       getClockTime: () => this.clock.time,
@@ -509,7 +506,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       hasUnfinishedEnvelope &&
       (this.coarsePlayback === 'playing' ||
         this.committed.clockStore.hasActive() ||
-        hasSceneAutoplayTrigger(this.committed.scene));
+        hasSceneAutoplayTrigger(this.committed.occurrenceIndex.scene));
 
     if (!shouldRun) {
       if (requiredEnd !== this.clockEnd) this.replaceClock(currentTime, false);

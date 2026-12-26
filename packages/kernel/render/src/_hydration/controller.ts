@@ -235,9 +235,6 @@ export class HydrationController {
   #disposeController(): void {
     this.isDisposed = true;
     this.lastTarget = null;
-    this.handlers = {};
-    this.locate = () => null;
-    this.buildContext = undefined;
 
     let failed = false;
     let firstCause: unknown;
@@ -276,6 +273,10 @@ export class HydrationController {
     }
 
     if (failed) throw firstCause;
+
+    this.handlers = {};
+    this.locate = () => null;
+    this.buildContext = undefined;
   }
 
   private invoke(id: string | null, name: RetikzEvent, event: Event): void {

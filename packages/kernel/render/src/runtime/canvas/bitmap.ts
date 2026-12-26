@@ -98,23 +98,21 @@ type PreparedCanvasBitmapStage = Readonly<{
 /** 仅准备脏区内的候选与回滚位图，并按原绘制顺序重放与脏区相交的顶层图元 */
 const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasIncrementalBitmap => {
   const { host, committedBitmap, snapshot, config, options, hostStyle, time, getImage, update } = input;
-  const ratio = getCanvasPixelRatio(
-    options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio,
-  );
+  const ratio = getDevicePixelRatio(options.devicePixelRatio);
   const layout = snapshot.scene.layout;
   const { scale, offsetX, offsetY } = calculateMeetFit(layout, host.width / ratio, host.height / ratio);
   const x = Math.floor((offsetX + (update.dirty.x - layout.x) * scale) * ratio) - 2;
   const y = Math.floor((offsetY + (update.dirty.y - layout.y) * scale) * ratio) - 2;
   const maxX = Math.ceil((offsetX + (update.dirty.x + update.dirty.width - layout.x) * scale) * ratio) + 2;
   const maxY = Math.ceil((offsetY + (update.dirty.y + update.dirty.height - layout.y) * scale) * ratio) + 2;
-  const region = Object.freeze({
+  const region = {
     x: Math.max(0, x),
     y: Math.max(0, y),
     width: Math.max(0, Math.min(host.width, maxX) - Math.max(0, x)),
     height: Math.max(0, Math.min(host.height, maxY) - Math.max(0, y)),
-  });
+  };
   if (region.width === 0 || region.height === 0) {
-    return Object.freeze({ kind: 'offscreen' });
+    return { kind: 'offscreen' };
   }
 
   const bitmap = host.ownerDocument.createElement('canvas');
@@ -173,7 +171,7 @@ const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasInc
     region.height,
   );
 
-  return Object.freeze({ kind: 'dirty', bitmap, rollback, region });
+  return { kind: 'dirty', bitmap, rollback, region };
 };
 
 /** 捕获宿主当前像素，供提交失败时回滚恢复 */
@@ -216,10 +214,10 @@ export const calculateCanvasBitmapSize = (
   const ratio = getDevicePixelRatio(devicePixelRatio);
   const size = calculateDisplaySize(layout, config.width, config.height);
 
-  return Object.freeze({
+  return {
     width: Math.max(1, Math.round(size.width * ratio)),
     height: Math.max(1, Math.round(size.height * ratio)),
-  });
+  };
 };
 
 /** 将完整场景快照绘制到目标尺寸的候选离屏位图 */
@@ -367,7 +365,7 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
       ? undefined
       : captureBitmap(host);
 
-  return Object.freeze({
+  return {
     targetSize,
     hostStyle,
     reuseBitmap,
@@ -375,5 +373,5 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
     bitmap,
     candidateDisplayList,
     rollbackBitmap,
-  });
+  };
 };

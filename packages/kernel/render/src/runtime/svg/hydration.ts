@@ -10,6 +10,7 @@ import {
   SceneIdentityMap,
 } from '../_shared';
 import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
+import type { GroupedSvgWaapiElements } from './animation';
 import { groupSvgWaapiElements } from './animation';
 
 /** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
@@ -110,8 +111,9 @@ export const buildSvgHydrationBinding = (input: {
   config: InputRenderRuntimeConfig;
   elements: SceneIdentityMap<SVGElement>;
   hasAnimations: boolean;
+  groupedWaapi?: GroupedSvgWaapiElements;
 }): SvgHydrationBinding | undefined => {
-  const { host, snapshot, config, elements, hasAnimations } = input;
+  const { host, snapshot, config, elements, hasAnimations, groupedWaapi } = input;
   const handlers = mergeRenderHandlers(config.handlerContributions);
   if (Object.keys(handlers).length === 0) return undefined;
 
@@ -130,7 +132,7 @@ export const buildSvgHydrationBinding = (input: {
   };
   const animationElementsByIdentity = hasAnimations
     ? new SceneIdentityMap(
-        groupSvgWaapiElements(host, snapshot.topology, elements).occurrences.map(
+        (groupedWaapi ?? groupSvgWaapiElements(host, snapshot.topology, elements)).occurrences.map(
           group => [group.identity, group.elements] as const,
         ),
       )
