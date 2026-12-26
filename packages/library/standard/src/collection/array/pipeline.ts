@@ -26,7 +26,7 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
   void _namespace;
   void _type;
   if (items.length === 0)
-    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, request);
 
   const { direction, gap } = layout;
   const horizontal = direction === ArrayDirection.Row;
@@ -47,7 +47,7 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
     if (indexOptions) {
       const indexAxis = horizontal ? 'y' : 'x';
       for (let index = 0; index < items.length; index++) {
-        const size = measureCollectionIndexSize(indexOptions, index, indexAxis, scope, context);
+        const size = measureCollectionIndexSize(indexOptions, index, indexAxis, scope, base);
         if (size === undefined) continue;
         hasIndices = true;
         indexStripSize = Math.max(indexStripSize, size);
@@ -68,7 +68,7 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
         height: horizontal ? height + offset : cursor - gap,
         scope,
       },
-      context,
+      request,
     );
   }
 
@@ -78,7 +78,7 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
   let indexHeight = 0;
   if (indexOptions) {
     for (let index = 0; index < items.length; index++) {
-      const result = measureCollectionIndex(indexOptions, index, scope, context);
+      const result = measureCollectionIndex(indexOptions, index, scope, base);
       if (result === undefined) {
         indices.push(undefined);
         continue;
@@ -147,6 +147,6 @@ export const layoutArray: CellLayout<CanonicalArray> = (structure, request, base
       extra,
       decoration: { label, style: defaultCell?.style },
     },
-    context,
+    request,
   );
 };

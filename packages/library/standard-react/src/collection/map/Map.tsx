@@ -71,8 +71,9 @@ const createMapInput = (props: Readonly<Record<string, unknown>>, context: React
   return {
     ...input,
     entries: entries.map((entry, index) => ({
-      key: typeof entry.key === 'string' ? entry.key : convertDrawableCell(entry.key, index * 2, context),
-      value: typeof entry.value === 'string' ? entry.value : convertDrawableCell(entry.value, index * 2 + 1, context),
+      key: typeof entry.key === 'string' ? entry.key : convertDrawableCell(entry.key, index * 2, context.id),
+      value:
+        typeof entry.value === 'string' ? entry.value : convertDrawableCell(entry.value, index * 2 + 1, context.id),
     })),
   } satisfies InputMap;
 };
