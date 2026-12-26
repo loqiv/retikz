@@ -111,13 +111,6 @@ const plainText = (
     style: { fill: 'none', stroke: 'none', ...style },
   });
 
-const wrapRegion = (appearance: SurfaceOptions, size: FlexOptions['size'], child: Lowered): Lowered => {
-  const surface = host.surface({ ...appearance, child });
-  return size === undefined
-    ? surface
-    : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
-};
-
 const region = (
   role: keyof typeof BLOCK_STRUCTURE_DEFAULTS,
   options: BlockRegionOptions<Lowered>,
@@ -135,8 +128,11 @@ const region = (
     alignItems: alignItems ?? alignment,
     children: items ?? itemsOf(children),
   });
+  const surface = host.surface({ ...mergeDefinedProperties<SurfaceOptions>([visual, appearance]), child });
 
-  return wrapRegion(mergeDefinedProperties<SurfaceOptions>([visual, appearance]), size, child);
+  return size === undefined
+    ? surface
+    : host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child: surface }] });
 };
 
 const blockTitle = (options: BlockTextOptions, mutedTextColor: string, note?: string): Lowered => {
@@ -161,8 +157,6 @@ const blockTitle = (options: BlockTextOptions, mutedTextColor: string, note?: st
     ],
   });
 };
-
-const blockDescription = (options: BlockTextOptions): Lowered => host.node(composeBlockDescription(options));
 
 const headerRow = ({
   prefix,
@@ -190,13 +184,6 @@ const affix = (child: Lowered, color: string, slot: 'prefix' | 'suffix'): Lowere
   host.surface({
     ...blockAffixAppearance(color, slot),
     child,
-  });
-
-const blockHeader = ({ prefix, suffix, ...options }: BlockHeaderOptions<Lowered>, color: string): Lowered =>
-  headerRow({
-    ...options,
-    prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
-    suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
   });
 
 const sectionPadding = (section: Pick<BlockSectionOptions<unknown>, 'padding' | 'title' | 'summary'>) =>
@@ -579,7 +566,7 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, mutedTextColor: str
     case StandardBlockType.BlockDescription: {
       const { type: _type, ...props } = part;
       void _type;
-      return blockDescription(props);
+      return host.node(composeBlockDescription(props));
     }
     case StandardBlockType.BlockField: {
       return { node: { namespace: STANDARD_NAMESPACE, ...part }, slots: [] };
@@ -590,9 +577,13 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, mutedTextColor: str
       return blockSection(props, mutedTextColor);
     }
     case StandardBlockType.BlockHeader: {
-      const { type: _type, ...props } = part;
+      const { type: _type, prefix, suffix, ...props } = part;
       void _type;
-      return blockHeader(props, color);
+      return headerRow({
+        ...props,
+        prefix: prefix == null ? undefined : affix(prefix, color, 'prefix'),
+        suffix: suffix == null ? undefined : affix(suffix, color, 'suffix'),
+      });
     }
     case StandardBlockType.Block: {
       const { type, color: _color, note: _note, ...props } = part;
@@ -608,8 +599,6 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, mutedTextColor: str
     }
   }
 };
-
-const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, slots: [{ from, to: [] }] });
 
 /** 将非字段类 Block 部件递归展开为 Surface 与 Flex 布局树，并向下传递主题色、副标题附注及分区子字段默认配置 */
 const lowerBlock = (
@@ -657,7 +646,7 @@ const lowerBlock = (
       return lowerBlock(node, from, partContext, color, childNote);
     }
 
-    return authoredSlot(node, from);
+    return { node, slots: [{ from, to: [] }] };
   });
 
   return layoutPart(mapped, color, mutedTextColor, note);

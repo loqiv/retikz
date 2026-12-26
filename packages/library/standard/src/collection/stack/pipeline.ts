@@ -1,7 +1,7 @@
 import type { IRPath } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
+import { LINEAR_DIRECTION_VECTOR, layoutCells, createOperationArrow, layoutLinearCells } from '../_cell';
 import type { CellExtra, CellLayout, CellRun } from '../_cell';
 import type { CanonicalStack } from './resolve';
 import { resolveStack } from './resolve';
@@ -61,7 +61,7 @@ export const layoutStack: CellLayout<CanonicalStack> = (structure, request, base
     extra.push({ type: 'scope', children: [path] });
   }
   if (cells.length > 0) {
-    const [dx, dy] = linearDirectionVector(direction);
+    const [dx, dy] = LINEAR_DIRECTION_VECTOR[direction];
     const half = dx === 0 ? height / 2 : width / 2;
     const separation = (dx === 0 ? width : height) / 4;
     const sideSign = reverseArrows ? -1 : 1;
