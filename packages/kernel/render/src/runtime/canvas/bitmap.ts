@@ -1,12 +1,11 @@
 import { boundsRectsIntersect } from '@retikz/math';
 
-import { calculateDisplaySize, calculateMeetFit } from '../../_shared';
+import { calculateDisplaySize, calculateMeetFit, getCanvasPixelRatio, prepareRuntimeSceneContent } from '../../_shared';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { prepareCanvasScene } from '../scene-frame';
 import type { CanvasAnimationFrame } from './animation';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
 import type { CanvasImageResolver } from './images';
@@ -15,6 +14,33 @@ import type { CanvasImageResolver } from './images';
 export type CanvasHostStyle = Readonly<{
   defaultFontFamily?: string;
   currentColor?: string;
+}>;
+
+/** Canvas transaction 的目标设备像素尺寸 */
+type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
+
+/** 创建完整候选离屏位图所需的输入参数 */
+type CreateBitmapInput = Readonly<{
+  host: HTMLCanvasElement;
+  size: CanvasBitmapSize;
+  snapshot: SceneRuntimeSnapshot;
+  options: CanvasRendererImmutableOptions;
+  hostStyle: CanvasHostStyle;
+  time: number | undefined;
+  animationFrame: CanvasAnimationFrame | undefined;
+  getImage: CanvasImageResolver;
+}>;
+
+/** 创建增量 dirty 离屏位图所需的输入参数 */
+type CreateIncrementalBitmapInput = Readonly<{
+  host: HTMLCanvasElement;
+  committedBitmap: HTMLCanvasElement;
+  snapshot: SceneRuntimeSnapshot;
+  options: CanvasRendererImmutableOptions;
+  hostStyle: CanvasHostStyle;
+  time: number | undefined;
+  getImage: CanvasImageResolver;
+  update: Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }>;
 }>;
 
 /** 读取 host 当前的字体族与 currentColor，供离屏 bitmap 保持 full parity */
@@ -31,14 +57,8 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
   };
 };
 
-/** Canvas transaction 的目标设备像素尺寸 */
-type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
-
-export const getDevicePixelRatio = (options: CanvasRendererImmutableOptions): number => {
-  if (options.devicePixelRatio !== undefined) return options.devicePixelRatio;
-  const ratio = globalThis.devicePixelRatio;
-  return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
-};
+export const getDevicePixelRatio = (options: CanvasRendererImmutableOptions): number =>
+  getCanvasPixelRatio(options.devicePixelRatio !== undefined ? options.devicePixelRatio : globalThis.devicePixelRatio);
 
 /** 按 committed Scene 与 transaction config 解析目标设备像素尺寸 */
 export const calculateCanvasBitmapSize = (
@@ -56,21 +76,12 @@ export const calculateCanvasBitmapSize = (
 };
 
 /** 将完整 snapshot 绘制到目标尺寸的候选离屏 bitmap */
-export const createBitmap = (
-  host: HTMLCanvasElement,
-  size: CanvasBitmapSize,
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  options: CanvasRendererImmutableOptions,
-  hostStyle: CanvasHostStyle,
-  time: number | undefined,
-  animationFrame: CanvasAnimationFrame | undefined,
-  getImage: CanvasImageResolver,
-): HTMLCanvasElement => {
+export const createBitmap = (input: CreateBitmapInput): HTMLCanvasElement => {
+  const { host, size, snapshot, options, hostStyle, time, animationFrame, getImage } = input;
   const bitmap = host.ownerDocument.createElement('canvas');
   bitmap.width = size.width;
   bitmap.height = size.height;
-  renderToCanvas(bitmap, animationFrame?.scene ?? prepareCanvasScene(snapshot), {
+  renderToCanvas(bitmap, animationFrame?.scene ?? prepareRuntimeSceneContent(snapshot.scene), {
     devicePixelRatio: options.devicePixelRatio,
     time,
     ...(animationFrame === undefined ? {} : { rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0) }),
@@ -80,7 +91,6 @@ export const createBitmap = (
           resolvePrimitiveAnimation: (id: string | undefined) =>
             animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
         }),
-
     defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
     getImage,
@@ -108,18 +118,8 @@ type CanvasIncrementalBitmap =
     }>;
 
 /** 只 staging dirty region，并按原 z-order 重放相交项 */
-export const createIncrementalBitmap = (
-  host: HTMLCanvasElement,
-  committedBitmap: HTMLCanvasElement,
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  options: CanvasRendererImmutableOptions,
-  hostStyle: CanvasHostStyle,
-  time: number | undefined,
-  animationFrame: CanvasAnimationFrame | undefined,
-  getImage: CanvasImageResolver,
-  update: Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }>,
-): CanvasIncrementalBitmap => {
+export const createIncrementalBitmap = (input: CreateIncrementalBitmapInput): CanvasIncrementalBitmap => {
+  const { host, committedBitmap, snapshot, options, hostStyle, time, getImage, update } = input;
   const ratio = getDevicePixelRatio(options);
   const layout = snapshot.scene.layout;
   const { scale, offsetX, offsetY } = calculateMeetFit(layout, host.width / ratio, host.height / ratio);
@@ -164,16 +164,6 @@ export const createIncrementalBitmap = (
       clear: false,
       devicePixelRatio: options.devicePixelRatio,
       time,
-      ...(animationFrame === undefined
-        ? {}
-        : { rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0) }),
-      ...(animationFrame === undefined
-        ? {}
-        : {
-            resolvePrimitiveAnimation: (id: string | undefined) =>
-              animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
-          }),
-
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,
       getImage,

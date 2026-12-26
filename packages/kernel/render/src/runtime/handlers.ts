@@ -11,16 +11,34 @@ const reportHandlerError = (error: unknown): void => {
     });
 };
 
+const orderedContributions = (config: InputRenderRuntimeConfig) => {
+  const contributions = config.handlerContributions;
+  if (!contributions || contributions.length < 2) return contributions ?? [];
+
+  let ordered = true;
+  for (let index = 1; index < contributions.length; index += 1) {
+    if (contributions[index].registration < contributions[index - 1].registration) {
+      ordered = false;
+      break;
+    }
+  }
+  return ordered ? contributions : [...contributions].sort((left, right) => left.registration - right.registration);
+};
+
 /** 按 registration 合并 handler contributions，并隔离单个 callback failure */
 export const mergeRenderHandlers = (config: InputRenderRuntimeConfig): HydrationHandlers => {
   const registrations = new Map<string, Map<string, Array<HydrationHandler>>>();
 
-  for (const contribution of config.handlerContributions ?? []) {
+  for (const contribution of orderedContributions(config)) {
     for (const [id, handlers] of Object.entries(contribution.handlers)) {
-      const events = registrations.get(id) ?? new Map<string, Array<HydrationHandler>>();
-      registrations.set(id, events);
+      let events = registrations.get(id);
 
-      for (const [event, handler] of Object.entries(handlers)) {
+      for (const [event, handler] of Object.entries(handlers) as Array<[string, HydrationHandler | undefined]>) {
+        if (handler === undefined) continue;
+        if (events === undefined) {
+          events = new Map<string, Array<HydrationHandler>>();
+          registrations.set(id, events);
+        }
         const callbacks = events.get(event) ?? [];
         callbacks.push(handler);
         events.set(event, callbacks);

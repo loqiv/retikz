@@ -1,4 +1,3 @@
-export { RenderCachePolicy } from './config';
 export type { InputRenderRuntimeConfig, RenderHandlerContribution, RenderRuntimeCanvasConfig } from './config';
 export { mergeRenderHandlers } from './handlers';
 export { RendererCapability, defineRenderer, isRenderer } from './renderer';

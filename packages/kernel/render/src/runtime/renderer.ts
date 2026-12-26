@@ -219,6 +219,7 @@ const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFram
     capability,
   }) as Renderer;
   let state: 'live' | 'disposing' | 'disposed' = 'live';
+  let cleanupInProgress = false;
 
   const assertLive = (): void => {
     if (state !== 'live') throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererDisposed });
@@ -264,12 +265,17 @@ const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFram
         }
       },
       dispose: () => {
-        if (state === 'disposed') return;
+        if (state === 'disposed' || cleanupInProgress) return;
 
         state = 'disposing';
-        dispose();
-        frame.clear();
-        state = 'disposed';
+        cleanupInProgress = true;
+        try {
+          dispose();
+          frame.clear();
+          state = 'disposed';
+        } finally {
+          cleanupInProgress = false;
+        }
       },
     }),
   );

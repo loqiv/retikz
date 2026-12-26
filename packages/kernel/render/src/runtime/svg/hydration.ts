@@ -11,12 +11,8 @@ import { groupSvgWaapiElements } from './animation';
 /** 转义属性选择器值（防 id 含引号 / 反斜杠破坏选择器） */
 const escapeAttr = (value: string): string => value.replace(/["\\]/g, '\\$&');
 
-/**
- * SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()`
- * @description 覆盖元素自身的 CSS load 动画 / WAAPI 交互动画、以及承载 transform / camera 的 wrapper `<g>`（无
- *   `data-retikz-id`、但有 `data-retikz-animation-owner`）。`defaultId` = 命中元素 id（`id` 省略时用它）；缺 `getAnimations` 时优雅退化为空
- */
-export const createSvgAnimationControls = (
+/** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
+const createSvgAnimationControls = (
   root: Element,
   defaultId: string,
   resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,

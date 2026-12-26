@@ -1,6 +1,7 @@
-import type { ReconcilerPreparedCommit, SceneIdentity } from '@retikz/reconciler';
+import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import { hasSceneAnimations } from '../../_animation';
+import type { AnimationControls } from '../../_animation';
 import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
@@ -13,14 +14,14 @@ import { defineBuiltinRenderer } from '../renderer';
 import { diffCommitAnimations } from '../runtime-options';
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import {
-  createHydrationCleanupQueue,
+  createDisposableCleanupQueue,
   createSceneIdentityMap,
   runBestEffortCleanup,
   isRuntimeStructurallyEqual,
 } from '../shared';
 import type { SceneIdentityMap } from '../shared';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
-import { createSvgAnimationCleanupQueue, createSvgAnimationState } from './animation';
+import { createSvgAnimationState } from './animation';
 import {
   createMutationJournal,
   createSvgElement,
@@ -31,22 +32,18 @@ import {
 } from './dom';
 import type { MutationJournal } from './dom';
 import { createSvgHydration } from './hydration';
-import type { PreparedEntityPatch, ScenePatch } from './patch';
+import type { ScenePatch } from './patch';
 import {
+  applyEntityPatchPlan,
   canApplyEntityPatch,
-  hasPrimitiveAnimation,
-  doesPrimitiveNeedDerivedResource,
-  simpleScenes,
-  stageSvgElements,
   canUseEntityPatch,
+  doesPrimitiveNeedDerivedResource,
+  hasPrimitiveAnimation,
+  markSimpleScene,
+  prepareEntityPatchPlan,
 } from './patch';
-import {
-  buildFullElementIndex,
-  buildSubtreeDescriptor,
-  indexSubtreeElements,
-  reconcileFullIdentityDocument,
-  svgPatchSubtree,
-} from './subtree';
+import { reconcileFullIdentityDocument } from './subtree';
+import { buildFullElementIndex, buildSubtreeDescriptor, svgPatchSubtree } from './subtree-index';
 
 /** 生成一次完整 SVG 候选 descriptor */
 const buildDescriptor = (
@@ -70,8 +67,8 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
   let currentElements = createSceneIdentityMap<SVGElement>([]);
   let currentAnimationConfig: InputRenderRuntimeConfig['animation'];
   let currentConfig: InputRenderRuntimeConfig | undefined;
-  const candidateHydrationCleanup = createHydrationCleanupQueue();
-  const candidateAnimationCleanup = createSvgAnimationCleanupQueue();
+  const candidateHydrationCleanup = createDisposableCleanupQueue<HydrationController>();
+  const candidateAnimationCleanup = createDisposableCleanupQueue<AnimationControls>();
 
   const prepare = (
     patch: ScenePatch | undefined,
@@ -109,10 +106,9 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       currentConfig &&
       isRuntimeStructurallyEqual(currentConfig, config) &&
       canUseEntityPatch(currentSnapshot) &&
-      !currentSnapshot.scene.animations.length &&
       patch.patches.every(item => item.kind === 'update')
     ) {
-      const updates: Array<{ element: SVGElement; descriptor: SvgNode; shouldReconcileChildren: boolean }> = [];
+      const updates: Array<{ element: SVGElement; descriptor: SvgNode; reconcileChildren: boolean }> = [];
       for (const item of patch.patches) {
         const subtree = svgPatchSubtree(item);
         if (hasPrimitiveAnimation(subtree.primitive) || doesPrimitiveNeedDerivedResource(subtree.primitive)) break;
@@ -121,21 +117,24 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
         const descriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
         if (element.localName !== descriptor.tag) break;
-        updates.push({ element, descriptor, shouldReconcileChildren: item.primitive.type !== 'group' });
+        updates.push({ element, descriptor, reconcileChildren: item.primitive.type !== 'group' });
       }
       if (updates.length === patch.patches.length) {
         const before = currentSnapshot;
         const journal = createMutationJournal();
         return {
           commit: () => {
-            for (const { element, descriptor, shouldReconcileChildren } of updates)
-              reconcileElement(element, descriptor, journal, false, undefined, undefined, shouldReconcileChildren);
+            for (const { element, descriptor, reconcileChildren } of updates)
+              reconcileElement(element, descriptor, journal, { reconcileChildren });
             currentSnapshot = snapshot;
-            simpleScenes.set(snapshot.scene, true);
+            markSimpleScene(snapshot.scene);
           },
           rollback: () => {
-            journal.rollback();
-            currentSnapshot = before;
+            try {
+              journal.rollback();
+            } finally {
+              currentSnapshot = before;
+            }
           },
           dispose: () => undefined,
         };
@@ -163,7 +162,6 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       }
     }
 
-    const entityPatches = entityPatch?.patches;
     const canAdopt = mode === 'adopt' && descriptor !== undefined && doesDescriptorMatchElement(host, descriptor, true);
     const replaceAdoptedSeed = mode === 'adopt' && descriptor !== undefined && !canAdopt;
     const previousSnapshot = currentSnapshot;
@@ -177,59 +175,16 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     const nextOwnedAttributes =
       descriptor === undefined ? currentOwnedAttributes : descriptorOwnedAttributes(descriptor);
     const nextOwnedStyles = descriptor === undefined ? currentOwnedStyles : descriptorOwnedStyles(descriptor);
-    const candidates = stageSvgElements(currentElements);
-    const elementFor = (identity: SceneIdentity) => {
-      const element = candidates.get(identity);
-      if (!element || (!candidates.isPrepared(identity) && element !== host && !host.contains(element)))
-        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
-      return element;
-    };
-    const preparedPatches: ReadonlyArray<PreparedEntityPatch> =
-      entityPatches?.map(outputPatch => {
-        if (outputPatch.kind === 'remove') {
-          const element = elementFor(outputPatch.identity);
-          candidates.delete(outputPatch.identity);
-          return { kind: 'remove', element };
-        }
-        if (outputPatch.kind === 'move')
-          return {
-            kind: 'move',
-            element: elementFor(outputPatch.identity),
-            parent: elementFor(outputPatch.parent),
-            before: outputPatch.before ? elementFor(outputPatch.before) : null,
-          };
-        const subtree = svgPatchSubtree(outputPatch);
-        const subtreeDescriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
-        if (outputPatch.kind === 'insert') {
-          const parent = elementFor(outputPatch.parent);
-          const before = outputPatch.before ? elementFor(outputPatch.before) : null;
-          const element = createSvgElement(host.ownerDocument, subtreeDescriptor);
-          indexSubtreeElements(element, subtree, candidates);
-          return { kind: 'insert', element, parent, before };
-        }
-        const existing = elementFor(outputPatch.identity);
-        const element =
-          existing.localName === subtreeDescriptor.tag
-            ? existing
-            : createSvgElement(host.ownerDocument, subtreeDescriptor);
-        if (element !== existing) candidates.set(outputPatch.identity, element);
-        return {
-          kind: 'update',
-          element,
-          existing,
-          descriptor: subtreeDescriptor,
-          isGroup: outputPatch.primitive.type === 'group',
-        };
-      }) ?? [];
-    if (entityPatches)
-      frame.visitChanges((identity, _before, after) => {
-        if (!after) candidates.delete(identity);
-      });
+    const entityPlan =
+      entityPatch === undefined
+        ? undefined
+        : prepareEntityPatchPlan({ host, patch: entityPatch, snapshot, config, options, currentElements, frame });
+
     let animation: SvgAnimationState | undefined;
     let animationTransition:
       | Readonly<{ created: ReadonlyArray<SvgAnimationControl>; retired: ReadonlyArray<SvgAnimationControl> }>
       | undefined;
-    const suspendedAnimation: Array<Readonly<{ control: SvgAnimationControl; running: boolean }>> = [];
+    const suspendedAnimation: Array<Readonly<{ control: SvgAnimationControl; resume: () => void }>> = [];
     let hydration: HydrationController | undefined;
 
     const disposeCandidateHydration = (): void => {
@@ -250,61 +205,17 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     return Object.freeze({
       commit: () => {
         journal = createMutationJournal();
-        if (entityPatch !== undefined) {
-          for (const prepared of preparedPatches) {
-            if (prepared.kind === 'remove') {
-              const element = prepared.element;
-              const parent = element.parentNode!;
-              const next = element.nextSibling;
-              journal.mutate(
-                () => element.remove(),
-                () => parent.insertBefore(element, next),
-              );
-              continue;
-            }
-
-            if (prepared.kind === 'move') {
-              const element = prepared.element;
-              const parent = prepared.parent;
-              const before = prepared.before;
-              const previousParent = element.parentNode;
-              const previousNext = element.nextSibling;
-              journal.mutate(
-                () => parent.insertBefore(element, before),
-                () => {
-                  if (previousParent === null) element.remove();
-                  else previousParent.insertBefore(element, previousNext);
-                },
-              );
-              continue;
-            }
-
-            if (prepared.kind === 'insert') {
-              const parent = prepared.parent;
-              const before = prepared.before;
-              const element = prepared.element;
-              journal.mutate(
-                () => parent.insertBefore(element, before),
-                () => element.remove(),
-              );
-              continue;
-            }
-
-            const { existing, element } = prepared;
-            if (element !== existing) {
-              const parent = existing.parentNode!;
-              journal.mutate(
-                () => parent.replaceChild(element, existing),
-                () => parent.replaceChild(existing, element),
-              );
-            } else
-              reconcileElement(existing, prepared.descriptor, journal, false, undefined, undefined, !prepared.isGroup);
-          }
-          journal.mutate(candidates.publish, candidates.restore);
+        if (entityPlan !== undefined) {
+          applyEntityPatchPlan(entityPlan, journal);
         } else if (initialTree !== undefined && descriptor !== undefined && !host.hasChildNodes()) {
           // 空宿主首挂直接接入准备好的子树；根身份已绑定真实宿主
           const { root, elements } = initialTree;
-          reconcileElement(host, descriptor, journal, true, previousOwnedAttributes, previousOwnedStyles, false);
+          reconcileElement(host, descriptor, journal, {
+            preserveExternalAttributes: true,
+            previouslyOwnedAttributes: previousOwnedAttributes,
+            previouslyOwnedStyles: previousOwnedStyles,
+            reconcileChildren: false,
+          });
           while (root.firstChild !== null) {
             const child = root.firstChild;
             journal.mutate(
@@ -315,14 +226,11 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           currentElements = elements;
         } else if (!canAdopt && descriptor !== undefined) {
           if (replaceAdoptedSeed) {
-            reconcileElement(
-              host,
-              { ...descriptor, children: [] },
-              journal,
-              true,
-              previousOwnedAttributes,
-              previousOwnedStyles,
-            );
+            reconcileElement(host, { ...descriptor, children: [] }, journal, {
+              preserveExternalAttributes: true,
+              previouslyOwnedAttributes: previousOwnedAttributes,
+              previouslyOwnedStyles: previousOwnedStyles,
+            });
 
             for (const child of descriptor.children ?? []) {
               const node =
@@ -334,21 +242,23 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
                 () => node.remove(),
               );
             }
+          } else if (previousSnapshot !== undefined) {
+            reconcileFullIdentityDocument({
+              host,
+              descriptor,
+              snapshot,
+              config,
+              currentElements,
+              journal,
+              previouslyOwnedAttributes: previousOwnedAttributes,
+              previouslyOwnedStyles: previousOwnedStyles,
+            });
           } else {
-            if (previousSnapshot !== undefined) {
-              reconcileFullIdentityDocument(
-                host,
-                descriptor,
-                snapshot,
-                config,
-                currentElements,
-                journal,
-                previousOwnedAttributes,
-                previousOwnedStyles,
-              );
-            } else {
-              reconcileElement(host, descriptor, journal, true, previousOwnedAttributes, previousOwnedStyles);
-            }
+            reconcileElement(host, descriptor, journal, {
+              preserveExternalAttributes: true,
+              previouslyOwnedAttributes: previousOwnedAttributes,
+              previouslyOwnedStyles: previousOwnedStyles,
+            });
           }
 
           currentElements = buildFullElementIndex(host, descriptor, snapshot, config);
@@ -363,15 +273,15 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           hasSceneAnimations(snapshot.scene)
         ) {
           const animationDiff = diffCommitAnimations(currentSnapshot, snapshot, patch, frame);
-          const transition = createSvgAnimationState(
+          const transition = createSvgAnimationState({
             host,
             snapshot,
-            currentElements,
-            animationDiff,
-            previousAnimation,
-            preserveAnimation,
-            candidateAnimationCleanup,
-          );
+            elements: currentElements,
+            diff: animationDiff,
+            previous: previousAnimation,
+            preserve: preserveAnimation,
+            cleanupQueue: candidateAnimationCleanup,
+          });
           animation = transition.state;
           animationTransition = transition;
         } else if (previousAnimation !== undefined) {
@@ -402,10 +312,11 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         }
 
         for (const control of animationTransition?.retired ?? []) {
-          const suspended = Object.freeze({ control, running: control.controls.running });
-          suspendedAnimation.push(suspended);
           control.gate.enabled = false;
-          control.suspend();
+          const suspension = control.prepareSuspend();
+          // 在 pause 前登记 resume，即使 pause 中途抛错也能于 rollback 恢复原运行动画并重新开 gate
+          suspendedAnimation.push(Object.freeze({ control, resume: suspension.resume }));
+          suspension.pause();
         }
 
         currentSnapshot = snapshot;
@@ -425,7 +336,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           () => journal?.rollback(),
           ...suspendedAnimation.map(suspended => () => {
             suspended.control.gate.enabled = true;
-            if (suspended.running) suspended.control.controls.play();
+            suspended.resume();
           }),
           () => {
             currentSnapshot = previousSnapshot;

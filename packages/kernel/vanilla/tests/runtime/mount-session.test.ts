@@ -349,19 +349,19 @@ describe('mountSceneView 会话生命周期', () => {
   });
 
   it('重新水合不改变 renderer 缺省配置', () => {
-    const observedCachePolicies: Array<InputRenderRuntimeConfig['cachePolicy']> = [];
+    const observedCanvasConfigs: Array<InputRenderRuntimeConfig['canvas']> = [];
     const view = mountSceneView(
       document.createElement('div'),
       { type: 'scene', children: source('#fff').children },
       {
         rendererFactory: createMemoryRendererFactory('entity', false, config =>
-          observedCachePolicies.push(config.cachePolicy),
+          observedCanvasConfigs.push(config.canvas),
         ),
       },
     );
     try {
       view.hydrate({ handlers: {} });
-      expect(observedCachePolicies).toEqual([undefined, undefined]);
+      expect(observedCanvasConfigs).toEqual([undefined, undefined]);
     } finally {
       view.dispose();
     }

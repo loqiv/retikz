@@ -1,17 +1,5 @@
-import type { ValueOf } from '@retikz/foundation';
-
 import type { HydrationHandlers } from '../_hydration';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-
-/** renderer layer cache 策略 */
-export const RenderCachePolicy = {
-  Auto: 'auto',
-  Static: 'static',
-  Dynamic: 'dynamic',
-} as const;
-
-/** renderer layer cache 策略取值 */
-export type RenderCachePolicy = ValueOf<typeof RenderCachePolicy>;
 
 /** 一份按注册顺序叠加的 hydration handlers */
 export type RenderHandlerContribution = Readonly<{
@@ -42,8 +30,6 @@ export type InputRenderRuntimeConfig = Readonly<{
   }>;
   /** Canvas CSS user-space 尺寸；省略字段时按 committed Scene layout 推导 */
   canvas?: RenderRuntimeCanvasConfig;
-  /** layer cache 策略 */
-  cachePolicy?: RenderCachePolicy;
 }>;
 
 const invalidRuntimeInput = (cause: unknown): never => {

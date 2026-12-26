@@ -5,6 +5,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import {
   createContextBuilder,
   createHydrationController,
+  createLayoutPointProjector,
   mergeAnimationEventHandlers,
   noopAnimationControls,
 } from '../../_hydration';
@@ -18,25 +19,6 @@ import type { SceneRuntimeSnapshot } from '../scene-frame';
 import { primitiveAtPath } from '../scene-frame';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
-
-const projectCanvasPoint = (
-  host: HTMLCanvasElement,
-  snapshot: SceneRuntimeSnapshot,
-  event: Event,
-): { x: number; y: number } | undefined => {
-  const mouse = event as MouseEvent;
-  if (typeof mouse.clientX !== 'number') return undefined;
-
-  const bounds = host.getBoundingClientRect();
-  const layout = snapshot.scene.layout;
-  const scale = Math.min(bounds.width / layout.width, bounds.height / layout.height);
-  if (!Number.isFinite(scale) || scale <= 0) return undefined;
-
-  return {
-    x: (mouse.clientX - bounds.left - (bounds.width - layout.width * scale) / 2) / scale + layout.x,
-    y: (mouse.clientY - bounds.top - (bounds.height - layout.height * scale) / 2) / scale + layout.y,
-  };
-};
 
 /** 创建与当前 snapshot、handlers、per-id animation 对应的 Canvas hydration */
 export const createCanvasHydration = (
@@ -111,11 +93,13 @@ export const createCanvasHydration = (
     primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index])),
   });
 
+  const projectPoint = createLayoutPointProjector(host, scene.layout);
+
   const locateTarget = (event: Event): HydrationTarget | null => {
-    const point = projectCanvasPoint(host, snapshot, event);
+    const point = projectPoint(event);
     const context = host.getContext('2d') ?? undefined;
     context?.setTransform(1, 0, 0, 1, 0, 0);
-    if (point === undefined) return null;
+    if (point === null) return null;
 
     const token = hitTest(hitScene, point, { context2d: context });
 
@@ -132,7 +116,7 @@ export const createCanvasHydration = (
       scene,
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
       resolveElement: () => null,
-      resolvePoint: event => projectCanvasPoint(host, snapshot, event) ?? null,
+      resolvePoint: projectPoint,
       makeAnimation: id => animation?.createHydrationControlsForPublicId(id) ?? noopAnimationControls,
     }),
     'canvas',

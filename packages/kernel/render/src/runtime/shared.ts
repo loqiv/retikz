@@ -2,7 +2,6 @@ import type { PropertyPath } from '@retikz/foundation';
 import { createSceneIdentity } from '@retikz/reconciler';
 import type { SceneIdentity } from '@retikz/reconciler';
 
-import type { HydrationController } from '../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 判断动态值是否为普通对象 */
@@ -20,8 +19,6 @@ type SceneIdentityMapNode<TValue> = {
 export type SceneIdentityMap<TValue> = Readonly<{
   /** 查询 exact identity 对应的值 */
   get: (identity: SceneIdentity) => TValue | undefined;
-  /** 判断 exact identity 是否已存在 */
-  has: (identity: SceneIdentity) => boolean;
   /** 写入尚不存在的 exact identity */
   set: (identity: SceneIdentity, value: TValue) => boolean;
   /** 删除 exact identity */
@@ -62,10 +59,24 @@ export const createSceneIdentityMap = <TValue>(
   };
 
   const remove = (identity: SceneIdentity): boolean => {
-    const node = locate(identity, false);
-    if (node?.entry === undefined) return false;
+    const trail: Array<readonly [SceneIdentityMapNode<TValue>, string, SceneIdentityMapNode<TValue>]> = [];
+    let current = root;
+    for (const segment of identity.path) {
+      const child = current.children.get(segment);
+      if (child === undefined) return false;
+      trail.push([current, segment, child]);
+      current = child;
+    }
+    if (current.entry === undefined) return false;
 
-    delete node.entry;
+    delete current.entry;
+
+    // 自底向上裁剪无 entry 且无子节点的空 trie 分支，避免长会话累积历史路径
+    for (let index = trail.length - 1; index >= 0; index -= 1) {
+      const [parent, segment, node] = trail[index];
+      if (node.entry !== undefined || node.children.size > 0) break;
+      parent.children.delete(segment);
+    }
 
     return true;
   };
@@ -79,7 +90,7 @@ export const createSceneIdentityMap = <TValue>(
       });
   }
 
-  return Object.freeze({ get, has: identity => get(identity) !== undefined, set, delete: remove });
+  return Object.freeze({ get, set, delete: remove });
 };
 
 /** 同一 semantic owner 的公开 id 聚合状态 */
@@ -176,31 +187,39 @@ export const runBestEffortCleanup = (cleanups: ReadonlyArray<() => void>): void 
   if (failed) throw firstCause;
 };
 
-/** renderer prepared token 失败后仍需由最终 dispose 重试的 candidate hydration 清理队列 */
-type HydrationCleanupQueue = Readonly<{
-  /** 尝试清理 controller；失败时保留到 pending 队列 */
-  dispose: (controller: HydrationController) => void;
-  /** best-effort 重试全部 pending controller */
+/** 跨 prepared token 生命周期保留失败可释放对象的清理队列 */
+export type DisposableCleanupQueue<T extends Readonly<{ dispose: () => void }>> = Readonly<{
+  /** 尝试清理对象；失败时保留到 pending 队列 */
+  dispose: (item: T) => void;
+  /** 直接保留已确认初次清理失败的对象 */
+  retain: (item: T) => void;
+  /** best-effort 重试全部 pending 对象 */
   disposePending: () => void;
 }>;
 
-/** 创建跨 prepared token 生命周期保留失败 candidate controller 的清理队列 */
-export const createHydrationCleanupQueue = (): HydrationCleanupQueue => {
-  const pending = new Set<HydrationController>();
+/** 创建跨 prepared token 生命周期保留失败可释放对象的清理队列 */
+export const createDisposableCleanupQueue = <
+  T extends Readonly<{ dispose: () => void }>,
+>(): DisposableCleanupQueue<T> => {
+  const pending = new Set<T>();
 
-  const dispose = (controller: HydrationController): void => {
+  const dispose = (item: T): void => {
     try {
-      controller.dispose();
-      pending.delete(controller);
+      item.dispose();
+      pending.delete(item);
     } catch (cause) {
-      pending.add(controller);
+      pending.add(item);
       throw cause;
     }
   };
 
-  const disposePending = (): void => {
-    runBestEffortCleanup([...pending].map(controller => () => dispose(controller)));
+  const retain = (item: T): void => {
+    pending.add(item);
   };
 
-  return Object.freeze({ dispose, disposePending });
+  const disposePending = (): void => {
+    runBestEffortCleanup([...pending].map(item => () => dispose(item)));
+  };
+
+  return Object.freeze({ dispose, retain, disposePending });
 };

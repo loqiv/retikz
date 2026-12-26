@@ -4,7 +4,6 @@ import { readPropertyPath } from '@retikz/foundation';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
-import { prepareRuntimeSceneContent } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** Runtime participant 消费的完整 Scene 与 identity topology */
@@ -144,9 +143,6 @@ class FrameSiblingOrder {
     for (let key = this.first; key !== undefined; key = this.links.get(key)!.next) yield key;
   }
 }
-
-/** 为 Canvas 运行时准备已完成内容归一化的 Scene */
-export const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene => prepareRuntimeSceneContent(snapshot.scene);
 
 /** 按 snapshot primitive path 读取 exact occurrence */
 export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
@@ -297,6 +293,8 @@ export class RenderSceneFrame {
         switch (patch.kind) {
           case 'insert': {
             const parent = keyOf(patch.parent);
+            // 绑定新子树前先验证目标父级已在当前事务中存在且为 group 或 root，避免自父级或后代父级成环
+            childrenOf(parent);
             const [node] = bind([patch.subtree.primitive], patch.subtree.identities, parent);
             insert(node, parent, patch.before);
             break;

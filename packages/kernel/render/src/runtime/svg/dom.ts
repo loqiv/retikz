@@ -1,4 +1,5 @@
 import type { SvgNode } from '../../svg';
+import { runBestEffortCleanup } from '../shared';
 import { isWaapiAnimationStyleOwned } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -9,7 +10,7 @@ export type MutationJournal = Readonly<{
   rollback: () => void;
 }>;
 
-/** 创建按执行逆序恢复 DOM mutation 的 journal */
+/** 创建按执行逆序恢复 DOM mutation 的 journal；失败时执行 best-effort 清理并重抛首个错误 */
 export const createMutationJournal = (): MutationJournal => {
   const undoActions: Array<() => void> = [];
   return Object.freeze({
@@ -18,8 +19,9 @@ export const createMutationJournal = (): MutationJournal => {
       apply();
     },
     rollback: () => {
-      for (let index = undoActions.length - 1; index >= 0; index -= 1) undoActions[index]();
+      const pending = [...undoActions].reverse();
       undoActions.length = 0;
+      runBestEffortCleanup(pending);
     },
   });
 };
@@ -107,16 +109,27 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
   return undefined;
 };
 
+/** `reconcileElement` 的可选控制项 */
+type ReconcileElementOptions = Readonly<{
+  preserveExternalAttributes?: boolean;
+  previouslyOwnedAttributes?: ReadonlySet<string>;
+  previouslyOwnedStyles?: ReadonlySet<string>;
+  reconcileChildren?: boolean;
+}>;
+
 /** 把 descriptor 原地 reconcile 到既有元素并记录所有可逆变更 */
 export const reconcileElement = (
   element: SVGElement,
   node: SvgNode,
   journal: MutationJournal,
-  preserveExternalAttributes: boolean,
-  previouslyOwnedAttributes: ReadonlySet<string> = new Set(),
-  previouslyOwnedStyles: ReadonlySet<string> = new Set(),
-  reconcileChildren = true,
+  options: ReconcileElementOptions = {},
 ): void => {
+  const {
+    preserveExternalAttributes = false,
+    previouslyOwnedAttributes = new Set<string>(),
+    previouslyOwnedStyles = new Set<string>(),
+    reconcileChildren = true,
+  } = options;
   const nextAttributes = new Map(
     Object.entries(node.attrs)
       .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
@@ -204,7 +217,7 @@ export const reconcileElement = (
       );
     }
 
-    reconcileElement(candidate, desired, journal, false);
+    reconcileElement(candidate, desired, journal);
   }
 
   while (element.childNodes.length > desiredChildren.length) {

@@ -44,9 +44,6 @@ export const RetikzRenderErrorCode = {
   SceneTopologyInvalid: 'RENDER_SCENE_TOPOLOGY_INVALID',
   /** Scene 身份无效 */
   SceneIdentityInvalid: 'RENDER_SCENE_IDENTITY_INVALID',
-
-  /** SVG 渲染失败 */
-  Svg: 'RENDER_SVG_ERROR',
 } as const;
 
 /** Render 包稳定错误码取值 */
