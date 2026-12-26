@@ -111,7 +111,7 @@ const selectLegendEntry = (
       const scale = scaleByName.get(guide.scale);
       if (scale === undefined) throw new RetikzPlotError(`plot: legend references unknown scale "${guide.scale}"`);
 
-      requireScaleDefinition(scale, { registry: scaleRegistry });
+      requireScaleDefinition(scale, scaleRegistry);
 
       throw new RetikzPlotError(`plot: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`);
     }

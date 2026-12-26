@@ -54,7 +54,7 @@ export const applyMarkTransforms = (
 
 /** 校验 datasetFieldMaps 中的数据集与逻辑字段引用，供编译与定位器共用同一 fail-loud 契约 */
 const assertDatasetFieldMaps = (
-  spec: IRPlot,
+  data: IRPlot['data'],
   datasets: Datasets,
   datasetFieldMaps: PlotsLoweringOptions['datasetFieldMaps'],
 ): void => {
@@ -65,21 +65,21 @@ const assertDatasetFieldMaps = (
       throw new RetikzPlotError(`plot: datasetFieldMaps references unknown dataset "${ref}"`);
   }
 
-  if (!Object.hasOwn(datasetFieldMaps, spec.data.reference)) return;
+  if (!Object.hasOwn(datasetFieldMaps, data.reference)) return;
 
-  const fieldMap = datasetFieldMaps[spec.data.reference];
-  if (spec.data.model === undefined) {
+  const fieldMap = datasetFieldMaps[data.reference];
+  if (data.model === undefined) {
     throw new RetikzPlotError(
-      `plot: datasetFieldMaps for "${spec.data.reference}" requires data.model (no logical field contract without a model)`,
+      `plot: datasetFieldMaps for "${data.reference}" requires data.model (no logical field contract without a model)`,
     );
   }
 
-  const declared = new Set(spec.data.model.map(field => field.name));
+  const declared = new Set(data.model.map(field => field.name));
 
   for (const logical of Object.keys(fieldMap)) {
     if (!declared.has(logical)) {
       throw new RetikzPlotError(
-        `plot: datasetFieldMaps["${spec.data.reference}"] maps unknown logical field "${logical}" (not in data.model)`,
+        `plot: datasetFieldMaps["${data.reference}"] maps unknown logical field "${logical}" (not in data.model)`,
       );
     }
   }
@@ -140,7 +140,7 @@ export const prepareRows = (
   /** 本次运行使用的 Plot 领域注册表集合 */
   registries: PreparedPlotRegistries;
 } => {
-  assertDatasetFieldMaps(spec, datasets, options.datasetFieldMaps);
+  assertDatasetFieldMaps(spec.data, datasets, options.datasetFieldMaps);
   assertFieldOrders(spec.data.model, registries.fieldOrders);
   const { dataTransforms, transformContext } = registries;
   const {

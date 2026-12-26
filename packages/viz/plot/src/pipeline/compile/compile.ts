@@ -468,8 +468,7 @@ export const compilePlotCandidate = (
     coordinates: coordinateRegistry,
   });
   const channelCtx: ChannelResolveContext = {
-    resolveScaleMapping: (operation, context = {}) =>
-      resolveAttributeMapping(operation, context, { registry: scaleRegistry }),
+    resolveScaleMapping: (operation, context = {}) => resolveAttributeMapping(operation, context, scaleRegistry),
     plot: node,
     rows: rootDataView.rows,
     model: rootDataView.model,

@@ -294,7 +294,7 @@ export const decorateDatum = <T extends IRNode | IRPath>(
 
   const decorated = { ...node };
   if (context.datumProvenance) {
-    decorated.meta = buildDatumMeta(context, {
+    decorated.meta = buildDatumMeta(context.dataReference, {
       markType: datum.markType,
       markIndex,
       transformedIndex: datum.transformedIndex,

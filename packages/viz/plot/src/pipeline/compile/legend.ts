@@ -4,7 +4,7 @@ import { BuiltinDataScale, FieldMeasurementType, resolveScale } from '@retikz/da
 import type { BoundsInsets, BoundsRect, NumericRange } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { AnyChannelDefinition, ChannelScaleDescriptor, MarkChannels, PositionScale } from '../../contract';
+import type { AnyChannelDefinition, MarkChannels, PositionScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type {
   CanonicalLegendGuideTokens,
@@ -164,11 +164,11 @@ const buildNiceNumericTicks = (
 
 /** 按图例刻度源与格式化器生成连续色带的归一化刻度列表 */
 const calculateLegendRampTicks = (
-  descriptor: ChannelScaleDescriptor,
+  fieldType: FieldMeasurementType | undefined,
   guide: IRPlotLegendGuide,
   domain: NumericRange,
 ): Array<{ offset: number; label: string }> => {
-  const scale = createLegendRampTickScale(domain, descriptor.fieldType);
+  const scale = createLegendRampTickScale(domain, fieldType);
   const ticks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels === false ? undefined : guide.tickLabels);
   const span = domain[1] - domain[0];
 
@@ -217,15 +217,11 @@ const domainEndpointsOf = (domain: ReadonlyArray<unknown>): NumericRange => [
   Number(domain[domain.length - 1]),
 ];
 
-const createSwatchGlyph = (
-  style: CanonicalLegendGuideTokens,
-  fill: IRPaintValue,
-  opacity?: number,
-): CompiledLegendSample => ({
+const createSwatchGlyph = (swatchSize: number, fill: IRPaintValue, opacity?: number): CompiledLegendSample => ({
   kind: 'glyph',
   shape: 'rectangle',
-  width: style.swatchSize,
-  height: style.swatchSize,
+  width: swatchSize,
+  height: swatchSize,
   fill,
   ...(opacity === undefined ? {} : { opacity }),
 });
@@ -271,14 +267,14 @@ const compileColorLegendContent = (
       const offset = index / 7;
       return { offset, color: resolution.map(lo + (hi - lo) * offset) ?? '' };
     });
-    const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor, ctx.guide, [lo, hi]) : [];
+    const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor.fieldType, ctx.guide, [lo, hi]) : [];
     return buildRampContent(stops, ticks, ctx);
   }
 
   const side = ctx.style.swatchSize;
   const buildColorSample = (color: string, index: number): CompiledLegendSample =>
     layers === undefined
-      ? createSwatchGlyph(ctx.style, color)
+      ? createSwatchGlyph(side, color)
       : {
           kind: 'overlay',
           side,
@@ -402,7 +398,7 @@ const compileChannelLegendContent = (
         const sample =
           legendForm === LegendForm.Size
             ? createSizeGlyph(mapped)
-            : createSwatchGlyph(style, opacityColor, calculateSampleOpacity(mapped));
+            : createSwatchGlyph(style.swatchSize, opacityColor, calculateSampleOpacity(mapped));
         return itemOf(sample, entryLabelOf(value, index, edges), ctx);
       }),
       ctx,
@@ -458,14 +454,14 @@ const compileChannelLegendContent = (
             { ...stops[0], offset: 1 },
           ]
         : stops;
-    const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor, guide, [lo, hi]) : [];
+    const ticks = ctx.showLabels ? calculateLegendRampTicks(descriptor.fieldType, guide, [lo, hi]) : [];
     return buildRampContent(normalizedStops, ticks, ctx);
   }
 
   if (isColorRange) {
     return buildItemsContent(
       descriptor.domain.map((category, index) =>
-        itemOf(createSwatchGlyph(style, String(descriptor.range[index])), String(category), ctx),
+        itemOf(createSwatchGlyph(style.swatchSize, String(descriptor.range[index])), String(category), ctx),
       ),
       ctx,
     );
@@ -481,7 +477,11 @@ const compileChannelLegendContent = (
   return buildItemsContent(
     ticks.map(tick =>
       itemOf(
-        createSwatchGlyph(style, opacityColor, calculateSampleOpacity(requireNumericLegendValue(tick.value))),
+        createSwatchGlyph(
+          style.swatchSize,
+          opacityColor,
+          calculateSampleOpacity(requireNumericLegendValue(tick.value)),
+        ),
         tick.label,
         ctx,
       ),

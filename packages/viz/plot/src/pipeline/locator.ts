@@ -16,7 +16,6 @@ import { doesFacetValueMatch } from '../resolve';
 import type { IRPlot } from '../schemas';
 import { PlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
-import type { PlotsLoweringOptions } from './compile';
 import type {
   LoweredPlotCandidate,
   PathSeriesEndpointFact,
@@ -25,7 +24,6 @@ import type {
   RenderedPathScopeFact,
 } from './lower';
 import { lowerStandalonePlot } from './lower';
-import type { ProvenanceContext } from './provenance';
 import { buildDatumMeta } from './provenance';
 
 type FacetAddressScalar = string | number | boolean | null;
@@ -195,18 +193,10 @@ const contextKeyOf = (meta: JsonObject | undefined): string =>
 
 /** 从一次 Plot 下沉产出的正向定位事实创建定位器（零 Core IR 遍历、零 Interval 二次投影） */
 export const createPlotLocatorFromCandidate = (
-  spec: IRPlot,
-  options: PlotsLoweringOptions,
-  lowered: LoweredPlotCandidate,
+  spec: Pick<IRPlot, 'id' | 'data'>,
+  loweredFacts: LoweredPlotCandidate['loweredFacts'],
 ): PlotLocator => {
-  const { datumFacts, pathSeriesFacts, pathScopes, seriesFallbackScopes } = lowered.loweredFacts;
-
-  const metaContext: ProvenanceContext = {
-    plotId: spec.id,
-    dataReference: spec.data.reference,
-    datumProvenance: true,
-    datumIdField: options.datumIdField,
-  };
+  const { datumFacts, pathSeriesFacts, pathScopes, seriesFallbackScopes } = loweredFacts;
   const defaultMarkIndex = 0;
 
   const anchorResolutionOf = (entry: RenderedDatumFact): PlotAnchorResolution =>
@@ -261,7 +251,7 @@ export const createPlotLocatorFromCandidate = (
 
       const meta: JsonObject = {
         ...(scopeContext ?? {}),
-        ...buildDatumMeta(metaContext, {
+        ...buildDatumMeta(spec.data.reference, {
           markType: mark.type,
           markIndex: markDataView.markIndex,
           transformedIndex,
@@ -436,11 +426,11 @@ export const createPlotLocatorFromCandidate = (
 export const getPlotLocatorAvailability = (
   spec: IRPlot,
   datasets: Datasets,
-  options: PlotStandaloneOptions,
+  layout: PlotStandaloneOptions['layout'],
   preparedData?: PreparedPlotData,
 ): Readonly<{ width: number; height: number; valid: boolean }> => {
-  const width = spec.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
-  const height = spec.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
+  const width = spec.width ?? layout?.width ?? DEFAULT_PLOT_WIDTH;
+  const height = spec.height ?? layout?.height ?? DEFAULT_PLOT_HEIGHT;
   const hasDataset =
     preparedData !== undefined ||
     (Object.hasOwn(datasets, spec.data.reference) && Boolean(datasets[spec.data.reference]));
@@ -464,7 +454,7 @@ export const createPlotLocator = (
   options: PlotStandaloneOptions,
   preparedData?: PreparedPlotData,
 ): PlotLocator => {
-  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options, preparedData);
+  const { width, height, valid } = getPlotLocatorAvailability(spec, datasets, options.layout, preparedData);
 
   // 数据集缺失（且未提供 preparedData）或尺寸非法时给出空 locator（解析全 null），而非抛——保 resolve 永不 throw 的契约
   if (!valid) {
@@ -489,5 +479,5 @@ export const createPlotLocator = (
     { collectFacts: true },
   );
 
-  return createPlotLocatorFromCandidate(spec, options, lowered);
+  return createPlotLocatorFromCandidate(spec, lowered.loweredFacts);
 };

@@ -4,7 +4,7 @@ import { BuiltinCategoryOrderMode, FieldMeasurementType, readFieldPath } from '@
 import type { TickSet } from '../../contract';
 import { getIntervalExtentBound, getIntervalGroupField, getPositionForRole, readPositionValue } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { IRPlot, IRPlotIntervalMark, IRPlotMark } from '../../schemas';
+import type { IRPlotIntervalMark, IRPlotMark } from '../../schemas';
 import { PathClosureKind, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import type { MarkDataView } from '../mark';
@@ -45,7 +45,7 @@ const appendIntervalExtentAxisTicks = (
 
 /** 从当前角色的数据视图读取域、刻度与字段顺序；不依赖几何布局轮次 */
 export const createRoleDataAccess = (
-  node: IRPlot,
+  marks: ReadonlyArray<IRPlotMark>,
   rows: Array<DataRecord>,
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
   isExplicitDiscreteScale: (role: DimensionRole) => boolean | undefined,
@@ -137,7 +137,7 @@ export const createRoleDataAccess = (
     }
 
     if (includeBaseline) {
-      for (const mark of node.marks) {
+      for (const mark of marks) {
         if (doesMarkContributeToDomain(mark) && mark.type === PlotMark.Path) {
           const closure = resolvePathClosure(mark);
           if (closure?.kind === 'stack') {

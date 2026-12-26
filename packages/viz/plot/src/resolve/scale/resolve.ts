@@ -52,11 +52,11 @@ export const resolvePositionScalePolicy = (
 /** 在注册表中查找 scale definition，未注册时抛出错误；custom operation 的 schema 校验由后续调用完成 */
 export const requireScaleDefinition = (
   operation: IRPlotScaleOperation,
-  context: ScaleResolveContext,
+  registry: ReadonlyMap<string, ScaleDefinition>,
 ): ScaleDefinition => {
-  const def = context.registry.get(operation.type);
+  const def = registry.get(operation.type);
   if (def === undefined) {
-    const available = [...context.registry.keys()].sort();
+    const available = [...registry.keys()].sort();
     throw new RetikzPlotError(
       `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales (available: ${available.join(', ')})`,
       {
@@ -267,7 +267,7 @@ export const resolvePositionScale = (
   fallbackRange: NumericRange,
   context: ScaleResolveContext,
 ): PositionScale => {
-  requireScaleDefinition(operation, context);
+  requireScaleDefinition(operation, context.registry);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
     if (isBuiltinScaleOperation(operation)) {
@@ -294,7 +294,7 @@ export const resolvePositionScale = (
 
   const effectiveOperation = resolveBuiltinPositionOperation(operation, values, fallbackRange);
 
-  const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context);
+  const mapping = resolvePositionMapping(effectiveOperation, values, fallbackRange, context.registry);
   if (!isBuiltinScaleOperation(operation) && operation.domainPadding !== undefined) {
     const [rawRangeStart, rawRangeEnd] = mapping.range;
     if (
@@ -384,7 +384,7 @@ export const resolvePositionScale = (
       'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
     const rebuildStaticRangePadded = (nextRange: NumericRange): PositionScale => {
       const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
-      const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
+      const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context.registry);
       return registerPositionScaleRebuilder(
         createPositionScale(nextMapping, operation.type, policy, operation.reverse),
         rebuildStaticRangePadded,
@@ -410,7 +410,7 @@ export const resolvePositionScaleContinuity = (
   operation: IRPlotScaleOperation,
   context: ScaleResolveContext,
 ): PositionScaleContinuity => {
-  requireScaleDefinition(operation, context);
+  requireScaleDefinition(operation, context.registry);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
     if (isBuiltinScaleOperation(operation)) {
@@ -445,7 +445,7 @@ export const resolveChannelScale = (
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
 ): ChannelScaleResolution => {
-  const def = requireScaleDefinition(operation, scaleContext);
+  const def = requireScaleDefinition(operation, scaleContext.registry);
   if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
       `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
@@ -460,7 +460,7 @@ export const resolveChannelScale = (
     );
   }
 
-  return resolveColorMapping(operation, values, context, scaleContext);
+  return resolveColorMapping(operation, values, context, scaleContext.registry);
 };
 
 /** 校验 position family 比例尺与字段测量类型是否兼容，未知类型与 channel family 交由对应解析器处理 */

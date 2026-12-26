@@ -62,9 +62,12 @@ export const compiledPathCurveToSteps = (curve: CompiledPathCurve): Array<IRStep
 };
 
 /** 通道描边生效后，仅覆盖跨缺值连接段 */
-const applyNullConnectionStyle = (path: IRPath, segment: CompiledPathSegment, mark: IRPlotPathMark): IRPath => {
-  if (!segment.bridgesNulls) return path;
-  const connectNulls = mark.properties?.connectNulls;
+const applyNullConnectionStyle = (
+  path: IRPath,
+  bridgesNulls: boolean | undefined,
+  connectNulls: NonNullable<IRPlotPathMark['properties']>['connectNulls'],
+): IRPath => {
+  if (!bridgesNulls) return path;
   const overrides = typeof connectNulls === 'object' ? connectNulls : DEFAULT_NULL_CONNECTION_STYLE;
   return {
     ...path,
@@ -74,7 +77,7 @@ const applyNullConnectionStyle = (path: IRPath, segment: CompiledPathSegment, ma
 
 const recordPathSeriesEndpoints = (
   collector: PlotLocationCollector,
-  path: IRPath,
+  steps: ReadonlyArray<IRStep>,
   pathMeta: JsonObject,
   offset: Vector2,
 ): void => {
@@ -83,7 +86,7 @@ const recordPathSeriesEndpoints = (
   if (typeof markIndex !== 'number' || !Number.isInteger(markIndex)) return;
   if (typeof series !== 'string' && typeof series !== 'number') return;
 
-  for (const step of path.children) {
+  for (const step of steps) {
     if (!('to' in step) || !Array.isArray(step.to)) continue;
     const [x, y] = step.to;
     if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) continue;
@@ -181,7 +184,7 @@ export const lowerCompiledPathMark = (
       applyPathChannelDeliveries(path, mark, row, deliveries);
       return path;
     });
-    return applyNullConnectionStyle(delivered, segment, mark);
+    return applyNullConnectionStyle(delivered, segment.bridgesNulls, mark.properties?.connectNulls);
   };
 
   let layer: IRScope | null = null;
@@ -223,7 +226,7 @@ export const lowerCompiledPathMark = (
         for (const finalPath of paths) {
           recordPathSeriesEndpoints(
             locationCollector,
-            finalPath,
+            finalPath.children,
             mergeDatumEffectiveMeta(inheritedSeriesMeta, finalPath.meta, ctx?.scopeContext),
             offset,
           );
@@ -256,7 +259,7 @@ export const lowerCompiledPathMark = (
       if (locationCollector !== undefined && markLayerMeta !== undefined) {
         recordPathSeriesEndpoints(
           locationCollector,
-          finalPath,
+          finalPath.children,
           mergeDatumEffectiveMeta(markLayerMeta, finalPath.meta, ctx?.scopeContext),
           offset,
         );

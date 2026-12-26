@@ -2,7 +2,7 @@ import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect, NumericRange } from '@retikz/math';
 
-import type { AnyCoordinateDefinition } from '../../../contract';
+import type { AnyCoordinateDefinition, CoordinateFrame } from '../../../contract';
 import { bindCoordinateScaleNames } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type {
@@ -132,8 +132,8 @@ type TrackScopeOverrides = Readonly<{
   guideRoleRanges: Partial<Record<DimensionRole, NumericRange>>;
 }>;
 
-const buildScopeContext = (node: IRPlot, scope: CoordinateScopeRegistryEntry): JsonObject => {
-  if (node.view === undefined) return {};
+const buildScopeContext = (hasView: boolean, scope: CoordinateScopeRegistryEntry): JsonObject => {
+  if (!hasView) return {};
 
   const scopeMeta: JsonObject = { coordinateView: scope.id };
   if (scope.placement?.kind === 'track') {
@@ -159,12 +159,8 @@ function assertSupportedRole(
   }
 }
 
-const requireRoleRange = (
-  frameResolution: CoordinateFrameResolution,
-  role: DimensionRole,
-  scopeDescription: string,
-): NumericRange => {
-  const range = frameResolution.frame.roleScales?.[role]?.range();
+const requireRoleRange = (frame: CoordinateFrame, role: DimensionRole, scopeDescription: string): NumericRange => {
+  const range = frame.roleScales?.[role]?.range();
   if (range === undefined) {
     throw new RetikzPlotError(`plot: ${scopeDescription} does not expose a scale range for role "${role}"`);
   }
@@ -324,11 +320,11 @@ const getOrCreateScaffoldFrame = (
 };
 
 const isOuterTrackForGuide = (
-  runtime: ScopedFramesRuntime,
+  viewLayout: ViewLayout | undefined,
   scaffold: SharedScaffold,
   track: ScaffoldTrack,
   guide: IRPlotAxisGuide,
-  scaffoldFrame: CoordinateFrameResolution,
+  scaffoldFrame: CoordinateFrame,
 ): boolean => {
   if (!scaffold.sharedRoles.includes(guide.dimension)) return true;
   if (guide.placement?.kind === AxisPlacementKind.Origin) return true;
@@ -340,7 +336,7 @@ const isOuterTrackForGuide = (
   if (!isDimensionRole(bandRole)) return false;
   const baseBandRange = requireRoleRange(scaffoldFrame, bandRole, `scaffold "${scaffold.id}"`);
   const bandExtents = sameBandTracks.map(candidate => {
-    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, runtime.context.viewResolution.layout);
+    const [s, e] = calculateTrackBandRange(baseBandRange, candidate, scaffold, viewLayout);
     return { id: candidate.id, start: s, end: e, lo: Math.min(s, e), hi: Math.max(s, e) };
   });
   const current = bandExtents.find(entry => entry.id === track.id);
@@ -348,7 +344,7 @@ const isOuterTrackForGuide = (
 
   const placement = guide.placement;
   const isCyclicBand =
-    isDimensionRole(track.band.role) && scaffoldFrame.frame.adjustmentBoundary?.isCyclic(track.band.role) === true;
+    isDimensionRole(track.band.role) && scaffoldFrame.adjustmentBoundary?.isCyclic(track.band.role) === true;
   if (
     isCyclicBand ||
     (placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'start' || placement.edge === 'end'))
@@ -388,7 +384,7 @@ const calculateTrackScopeOverrides = (
   scope: CoordinateScopeRegistryEntry,
   scaffold: SharedScaffold,
   track: ScaffoldTrack,
-  scaffoldFrame: CoordinateFrameResolution,
+  scaffoldFrame: CoordinateFrame,
 ): TrackScopeOverrides => {
   const { context, scaleByName } = runtime;
   const { coordinateRegistry, markDataViews, viewResolution } = context;
@@ -518,7 +514,8 @@ const selectScopedAxisGuides = (
       const sourceInScaffold =
         sourceScope?.placement?.kind === 'track' && sourceScope.placement.scaffold === scaffold.id;
       if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
-        if (!isOuterTrackForGuide(runtime, scaffold, track, guide, scaffoldFrame)) return false;
+        if (!isOuterTrackForGuide(runtime.context.viewResolution.layout, scaffold, track, guide, scaffoldFrame.frame))
+          return false;
         if (sourceScopeId === scope.id || guide.coordinateView === undefined) return true;
 
         const sourcePlacement = sourceScope.placement;
@@ -526,7 +523,10 @@ const selectScopedAxisGuides = (
           sourcePlacement?.kind === 'track'
             ? scaffold.tracks.find(candidate => candidate.id === sourcePlacement.track)
             : undefined;
-        if (sourceTrack === undefined || isOuterTrackForGuide(runtime, scaffold, sourceTrack, guide, scaffoldFrame)) {
+        if (
+          sourceTrack === undefined ||
+          isOuterTrackForGuide(runtime.context.viewResolution.layout, scaffold, sourceTrack, guide, scaffoldFrame.frame)
+        ) {
           return false;
         }
         const scopeHasOwnAxis = guideCandidates.some(
@@ -586,7 +586,7 @@ const getOrCreateScopedFrame = (
 
   const trackOverrides =
     scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined
-      ? calculateTrackScopeOverrides(runtime, scope, scaffold, track, scaffoldFrame)
+      ? calculateTrackScopeOverrides(runtime, scope, scaffold, track, scaffoldFrame.frame)
       : {
           effectiveScopeCoordinate: scope.coordinate,
           roleMarkDataViews: {} as Record<string, Array<MarkDataView>>,
@@ -677,7 +677,7 @@ const getOrCreateScopedFrame = (
     }),
   );
 
-  const scopeContext = buildScopeContext(node, scope);
+  const scopeContext = buildScopeContext(node.view !== undefined, scope);
   const axisFontSize = options.layout?.fontSize ?? DEFAULT_FONT_SIZE;
   const compiled: CompiledScopedFrame = {
     scopeId: scope.id,
