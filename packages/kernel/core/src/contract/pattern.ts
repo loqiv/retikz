@@ -41,8 +41,6 @@ export type PatternEmitContext = Pick<
   size: number;
   /** 图案主色（CSS 颜色字符串，默认 `'currentColor'`） */
   color: string;
-  /** 单元背景填充色（CSS 颜色字符串）；省略时背景透明 */
-  background?: string;
   /**
    * 图案线条描边宽度，与圆点半径相互独立
    * @description 仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值

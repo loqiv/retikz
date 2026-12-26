@@ -1,19 +1,9 @@
-import type { PathCommand, PathPrimitive, PatternEmitContext, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, PathPrimitive, PatternEmitContext } from '@retikz/core';
 import { definePattern } from '@retikz/core';
 
 import { BuiltinExtensionPatternName } from './constants';
 
 const DEFAULT_STROKE_WIDTH = 1;
-
-/** 按需在图案图元列表底层前置一个平铺单元大小的背景矩形 */
-const withBackground = (
-  context: PatternEmitContext,
-  tileSize: number,
-  motif: ReadonlyArray<ScenePrimitive>,
-): Array<ScenePrimitive> =>
-  context.background === undefined
-    ? [...motif]
-    : [{ type: 'rect', x: 0, y: 0, width: tileSize, height: tileSize, fill: context.background }, ...motif];
 
 /** 从图案绘制上下文提取描边样式字段。未提供 `stroke` 时回退 `color`，未提供 `strokeWidth` 时回退 `1` */
 const strokeStyleOf = (
@@ -72,10 +62,10 @@ export const checkerboardPatternDefinition = definePattern({
 
     return {
       tileSize,
-      motif: withBackground(context, tileSize, [
+      motif: [
         { type: 'rect', x: 0, y: 0, width: cell, height: cell, ...shared },
         { type: 'rect', x: cell, y: cell, width: cell, height: cell, ...shared },
-      ]),
+      ],
     };
   },
 });
@@ -106,7 +96,7 @@ export const bricksPatternDefinition = definePattern({
 
     return {
       tileSize,
-      motif: withBackground(context, tileSize, [strokeMotifPath(context, commands)]),
+      motif: [strokeMotifPath(context, commands)],
     };
   },
 });
@@ -126,10 +116,10 @@ export const staggeredDotsPatternDefinition = definePattern({
       ...fillStyleOf(context),
     };
 
-    return withBackground(context, s, [
+    return [
       { type: 'ellipse', cx: q1, cy: q1, ...shared },
       { type: 'ellipse', cx: q3, cy: q3, ...shared },
-    ]);
+    ];
   },
 });
 
@@ -154,14 +144,14 @@ export const starsPatternDefinition = definePattern({
     }
     commands.push({ kind: 'close' });
 
-    return withBackground(context, s, [
+    return [
       {
         type: 'path',
         commands,
         ...fillStyleOf(context),
         fillRule: context.fillRule,
       },
-    ]);
+    ];
   },
 });
 
@@ -206,7 +196,7 @@ export const honeycombPatternDefinition = definePattern({
       { kind: 'line', to: [x5, end] },
     ];
 
-    return withBackground(context, s, [strokeMotifPath(context, commands)]);
+    return [strokeMotifPath(context, commands)];
   },
 });
 
@@ -228,7 +218,7 @@ export const wavesPatternDefinition = definePattern({
       { kind: 'cubic', control1: [r(s * 0.68), troughY], control2: [r(s * 0.82), troughY], to: [r(s), mid] },
     ];
 
-    return withBackground(context, s, [strokeMotifPath(context, commands)]);
+    return [strokeMotifPath(context, commands)];
   },
 });
 
@@ -248,7 +238,7 @@ export const chevronPatternDefinition = definePattern({
       { kind: 'line', to: [r(s), lowY] },
     ];
 
-    return withBackground(context, s, [strokeMotifPath(context, commands)]);
+    return [strokeMotifPath(context, commands)];
   },
 });
 
@@ -281,7 +271,7 @@ export const trianglesPatternDefinition = definePattern({
       { kind: 'line', to: [q3, end] },
     ];
 
-    return withBackground(context, s, [strokeMotifPath(context, commands)]);
+    return [strokeMotifPath(context, commands)];
   },
 });
 
@@ -305,6 +295,6 @@ export const crossesPatternDefinition = definePattern({
       { kind: 'line', to: [mid, max] },
     ];
 
-    return withBackground(context, s, [strokeMotifPath(context, commands)]);
+    return [strokeMotifPath(context, commands)];
   },
 });

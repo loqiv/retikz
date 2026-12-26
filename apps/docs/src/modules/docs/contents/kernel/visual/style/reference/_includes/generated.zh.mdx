@@ -107,7 +107,7 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={89}>PatternDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={87}>PatternDefinition</ApiSourceLink>
 
 描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR
 
@@ -153,7 +153,6 @@ export type PatternDefinition = {
 
 | 成员               | 类型                             | 默认值      | 说明                                                                                                                    |
 | ------------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `background?`      | `string`                         | —           | 单元背景填充色（CSS 颜色字符串）；省略时背景透明                                                                        |
 | `blendMode?`       | `BlendMode`                      | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合                                                                 |
 | `color`            | `string`                         | —           | 图案主色（CSS 颜色字符串，默认 `'currentColor'`）                                                                       |
 | `dashOffset?`      | `number`                         | —           | 描边虚线起始偏移                                                                                                        |
@@ -188,7 +187,6 @@ export type PatternEmitContext = Pick<
 > & {
   size: number;
   color: string;
-  background?: string;
   strokeWidth?: number;
   radius?: number;
   dashPattern?: StrokeDashPattern;
@@ -206,13 +204,13 @@ export type PatternEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={83}>PatternEmitOutput</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={81}>PatternEmitOutput</ApiSourceLink>
 
 ```ts
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 ```
 
-#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitResult</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={73}>PatternEmitResult</ApiSourceLink>
 
 用于实际重复周期不同于 `context.size` 的图案（如多线周期）；编译器会校验并写入最终场景单元
 
@@ -256,7 +254,7 @@ export const BuiltinPatternShape = {
 export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 ```
 
-#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={107}>definePattern</ApiSourceLink>
+#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={105}>definePattern</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

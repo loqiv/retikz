@@ -94,15 +94,12 @@ const customPattern = (): PatternDefinition =>
     ],
   });
 
-/** 多 primitive 自定义 pattern：背景 rect + 两 motif 元素 */
+/** 多 primitive 自定义 pattern：两 motif 元素 */
 const multiPrimPattern = (): PatternDefinition =>
   definePattern({
     name: 'multiPrimPattern',
     defaultSize: 12,
-    emit: ({ size, color, background }): Array<ScenePrimitive> => [
-      ...(background
-        ? ([{ type: 'rect', x: 0, y: 0, width: size, height: size, fill: background }] as Array<ScenePrimitive>)
-        : []),
+    emit: ({ size, color }): Array<ScenePrimitive> => [
       { type: 'ellipse', cx: size / 2, cy: size / 2, rx: 2, ry: 2, fill: color },
       {
         type: 'path',
@@ -507,15 +504,15 @@ describe('模式注册表——交互', () => {
     expect(mp?.stroke).toBe('currentColor');
   });
 
-  it('custom_motif_multiple_prims：emit 产多 ScenePrimitive（背景 rect + 多 motif 元素）', () => {
+  it('custom_motif_multiple_prims：emit 产多 ScenePrimitive 且 background 由 tile.background 承载', () => {
     const opts: CompileOptions = { patterns: [{ ...multiPrimPattern(), name: 'multi' }] };
     const tile = firstPatternResource(
       compileTestResult(patternNodeIR({ kind: 'pattern', shape: 'multi', background: '#fff' }), opts).scene.resources,
     )?.tile;
 
-    // 背景 rect + ellipse + path = 3 个 motif 元素
-    expect(tile?.motif).toHaveLength(3);
-    expect(tile?.motif.map(m => m.type)).toEqual(['rect', 'ellipse', 'path']);
+    expect(tile?.background).toBe('#fff');
+    expect(tile?.motif).toHaveLength(2);
+    expect(tile?.motif.map(m => m.type)).toEqual(['ellipse', 'path']);
   });
 
   it('round_trip_ir：含 pattern fill 的 IR JSON.stringify → parse 语义等价（shape 名保真）', () => {

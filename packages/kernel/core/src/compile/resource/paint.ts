@@ -92,7 +92,6 @@ const emitPatternTile = (
     radius: spec.radius,
     round,
   };
-  if (spec.background !== undefined) context.background = spec.background;
   if (style.horizontalStyle !== undefined) context.horizontalStyle = bindLine(style.horizontalStyle);
   if (style.verticalStyle !== undefined) context.verticalStyle = bindLine(style.verticalStyle);
   if (style.lineStyleCycle !== undefined)
