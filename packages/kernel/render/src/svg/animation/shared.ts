@@ -10,6 +10,15 @@ import {
 } from '../../_animation';
 import type { SvgAttrs, SvgNode } from '../types';
 
+/** 数值型动画属性到 SVG / CSS 连字符属性名的映射表 */
+export const SVG_ANIMATION_NUMERIC_ATTR = {
+  opacity: 'opacity',
+  fillOpacity: 'fill-opacity',
+  strokeOpacity: 'stroke-opacity',
+  strokeWidth: 'stroke-width',
+  dashOffset: 'stroke-dashoffset',
+} as const;
+
 /** 单帧归一化动画数据，包含偏移位置、属性取值与可选段内缓动 */
 type ExpandedFrame = {
   /** 展开帧在单次轨道周期内的归一化位置 */
@@ -37,26 +46,6 @@ export type ExpandedTrack = {
   /** 需要一次性写入元素的基础属性（如路径描边动画的 `pathLength` 与 `stroke-dasharray`） */
   setupAttrs?: Record<string, string | number>;
 };
-
-/** 将动画属性名映射为对应的 SVG 或 CSS 属性名 */
-const cssPropertyName = (property: IRAnimationTrack['property']): string => {
-  switch (property) {
-    case 'strokeWidth':
-      return 'stroke-width';
-    case 'fillOpacity':
-      return 'fill-opacity';
-    case 'strokeOpacity':
-      return 'stroke-opacity';
-    case 'dashOffset':
-      return 'stroke-dashoffset';
-    default:
-      return property;
-  }
-};
-
-/** 将缓动预设或贝塞尔控制点转换为 CSS timing-function */
-const easingToCss = (easing: IRAnimationTrack['easing']): string =>
-  Array.isArray(easing) ? `cubic-bezier(${easing.join(', ')})` : (easing ?? 'linear');
 
 /** 将变换通道的单个数值格式化为绕支点生效的 SVG 变换函数表达式 */
 export const transformValue = (property: AnimationTransformProperty, value: number): string => {
@@ -98,12 +87,15 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
 
   if (isTransformTrack(track)) {
     const origin = calculateTransformOrigin(prim, track.origin);
-    const frames: Array<ExpandedFrame> = track.keyframes.map(kf => ({
-      offset: kf.at,
-      value: transformValue(track.property, kf.value),
-      // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
-      easing: easingToCss(kf.easing ?? track.easing),
-    }));
+    const frames: Array<ExpandedFrame> = track.keyframes.map(kf => {
+      const easing = kf.easing ?? track.easing;
+      return {
+        offset: kf.at,
+        value: transformValue(track.property, kf.value),
+        // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
+        easing: Array.isArray(easing) ? `cubic-bezier(${easing.join(', ')})` : (easing ?? 'linear'),
+      };
+    });
     // 补齐首尾端点，保持首个关键帧前持首值、末帧后持末值（与共享求值器一致）
     if (frames.length > 0 && frames[0].offset > 0) {
       frames.unshift({ offset: 0, value: frames[0].value, easing: 'linear' });
@@ -131,8 +123,13 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
     };
   }
 
+  const cssProperty =
+    track.property === 'fill' || track.property === 'stroke' || track.property === 'viewBox'
+      ? track.property
+      : SVG_ANIMATION_NUMERIC_ATTR[track.property];
+
   return {
-    cssProperty: cssPropertyName(track.property),
+    cssProperty,
     frames: sampleAnimationTrack(track).map(frame => ({
       offset: frame.offset,
       value: String(frame.value),

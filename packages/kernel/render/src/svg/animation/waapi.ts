@@ -46,24 +46,20 @@ export type WaapiDescriptor = {
   transformOrigin?: string;
 };
 
-/** 将连字符形式的 CSS 属性名转换为 WAAPI 使用的驼峰拼写 */
-const toCamel = (cssProperty: string): string => cssProperty.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
-
-/** 将非自动播放触发器归一化为描述符触发配置 */
-const toDescriptorTrigger = (trigger: IRAnimationTrack['trigger']): WaapiDescriptor['trigger'] => {
-  if (trigger === 'visible' || trigger === 'manual') return trigger;
-  if (trigger && typeof trigger === 'object') return { onEvent: trigger.onEvent };
-  return 'manual';
-};
-
 /** 将展开后的交互动画轨道构建为 WAAPI 描述符 */
 export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: IRAnimationTrack): WaapiDescriptor => {
-  const key = toCamel(expanded.cssProperty);
+  const key = expanded.cssProperty.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
   const keyframes: Array<WaapiKeyframe> = expanded.frames.map(frame => ({
     offset: frame.offset,
     [key]: frame.value,
     ...(frame.easing ? { easing: frame.easing } : {}),
   }));
+  const trigger: WaapiDescriptor['trigger'] =
+    track.trigger === 'visible' || track.trigger === 'manual'
+      ? track.trigger
+      : track.trigger && typeof track.trigger === 'object'
+        ? { onEvent: track.trigger.onEvent }
+        : 'manual';
 
   return {
     property: track.property,
@@ -76,7 +72,7 @@ export const buildWaapiDescriptor = (expanded: ExpandedTrack, track: IRAnimation
       ...(track.direction !== undefined ? { direction: track.direction } : {}),
       fill: track.fill ?? 'forwards',
     },
-    trigger: toDescriptorTrigger(track.trigger),
+    trigger,
     ...(expanded.transformOrigin ? { transformOrigin: expanded.transformOrigin } : {}),
   };
 };

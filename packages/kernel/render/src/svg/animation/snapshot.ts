@@ -7,9 +7,8 @@ import {
   isAutoplayTrigger,
   isTransformTrack,
 } from '../../_animation';
-import type { TransformAnimationTrack } from '../../_animation';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
-import { addSvgNodeAttrs, defaultSvgAnimationWarn, transformValue } from './shared';
+import { addSvgNodeAttrs, defaultSvgAnimationWarn, SVG_ANIMATION_NUMERIC_ATTR, transformValue } from './shared';
 
 /** 静态截帧烘焙选项 */
 type SvgSnapshotOptions = {
@@ -17,15 +16,6 @@ type SvgSnapshotOptions = {
   snapshotAt: number;
   /** 动画降级告警回调，省略时输出到 `console.warn` */
   onWarn?: (message: string) => void;
-};
-
-/** 将变换通道的单帧取值与支点构造成内联样式，口径与实时动画保持一致 */
-const snapshotTransformStyle = (track: TransformAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
-  const origin = calculateTransformOrigin(prim, track.origin);
-  const style: SvgStyle = { transform: transformValue(track.property, value), 'transform-box': 'view-box' };
-  if (origin) style['transform-origin'] = `${origin[0]}px ${origin[1]}px`;
-
-  return style;
 };
 
 /** 将图元上的自动播放轨道在指定时刻的取值烘焙为静态属性、内联样式或变换分组 */
@@ -72,26 +62,14 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
         }
         break;
       }
-      case 'opacity':
-        staticAttrs.opacity = Number(result.value);
-        break;
-      case 'fillOpacity':
-        staticAttrs['fill-opacity'] = Number(result.value);
-        break;
-      case 'strokeOpacity':
-        staticAttrs['stroke-opacity'] = Number(result.value);
-        break;
-      case 'strokeWidth':
-        staticAttrs['stroke-width'] = Number(result.value);
-        break;
-      case 'dashOffset':
-        staticAttrs['stroke-dashoffset'] = Number(result.value);
-        break;
       case 'pathDraw':
         // 归一化弧长 pathLength=1 下，0 到 1 的进度对应 stroke-dashoffset 从 1 递减到 0
         staticAttrs.pathLength = 1;
         staticAttrs['stroke-dasharray'] = 1;
         staticAttrs['stroke-dashoffset'] = 1 - Number(result.value);
+        break;
+      default:
+        staticAttrs[SVG_ANIMATION_NUMERIC_ATTR[track.property]] = Number(result.value);
         break;
     }
   }
@@ -124,10 +102,17 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
     const result = evaluateTrack(track, snapshotAt);
     if (!result) continue;
 
+    const origin = calculateTransformOrigin(prim, track.origin);
+    const style: SvgStyle = {
+      transform: transformValue(track.property, Number(result.value)),
+      'transform-box': 'view-box',
+      ...(origin ? { 'transform-origin': `${origin[0]}px ${origin[1]}px` } : {}),
+    };
+
     current = {
       tag: 'g',
       attrs: {},
-      style: snapshotTransformStyle(track, Number(result.value), prim),
+      style,
       children: [current],
     };
   }
