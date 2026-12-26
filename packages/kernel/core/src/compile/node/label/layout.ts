@@ -15,23 +15,27 @@ import type {
   NodeCompileContext,
 } from '../types';
 
+/** 节点标签边附着方向对应的单位法向量 */
+const LABEL_BOUNDARY_DIRECTION = {
+  top: [0, -1],
+  right: [1, 0],
+  bottom: [0, 1],
+  left: [-1, 0],
+} satisfies Record<CanonicalNodeLabelSidePosition['side'], Position>;
+
 const isLabelSidePosition = (position: CanonicalNodeLabel['position']): position is CanonicalNodeLabelSidePosition =>
   typeof position === 'object';
 
-const assertBoxLikeLabelBoundary = (layout: CompiledBoundaryGeometry): void => {
+const calculateLabelBoundaryPoint = (
+  layout: CompiledBoundaryGeometry,
+  canon: CanonicalNodeLabelSidePosition,
+): Position => {
   if (layout.shape.name !== 'rectangle') {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
       `Node label boundary position requires a box-like boundary; shape '${layout.shape.name}' is not supported.`,
     );
   }
-};
-
-const calculateLabelBoundaryPoint = (
-  layout: CompiledBoundaryGeometry,
-  canon: CanonicalNodeLabelSidePosition,
-): Position => {
-  assertBoxLikeLabelBoundary(layout);
   const fraction = canon.fraction;
   const left = layout.geometry.rect.x - layout.geometry.rect.width / 2;
   const right = layout.geometry.rect.x + layout.geometry.rect.width / 2;
@@ -49,23 +53,10 @@ const calculateLabelBoundaryPoint = (
   }
 };
 
-const getLabelBoundaryDirection = (canon: CanonicalNodeLabelSidePosition): Position => {
-  switch (canon.side) {
-    case 'top':
-      return [0, -1];
-    case 'right':
-      return [1, 0];
-    case 'bottom':
-      return [0, 1];
-    default:
-      return [-1, 0];
-  }
-};
-
 /** 从 attachment 直接解析 label 放置单位向量 */
 const calculateLabelPlacementVector = (position: CanonicalNodeLabel['position']): Position => {
   if (position === 'center') return [1, 0];
-  if (isLabelSidePosition(position)) return getLabelBoundaryDirection(position);
+  if (isLabelSidePosition(position)) return LABEL_BOUNDARY_DIRECTION[position.side];
   if (typeof position === 'number') {
     const rad = position * DEG_TO_RAD;
     return [Math.cos(rad), Math.sin(rad)];
@@ -120,11 +111,6 @@ export const calculateNodeLabelCenter = (
   label: Pick<NodeLabelLayout, 'centerOffset'>,
 ): Position => [layout.geometry.rect.x + label.centerOffset[0], layout.geometry.rect.y + label.centerOffset[1]];
 
-/** 计算标签文本自旋角度，`keepUpright` 启用时会翻转倒置文本 */
-const calculateLabelRotationDegrees = (
-  label: Pick<CanonicalNodeLabel, 'position' | 'rotate' | 'keepUpright'>,
-): number => calculateLabelRotation(label.rotate, label.keepUpright, calculateLabelPlacementVector(label.position));
-
 /** 把已测量 label 解析为相对最终 Node rect 的局部几何 */
 export const placeNodeLabel = (
   layout: CompiledBoundaryGeometry,
@@ -132,7 +118,10 @@ export const placeNodeLabel = (
   canon: CanonicalNodeLabel,
 ): CompiledNodeLabelPlacement => {
   if (canon.position === 'center') {
-    return { rotateDeg: calculateLabelRotationDegrees(canon), centerOffset: [0, 0] };
+    return {
+      rotateDeg: calculateLabelRotation(canon.rotate, canon.keepUpright, calculateLabelPlacementVector(canon.position)),
+      centerOffset: [0, 0],
+    };
   }
 
   const placed = placeLabelBox({

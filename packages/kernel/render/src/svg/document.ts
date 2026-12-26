@@ -2,6 +2,7 @@ import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
 import { countScenePrimitiveOccurrences, getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
+import type { RenderWarning } from '../_shared';
 import { toSafeSvgToken } from './_shared';
 import type { SvgNode } from './_shared';
 import { bakeCameraSnapshot, bakePrimitiveSnapshot, SvgAnimationCollector } from './animation';
@@ -23,6 +24,8 @@ export type SvgDocumentOptions = {
    * @default true
    */
   animate?: boolean;
+  /** 统一渲染降级告警回调（优先于 `onAnimationWarn`）；省略时输出到 `console.warn` */
+  onWarn?: (warning: RenderWarning) => void;
   /** 动画降级诊断回调（如无描边的 `pathDraw` 或未注册缓动）；省略时输出到 `console.warn` */
   onAnimationWarn?: (message: string) => void;
   /**
@@ -40,10 +43,14 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene));
   const snapshotAt = options.snapshotAt;
-  const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: options.onAnimationWarn } : undefined;
+  const onAnimationWarn =
+    options.onWarn !== undefined
+      ? (message: string) => options.onWarn!({ backend: 'svg', feature: 'animation', message })
+      : options.onAnimationWarn;
+  const snapshotOptions = snapshotAt !== undefined ? { snapshotAt, onWarn: onAnimationWarn } : undefined;
   const animationCollector =
     snapshotOptions === undefined && options.animate !== false
-      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: options.onAnimationWarn })
+      ? new SvgAnimationCollector({ idPrefix: safeIdPrefix, onWarn: onAnimationWarn })
       : undefined;
   const decorate =
     snapshotOptions !== undefined

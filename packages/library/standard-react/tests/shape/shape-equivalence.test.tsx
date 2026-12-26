@@ -182,8 +182,8 @@ describe('弧等效', () => {
     );
   });
 
-  it('close="chord" 委托给 circlePath 和弦', () => {
-    expect(ir(<Arc center={[0, 0]} radius={10} startAngle={0} endAngle={90} close="chord" />).children).toEqual(
+  it('closed="chord" 委托给 circlePath 和弦', () => {
+    expect(ir(<Arc center={[0, 0]} radius={10} startAngle={0} endAngle={90} closed="chord" />).children).toEqual(
       ir(
         <Path>
           <Step kind="move" to={[0, 0]} />
@@ -193,9 +193,9 @@ describe('弧等效', () => {
     );
   });
 
-  it('椭圆上的 close="sector" 委托给 ellipsePath 的扇形处理', () => {
+  it('椭圆上的 closed="sector" 委托给 ellipsePath 的扇形处理', () => {
     expect(
-      ir(<Arc center={[0, 0]} radius={{ x: 15, y: 10 }} startAngle={0} endAngle={90} close="sector" />).children,
+      ir(<Arc center={[0, 0]} radius={{ x: 15, y: 10 }} startAngle={0} endAngle={90} closed="sector" />).children,
     ).toEqual(
       ir(
         <Path>

@@ -1,4 +1,4 @@
-import type { IRChild, IRContextualColor, CanonicalTheme } from '@retikz/core';
+import type { CanonicalTheme, CompositeSlotTransfer, IRChild, IRContextualColor } from '@retikz/core';
 import type { ZodType } from 'zod';
 
 import type { IRSurface } from '../../../presentation';
@@ -26,6 +26,16 @@ export type CodeBlockComposeContext = Readonly<{
   codeBlockTokens: CodeBlockTokens;
 }>;
 
+/** 代码块实体内容组合结果：可直接返回子节点列表，或在透传嵌入式子绘图时一并返回槽位传递映射 */
+export type CodeBlockComposeResult =
+  | ReadonlyArray<IRChild>
+  | Readonly<{
+      /** 挂载到根 Block `children` 下的子节点列表 */
+      children: ReadonlyArray<IRChild>;
+      /** 源 IR 中的嵌入式子绘图到根 Block 内部子节点的槽位传递映射 */
+      slots?: ReadonlyArray<CompositeSlotTransfer>;
+    }>;
+
 /**
  * 自定义代码块实体的完整定义，描述如何校验领域输入并将其内容展开到统一的 Standard Block 外壳中
  * @template TSource 经 `schema` 校验通过并传入 `compose` 的领域输入类型
@@ -44,10 +54,10 @@ export type CodeBlockDefinition<TSource extends IRCodeBlock> = Readonly<{
    */
   resolveTokens?: (theme: CanonicalTheme) => Partial<CodeBlockTokens>;
   /**
-   * 将校验通过的领域输入展开为根 Block 内部的子节点列表（如头部与内容分区），外层根 Block 容器由框架统一包裹
+   * 将校验通过的领域输入展开为根 Block 内部的子节点列表（或附带槽位传递映射的组合结果），外层根 Block 容器由框架统一包裹
    * @param source 已通过 schema 校验的实体输入
    * @param context 包含当前有效主题与解析后视觉配置的组合上下文
-   * @returns 挂载到根 Block `children` 下的子节点列表
+   * @returns 挂载到根 Block `children` 下的子节点列表，或包含 `children` 与可选 `slots` 的组合结果
    */
-  compose: (source: TSource, context: CodeBlockComposeContext) => ReadonlyArray<IRChild>;
+  compose: (source: TSource, context: CodeBlockComposeContext) => CodeBlockComposeResult;
 }>;

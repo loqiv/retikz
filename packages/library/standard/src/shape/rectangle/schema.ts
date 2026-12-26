@@ -21,10 +21,7 @@ const properties = {
   ),
 };
 
-/**
- * 矩形与正方形的持久化 IR Schema
- * @description 支持四种互斥几何描述：对角目标 `corner1` 与 `corner2`、中心与宽高 `width`/`height`、中心与正方形边长 `side` 以及起点角 `corner1` 配合宽高 `width`/`height`；通过 `cornerRadius`（默认 `0`）控制圆角半径
- */
+/** 矩形与正方形图形配置 */
 export const RectangleSchema = union([
   strictObject({
     ...properties,

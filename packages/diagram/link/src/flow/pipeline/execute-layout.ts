@@ -25,15 +25,6 @@ const FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES: ReadonlySet<string> = new Set([
   RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
 ]);
 
-const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
-  throw new RetikzLinkError({
-    code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
-    message: `Flow Layout Definition '${definition.name}' callback failed: ${reason}`,
-    details: { capability: 'flow-layout', definition: definition.name, reason },
-    cause,
-  });
-};
-
 /** 在深拷贝并冻结的输入隔离环境下同步执行 Flow 布局定义，校验元素边界、固定容器调用记录与关系路由约束并返回深冻结结果。回调异常或输出违反契约时抛出 `RetikzLinkError` */
 export const executeFlowLayout = (
   definition: FlowLayoutDefinition,
@@ -100,7 +91,12 @@ export const executeFlowLayout = (
   } catch (cause) {
     if (cause instanceof RetikzLinkError && FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES.has(cause.code)) throw cause;
 
-    return callbackFailed(definition, 'layout callback threw.', cause);
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
+      message: `Flow Layout Definition '${definition.name}' callback failed: layout callback threw.`,
+      details: { capability: 'flow-layout', definition: definition.name, reason: 'layout callback threw.' },
+      cause,
+    });
   }
 
   try {
@@ -122,29 +118,90 @@ export const executeFlowLayout = (
   if (layouts.size > 0 || placements.size > 0) assertRecordedPlacements(definition, inputSnapshot, output, placements);
 
   for (const [index, relation] of inputSnapshot.edges.entries()) {
-    if (relation.routing.kind !== 'smooth') continue;
-
     const route = output.edges[index].route;
-    const expected = executionContext.resolveRoutePoints({
-      elements: output.elements,
-      source: output.edges[index].source,
-      target: output.edges[index].target,
-      points: relation.routing.points,
-    });
-    if (
-      route.kind !== 'smooth' ||
-      route.tension !== relation.routing.tension ||
-      route.points.length !== expected.length ||
-      route.points.some(
-        (point, pointIndex) => point[0] !== expected[pointIndex][0] || point[1] !== expected[pointIndex][1],
-      )
-    ) {
-      invalidOutput(
-        definition,
-        ['edges', index, 'route'],
-        'smooth route must preserve all resolved knots, order and tension.',
-        [relation.source.id, relation.target.id],
-      );
+    if (relation.routing.kind === 'smooth') {
+      const expected = executionContext.resolveRoutePoints({
+        elements: output.elements,
+        source: output.edges[index].source,
+        target: output.edges[index].target,
+        points: relation.routing.points,
+      });
+      if (
+        route.kind !== 'smooth' ||
+        route.tension !== relation.routing.tension ||
+        route.points.length !== expected.length ||
+        route.points.some(
+          (point, pointIndex) => point[0] !== expected[pointIndex][0] || point[1] !== expected[pointIndex][1],
+        )
+      ) {
+        invalidOutput(
+          definition,
+          ['edges', index, 'route'],
+          'smooth route must preserve all resolved knots, order and tension.',
+          [relation.source.id, relation.target.id],
+        );
+      }
+      continue;
+    }
+
+    if (relation.routing.kind === 'curve' && relation.routing.control !== undefined) {
+      const expectedControl = Array.isArray(relation.routing.control)
+        ? relation.routing.control
+        : executionContext.resolveRoutePoints({
+            elements: output.elements,
+            source: output.edges[index].source,
+            target: output.edges[index].target,
+            points: [relation.routing.control],
+          })[1];
+      if (
+        route.kind !== 'curve' ||
+        route.control[0] !== expectedControl[0] ||
+        route.control[1] !== expectedControl[1]
+      ) {
+        invalidOutput(
+          definition,
+          ['edges', index, 'route', 'control'],
+          'route parameters must preserve effective input.',
+          [relation.source.id, relation.target.id],
+        );
+      }
+      continue;
+    }
+
+    if (relation.routing.kind === 'cubic' && relation.routing.control1 !== undefined) {
+      const [expectedControl1, expectedControl2] =
+        Array.isArray(relation.routing.control1) && Array.isArray(relation.routing.control2)
+          ? [relation.routing.control1, relation.routing.control2]
+          : executionContext
+              .resolveRoutePoints({
+                elements: output.elements,
+                source: output.edges[index].source,
+                target: output.edges[index].target,
+                points: [relation.routing.control1, relation.routing.control2],
+              })
+              .slice(1, 3);
+      if (
+        route.kind !== 'cubic' ||
+        route.control1[0] !== expectedControl1[0] ||
+        route.control1[1] !== expectedControl1[1] ||
+        route.control2[0] !== expectedControl2[0] ||
+        route.control2[1] !== expectedControl2[1]
+      ) {
+        invalidOutput(
+          definition,
+          [
+            'edges',
+            index,
+            'route',
+            route.kind === 'cubic' &&
+            (route.control1[0] !== expectedControl1[0] || route.control1[1] !== expectedControl1[1])
+              ? 'control1'
+              : 'control2',
+          ],
+          'route parameters must preserve effective input.',
+          [relation.source.id, relation.target.id],
+        );
+      }
     }
   }
 

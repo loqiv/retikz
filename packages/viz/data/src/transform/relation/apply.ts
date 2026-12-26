@@ -7,12 +7,9 @@ import type { DataTransformContext } from '../contract';
 import { groupRowsByFields } from '../shared';
 import type { IRDataRelateTransform } from './schema';
 
-/** 将字段后缀首字母大写，用于拼接 `sourceX` / `targetX` 形式的端点输出字段名 */
-const capitalize = (value: string): string => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
-
 /** 拼接 `relate` 变换的端点输出字段名（如 `('source', 'x')` 生成 `'sourceX'`） */
 export const relationEndpointOutputField = (prefix: 'source' | 'target', suffix: string): string =>
-  `${prefix}${capitalize(suffix)}`;
+  `${prefix}${suffix.charAt(0).toUpperCase()}${suffix.slice(1)}`;
 
 /** 按端点映射表从选中的源行或目标行提取字段，并加上 `source` / `target` 前缀 */
 const endpointFieldsOf = (

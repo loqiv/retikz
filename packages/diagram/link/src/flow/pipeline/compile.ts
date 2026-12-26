@@ -61,6 +61,7 @@ const materializationFailure = (
   cause: unknown,
   context: Readonly<{ path: ReadonlyArray<string | number>; relatedIds?: ReadonlyArray<string> }>,
 ): never => {
+  if (cause instanceof RetikzLinkError) throw cause;
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.FlowMaterializationFailed,
     message: `Flow Diagram could not complete the ${stage} stage: ${reason}`,
@@ -180,28 +181,51 @@ const layoutMeasuredFlow = (
         });
         return [resolved.source, ...resolved.points];
       } catch (cause) {
-        const index = measurement.input.edges.findIndex(
-          relation =>
-            relation.source.id === query.source.id &&
-            relation.target.id === query.target.id &&
-            relation.routing.kind === 'smooth' &&
-            JSON.stringify(relation.routing.points) === JSON.stringify(query.points),
-        );
+        const index = measurement.input.edges.findIndex(relation => {
+          if (relation.source.id !== query.source.id || relation.target.id !== query.target.id) return false;
+          if (relation.routing.kind === 'smooth') {
+            return JSON.stringify(relation.routing.points) === JSON.stringify(query.points);
+          }
+          if (relation.routing.kind === 'curve' && relation.routing.control !== undefined) {
+            return JSON.stringify([relation.routing.control]) === JSON.stringify(query.points);
+          }
+          if (relation.routing.kind === 'cubic' && relation.routing.control1 !== undefined) {
+            return (
+              JSON.stringify([relation.routing.control1, relation.routing.control2]) === JSON.stringify(query.points)
+            );
+          }
+          return false;
+        });
+        const matchedRouting = index < 0 ? undefined : measurement.input.edges[index].routing;
         const queryPath = cause instanceof RetikzCoreError ? cause.details?.path : undefined;
         const pointMatch = typeof queryPath === 'string' ? /^points\[(\d+)\]$/.exec(queryPath) : null;
         const pointIndex = pointMatch === null ? undefined : Number(pointMatch[1]);
+        const targetFieldPath =
+          matchedRouting?.kind === 'curve'
+            ? ['routing', 'control']
+            : matchedRouting?.kind === 'cubic'
+              ? ['routing', pointIndex === 1 ? 'control2' : 'control1']
+              : ['routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])];
 
-        return materializationFailure(definition.name, 'materialize', 'Smooth waypoint query failed.', cause, {
-          path:
-            index < 0
-              ? []
-              : queryPath === 'source'
-                ? ['edges', index, 'source']
-                : pointIndex === query.points.length
-                  ? ['edges', index, 'target']
-                  : ['edges', index, 'routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])],
-          relatedIds: [query.source.id, query.target.id],
-        });
+        return materializationFailure(
+          definition.name,
+          'materialize',
+          matchedRouting?.kind === 'curve' || matchedRouting?.kind === 'cubic'
+            ? 'Bezier control point query failed.'
+            : 'Smooth waypoint query failed.',
+          cause,
+          {
+            path:
+              index < 0
+                ? []
+                : queryPath === 'source'
+                  ? ['edges', index, 'source']
+                  : pointIndex === query.points.length
+                    ? ['edges', index, 'target']
+                    : ['edges', index, ...targetFieldPath],
+            relatedIds: [query.source.id, query.target.id],
+          },
+        );
       }
     },
   });
@@ -219,6 +243,7 @@ export const createLayoutFlowDiagram =
     const definition = options.flowLayouts.defaultLayout;
     const diagram = resolveFlowDiagram(source, {
       theme: context.theme,
+      withTheme: theme => context.withTheme(theme),
       flowThemeDefinitions: options.flowThemeDefinitions,
     });
     assertFlowLayoutCapabilities(definition, diagram);

@@ -61,22 +61,27 @@ const resolveFlowLayoutRouting = (
   if (routing.kind === 'bend') {
     const authored = intent?.kind === 'bend' ? intent : undefined;
     const ancestor = inheritedRouting?.kind === 'bend' ? inheritedRouting : undefined;
-    const localTangents = authored?.outAngle !== undefined || authored?.inAngle !== undefined;
-    const localSymmetric =
-      !localTangents && (authored?.bendDirection !== undefined || authored?.bendAngle !== undefined);
+    const authoredOutAngle = authored !== undefined && 'outAngle' in authored ? authored.outAngle : undefined;
+    const authoredInAngle = authored !== undefined && 'inAngle' in authored ? authored.inAngle : undefined;
+    const authoredLooseness = authored !== undefined && 'looseness' in authored ? authored.looseness : undefined;
+    const authoredBendDirection =
+      authored !== undefined && 'bendDirection' in authored ? authored.bendDirection : undefined;
+    const authoredBendAngle = authored !== undefined && 'bendAngle' in authored ? authored.bendAngle : undefined;
+    const localTangents = authoredOutAngle !== undefined || authoredInAngle !== undefined;
+    const localSymmetric = !localTangents && (authoredBendDirection !== undefined || authoredBendAngle !== undefined);
     const inheritedTangents = ancestor !== undefined && 'outAngle' in ancestor ? ancestor : undefined;
     if (localTangents || (!localSymmetric && inheritedTangents !== undefined)) {
       return {
         kind: 'bend',
-        outAngle: authored?.outAngle ?? inheritedTangents?.outAngle ?? DEFAULT_BEND_OUT_ANGLE,
-        inAngle: authored?.inAngle ?? inheritedTangents?.inAngle ?? DEFAULT_BEND_IN_ANGLE,
-        looseness: authored?.looseness ?? inheritedTangents?.looseness ?? DEFAULT_BEND_LOOSENESS,
+        outAngle: authoredOutAngle ?? inheritedTangents?.outAngle ?? DEFAULT_BEND_OUT_ANGLE,
+        inAngle: authoredInAngle ?? inheritedTangents?.inAngle ?? DEFAULT_BEND_IN_ANGLE,
+        looseness: authoredLooseness ?? inheritedTangents?.looseness ?? DEFAULT_BEND_LOOSENESS,
       };
     }
 
     const inheritedSymmetric = ancestor !== undefined && !('outAngle' in ancestor) ? ancestor : undefined;
-    const bendDirection = authored?.bendDirection ?? inheritedSymmetric?.bendDirection;
-    const bendAngle = authored?.bendAngle ?? inheritedSymmetric?.bendAngle;
+    const bendDirection = authoredBendDirection ?? inheritedSymmetric?.bendDirection;
+    const bendAngle = authoredBendAngle ?? inheritedSymmetric?.bendAngle;
 
     return {
       kind: 'bend',

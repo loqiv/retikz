@@ -84,7 +84,7 @@ export const allocateFlowContainerWidths = (
     ) {
       return widthFailure(
         authored.get(element.id)!,
-        'Expected a horizontal Entity-only row, or a Group with exactly one such content root.',
+        'Expected a horizontal Node-only row, or a Group with exactly one such content root.',
       );
     }
 

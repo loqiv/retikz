@@ -255,12 +255,18 @@ describe('Table React 组成根集成', () => {
   it('在 Direct、Vanilla 和 React 编写中保留一个等效的稀疏默认测试数据', () => {
     const input = {
       id: 'sparse-defaults-parity',
-      defaultCellLayout: { body: { padding: 3 }, columnHeader: { padding: 4 } },
       rows: [[1]],
-      defaultTable: { defaultCellStyle: { body: { content: { defaults: { style: { color: '#111111' } } } } } },
-      defaultCellStyle: { body: { background: { fill: '#f8fafc', fillOpacity: 0 } } },
       layout: { borders: { horizontal: { kind: 'line' as const, stroke: '#cbd5e1', width: 1 } } },
-      defaultVisual: { categorical: ['#2563eb'], sequential: ['#eff6ff', '#1d4ed8'] as [string, string] },
+      defaultTable: {
+        defaultCellLayout: { body: { padding: 3 }, columnHeader: { padding: 4 } },
+        defaultCellStyle: {
+          body: {
+            background: { fill: '#f8fafc', fillOpacity: 0 },
+            content: { defaults: { style: { color: '#111111' } } },
+          },
+        },
+        defaultVisual: { categorical: ['#2563eb'], sequential: ['#eff6ff', '#1d4ed8'] as [string, string] },
+      },
     };
     const direct = createManualTableIR(input);
     const vanilla = manualTable(input);
@@ -405,8 +411,10 @@ describe('Table React 组成根集成', () => {
       encodings,
       theme: { name: 'academic', mode: 'dark' },
       themeDefinitions,
-      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
-      defaultCellLayout: { body: { padding: 0 } },
+      defaultTable: {
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+        defaultCellLayout: { body: { padding: 0 } },
+      },
       children: <DetailColumn id="name" field="name" formatter={{ name: 'root-props-formatter' }} />,
       structureDefinitions,
       formatterDefinitions,
@@ -439,8 +447,10 @@ describe('Table React 组成根集成', () => {
         meta: { source: 'root-props-test' },
         rules,
         encodings,
-        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
-        defaultCellLayout: { body: { padding: 0 } },
+        defaultTable: {
+          defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+          defaultCellLayout: { body: { padding: 0 } },
+        },
       },
     });
     expect(runtime.table).not.toHaveProperty('namespace');
@@ -524,8 +534,10 @@ describe('Table React 组成根集成', () => {
           legend: false as const,
         },
       ],
-      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
-      defaultCellLayout: { body: { padding: 0 } },
+      defaultTable: {
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+        defaultCellLayout: { body: { padding: 0 } },
+      },
     };
     const propsRuntime = buildReactTableRuntime(ReactTableRuntimeKind.Manual, {
       ...root,

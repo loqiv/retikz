@@ -64,22 +64,20 @@ export type CanonicalTrackLayout = Omit<IRTrackLayout, keyof IRLayoutContainerBo
 /** 判断原始槽位轨道定义是否为纯轨道尺寸简写 */
 const isLayoutTrackSize = (track: IRTrackLayoutTrack): track is IRLayoutTrackSize => 'kind' in track;
 
-/** 按槽位零基索引规范化单槽轨道的尺寸与水平对齐配置。槽 0 默认自然内容宽与起始对齐，其余槽默认 `1fr` 与拉伸对齐 */
-const resolveTrackLayoutTrack = (track: IRTrackLayoutTrack | undefined, index: number): CanonicalTrackLayoutTrack => {
-  const defaultSize = index === 0 ? DEFAULT_FIRST_TRACK_SIZE : DEFAULT_REST_TRACK_SIZE;
-  const defaultJustify = index === 0 ? LayoutAlignment.Start : LayoutAlignment.Stretch;
-  if (track === undefined) return { size: defaultSize, justify: defaultJustify };
-  return isLayoutTrackSize(track)
-    ? { size: track, justify: defaultJustify }
-    : { size: track.size ?? defaultSize, justify: track.justify ?? defaultJustify };
-};
-
-/** 按给定槽位总数生成完整规范化轨道数组，缺失槽位沿用默认推导规则 */
+/** 按给定槽位总数生成完整规范化轨道数组，缺失槽位沿用默认推导规则。槽 0 默认自然内容宽与起始对齐，其余槽默认 `1fr` 与拉伸对齐 */
 export const materializeTrackLayoutTracks = (
   authored: ReadonlyArray<IRTrackLayoutTrack> | undefined,
   slotCount: number,
 ): Array<CanonicalTrackLayoutTrack> =>
-  Array.from({ length: slotCount }, (_, index) => resolveTrackLayoutTrack(authored?.[index], index));
+  Array.from({ length: slotCount }, (_, index) => {
+    const track = authored?.[index];
+    const defaultSize = index === 0 ? DEFAULT_FIRST_TRACK_SIZE : DEFAULT_REST_TRACK_SIZE;
+    const defaultJustify = index === 0 ? LayoutAlignment.Start : LayoutAlignment.Stretch;
+    if (track === undefined) return { size: defaultSize, justify: defaultJustify };
+    return isLayoutTrackSize(track)
+      ? { size: track, justify: defaultJustify }
+      : { size: track.size ?? defaultSize, justify: track.justify ?? defaultJustify };
+  });
 
 /** 将源 IR 槽位规范化为统一的空槽或非空槽描述 */
 const resolveTrackLayoutSlot = (slot: IRTrackLayoutSlot): CanonicalTrackLayoutSlot => {

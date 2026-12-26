@@ -14,23 +14,6 @@ const baseManual = {
 } as const;
 
 const sparseDefaults = {
-  defaultCellStyle: {
-    body: {
-      background: { fill: '#f8fafc', fillOpacity: 0.75 },
-      content: {
-        defaults: {
-          style: { color: '#0f172a' },
-          node: { style: { font: { family: 'serif' } }, label: { font: { weight: 500 } } },
-          path: { label: { font: { weight: 500 } } },
-        },
-      },
-    },
-    columnHeader: {
-      background: { fill: '#e2e8f0' },
-      content: { defaults: { style: { color: '#111827' }, node: { style: { font: { weight: 700 } } } } },
-      borders: { bottom: { kind: 'line', stroke: '#94a3b8', width: 1 } },
-    },
-  },
   layout: {
     borders: {
       outer: {
@@ -43,14 +26,29 @@ const sparseDefaults = {
       vertical: { kind: 'none' },
     },
   },
-  defaultVisual: {
-    categorical: ['#2563eb', '#f97316'],
-    sequential: ['#eff6ff', '#1d4ed8'],
-  },
   defaultTable: {
-    defaultCellStyle: { body: { background: { fill: '#fee2e2' } } },
+    defaultCellStyle: {
+      body: {
+        background: { fill: '#f8fafc', fillOpacity: 0.75 },
+        content: {
+          defaults: {
+            style: { color: '#0f172a' },
+            node: { style: { font: { family: 'serif' } }, label: { font: { weight: 500 } } },
+            path: { label: { font: { weight: 500 } } },
+          },
+        },
+      },
+      columnHeader: {
+        background: { fill: '#e2e8f0' },
+        content: { defaults: { style: { color: '#111827' }, node: { style: { font: { weight: 700 } } } } },
+        borders: { bottom: { kind: 'line', stroke: '#94a3b8', width: 1 } },
+      },
+    },
     layout: { borders: { outer: { top: { kind: 'line', stroke: '#dc2626', width: 1 } } } },
-    defaultVisual: { categorical: ['#16a34a', '#ca8a04'], sequential: ['#f0fdf4', '#166534'] },
+    defaultVisual: {
+      categorical: ['#2563eb', '#f97316'],
+      sequential: ['#eff6ff', '#1d4ed8'],
+    },
   },
 } as const;
 
@@ -99,13 +97,15 @@ describe('默认为 Table Source', () => {
     const result = compileSource({
       ...baseManual,
       id: 'cascade',
-      ...sparseDefaults,
-      defaultCellStyle: {
-        body: {
-          background: { fill: '#bfdbfe', fillOpacity: 0 },
-          content: { defaults: { style: { color: '#1d4ed8' } } },
+      defaultTable: {
+        ...sparseDefaults.defaultTable,
+        defaultCellStyle: {
+          body: {
+            background: { fill: '#bfdbfe', fillOpacity: 0 },
+            content: { defaults: { style: { color: '#1d4ed8' } } },
+          },
+          columnHeader: sparseDefaults.defaultTable.defaultCellStyle.columnHeader,
         },
-        columnHeader: sparseDefaults.defaultCellStyle.columnHeader,
       },
       layout: {
         borders: {
@@ -139,7 +139,7 @@ describe('默认为 Table Source', () => {
   it('当没有编码消费它们时，允许清除视觉默认值', () => {
     const result = compileSource({
       ...baseManual,
-      defaultVisual: { categorical: null, sequential: null },
+      defaultTable: { defaultVisual: { categorical: null, sequential: null } },
     });
 
     expect(result.manifest.encodings).toEqual([]);
@@ -155,8 +155,10 @@ describe('默认为 Table Source', () => {
         rows: [['Header'], ['a'], ['b'], [0], [10]],
         rowKinds: ['columnHeader', 'body', 'body', 'body', 'body'],
       },
-      defaultCellStyle: sparseDefaults.defaultCellStyle,
-      defaultVisual: sparseDefaults.defaultVisual,
+      defaultTable: {
+        defaultCellStyle: sparseDefaults.defaultTable.defaultCellStyle,
+        defaultVisual: sparseDefaults.defaultTable.defaultVisual,
+      },
       encodings: [
         {
           id: 'categorical',
@@ -191,8 +193,7 @@ describe('默认为 Table Source', () => {
 
     expect(serialized).not.toContain('tableThemeTokens');
     expect(serialized).not.toContain('cell.content.color');
-    expect(serialized).toContain('$spec/defaultCellStyle');
-    expect(serialized).toContain('$spec/defaultVisual');
+    expect(serialized).toContain('$spec/defaultTable');
   });
 });
 
@@ -210,14 +211,17 @@ describe('Cell 填充默认值', () => {
     compile: { padding: 0, themeDefinitions: [defineTheme({ name: 'padding', resolve: () => ({}) })] },
   } as const;
 
-  it('保留稀疏 JSON 填充默认值并拒绝无效填充和不相关字段', () => {
+  it('保留稀疏 JSON 填充默认值并拒绝无效填充、顶层重复入口和不相关字段', () => {
     const source = {
       ...baseManual,
-      defaultCellLayout: { body: { padding: 0 }, columnHeader: { padding: { left: 4 } } },
+      defaultTable: { defaultCellLayout: { body: { padding: 0 }, columnHeader: { padding: { left: 4 } } } },
     };
     expect(parseTable(source)).toEqual(source);
+    expect(TableSchema.safeParse({ ...baseManual, defaultCellLayout: { body: { padding: 0 } } }).success).toBe(false);
     for (const body of [{ padding: -1 }, { padding: { left: -1 } }, { wrap: true }]) {
-      expect(TableSchema.safeParse({ ...baseManual, defaultCellLayout: { body } }).success).toBe(false);
+      expect(TableSchema.safeParse({ ...baseManual, defaultTable: { defaultCellLayout: { body } } }).success).toBe(
+        false,
+      );
     }
   });
 
@@ -249,12 +253,11 @@ describe('Cell 填充默认值', () => {
     expect(JSON.stringify(source)).not.toContain('defaultCellLayout');
   });
 
-  it('让 Source 覆盖 defaultTable 和 Cell 覆盖 Source 而不更改其他区域', () => {
+  it('让 defaultTable 覆盖主题默认且 Cell 覆盖 defaultTable 而不更改其他区域', () => {
     const result = compileTable(
       parseTable({
         ...baseManual,
-        defaultTable: { defaultCellLayout: { body: { padding: 8 }, columnHeader: { padding: 2 } } },
-        defaultCellLayout: { body: { padding: 3 } },
+        defaultTable: { defaultCellLayout: { body: { padding: 3 } } },
         structure: {
           kind: 'manual',
           rows: [['H'], ['x'], [{ value: 'y', layout: { padding: 0 } }]],
@@ -264,10 +267,10 @@ describe('Cell 填充默认值', () => {
       {},
       options,
     );
-    expect(result.manifest.cells.map(cell => cell.contentBox.x)).toEqual([2, 3, 0]);
+    expect(result.manifest.cells.map(cell => cell.contentBox.x)).toEqual([6, 3, 0]);
     expect(result.manifest.style.layers).toContainEqual({
       kind: 'source',
-      path: '$spec/defaultCellLayout',
+      path: '$spec/defaultTable',
       defaults: { defaultCellLayout: { body: { padding: 3 } } },
     });
   });
@@ -305,26 +308,44 @@ describe('Core 图形默认在 Table 内容中', () => {
     const source = {
       ...baseManual,
       defaultTable: {
-        defaultCellStyle: {
-          body: {
-            content: {
-              defaults: {
-                style: {
-                  dashPattern: [3, 2],
-                  dashOffset: -2,
-                  lineCap: 'round',
-                  lineJoin: 'bevel',
-                  shadow: 'sm',
-                  blendMode: 'multiply',
-                },
-              },
-            },
-          },
-        },
+        defaultCellStyle: { body: { content: { defaults: { style: { dashOffset: null, shadow: null } } } } },
       },
-      defaultCellStyle: { body: { content: { defaults: { style: { dashOffset: null, shadow: null } } } } },
     };
-    const result = compileSource(source);
+    const result = compileTable(
+      parseTable(source),
+      {},
+      {
+        theme: { name: 'stroke-effects', mode: 'light' },
+        lower: {
+          tableThemeDefinitions: [
+            defineTableTheme({
+              name: 'stroke-effects',
+              resolve: () => ({
+                defaults: {
+                  defaultCellStyle: {
+                    body: {
+                      content: {
+                        defaults: {
+                          style: {
+                            dashPattern: [3, 2],
+                            dashOffset: -2,
+                            lineCap: 'round',
+                            lineJoin: 'bevel',
+                            shadow: 'sm',
+                            blendMode: 'multiply',
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              }),
+            }),
+          ],
+        },
+        compile: { padding: 0, themeDefinitions: [defineTheme({ name: 'stroke-effects', resolve: () => ({}) })] },
+      },
+    );
     const body = result.manifest.cells.find(cell => cell.location === 'body');
     const style = body?.appearance.content?.defaults?.style;
     expect(style).toMatchObject({ dashPattern: [3, 2], lineCap: 'round', lineJoin: 'bevel', blendMode: 'multiply' });

@@ -1,6 +1,6 @@
 import { PathSchema } from '@retikz/core';
 
-/** 校验线性容器开口边框的非结构路径属性及默认外观（默认描边 `'currentColor'`、线宽 `1`、填充 `'none'`） */
+/** 线性集合开口边框路径外观 */
 export const OpenBorderSchema = PathSchema.omit({
   type: true,
   id: true,

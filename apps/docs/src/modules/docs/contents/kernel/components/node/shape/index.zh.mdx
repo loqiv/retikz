@@ -133,11 +133,11 @@ Node 的通用尺寸、边界与 anchor 见 [Node 使用指南](/kernel/componen
 
 ### 形状选项
 
-| `shape`                                      | 边界                                  | 参数                                                                     |
-| -------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
-| `type: 'polygon'`<br />`params: JsonObject`  | 能容纳文字的正多边形外接圆            | `sides`（≥3） / `rotate?` / `cornerRadius?` / `aspectRatio?`（仅四边形） |
-| `"diamond"`                                  | = `polygon{ sides:4, rotate:0 }` 预设 | 无                                                                       |
-| `type: 'diamond'`<br />`params?: JsonObject` | 可参数化的四边形菱形                  | `aspectRatio?`（宽 / 高，缺省 `1`）                                      |
+| `shape`                                                     | 边界                                  | 参数                                                                                         |
+| ----------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `"polygon"` 或 `type: 'polygon'`<br />`params?: JsonObject` | 能容纳文字的正多边形外接圆            | `sides?`（≥3，缺省 `6` 即六边形） / `rotate?` / `cornerRadius?` / `aspectRatio?`（仅四边形） |
+| `"diamond"`                                                 | = `polygon{ sides:4, rotate:0 }` 预设 | 无                                                                                           |
+| `type: 'diamond'`<br />`params?: JsonObject`                | 可参数化的四边形菱形                  | `aspectRatio?`（宽 / 高，缺省 `1`） / `cornerRadius?`                                        |
 
 `cornerRadius`（用户单位）给每个顶点倒角，省略 / `0` = 直角，逐角夹紧到不自交的最大半径。
 

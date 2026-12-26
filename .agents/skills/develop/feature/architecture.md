@@ -81,7 +81,7 @@
 - adr-gate：读 [设计门禁](review.md#adr-gate)，只返回 findings，不写报告。
 - code-audit：读 [代码完备审计](architecture.md#代码完备审计)，包含 beta-entry / beta-exit 与报告格式。
 
-Beta 代码审计默认由主控执行；Feature 设计门禁必须有已授权的独立评审。结论必须对应当前代码与同一快照，单 reviewer PASS 不代替主 agent 的 Gate 裁决。审计不改产品、roadmap 或暂存区。
+Beta 代码审计默认由主控执行；Feature 设计门禁须由已授权的独立只读评审执行（默认并发包含架构完备与 [LLM 工具化](../../flow/review.md#llm-工具化-reviewer) 审查，细则见 [设计门禁](review.md#adr-gate)）。结论必须对应当前代码与同一快照，单 reviewer PASS 不代替主 agent 的 Gate 裁决。审计不改产品、roadmap 或暂存区。
 
 ## 代码完备审计
 

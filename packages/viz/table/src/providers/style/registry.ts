@@ -1,5 +1,5 @@
 import type { TableThemeDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 
 /**
  * 构建表格主题样式定义注册表并拒绝同名冲突
@@ -14,7 +14,11 @@ export const resolveTableThemeRegistry = (
 
   for (const definition of custom ?? []) {
     if (registry.has(definition.name)) {
-      throw new RetikzTableError(`Table theme '${definition.name}' is already registered.`);
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ProviderDuplicate,
+        message: `Table theme '${definition.name}' is already registered.`,
+        details: { providerKey: definition.name },
+      });
     }
 
     registry.set(definition.name, definition);

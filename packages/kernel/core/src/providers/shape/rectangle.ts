@@ -1,22 +1,12 @@
-import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { CenteredBox, ContourSegment, Position } from '@retikz/math';
 import { DEFAULT_EPSILON, localToWorld, verticesToSegments, worldToLocal } from '@retikz/math';
-import type { infer as ZodInfer } from 'zod';
-import { strictObject } from 'zod';
 
 import type { ScenePrimitive } from '../../contract';
 import { defineShape } from '../../contract';
-import { BuiltinShape } from '../../schemas';
+import type { RectangleShapeParams } from '../../schemas';
+import { BuiltinShape, RectangleShapeParamsSchema } from '../../schemas';
 import { CenterAnchor, boundaryFromContour, boundsConnectionEnvelope, isDirectionalAnchor, rect } from '../../shared';
 import { rectPrimitiveStyle } from './style';
-
-const rectangleParamsSchema = strictObject({
-  cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Corner radius in user units; 0 / omitted = sharp corners. Clamped per corner to the largest non-self-intersecting fillet.',
-  ),
-});
-
-type RectangleParams = ZodInfer<typeof rectangleParamsSchema>;
 
 /** 按顺时针顺序（左上、右上、右下、左下）计算矩形四个角的世界坐标 */
 const rectVertices = (bounds: CenteredBox): Array<Position> => {
@@ -35,9 +25,9 @@ const rectVertices = (bounds: CenteredBox): Array<Position> => {
  * 内置矩形节点形状定义
  * @description 方位锚点与边取点使用矩形几何，`cornerRadius` 同时影响圆角渲染与射线边界求交；节点缩放时仅按几何均值缩放 `cornerRadius`
  */
-export const rectangleShape = defineShape<RectangleParams>({
+export const rectangleShape = defineShape<RectangleShapeParams>({
   name: BuiltinShape.Rectangle,
-  paramsSchema: rectangleParamsSchema,
+  paramsSchema: RectangleShapeParamsSchema,
   computeCircumscribedGeometry: (hw, hh) => ({ halfWidth: hw, halfHeight: hh }),
   computeBoundaryPoint: (bounds: CenteredBox, toward: Position, params): Position => {
     const halfWidth = bounds.width / 2;

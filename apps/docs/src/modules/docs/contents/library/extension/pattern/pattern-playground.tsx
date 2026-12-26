@@ -28,7 +28,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
             color: String(values.color),
             background: String(values.background),
             ...(STROKE_PATTERNS.has(shape) ? { strokeWidth: Number(values.strokeWidth) } : {}),
-            ...(RADIUS_PATTERNS.has(shape) ? { radius: Number(values.radius) } : {}),
+            ...(RADIUS_PATTERNS.has(shape) ? { params: { radius: Number(values.radius) } } : {}),
           },
           stroke: '#64748b',
           strokeWidth: 1.5,

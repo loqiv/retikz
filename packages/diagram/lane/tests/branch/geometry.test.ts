@@ -1,4 +1,4 @@
-import type { IRChild } from '@retikz/core';
+import type { CompileWarning, IRChild } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { expect, it } from 'vitest';
 
@@ -13,8 +13,9 @@ import {
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { sceneNodes } from '../helpers/scene-geometry';
 
-const compile = (source: Record<string, unknown>, options: BranchDiagramDefinitionOptions = {}) =>
-  compileTestResultWithArtifacts(
+const compile = (source: Record<string, unknown>, options: BranchDiagramDefinitionOptions = {}) => {
+  const warnings: Array<CompileWarning> = [];
+  const result = compileTestResultWithArtifacts(
     {
       version: 1,
       type: 'scene',
@@ -24,8 +25,11 @@ const compile = (source: Record<string, unknown>, options: BranchDiagramDefiniti
       ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution(options)] }),
       padding: 0,
       measureText: text => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+      onWarn: warning => warnings.push(warning),
     },
   );
+  return { ...result, warnings };
+};
 
 const source = {
   nodes: ['a', 'b', 'c'].map(id => ({ id, labels: [{ text: `long label ${id}` }] })),
@@ -181,4 +185,93 @@ it('保留显式根默认值并在根变换后发布几何体', () => {
   }
 
   expect(JSON.stringify(result.scene)).toContain('red');
+});
+
+const segmentIntersectsInterior = (
+  start: readonly [number, number],
+  end: readonly [number, number],
+  bounds: Readonly<{ x: number; y: number; width: number; height: number }>,
+): boolean => {
+  const minX = bounds.x + 1e-6;
+  const maxX = bounds.x + bounds.width - 1e-6;
+  const minY = bounds.y + 1e-6;
+  const maxY = bounds.y + bounds.height - 1e-6;
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  let tMin = 0;
+  let tMax = 1;
+
+  for (const [origin, delta, lower, upper] of [
+    [start[0], dx, minX, maxX],
+    [start[1], dy, minY, maxY],
+  ] as const) {
+    if (Math.abs(delta) <= 1e-12) {
+      if (origin < lower || origin > upper) return false;
+      continue;
+    }
+    const inv = 1 / delta;
+    const t0 = (lower - origin) * inv;
+    const t1 = (upper - origin) * inv;
+    tMin = Math.max(tMin, Math.min(t0, t1));
+    tMax = Math.min(tMax, Math.max(t0, t1));
+    if (tMin > tMax) return false;
+  }
+
+  return tMax >= tMin;
+};
+
+it.each(['right', 'left', 'down', 'up'] as const)(
+  '四节点分叉/合并图在 %s 方向下跨轨折线绕开主线中间节点且无重叠告警',
+  direction => {
+    const fourNodeSource = {
+      layout: { direction },
+      nodes: [
+        { id: 'c1', labels: [{ text: 'Init' }] },
+        { id: 'c2', labels: [{ text: 'Main' }] },
+        { id: 'c3', labels: [{ text: 'Merge' }] },
+        { id: 'f1', labels: [{ text: 'Feature' }] },
+      ],
+      branches: [
+        { id: 'main', nodes: ['c1', 'c2', 'c3'] },
+        { id: 'feat', nodes: ['c1', 'f1', 'c3'] },
+      ],
+      mainBranch: 'main',
+    };
+    const result = compile(fourNodeSource);
+    const artifact = BranchDiagramArtifactSchema.parse(result.artifacts.find(value => value.type === 'branch')?.value);
+
+    for (const segment of artifact.segments) {
+      for (const node of artifact.nodes) {
+        if (node.id === segment.source || node.id === segment.target) continue;
+
+        for (let index = 1; index < segment.points.length; index += 1) {
+          expect(segmentIntersectsInterior(segment.points[index - 1], segment.points[index], node.markerBounds)).toBe(
+            false,
+          );
+        }
+      }
+    }
+
+    expect(result.warnings.some(warning => warning.code === 'BranchSegmentNodeOverlap')).toBe(false);
+  },
+);
+
+it('当分支段穿过同轨或自定义布局中间节点时发出 BranchSegmentNodeOverlap 非致命告警', () => {
+  const result = compile({
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    branches: [
+      { id: 'main', nodes: ['a', 'b', 'c'] },
+      { id: 'skip', nodes: ['a', 'c'] },
+    ],
+    mainBranch: 'main',
+  });
+
+  expect(result.warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        code: 'BranchSegmentNodeOverlap',
+        path: ['children', 0, 'branches', 1, 'nodes'],
+      }),
+    ]),
+  );
 });

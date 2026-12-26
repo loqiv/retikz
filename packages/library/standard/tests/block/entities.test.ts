@@ -1,9 +1,12 @@
 import type { CompositeLayout, IRScene, LayoutChildHandle } from '@retikz/core';
 import {
+  categoricalColorAt,
   CompositeBaseSchema,
   createCompositeInputBindings,
   defineComposite,
+  getDefaultCoreThemeColors,
   resolveCoreProviderDependencies,
+  ThemeMode,
 } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
@@ -55,18 +58,20 @@ const entityOptions = resolveCoreProviderDependencies({
 });
 
 describe('内置代码实体主责包编译契约', () => {
-  it('全部 8 个内置代码实体正确编译展开、应用四色默认强调色并支持显式 color 覆盖', () => {
+  it('全部 8 个内置代码实体正确编译展开、应用四色主题强调色并支持暗色模式与显式 color 覆盖', () => {
+    const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+    const darkCategorical = getDefaultCoreThemeColors(ThemeMode.Dark).categorical;
     const cases = [
       {
         ir: createObjectBlock({ name: 'cfg', attributes: [{ name: 'retry', value: 3 }] }),
         badge: 'Object',
-        color: '#2563eb',
+        color: categoricalColorAt(lightCategorical, 0),
         expected: ['cfg', 'retry', '3'],
       },
       {
         ir: createTypeBlock({ name: 'Status', definition: 'ok | fail', templates: ['T'] }),
         badge: 'Type',
-        color: '#2563eb',
+        color: categoricalColorAt(lightCategorical, 0),
         expected: ['Status', 'ok | fail', 'T'],
       },
       {
@@ -78,7 +83,7 @@ describe('内置代码实体主责包编译契约', () => {
           hiddenSectionTitles: ['attributes'],
         }),
         badge: 'Class',
-        color: '#15803d',
+        color: categoricalColorAt(lightCategorical, 2),
         expected: ['Cache', '- size', '+ get', '(): V'],
       },
       {
@@ -88,7 +93,7 @@ describe('内置代码实体主责包编译契约', () => {
           constructors: [{ params: ['128'] }],
         }),
         badge: 'Instance',
-        color: '#15803d',
+        color: categoricalColorAt(lightCategorical, 2),
         expected: ['cache: Cache', '(128)'],
       },
       {
@@ -99,7 +104,7 @@ describe('内置代码实体主责包编译契约', () => {
           returns: 'Ast',
         }),
         badge: 'Function',
-        color: '#c2410c',
+        color: categoricalColorAt(lightCategorical, 1),
         expected: ['parse', 'raw', 'string', 'tokenize', 'emit', 'Ast'],
       },
       {
@@ -108,7 +113,7 @@ describe('内置代码实体主责包编译契约', () => {
           body: [{ label: 'case', value: 'route' }],
         }),
         badge: 'Logic',
-        color: '#7c3aed',
+        color: categoricalColorAt(lightCategorical, 7),
         expected: ['dispatch', 'case', 'route'],
       },
       {
@@ -117,7 +122,7 @@ describe('内置代码实体主责包编译契约', () => {
           entries: [{ name: '.', value: 'root' }],
         }),
         badge: 'Package',
-        color: '#7c3aed',
+        color: categoricalColorAt(lightCategorical, 7),
         expected: ['@retikz/standard', 'root'],
       },
       {
@@ -126,7 +131,7 @@ describe('内置代码实体主责包编译契约', () => {
           exports: [{ name: 'fn', value: 'createBlock' }],
         }),
         badge: 'Module',
-        color: '#7c3aed',
+        color: categoricalColorAt(lightCategorical, 7),
         expected: ['block', 'createBlock'],
       },
     ] as const;
@@ -141,6 +146,17 @@ describe('内置代码实体主责包编译契约', () => {
       expect(JSON.stringify(result.scene)).toContain(entry.color);
     }
 
+    const darkClass = compileTestResult(
+      {
+        type: 'scene',
+        version: 1,
+        theme: { mode: ThemeMode.Dark },
+        children: [createClassBlock({ name: 'DarkCache' })],
+      },
+      entityOptions,
+    );
+    expect(JSON.stringify(darkClass.scene)).toContain(categoricalColorAt(darkCategorical, 2));
+
     const overridden = compileTestResult(
       {
         type: 'scene',
@@ -151,7 +167,7 @@ describe('内置代码实体主责包编译契约', () => {
     );
     const overriddenJson = JSON.stringify(overridden.scene);
     expect(overriddenJson).toContain('#0f766e');
-    expect(overriddenJson).not.toContain('#15803d');
+    expect(overriddenJson).not.toContain(categoricalColorAt(lightCategorical, 2));
   });
 
   it('ClassBlock 的 sectionOrder 控制实际渲染纵向顺序且 hiddenSectionTitles 隐藏对应分区标题', () => {

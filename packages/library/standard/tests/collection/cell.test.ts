@@ -52,7 +52,7 @@ describe('集合共享单元格、操作箭头与 runtimeInput 透传契约', ()
       { namespace: 'other', type: 'array' } satisfies IRChild,
     ]) {
       const cell = resolveCell({ content }, {});
-      expect(cell.style.fill).toBe('gray');
+      expect(cell.style.fill).toBe('currentColor');
       expect(cell.layout.padding).toEqual({ top: 8, right: 8, bottom: 8, left: 8 });
     }
 
@@ -78,7 +78,7 @@ describe('集合共享单元格、操作箭头与 runtimeInput 透传契约', ()
       expect(resolveCell(expanded, {}).style.fill).toBe('none');
       expect(resolveCell(expanded, {}).layout.padding.left).toBe(0);
       const collapsed = resolveCell(createDataCell(value, false), {});
-      expect(collapsed.style.fill).toBe('gray');
+      expect(collapsed.style.fill).toBe('currentColor');
       expect(collapsed.layout.padding.left).toBe(8);
     }
   });

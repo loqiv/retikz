@@ -35,7 +35,18 @@ export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMar
     scaffolds,
   });
 
-  if (normalized.coordinate === undefined && normalized.view === undefined) {
+  if (normalized.view !== undefined) {
+    return {
+      namespace: PLOT_NAMESPACE,
+      type: PlotType.Plot,
+      ...base,
+      scales: normalized.scales,
+      view: normalized.view,
+      marks: normalized.marks,
+      guides: normalized.guides,
+    };
+  }
+  if (normalized.coordinate === undefined) {
     throw new RetikzPlotVanillaError('Plot requires a coordinate, a view, or an authoring shorthand that defines one');
   }
   return {
@@ -43,8 +54,7 @@ export const normalizePlot = <TMark extends InputPlotMark>(input: InputPlot<TMar
     type: PlotType.Plot,
     ...base,
     scales: normalized.scales,
-    ...(normalized.view === undefined ? {} : { view: normalized.view }),
-    ...(normalized.coordinate === undefined ? {} : { coordinate: normalized.coordinate }),
+    coordinate: normalized.coordinate,
     marks: normalized.marks,
     guides: normalized.guides,
   };

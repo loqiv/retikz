@@ -50,11 +50,13 @@ const screenShift = definePositionAdjustment({
   kind: 'react-screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  initialize: (operation, context) =>
-    context.targets.map(target => ({
-      key: target.key,
-      position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-    })),
+  bind: operation => ({
+    adjust: context =>
+      context.targets.map(target => ({
+        key: target.key,
+        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+      })),
+  }),
 });
 
 const defaultPlot = {
@@ -82,7 +84,7 @@ const geometry = (svg: string) => {
 };
 
 describe('<Plot spec data> 薄包装', () => {
-  it.each(['className', 'style', 'renderer', 'themeDefinitions', 'lineage', 'hostLineageMetadata', 'onLineage'])(
+  it.each(['className', 'style', 'renderer', 'themeDefinitions', 'lineage', 'onLineage'])(
     '拒绝 embedded Plot 自有的 standalone prop %s，包括显式 undefined',
     standaloneProp => {
       expect(() =>
@@ -403,18 +405,15 @@ describe('<Plot spec data> 薄包装', () => {
         height: 300,
         lineage: {
           scaleMappings: true,
-          layoutContext: true,
+          viewContext: true,
           rowValues: { maxRows: 1, fields: ['revenue'] },
-          hostMetadata: { query: true },
         },
-        hostLineageMetadata: { queryId: 'q-sales', datasetVersion: 'v1' },
       },
       { environment: {} },
     );
 
     expect(lineage).toMatchObject<Partial<PlotLineageRun>>({
       dataReference: 'sales',
-      hostMetadata: { queryId: 'q-sales', datasetVersion: 'v1' },
     });
     expect(lineage?.marks[0]?.encoding).toContainEqual({ channel: 'position.x', field: 'month' });
     expect(lineage?.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
@@ -424,7 +423,7 @@ describe('<Plot spec data> 薄包装', () => {
       channel: 'position.x',
       field: 'month',
     });
-    expect(lineage?.layout).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(lineage?.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
   });
 
   it('lineage=false 时 React 链路解析保持关闭', () => {

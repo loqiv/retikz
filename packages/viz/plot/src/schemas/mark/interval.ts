@@ -3,13 +3,13 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { NodeEncodingSchema, Position2DEncodingSchema, PositionBindingSchema } from '../channel';
 import { CoordinateConnection, PlotCellProjectionSchema } from '../coordinate';
-import { NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
 import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
 
 const { boundary, animations, rotate, cornerRadius, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
 
-/** 透传自 Core Node 宿主的静态外观、盒间距与实例属性（不含由单元几何决定的形状尺寸与内部正文） */
+/** 区间图元透传的 Core 节点外观与实例属性 */
 const IntervalHostPropertiesSchema = strictObject({
   ...NodeStyleSchema.omit({ textColor: true, font: true }).shape,
   ...NodeLayoutSchema.pick({ padding: true, margin: true }).shape,
@@ -23,7 +23,7 @@ const IntervalHostPropertiesSchema = strictObject({
   pointerEvents,
 });
 
-/** Plot 区间图元特有的连接方式、坐标系投影覆盖与标签配置 */
+/** 区间图元特有的连接、投影与标签属性 */
 const IntervalPlotPropertiesSchema = strictObject({
   connection: zodEnum(CoordinateConnection).default(CoordinateConnection.Coordinate),
   projection: PlotCellProjectionSchema.optional(),
@@ -32,17 +32,17 @@ const IntervalPlotPropertiesSchema = strictObject({
   ),
 });
 
-/** 校验区间标记的静态外观、连接方式、坐标系投影覆盖与标签配置 */
+/** 区间图元静态属性配置 */
 export const IntervalPropertiesSchema = strictObject({
   ...IntervalHostPropertiesSchema.shape,
   ...IntervalPlotPropertiesSchema.shape,
 }).describe('Fixed interval appearance, connection, coordinate projection overrides, and labels');
 
-/** 校验单个坐标角色的区间特化编码：显式起止边界（from/to）或分类槽内分组子带（group），二者互斥 */
+/** 单个坐标角色的区间边界或分组子带编码 */
 export const IntervalBoundEncodingSchema = union([
   strictObject({
-    from: PositionInputSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
-    to: PositionInputSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
+    from: PositionBindingSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
+    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
   }).describe(
     'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range edge start->end)',
   ),
@@ -51,7 +51,7 @@ export const IntervalBoundEncodingSchema = union([
   }).describe('Grouped dodge sub-bands within the role category band'),
 ]).describe('Single-role interval bound encoding: explicit [from, to] endpoints or grouped band dodge');
 
-/** 校验数据区间的位置、分组与边界通道编码 */
+/** 区间图元字段编码 */
 export const IntervalMarkEncodingSchema = strictObject({
   ...NodeEncodingSchema.shape,
   position: Position2DEncodingSchema.omit({ z: true }).partial().optional(),
@@ -66,7 +66,7 @@ export const IntervalMarkEncodingSchema = strictObject({
     ),
 });
 
-/** 校验按坐标角色区间生成的数据图元 */
+/** 区间图元配置（柱状图、直方图、热力图、饼环图等） */
 export const IntervalMarkSchema = strictObject({
   type: literal(PlotMark.Interval),
   ...markBase,

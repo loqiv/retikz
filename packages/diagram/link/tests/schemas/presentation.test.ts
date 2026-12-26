@@ -59,7 +59,8 @@ describe('Diagram 表示 schema', () => {
     ).toEqual([{ segments: [{ text: '' }, { tex: '' }] }]);
   });
 
-  it.each([{}, { unknown: true }])('拒绝固定槽之外的空演示文稿或记录：%j', input => {
-    expect(() => LinkPresentationSchema.parse(input)).toThrow();
+  it('接受空展示区对象并拒绝未知字段', () => {
+    expect(LinkPresentationSchema.parse({})).toEqual({});
+    expect(() => LinkPresentationSchema.parse({ unknown: true })).toThrow();
   });
 });

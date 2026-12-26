@@ -195,8 +195,6 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 
-const normalizeLabel = (label: WayLabel): IRPathLabel => (typeof label === 'string' ? { text: label } : label);
-
 /**
  * 统一路径语法的位置适配契约，适配器只做结构转换，不执行几何或数据求值
  * @template TTarget 目标点类型
@@ -212,6 +210,8 @@ export type WayTargetAdapter<TTarget, TControl, TAxisTarget> = {
   axisTarget: (value: TAxisTarget | string) => TAxisTarget;
 };
 
+type DistributeOmit<TValue, TKey extends PropertyKey> = TValue extends unknown ? Omit<TValue, TKey> : never;
+
 /**
  * 保留领域位置类型的路径解析步骤，其余字段与 Core IR 步骤一致
  * @template TTarget 目标点类型
@@ -226,7 +226,7 @@ export type WayParsedStep<TTarget, TControl, TAxisTarget> =
   | (Omit<Extract<IRFoldStep, { via: '-|-' | '|-|' }>, 'to'> & { to: TTarget })
   | (Omit<IRCurveStep, 'to' | 'control'> & { to: TTarget; control: TControl })
   | (Omit<IRCubicStep, 'to' | 'control1' | 'control2'> & { to: TTarget; control1: TControl; control2: TControl })
-  | (Omit<IRBendStep, 'to'> & { to: TTarget })
+  | (DistributeOmit<IRBendStep, 'to'> & { to: TTarget })
   | IRArcStep
   | IRCirclePathStep
   | IREllipsePathStep
@@ -289,7 +289,8 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     if (operation === 'label') {
       if (pendingLabel !== undefined)
         throwWayParseError(`label operator at index ${index} cannot directly follow another label operator`);
-      pendingLabel = normalizeLabel((item as WayLabelOperator).label);
+      const rawLabel = (item as WayLabelOperator).label;
+      pendingLabel = typeof rawLabel === 'string' ? { text: rawLabel } : rawLabel;
       continue;
     }
     const label = pendingLabel === undefined ? {} : { label: pendingLabel };

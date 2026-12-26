@@ -2,11 +2,11 @@ import type { TextBlockMeasurer } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
+import type { PlotAreaLayout, PlotAreaLayoutContext } from '../../../../geometry';
+import { assertNonNegativeMargins } from '../../../../geometry';
 import type { IRPlotAxisGuide, IRPlotGuideTextStyle } from '../../../../schemas';
 import { AxisPlacementKind } from '../../../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
-import { assertNonNegativeMargins } from '../../_shared';
-import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 
 /** 按四边留白从整图尺寸扣出可用矩形；任一边非法或扣减后宽高非正时抛出错误 */
 export const rectFromInsets = (width: number, height: number, margins: BoundsInsets): BoundsRect => {
@@ -38,7 +38,7 @@ const measureLabelBand = (
   let lastWidth = 0;
 
   for (const text of labels) {
-    const { width, height } = measure(guideTextMeasurementOf(text, style, fontSize));
+    const { width, height } = measure(buildGuideTextMeasurement(text, style, fontSize));
     if (width > maxWidth) maxWidth = width;
     if (height > maxHeight) maxHeight = height;
     lastWidth = width;
@@ -71,13 +71,15 @@ export const layoutPlotArea = (context: PlotAreaLayoutContext): PlotAreaLayout =
     const side = axisSideOf(axis.guide);
     if (side === 'origin') continue;
 
-    const tickMark = axis.guide.ticks?.mark;
+    const tickMark = axis.guide.ticks !== undefined && 'mark' in axis.guide.ticks ? axis.guide.ticks.mark : undefined;
     const showTicks = tickMark !== false;
     const tickLength = !showTicks
       ? 0
       : typeof tickMark === 'object' && tickMark.kind === 'line' && tickMark.length !== undefined
         ? tickMark.length
-        : DEFAULT_AXIS_TICK_LENGTH;
+        : axis.guide.ticks !== undefined && 'length' in axis.guide.ticks && axis.guide.ticks.length !== undefined
+          ? axis.guide.ticks.length
+          : DEFAULT_AXIS_TICK_LENGTH;
     const showLabels = axis.guide.tickLabels !== false;
     const band = showLabels
       ? measureLabelBand(axis.ticks.labels, fontSize, measure, axis.guide.tickLabels || {})

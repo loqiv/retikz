@@ -132,6 +132,7 @@ it('同步与异步渲染返回相同的 mark 来源；绘制失败时异步 sin
   const asyncResult = await renderPlotAsync(plot, bindings, { lineage: {} });
   expect(asyncResult.lineage.data.marks).toEqual(sync.lineage.data.marks);
   const events: Array<unknown> = [];
+  if (!('coordinate' in plot)) throw new Error('expected single-view coordinate');
   const invalid = { ...plot, coordinate: { type: 'unregistered' } };
   await expect(
     renderPlotAsync(invalid, bindings, { lineage: { data: { sink: event => events.push(event) } } }),

@@ -14,15 +14,17 @@ const Demo: FC = () => (
           size: 16,
           color: '#334155',
           background: '#f8fafc',
-          horizontalStyle: {
-            color: '#2563eb',
-            dashed: true,
-          },
-          verticalStyle: {
-            color: '#dc2626',
-            strokeWidth: 2,
-            dotted: true,
-            lineCap: 'round',
+          params: {
+            horizontalStyle: {
+              color: '#2563eb',
+              dashed: true,
+            },
+            verticalStyle: {
+              color: '#dc2626',
+              strokeWidth: 2,
+              dotted: true,
+              lineCap: 'round',
+            },
           },
         },
         stroke: '#475569',

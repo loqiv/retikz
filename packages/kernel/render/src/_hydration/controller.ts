@@ -31,16 +31,6 @@ const collectUsedEvents = (handlers: HydrationHandlers): Set<RetikzEvent> => {
   return used;
 };
 
-/** 命中 id 但调用方未提供 buildContext 时的最小 context（renderer 按实际后端传入；animation no-op） */
-const minimalContext = (root: EventTarget, id: string, renderer: RenderMode): HydrationContext => ({
-  id,
-  renderer,
-  element: null,
-  root: root as Element,
-  point: null,
-  animation: noopAnimationControls,
-});
-
 const publicIdOf = (target: string | HydrationTarget | null): string | null =>
   typeof target === 'string' ? target : (target?.publicId ?? null);
 
@@ -290,7 +280,16 @@ export class HydrationController {
     const handler: ElementHandlers[RetikzEvent] = this.handlers[id][name];
     if (handler === undefined) return;
 
-    const context = this.buildContext ? this.buildContext(event, id) : minimalContext(this.root, id, this.renderer);
+    const context: HydrationContext = this.buildContext
+      ? this.buildContext(event, id)
+      : {
+          id,
+          renderer: this.renderer,
+          element: null,
+          root: this.root as Element,
+          point: null,
+          animation: noopAnimationControls,
+        };
     handler(event, context);
   }
 

@@ -97,7 +97,6 @@ export const getNeutralPaletteDefaults = (
   categorical: NonEmptyReadonlyArray<CssColorValue>,
 ): IRPlotPaletteDefaults => ({
   categorical: [...categorical],
-  series: [...categorical],
   sequential: BuiltinPlotColorScheme.Viridis,
   diverging: BuiltinPlotColorScheme.RdBu,
   shape: [...PLOT_SHAPE_PALETTE],
@@ -117,3 +116,15 @@ export const getNeutralTypographyDefaults = (mode: ThemeMode): IRPlotTypographyD
     textColor: 'currentColor',
   };
 };
+
+/** 构造随主题明暗模式变化的中性 Plot 视觉默认值基线 */
+export const buildNeutralPlotDefaults = (
+  mode: ThemeMode,
+  categorical: NonEmptyReadonlyArray<CssColorValue>,
+): IRPlotDefaults => ({
+  plotArea: getNeutralPlotAreaDefaults(mode),
+  typography: getNeutralTypographyDefaults(mode),
+  axis: getNeutralAxisDefaults(mode),
+  legend: getNeutralLegendDefaults(mode),
+  palette: getNeutralPaletteDefaults(categorical),
+});

@@ -39,10 +39,6 @@ const isLineageValueEqual = (left: unknown, right: unknown): boolean => {
   );
 };
 
-/** 比较两条血缘事件是否结构等价，用于剔除外部提供者原样回传的历史事件前缀 */
-const isLineageEventEqual = (left: DataLineageEvent, right: DataLineageEvent): boolean =>
-  left === right || (left.kind === right.kind && isLineageValueEqual(left, right));
-
 /** 绑定到具体输入的单次执行实例，调用 `execute()` 即消费执行权，禁止重复运行 */
 export class TransformExecution<TSource> implements DataTransformExecution {
   private consumed = false;
@@ -107,12 +103,13 @@ export class TransformExecution<TSource> implements DataTransformExecution {
         added = returnedEvents;
       } else {
         let prefix = 0;
-        while (
-          prefix < previousEvents.length &&
-          prefix < returnedEvents.length &&
-          isLineageEventEqual(previousEvents[prefix], returnedEvents[prefix])
-        )
+        while (prefix < previousEvents.length && prefix < returnedEvents.length) {
+          const previous = previousEvents[prefix];
+          const returned = returnedEvents[prefix];
+          if (previous !== returned && (previous.kind !== returned.kind || !isLineageValueEqual(previous, returned)))
+            break;
           prefix++;
+        }
 
         const previousSet = new Set(previousEvents);
         added = returnedEvents.slice(prefix).filter(event => !previousSet.has(event));

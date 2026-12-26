@@ -2,19 +2,15 @@ import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { defineDataTransformImplementation } from '@retikz/data';
 import type { Datasets } from '@retikz/data';
 import { defineDataTransform } from '@retikz/data';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
-import { literal, object, union } from 'zod';
+import { literal, object, strictObject, union } from 'zod';
 
 import type { IRPlot } from '../../src';
-import {
-  createPlotLineageLocator,
-  defineLabelChannel,
-  defineNodeChannel,
-  lowerPlotWithLineage,
-  PlotSchema,
-} from '../../src';
-import { markChannelEncoding, channelField } from '../../src/contract';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
+import { createPlotLineageLocator, defineChannel, lowerPlotWithLineage, PlotSchema } from '../../src';
+import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
+import { preparePlotLineageData, readPreparedPlotLineage } from '../../src/pipeline';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
 import { measureLabel } from '../helpers/text-measurement';
 
 const SALES = [
@@ -26,31 +22,25 @@ const SALES = [
 
 const datasets: Datasets = { sales: SALES };
 
-const intensityChannel = defineNodeChannel<number>({
+const intensityChannel = defineChannel<number>({
   channel: 'intensity',
-  output: { outputKind: 'number', range: [0.2, 1] },
-  resolve: (_ctx, mark) => {
-    const binding = markChannelEncoding(mark, 'intensity');
-    if (binding === undefined) return undefined;
-
-    const field = channelField(binding);
-
-    return {
-      resolver: row => {
-        const value = Number(row[field]);
-        return Number.isFinite(value) ? value : undefined;
-      },
-      descriptor: {
-        channel: 'intensity',
-        scaleType: 'linear',
-        domain: [0, 1],
-        range: [0.2, 1],
-        field,
-      },
-    };
-  },
-  deliver: (node, value) => {
-    node.style = { ...node.style, opacity: value };
+  bind: ctx => ({
+    evaluate: row => {
+      const value = Number(ctx.read(row));
+      return Number.isFinite(value) ? value : undefined;
+    },
+    descriptor: {
+      channel: 'intensity',
+      scaleType: 'linear',
+      domain: [0, 1],
+      range: [0.2, 1],
+      field: ctx.field,
+    },
+  }),
+  deliver: {
+    node: (node, value) => {
+      node.style = { ...node.style, opacity: value };
+    },
   },
 });
 
@@ -156,26 +146,7 @@ const nodeChildrenOf = (child: IRChild): Array<IRNode> => {
   return (child as IRScope).children.flatMap(nodeChildrenOf);
 };
 
-const scopeChildrenOf = (child: IRChild): Array<IRScope> => {
-  if (child.type !== 'scope') return [];
-  return [child as IRScope, ...(child as IRScope).children.flatMap(scopeChildrenOf)];
-};
-
 describe('绘制血缘运行时间', () => {
-  it('当不使用血缘 API 时，保持 createPlotCompositeDefinitions 形状不变', () => {
-    const result = {
-      children: [
-        lowerPlotWithDataArtifact(pointSpec(), datasets, {
-          layout: { width: 480, height: 300 },
-          textMeasurer: measureLabel,
-        }).child,
-      ],
-    };
-
-    expect(result.children).toHaveLength(1);
-    expect(scopeChildrenOf(result.children[0]).some(scope => scope.meta?.source === 'plot')).toBe(false);
-  });
-
   it('记录最小标记血缘，而不将完整血缘写入场景元', () => {
     const { children, lineage } = lowerPlotWithLineage(pointSpec(), datasets, { environment: {}, lineage: {} });
 
@@ -234,29 +205,16 @@ describe('绘制血缘运行时间', () => {
     );
   });
 
-  it('仅在启用时记录宿主元数据、比例映射、布局上下文和行值', () => {
+  it('仅在启用时记录比例映射、视图上下文和行值', () => {
     const { lineage } = lowerPlotWithLineage(pointSpec(), datasets, {
       environment: {},
       lineage: {
         scaleMappings: true,
-        layoutContext: true,
+        viewContext: true,
         rowValues: { maxRows: 1, fields: ['region', 'revenue'] },
-        hostMetadata: { query: true, ai: { promptReference: true, planReference: true } },
-      },
-      hostLineageMetadata: {
-        queryId: 'query.sales.v1',
-        datasetVersion: 'sales@2026-07-08',
-        aiPlanId: 'plan-1',
-        promptHash: 'prompt-hash',
       },
     });
 
-    expect(lineage.hostMetadata).toEqual({
-      queryId: 'query.sales.v1',
-      datasetVersion: 'sales@2026-07-08',
-      aiPlanId: 'plan-1',
-      promptHash: 'prompt-hash',
-    });
     expect(lineage.scales).toEqual([
       expect.objectContaining({
         name: 'xRegion',
@@ -272,7 +230,7 @@ describe('绘制血缘运行时间', () => {
     expect(lineage.scales?.flatMap(scale => scale.channels ?? []).some(channel => channel.channel === 'color')).toBe(
       false,
     );
-    expect(lineage.layout).toEqual(expect.objectContaining({ coordinateType: 'cartesian2D' }));
+    expect(lineage.view).toEqual(expect.objectContaining({ coordinateType: 'cartesian2D' }));
     expect(lineage.marks[0]?.rowValues).toEqual([{ region: 'East', revenue: 3 }]);
   });
 
@@ -361,16 +319,6 @@ describe('绘制血缘运行时间', () => {
     expect(applyCounts).toEqual({ root: 2, mark: 2 });
   });
 
-  it('当启用的字段不存在时，忽略宿主元数据', () => {
-    const { lineage } = lowerPlotWithLineage(pointSpec(), datasets, {
-      environment: {},
-      lineage: { hostMetadata: { query: true } },
-      hostLineageMetadata: {},
-    });
-
-    expect('hostMetadata' in lineage).toBe(false);
-  });
-
   it('记录扩展通道字段和声明的比例绑定', () => {
     const { lineage } = lowerPlotWithLineage(extensionChannelSpec(), datasets, {
       definitions: { channels: [intensityChannel] },
@@ -448,18 +396,15 @@ describe('绘制血缘运行时间', () => {
       transform: [{ operation: { kind: 'missing-transform' as const, params: {} } }],
     };
 
-    expect(() => lowerPlotWithDataArtifact(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(
-      /not registered/,
-    );
+    expect(() => lowerPlotCandidate(spec, datasets, { textMeasurer: measureLabel }).child).toThrow(/not registered/);
     expect(() => lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: {} })).toThrow(/not registered/);
   });
 
   it('带视图限定的血缘地址回读同一图元和位置', () => {
-    const base = pointSpec();
+    const { coordinate, ...base } = pointSpec();
     const spec = PlotSchema.parse({
       ...base,
-      coordinate: undefined,
-      view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate: base.coordinate })) },
+      view: { defaultView: 'a', views: ['a', 'b'].map(id => ({ id, coordinate })) },
       marks: [base.marks[0], { ...base.marks[0], id: 'other', coordinateView: 'b' }],
     });
     const locator = createPlotLineageLocator(spec, datasets, { environment: {}, lineage: { locatorAnchors: true } });
@@ -469,12 +414,13 @@ describe('绘制血缘运行时间', () => {
   });
 
   it('组合内的极坐标通过角色绑定记录位置比例尺来源', () => {
+    const { coordinate: _coordinate, ...base } = pointSpec();
+    void _coordinate;
     const spec = PlotSchema.parse({
-      ...pointSpec(),
-      coordinate: undefined,
+      ...base,
       view: {
         defaultView: 'polar',
-        views: [{ id: 'polar', coordinate: { type: 'polar2D', angle: 'xRegion', radius: 'yRevenue' } }],
+        views: [{ id: 'polar', coordinate: { type: 'polar2D', x: 'xRegion', y: 'yRevenue' } }],
       },
     });
     const { lineage } = lowerPlotWithLineage(spec, datasets, { environment: {}, lineage: { scaleMappings: true } });
@@ -532,19 +478,17 @@ describe('绘制血缘运行时间', () => {
   });
 
   it('解包 label.channels 且不把 LinkMark steps/MarkTarget 元数据字段记作数据字段', () => {
-    const customWeightLabelChannel = defineLabelChannel({
-      channel: 'label.customWeight',
-      hosts: ['node'],
-      resolve: (_ctx, binding) => {
-        const field = channelField(binding);
-        return {
-          resolver: row => {
-            const value = Number(row[field]);
-            return Number.isFinite(value) ? value : undefined;
-          },
-        };
+    const customWeightLabelChannel = defineChannel<number>({
+      channel: 'customWeight',
+      bind: ctx => ({
+        evaluate: row => {
+          const value = Number(ctx.read(row));
+          return Number.isFinite(value) ? value : undefined;
+        },
+      }),
+      deliver: {
+        nodeLabel: () => {},
       },
-      deliver: () => {},
     });
 
     const spec: IRPlot = PlotSchema.parse({
@@ -603,5 +547,160 @@ describe('绘制血缘运行时间', () => {
       { channel: 'steps.1.to.x', field: 'region' },
       { channel: 'steps.1.to.y', field: 'revenue' },
     ]);
+  });
+
+  it('readPreparedPlotLineage 支持透传 definitions.coordinates，且缺数据集或零宽返回空血缘定位器', () => {
+    const customCoord = defineCoordinate({
+      type: 'custom-bound',
+      roles: ['x', 'y'],
+      schema: strictObject({ type: literal('custom-bound'), u: NonBlankStringSchema, v: NonBlankStringSchema }),
+      scaleBinding: {
+        read: coord => ({ x: coord.u, y: coord.v }),
+        bind: (coord, names) => ({
+          ...coord,
+          ...(names.x !== undefined ? { u: names.x } : {}),
+          ...(names.y !== undefined ? { v: names.y } : {}),
+        }),
+      },
+      layout: (_coord, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: {},
+      }),
+      createFrame: () => createCoordinateFrame('custom-bound', ['x', 'y'], ([x, y]) => [Number(x), Number(y)]),
+    });
+    const coordSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'su' },
+        { type: 'linear', name: 'sv' },
+      ],
+      coordinate: { type: 'custom-bound', u: 'su', v: 'sv' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+    });
+    const prepared = preparePlotLineageData(coordSpec, { d: [{ x: 1, y: 2 }] }, {}, {});
+    const lineage = readPreparedPlotLineage(coordSpec, prepared, {
+      lineage: { scaleMappings: true },
+      definitions: { coordinates: [customCoord] },
+    });
+    expect(lineage.scales?.find(scale => scale.name === 'su')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.x', field: 'x' },
+    ]);
+    expect(lineage.scales?.find(scale => scale.name === 'sv')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.y', field: 'y' },
+    ]);
+
+    const simpleSpec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'd' },
+      scales: [
+        { type: 'linear', name: 'x', domain: [0, 10] },
+        { type: 'linear', name: 'y', domain: [0, 10] },
+      ],
+      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+      marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
+    });
+    const validPrepared = preparePlotLineageData(simpleSpec, { d: [{ x: 1, y: 2 }] }, {}, {});
+    expect(createPlotLineageLocator(simpleSpec, {}, { environment: {} }).datum(0)).toBeNull();
+    expect(
+      createPlotLineageLocator(
+        simpleSpec,
+        {},
+        { layout: { width: 0, height: 200 }, environment: {} },
+        validPrepared,
+      ).datum(0),
+    ).toBeNull();
+  });
+
+  it('自定义坐标 schema 默认比例尺绑定正确写入 scale lineage，且无法回读的 series(1.5)/含点 plotId 省略 locatorAnchor', () => {
+    const defaultedCoord = defineCoordinate({
+      type: 'lineage-default-coord',
+      schema: strictObject({
+        type: literal('lineage-default-coord'),
+        u: NonBlankStringSchema.default('su'),
+        v: NonBlankStringSchema.default('sv'),
+      }),
+      roles: ['x', 'y'],
+      scaleBinding: {
+        read: op => ({ x: op.u, y: op.v }),
+        bind: (op, names) => ({
+          ...op,
+          ...(names.x !== undefined ? { u: names.x } : {}),
+          ...(names.y !== undefined ? { v: names.y } : {}),
+        }),
+      },
+      layout: (_op, ctx) => ({
+        plotArea: { x: 0, y: 0, width: ctx.size.width, height: ctx.size.height },
+        ranges: { x: [0, ctx.size.width] as [number, number], y: [ctx.size.height, 0] as [number, number] },
+      }),
+      createFrame: (_op, _layout, ctx) =>
+        createCoordinateFrame(
+          'lineage-default-coord',
+          ['x', 'y'],
+          ([x, y]) => [ctx.scales.x!.coordinate(x), ctx.scales.y!.coordinate(y)],
+          { roleScales: ctx.scales },
+        ),
+    });
+
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      id: 'p',
+      data: { reference: 'd' },
+      coordinate: { type: 'lineage-default-coord' },
+      scales: [
+        { type: 'linear', name: 'su', domain: [0, 10], domainPadding: 0 },
+        { type: 'linear', name: 'sv', domain: [0, 10], domainPadding: 0 },
+      ],
+      marks: [
+        {
+          type: 'path',
+          encodings: { series: 's', position: { x: { field: 'x' }, y: { field: 'y' } } },
+        },
+      ],
+    });
+    const rows = [
+      { s: 1.5, x: 1, y: 2 },
+      { s: 1.5, x: 8, y: 7 },
+    ];
+    const lowered = lowerPlotWithLineage(
+      spec,
+      { d: rows },
+      {
+        layout: { width: 200, height: 100 },
+        lineage: { scaleMappings: true },
+        definitions: { coordinates: [defaultedCoord] },
+        environment: {},
+      },
+    );
+    expect(lowered.lineage.scales?.find(scale => scale.name === 'su')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.x', field: 'x' },
+    ]);
+    expect(lowered.lineage.scales?.find(scale => scale.name === 'sv')?.channels).toEqual([
+      { markIndex: 0, channel: 'position.y', field: 'y' },
+    ]);
+
+    const locator = createPlotLineageLocator(
+      spec,
+      { d: rows },
+      {
+        layout: { width: 200, height: 100 },
+        lineage: { locatorAnchors: true },
+        definitions: { coordinates: [defaultedCoord] },
+        environment: {},
+      },
+    );
+    // 无 opts 时仍执行可回读验证：series(1.5) 的 "p.series.1.5" 无法回读，故省略 locatorAnchor
+    const dottedSeries = locator.series(1.5);
+    expect(dottedSeries).not.toBeNull();
+    expect(dottedSeries?.lineage.locatorAnchor).toBeUndefined();
+    expect(locator.resolve('p.series.1.5')).toBeNull();
+
+    // 普通整数 datum 地址仍可回读并保留 locatorAnchor
+    const datumHit = locator.datum(0);
+    expect(datumHit?.lineage.locatorAnchor?.address).toBe('p.datum.0');
+    expect(locator.resolve('p.datum.0')).not.toBeNull();
   });
 });

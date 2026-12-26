@@ -19,19 +19,17 @@ export const bridgeCoordinate = defineCoordinate({
       ...(scaleNames.y === undefined ? {} : { verticalScale: scaleNames.y }),
     }),
   },
-  resolve: (operation, context) => {
-    const xValues = context.collectRoleValues('x');
-    const yValues = context.collectRoleValues('y');
-    const xScale = context.buildPositionScale(
-      context.resolveScaleForRole('x', operation.horizontalScale, xValues),
-      xValues,
-      [0, context.width],
-    );
-    const yScale = context.buildPositionScale(
-      context.resolveScaleForRole('y', operation.verticalScale, yValues),
-      yValues,
-      [context.height - 30, 30],
-    );
+  layout: (_operation, context) => ({
+    plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
+    ranges: {
+      x: [0, context.size.width] as [number, number],
+      y: [context.size.height - 30, 30] as [number, number],
+    },
+  }),
+  createFrame: (operation, layout, context) => {
+    const xScale = context.scales.x!;
+    const yScale = context.scales.y!;
+    const width = layout.plotArea.width;
     const archHeight = operation.archHeight ?? 60;
 
     const projectRoles = (values: ReadonlyArray<unknown>): [number, number] | null => {
@@ -39,24 +37,13 @@ export const bridgeCoordinate = defineCoordinate({
       const screenY = yScale.coordinate(values[1]);
       if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) return null;
 
-      const t = screenX / context.width;
+      const t = screenX / width;
 
       return [screenX, screenY - archHeight * (1 - (2 * t - 1) ** 2)];
     };
 
-    const frame = createCoordinateFrame('bridge', ['x', 'y'], projectRoles, {
+    return createCoordinateFrame('bridge', ['x', 'y'], projectRoles, {
       roleScales: { x: xScale, y: yScale },
     });
-    const axisLayers = context.axisGuides.flatMap(guide => {
-      const lowered = context.lowerCustomAxis(frame, guide, context.fontSize, context.provenance);
-      return lowered.axisLayer ? [lowered.axisLayer] : [];
-    });
-
-    return {
-      frame,
-      plotArea: { x: 0, y: 0, width: context.width, height: context.height },
-      gridLayers: [],
-      axisLayers,
-    };
   },
 });

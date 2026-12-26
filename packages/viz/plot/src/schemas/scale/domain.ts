@@ -9,6 +9,8 @@ export const PlotDomainPaddingKind = {
   Range: 'range',
   /** 按源定义域跨度的比例计算留白 */
   Ratio: 'ratio',
+  /** 按指定图元实际几何包络自动计算留白 */
+  Mark: 'mark',
 } as const;
 
 /** 位置比例尺定义域留白单位取值 */
@@ -32,14 +34,9 @@ const RatioDomainPaddingSchema = strictObject({
   ...createDomainPaddingBounds(NonNegativeNumberSchema.lt(1)),
 }).refine(hasDomainPaddingBound, 'domainPadding object requires lower or upper');
 
-/** 自动留白时图元外缘到绘图区边界的最小净空 */
-export const DomainPaddingClearanceSchema = NonNegativeNumberSchema.default(0).describe(
-  'Minimum clearance from protected mark extents to automatic plot-area edges in screen drawing units; defaults to 0',
-);
-
-/** 指定图元提供的逐点自动留白约束 */
+/** 图元尺寸驱动的自动定义域留白配置 */
 export const MarkDomainPaddingSchema = strictObject({
-  kind: literal('mark').describe('Compute automatic ends from named mark extents'),
+  kind: literal(PlotDomainPaddingKind.Mark).describe('Compute automatic ends from named mark extents'),
   marks: array(NonBlankStringSchema)
     .min(1)
     .refine(marks => new Set(marks).size === marks.length, 'Duplicate mark reference')
@@ -51,7 +48,10 @@ export const MarkDomainPaddingSchema = strictObject({
     strictObject({
       lower: NonNegativeNumberSchema.optional().describe('Minimum clearance at the first domain end'),
       upper: NonNegativeNumberSchema.optional().describe('Minimum clearance at the last domain end'),
-    }),
+    }).refine(
+      clearance => clearance.lower !== undefined || clearance.upper !== undefined,
+      'domainPadding clearance object requires lower or upper',
+    ),
   ]).optional(),
   lower: NonNegativeNumberSchema.optional().describe(
     'Fixed padding at the first domain end in range units; omitted means automatic',
@@ -70,7 +70,7 @@ const DomainPaddingObjectSchema = discriminatedUnion('kind', [
   MarkDomainPaddingSchema,
 ]);
 
-/** 校验位置比例尺按输出单位、定义域比例或标记范围扩展边界的策略 */
+/** 位置比例尺定义域留白配置 */
 export const DomainPaddingSchema = union([NonNegativeNumberSchema, DomainPaddingObjectSchema]).describe(
   'Position scale domain padding; numbers and omitted kind use range output units, kind ratio uses source domain span fractions, and kind mark derives automatic ends from mark extents',
 );
@@ -79,4 +79,4 @@ export const DomainPaddingSchema = union([NonNegativeNumberSchema, DomainPadding
 export type IRPlotDomainPadding = ZodInfer<typeof DomainPaddingSchema>;
 
 /** 图元驱动的自动留白配置 */
-export type IRPlotMarkDomainPadding = Extract<IRPlotDomainPadding, { kind: 'mark' }>;
+export type IRPlotMarkDomainPadding = Extract<IRPlotDomainPadding, { kind: typeof PlotDomainPaddingKind.Mark }>;

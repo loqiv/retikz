@@ -22,9 +22,6 @@ const translations: Partial<Record<string, string>> = {
   '附属标签的 Core 宿主；有标签编码时必须声明': 'Core host of attached labels; required for label style encodings',
 
   '无有效字段编码时使用的固定 paint 属性': 'Fixed paint property used when no effective field encoding exists',
-  读取字段编码在当前行中的原始值: 'Reads the raw value of a field encoding in the current row',
-  '字段绑定；省略表示未绑定': 'Field binding; omitted when unbound',
-  '字段值；绑定或字段缺失时返回 undefined': 'Field value; undefined when the binding or field is missing',
   'resolveLabel 最高优先；有字段编码时读取字段，否则使用固定内容':
     'resolveLabel takes precedence; reads the encoded field when present, otherwise uses fixed content',
   固定文本内容: 'Fixed text content',
@@ -188,11 +185,7 @@ const translations: Partial<Record<string, string>> = {
   '把解析值落到 core IRNode 的既有属性': 'Writes the resolved value to existing core IRNode properties',
   '逐行通道值解析器；undefined = 该行不应用、node 用默认':
     'Row-wise value resolver; undefined skips the channel so the node uses its default',
-  'Node 通道交付上下文：definition 可据 mark / row / point 形态决定是否落值':
-    'Node delivery context; a definition can use the mark, row, or point form to decide whether to apply a value',
   '正在下沉的 mark': 'Mark being lowered',
-  'point mark 的具体 node 形态；文本点和 glyph 点的可写样式不同':
-    'Specific node form of a point mark; text points and glyph points support different writable styles',
   当前数据行: 'Current data row',
   'Path 通道定义（运行时对象，不进 IR）': 'Path channel definition: a runtime object outside IR',
   '用于一一落到 core IRPath 既有标量属性的通道，例如 strokeWidth / opacity 这类路径级属性。\n  `color` 这种不同 mark 会映射到 node fill、path stroke 或 path fill 的通道应保持为 MarkChannelDefinition':
@@ -401,10 +394,6 @@ const translations: Partial<Record<string, string>> = {
   '编码行值缺失或非法时回退的固定 paint 属性':
     'Static paint fallback used when an encoded row value is missing or invalid',
   可选运行期诊断上报器: 'Optional runtime diagnostic reporter',
-  待读取的图元声明: 'Mark declaration to read',
-  '视觉目标通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity`）':
-    'Visual target name such as `fill`, `opacity`, `fillOpacity`, or `strokeOpacity`',
-  '对应的字段编码；未声明时返回 `undefined`': 'Field binding, or `undefined` if omitted',
   '解析通道 registry：内置 definition 先注册，自定义 definition 再合并':
     'Resolves a channel registry: built-in definitions are registered first, then custom definitions are merged',
   '名称索引保留首个同名内置定义；definitions 保留全部定义和注册顺序':
@@ -426,8 +415,8 @@ const translations: Partial<Record<string, string>> = {
     'Writes the resolved value to cascading core IRScope properties or defaults',
   '颜色通道 definition 的名称、绑定读取与固定回退配置':
     'Name, binding reader, and static fallback options for a color channel definition',
-  '`labelOf` 解析标签文本时的可选字段、格式化与运行时回调配置':
-    'Optional field binding, formatting, and runtime callback options for `labelOf`',
+  '`resolveLabelText` 解析标签文本时的可选字段、格式化与运行时回调配置':
+    'Optional field binding, formatting, and runtime callback options for `resolveLabelText`',
   字段值的显示格式串: 'Display format specifier for the field value',
   '可选的字段编码；缺值时不回退到固定内容':
     'Optional field binding; does not fall back to static text when the field value is missing',
@@ -447,10 +436,229 @@ const translations: Partial<Record<string, string>> = {
     'Optional field binding, field type, display format, and runtime callback options',
   '格式化文本或常量内容；字段为空或没有内容时返回 `undefined`':
     'Formatted text or static content, or `undefined` when missing or empty',
-  '读取图元指定视觉目标或自定义扩展通道的字段编码，其中透明度因子映射到 `opacity` 简写或其子成员':
-    'Reads the field encoding for a built-in visual target or custom extension channel on a mark, mapping opacity factors to `opacity` shorthand or its sub-fields',
-  '视觉目标或扩展通道名（如 `fill`、`opacity`、`fillOpacity`、`strokeOpacity` 或 `channels` 中的自定义键）':
-    'Built-in visual target or extension channel name (such as `fill`, `opacity`, `fillOpacity`, `strokeOpacity`, or a custom key under `channels`)',
+  注册表与运行时选项注入用的通用宽类型通道定义:
+    'Wide channel definition type used for registry storage and runtime option injection',
+  通道全局唯一注册键: 'Globally unique channel registration key',
+  '按 Core IR 宿主声明的直接投递器；以 `never` 保持异构视觉值类型的安全协变存入':
+    'Direct writers keyed by Core IR host; uses `never` for safe heterogeneous storage in registries',
+  '图例呈现形式；无图例的通道省略': 'Legend presentation form; omitted for channels without a legend',
+  输出空间与默认数值范围或符号调色板: 'Output space and default numeric range or symbol palette',
+  结合数据上下文与字段绑定及目标宿主解析逐行值及可选图例描述符:
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host',
+  '结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符':
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host',
+  '视觉通道定义（运行时对象，不进 IR）': 'Visual channel definition (runtime object; never serialized into IR)',
+  '内置与自定义视觉通道共用同一注册、解析和投递契约。\n省略 `deliver` 表示纯语义通道，解析结果存入 `MarkChannels.values` 由图元或坐标系按语义消费；\n声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主':
+    'Built-in and custom visual channels share the same registration, resolution, and delivery contract. Omitting `deliver` defines a semantic channel consumed from `MarkChannels.values` by marks or coordinates; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.',
+  通道解析产出的视觉值类型: 'Visual value type produced by channel resolution',
+  '按 Core IR 宿主声明的直接投递器；省略表示由图元或坐标系从 `values` 按语义消费':
+    'Direct writers keyed by Core IR host; omit for semantic channels consumed from `values` by marks or coordinates',
+  '结合数据上下文、字段绑定与当前目标宿主解析逐行值及可选图例描述符；无有效映射时返回 `undefined`':
+    'Resolves per-row values and an optional legend descriptor from the data context, binding, and target host; returns `undefined` when no valid mapping applies',
+  '视觉通道按 Core IR 宿主声明的直接投递器': 'Direct Core IR host writers declared by a visual channel',
+  '将逐行解析值直接写入 Core 节点属性': 'Writes each resolved row value directly to a Core node',
+  '将逐行解析值直接写入 Core 节点标签属性': 'Writes each resolved row value directly to a Core node label',
+  '将逐行解析值直接写入 Core 路径属性': 'Writes each resolved row value directly to a Core path',
+  '将逐行解析值直接写入 Core 路径标签属性': 'Writes each resolved row value directly to a Core path label',
+  'scale descriptor；常量或无图例通道省略': 'Scale descriptor; omitted for constant or legend-less channels',
+  '视觉通道解析时的消费目标：图元级语义、Core 图元宿主或 Core 标签宿主':
+    'Consumption target during visual channel resolution: mark semantics, Core mark host, or Core label host',
+  'Label 通道交付上下文：提供所属图元、当前行与标签索引':
+    'Label channel delivery context providing the owning mark, current row, and label index',
+  当前标签在声明列表中的索引: 'Index of the label in the authored label list',
+  当前真实数据行: 'Current real data row',
+  当前图层未绑定颜色时的默认系列色: 'Default series color for the layer when no color encoding is bound',
+  '逐行通道值解析器；返回 undefined 时不覆盖静态基线属性':
+    'Per-row channel value resolver; returning undefined preserves the static baseline property',
+  '定义视觉通道，保留 `resolve` 与 `deliver` 的输出强类型关联':
+    'Defines a visual channel while preserving strong typing between `resolve` and `deliver`',
+  '包含注册键、解析函数与可选 Core 宿主投递器的视觉通道定义':
+    'Visual channel definition containing a registration key, resolver, and optional Core host writers',
+  原样返回传入的视觉通道定义对象: 'Returns the visual channel definition object as-is',
+  颜色类通道定义的配置选项: 'Configuration options for a color-like visual channel definition',
+  '可选 Core IR 宿主投递器；省略表示纯语义颜色通道':
+    'Optional Core IR host writers; omit for a pure semantic color channel',
+  '图例呈现形式；无图例时省略': 'Legend presentation form; omitted when no legend is shown',
+  "可选输出空间声明；省略时默认为 `{ outputKind: 'color' }`":
+    "Optional output space declaration; defaults to `{ outputKind: 'color' }` when omitted",
+  '创建颜色类视觉通道定义（如 `color`、`fill`、`stroke`）':
+    'Creates a color-like visual channel definition (such as `color`, `fill`, or `stroke`)',
+  '仅解析字段编码，通过通道比例尺取色（连续或时间字段须显式引用颜色比例尺），不接管静态 `properties`':
+    'Resolves field bindings through a channel color scale (continuous and temporal fields require an explicit color scale reference) without handling static `properties`',
+  通道名称及可选的图例形态与宿主投递配置: 'Channel name and optional legend form and host delivery options',
+  使用颜色比例尺解析字段的视觉通道定义: 'Visual channel definition that resolves fields through a color scale',
+  '注册表与运行时选项注入用的通用宽类型通道定义（以 `never` 保持异构视觉值类型的安全协变存入）':
+    'Wide channel definition type for registries and runtime options (using `never` for safe covariant storage of heterogeneous value types)',
+  '视觉通道按 Core IR 宿主声明的直接投递器（声明 `deliver` 时至少指定一个宿主）':
+    'Direct writers declared per Core IR host (at least one host is required when `deliver` is provided)',
+  按原始标签索引保存的附属标签文本求值器: 'Attached label text evaluators indexed by original label position',
+  '解析期确定的未编码共享静态样式默认值，供图层下沉提升至 `IRScope.defaults.style`':
+    'Unencoded shared static style defaults determined during resolution and hoisted to `IRScope.defaults.style` during layer lowering',
+  '点图元主文本的逐行内容求值器（含 `encodings.text`、`properties.text` 与运行时 `resolveLabel`）':
+    'Per-row content evaluator for point main text (combining `encodings.text`, `properties.text`, and runtime `resolveLabel`)',
+  视觉通道解析时的消费目标: 'Consumption target during visual channel resolution',
+  '图元或坐标系级语义消费，不直接写入固定 Core IR 宿主':
+    'Mark- or coordinate-level semantic consumption without writing directly to a fixed Core IR host',
+  '直接投递到 Core 节点宿主': 'Delivered directly to a Core node host',
+  '直接投递到 Core 路径宿主': 'Delivered directly to a Core path host',
+  '直接投递到 Core 节点标签宿主': 'Delivered directly to a Core node label host',
+  '直接投递到 Core 路径标签宿主': 'Delivered directly to a Core path label host',
+  视觉通道解析时的消费目标取值: 'Value of the consumption target during visual channel resolution',
+  图例呈现形态: 'Legend presentation form',
+  离散色块: 'Discrete color swatches',
+  连续色带: 'Continuous gradient ramp',
+  梯度尺寸符号: 'Graduated size symbols',
+  离散形状符号: 'Discrete shape symbols',
+  图例呈现形态取值: 'Legend presentation form value',
+  '当前主题解析后的完整调色板（离散颜色、连续与发散色阶方案及分类形状）':
+    'Complete resolved palette from the active theme (discrete colors, sequential and diverging color schemes, and categorical shapes)',
+  '经主题级联解析后的完整 Plot 调色板': 'Complete resolved Plot palette after the theme defaults cascade',
+  '通道交付上下文：提供所属图元与当前数据行（节点、路径与标签宿主共用）':
+    'Channel delivery context providing the owning mark and current data row (shared by node, path, and label hosts)',
+  '单个通道的逐行交付项：从数据行取值并落到目标 Core IR 宿主':
+    'Row-wise delivery entry for a single channel: reads a row value and writes it to a target Core IR host',
+  '目标 Core IR 宿主类型（节点、路径或其附属标签）': 'Target Core IR host type (node, path, or its attached label)',
+  '把解析值落到目标 Core IR 宿主的既有属性':
+    'Writes the resolved value to existing properties of the target Core IR host',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与直接投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色；\n`nodeDeliveries` / `pathDeliveries` / `nodeLabelDeliveries` / `pathLabelDeliveries` 存放直接落到 Core IR 宿主的逐行交付项':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and direct-delivery); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound; `nodeDeliveries`, `pathDeliveries`, `nodeLabelDeliveries`, and `pathLabelDeliveries` hold per-row writers targeting Core IR hosts',
+  按原始标签索引保存的节点标签逐行通道交付项: 'Row-wise node-label channel deliveries indexed by original label index',
+  按原始标签索引保存的路径标签逐行通道交付项: 'Row-wise path-label channel deliveries indexed by original label index',
+  '视觉通道比例尺描述符：供图例生成与散点自动留白读取，保证与图元实绘同源':
+    'Visual channel scale descriptor read by legends and scatter auto-padding to stay consistent with mark rendering',
+  '颜色通道直接携带 `colorScale`；其余视觉通道携带 `scaleType`、`domain`、`range` 及可选 `mapping`':
+    'Color channels carry `colorScale` directly; other visual channels carry `scaleType`, `domain`, `range`, and optional `mapping`',
+  对应的视觉通道注册名: 'Registered visual channel name',
+  '绑定字段的测量类型；类型未知时省略': 'Measurement type of the bound field; omitted when unknown',
+  '显式绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧':
+    'Explicitly bound scale name used to disambiguate legends when multiple scales drive the same channel',
+  颜色通道的比例尺解析结果: 'Resolved color scale for a color channel',
+  绑定比例尺的类型标识: 'Type identifier of the bound scale',
+  '映射定义域：连续为 `[min, max]`，分类为有序类别，分箱以 `mapping.thresholds` 为准':
+    'Mapping domain: `[min, max]` for continuous scales, ordered categories for ordinal scales, or thresholds on `mapping.thresholds` for binned scales',
+  '映射值域：色串、半径、不透明度或形状值': 'Mapping range: color strings, radii, opacities, or shape values',
+  '通道实际使用的数学映射；连续与分箱图例据此采样而不重建算法':
+    'Mathematical mapping used by the channel; continuous and binned legends sample from it directly',
+  '非颜色通道不携带 `colorScale`': 'Non-color channels do not carry `colorScale`',
+  '视觉通道比例尺描述符；无图例或无需向外暴露映射时省略':
+    'Visual channel scale descriptor; omitted when no legend or external mapping inspection is needed',
+  '当前数据行（系列或聚合路径传入其代表行）': 'Current data row (representative row for series or aggregate paths)',
+  '通道名（用于诊断与调试）': 'Channel name for diagnostics and debugging',
+  '绑定的比例尺名称；同通道存在多个比例尺时用于图例消歧':
+    'Bound scale name used to disambiguate legends when multiple scales drive the same channel',
+  '单个视觉通道的解析结果，包含逐行求值器与可选比例尺描述符':
+    'Resolution result for a single visual channel, containing a per-row resolver and optional scale descriptor',
+  '视觉通道解析上下文：提供当前 Plot、数据行、字段模型、比例尺解析、主题调色板与诊断能力':
+    'Visual channel resolution context providing the current Plot, rows, field model, scale resolvers, theme palette, and diagnostics',
+  将比例尺操作解析为通用数学映射: 'Resolves a scale operation into a general mathematical mapping',
+  将颜色比例尺操作解析为颜色映射与图例描述:
+    'Resolves a color scale operation into a color mapping and legend description',
+  按指定的分类排序策略从字段值中推导有序分类域:
+    'Derives an ordered categorical domain from field values using the specified category order mode',
+  当前图元的运行期数据异常诊断上报器: 'Runtime data-anomaly diagnostic reporter for the current mark',
+  '颜色通道的比例尺描述符，直接携带解析后的颜色比例尺结果':
+    'Scale descriptor for a color channel carrying the resolved color scale directly',
+  '通用视觉通道的比例尺描述符，携带定义域、值域与可选底层数学映射':
+    'Scale descriptor for a general visual channel carrying domain, range, and optional mathematical mapping',
+  '一个 mark 解析后可供位置调整、自动留白、图例与下沉共用的纯语义通道集合':
+    'Pure semantic channel collection resolved for a mark and shared by position adjustments, auto-padding, legends, and lowering',
+  '`values` 统一存放所有已解析图元级通道的逐行求值器（含语义通道与可投递通道）；\n`text` 与 `labelTexts` 独立保存内置文本与附属标签内容求值器，避免与自定义通道名碰撞；\n`scopeStyle` 存放解析期确定的未编码共享静态样式默认值；\n`defaultColor` 存放当前图层未绑定颜色时的默认系列色':
+    '`values` holds per-row evaluators for all resolved mark-level channels (both semantic and deliverable); `text` and `labelTexts` store built-in main text and attached label content evaluators separately to avoid colliding with custom channel names; `scopeStyle` holds unencoded shared static style defaults determined during resolution; `defaultColor` holds the default series color when no color encoding is bound',
+  视觉通道绑定时的消费目标: 'Consumption target during visual channel binding',
+  视觉通道绑定时的消费目标取值: 'Value of the consumption target during visual channel binding',
+  将逐行求值结果直接写入Core节点属性: 'Writes each evaluated row value directly to a Core node',
+  '将逐行求值结果直接写入 Core 节点属性': 'Writes each evaluated row value directly to a Core node',
+  '将逐行求值结果直接写入 Core 路径属性': 'Writes each evaluated row value directly to a Core path',
+  '将逐行求值结果直接写入 Core 节点标签属性': 'Writes each evaluated row value directly to a Core node label',
+  '将逐行求值结果直接写入 Core 路径标签属性': 'Writes each evaluated row value directly to a Core path label',
+  '内置与自定义视觉通道共用同一注册、绑定和投递契约。\n省略 `deliver` 表示纯语义通道，求值器存入 `MarkChannels.values` 由图元或坐标系按语义消费；\n声明 `deliver` 的宿主键即决定该通道可挂载的目标图元与标签宿主':
+    'Built-in and custom visual channels share the same registration, binding, and delivery contract. Omitting `deliver` defines a semantic channel whose evaluator is stored in `MarkChannels.values` for mark or coordinate consumption; declaring host keys in `deliver` determines which mark and label hosts the channel accepts.',
+  '结合已预处理的绑定上下文产出逐行求值器与可选图例描述符；无有效映射时返回 `undefined`':
+    'Produces a per-row evaluator and an optional legend descriptor from the prepared binding context; returns `undefined` when no valid mapping applies',
+  '定义视觉通道，保留 `bind` 与 `deliver` 的输出强类型关联':
+    'Defines a visual channel while preserving strong typing between `bind` and `deliver`',
+  '包含注册键、绑定函数与可选Core宿主投递器的视觉通道定义':
+    'Visual channel definition containing a registration key, bind function, and optional Core host writers',
+  '包含注册键、绑定函数与可选 Core 宿主投递器的视觉通道定义':
+    'Visual channel definition containing a registration key, bind function, and optional Core host writers',
+  '逐行通道值求值器；返回 `undefined` 表示该行不应用该通道':
+    'Per-row channel value evaluator; returns `undefined` to skip applying the channel for that row',
+  '该行的视觉值；`undefined` 表示该行不应用此通道':
+    'Visual value for the row; `undefined` skips applying this channel for the row',
+  '通道交付上下文：提供所属图元、当前数据行与 Core 权威图形样式合并能力（节点、路径与标签宿主共用）':
+    'Channel delivery context providing the owning mark, current row, and Core graphic style merging (shared by node, path, and label hosts)',
+  '合并 Core 图形样式（含 `opacity` 各通道因子的权威合并语义），避免通道定义直接导入 Core 运行时':
+    'Merges Core graphic styles (including authoritative `opacity` channel factor merging) so channel definitions do not import Core runtime directly',
+  '单个视觉通道的绑定结果，包含逐行求值器与可选比例尺描述符':
+    'Binding result for a single visual channel, containing a per-row evaluator and an optional scale descriptor',
+  逐行通道值求值器: 'Per-row channel value evaluator',
+  '分布省略比例尺联合中的 `name` 字段，保留各具体比例尺分支的专有配置':
+    'Distributively omits `name` from the scale union while preserving each variant-specific configuration',
+  数值视觉通道的默认映射和校验配置: 'Default mapping and validation options for numeric visual channels',
+  '比例尺优先级：已绑定 `context.scale` > `defaultScale` > 由 `range` 合成的 `linear` 比例尺。\n`validateValue` 同时约束静态 `mapping.range`（绑定期报错）与逐行输出（行级返回 `undefined`）；\n`validateInput` 在比例尺映射前拦截非法有限原始数值（行级返回 `undefined`）':
+    'Scale precedence: bound `context.scale` > `defaultScale` > synthesized `linear` scale from `range`. `validateValue` validates both static `mapping.range` (throwing at bind time) and row-level outputs (returning `undefined`); `validateInput` filters invalid finite raw inputs before mapping (returning `undefined`).',
+  '默认输出区间（无显式比例尺且未指定 `defaultScale` 时自动合成 `linear`；显式比例尺未声明 `range` 时也作为兜底范围）':
+    'Default output interval (synthesizes a `linear` scale when neither an explicit scale nor `defaultScale` is supplied; also acts as fallback range when an explicit scale omits `range`)',
+  '未显式绑定命名比例尺时使用的默认比例尺配置；省略且提供 `range` 时默认使用 `linear`':
+    'Default scale configuration used when no named scale is bound; defaults to `linear` when omitted and `range` is provided',
+  '内置连续映射的默认钳位策略（按 `operation.clamp ?? options.clamp` 生效）':
+    'Default clamping policy for built-in continuous mappings (applied as `operation.clamp ?? options.clamp`)',
+  是否对输出取整: 'Whether to truncate mapped outputs to integers',
+  '目标通道附加的原始输入有限数值约束（在比例尺映射前拦截非法原始值，如负 `size`）':
+    'Additional finite raw-input constraint for the channel (rejects invalid raw values such as negative `size` before scale mapping)',
+  '目标通道附加的有限数值输出约束（同时校验静态 `range` 与逐行映射输出）':
+    'Additional finite output constraint for the channel (validates both static `range` and per-row mapped outputs)',
+  颜色视觉通道的映射配置: 'Mapping options for paint/color visual channels',
+  '连续或时间字段未显式绑定颜色比例尺时是否报错（默认为 `true`）':
+    'Whether continuous or temporal fields without an explicit color scale throw an error (defaults to `true`)',
+  '直接字段解析通道的校验配置（不支持绑定比例尺）':
+    'Validation options for direct field-parsing channels (scale bindings are disallowed)',
+  '允许绑定的字段测量类型；省略表示不做类型限制，冲突时在绑定期报错':
+    'Permitted field measurement type; omit to allow any type, throws at bind time on mismatch',
+  '将数据行中的原始字段值转换为目标视觉值；返回 `undefined` 表示该行跳过并触发行级诊断':
+    'Parses a raw row field value into the target visual value; returning `undefined` skips the row and triggers row-level diagnostics',
+  通用属性比例尺映射配置: 'General attribute scale mapping options',
+  '`operation` 省略时使用当前绑定的 `context.scale`（两者均省略时报错）；\n`values` 省略时从 `context.dataView.rows` 提取绑定字段标量；`fieldType` 省略时取 `context.fieldType`':
+    'Uses the bound `context.scale` when `operation` is omitted (throws if both are omitted); extracts field scalars from `context.dataView.rows` when `values` is omitted; uses `context.fieldType` when `fieldType` is omitted.',
+  '显式指定或合成的比例尺操作；省略时取当前绑定 `context.scale`':
+    'Explicit or synthesized scale operation; defaults to the bound `context.scale` when omitted',
+  '覆盖训练值序列；省略时从 `dataView.rows` 按绑定字段提取标量':
+    'Overrides training sample values; defaults to scalar values extracted from `dataView.rows` for the bound field',
+  '覆盖字段测量类型；省略时取 `context.fieldType`': 'Overrides field measurement type; defaults to `context.fieldType`',
+  '比例尺未显式声明 `range` 时的默认输出范围': 'Fallback output range when the scale operation omits `range`',
+  供自定义颜色插值比例尺使用的命名插值器映射: 'Named interpolator map for custom color-interpolating scales',
+  视觉通道绑定阶段可用的预绑定映射能力集合: 'Pre-bound mapping capabilities available during visual channel binding',
+  按数值通道契约解析逐行有限数值与可选图例描述符:
+    'Resolves per-row finite numeric values and an optional legend descriptor under the numeric channel contract',
+  按颜色比例尺契约解析逐行颜色值与图例描述符:
+    'Resolves per-row paint values and a legend descriptor under the color scale contract',
+  '按直接字段解析契约校验并解析非比例尺视觉值（绑定 `scale` 时报错）':
+    'Validates and parses non-scaled visual values directly from field readings (throws when a `scale` is bound)',
+  '解析绑定或合成比例尺操作为底层 `ScaleResolution`，与图例采样共享同一数学映射':
+    'Resolves a bound or synthesized scale operation into a `ScaleResolution` shared with legend sampling',
+  '按分类排序策略从值序列推导有序分类域（省略 `values` 时取绑定字段列，省略 `order` 时取 `fieldOrder`）':
+    'Derives an ordered categorical domain from values (defaults to the bound field column and `fieldOrder`)',
+  '按注册名称获取 `[0, 1] -> color` 配色插值函数；未注册时报错':
+    'Looks up a registered `[0, 1] -> color` scheme interpolator; throws if unregistered',
+  视觉通道绑定上下文: 'Visual channel binding context',
+  '移除了完整 `IRPlot`、底层解析回调与行级诊断上报权限，统一由上层完成字段与比例尺预查；\n保留当前作用域的 `dataView` 以支持全列统计与自定义训练样本通道':
+    'Omits full `IRPlot`, low-level scale resolvers, and row diagnostic reporting—field and scale lookup are prepared upstream; retains the scoped `dataView` for column statistics and custom training samples.',
+  当前注册的视觉通道名称: 'Registered visual channel name',
+  当前通道消费的目标宿主类型: 'Target host consuming this channel',
+  当前绑定的图元源描述: 'Authored mark currently being bound',
+  绑定的数据字段路径: 'Bound data field path',
+  '字段在字段模型中已知的测量类型；未声明时为 `undefined`，可按需调用 `inferFieldType()`':
+    'Known measurement type from the field model; `undefined` when undeclared (call `inferFieldType()` on demand)',
+  字段在字段模型中声明的分类排序策略: 'Categorical ordering declared for the field in the field model',
+  '若绑定引用了具名比例尺，已由 `resolve` 层完成查表并校验存在性；未绑定比例尺时为 `undefined`':
+    'Named scale operation already looked up and validated by the resolve layer; `undefined` when unbound',
+  '当前图元作用域的有效数据视图（行集与字段模型）':
+    'Effective data view (rows and field model) for the current mark scope',
+  按绑定字段路径读取单行原始值: 'Reads the raw bound field value from a single data row',
+  '当 `fieldType` 未声明时，基于当前数据视图惰性推断绑定字段测量类型':
+    'Lazily infers the bound field measurement type from `dataView` when `fieldType` is undeclared',
+  预绑定的通道映射能力集合: 'Pre-bound channel mapping capabilities',
+  按通道名称索引的逐行视觉值求值函数: 'Per-row visual value evaluators indexed by channel name',
 };
 
 const missing = new Set<string>();

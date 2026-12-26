@@ -1,5 +1,5 @@
 import type { AnyTableStructureDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { RetikzTableError, RetikzTableErrorCode } from '../../error';
 import { RESERVED_TABLE_STRUCTURE_KINDS } from '../../schemas';
 import { DETAIL_TABLE_STRUCTURE } from './detail';
 import { MANUAL_TABLE_STRUCTURE } from './manual';
@@ -25,7 +25,13 @@ export const resolveTableStructureRegistry = (
 
   for (const definition of BUILTIN_TABLE_STRUCTURES) {
     const { kind } = definition;
-    if (registry.has(kind)) throw new RetikzTableError(`table: duplicate built-in structure registration: "${kind}"`);
+    if (registry.has(kind)) {
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ProviderDuplicate,
+        message: `table: duplicate built-in structure registration: "${kind}"`,
+        details: { providerKey: kind },
+      });
+    }
     registry.set(kind, definition);
   }
 
@@ -33,14 +39,28 @@ export const resolveTableStructureRegistry = (
     const { kind } = definition;
 
     if (BUILTIN_STRUCTURE_KINDS.has(kind)) {
-      throw new RetikzTableError(`table: structure kind "${kind}" conflicts with a built-in definition`);
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ProviderDuplicate,
+        message: `table: structure kind "${kind}" conflicts with a built-in definition`,
+        details: { providerKey: kind },
+      });
     }
 
     if ((RESERVED_TABLE_STRUCTURE_KINDS as ReadonlyArray<string>).includes(kind)) {
-      throw new RetikzTableError(`table: structure kind "${kind}" is reserved for v0.1`);
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.StructureInvalid,
+        message: `table: structure kind "${kind}" is reserved for v0.1`,
+        details: { providerKey: kind },
+      });
     }
 
-    if (registry.has(kind)) throw new RetikzTableError(`table: duplicate structure registration: "${kind}"`);
+    if (registry.has(kind)) {
+      throw new RetikzTableError({
+        code: RetikzTableErrorCode.ProviderDuplicate,
+        message: `table: duplicate structure registration: "${kind}"`,
+        details: { providerKey: kind },
+      });
+    }
 
     registry.set(kind, definition);
   }
@@ -55,5 +75,10 @@ export const requireTableStructureDefinition = (
 ): AnyTableStructureDefinition => {
   const definition = registry.get(kind);
   if (definition !== undefined) return definition;
-  throw new RetikzTableError(`table: structure "${kind}" is not registered; pass it via options.structureDefinitions`);
+  const available = [...registry.keys()].sort();
+  throw new RetikzTableError({
+    code: RetikzTableErrorCode.ProviderUnknown,
+    message: `table: structure "${kind}" is not registered; pass it via options.structureDefinitions`,
+    details: { providerKey: kind, available },
+  });
 };

@@ -4,17 +4,18 @@ import type {
   IRPlotAxisGuide,
   IRPlotDefaults,
   IRPlotGuideLineStyle,
+  IRPlotPaletteResolution,
   IRPlotThemeResolution,
   IRPlotTypographyDefaults,
 } from '../../schemas';
-import { LegendSymbolFit } from '../../schemas';
-import { mergeGuideTextStyle, stripConflictingAxisTextRotation } from './mapping';
-import { resolvePlotAxisDefaults } from './token-rule';
-import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
-
-type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
-
-type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
+import { AxisTickMarkKind, LegendSymbolFit } from '../../schemas';
+import {
+  mergeGuideTextStyle,
+  mergeOpacityValue,
+  resolvePlotAxisDefaults,
+  stripConflictingAxisTextRotation,
+} from './mapping';
+import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, LegendStyle } from './types';
 
 const DEFAULT_TYPOGRAPHY: IRPlotTypographyDefaults = getNeutralTypographyDefaults('light');
 
@@ -34,6 +35,8 @@ const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   label: DEFAULT_TYPOGRAPHY,
 };
 
+type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
+
 const mergePathStyle = <T extends IRPlotGuideLineStyle>(
   base: IRPlotGuideLineStyle | undefined,
   override: T | undefined,
@@ -43,7 +46,10 @@ const mergePathStyle = <T extends IRPlotGuideLineStyle>(
   return { ...base, ...override };
 };
 
-const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlotPalette): CanonicalPlotGuideTheme => {
+const guideThemeFromDefaults = (
+  defaults: IRPlotDefaults,
+  palette: IRPlotPaletteResolution,
+): CanonicalPlotGuideTheme => {
   const typography = mergeGuideTextStyle(DEFAULT_TYPOGRAPHY, defaults.typography);
   const legend = defaults.legend;
 
@@ -68,17 +74,6 @@ const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlot
   };
 };
 
-/** 把解析完成的 Plot defaults 转成 guide lowering 消费态 */
-export const resolvePlotGuideTheme = (resolution: IRPlotThemeResolution): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolution.defaults, resolution.palette);
-
-/** 为一个既有 Axis dimension 解析其匹配规则后的 guide 默认值 */
-export const resolvePlotAxisGuideTheme = (
-  resolution: IRPlotThemeResolution,
-  dimension: string,
-): CanonicalPlotGuideTheme =>
-  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.palette);
-
 const mergeAxisTicks = (
   theme: IRPlotAxisDefaults['ticks'] | undefined,
   local: IRPlotAxisGuide['ticks'],
@@ -87,56 +82,61 @@ const mergeAxisTicks = (
 
   const themeMark = theme.mark;
 
-  const lineMarkFromShorthand = (): AxisTicksDefaults['mark'] => {
+  if (local !== undefined && !('mark' in local) && (local.length !== undefined || local.line !== undefined)) {
     const themeLineMark =
-      themeMark !== undefined && themeMark !== false && themeMark.kind === 'line' ? themeMark : undefined;
+      themeMark !== undefined && themeMark !== false && themeMark.kind === AxisTickMarkKind.Line
+        ? themeMark
+        : undefined;
     const line =
-      local?.line === false
+      local.line === false
         ? false
-        : local?.line !== undefined
+        : local.line !== undefined
           ? mergePathStyle(themeLineMark?.line === false ? undefined : themeLineMark?.line, local.line)
           : themeLineMark?.line;
+    const { length: localLength, line: _localLine, ...rest } = local;
+    void _localLine;
 
     return {
-      ...(themeLineMark ?? { kind: 'line' as const }),
-      ...(local?.length === undefined ? {} : { length: local.length }),
-      ...(line === undefined ? {} : { line }),
-    };
-  };
-
-  const usesLineShorthand = local?.mark === undefined && (local?.length !== undefined || local?.line !== undefined);
-  if (usesLineShorthand) {
-    const rest = { ...local };
-    delete rest.length;
-    delete rest.line;
-
-    return { ...rest, mark: lineMarkFromShorthand() } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
+      ...rest,
+      mark: {
+        ...(themeLineMark ?? { kind: AxisTickMarkKind.Line }),
+        ...(localLength === undefined ? {} : { length: localLength }),
+        ...(line === undefined ? {} : { line }),
+      },
+    } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
   }
 
+  const localMark = local !== undefined && 'mark' in local ? local.mark : undefined;
   const mark = (() => {
-    if (local?.mark === false) return false;
-    if (local?.mark === undefined) return themeMark;
-    if (themeMark === undefined || themeMark === false || themeMark.kind !== local.mark.kind) return local.mark;
-    if (local.mark.kind === 'line') {
-      if (themeMark.kind !== 'line') return local.mark;
+    if (localMark === false) return false;
+    if (localMark === undefined) return themeMark;
+    if (themeMark === undefined || themeMark === false || themeMark.kind !== localMark.kind) return localMark;
+    if (localMark.kind === AxisTickMarkKind.Line) {
+      if (themeMark.kind !== AxisTickMarkKind.Line) return localMark;
 
       const line =
-        local.mark.line === false
+        localMark.line === false
           ? false
-          : local.mark.line !== undefined
-            ? mergePathStyle(themeMark.line === false ? undefined : themeMark.line, local.mark.line)
+          : localMark.line !== undefined
+            ? mergePathStyle(themeMark.line === false ? undefined : themeMark.line, localMark.line)
             : themeMark.line;
 
-      return { ...themeMark, ...local.mark, ...(line === undefined ? {} : { line }) };
+      return { ...themeMark, ...localMark, ...(line === undefined ? {} : { line }) };
     }
 
-    return { ...themeMark, ...local.mark };
+    if (themeMark.kind !== AxisTickMarkKind.Shape) return localMark;
+
+    const opacity = mergeOpacityValue(themeMark.opacity, localMark.opacity);
+    return { ...themeMark, ...localMark, ...(opacity === undefined ? {} : { opacity }) };
   })();
 
-  return {
-    ...(local ?? {}),
-    ...(mark === undefined ? {} : { mark }),
-  } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
+  if (mark === undefined) return local;
+  if (local === undefined) return { mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
+  if ('mark' in local) return { ...local, mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
+  const { length: _length, line: _line, ...rest } = local;
+  void _length;
+  void _line;
+  return { ...rest, mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
 };
 
 const mergeAxisTickLabels = (
@@ -189,9 +189,21 @@ const mergeAxisGrid = (
   if (theme === undefined) return local;
   if (theme === false) return local ?? false;
   if (local === undefined || local === true) return { ...theme };
+  if ('select' in local) return { ...mergePathStyle(theme, local), ...local };
 
   return { ...mergePathStyle(theme, local), ...local };
 };
+
+/** 把解析完成的 Plot defaults 转成 guide lowering 消费态 */
+export const resolvePlotGuideTheme = (resolution: IRPlotThemeResolution): CanonicalPlotGuideTheme =>
+  guideThemeFromDefaults(resolution.defaults, resolution.defaults.palette);
+
+/** 为一个既有 Axis dimension 解析其匹配规则后的 guide 默认值 */
+export const resolvePlotAxisGuideTheme = (
+  resolution: IRPlotThemeResolution,
+  dimension: string,
+): CanonicalPlotGuideTheme =>
+  guideThemeFromDefaults(resolvePlotAxisDefaults(resolution, dimension), resolution.defaults.palette);
 
 /** 合并 axis guide 的 Plot 视觉默认字段及 grid 视觉与端点默认，保持刻度值、格式化与投影等局部语义不变 */
 export const mergeAxisGuideDefaults = (theme: CanonicalPlotGuideTheme, guide: IRPlotAxisGuide): IRPlotAxisGuide => ({

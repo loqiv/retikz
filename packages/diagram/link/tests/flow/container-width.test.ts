@@ -1,7 +1,9 @@
-import type { ScenePrimitive } from '@retikz/core';
-import { defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
+import type { CompositeLayoutContext, ScenePrimitive } from '@retikz/core';
+import { CompositeBaseSchema, defineComposite, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { literal } from 'zod';
 
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src';
 import type { LinkThemeDefinition } from '../../src/_link';
 import type { FlowLayoutDefinition, FlowThemeDefinition } from '../../src/flow';
 import {
@@ -10,6 +12,8 @@ import {
   FlowDiagramSchema,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
+import { measureFlowDiagram } from '../../src/flow/pipeline/measure';
+import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const source = (fill = true, fixed = false) => ({
@@ -331,4 +335,74 @@ it('父级等宽不能掩盖接收行上的非法等宽声明', () => {
       layouts: input.layouts.map((row, index) => (index === 1 ? { ...row, containerWidth: 'match-largest' } : row)),
     }),
   ).toThrow();
+});
+
+it('重测节点无法满足已分配宽度时保留 FlowConstraintUnsatisfiable 错误码而非降级为 FlowMeasurementFailed', () => {
+  let observedError: unknown;
+  const harness = defineComposite({
+    namespace: 'test',
+    type: 'measure-width-probe',
+    schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('measure-width-probe') }),
+    prepare: () => undefined,
+    layout: (_, __, ctx) => {
+      const diagram = resolveFlowDiagram(FlowDiagramSchema.parse(source()), {
+        theme: ctx.theme,
+        flowThemeDefinitions: new Map(),
+      });
+      const remeasurePositions = new Set<unknown>();
+      const remeasureHandles = new Set<unknown>();
+      const stubbed = new Proxy(ctx, {
+        get(target, property, receiver) {
+          if (property === 'getOrCreateChild') {
+            return (key: string, factory: Parameters<CompositeLayoutContext['getOrCreateChild']>[1]) => {
+              const handle = target.getOrCreateChild(key, factory);
+              if (key.startsWith('["node","a",') && !key.endsWith('null]')) remeasurePositions.add(handle);
+              return handle;
+            };
+          }
+          if (property === 'tryLayoutChild') {
+            return (
+              child: Parameters<CompositeLayoutContext['tryLayoutChild']>[0],
+              proposal: Parameters<CompositeLayoutContext['tryLayoutChild']>[1],
+            ) => {
+              const outcome = target.tryLayoutChild(child, proposal);
+              if (outcome.kind === 'resolved' && remeasurePositions.has(child)) remeasureHandles.add(outcome.result);
+              return outcome;
+            };
+          }
+          if (property === 'getAllocationBounds') {
+            return (handle: Parameters<CompositeLayoutContext['getAllocationBounds']>[0]) => {
+              const bounds = target.getAllocationBounds(handle);
+              return remeasureHandles.has(handle) ? { ...bounds, width: 40 } : bounds;
+            };
+          }
+          return Reflect.get(target, property, receiver);
+        },
+      });
+      try {
+        measureFlowDiagram(diagram, stubbed, layeredFlowLayoutDefinition);
+      } catch (error) {
+        observedError = error;
+      }
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 10, height: 10 }, outputInput: undefined },
+      };
+    },
+    compose: () => ({ children: [] }),
+  });
+
+  const baseDeps = resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] });
+  compileTestResultWithArtifacts(
+    { type: 'scene', version: 1, children: [{ namespace: 'test', type: 'measure-width-probe' }] },
+    {
+      ...baseDeps,
+      composites: [...(baseDeps.composites ?? []), harness],
+      measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+    },
+  );
+
+  expect(observedError).toBeInstanceOf(RetikzLinkError);
+  expect((observedError as RetikzLinkError).code).toBe(RetikzLinkErrorCode.FlowConstraintUnsatisfiable);
+  expect((observedError as RetikzLinkError).details.relatedIds).toEqual(['a']);
 });

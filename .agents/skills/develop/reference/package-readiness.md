@@ -17,6 +17,8 @@
 
 CLI 接入看用户能否通过 CLI 直接使用该包负责的命令、领域输入或可选能力。核对[注册入口](../../../../packages/_tooling/cli/src/core/registry.ts)及实际执行分支，不只查依赖表或 schema 命令。CLI 自身负责流程题，领域包负责能力题。
 
+CLI 接入领域包 Schema、Provider 贡献与输入错误归类须经统一清单 / 插件契约，禁止按包名在工具源码中多点硬编码白名单与包专属 `instanceof` 分支；Schema 渐进查询默认单层展开并按净收益去重 `$defs`，校验失败提示应反推出可执行的 `retikz schema <pkg> <component> --path <field>` 命令。
+
 Evals 有模型评测结果时，核对高正确率项的 [`describe` 精简分析](../../test/eval/analysis.md#describe-精简候选)：能否缩短或删除冗余描述，减少完整输入字符数；保留改动须有同条件对照证据，不能仅凭高分删减。
 
 以 [Kernel 职责](../../../../packages/kernel/AGENTS.md)为例：八包均需单测和性能测试。Core 拥有作者 IR 且通过 CLI 提供 Schema 查询，以上各项均需；[TeX](../../../../packages/_tooling/cli/src/tex.ts) 提供可选排版，需 Skills 和 Tasks，公式输入由 Core 评估。[Foundation](../../../../packages/kernel/foundation/src/schema.ts) 的通用值 Schema 不构成独立作者任务；CLI 内部调用 Reconciler、Render 不等于两包各自提供 CLI 领域入口。

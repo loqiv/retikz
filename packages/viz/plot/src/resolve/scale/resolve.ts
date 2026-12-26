@@ -1,56 +1,52 @@
 import type { ScaleDefinition } from '@retikz/data';
 import { BuiltinDataScale, coerceTimestamp, FieldMeasurementType } from '@retikz/data';
+import type { NumericRange } from '@retikz/math';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
   ChannelScaleResolution,
-  ChannelScaleResolveContext,
   PositionScale,
   PositionScaleContinuity,
   PositionScalePolicy,
 } from '../../contract';
-import { isBuiltinScaleOperation, resolvePathClosure } from '../../contract';
-import { RetikzPlotError } from '../../error';
-import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
+import { isBuiltinScaleOperation } from '../../contract';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
+import { calculateSafeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, PlotDomainPaddingKind, PlotMark } from '../../schemas';
+import { resolvePathClosure } from '../mark';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import {
   createPositionScale,
+  registerPositionScaleRebuilder,
   resolvePositionMapping,
   createDomainPaddingScale,
   orientNumericRange,
   resolveColorMapping,
 } from './mapping';
-import type { ScaleResolveContext } from './types';
+import type { ChannelScaleResolveContext, ScaleResolveContext } from './types';
 
 /**
- * 读取指定比例尺类型在位置通道上的消费策略（合并内置策略与自定义位置通道声明）
+ * 读取指定比例尺类型在位置坐标轴上的消费策略（合并内置策略与自定义比例尺策略）
  * @param type 比例尺类型名称
- * @param context 包含比例尺注册表、自定义通道与当前角色的解析上下文
+ * @param context 包含自定义位置策略表的解析上下文
  * @returns 命中的位置比例尺消费策略；非位置比例尺返回 `undefined`
- * @throws {RetikzPlotError} 当多个位置通道为同一比例尺类型声明了冲突策略时抛出
+ * @throws {RetikzPlotError} 当自定义策略与内置位置比例尺类型重名时抛出
  */
 export const resolvePositionScalePolicy = (
   type: string,
-  context: ScaleResolveContext,
+  context: Pick<ScaleResolveContext, 'positionScalePolicies'> = {},
 ): PositionScalePolicy | undefined => {
-  let policy = POSITION_SCALE_POLICIES[type];
-  for (const channel of context.channels ?? []) {
-    if (channel.kind !== 'position' || (context.role !== undefined && channel.role !== context.role)) continue;
-    const candidate = channel.scales?.[type];
-    if (candidate === undefined) continue;
-    if (
-      policy !== undefined &&
-      (policy.continuity !== candidate.continuity ||
-        policy.allowsBaseline !== candidate.allowsBaseline ||
-        policy.tickKind !== candidate.tickKind ||
-        policy.padding !== candidate.padding)
-    )
-      throw new RetikzPlotError(`conflicting position channel policies for scale type "${type}"`);
-    policy = candidate;
+  const builtin = Object.hasOwn(POSITION_SCALE_POLICIES, type) ? POSITION_SCALE_POLICIES[type] : undefined;
+  const policies = context.positionScalePolicies;
+  const custom = policies !== undefined && Object.hasOwn(policies, type) ? policies[type] : undefined;
+  if (custom !== undefined && builtin !== undefined) {
+    throw new RetikzPlotError(`plot: custom position scale policy "${type}" collides with a built-in scale type`, {
+      code: RetikzPlotErrorCode.ProviderDuplicate,
+      details: { providerKey: type },
+    });
   }
-  return policy;
+  return custom ?? builtin;
 };
 
 /** 在注册表中查找 scale definition，未注册时抛出错误；custom operation 的 schema 校验由后续调用完成 */
@@ -60,8 +56,13 @@ export const requireScaleDefinition = (
 ): ScaleDefinition => {
   const def = context.registry.get(operation.type);
   if (def === undefined) {
+    const available = [...context.registry.keys()].sort();
     throw new RetikzPlotError(
-      `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales`,
+      `plot: scale type "${operation.type}" is not registered; pass a ScaleDefinition via options.definitions.scales (available: ${available.join(', ')})`,
+      {
+        code: RetikzPlotErrorCode.ProviderUnknown,
+        details: { providerKey: operation.type, scaleName: operation.name, available },
+      },
     );
   }
 
@@ -71,40 +72,43 @@ export const requireScaleDefinition = (
 const inferBuiltinContinuousDomain = (
   operation: IRPlotScale,
   values: ReadonlyArray<unknown>,
-): [number, number] | undefined => {
+): NumericRange | undefined => {
   switch (operation.type) {
     case BuiltinDataScale.Linear:
     case BuiltinDataScale.Pow:
     case BuiltinDataScale.Symlog:
-      return operation.domain ?? safeExtent(values.filter(isFiniteNumber));
+      return operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber));
     case BuiltinDataScale.Log:
       return (
         operation.domain ??
         (() => {
           const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
-          return positiveValues.length === 0 ? [1, 10] : safeExtent(positiveValues);
+          return positiveValues.length === 0 ? [1, 10] : calculateSafeExtent(positiveValues);
         })()
       );
     case BuiltinDataScale.Sqrt:
     case BuiltinDataScale.Radial:
       return (
-        operation.domain ?? safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0))
+        operation.domain ??
+        calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0))
       );
     case BuiltinDataScale.Time:
       return (
         operation.domain ??
-        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined))
+        calculateSafeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined))
       );
     default:
       return undefined;
   }
 };
 
+const toDomainTuple = ([start, end]: NumericRange): [number, number] => [start, end];
+
 /** 为内置 position scale 计算默认定义域、单值展开与 domainPadding；自定义 definition 保持原 operation 不变 */
 export const resolveBuiltinPositionOperation = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
-  fallbackRange: readonly [number, number],
+  fallbackRange: NumericRange,
 ): IRPlotScaleOperation => {
   if (!isBuiltinScaleOperation(operation)) return operation;
 
@@ -112,113 +116,131 @@ export const resolveBuiltinPositionOperation = (
     case BuiltinDataScale.Linear:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'linear',
-          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'linear',
+            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Log: {
       const domain =
         operation.domain ??
         (() => {
           const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
-          return positiveValues.length === 0 ? ([1, 10] as const) : safeExtent(positiveValues);
+          return positiveValues.length === 0 ? ([1, 10] as const) : calculateSafeExtent(positiveValues);
         })();
 
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'log',
-          domain,
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          base: operation.base,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'log',
+            domain,
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            base: operation.base,
+          }),
+        ),
       };
     }
     case BuiltinDataScale.Pow: {
-      const sourceDomain = operation.domain ?? safeExtent(values.filter(isFiniteNumber));
+      const sourceDomain = operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber));
       const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
           `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,
+          {
+            code: RetikzPlotErrorCode.ScaleInvalid,
+            details: { scaleName: operation.name, providerKey: operation.type, received: sourceDomain },
+          },
         );
       }
 
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'pow',
-          domain: sourceDomain,
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          exponent,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'pow',
+            domain: sourceDomain,
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            exponent,
+          }),
+        ),
       };
     }
     case BuiltinDataScale.Sqrt:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'sqrt',
-          domain:
-            operation.domain ??
-            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'sqrt',
+            domain:
+              operation.domain ??
+              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Symlog:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'symlog',
-          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-          constant: operation.constant,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'symlog',
+            domain: operation.domain ?? calculateSafeExtent(values.filter(isFiniteNumber)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+            constant: operation.constant,
+          }),
+        ),
       };
     case BuiltinDataScale.Radial:
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'radial',
-          domain:
-            operation.domain ??
-            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
-          range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'radial',
+            domain:
+              operation.domain ??
+              calculateSafeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
+            range: orientNumericRange(operation.range ?? fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     case BuiltinDataScale.Time: {
       const domain =
         operation.domain ??
-        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
+        calculateSafeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
       return {
         ...operation,
-        domain: resolvePaddedDomain({
-          scaleName: operation.name,
-          family: 'time',
-          domain,
-          range: orientNumericRange(fallbackRange, operation.reverse),
-          domainPadding: operation.domainPadding,
-          singleValueSpan: operation.singleValueSpan,
-        }),
+        domain: toDomainTuple(
+          resolvePaddedDomain({
+            scaleName: operation.name,
+            family: 'time',
+            domain,
+            range: orientNumericRange(fallbackRange, operation.reverse),
+            domainPadding: operation.domainPadding,
+            singleValueSpan: operation.singleValueSpan,
+          }),
+        ),
       };
     }
     default:
@@ -238,18 +260,35 @@ const hasStaticRangeDomainPadding = (operation: IRPlotScaleOperation): boolean =
   );
 };
 
-/** 根据 position scale operation 建立位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
+/** 根据 position scale operation 建立不可变位置比例尺，统一执行 definition 查找与 position/channel family 校验 */
 export const resolvePositionScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
-  fallbackRange: readonly [number, number],
+  fallbackRange: NumericRange,
   context: ScaleResolveContext,
 ): PositionScale => {
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
+    if (isBuiltinScaleOperation(operation)) {
+      throw new RetikzPlotError(
+        `resolvePositionScale: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales bind the color channel only`,
+        {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type, expected: 'position scale' },
+        },
+      );
+    }
     throw new RetikzPlotError(
-      `resolvePositionScale: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales bind the color channel only`,
+      `resolvePositionScale: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          expected: 'options.definitions.positionScalePolicies',
+        },
+      },
     );
   }
 
@@ -264,27 +303,38 @@ export const resolvePositionScale = (
       typeof rawRangeEnd !== 'number' ||
       !Number.isFinite(rawRangeEnd)
     ) {
-      throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`);
+      throw new RetikzPlotError(`position scale "${operation.name}" requires a numeric range`, {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     }
     const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === 'mark')
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
+    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
+      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
     if (lower > 0 || upper > 0) {
-      const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+      const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
       const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-      const buildCustomForRange = (targetRange: readonly [number, number]): PositionScale => {
+      const buildCustomForRange = (targetRange: NumericRange): PositionScale => {
         const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
         if (divisor <= 0 || lower + upper >= divisor) {
           throw new RetikzPlotError(
             `plot: domainPadding on custom scale "${operation.name}" leaves no positive drawable range`,
+            {
+              code: RetikzPlotErrorCode.ScaleInvalid,
+              details: { scaleName: operation.name, providerKey: operation.type },
+            },
           );
         }
-        return domainPaddingScale.createScale(
+        const created = domainPaddingScale.createScale(
           { lower: lower / divisor, upper: upper / divisor },
           orientNumericRange(targetRange, operation.reverse),
         );
+        return isRatio ? created : registerPositionScaleRebuilder(created, buildCustomForRange);
       };
       const explicitRange =
         Array.isArray(operation.range) &&
@@ -292,29 +342,7 @@ export const resolvePositionScale = (
         operation.range.every((value): value is number => typeof value === 'number' && Number.isFinite(value))
           ? ([operation.range[0], operation.range[1]] as const)
           : undefined;
-      let current = buildCustomForRange(explicitRange ?? fallbackRange);
-      if (isRatio) return current;
-      return {
-        coordinate: value => current.coordinate(value),
-        domain: () => current.domain(),
-        get bandwidth() {
-          return current.bandwidth;
-        },
-        get step() {
-          return current.step;
-        },
-        get continuity() {
-          return current.continuity;
-        },
-        get tickKind() {
-          return current.tickKind;
-        },
-        ticks: count => current.ticks(count),
-        range: () => current.range(),
-        setRange: nextRange => {
-          current = buildCustomForRange(nextRange);
-        },
-      };
+      return buildCustomForRange(explicitRange ?? fallbackRange);
     }
   }
   if (
@@ -323,77 +351,49 @@ export const resolvePositionScale = (
     operation.domainPadding !== undefined
   ) {
     const padding = operation.domainPadding;
-    if (typeof padding === 'object' && padding.kind === 'mark')
-      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context');
+    if (typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Mark)
+      throw new RetikzPlotError('mark domainPadding requires a coordinate padding context', {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { scaleName: operation.name, providerKey: operation.type },
+      });
     const lower = typeof padding === 'number' ? padding : (padding.lower ?? 0);
     const upper = typeof padding === 'number' ? padding : (padding.upper ?? 0);
-    const isRatio = typeof padding === 'object' && padding.kind === 'ratio';
+    const isRatio = typeof padding === 'object' && padding.kind === PlotDomainPaddingKind.Ratio;
     const domainPaddingScale = createDomainPaddingScale(mapping, operation.name, policy, operation.reverse);
-    const buildCategoricalForRange = (targetRange: readonly [number, number]): PositionScale => {
+    const buildCategoricalForRange = (targetRange: NumericRange): PositionScale => {
       const divisor = isRatio ? 1 + lower + upper : Math.abs(targetRange[1] - targetRange[0]);
       if (divisor <= 0 || lower + upper >= divisor)
-        throw new RetikzPlotError('categorical domainPadding leaves no positive range');
-      return domainPaddingScale.createScale(
+        throw new RetikzPlotError('categorical domainPadding leaves no positive range', {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type },
+        });
+      const created = domainPaddingScale.createScale(
         { lower: lower / divisor, upper: upper / divisor },
         orientNumericRange(targetRange, operation.reverse),
       );
+      return isRatio ? created : registerPositionScaleRebuilder(created, buildCategoricalForRange);
     };
-    let current = buildCategoricalForRange(fallbackRange);
-    if (isRatio) return current;
-
-    return {
-      coordinate: value => current.coordinate(value),
-      domain: () => current.domain(),
-      get bandwidth() {
-        return current.bandwidth;
-      },
-      get step() {
-        return current.step;
-      },
-      get continuity() {
-        return current.continuity;
-      },
-      get tickKind() {
-        return current.tickKind;
-      },
-      ticks: count => current.ticks(count),
-      range: () => current.range(),
-      setRange: nextRange => {
-        current = buildCategoricalForRange(nextRange);
-      },
-    };
+    return buildCategoricalForRange(fallbackRange);
   }
 
   if (hasStaticRangeDomainPadding(operation) && isBuiltinScaleOperation(operation)) {
     const baseDomain = inferBuiltinContinuousDomain(operation, values);
     const baseOperation: IRPlotScale =
       baseDomain === undefined ? operation : ({ ...operation, domain: baseDomain } as IRPlotScale);
-    let current = createPositionScale(mapping, operation.type, policy, operation.reverse);
-    return {
-      coordinate: value => current.coordinate(value),
-      domain: () => current.domain(),
-      get bandwidth() {
-        return current.bandwidth;
-      },
-      get step() {
-        return current.step;
-      },
-      get continuity() {
-        return current.continuity;
-      },
-      get tickKind() {
-        return current.tickKind;
-      },
-      ticks: count => current.ticks(count),
-      range: () => current.range(),
-      setRange: nextRange => {
-        const rangeClearedOperation =
-          'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
-        const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
-        const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
-        current = createPositionScale(nextMapping, operation.type, policy, operation.reverse);
-      },
+    const rangeClearedOperation =
+      'range' in baseOperation ? ({ ...baseOperation, range: undefined } as IRPlotScale) : baseOperation;
+    const rebuildStaticRangePadded = (nextRange: NumericRange): PositionScale => {
+      const nextOperation = resolveBuiltinPositionOperation(rangeClearedOperation, [], nextRange);
+      const nextMapping = resolvePositionMapping(nextOperation, [], nextRange, context);
+      return registerPositionScaleRebuilder(
+        createPositionScale(nextMapping, operation.type, policy, operation.reverse),
+        rebuildStaticRangePadded,
+      );
     };
+    return registerPositionScaleRebuilder(
+      createPositionScale(mapping, operation.type, policy, operation.reverse),
+      rebuildStaticRangePadded,
+    );
   }
 
   return createPositionScale(mapping, operation.type, policy, operation.reverse);
@@ -413,32 +413,50 @@ export const resolvePositionScaleContinuity = (
   requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
+    if (isBuiltinScaleOperation(operation)) {
+      throw new RetikzPlotError(
+        `resolvePositionScaleContinuity: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales do not declare position continuity`,
+        {
+          code: RetikzPlotErrorCode.ScaleInvalid,
+          details: { scaleName: operation.name, providerKey: operation.type, expected: 'position scale' },
+        },
+      );
+    }
     throw new RetikzPlotError(
-      `resolvePositionScaleContinuity: ${operation.type} scale "${operation.name}" cannot drive a positional (x/y) channel; color scales do not declare position continuity`,
+      `resolvePositionScaleContinuity: custom scale "${operation.name}" (${operation.type}) cannot drive a positional channel without a positionScalePolicies entry; register options.definitions.positionScalePolicies["${operation.type}"]`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          expected: 'options.definitions.positionScalePolicies',
+        },
+      },
     );
   }
 
   return policy.continuity;
 };
 
-/** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错（可按选项跳过字段兼容检查） */
+/** 根据 channel scale operation 建立颜色通道解析结果；绑定非颜色比例尺或字段不兼容时报错 */
 export const resolveChannelScale = (
   operation: IRPlotScaleOperation,
   values: Array<unknown>,
   context: ChannelScaleResolveContext,
   scaleContext: ScaleResolveContext,
-  options: { checkFieldCompatible?: boolean } = {},
 ): ChannelScaleResolution => {
   const def = requireScaleDefinition(operation, scaleContext);
-  if (POSITION_SCALE_POLICIES[operation.type] !== undefined) {
-    throw new RetikzPlotError(
-      `plot: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
-    );
-  }
-
-  if (options.checkFieldCompatible !== false && !def.isFieldCompatible(context.fieldType)) {
+  if (!def.isFieldCompatible(context.fieldType)) {
     throw new RetikzPlotError(
       `plot: color scale "${operation.name}" (${operation.type}) is incompatible with a ${context.fieldType ?? 'untyped'} field`,
+      {
+        code: RetikzPlotErrorCode.IncompatibleFieldType,
+        details: {
+          scaleName: operation.name,
+          providerKey: operation.type,
+          received: context.fieldType ?? 'untyped',
+        },
+      },
     );
   }
 
@@ -458,6 +476,10 @@ export const assertScaleFieldCompatible = (
   if (!def.isFieldCompatible(fieldType)) {
     throw new RetikzPlotError(
       `plot: coordinate.${role} scale "${scaleName}" (${scaleType}) is incompatible with ${fieldType} field`,
+      {
+        code: RetikzPlotErrorCode.IncompatibleFieldType,
+        details: { role, scaleName, providerKey: scaleType, received: fieldType },
+      },
     );
   }
 };
@@ -480,6 +502,10 @@ export const assertBaselineScaleCompatible = (
   if (hasBaselineMark) {
     throw new RetikzPlotError(
       `nonlinear continuous scale (${valueScaleType}) cannot be used with interval/area/path closure because their baseline participates in the value axis; use a linear value scale or an open point/line mark`,
+      {
+        code: RetikzPlotErrorCode.ScaleInvalid,
+        details: { providerKey: valueScaleType, expected: 'baseline-compatible scale' },
+      },
     );
   }
 };

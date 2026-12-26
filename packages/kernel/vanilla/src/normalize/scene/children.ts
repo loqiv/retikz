@@ -9,19 +9,11 @@ import type {
   InputEmbedContext,
   InputEmbedContribution,
   InputPath,
-  InputStep,
 } from '../element';
 import { normalizeNode, normalizePath } from '../element';
 import type { SceneNormalizeContext } from './context';
 import { embedSlotSourcePath, formatSourcePath, inputEmbedIdentityOf } from './context';
 import type { InputAuthoringSite, InputChild } from './types';
-
-/** 只有作者侧 target 简写需要转换，纯 Core 步骤保持原样 */
-const hasTargetShorthand = (step: InputStep): boolean =>
-  ('to' in step && typeof step.to === 'string') ||
-  (step.kind === 'rectangle' && typeof step.from === 'string') ||
-  (step.kind === 'arc' && typeof step.center === 'string') ||
-  (step.kind === 'smooth' && step.points.some(point => typeof point === 'string'));
 
 /** 判断一个非 composite child 是否为需经 Vanilla 处理的作者侧路径 */
 const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child is InputPath =>
@@ -30,7 +22,13 @@ const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child i
     'way' in child ||
     typeof child.arrow === 'string' ||
     (child.children === undefined && (child.kind === undefined || child.kind === 'stroke')) ||
-    child.children?.some(hasTargetShorthand) === true);
+    child.children?.some(
+      step =>
+        ('to' in step && typeof step.to === 'string') ||
+        (step.kind === 'rectangle' && typeof step.from === 'string') ||
+        (step.kind === 'arc' && typeof step.center === 'string') ||
+        (step.kind === 'smooth' && step.points.some(point => typeof point === 'string')),
+    ) === true);
 
 /** 将嵌入 slot 的 Input child 在当前 Scene traversal 中归一化 */
 const normalizeEmbeddedChildren = (

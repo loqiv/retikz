@@ -387,6 +387,14 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Custom layouts and default layout name; omission lists built-in layouts with `layered` as default',
   '贝塞尔路由输入：省略控制点时由布局自动求解，显式提供控制点时按固定几何使用':
     'Bezier routing input: automatic solving when controls are omitted, fixed geometry when controls are explicit',
+  '贝塞尔路由输入：省略控制点时由布局自动求解，显式提供控制点（数值坐标或 Core `IRTarget`）时按固定几何使用':
+    'Bezier routing input: automatic solving when controls are omitted, fixed geometry when numeric positions or Core `IRTarget` controls are explicit',
+  'Flow 根坐标系下的二次控制点（数值坐标或 Core `IRTarget`）；省略时由布局自动求解':
+    'Quadratic control point (numeric position or Core `IRTarget`) in Flow root coordinates; omitted for automatic solving',
+  'Flow 根坐标系下的起点切线控制点（数值坐标或 Core `IRTarget`），布局须原样保留':
+    'Source tangent control point (numeric position or Core `IRTarget`) in Flow root coordinates; preserved by layout',
+  'Flow 根坐标系下的终点切线控制点（数值坐标或 Core `IRTarget`），布局须原样保留':
+    'Target tangent control point (numeric position or Core `IRTarget`) in Flow root coordinates; preserved by layout',
   '起点出发切线角，单位为度': 'Outgoing tangent angle at source in degrees',
   起点实体或分组的连接约束: 'Connection constraints for the source node or group',
   '输入与祖先作用域均未指定时采用的默认方向、间距与路由':

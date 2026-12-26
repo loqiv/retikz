@@ -8,7 +8,7 @@ For measured paths, guides, legends, surfaces, collections and cards, the CLI re
 
 The CLI also registers Layout's Flex, Grid, Overlay and Track containers for validation and rendering. To read their placement guide, install `@retikz/layout` directly at the version shown by `retikz doctor --json` and open `node_modules/@retikz/layout/skills/retikz-layout/SKILL.md`.
 
-Run only the queries you need. If a schema response exceeds 32,000 characters in an interactive terminal, narrow the query or redirect it to a file. The Node API and redirected output retain the complete requested response.
+Run only the queries you need. If a schema response exceeds 32,000 characters, narrow the query with `--path` / `--depth` or pass `--no-limit` to opt into the full output. The Node API always returns the complete requested response.
 
 ```sh
 retikz doctor --json
@@ -18,7 +18,7 @@ retikz schema extension star-shape ribbon-width
 retikz schema standard tree classBlock
 retikz schema layout
 retikz schema layout grid --path "columns,children.column"
-retikz schema layout grid --depth 0 > grid.json
+retikz schema layout grid --depth 0 --no-limit > grid.json
 retikz schema core node
 retikz schema core node path
 retikz schema core node --path style.font

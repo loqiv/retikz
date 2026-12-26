@@ -76,4 +76,29 @@ describe('ChainSchema 契约', () => {
       ).toBe(false);
     }
   });
+
+  it('并行块缺少相邻单元格或主分支索引越界时报告具体索引与范围', () => {
+    const missingBefore = ChainSchema.safeParse({
+      ...base,
+      items: [{ kind: 'parallel', branches: [{ items: ['B'] }, { items: ['C'] }] }, 'D'],
+    });
+    expect(missingBefore.success).toBe(false);
+    if (!missingBefore.success) {
+      expect(missingBefore.error.issues[0]?.message).toContain('missing cell before index 0');
+    }
+
+    const outOfRange = ChainSchema.safeParse({
+      ...base,
+      items: [
+        'A',
+        { kind: 'parallel', layout: { branchAlign: { branch: 3 } }, branches: [{ items: ['B'] }, { items: ['C'] }] },
+        'D',
+      ],
+    });
+    expect(outOfRange.success).toBe(false);
+    if (!outOfRange.success) {
+      expect(outOfRange.error.issues[0]?.message).toContain('3');
+      expect(outOfRange.error.issues[0]?.message).toContain('0..1');
+    }
+  });
 });

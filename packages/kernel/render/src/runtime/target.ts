@@ -59,10 +59,6 @@ export type RenderTarget = Readonly<{
   lease: RenderLease;
 }>;
 
-/** 验证渲染器句柄与当前目标声明的后端及宿主元素一致 */
-const isRetikzRendererForHost = (renderer: Renderer, options: RenderTargetOptions): boolean =>
-  isRenderer(renderer) && renderer.backend === options.backend && renderer.host === options.host;
-
 const invalidRendererRead = (cause: unknown): never => {
   throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause });
 };
@@ -340,7 +336,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
     (options.backend === 'svg'
       ? options.rendererFactory({ backend: 'svg', host: options.host, immutableOptions: options.immutableOptions })
       : options.rendererFactory({ backend: 'canvas', host: options.host, immutableOptions: options.immutableOptions }));
-  if (!isRetikzRendererForHost(renderer, options)) {
+  if (!isRenderer(renderer) || renderer.backend !== options.backend || renderer.host !== options.host) {
     let disposeFailure: unknown;
     if (options.rendererLease === undefined) {
       try {

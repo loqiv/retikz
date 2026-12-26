@@ -17,7 +17,7 @@ export type AxisPlacementKind = ValueOf<typeof AxisPlacementKind>;
 
 /**
  * 坐标轴网格投放模式
- * @todo 网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.resolve.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约
+ * @todo 网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.policy.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约
  */
 export const AxisGridApplyTo = {
   /** 只投放到坐标轴绑定的坐标视图 */
@@ -48,16 +48,8 @@ export type AxisTickDensityKind = ValueOf<typeof AxisTickDensityKind>;
 export const AxisTickMarkKind = {
   /** 短线刻度标记 */
   Line: 'line',
-  /** 圆形刻度标记 */
-  Circle: 'circle',
-  /** 方形刻度标记 */
-  Square: 'square',
-  /** 三角形刻度标记 */
-  Triangle: 'triangle',
-  /** 菱形刻度标记 */
-  Diamond: 'diamond',
-  /** 自定义 Core Node 形状刻度标记 */
-  Custom: 'custom',
+  /** Core Node 形状刻度标记 */
+  Shape: 'shape',
 } as const;
 
 /** 刻度标记形态取值 */

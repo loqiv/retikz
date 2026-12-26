@@ -23,10 +23,7 @@ const properties = {
   rotate: ShapeVertexAngleSchema,
 };
 
-/**
- * 正多边形的持久化 IR Schema
- * @description 由中心坐标、边数 `sides`（至少为 `3`）及首顶点方向角 `rotate`（默认 `-90` 度）定义朝向，并支持按外接圆半径 `radius` 或边长 `sideLength` 两种互斥方式指定尺寸
- */
+/** 正多边形图形配置 */
 export const PolygonSchema = union([
   strictObject({
     ...properties,

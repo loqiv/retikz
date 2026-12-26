@@ -3,7 +3,7 @@ title: Function / Logic · 函数与逻辑
 description: 用 FunctionBlock 表达函数签名、对象返回值与逻辑正文，用 LogicBlock 表达独立规则与状态流转。
 ---
 
-`FunctionBlock`（橙色 `#c2410c`）用于展示带泛型、入参、逻辑体与返回值的函数契约；`LogicBlock`（紫色 `#7c3aed`）省去入参与返回值签名，专用于独立业务规则、状态机或分派流程。两者共享三形态 `body` 能力。
+`FunctionBlock`（当前 Core 主题橙色 `categorical[1]`）用于展示带泛型、入参、逻辑体与返回值的函数契约；`LogicBlock`（当前 Core 主题紫色 `categorical[7]`）省去入参与返回值签名，专用于独立业务规则、状态机或分派流程。两者共享三形态 `body` 能力。
 
 ## 接入方式
 
@@ -140,10 +140,10 @@ console.log(svg);
 
 ### 对比 FunctionBlock 与 LogicBlock
 
-| 组件            | 默认后缀与主题             | 可选分区（默认顺序）                     | 默认隐藏标题                               |
-| --------------- | -------------------------- | ---------------------------------------- | ------------------------------------------ |
-| `FunctionBlock` | `Function`（橙 `#c2410c`） | `templates`、`params`、`body`、`returns` | `templates`                                |
-| `LogicBlock`    | `Logic`（紫 `#7c3aed`）    | `body`                                   | 未设置 `sectionTitles.body` 时隐藏默认标题 |
+| 组件            | 默认后缀与主题                        | 可选分区（默认顺序）                     | 默认隐藏标题                               |
+| --------------- | ------------------------------------- | ---------------------------------------- | ------------------------------------------ |
+| `FunctionBlock` | `Function`（主题橙 `categorical[1]`） | `templates`、`params`、`body`、`returns` | `templates`                                |
+| `LogicBlock`    | `Logic`（主题紫 `categorical[7]`）    | `body`                                   | 未设置 `sectionTitles.body` 时隐藏默认标题 |
 
 - **参数**（`params`）：接受字符串或 `{ id?, name, optional?, type?, defaultValue? }`，默认左右分列展示（例如 `limit?` 与 `number = 20`），带 `id` 时支持首行 `in` / `out` 连线。
 - **返回值**（`returns`）：接受字符串、`{ id?, text }`（整行展示）或 `{ fields: [{ id?, name, optional?, type? }] }`（对象返回值按字段分行展示，每行可单独按 `id` 连线）。
@@ -216,7 +216,7 @@ console.log(svg);
       name: 'sectionFootnotes',
       kind: 'property',
       type: 'Partial<Record<SectionKey, string>>',
-      description: '为指定分区添加 12px 灰色附注（与 body.sections 互斥）。',
+      description: '为指定分区添加 12px 弱化主题色附注（与 body.sections 互斥）。',
     },
   ]}
 />

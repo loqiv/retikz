@@ -14,7 +14,13 @@ import type { IRChartSource } from '../schemas';
 export type ChartRuntimeDefinitionOptions = Readonly<
   Pick<
     PlotDefinitions,
-    'coordinates' | 'dataTransforms' | 'dataReducers' | 'dataRegressions' | 'dataSelectors' | 'scales' | 'channels'
+    | 'coordinates'
+    | 'dataTransforms'
+    | 'dataReducers'
+    | 'dataRegressions'
+    | 'dataSelectors'
+    | 'scales'
+    | 'positionScalePolicies'
   >
 >;
 

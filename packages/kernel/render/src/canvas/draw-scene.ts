@@ -31,25 +31,24 @@ import type { DrawOptions } from './types';
 
 const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
 
-const getFontFamily = (fontFamily: string | undefined, options: SceneDrawOptions): string => {
-  if (typeof fontFamily === 'string' && fontFamily.trim().length > 0) return fontFamily;
-  if (typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0) {
-    return options.defaultFontFamily;
-  }
-
-  return 'sans-serif';
-};
-
 const buildFont = (
   fontSize: number,
   fontFamily: string | undefined,
   fontWeight: string | number | undefined,
   fontStyle: string | undefined,
   options: SceneDrawOptions,
-): string =>
-  [fontStyle, fontWeight, `${fontSize}px`, getFontFamily(fontFamily, options)]
+): string => {
+  const resolvedFontFamily =
+    typeof fontFamily === 'string' && fontFamily.trim().length > 0
+      ? fontFamily
+      : typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0
+        ? options.defaultFontFamily
+        : 'sans-serif';
+
+  return [fontStyle, fontWeight, `${fontSize}px`, resolvedFontFamily]
     .filter(part => part !== undefined && part !== '')
     .join(' ');
+};
 
 const drawText = (ctx: CanvasRenderingContext2D, p: TextPrimitive, options: SceneDrawOptions): void => {
   ctx.font = buildFont(p.fontSize, p.fontFamily, p.fontWeight, p.fontStyle, options);

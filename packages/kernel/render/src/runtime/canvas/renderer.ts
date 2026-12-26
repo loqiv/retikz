@@ -423,6 +423,7 @@ class BuiltinCanvasRenderer {
       host: this.host,
       size: calculateCanvasBitmapSize(this.committed.snapshot, this.committed.config, this.immutableOptions),
       snapshot: this.committed.snapshot,
+      config: this.committed.config,
       options: this.immutableOptions,
       hostStyle,
       time,

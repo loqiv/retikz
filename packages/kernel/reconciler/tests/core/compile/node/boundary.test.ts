@@ -193,6 +193,67 @@ describe('公共导出+剩余象限', () => {
     expect(() => compileTestResult(ir)).toThrow(/Unknown connection surface provider 'nope'/);
   });
 
+  it('BuiltinShape 与 BuiltinBoundary 列出的每一个裸字符串枚举值均可直接作为 shape 与 boundary 通过完整编译', () => {
+    for (const shapeName of Object.values(core.BuiltinShape)) {
+      const compiledShape = compileTestResult({
+        version: 1,
+        type: 'scene',
+        children: [
+          { type: 'node', id: 'n', shape: shapeName, position: [0, 0], text: shapeName },
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [120, 0] },
+              { type: 'step', kind: 'line', to: { id: 'n' } },
+            ],
+          },
+        ],
+      }).scene;
+      expect(compiledShape.primitives.length).toBeGreaterThan(0);
+    }
+
+    for (const boundaryName of [...Object.values(core.BuiltinShape), core.BuiltinBoundary.Self]) {
+      const compiledBoundary = compileTestResult({
+        version: 1,
+        type: 'scene',
+        children: [
+          { type: 'node', id: 'n', shape: 'rectangle', boundary: boundaryName, position: [0, 0], text: boundaryName },
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [120, 0] },
+              { type: 'step', kind: 'line', to: { id: 'n' } },
+            ],
+          },
+        ],
+      }).scene;
+      expect(compiledBoundary.primitives.length).toBeGreaterThan(0);
+    }
+
+    const diamondObjBoundary = compileTestResult({
+      version: 1,
+      type: 'scene',
+      children: [
+        {
+          type: 'node',
+          id: 'n',
+          shape: 'rectangle',
+          boundary: { type: 'diamond', params: { aspectRatio: 1.4, cornerRadius: 3 } },
+          position: [0, 0],
+          text: 'D',
+        },
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [120, 0] },
+            { type: 'step', kind: 'line', to: { id: 'n' } },
+          ],
+        },
+      ],
+    }).scene;
+    expect(diamondObjBoundary.primitives.length).toBeGreaterThan(0);
+  });
+
   it('roundtrip_self_describing: 含 node.boundary / 端点 boundary 的 IR JSON 序列化后再 schema parse 等价', () => {
     const ir: core.IRScene = {
       version: 1,

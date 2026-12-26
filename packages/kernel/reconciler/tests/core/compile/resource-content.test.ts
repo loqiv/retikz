@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
+import { literal, strictObject } from 'zod';
 
-import { defineMark, definePath, definePattern, PathSchema, visitSceneContent } from '../../../../core/src';
+import {
+  defineMark,
+  definePath,
+  definePattern,
+  PathSchema,
+  PatternLineStyleCycleSchema,
+  PatternLineStyleSchema,
+  visitSceneContent,
+} from '../../../../core/src';
 import type {
   TextPrimitive,
   Scene,
@@ -89,25 +97,27 @@ describe('资源内容复用基础图元', () => {
 
   it('Pattern 线型覆盖与周期保持内容身份，声明字段顺序不影响复用', () => {
     const spec: PatternResource['spec'] = {
-      verticalStyle: { strokeWidth: 2, color: '#abcdef' },
       size: 16,
       shape: 'identity-pattern',
       rotation: -0,
       strokeWidth: 1,
-      lineStyleCycle: { period: 2, overrides: [{ style: { dotted: false, dashPattern: [1, 2] }, index: 1 }] },
+      params: {
+        verticalStyle: { strokeWidth: 2, color: '#abcdef' },
+        lineStyleCycle: { period: 2, overrides: [{ style: { dotted: false, dashPattern: [1, 2] }, index: 1 }] },
+        horizontalStyle: {
+          strokeWidth: 3,
+          lineJoin: 'bevel',
+          lineCap: 'butt',
+          dotted: true,
+          dashed: false,
+          dashPattern: [2, 1],
+          dashOffset: -0,
+          color: '#123456',
+        },
+      },
       lineJoin: 'round',
       lineCap: 'square',
       kind: 'pattern',
-      horizontalStyle: {
-        strokeWidth: 3,
-        lineJoin: 'bevel',
-        lineCap: 'butt',
-        dotted: true,
-        dashed: false,
-        dashPattern: [2, 1],
-        dashOffset: -0,
-        color: '#123456',
-      },
       dotted: false,
       dashed: true,
       dashPattern: [3, 2],
@@ -117,6 +127,11 @@ describe('资源内容复用基础图元', () => {
     };
     const pattern = definePattern({
       name: spec.shape,
+      paramsSchema: strictObject({
+        horizontalStyle: PatternLineStyleSchema.optional(),
+        verticalStyle: PatternLineStyleSchema.optional(),
+        lineStyleCycle: PatternLineStyleCycleSchema.optional(),
+      }),
       emit: () => [
         { type: 'rect', x: 0, y: 0, width: 2, height: 3, fill: '#123456' },
         {

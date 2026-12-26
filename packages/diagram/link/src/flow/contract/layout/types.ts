@@ -42,13 +42,13 @@ export type CanonicalFlowPlacement =
       excludeFromBounds?: ReadonlyArray<string>;
     }>;
 
-/** 贝塞尔路由输入：省略控制点时由布局自动求解，显式提供控制点时按固定几何使用 */
+/** 贝塞尔路由输入：省略控制点时由布局自动求解，显式提供控制点（数值坐标或 Core `IRTarget`）时按固定几何使用 */
 export type FlowBezierRouting =
   | Readonly<{
       /** 二次贝塞尔路由标识 */
       kind: 'curve';
-      /** Flow 根坐标系下的二次控制点；省略时由布局自动求解 */
-      control?: Readonly<Position>;
+      /** Flow 根坐标系下的二次控制点（数值坐标或 Core `IRTarget`）；省略时由布局自动求解 */
+      control?: IRTarget;
     }>
   | Readonly<{
       /** 自动求解的三次贝塞尔路由标识 */
@@ -61,10 +61,10 @@ export type FlowBezierRouting =
   | Readonly<{
       /** 显式控制点的三次贝塞尔路由标识 */
       kind: 'cubic';
-      /** Flow 根坐标系下的起点切线控制点，布局须原样保留 */
-      control1: Readonly<Position>;
-      /** Flow 根坐标系下的终点切线控制点，布局须原样保留 */
-      control2: Readonly<Position>;
+      /** Flow 根坐标系下的起点切线控制点（数值坐标或 Core `IRTarget`），布局须原样保留 */
+      control1: IRTarget;
+      /** Flow 根坐标系下的终点切线控制点（数值坐标或 Core `IRTarget`），布局须原样保留 */
+      control2: IRTarget;
     }>;
 
 /** 布局输出中已确定的数值贝塞尔参考路线 */

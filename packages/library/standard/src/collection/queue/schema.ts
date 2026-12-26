@@ -18,7 +18,7 @@ import {
 import type { IRCell } from '../_cell/schema';
 import { CollectionDirection, StandardCollectionType } from '../constants';
 
-/** 校验队列的排列布局配置，包含队首到队尾的排列方向（`direction` 默认 `'right'`）与相邻单元格间距（`gap` 默认 `8`） */
+/** 队列排列布局配置 */
 export const QueueLayoutSchema = strictObject({
   direction: zodEnum(CollectionDirection).default(CollectionDirection.Right).describe('Direction from front to back.'),
   gap: NonNegativeNumberSchema.default(8).describe('Distance between adjacent cells.'),
@@ -41,7 +41,7 @@ const QueueBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-/** 队列的显式单元格输入分支 */
+/** 队列显式单元格输入分支 */
 const QueueItemsSchema = QueueBaseSchema.extend({
   items: array(union([string(), CellSchema])).describe('Cells ordered from front to back.'),
   data: never().optional(),
@@ -49,7 +49,7 @@ const QueueItemsSchema = QueueBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/** 队列的 JSON 数据输入分支 */
+/** 队列 JSON 数据输入分支 */
 const QueueDataSchema = QueueBaseSchema.extend({
   data: array(JsonValueSchema).readonly().describe('JSON values ordered from front to back.'),
   items: never().optional(),
@@ -57,7 +57,7 @@ const QueueDataSchema = QueueBaseSchema.extend({
   dataExpand: DataExpandSchema,
 });
 
-/** 队列的骨架占位输入分支 */
+/** 队列示意骨架输入分支 */
 const QueueSkeletonInputSchema = QueueBaseSchema.extend({
   skeleton: LinearCellSkeletonSchema,
   items: never().optional(),
@@ -65,10 +65,7 @@ const QueueSkeletonInputSchema = QueueBaseSchema.extend({
   dataExpand: never().optional(),
 });
 
-/**
- * 校验队列（Queue）组件的完整声明输入，按队首到队尾顺序接收显式单元格（`items`）、JSON 数据（`data`）或骨架占位（`skeleton`）三种互斥数据源
- * @description 校验显式单元格的 `id` 在同一队列内不重复
- */
+/** 队列组件配置 */
 export const QueueSchema: ZodUnion<
   readonly [typeof QueueItemsSchema, typeof QueueDataSchema, typeof QueueSkeletonInputSchema]
 > = union([QueueItemsSchema, QueueDataSchema, QueueSkeletonInputSchema])

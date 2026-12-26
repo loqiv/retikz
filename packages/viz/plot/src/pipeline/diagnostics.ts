@@ -1,18 +1,35 @@
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type {
-  DiagnosticReporterCursor,
-  PlotWarning,
-  PlotWarningCode,
-  PlotWarningEvent,
-  PlotWarningReporter,
-} from '../contract';
-import { DEFAULT_PLOT_WARNINGS, registerDiagnosticCursor } from '../contract';
+import type { PlotWarning, PlotWarningCode, PlotWarningEvent, PlotWarningReporter } from '../contract';
+import { DEFAULT_PLOT_WARNINGS } from '../contract';
 import type { IRPlotMark } from '../schemas';
+import { isBuiltinChannelName } from '../schemas';
 
 /** 单条聚合告警保留的样本行索引上限 */
 const MAX_SAMPLE_ROW_INDICES = 5;
+
+const EMPTY_WARNINGS: ReadonlyArray<PlotWarning> = Object.freeze([]);
+
+/** 直接挂在图元 `encodings` 根上但不在视觉通道保留集中的内置结构键 */
+const BUILTIN_MARK_DIRECT_CHANNELS: ReadonlySet<string> = new Set(['from', 'to']);
+
+/** 直接挂在 `encodings.label[i]` 根上的内置标签通道名（其余自定义标签通道位于 `label[i].channels[target]`） */
+const BUILTIN_LABEL_CHANNELS: ReadonlySet<string> = new Set([
+  'text',
+  'font.size',
+  'font.weight',
+  'textColor',
+  'opacity',
+  'position',
+  'placement',
+  'rotate',
+]);
+
+type DiagnosticReporterCursor = {
+  rowIndex: number | undefined;
+  muted: boolean;
+};
 
 type WarningBucket = {
   code: PlotWarningCode;
@@ -28,10 +45,8 @@ type WarningBucket = {
   message: string;
 };
 
-/** Plot 单次下沉过程共享的聚合诊断收集器 */
+/** Plot 单次编译与下沉过程共享的聚合诊断收集器 */
 export type PlotWarningCollector = {
-  /** 判断指定告警类型是否启用 */
-  isEnabled: (code: PlotWarningCode) => boolean;
   /** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测屏蔽重复或跳过行告警） */
   runMuted: <T>(fn: () => T) => T;
   /** 为指定图元及其按分面顺序展平的行集合创建窄上报器；全部告警关闭时返回 `undefined` */
@@ -40,11 +55,13 @@ export type PlotWarningCollector = {
     mark: Pick<IRPlotMark, 'id' | 'type'>,
     rows: ReadonlyArray<DataRecord>,
   ) => PlotWarningReporter | undefined;
-  /** 导出当前已收集的聚合告警列表（确定性首次出现顺序，样本行号升序） */
+  /** 封存当前收集器，阻断后续所有诊断写入 */
+  seal: () => void;
+  /** 导出当前已收集的不可变聚合告警快照（按图元索引与首次出现顺序确定性排列，样本行号升序） */
   flush: () => ReadonlyArray<PlotWarning>;
 };
 
-const EMPTY_WARNINGS: ReadonlyArray<PlotWarning> = Object.freeze([]);
+const reporterCursors = new WeakMap<PlotWarningReporter, DiagnosticReporterCursor>();
 
 const insertSampleRowIndex = (samples: Array<number>, rowIndex: number): void => {
   if (samples.length < MAX_SAMPLE_ROW_INDICES) {
@@ -66,9 +83,9 @@ export const createPlotWarningCollector = (
 ): PlotWarningCollector => {
   if (enabledWarnings !== undefined && enabledWarnings.length === 0) {
     return {
-      isEnabled: () => false,
       runMuted: fn => fn(),
       forMark: () => undefined,
+      seal: () => {},
       flush: () => EMPTY_WARNINGS,
     };
   }
@@ -76,9 +93,9 @@ export const createPlotWarningCollector = (
   const enabled = new Set<PlotWarningCode>(enabledWarnings ?? DEFAULT_PLOT_WARNINGS);
   const buckets = new Map<string, WarningBucket>();
   let collectorMuted = false;
+  let sealed = false;
 
   return {
-    isEnabled: code => !collectorMuted && enabled.has(code),
     runMuted: fn => {
       const previous = collectorMuted;
       collectorMuted = true;
@@ -91,7 +108,7 @@ export const createPlotWarningCollector = (
     forMark: (markIndex, mark, rows) => {
       const cursor: DiagnosticReporterCursor = { rowIndex: undefined, muted: false };
       let rowIndexByRecord: Map<DataRecord, number> | undefined;
-      const resolveRowIndex = (event: PlotWarningEvent): number | undefined => {
+      const getDiagnosticRowIndex = (event: PlotWarningEvent): number | undefined => {
         if (event.rowIndex !== undefined) return event.rowIndex;
         if (cursor.rowIndex !== undefined) return cursor.rowIndex;
         if (event.row === undefined) return undefined;
@@ -106,11 +123,11 @@ export const createPlotWarningCollector = (
       };
 
       const reporter: PlotWarningReporter = {
-        isEnabled: code => !collectorMuted && !cursor.muted && enabled.has(code),
+        isEnabled: code => !sealed && !collectorMuted && !cursor.muted && enabled.has(code),
         report: event => {
-          if (collectorMuted || cursor.muted || !enabled.has(event.code)) return;
+          if (sealed || collectorMuted || cursor.muted || !enabled.has(event.code)) return;
           const key = `${markIndex}\0${event.channel}\0${event.labelIndex ?? ''}\0${event.code}`;
-          const rowIndex = resolveRowIndex(event);
+          const rowIndex = getDiagnosticRowIndex(event);
           let bucket = buckets.get(key);
           if (bucket === undefined) {
             bucket = {
@@ -137,40 +154,83 @@ export const createPlotWarningCollector = (
           bucket.count += 1;
         },
       };
-      registerDiagnosticCursor(reporter, cursor);
+      reporterCursors.set(reporter, cursor);
       return reporter;
     },
+    seal: () => {
+      sealed = true;
+    },
     flush: () =>
-      Array.from(buckets.values(), bucket => ({
-        code: bucket.code,
-        markIndex: bucket.markIndex,
-        ...(bucket.markId === undefined ? {} : { markId: bucket.markId }),
-        markType: bucket.markType,
-        channel: bucket.channel,
-        ...(bucket.labelIndex === undefined ? {} : { labelIndex: bucket.labelIndex }),
-        ...(bucket.field === undefined ? {} : { field: bucket.field }),
-        count: bucket.count,
-        sampleRowIndices: bucket.sampleRowIndices,
-        message: `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
-      })),
+      Object.freeze(
+        Array.from(buckets.values())
+          .sort((a, b) => a.markIndex - b.markIndex)
+          .map(bucket =>
+            Object.freeze({
+              code: bucket.code,
+              markIndex: bucket.markIndex,
+              ...(bucket.markId === undefined ? {} : { markId: bucket.markId }),
+              markType: bucket.markType,
+              channel: bucket.channel,
+              ...(bucket.labelIndex === undefined ? {} : { labelIndex: bucket.labelIndex }),
+              ...(bucket.field === undefined ? {} : { field: bucket.field }),
+              count: bucket.count,
+              sampleRowIndices: Object.freeze([...bucket.sampleRowIndices]),
+              message: `${bucket.message} (${bucket.count} row${bucket.count === 1 ? '' : 's'})`,
+            }),
+          ),
+      ),
   };
 };
 
 /** 将 `PlotWarning` 映射为相对 `IRPlot` 根的属性路径，供 Core `CompositeContext.warn` 桥接 */
-export const plotWarningSubPathOf = (warning: PlotWarning): PropertyPath => {
+export const buildPlotWarningSubPath = (warning: PlotWarning): PropertyPath => {
   const base: Array<string | number> = ['marks', warning.markIndex, 'encodings'];
   if (warning.channel.startsWith('label.')) {
-    const rest = warning.channel.slice('label.'.length).split('.');
-    return [...base, 'label', ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]), ...rest];
+    const target = warning.channel.slice('label.'.length);
+    const labelBase: Array<string | number> = [
+      ...base,
+      'label',
+      ...(warning.labelIndex === undefined ? [] : [warning.labelIndex]),
+    ];
+    return BUILTIN_LABEL_CHANNELS.has(target)
+      ? [...labelBase, ...target.split('.')]
+      : [...labelBase, 'channels', target];
   }
-  switch (warning.channel) {
-    case 'opacity':
-      return [...base, 'opacity', 'overall'];
-    case 'fillOpacity':
-      return [...base, 'opacity', 'fill'];
-    case 'strokeOpacity':
-      return [...base, 'opacity', 'stroke'];
-    default:
-      return [...base, ...warning.channel.split('.')];
+  if (warning.channel === 'opacity') return [...base, 'opacity', 'overall'];
+  if (isBuiltinChannelName(warning.channel) || BUILTIN_MARK_DIRECT_CHANNELS.has(warning.channel)) {
+    return [...base, ...warning.channel.split('.')];
+  }
+  return [...base, 'channels', warning.channel];
+};
+
+/** 在指定展平行索引上下文内同步执行回调，使嵌套通道解析器精确归因到当前行出现位置（缺少诊断器或行索引时直接执行） */
+export const runWithDiagnosticRowIndex = <T>(
+  diagnostics: PlotWarningReporter | undefined,
+  rowIndex: number | undefined,
+  callback: () => T,
+): T => {
+  if (diagnostics === undefined || rowIndex === undefined) return callback();
+  const cursor = reporterCursors.get(diagnostics);
+  if (cursor === undefined) return callback();
+  const previous = cursor.rowIndex;
+  cursor.rowIndex = rowIndex;
+  try {
+    return callback();
+  } finally {
+    cursor.rowIndex = previous;
+  }
+};
+
+/** 在静默诊断上下文内同步执行回调（供 `domainPadding` / `normalExtent` 等前置尺寸探测复用回退值而不发出告警） */
+export const runWithDiagnosticsMuted = <T>(diagnostics: PlotWarningReporter | undefined, callback: () => T): T => {
+  if (diagnostics === undefined) return callback();
+  const cursor = reporterCursors.get(diagnostics);
+  if (cursor === undefined) return callback();
+  const previous = cursor.muted;
+  cursor.muted = true;
+  try {
+    return callback();
+  } finally {
+    cursor.muted = previous;
   }
 };

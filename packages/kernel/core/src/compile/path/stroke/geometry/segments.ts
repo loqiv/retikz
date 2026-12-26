@@ -91,12 +91,12 @@ export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLo
   if (step.kind === 'bend') {
     const fromReference = penOverride ?? previous!.anchor;
     const [control1, control2] =
-      step.outAngle !== undefined || step.inAngle !== undefined
+      'outAngle' in step || 'inAngle' in step
         ? outInControlPoints(
             fromReference,
             currentAnchor,
-            step.outAngle ?? DEFAULT_BEND_OUT_ANGLE,
-            step.inAngle ?? DEFAULT_BEND_IN_ANGLE,
+            ('outAngle' in step ? step.outAngle : undefined) ?? DEFAULT_BEND_OUT_ANGLE,
+            ('inAngle' in step ? step.inAngle : undefined) ?? DEFAULT_BEND_IN_ANGLE,
             step.looseness ?? DEFAULT_BEND_LOOSENESS,
           )
         : bendControlPoints(fromReference, currentAnchor, step.bendDirection, step.bendAngle);

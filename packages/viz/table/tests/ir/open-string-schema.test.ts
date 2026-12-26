@@ -13,10 +13,7 @@ import {
 
 const expectOpenStringSchema = (schema: ZodType, values: ReadonlyArray<string>): void => {
   expect(toJSONSchema(schema)).toMatchObject({
-    anyOf: [
-      { type: 'string', enum: values },
-      { type: 'string', minLength: 1 },
-    ],
+    anyOf: [{ type: 'string', enum: values }, { type: 'string' }],
   });
 };
 

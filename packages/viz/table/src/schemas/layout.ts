@@ -20,23 +20,23 @@ export const TableTrackSizeKind = {
 /** Table 轨道尺寸判别值 */
 export type TableTrackSizeKind = ValueOf<typeof TableTrackSizeKind>;
 
-/** 校验表格轨道尺寸的判别种类 */
+/** 表格轨道尺寸类型 */
 export const TableTrackSizeKindSchema = zodEnum(TableTrackSizeKind).describe(
   'Discriminator for a Table track sizing variant.',
 );
 
-/** 校验使用显式非负尺寸的固定轨道 */
+/** 表格固定轨道尺寸配置 */
 export const TableFixedTrackSizeSchema = strictObject({
   kind: literal(TableTrackSizeKind.Fixed).describe('Discriminator for an explicit fixed track size.'),
   value: NonNegativeNumberSchema.describe('Nonnegative fixed track size.'),
 }).describe('Table track with an explicit nonnegative size.');
 
-/** 校验根据内容贡献决定尺寸的自适应轨道 */
+/** 表格自适应轨道尺寸配置 */
 export const TableAutoTrackSizeSchema = strictObject({
   kind: literal(TableTrackSizeKind.Auto).describe('Discriminator for a content-sized track.'),
 }).describe('Table track sized from its canonical content contribution.');
 
-/** 校验按权重分配受约束剩余空间的轨道 */
+/** 表格弹性比例轨道尺寸配置 */
 export const TableFractionTrackSizeSchema = strictObject({
   kind: literal(TableTrackSizeKind.Fraction).describe('Discriminator for a fractional track.'),
   weight: PositiveNumberSchema.optional().describe('Positive flex weight. Omitted fields use 1 at runtime.'),
@@ -50,7 +50,7 @@ const TableMaxTrackSizeSchema = union([
   TableFractionTrackSizeSchema,
 ]);
 
-/** 校验同时受最小与最大尺寸策略约束的轨道 */
+/** 表格上下界约束轨道尺寸配置 */
 export const TableMinmaxTrackSizeSchema = strictObject({
   kind: literal(TableTrackSizeKind.Minmax).describe('Discriminator for a bounded Table track.'),
   min: TableMinTrackSizeSchema.describe('Fixed or content-derived lower track bound.'),
@@ -65,7 +65,7 @@ export const TableMinmaxTrackSizeSchema = strictObject({
   )
   .describe('Table track constrained by explicit minimum and maximum sizing variants.');
 
-/** 校验固定、自适应、比例分配或最小最大约束的轨道尺寸 */
+/** 表格轨道尺寸配置 */
 export const TableTrackSizeSchema = discriminatedUnion('kind', [
   TableFixedTrackSizeSchema,
   TableAutoTrackSizeSchema,
@@ -73,13 +73,13 @@ export const TableTrackSizeSchema = discriminatedUnion('kind', [
   TableMinmaxTrackSizeSchema,
 ]).describe('Table track size: fixed, auto, fraction, or minmax.');
 
-/** 校验按规范下标替换轴默认尺寸的单轨道覆盖 */
+/** 表格单轨道尺寸覆盖配置 */
 export const TableTrackOverrideSchema = strictObject({
   index: NonNegativeIntegerSchema.describe('Canonical zero-based track index.'),
   size: TableTrackSizeSchema.describe('Track size that replaces the axis default at this index.'),
 }).describe('Sparse Table track-size override addressed by canonical index.');
 
-/** 校验按唯一规范下标定位的稀疏轨道尺寸覆盖集合 */
+/** 表格轨道尺寸覆盖列表 */
 export const TableTrackOverridesSchema = array(TableTrackOverrideSchema)
   .superRefine((overrides, context) => {
     const indexes = new Set<number>();
@@ -97,7 +97,7 @@ export const TableTrackOverridesSchema = array(TableTrackOverrideSchema)
   })
   .describe('Sparse Table track-size overrides with unique canonical indexes.');
 
-/** 校验轨道尺寸、行列间距与边框布局选项 */
+/** 表格轨道与边框布局配置 */
 export const TableLayoutSchema = strictObject({
   columnSize: TableTrackSizeSchema.optional().describe('Default column track size. Omitted fields use fixed 120.'),
   rowSize: TableTrackSizeSchema.optional().describe('Default body row track size. Omitted fields use fixed 32.'),

@@ -11,13 +11,12 @@ export const numericJitterRowsOf = (): Array<DataRecord> =>
 /** 使用公开 kind / params 声明实际变换 */
 export const numericJitterOperationOf = (values: NumericJitterValues): IRDataJitterTransform => ({
   kind: 'jitter',
-  params: {
-    axis: values.axis === 'both' ? 'both' : values.axis === 'y' ? 'y' : 'x',
-    xField: 'x',
-    yField: 'y',
-    amount: values.amount,
-    seed: values.seed,
-  },
+  params:
+    values.axis === 'both'
+      ? { axis: 'both', xField: 'x', yField: 'y', amount: values.amount, seed: values.seed }
+      : values.axis === 'y'
+        ? { axis: 'y', yField: 'y', amount: values.amount, seed: values.seed }
+        : { axis: 'x', xField: 'x', amount: values.amount, seed: values.seed },
 });
 /** 执行当前控件对应的真实变换 */
 export const numericJitterResultOf = (values: NumericJitterValues): Array<DataRecord> =>

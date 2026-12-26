@@ -3,7 +3,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { LaneFrameBaseSchema, LanePresentationTextSchema } from '../foundation/schema';
 
-/** 校验 Diagram 默认配置中支持主题化的外框字段 */
+/** Lane 外框默认配置 */
 const LaneDefaultsFrameSchema = LaneFrameBaseSchema.pick({
   padding: true,
   titleDescriptionGap: true,
@@ -14,18 +14,18 @@ const LaneDefaultsFrameSchema = LaneFrameBaseSchema.pick({
   cornerRadius: true,
 }).describe('Sparse Diagram frame defaults without Legend placement or overflow.');
 
-/** 校验 Diagram 默认配置中的标题或说明块级文本样式与排版字段 */
+/** Lane 展示区文本默认配置 */
 export const LaneDefaultsPresentationTextSchema = LanePresentationTextSchema.omit({ text: true }).describe(
   'Sparse Diagram presentation text defaults without content.',
 );
 
-/** 校验 Diagram 默认配置中的标题与说明外观字段 */
+/** Lane 展示区默认配置 */
 const LaneDefaultsPresentationSchema = strictObject({
   title: LaneDefaultsPresentationTextSchema.optional().describe('Optional title text defaults.'),
   description: LaneDefaultsPresentationTextSchema.optional().describe('Optional description text defaults.'),
 }).describe('Sparse Diagram presentation defaults without region content.');
 
-/** 校验 Diagram 外框与展示区的稀疏默认配置片段 */
+/** Lane 外框与展示区默认配置 */
 export const LaneDefaultsSchema = strictObject({
   frame: LaneDefaultsFrameSchema.optional().describe('Optional Diagram frame defaults.'),
   presentation: LaneDefaultsPresentationSchema.optional().describe('Optional Diagram presentation defaults.'),

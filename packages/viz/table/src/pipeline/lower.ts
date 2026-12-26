@@ -6,12 +6,31 @@ import type { IRTableCellBackground } from '../schemas';
 import type { DeepReadonly } from '../shared';
 import type { CompiledTableLayout, TableBorderEdge } from './layout';
 
-/** 构造边框 Core Path 附带的稳定 JSON 溯源元数据 */
-const tableBorderPathMetaOf = (edge: TableBorderEdge, tableId?: string): TableBorderPathMeta => ({
-  kind: 'tableBorder',
-  ...(tableId === undefined ? {} : { tableId }),
-  edgeKey: edge.key,
-  atomicKeys: edge.atoms.map(atom => atom.key),
+/** 将已合并的可见边框线段下沉为携带描边样式与边框元数据的 Core 路径；提供 tableId 时生成稳定路径 id */
+const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IRPath => ({
+  type: 'path',
+  ...(tableId === undefined ? {} : { id: `${tableId}/border/${edge.key}` }),
+  meta: {
+    kind: 'tableBorder',
+    ...(tableId === undefined ? {} : { tableId }),
+    edgeKey: edge.key,
+    atomicKeys: edge.atoms.map(atom => atom.key),
+  } satisfies TableBorderPathMeta,
+  children: [
+    { type: 'step', kind: 'move', to: [edge.start.x, edge.start.y] },
+    { type: 'step', kind: 'line', to: [edge.end.x, edge.end.y] },
+  ],
+  style: {
+    fill: 'none',
+    color: edge.style.color,
+    stroke: edge.style.stroke as IRPaintValue,
+    strokeWidth: edge.style.width,
+    ...(edge.style.dashPattern === undefined ? {} : { dashPattern: [...edge.style.dashPattern] }),
+    dashOffset: edge.style.dashOffset,
+    lineCap: edge.style.lineCap,
+    lineJoin: edge.style.lineJoin,
+    opacity: { stroke: edge.style.strokeOpacity },
+  },
 });
 
 /** 生成占位表格分配边界的透明矩形 Core 哨兵节点，使表格尺寸参与场景边界计算 */
@@ -60,28 +79,6 @@ export const emitTableCellBackground = (
     },
   };
 };
-
-/** 将已合并的可见边框线段下沉为携带描边样式与边框元数据的 Core 路径；提供 tableId 时生成稳定路径 id */
-const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IRPath => ({
-  type: 'path',
-  ...(tableId === undefined ? {} : { id: `${tableId}/border/${edge.key}` }),
-  meta: tableBorderPathMetaOf(edge, tableId),
-  children: [
-    { type: 'step', kind: 'move', to: [edge.start.x, edge.start.y] },
-    { type: 'step', kind: 'line', to: [edge.end.x, edge.end.y] },
-  ],
-  style: {
-    fill: 'none',
-    color: edge.style.color,
-    stroke: edge.style.stroke as IRPaintValue,
-    strokeWidth: edge.style.width,
-    ...(edge.style.dashPattern === undefined ? {} : { dashPattern: [...edge.style.dashPattern] }),
-    dashOffset: edge.style.dashOffset,
-    lineCap: edge.style.lineCap,
-    lineJoin: edge.style.lineJoin,
-    opacity: { stroke: edge.style.strokeOpacity },
-  },
-});
 
 /** 将全部可见边框线段汇总为单个表格边框 Core Scope */
 export const emitTableBorderScope = (edges: ReadonlyArray<TableBorderEdge>, tableId?: string): IRScope => ({

@@ -177,6 +177,27 @@ const translations: Partial<Record<string, string>> = {
   填充图案生成图元时的运行时上下文: 'Runtime context passed when emitting pattern primitives',
   '提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元':
     'Provides base size, base style, optional directional/cyclic line styles, and rounding helper for emitting repeating primitives inside a tile',
+  '提供基础尺寸、基础样式、已校验专属参数、局部线型解析函数与精度取整函数，供图案定义生成单元（tile）内的重复图元':
+    'Provides base size, base style, validated pattern params, partial line-style resolver, and rounding helper for emitting repeating primitives inside a tile',
+  '经 `paramsSchema` 解析校验后的图案专属参数对象类型':
+    'Pattern-specific parameter object type validated by `paramsSchema`',
+  '经 `paramsSchema` 校验后的图案专属参数': 'Pattern-specific parameters validated by `paramsSchema`',
+  '相对当前基础线型解析局部线型覆盖（支持虚线简写优先级、相对色与嵌套绘制资源）':
+    'Resolves a partial line-style override against the base line style (including dash preset precedence, contextual colors, and nested paints)',
+  图案线条描边宽度: 'Stroke width for pattern lines',
+  '可选的图案专属参数 Schema': 'Optional schema for pattern-specific parameters',
+  '声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时仅接受省略或空 `params` 对象':
+    'When declared, validated during resolve via `parseProviderPayload` and passed to `context.params`; when omitted, only omitted or empty `params` objects are accepted',
+  '供注册表统一存储的填充图案定义（参数类型擦除为 `JsonObject`）':
+    'Pattern definition stored in registries (with parameter type erased to `JsonObject`)',
+  '定义图案的默认单元尺寸、可选参数 Schema 与局部重复图元生成逻辑；定义本身不进入 IR':
+    'Defines a pattern’s default tile size, optional parameter schema, and local repeating motif emission logic; the definition itself is not stored in IR',
+  '校验默认尺寸并声明填充图案定义，保留定义时的参数类型检查':
+    'Validates `defaultSize` and declares a fill pattern definition while preserving parameter type checking',
+  '填充图案名称、默认尺寸、可选参数 Schema 与绘制回调':
+    'Pattern name, default size, optional parameter schema, and emission callback',
+  '原定义对象，类型转换为可存入注册表的 `PatternDefinition`':
+    'The original definition typed as a registrable `PatternDefinition`',
   '解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖':
     'Resolved base size or spacing in drawing units; final tile period may be overridden by `PatternEmitResult.tileSize`',
   "图案主色（CSS 颜色字符串，默认 `'currentColor'`）":
@@ -306,6 +327,8 @@ const translations: Partial<Record<string, string>> = {
   '相邻轨道之间的延迟间隔（毫秒）': 'Delay step between consecutive tracks in milliseconds',
   '第一条轨道的起始延迟（毫秒），默认 `0`': 'Initial delay for the first track in milliseconds; defaults to `0`',
   设置好延迟的新动画轨道数组: 'New array of animation tracks with staggered delays applied',
+  'IR shadow 对象分支（预设投影或显式双轴偏移投影）':
+    'IR shadow object branch (preset shadow or explicit dual-axis offsets)',
 };
 
 /** 缺少审阅后的中文说明翻译时阻止生成 */

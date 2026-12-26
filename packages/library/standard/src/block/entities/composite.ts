@@ -1,4 +1,4 @@
-import { defineComposite } from '@retikz/core';
+import { categoricalColorAt } from '@retikz/core';
 import type {
   CompositeChildHandle,
   CompositeDefinition,
@@ -13,12 +13,10 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
-import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { defineCodeBlock } from '../code';
 import type { IRCodeBlock } from '../code';
-import { createCodeBlockDefinition, wrapCodeBlockComposeError } from '../code/composite';
+import { createCodeBlockDefinition } from '../code/composite';
 import {
-  createBlock,
   createBlockContent,
   createBlockDescription,
   createBlockField,
@@ -29,7 +27,6 @@ import {
   createBlockTitle,
 } from '../composite';
 import { StandardBlockType } from '../constants';
-import { pickBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,
@@ -40,18 +37,26 @@ import type {
   IRCodeEntity,
 } from './schema';
 
+/** 各代码实体在 Core 分类调色板中的默认强调色索引（蓝 0 / 橙 1 / 绿 2 / 紫 7） */
 const ENTITY_THEMES = {
-  objectBlock: ['Object', '#2563eb'],
-  typeBlock: ['Type', '#2563eb'],
-  classBlock: ['Class', '#15803d'],
-  instanceBlock: ['Instance', '#15803d'],
-  functionBlock: ['Function', '#c2410c'],
-  logicBlock: ['Logic', '#7c3aed'],
-  packageBlock: ['Package', '#7c3aed'],
-  moduleBlock: ['Module', '#7c3aed'],
+  objectBlock: ['Object', 0],
+  typeBlock: ['Type', 0],
+  classBlock: ['Class', 2],
+  instanceBlock: ['Instance', 2],
+  functionBlock: ['Function', 1],
+  logicBlock: ['Logic', 7],
+  packageBlock: ['Package', 7],
+  moduleBlock: ['Module', 7],
 } as const;
 
 const VISIBILITY_MARKER = { private: '- ', protected: '# ', public: '+ ' } as const;
+
+const DEFAULT_SECTION_FIELD_DIRECTION: Readonly<Partial<Record<SectionKey, 'column'>>> = {
+  methods: 'column',
+  staticMethods: 'column',
+  constructor: 'column',
+  constructors: 'column',
+} as const;
 
 type FunctionSource = Extract<IRCodeEntity, { type: 'functionBlock' }>;
 
@@ -73,17 +78,20 @@ type Member = NonNullable<
   ClassSource['attributes'] | Extract<IRCodeEntity, { type: 'instanceBlock' }>['constructors'] | ClassSource['methods']
 >[number];
 
-const parameterText = (parameter: Parameter): string => {
-  if (typeof parameter === 'string') return parameter;
-  const { name, optional, type, defaultValue } = parameter;
-
-  return (
-    name + (optional ? '?' : '') + (type ? `: ${type}` : '') + (defaultValue === undefined ? '' : ` = ${defaultValue}`)
-  );
-};
-
 const signature = (params: Array<Parameter> = [], returns?: string): string =>
-  `(${params.map(parameterText).join(', ')})` + (returns ? `: ${returns}` : '');
+  `(${params
+    .map(parameter => {
+      if (typeof parameter === 'string') return parameter;
+      const { name, optional, type, defaultValue } = parameter;
+
+      return (
+        name +
+        (optional ? '?' : '') +
+        (type ? `: ${type}` : '') +
+        (defaultValue === undefined ? '' : ` = ${defaultValue}`)
+      );
+    })
+    .join(', ')})` + (returns ? `: ${returns}` : '');
 
 const callableTextRow = (text: string, prefix: string, fallbackName = ''): IRChild => {
   const start = text.search(/[<(]/u);
@@ -114,15 +122,6 @@ const parameterRow = (parameter: Parameter): IRChild => {
 const textRow = (row: string | { id?: string; text: string }): IRChild =>
   typeof row === 'string' ? createBlockField({ value: row }) : createBlockField({ id: row.id, value: row.text });
 
-const moduleEntryRow = (entry: ModuleEntry): IRChild => {
-  if (typeof entry === 'string') return createBlockField({ value: entry });
-  const { id, name, value, direction } = entry;
-
-  return value === undefined
-    ? createBlockField({ id, value: name, direction })
-    : createBlockField({ id, label: name, value, direction });
-};
-
 /** 将包或模块实体的各分组条目转换为 `blockField` 行并写入分区映射 */
 const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<SectionKey, Array<IRChild>>): void => {
   const groups: ReadonlyArray<readonly [SectionKey, ReadonlyArray<ModuleEntry> | undefined]> =
@@ -141,7 +140,19 @@ const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<S
         ];
 
   for (const [key, rows] of groups) {
-    if (rows?.length) sections.set(key, rows.map(moduleEntryRow));
+    if (rows?.length) {
+      sections.set(
+        key,
+        rows.map(entry => {
+          if (typeof entry === 'string') return createBlockField({ value: entry });
+          const { id, name, value, direction } = entry;
+
+          return value === undefined
+            ? createBlockField({ id, value: name, direction })
+            : createBlockField({ id, label: name, value, direction });
+        }),
+      );
+    }
   }
 };
 
@@ -259,28 +270,16 @@ const defaultSectionTitle = (key: SectionKey, entityType: CodeEntityKind): strin
   }
 };
 
-const defaultSectionFieldDirection = (key: SectionKey): 'column' | undefined => {
-  switch (key) {
-    case 'methods':
-    case 'staticMethods':
-    case 'constructor':
-    case 'constructors':
-      return 'column';
-    default:
-      return undefined;
-  }
-};
-
 /** 将内置代码实体展开为 Standard Block 结构树，并记录 `body` 中嵌入式绘图节点的槽位传递映射 */
 const expandCodeEntity = (source: IRCodeEntity) => {
-  const { name, description, sectionOrder, color, type } = source;
+  const { name, description, sectionOrder, type } = source;
   const templates = 'templates' in source ? source.templates : undefined;
   const sectionIds: Readonly<Record<string, string | undefined>> | undefined = source.sectionIds;
   const sectionTitles: Readonly<Record<string, string | undefined>> | undefined = source.sectionTitles;
   const sectionFootnotes: Readonly<Record<string, string | undefined>> | undefined = source.sectionFootnotes;
   const sectionFieldDirections: Readonly<Record<string, 'row' | 'column' | undefined>> | undefined =
     source.sectionFieldDirections;
-  const [label, defaultColor] = ENTITY_THEMES[type];
+  const [label] = ENTITY_THEMES[type];
 
   const sections = new Map<SectionKey, Array<IRChild>>();
   if (templates?.length) sections.set('templates', templates.map(textRow));
@@ -398,7 +397,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
         id: sectionIds && Object.hasOwn(sectionIds, key) ? sectionIds[key] : undefined,
         title: customTitle ?? defaultSectionTitle(key, source.type),
         footnote: sectionFootnotes && Object.hasOwn(sectionFootnotes, key) ? sectionFootnotes[key] : undefined,
-        fieldDirection: customDirection ?? defaultSectionFieldDirection(key),
+        fieldDirection: customDirection ?? DEFAULT_SECTION_FIELD_DIRECTION[key],
         hideTitle:
           hidden === undefined
             ? key === 'templates' ||
@@ -411,61 +410,29 @@ const expandCodeEntity = (source: IRCodeEntity) => {
   }
 
   const bodyChildren: Array<IRChild> = [header, ...(children.length ? [createBlockContent({ children })] : [])];
-  const surface = pickBlockSurface(source);
 
   return {
     children: bodyChildren,
-    node: createBlock({
-      ...surface,
-      color: color ?? defaultColor,
-      children: bodyChildren,
-    }),
     slots,
   };
 };
 
-const BODY_ENTITY_TYPES: ReadonlySet<CodeEntityKind> = new Set([
-  StandardBlockType.FunctionBlock,
-  StandardBlockType.LogicBlock,
-]);
-
 const definitions: ReadonlyArray<CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>> =
   CodeEntitySchema.options.map(schema => {
     const entityType = ('options' in schema ? schema.options[0] : schema).shape.type.value;
-    if (!BODY_ENTITY_TYPES.has(entityType)) {
-      const [, defaultColor] = ENTITY_THEMES[entityType];
-      return createCodeBlockDefinition(
-        defineCodeBlock({
-          namespace: STANDARD_NAMESPACE,
-          type: entityType,
-          schema: schema as ZodType<IRCodeEntity & IRCodeBlock>,
-          resolveTokens: () => ({ accentColor: defaultColor }),
-          compose: source => expandCodeEntity(source).children,
-        }),
-      ) as CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>;
-    }
-
-    return defineComposite<
-      typeof STANDARD_NAMESPACE,
-      CodeEntityKind,
-      IRCodeEntity,
-      CompositeChildHandle,
-      LayoutChildHandle
-    >({
-      namespace: STANDARD_NAMESPACE,
-      type: entityType,
-      schema,
-      layout: layoutSingleChild,
-      compose: composeSingleChild,
-      prepare: (source, context) => {
-        try {
-          const { node, slots } = expandCodeEntity(source);
-          return context.getOrCreateChild('entity', () => context.transferChild(node, slots));
-        } catch (cause) {
-          throw wrapCodeBlockComposeError(STANDARD_NAMESPACE, entityType, source.id, cause);
-        }
-      },
-    });
+    const [, colorIndex] = ENTITY_THEMES[entityType];
+    return createCodeBlockDefinition(
+      defineCodeBlock({
+        namespace: STANDARD_NAMESPACE,
+        type: entityType,
+        schema: schema as ZodType<IRCodeEntity & IRCodeBlock>,
+        resolveTokens: theme => ({ accentColor: categoricalColorAt(theme.colors.categorical, colorIndex) }),
+        compose: source => {
+          const { children, slots } = expandCodeEntity(source);
+          return slots.length > 0 ? { children, slots } : children;
+        },
+      }),
+    ) as CompositeDefinition<IRCodeEntity, CompositeChildHandle, LayoutChildHandle>;
   });
 
 const providers: Array<CoreDependencyProvider> = definitions.map(definition => ({

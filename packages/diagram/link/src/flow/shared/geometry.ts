@@ -1,5 +1,5 @@
 import { curve, DEFAULT_EPSILON } from '@retikz/math';
-import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
+import type { BoundsRect, CurveSegment, NumericRange, Position } from '@retikz/math';
 
 /** 曲线细分检测的空间分辨率（单位为用户单位） */
 const CURVE_TOLERANCE = 0.25;
@@ -26,7 +26,7 @@ export const findFlowCurveObstacleIntervals = (
   obstacle: Readonly<BoundsRect>,
   exemptStart = false,
   exemptEnd = false,
-): Array<readonly [number, number]> => {
+): Array<NumericRange> => {
   const intervals: Array<[number, number]> = [];
 
   const visit = (part: CurveSegment, start: number, end: number, depth: number): void => {

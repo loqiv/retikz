@@ -3,7 +3,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { enum as zodEnum, literal, strictObject, string, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { TableCellSelectorSchema } from './rule';
+import { TableValueCellSelectorSchema } from './rule';
 
 /** 单元格视觉编码可写入的颜色通道枚举 */
 export const TableVisualChannel = {
@@ -29,21 +29,21 @@ export const BuiltinTableCellVisualScale = {
 /** 内置单元格视觉比例尺名称取值 */
 export type BuiltinTableCellVisualScale = ValueOf<typeof BuiltinTableCellVisualScale>;
 
-/** 校验内置与自定义注册的单元格视觉比例尺名称 */
+/** 单元格视觉比例尺名称 */
 export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTableCellVisualScale).describe(
   'Registered Table Cell visual scale definition name.',
 );
 
-/** 校验表格视觉比例尺的注册名称与选项引用 */
+/** 单元格视觉比例尺引用配置 */
 export const TableVisualScaleReferenceSchema = strictObject({
   name: TableCellVisualScaleNameSchema,
   options: JsonObjectSchema.optional().describe('JSON-safe options parsed by the selected visual scale definition.'),
 }).describe('Reference to a registered Table Cell visual scale definition.');
 
-/** 校验按顺序作用于原始单元格标量值的视觉编码声明 */
+/** 单元格视觉编码配置 */
 export const TableCellVisualEncodingSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable visual encoding id unique within one Table.'),
-  selector: TableCellSelectorSchema.describe('Value Cell candidates selected from the canonical Table model.'),
+  selector: TableValueCellSelectorSchema.describe('Value Cell candidates selected from the canonical Table model.'),
   channel: zodEnum(TableVisualChannel).describe('Single Cell appearance color channel owned by this encoding.'),
   scale: TableVisualScaleReferenceSchema.describe('Visual scale used to map selected raw scalar values to colors.'),
   legend: union([

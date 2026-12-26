@@ -16,7 +16,7 @@
 - 对象类型只声明本分支拥有的字段，不用 `prop?: never` 罗列不支持的选项；仅在字段缺席参与判别，或契约要求对已有变量也强制互斥时保留。
 
 - **正确性与类型安全**：边界值、引用解析、重复调用、错误诊断、React / Vanilla 或 plot adapter 对等、`as any` / ignore / 非必要断言（区分受控 Registry 擦除边界与可消除 `as` 断言：工厂/上下文过度宽化、未泛型保型工具、`safeParse` 弃用 `result.data`）、导出衍生类型（`*Props` / `IR*`）遗漏或错挂 JSDoc、测试覆盖。若审查目标是测试资产本身是否过期、重复或临时，转用 [测试资产评审](../../test/review/SKILL.md)，不要在本 skill 中混合展开。
-- **复用与简化**：重复实现、死代码、可下沉 shared / math / core 的工具、过度工程、热路径重复计算。
+- **复用与简化**：重复实现、可下沉 shared / math / core 的工具、过度工程、热路径重复计算；系统性死代码与历史演进残留转[历史债务与死代码](legacy-debt.md)独立审查，不在此重复展开。
 - **schema / 数据结构 / AI 友好**：JSON 可序列化、zod `.describe` 完整与质量、const object enum、非法状态不可表达、同名同义。
 
 命名审查直接读取 [命名规范](../../standard/naming/SKILL.md) 的适用 references；finding 给出位置、误导原因与建议名称，不再维护第二套命名清单。

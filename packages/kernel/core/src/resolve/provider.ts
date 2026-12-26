@@ -31,20 +31,6 @@ type InputProviderPayloadParsing<TOutput> = {
   parseContext?: core.ParseContext<core.$ZodIssue>;
 };
 
-/** 将首个 schema 问题定位到输入属性路径 */
-const appendPathIssuePath = (
-  capability: string,
-  payloadName: string,
-  irPath: PropertyPath,
-  error: unknown,
-): PropertyPath => {
-  if (capability !== 'path' || payloadName !== 'path' || !(error instanceof ZodError)) return irPath;
-  return [
-    ...irPath,
-    ...(error.issues[0]?.path ?? []).map(segment => (typeof segment === 'symbol' ? String(segment) : segment)),
-  ];
-};
-
 /** 按扩展定义的 schema 解析输入；致命错误原样传播，普通校验异常作为布局候选失败的 cause */
 export const parseProviderPayload = <TOutput>({
   capability,
@@ -60,10 +46,16 @@ export const parseProviderPayload = <TOutput>({
   } catch (error) {
     if (isFatalProbeError(error) || isLayoutProbeRecoverableError(error)) throw error;
     const message = safeThrownDetail(error);
-    const locator = appendPathIssuePath(capability, payloadName, irPath, error);
+    const locator: PropertyPath =
+      error instanceof ZodError
+        ? [
+            ...irPath,
+            ...(error.issues[0]?.path ?? []).map(segment => (typeof segment === 'symbol' ? String(segment) : segment)),
+          ]
+        : irPath;
     throw createLayoutProbeRecoverableError(
       `${capability} '${providerName}' failed ${payloadName} validation at ${formatPropertyPath(locator)}: ${message}`,
-      { cause: error, providerKey: providerName },
+      { cause: error, providerKey: providerName, irPath },
     );
   }
 };

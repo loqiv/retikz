@@ -202,24 +202,26 @@ export const paintCases: Array<NodeEvalCase> = [
           color: '#222222',
           size: 10,
           background: 'white',
-          horizontalStyle: {
-            color: 'red',
-            strokeWidth: 2,
-            dashed: true,
-            dotted: true,
-            dashPattern: [4, 2],
-            dashOffset: -1,
-            lineCap: 'round',
-            lineJoin: 'round',
-          },
-          verticalStyle: {
-            color: 'blue',
-            strokeWidth: 3,
-            dashed: false,
-            dotted: true,
-            dashOffset: 2,
-            lineCap: 'square',
-            lineJoin: 'bevel',
+          params: {
+            horizontalStyle: {
+              color: 'red',
+              strokeWidth: 2,
+              dashed: true,
+              dotted: true,
+              dashPattern: [4, 2],
+              dashOffset: -1,
+              lineCap: 'round',
+              lineJoin: 'round',
+            },
+            verticalStyle: {
+              color: 'blue',
+              strokeWidth: 3,
+              dashed: false,
+              dotted: true,
+              dashOffset: 2,
+              lineCap: 'square',
+              lineJoin: 'bevel',
+            },
           },
         },
       },
@@ -258,31 +260,33 @@ export const paintCases: Array<NodeEvalCase> = [
         fill: {
           kind: 'pattern',
           shape: 'lines',
-          lineStyleCycle: {
-            period: 4,
-            overrides: [
-              {
-                index: 0,
-                style: {
-                  color: 'red',
-                  strokeWidth: 2,
-                  dotted: true,
+          params: {
+            lineStyleCycle: {
+              period: 4,
+              overrides: [
+                {
+                  index: 0,
+                  style: {
+                    color: 'red',
+                    strokeWidth: 2,
+                    dotted: true,
+                  },
                 },
-              },
-              {
-                index: 2,
-                style: {
-                  color: 'blue',
-                  strokeWidth: 3,
-                  dashed: true,
-                  dotted: true,
-                  dashPattern: [3, 1],
-                  dashOffset: -2,
-                  lineCap: 'round',
-                  lineJoin: 'bevel',
+                {
+                  index: 2,
+                  style: {
+                    color: 'blue',
+                    strokeWidth: 3,
+                    dashed: true,
+                    dotted: true,
+                    dashPattern: [3, 1],
+                    dashOffset: -2,
+                    lineCap: 'round',
+                    lineJoin: 'bevel',
+                  },
                 },
-              },
-            ],
+              ],
+            },
           },
         },
       },
@@ -298,7 +302,9 @@ export const paintCases: Array<NodeEvalCase> = [
           kind: 'pattern',
           shape: 'dots',
           size: 15,
-          radius: 2,
+          params: {
+            radius: 2,
+          },
         },
       },
     },
@@ -376,7 +382,9 @@ export const paintCases: Array<NodeEvalCase> = [
         fill: {
           kind: 'pattern',
           shape: 'dots',
-          radius: 2,
+          params: {
+            radius: 2,
+          },
           fill: 'red',
           stroke: 'blue',
           fillRule: 'nonzero',
@@ -417,7 +425,9 @@ export const paintCases: Array<NodeEvalCase> = [
         fill: {
           kind: 'pattern',
           shape: 'grid',
-          horizontalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+          params: {
+            horizontalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+          },
         },
       },
     },
@@ -428,7 +438,9 @@ export const paintCases: Array<NodeEvalCase> = [
           fill: {
             kind: 'pattern',
             shape: 'grid',
-            verticalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+            params: {
+              verticalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+            },
           },
         },
       },
@@ -444,25 +456,27 @@ export const paintCases: Array<NodeEvalCase> = [
         fill: {
           kind: 'pattern',
           shape: 'lines',
-          lineStyleCycle: {
-            period: 2,
-            overrides: [
-              {
-                index: 1,
-                style: {
-                  stroke: {
-                    kind: 'linearGradient',
-                    stops: [
-                      { offset: 0, color: 'red' },
-                      { offset: 1, color: 'blue' },
-                    ],
+          params: {
+            lineStyleCycle: {
+              period: 2,
+              overrides: [
+                {
+                  index: 1,
+                  style: {
+                    stroke: {
+                      kind: 'linearGradient',
+                      stops: [
+                        { offset: 0, color: 'red' },
+                        { offset: 1, color: 'blue' },
+                      ],
+                    },
+                    opacity: 0.7,
+                    shadow: 'md',
+                    blendMode: 'multiply',
                   },
-                  opacity: 0.7,
-                  shadow: 'md',
-                  blendMode: 'multiply',
                 },
-              },
-            ],
+              ],
+            },
           },
         },
       },

@@ -3,9 +3,16 @@ export * from './primitives';
 export {
   BuiltinPatternShape,
   ConicGradientPaintSchema,
+  CustomPatternPaintSchema,
+  DotsPatternPaintSchema,
+  DotsPatternParamsSchema,
+  GridPatternPaintSchema,
+  GridPatternParamsSchema,
   ImageFit,
   ImagePaintSchema,
   LinearGradientPaintSchema,
+  LinesPatternPaintSchema,
+  LinesPatternParamsSchema,
   PaintSchema,
   PatternLineStyleCycleSchema,
   PatternLineStyleOverrideSchema,
@@ -14,7 +21,19 @@ export {
   PatternShapeNameSchema,
   RadialGradientPaintSchema,
 } from './paint';
-export type { IRGradientStop, IRPaint, IRPatternLineStyle, IRPatternPaint } from './paint';
+export type {
+  IRCustomPatternPaint,
+  IRDotsPatternPaint,
+  IRDotsPatternParams,
+  IRGradientStop,
+  IRGridPatternPaint,
+  IRGridPatternParams,
+  IRLinesPatternPaint,
+  IRLinesPatternParams,
+  IRPaint,
+  IRPatternLineStyle,
+  IRPatternPaint,
+} from './paint';
 export {
   CascadingGraphicStyleSchema,
   ContextualColorSchema,

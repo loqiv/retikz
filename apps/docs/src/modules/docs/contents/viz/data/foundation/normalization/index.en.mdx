@@ -54,13 +54,13 @@ Reading a logical field happens in two steps: **resolve the physical path first,
 ### Path mapping and pre-compilation
 
 1. **Logical name to physical path (<ApiSourceLink label="physicalFieldPathOf" path="packages/viz/data/src/model/field.ts" startLine={10}>physicalFieldPathOf</ApiSourceLink>)**: Reads only own properties of `fieldMap`—`'city'` maps to `'customer.city'`, while unmapped `'rate'` stays `'rate'`.
-2. **Pre-compiled reader closure (<ApiSourceLink label="prepareFieldReader" path="packages/viz/data/src/model/field.ts" startLine={36}>prepareFieldReader</ApiSourceLink>)**: Splitting `'customer.city'` inside a 10,000-row loop would allocate 10,000 temporary arrays. Pre-compilation inspects `path` once up front:
+2. **Pre-compiled reader closure (<ApiSourceLink label="prepareFieldReader" path="packages/viz/data/src/model/field.ts" startLine={77}>prepareFieldReader</ApiSourceLink>)**: Splitting `'customer.city'` inside a 10,000-row loop would allocate 10,000 temporary arrays. Pre-compilation inspects `path` once up front:
    - No `.` in `path` (e.g. `'rate'`): returns a single-step own-property lookup closure without splitting.
-   - Contains `.` (e.g. `'customer.city'`): calls `split('.')` once and caches `['customer', 'city']` inside the closure for every row (single-shot <ApiSourceLink label="readFieldPath" path="packages/viz/data/src/model/field.ts" startLine={32}>readFieldPath</ApiSourceLink> follows the same lookup rules).
+   - Contains `.` (e.g. `'customer.city'`): calls `split('.')` once and caches `['customer', 'city']` inside the closure for every row (single-shot <ApiSourceLink label="readFieldPath" path="packages/viz/data/src/model/field.ts" startLine={73}>readFieldPath</ApiSourceLink> follows the same lookup rules).
 
 ### Flat-key-first lookup
 
-When a path contains `.`, the reader does not jump straight to `row.customer.city`. It **checks `Object.hasOwn(row, 'customer.city')` at the top level first**, and only falls back to <ApiSourceLink label="readPathSegments" path="packages/viz/data/src/model/field.ts" startLine={14}>readPathSegments</ApiSourceLink> if absent. This handles two cases at once:
+When a path contains `.`, the reader does not jump straight to `row.customer.city`. It **checks `Object.hasOwn(row, 'customer.city')` at the top level first**, and only falls back to <ApiSourceLink label="readPathSegments" path="packages/viz/data/src/model/field.ts" startLine={55}>readPathSegments</ApiSourceLink> if absent. This handles two cases at once:
 
 - CSV or JSON inputs that literally have top-level keys containing dots (such as `{ 'customer.city': 'Hangzhou' }`).
 - Fields kept under dotted logical names without `fieldMap` renaming. Because `resolveDataRows` shallow-copies each row and writes normalized outputs to top-level keys, both the untouched nested object and the new top-level key coexist:
@@ -87,20 +87,20 @@ Plain `row[key]` walks up `Object.prototype` when a key is missing. If a row omi
 
 A logical field's final measurement type and value parser follow four precedence tiers: **sampled inference < declared `model.type` / format-implied type (explicit conflicts throw) < dynamic `resolveField` override**. Three pure stages apply these tiers in ascending order, each returning a fresh `Map` without mutating the previous one:
 
-1. **Base types (<ApiSourceLink label="resolveFieldTypes" path="packages/viz/data/src/model/field.ts" startLine={148}>resolveFieldTypes</ApiSourceLink>)**: When `model` is supplied, strict mode activates—duplicate declarations or references to undeclared source fields throw immediately. Declared `type` values are kept directly; omitted `type` fields (like `city` and format-only `rate`) fall back to <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> using `fieldMap` (so `'50%'` initially infers as `categorical`).
+1. **Base types (<ApiSourceLink label="resolveFieldTypes" path="packages/viz/data/src/model/field.ts" startLine={189}>resolveFieldTypes</ApiSourceLink>)**: When `model` is supplied, strict mode activates—duplicate declarations or references to undeclared source fields throw immediately. Declared `type` values are kept directly; omitted `type` fields (like `city` and format-only `rate`) fall back to <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={152}>inferFieldType</ApiSourceLink> using `fieldMap` (so `'50%'` initially infers as `categorical`).
 2. **Format overlay (<ApiSourceLink label="resolveFieldFormats" path="packages/viz/data/src/format/parse.ts" startLine={16}>resolveFieldFormats</ApiSourceLink>)**: Only inspects `userSourceFields`—the source fields actually referenced by the caller or transform chain. Formats such as `percent` (`rate`) and `slashDate` (`date`) contribute their `parse` function and implied measurement type, upgrading inferred `categorical` entries to `continuous` and `temporal`; if a field explicitly declares a conflicting `type`, `RetikzDataError` is thrown immediately.
 3. **Dynamic resolver overlay (<ApiSourceLink label="applyFieldResolver" path="packages/viz/data/src/model/resolve.ts" startLine={34}>applyFieldResolver</ApiSourceLink>)**: Highest precedence. When `resolveField` is omitted it returns the incoming type map untouched with zero allocation; when matched (like parsing `$12 → 12` for `amount`), `resolution.type` overrides the type and `resolution.parse` enters the parser map. Returning `parse` without either returning `type` or declaring `type` in `model` throws immediately.
 
 ### Sampling bounds for type inference
 
-To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={111}>inferFieldType</ApiSourceLink> caps sampling at **1,000 scanned rows** and **100 classifiable samples**. Nulls, `undefined`, non-finite numbers and plain objects count toward the scan limit but not the sample limit. For example, 100 plain objects followed by the number `7` still yield a continuous field.
+To avoid full-table scans on large datasets, <ApiSourceLink label="inferFieldType" path="packages/viz/data/src/model/field.ts" startLine={152}>inferFieldType</ApiSourceLink> caps sampling at **1,000 scanned rows** and **100 classifiable samples**. Nulls, `undefined`, non-finite numbers and plain objects count toward the scan limit but not the sample limit. For example, 100 plain objects followed by the number `7` still yield a continuous field.
 
 - `Date` instances and strict ISO date / timezone-aware datetime strings classify as `temporal`; `bigint` and finite numbers classify as `continuous`; booleans and other strings classify as `categorical`.
 - Whenever more than one measurement type is observed—or no valid sample is found—inference falls back conservatively to `categorical`. Declare `type` explicitly in `model` for sparse columns.
 
 ## Columnar coercion and canonical value domains
 
-With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={34}>resolveDataRows</ApiSourceLink> pre-builds each column's `read` and `convert` closures once, then shallow-copies each row in a single pass and writes canonical values to top-level logical keys:
+With `fieldTypeMap` and `parsers` merged, <ApiSourceLink label="resolveDataRows" path="packages/viz/data/src/model/rows.ts" startLine={69}>resolveDataRows</ApiSourceLink> pre-builds each column's `read` and `convert` closures once, then shallow-copies each row in a single pass and writes canonical values to top-level logical keys:
 
 <ComponentPreview files={['coercion-boundary', 'coercion-boundary.i18n.ts']} mode="simple" type="code" />
 
@@ -122,8 +122,8 @@ Hosts can also run two validation helpers before entering transforms:
 
 | Entry                                                                                                                                       | Target input    | Scan scope         | Failure condition                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------------------------------------------- |
-| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={211}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
-| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={249}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
+| <ApiSourceLink label="assertBoundData" path="packages/viz/data/src/model/rows.ts" startLine={279}>assertBoundData</ApiSourceLink>           | Raw input rows  | First `sampleRows` | A field has zero valid values in the sample (reports counts)    |
+| <ApiSourceLink label="assertAllValuesValid" path="packages/viz/data/src/model/rows.ts" startLine={317}>assertAllValuesValid</ApiSourceLink> | Normalized rows | All rows           | Any row contains a missing value or value outside target domain |
 
 ## Further reading
 
@@ -131,17 +131,17 @@ Hosts can also run two validation helpers before entering transforms:
   items={[
     {
       title: 'Ordering mechanics',
-      href: '/viz/data/foundation/ordering',
+      url: '/viz/data/foundation/ordering',
       description: 'See how FieldModel.order drives category domain deduplication and stable multi-field row sorting.',
     },
     {
       title: 'Registries and errors',
-      href: '/viz/data/foundation/registry',
+      url: '/viz/data/foundation/registry',
       description: 'Inspect cached readonly format registries and RetikzDataError exception wrapping.',
     },
     {
       title: 'Data Intake',
-      href: '/viz/data/model/intake',
+      url: '/viz/data/model/intake',
       description:
         'Return to the user guide for interactive demos of field maps, built-in formats, and validation policies.',
     },

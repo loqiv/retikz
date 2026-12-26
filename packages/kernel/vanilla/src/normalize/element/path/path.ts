@@ -1,3 +1,4 @@
+import { mapPathStepToIR } from '@retikz/core';
 import type {
   IRAxisLineTarget,
   IRCirclePathStep,
@@ -15,6 +16,11 @@ import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 import { parseAxisLineTarget, parseTargetSugar } from './target';
 import type { WayDSL } from './way';
 import { parseWay } from './way';
+
+const INPUT_STEP_MAPPERS = {
+  target: parseTargetSugar,
+  axisTarget: parseAxisLineTarget,
+} as const;
 
 /** 作者侧路径 target */
 export type InputTarget = IRTarget | string;
@@ -44,7 +50,10 @@ export type InputAxisLineStep = Omit<Extract<IRStep, { kind: 'axis-line' }>, 'to
 export type InputFoldStep = (
   | Omit<Extract<IRFoldStep, { via: '-|' | '|-' }>, 'to'>
   | Omit<Extract<IRFoldStep, { via: '-|-' | '|-|' }>, 'to'>
-) & { to: InputTarget };
+) & {
+  /** 正交折线终点，可使用目标标识字符串简写 */
+  to: InputTarget;
+};
 
 /** 以作者侧 target 组装的 curve 步骤 */
 export type InputCurveStep = Omit<Extract<IRStep, { kind: 'curve' }>, 'to'> & {
@@ -58,8 +67,10 @@ export type InputCubicStep = Omit<Extract<IRStep, { kind: 'cubic' }>, 'to'> & {
   to: InputTarget;
 };
 
+type DistributeOmit<TValue, TKey extends PropertyKey> = TValue extends unknown ? Omit<TValue, TKey> : never;
+
 /** 以作者侧 target 组装的 bend 步骤 */
-export type InputBendStep = Omit<Extract<IRStep, { kind: 'bend' }>, 'to'> & {
+export type InputBendStep = DistributeOmit<Extract<IRStep, { kind: 'bend' }>, 'to'> & {
   /** 弯曲路径的终点，可使用目标标识字符串简写 */
   to: InputTarget;
 };
@@ -127,7 +138,11 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
 /** 作者侧路径输入 */
 export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
-/** 将方向简写转换为端点箭头对象，供 Kernel 与领域路径作者入口复用 */
+/**
+ * 将方向简写转换为端点箭头对象，供 Kernel 与领域路径作者入口复用
+ * @param arrow 端点箭头对象或方向字符串简写（`'->'`、`'<-'`、`'<->'`）
+ * @returns 归一化后的端点箭头配置；未提供时返回 `undefined`
+ */
 export const normalizePathArrow = (arrow: InputPathArrow | undefined): IRPathArrow | undefined =>
   typeof arrow === 'string'
     ? {
@@ -135,42 +150,6 @@ export const normalizePathArrow = (arrow: InputPathArrow | undefined): IRPathArr
         ...(arrow === '->' || arrow === '<->' ? { end: {} } : {}),
       }
     : arrow;
-
-/** 将一条作者侧步骤组装为 Source IR 步骤 */
-const normalizeStep = (input: InputStep): IRStep => {
-  switch (input.kind) {
-    case 'move':
-    case 'line':
-    case 'fold':
-    case 'curve':
-    case 'cubic':
-    case 'bend':
-      return { ...input, to: parseTargetSugar(input.to) };
-    case 'axis-line':
-      return {
-        ...input,
-        to: parseAxisLineTarget(input.to),
-      };
-    case 'arc': {
-      const { center, ...step } = input;
-      return {
-        ...step,
-        ...(center === undefined ? {} : { center: parseTargetSugar(center) }),
-      };
-    }
-    case 'rectangle':
-      return { ...input, from: parseTargetSugar(input.from), to: parseTargetSugar(input.to) };
-    case 'smooth':
-      return {
-        ...input,
-        points: input.points.map(parseTargetSugar),
-      };
-    case 'cycle':
-    case 'circlePath':
-    case 'ellipsePath':
-      return input;
-  }
-};
 
 /** 将作者侧路径输入组装为 Source IR */
 export const normalizePath = (input: InputPath): IRPathBase => {
@@ -182,7 +161,11 @@ export const normalizePath = (input: InputPath): IRPathBase => {
     );
   }
   const authoredChildren =
-    children !== undefined ? children.map(normalizeStep) : way !== undefined ? parseWay(way) : undefined;
+    children !== undefined
+      ? children.map(step => mapPathStepToIR(step, INPUT_STEP_MAPPERS))
+      : way !== undefined
+        ? parseWay(way)
+        : undefined;
   const normalizedArrow = normalizePathArrow(arrow);
 
   return {

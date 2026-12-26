@@ -44,6 +44,8 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - 字段描述用英文说明契约，不写 renderer 实现细节。字段结构优先于长说明。能用字段名、discriminator、union 拆分表达清楚的，不靠长 `.describe(...)` 补救。
 - 开放式自定义字段要说明边界：provider name、custom kind，还是普通 string。
 - 同一概念在不同 schema 中保持同名同义。
+- 支持 Registry 扩展且内置项带参数的 IR 引用，采用「内置强类型判别分支 + 自定义开放 `params: JsonObject`」双轨结构（`ClipSchema` 范式）；禁止把内置参数隐藏为黑盒 `JsonObject`，也禁止把特定内置专属字段平铺到共享顶层而剥夺自定义 `params` 通道。`createOpenStringSchema` 仅收录裸字符串可直接合法解析的值；需必填参数的内置项走对象分支，不放入裸字符串建议列表。
+- 带默认行为的持久化 IR 与扩展参数 Schema 均须用 Zod `.default(...)` 声明真源，不得仅用 `.optional()` + 代码侧 `??` 兜底；禁止在纯可选覆盖对象上使用 `z.toJSONSchema` 不可见的 `.refine(...)` 拒绝空对象 `{}`（确需“至少一项”时用互斥联合结构）；`CompositeDefinition.schema` 及公开组合 Schema 须保持 `z.toJSONSchema` 静态可序列化，不得外包 `unknown().transform(...)`。
 
 ### 一级语义分组
 
@@ -95,6 +97,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 边界：
 
 - 字段差异很大且判别闭合时，优先 `z.discriminatedUnion(...)`。
+- 凡 2–3 个字段组互斥、或某字段仅在特定判别值下合法时，直接拆为 `z.discriminatedUnion(...)` / 互斥 `z.union(...)`（辅以 `never().optional()`），仅将集合唯一性、数值不等式与跨引用一致性保留给 `.superRefine()`；整数约束使用 `z.number().int()`，不手写 `.refine(Number.isInteger)`。
 - 能等价表达时优先用 Zod 原生约束。单条 `custom` 错误且路径固定（含根路径）时优先用 `.refine()`；需一次报告多条错误、动态路径、特定错误码或自定义错误输入时用 `.superRefine()`。
 - 未被复用的 `.refine()` / `.superRefine()` 默认直接内联在目标 Schema 上，不为单次校验额外引入 `*BaseSchema`、`Input*Refinement` 或 `RefinementCtx` 导入；仅被 ≥ 2 个 Schema 复用，或受 TS 类型标注 / 递归限制、超长（> ~60 行）多段校验时才拆用具名私有 `refine*` / `*BaseSchema`（长校验优先抽分子规则 helper，外层尽量保持内联）。
 - `*BaseSchema` / `*FieldsSchema` 仅在被 ≥ 2 处复用、自引用默认解析（`.default(() => Base.parse({}))`）或显式类型边界需要时命名。

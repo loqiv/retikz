@@ -7,14 +7,14 @@ import type { ZodType, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { CollectionDirection, StandardCollectionType } from '../constants';
 
-/** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
+/** 树节点局部外观配置 */
 const TreeNodeSchema = strictObject({
   shape: NodeSchema.shape.shape.describe('Node shape; defaults to circle after merging overrides.'),
   style: NodeSchema.shape.style,
   layout: NodeSchema.shape.layout,
 });
 
-/** 校验并补齐树节点默认配置（合并全局 `defaultNode` 与局部 `node` 后应用，默认形状 `'circle'`、描边 `'currentColor'`、线宽 `1`、填充 `'none'`、最小尺寸 `32`、内边距 `2`、外边距 `0`） */
+/** 树节点默认外观配置 */
 export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   shape: NodeSchema.shape.shape.unwrap().default('circle'),
   style: NodeSchema.shape.style.unwrap().extend({
@@ -29,10 +29,10 @@ export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   }),
 });
 
-/** 父子连线复用的核心路径外观配置，路径端点与折线几何由树布局生成 */
+/** 树连线路径外观配置 */
 const TreePathSchema = PathSchema.omit({ type: true, id: true, children: true, kind: true, kindOptions: true });
 
-/** 校验树父子连线的稀疏覆盖配置（直线、两段直角折线与三段折线；`fraction` 仅在三段折线分支中接受） */
+/** 树父子连线局部配置 */
 const TreeConnectionSchema = union([
   strictObject({
     route: zodEnum(['straight', '-|', '|-']).optional(),
@@ -46,7 +46,7 @@ const TreeConnectionSchema = union([
   }),
 ]);
 
-/** 树连线路径的默认外观配置，在合并全局与节点级覆盖后补齐默认描边、填充与空标记列表 */
+/** 树连线路径默认外观 */
 const TreePathDefaultsSchema = TreePathSchema.extend({
   style: PathSchema.shape.style.unwrap().extend({
     stroke: PathSchema.shape.style.unwrap().shape.stroke.default('currentColor'),
@@ -56,7 +56,7 @@ const TreePathDefaultsSchema = TreePathSchema.extend({
   marks: PathSchema.shape.marks.unwrap().default([]),
 });
 
-/** 校验并补齐树父子连线完整默认配置（合并全局 `defaultConnection` 与节点级 `connection` 后应用，默认路由 `'straight'`、描边 `'currentColor'`、线宽 `1`、填充 `'none'`、空标记数组） */
+/** 树父子连线默认配置 */
 export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[0].extend({
     route: TreeConnectionSchema.options[0].shape.route.unwrap().default('straight'),
@@ -65,7 +65,7 @@ export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[1].extend({ path: TreePathDefaultsSchema }),
 ]);
 
-/** 校验树的整体布局配置，包含生长方向（`direction` 默认 `'down'`）、相邻层级间距（`levelGap` 默认 `32`）与兄弟子树包络间距（`siblingGap` 默认 `24`） */
+/** 树整体布局配置 */
 export const TreeLayoutSchema = strictObject({
   direction: zodEnum(CollectionDirection)
     .default(CollectionDirection.Down)
@@ -74,7 +74,7 @@ export const TreeLayoutSchema = strictObject({
   siblingGap: NonNegativeNumberSchema.default(24).describe('Clearance between sibling subtree envelopes.'),
 });
 
-/** 校验显式树节点对象除 `children` 外的字段，包含节点 `id`、文本内容 `content`、局部节点覆盖 `node` 及入边配置 `connection` */
+/** 树节点基础字段配置 */
 const TreeItemFieldsSchema = strictObject({
   id: NodeSchema.shape.id,
   content: string().optional().describe('Literal node text; omitted means an empty visible node.'),
@@ -84,7 +84,7 @@ const TreeItemFieldsSchema = strictObject({
     .describe('Parent-child connection overrides; false hides the connection.'),
 });
 
-/** 校验递归树节点声明，支持纯文本叶节点字符串，或带局部配置及有序子节点列表（允许 `null` 空占位槽）的节点对象 */
+/** 递归树节点配置 */
 const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
   string(),
   TreeItemFieldsSchema.extend({
@@ -94,10 +94,7 @@ const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
   }),
 ]);
 
-/**
- * 校验树（Tree）组件的完整声明输入，以 `root` 描述静态有序树结构（传 `null` 表示空树，根节点不可配置入边 `connection`）
- * @description 支持全局 `defaultNode` 与 `defaultConnection` 覆盖，并校验整棵树中显式节点 `id` 互不重复
- */
+/** 树组件配置 */
 export const TreeSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
   type: literal(StandardCollectionType.Tree).describe(
@@ -126,13 +123,20 @@ export const TreeSchema = CompositeBaseSchema.extend({
     .nullable()
     .describe('Text leaf, configured recursive node, or null for an empty tree.'),
 }).superRefine((source, context) => {
-  const ids = new Set<string>();
+  const firstSeenPathById = new Map<string, string>();
   const visit = (item: IRTreeItem | null, path: Array<string | number>) => {
     if (item === null || typeof item === 'string') return;
     if (item.id !== undefined) {
-      if (ids.has(item.id))
-        context.addIssue({ code: 'custom', path: [...path, 'id'], message: 'Duplicate tree node id.' });
-      ids.add(item.id);
+      const firstPath = firstSeenPathById.get(item.id);
+      if (firstPath !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: [...path, 'id'],
+          message: `Duplicate tree node id '${item.id}' (first declared at ${firstPath}).`,
+        });
+      } else {
+        firstSeenPathById.set(item.id, [...path, 'id'].join('.'));
+      }
     }
     item.children?.forEach((child, index) => visit(child, [...path, 'children', index]));
   };

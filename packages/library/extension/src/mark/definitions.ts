@@ -8,47 +8,46 @@ import {
   AsteriskMarkParamsSchema,
   BreakMarkParamsSchema,
   ChevronsMarkParamsSchema,
+  EmptyMarkParamsSchema,
   HalfCircleMarkParamsSchema,
   OplusMarkParamsSchema,
   OtimesMarkParamsSchema,
   TicksMarkParamsSchema,
-  assertEmptyMarkParams,
-  parseMarkParams,
 } from './schema';
 
 const MARK_CENTER = 5;
 const OUTER_CIRCLE_RADIUS = 4.25;
 
 /** 构造无填充的纯描边路径图元。上下文未指定 `lineJoin` 时回退使用传入的拐角样式 */
-const strokePath = (
-  context: MarkEmitContext,
+const strokePath = <TParams extends Record<string, unknown>>(
+  context: MarkEmitContext<TParams>,
   commands: Array<PathCommand>,
   lineJoin?: PathPrimitive['lineJoin'],
 ): PathPrimitive => ({
   type: 'path',
   commands,
-  ...markerStyleOf(context),
+  ...markerStyleOf(context as unknown as MarkEmitContext),
   fill: 'none',
   fillRule: context.fillRule,
   ...(lineJoin !== undefined && context.lineJoin === undefined ? { lineJoin } : {}),
 });
 
 /** 构造带填充的路径图元，描边默认沿用上下文样式 */
-const filledPath = (
-  context: MarkEmitContext,
+const filledPath = <TParams extends Record<string, unknown>>(
+  context: MarkEmitContext<TParams>,
   commands: Array<PathCommand>,
   stroke: PathPrimitive['stroke'] = context.stroke,
 ): PathPrimitive => ({
   type: 'path',
   commands,
-  ...markerStyleOf(context),
+  ...markerStyleOf(context as unknown as MarkEmitContext),
   stroke,
   fillRule: context.fillRule,
 });
 
 /** 构造以标记局部坐标系中心 `(5, 5)` 为圆心的圆形图元 */
-const centeredCircle = (
-  context: MarkEmitContext,
+const centeredCircle = <TParams extends Record<string, unknown>>(
+  context: MarkEmitContext<TParams>,
   radius: number,
   fill: PathPrimitive['fill'],
   stroke: PathPrimitive['stroke'],
@@ -58,7 +57,7 @@ const centeredCircle = (
   cy: MARK_CENTER,
   rx: context.round(radius),
   ry: context.round(radius),
-  ...markerStyleOf(context),
+  ...markerStyleOf(context as unknown as MarkEmitContext),
   fill,
   stroke,
 });
@@ -84,25 +83,29 @@ const regularPolygonCommands = (
 };
 
 /** 解析空心默认标记的底色填充样式。未启用填充时返回 `'none'`，启用且上下文填充为 `'none'` 时回退描边色 */
-const getBackdropFill = (context: MarkEmitContext, filled: boolean): PathPrimitive['fill'] => {
+const getBackdropFill = <TParams extends Record<string, unknown>>(
+  context: MarkEmitContext<TParams>,
+  filled: boolean,
+): PathPrimitive['fill'] => {
   if (!filled) return 'none';
   return context.fill === 'none' ? context.stroke : context.fill;
 };
 
 /** 解析混合实心与描边标记的外环描边样式，未指定描边时回退使用填充色 */
-const getOutlineStroke = (context: MarkEmitContext): PathPrimitive['stroke'] =>
-  context.stroke === 'none' ? context.fill : context.stroke;
+const getOutlineStroke = <TParams extends Record<string, unknown>>(
+  context: MarkEmitContext<TParams>,
+): PathPrimitive['stroke'] => (context.stroke === 'none' ? context.fill : context.stroke);
 
 /** 圆内加号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const oplusMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Oplus,
   isHollow: true,
+  paramsSchema: OplusMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.Oplus, OplusMarkParamsSchema, context.params);
     const min = context.round(MARK_CENTER - OUTER_CIRCLE_RADIUS);
     const max = context.round(MARK_CENTER + OUTER_CIRCLE_RADIUS);
     return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, params.filled), context.stroke),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, context.params.filled), context.stroke),
       strokePath(context, [
         { kind: 'move', to: [min, MARK_CENTER] },
         { kind: 'line', to: [max, MARK_CENTER] },
@@ -117,13 +120,13 @@ export const oplusMarkDefinition = defineMark({
 export const otimesMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Otimes,
   isHollow: true,
+  paramsSchema: OtimesMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.Otimes, OtimesMarkParamsSchema, context.params);
     const diag = OUTER_CIRCLE_RADIUS * Math.SQRT1_2;
     const min = context.round(MARK_CENTER - diag);
     const max = context.round(MARK_CENTER + diag);
     return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, params.filled), context.stroke),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, context.params.filled), context.stroke),
       strokePath(context, [
         { kind: 'move', to: [min, min] },
         { kind: 'line', to: [max, max] },
@@ -138,9 +141,9 @@ export const otimesMarkDefinition = defineMark({
 export const asteriskMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Asterisk,
   isHollow: true,
+  paramsSchema: AsteriskMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.Asterisk, AsteriskMarkParamsSchema, context.params);
-    const diameterCount = params.rays / 2;
+    const diameterCount = context.params.rays / 2;
     const step = Math.PI / diameterCount;
     const commands: Array<PathCommand> = [];
     for (let index = 0; index < diameterCount; index++) {
@@ -161,23 +164,21 @@ export const asteriskMarkDefinition = defineMark({
 export const dashMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Dash,
   isHollow: true,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.Dash, context.params);
-    return [
-      strokePath(context, [
-        { kind: 'move', to: [1, MARK_CENTER] },
-        { kind: 'line', to: [9, MARK_CENTER] },
-      ]),
-    ];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [
+    strokePath(context, [
+      { kind: 'move', to: [1, MARK_CENTER] },
+      { kind: 'line', to: [9, MARK_CENTER] },
+    ]),
+  ],
 });
 
 /** 仅描边、采用圆角拐点的空心五角星路径标记定义 */
 export const openStarMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenStar,
   isHollow: true,
+  paramsSchema: EmptyMarkParamsSchema,
   emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.OpenStar, context.params);
     const commands: Array<PathCommand> = [];
     for (let index = 0; index < 10; index++) {
       const angle = -Math.PI / 2 + (index * Math.PI) / 5;
@@ -199,8 +200,9 @@ export const openStarMarkDefinition = defineMark({
 export const ticksMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Ticks,
   isHollow: true,
+  paramsSchema: TicksMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.Ticks, TicksMarkParamsSchema, context.params);
+    const { params } = context;
     const halfLength = 4;
     const rad = (params.angle * Math.PI) / 180;
     const dx = Math.sin(rad) * halfLength;
@@ -222,8 +224,9 @@ export const ticksMarkDefinition = defineMark({
 export const chevronsMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Chevrons,
   isHollow: true,
+  paramsSchema: ChevronsMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.Chevrons, ChevronsMarkParamsSchema, context.params);
+    const { params } = context;
     const commands: Array<PathCommand> = [];
     for (let index = 0; index < params.count; index++) {
       const cx = MARK_CENTER + (index - (params.count - 1) / 2) * params.spacing;
@@ -241,52 +244,44 @@ export const chevronsMarkDefinition = defineMark({
 /** 居中实心正三角形路径标记定义，主顶点朝向局部 X 轴正方向 */
 export const triangleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Triangle,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.Triangle, context.params);
-    return [filledPath(context, regularPolygonCommands(3, 4.5, 0, context.round))];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [filledPath(context, regularPolygonCommands(3, 4.5, 0, context.round))],
 });
 
 /** 居中空心正三角形路径标记定义，主顶点朝向局部 X 轴正方向 */
 export const openTriangleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenTriangle,
   isHollow: true,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.OpenTriangle, context.params);
-    return [strokePath(context, regularPolygonCommands(3, 4.5, 0, context.round), 'round')];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [strokePath(context, regularPolygonCommands(3, 4.5, 0, context.round), 'round')],
 });
 
 /** 居中实心正五边形路径标记定义，主顶点朝向上方（局部 Y 轴负方向） */
 export const pentagonMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Pentagon,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.Pentagon, context.params);
-    return [filledPath(context, regularPolygonCommands(5, 4.5, -Math.PI / 2, context.round))];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [filledPath(context, regularPolygonCommands(5, 4.5, -Math.PI / 2, context.round))],
 });
 
 /** 居中空心正五边形路径标记定义，主顶点朝向上方（局部 Y 轴负方向） */
 export const openPentagonMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenPentagon,
   isHollow: true,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.OpenPentagon, context.params);
-    return [strokePath(context, regularPolygonCommands(5, 4.5, -Math.PI / 2, context.round), 'round')];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [strokePath(context, regularPolygonCommands(5, 4.5, -Math.PI / 2, context.round), 'round')],
 });
 
 /** 半填充圆路径标记定义，绘制完整外圆轮廓并按 `side` 参数填充左、右、上或下半圆 */
 export const halfCircleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.HalfCircle,
+  paramsSchema: HalfCircleMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.HalfCircle, HalfCircleMarkParamsSchema, context.params);
     const r = context.round(OUTER_CIRCLE_RADIUS);
     let startPoint: Position;
     let startAngle: number;
     let endAngle: number;
 
-    switch (params.side) {
+    switch (context.params.side) {
       case Side.Left:
         startPoint = [MARK_CENTER, context.round(MARK_CENTER + r)];
         startAngle = 90;
@@ -327,26 +322,24 @@ export const halfCircleMarkDefinition = defineMark({
 /** 靶点路径标记定义，由外侧空心圆环与中心实心圆点叠加组成 */
 export const bullseyeMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Bullseye,
-  emit: context => {
-    assertEmptyMarkParams(BuiltinExtensionMarkName.Bullseye, context.params);
-    return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', getOutlineStroke(context)),
-      centeredCircle(context, 2, context.fill, 'none'),
-    ];
-  },
+  paramsSchema: EmptyMarkParamsSchema,
+  emit: context => [
+    centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', getOutlineStroke(context)),
+    centeredCircle(context, 2, context.fill, 'none'),
+  ],
 });
 
 /** 路径断口标记定义，绘制成对并列的双波浪线或双折线以表示路径省略或截断 */
 export const breakMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.BreakMark,
   isHollow: true,
+  paramsSchema: BreakMarkParamsSchema,
   emit: context => {
-    const params = parseMarkParams(BuiltinExtensionMarkName.BreakMark, BreakMarkParamsSchema, context.params);
     const centers = [3.5, 6.5];
     const commands: Array<PathCommand> = [];
 
     for (const cx of centers) {
-      if (params.style === 'wave') {
+      if (context.params.style === 'wave') {
         commands.push(
           { kind: 'move', to: [context.round(cx), 1] },
           {

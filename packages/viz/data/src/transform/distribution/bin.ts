@@ -2,7 +2,6 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
 import type { DataRecord } from '../../_shared';
-import { RetikzDataError } from '../../error';
 import { prepareFieldReader } from '../../model';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../../operators/reducer';
 import type { DataTransformContext } from '../contract';
@@ -38,20 +37,11 @@ const binEdges = (
   rows: ReadonlyArray<DataRecord>,
   readField: (row: DataRecord) => unknown,
 ): { edges: Array<number>; uniformWidth?: number } => {
-  const strategies =
-    (operation.params.count !== undefined ? 1 : 0) +
-    (operation.params.step !== undefined ? 1 : 0) +
-    (operation.params.thresholds !== undefined ? 1 : 0);
-  if (strategies > 1) {
-    throw new RetikzDataError(
-      'data: bin transform strategies count / step / thresholds are mutually exclusive; set at most one',
-    );
-  }
-
+  const { params } = operation;
   let domainMin: number;
   let domainMax: number;
-  if (operation.params.extent !== undefined) {
-    [domainMin, domainMax] = operation.params.extent;
+  if (params.extent !== undefined) {
+    [domainMin, domainMax] = params.extent;
   } else {
     let observedMin = Infinity;
     let observedMax = -Infinity;
@@ -66,17 +56,23 @@ const binEdges = (
     domainMax = observedMax === -Infinity ? 0 : observedMax;
   }
 
-  if (operation.params.thresholds !== undefined) {
-    const interior = [...operation.params.thresholds]
+  if ('thresholds' in params) {
+    const interior = [...params.thresholds]
       .sort((a, b) => a - b)
       .filter(threshold => threshold > domainMin && threshold < domainMax);
     return { edges: [domainMin, ...interior, domainMax] };
   }
 
-  const { step, count = DEFAULT_BIN_COUNT, nice = true } = operation.params;
+  const step = 'step' in params ? params.step : undefined;
+  const count = 'count' in params ? (params.count ?? DEFAULT_BIN_COUNT) : DEFAULT_BIN_COUNT;
+  const nice = 'nice' in params ? (params.nice ?? true) : true;
   let [lo, hi] = [domainMin, domainMax];
-  if (step === undefined && operation.params.extent === undefined) {
-    if (nice) [lo, hi] = d3ScaleLinear().domain([lo, hi]).nice(count).domain() as [number, number];
+  if (step === undefined && params.extent === undefined) {
+    if (nice) {
+      const niceDomain = d3ScaleLinear().domain([lo, hi]).nice(count).domain();
+      lo = niceDomain[0];
+      hi = niceDomain[1];
+    }
     if (hi === lo) hi = lo + 1;
   }
 

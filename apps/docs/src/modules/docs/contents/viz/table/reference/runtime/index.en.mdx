@@ -45,7 +45,7 @@ Standalone `theme` writes the root Core Scene Theme. An embedded Table does not 
   <ComponentPreview files="table-runtime-transaction" hideCode size="xxxl" previewClassName="p-3" />
 </div>
 
-1. **Canonical model**: Table schema validation runs first and a Structure definition normalizes one semantic model. Each Cell starts from the Table owner-local default preset selected by the host `theme.mode`; an explicit `theme.name` then applies the injected sparse Table defaults with the same name. Source `defaultTable`, `defaultCellStyle`, `defaultVisual`, explicit `layout.borders`, Cell configuration, encodings, and ordered rules complete the final plan. Value Cells then run the winning formatter/Presentation; content Cells bypass both and apply their resolved content style.
+1. **Canonical model**: Table schema validation runs first and a Structure definition normalizes one semantic model. Each Cell starts from the Table owner-local default preset selected by the host `theme.mode`; an explicit `theme.name` then applies the injected sparse Table defaults with the same name. Source `defaultTable`, explicit `layout.borders`, Cell configuration, encodings, and ordered rules complete the final plan. Value Cells then run the winning formatter/Presentation; content Cells bypass both and apply their resolved content style.
 2. **Content requests**: declare each Cell once. Query natural size only when needed. Wrapped content with fixed column widths can use the known width directly. Use `tryLayoutChild` for local allocation, and query visual bounds separately for overflow.
 3. **Columns and wrap**: natural width, spans, gaps, track configuration, and the parent x-axis `exact.value` or finite `range.max` feed the column solver. Only wrapping Cells issue another `x: range(0, contentWidth)` probe.
 4. **Rows and placement**: final probe heights feed the row solver. The transaction then computes Cell boxes, padding-reduced content boxes, fit / align / overflow placement, and the border conflict graph.
@@ -88,13 +88,11 @@ The owner factories merge the five definition categories and composites by stabl
 
 ### Theme inputs
 
-| Input               | Type                             | Default | Purpose                                                                   |
-| ------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `theme?`            | `IRScene['theme']`               | —       | Standalone root Core Theme; embedded mode uses the outer `<Layout theme>` |
-| `themeDefinitions?` | `ReadonlyArray<ThemeDefinition>` | `[]`    | Standalone Core theme definitions; supplied by the outer host             |
-| `defaultCellStyle?` | `IRTable['defaultCellStyle']`    | `{}`    | Sparse appearance defaults for existing Cells                             |
-| `defaultVisual?`    | `IRTable['defaultVisual']`       | `{}`    | Default color ranges for existing visual encodings                        |
-| `defaultTable?`     | `IRTable['defaultTable']`        | `{}`    | Sparse defaults below explicit Source fields                              |
+| Input               | Type                             | Default | Purpose                                                                                                  |
+| ------------------- | -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `theme?`            | `IRScene['theme']`               | —       | Standalone root Core Theme; embedded mode uses the outer `<Layout theme>`                                |
+| `themeDefinitions?` | `ReadonlyArray<ThemeDefinition>` | `[]`    | Standalone Core theme definitions; supplied by the outer host                                            |
+| `defaultTable?`     | `IRTable['defaultTable']`        | `{}`    | Sparse defaults fragment (`defaultCellStyle` / `defaultCellLayout` / `layout.borders` / `defaultVisual`) |
 
 `theme.name` / `theme.mode` select the Core environment and the same-named Table theme definition. Core `colors.categorical` projects into Table `defaultVisual.categorical`, after which Source defaults and explicit layout fields can replace default leaves. Host `containerStyle` remains CSS and is outside this cascade. Custom styles enter standalone mode through `themeDefinitions` and `tableThemeDefinitions`; React subtrees may instead combine the Core `ThemeProvider` with `TableThemeProvider`. In embedded mode the outer Layout supplies the Core definition.
 
@@ -201,7 +199,7 @@ The manifest is a JSON-safe, detached, recursively frozen typed-artifact payload
 | `renderTable(..., { composites })` | `renderTable(..., { compile: { composites } })`                            |
 | Embedded Table `onManifest`        | Outer `<Layout reconciler={{ shouldCaptureArtifacts: true }} onArtifacts>` |
 
-Table always establishes its owner-local default preset from host `theme.mode`. Omitting `theme.name` uses that baseline directly. Selecting a named theme requires the host to inject a same-named `TableThemeDefinition` through `tableThemeDefinitions`; an unregistered name fails loudly. The definition returns `{ defaults?: TableDefaults }`, missing fields continue to inherit the default preset, and Source `defaultTable`, `defaultCellStyle`, `defaultVisual`, and explicit `layout.borders` override that result in order. Core `themeDefinitions` independently supplies the same-named Core definition, while host CSS remains in `containerStyle`; neither enters IRTable. The resolved manifest style result records `name`, `themeMode`, complete defaults, and defaults source layers.
+Table always establishes its owner-local default preset from host `theme.mode`. Omitting `theme.name` uses that baseline directly. Selecting a named theme requires the host to inject a same-named `TableThemeDefinition` through `tableThemeDefinitions`; an unregistered name fails loudly. The definition returns `{ defaults?: TableDefaults }`, missing fields continue to inherit the default preset, and Source `defaultTable` and explicit `layout.borders` override that result in order. Core `themeDefinitions` independently supplies the same-named Core definition, while host CSS remains in `containerStyle`; neither enters IRTable. The resolved manifest style result records `name`, `themeMode`, complete defaults, and defaults source layers.
 
 ## Related
 

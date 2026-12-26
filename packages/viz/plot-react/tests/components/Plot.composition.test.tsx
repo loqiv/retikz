@@ -362,14 +362,14 @@ describe('<Plot data>{marks} 组合 DSL', () => {
       data: { reference: '__plot' },
       transform: [{ operation: { kind: 'stack', params: { y: 'value' } } }],
       scales: [
-        { type: 'linear', name: '__angle' },
-        { type: 'linear', name: '__radius' },
+        { type: 'linear', name: '__x' },
+        { type: 'linear', name: '__y' },
         { type: 'ordinal', name: '__color' },
       ],
       coordinate: {
         type: 'polar2D',
-        angle: '__angle',
-        radius: '__radius',
+        x: '__x',
+        y: '__y',
         startAngle: 0,
         endAngle: 360,
         innerRadius: 0,

@@ -25,7 +25,7 @@ export const NodeLabelPlacement = {
 
 export type NodeLabelPlacement = ValueOf<typeof NodeLabelPlacement>;
 
-/** 校验标签在矩形类节点指定边上的归一化附着位置 */
+/** 节点边上归一化标签位置 */
 export const NodeLabelSidePositionSchema = strictObject({
   side: zodEnum(Side),
   fraction: NormalizedFractionSchema.optional().describe(
@@ -33,14 +33,14 @@ export const NodeLabelSidePositionSchema = strictObject({
   ),
 }).describe('Attaches the label to a point along one side of a box-like node.');
 
-/** 校验节点外侧标签引线的颜色、线宽与虚线样式 */
+/** 节点外侧标签引线样式 */
 export const NodeLabelPinSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   ...GraphicEffectsSchema.shape,
   opacity: OpacitySchema.optional().describe('Overrides the effective label opacity; omitted values inherit it.'),
 }).describe('Leader line style overrides for an outside node label.');
 
-/** 校验节点标签的非内容配置 */
+/** 不含文本内容的节点标签配置 */
 export const NodeLabelConfigSchema = strictObject({
   ...createLabelVisualStyleShape({
     textColor: 'Label text color; falls back to currentColor.',
@@ -76,7 +76,7 @@ export const NodeLabelConfigSchema = strictObject({
     ),
 }).describe('Node label configuration without text content.');
 
-/** 校验附着于节点边界的标签内容与配置 */
+/** 节点边界标签配置 */
 export const NodeLabelSchema = NodeLabelConfigSchema.safeExtend({ text: TextBlockSchema }).describe(
   "Adds a label separate from the node's main text, without affecting the node's size.",
 );

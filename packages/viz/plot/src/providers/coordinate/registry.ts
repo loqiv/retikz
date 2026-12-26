@@ -1,5 +1,5 @@
 import type { AnyCoordinateDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
 
 /**
@@ -15,11 +15,11 @@ export const BUILTIN_COORDINATES: ReadonlyArray<AnyCoordinateDefinition> = [
 /**
  * 解析坐标系 registry
  * @description 内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。
- *   返回值是一次 lowering 使用的完整 registry，后续通过 coordinate.type 找到 definition，再由该 definition.schema parse
- *   operation，并调用 definition.resolve 得到运行时 frame
+ *   返回值是一次编译使用的完整 registry，后续通过 coordinate.type 找到 definition，经由 definition.schema 解析
+ *   operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧
  * @param custom 自定义坐标定义；省略时仅注册内置坐标系
  * @returns 按坐标类型索引的完整定义表
- * @throws {RetikzPlotError} 位置角色重复或注册类型冲突
+ * @throws {RetikzPlotError} 位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突
  */
 export const resolveCoordinateRegistry = (
   custom?: ReadonlyArray<AnyCoordinateDefinition>,
@@ -30,10 +30,26 @@ export const resolveCoordinateRegistry = (
 
     for (const role of roles) {
       if (seen.has(role)) {
-        throw new RetikzPlotError(`plot: coordinate "${type}" has duplicate coordinate role: "${role}"`);
+        throw new RetikzPlotError(`plot: coordinate "${type}" has duplicate coordinate role: "${role}"`, {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: type, role },
+        });
       }
 
       seen.add(role);
+    }
+  };
+
+  const assertMaxAxisReservePasses = (type: string, maxPasses: number | undefined): void => {
+    if (maxPasses === undefined) return;
+    if (!Number.isInteger(maxPasses) || maxPasses < 1) {
+      throw new RetikzPlotError(
+        `plot: coordinate "${type}" maxAxisReservePasses must be a positive integer (got ${String(maxPasses)})`,
+        {
+          code: RetikzPlotErrorCode.LayoutInvalid,
+          details: { providerKey: type, received: maxPasses, expected: 'positive integer' },
+        },
+      );
     }
   };
 
@@ -42,14 +58,19 @@ export const resolveCoordinateRegistry = (
   for (const def of BUILTIN_COORDINATES) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
+    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     registry.set(type, def);
   }
 
   for (const def of custom ?? []) {
     const { type } = def;
     assertCoordinateRoles(type, def.roles);
+    assertMaxAxisReservePasses(type, def.maxAxisReservePasses);
     if (registry.has(type)) {
-      throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);
+      throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: type },
+      });
     }
 
     registry.set(type, def);

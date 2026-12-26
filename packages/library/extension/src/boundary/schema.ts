@@ -3,20 +3,20 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { array, number, strictObject, enum as zodEnum } from 'zod';
 
-/** 校验允许布置多槽位端口的矩形边方向枚举 */
+/** 多槽位端口支持的矩形边方向 */
 const BoundaryPortSideSchema = zodEnum([Side.Top, Side.Right, Side.Bottom, Side.Left]);
 
-/** 仅包含统一留白参数 `gap` 的基础连接面参数 Schema */
+/** 含统一留白的基础连接面参数 */
 const GapBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 });
 
-/** 校验四向主轴端口连接面（`cardinal`）的参数，支持统一外扩或内缩留白 `gap` */
+/** 四向主轴端口连接面参数 */
 export const CardinalBoundaryParamsSchema = GapBoundaryParamsSchema.describe(
   'Cardinal four-way midpoint port boundary parameters.',
 );
 
-/** 校验左右双端口连接面（`horizontalPorts`）的参数，支持留白 `gap` 与纵向位置偏移 `bias` */
+/** 左右双端口连接面参数 */
 export const HorizontalPortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
   bias: number()
@@ -26,7 +26,7 @@ export const HorizontalPortsBoundaryParamsSchema = strictObject({
     .describe('Normalized vertical port offset in [-1, 1], from top (-1) to bottom (1).'),
 }).describe('Horizontal left/right port boundary parameters.');
 
-/** 校验上下双端口连接面（`verticalPorts`）的参数，支持留白 `gap` 与横向位置偏移 `bias` */
+/** 上下双端口连接面参数 */
 export const VerticalPortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
   bias: number()
@@ -36,12 +36,12 @@ export const VerticalPortsBoundaryParamsSchema = strictObject({
     .describe('Normalized horizontal port offset in [-1, 1], from left (-1) to right (1).'),
 }).describe('Vertical top/bottom port boundary parameters.');
 
-/** 校验八向罗盘端口连接面（`compass`）的参数，支持统一外扩或内缩留白 `gap` */
+/** 八向罗盘端口连接面参数 */
 export const CompassBoundaryParamsSchema = GapBoundaryParamsSchema.describe(
   'Compass eight-way port boundary parameters.',
 );
 
-/** 校验胶囊外包络连接面（`capsule`）的参数，支持贴合模式 `fit` 与留白 `gap` */
+/** 胶囊外包络连接面参数 */
 export const CapsuleBoundaryParamsSchema = strictObject({
   fit: zodEnum(BoundaryFit)
     .default(BoundaryFit.Tight)
@@ -49,13 +49,13 @@ export const CapsuleBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the fitted capsule.'),
 }).describe('Capsule (stadium) connection boundary parameters.');
 
-/** 校验圆角矩形连接面（`roundedRect`）的参数，支持圆角半径 `radius` 与留白 `gap` */
+/** 圆角矩形连接面参数 */
 export const RoundedRectBoundaryParamsSchema = strictObject({
   radius: NonNegativeNumberSchema.default(8).describe('Corner radius in user units; clamped to half the shorter side.'),
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 }).describe('Rounded rectangle connection boundary parameters.');
 
-/** 校验多槽位端口连接面（`sidePorts`）的参数，支持每边槽位数 `count`、启用边列表 `sides` 与留白 `gap` */
+/** 多槽位边框端口连接面参数 */
 export const SidePortsBoundaryParamsSchema = strictObject({
   count: number()
     .int()
@@ -71,7 +71,7 @@ export const SidePortsBoundaryParamsSchema = strictObject({
   gap: number().default(0).describe('Signed user-unit gap added to both half-axes of the boundary box.'),
 }).describe('Multi-slot perimeter port boundary parameters.');
 
-/** 校验四向独立边距矩形连接面（`paddedRect`）的参数，允许为四条边分别指定外扩或内缩距离 */
+/** 四向独立边距矩形连接面参数 */
 export const PaddedRectBoundaryParamsSchema = strictObject({
   top: number().default(0).describe('Signed user-unit margin applied to the top side.'),
   right: number().default(0).describe('Signed user-unit margin applied to the right side.'),
@@ -79,7 +79,7 @@ export const PaddedRectBoundaryParamsSchema = strictObject({
   left: number().default(0).describe('Signed user-unit margin applied to the left side.'),
 }).describe('Per-side padded rectangle connection boundary parameters.');
 
-/** 校验中心点连接面（`center`）的参数，支持相对于节点中心的局部偏移 `offsetX` 与 `offsetY` */
+/** 中心点连接面参数 */
 export const CenterBoundaryParamsSchema = strictObject({
   offsetX: number().default(0).describe('Horizontal offset from the node center in user units.'),
   offsetY: number().default(0).describe('Vertical offset from the node center in user units.'),

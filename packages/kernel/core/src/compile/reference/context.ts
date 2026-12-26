@@ -1,5 +1,3 @@
-import type { PropertyPath } from '@retikz/foundation';
-
 import type { Transform } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { CanonicalNodeBoundary, NodeBoundaryResolver } from '../../resolve';
@@ -7,28 +5,10 @@ import type { IRBetweenPosition, IRNodeTarget, IRPosition } from '../../schemas'
 import { isAnchor } from '../../shared';
 import type { ComposedScopeTransform } from '../_shared';
 import { applyScopeTransform, composeScopeTransform, inverseScopeTransform } from '../_shared';
-import type { BoundaryStore, CompiledBoundaryGeometry } from '../boundary';
+import type { BoundaryStore } from '../boundary';
 import { createBoundaryStore } from '../boundary';
 import { evaluatePositionTarget } from './target';
 import type { PositionReferenceView, PositionTargetEvaluateContext, ReferenceReadKind } from './types';
-
-/** 仅解析目标额外指定的连接面；视觉形状与默认连接面由几何消费端读取布局 */
-const bindTargetBoundary = (
-  geometry: CompiledBoundaryGeometry,
-  target: IRNodeTarget,
-  resolveExplicitBoundary?: NodeBoundaryResolver,
-  irPath?: PropertyPath,
-): CanonicalNodeBoundary | undefined => {
-  const boundary = target.boundary;
-  if (boundary === undefined || boundary === 'shape') return undefined;
-  if (resolveExplicitBoundary === undefined) return undefined;
-
-  return resolveExplicitBoundary(boundary, {
-    visualDefinition: geometry.shape.definition,
-    visualParams: geometry.shape.params,
-    irPath,
-  });
-};
 
 /** 创建位置求值上下文所需的编译状态 */
 export type InputPositionEvaluateContext = Readonly<{
@@ -64,10 +44,20 @@ export const createPositionEvaluateContext = (input: InputPositionEvaluateContex
 
   const toLocal = (world: IRPosition): IRPosition => inverseScopeTransform(world, transform);
   const toWorld = (local: IRPosition): IRPosition => applyScopeTransform(local, transform);
-  const bindNodeTargetBoundary = (target: IRNodeTarget, reference: PositionReferenceView) =>
-    'position' in reference.geometry
-      ? undefined
-      : bindTargetBoundary(reference.geometry, target, resolveExplicitBoundary, reference.irPath);
+  const bindNodeTargetBoundary = (
+    target: IRNodeTarget,
+    reference: PositionReferenceView,
+  ): CanonicalNodeBoundary | undefined => {
+    if ('position' in reference.geometry) return undefined;
+    const boundary = target.boundary;
+    if (boundary === undefined || boundary === 'shape' || resolveExplicitBoundary === undefined) return undefined;
+
+    return resolveExplicitBoundary(boundary, {
+      visualDefinition: reference.geometry.shape.definition,
+      visualParams: reference.geometry.shape.params,
+      irPath: reference.irPath,
+    });
+  };
 
   const evaluateNodeTargetPoint = (
     target: IRNodeTarget,

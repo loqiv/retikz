@@ -116,8 +116,8 @@ describe('文档拥有的主题预设', () => {
               ];
 
       expect(resolved.rules.slice(1).map(source => source.rule)).toEqual(expectedStyleRules);
-      expect(resolved.palette.shape).toHaveLength(8);
-      expect(resolved.palette.shape[4]).toEqual({
+      expect(resolved.defaults.palette.shape).toHaveLength(8);
+      expect(resolved.defaults.palette.shape[4]).toEqual({
         type: 'polygon',
         params: { sides: 3, rotate: -90 },
       });

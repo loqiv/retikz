@@ -2,6 +2,7 @@ import { assertPositiveNumber, RetikzError } from '@retikz/foundation';
 import { RetikzRenderErrorCode } from '@retikz/render';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
+import type { Diagnostic } from './error.js';
 import type { PreparedDiagram } from './prepare.js';
 
 /** PNG 输出选项；不指定背景则保留透明通道 */
@@ -21,11 +22,13 @@ export interface RenderedPng {
   mediaType: 'image/png';
   /** PNG 二进制内容 */
   content: Uint8Array;
+  /** 渲染阶段收集的降级告警 */
+  warnings: Array<Diagnostic>;
 }
 
 /** 将已编译的 Scene 编码为 PNG；限制原生位图分配，不改变布局坐标 */
 export const renderPng = async (
-  { scene }: PreparedDiagram,
+  { scene, theme }: PreparedDiagram,
   { dpr = 1, background }: PngOptions = {},
 ): Promise<RenderedPng> => {
   assertPositiveNumber(
@@ -75,15 +78,20 @@ export const renderPng = async (
   }
 
   const { renderSceneToImage } = await import('@retikz/render/canvas-node');
+  const warnings: Array<Diagnostic> = [];
   try {
     const content = await renderSceneToImage(scene, {
       width,
       height,
       devicePixelRatio: dpr,
       background,
+      currentColor: theme === 'dark' ? '#f8fafc' : '#000000',
+      onWarn: warning => {
+        warnings.push({ code: `CANVAS_${warning.feature.toUpperCase()}_WARN`, message: warning.message });
+      },
       format: 'png',
     });
-    return { content, mediaType: 'image/png' };
+    return { content, mediaType: 'image/png', warnings };
   } catch (error) {
     if (
       error instanceof RetikzError &&

@@ -1,5 +1,5 @@
 import type { IRPolarPosition, IRStep } from '@retikz/core';
-import { BoundaryLabelSchema, PathLabelSchema, PolarPositionSchema, StepSchema, Vector2Schema } from '@retikz/core';
+import { BoundaryLabelSchema, PathLabelSchema, StepSchema, Vector2Schema } from '@retikz/core';
 import {
   createOpenStringSchema,
   JsonObjectSchema,
@@ -9,7 +9,7 @@ import {
 } from '@retikz/foundation';
 import type { Vector2 } from '@retikz/math';
 import type { infer as ZodInfer, input as ZodInput, ZodType } from 'zod';
-import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, discriminatedUnion, enum as zodEnum, lazy, literal, number, strictObject, union } from 'zod';
 
 import {
   RibbonAlignment,
@@ -21,12 +21,12 @@ import {
   BuiltinRibbonWidthProfile,
 } from './constants';
 
-/** 流带宽度函数名称校验 schema，允许内置名称（见 `BuiltinRibbonWidthProfile`）及任意自定义注册名称 */
+/** 流带宽度函数名称 */
 export const RibbonWidthProfileNameSchema = createOpenStringSchema(BuiltinRibbonWidthProfile).describe(
   'Ribbon width profile name assembled from Extension profile definitions and provider contributions.',
 );
 
-/** 内置圆弧端帽（`arc`）的参数校验 schema，在端面局部坐标系中描述圆心、半径与扫掠范围 */
+/** 圆弧端帽参数配置 */
 export const RibbonArcCapSchema = strictObject({
   /** 端面局部坐标系中的圆心 `[x, y]`，其中 `x` 沿外向 `outward`，`y` 沿截面轴 `sectionAxis` */
   center: Vector2Schema.describe('Circle center in the cap frame: outward x and section-axis y.'),
@@ -39,7 +39,7 @@ export const RibbonArcCapSchema = strictObject({
   sweep: zodEnum(RibbonArcCapSweep).default('short').describe('Short or long circular sweep.'),
 }).describe('Circular cap parameters in the endpoint frame.');
 
-/** 流带端帽引用的校验 schema，通过注册名称与可选 JSON 参数引用内置或自定义端帽 */
+/** 流带端帽引用配置 */
 export const RibbonCapSchema = strictObject({
   /** 已注册的端帽名称，可使用内置名称（见 `BuiltinRibbonCap`）或自定义注册名 */
   name: createOpenStringSchema(BuiltinRibbonCap).describe(
@@ -49,7 +49,7 @@ export const RibbonCapSchema = strictObject({
   params: JsonObjectSchema.optional().describe('JSON-safe cap parameters.'),
 }).describe('Reference to a registered ribbon cap.');
 
-/** 流带宽度控制点的校验 schema，约束中心线归一化位置 `offset` 与该处非负宽度 `value` */
+/** 流带宽度控制点配置 */
 export const RibbonWidthStopSchema = strictObject({
   /** 控制点沿中心线弧长的归一化位置，取值范围为 `[0, 1]` */
   offset: NormalizedFractionSchema.describe('Normalized position along the centerline.'),
@@ -57,7 +57,7 @@ export const RibbonWidthStopSchema = strictObject({
   value: NonNegativeNumberSchema.describe('Ribbon width in user units at this stop.'),
 }).describe('One stop in a sampled ribbon width curve.');
 
-/** 多控制点宽度规则（`stops`）的校验 schema，要求至少两个控制点并可指定插值方式，编译期会按 `offset` 升序排列 */
+/** 多控制点流带宽度规则 */
 export const StopsRibbonWidthSchema = strictObject({
   /** 多控制点宽度策略判别字段 */
   kind: literal('stops').describe('Discriminator for stop-based width rules.'),
@@ -72,7 +72,7 @@ export const StopsRibbonWidthSchema = strictObject({
   interpolation: zodEnum(RibbonWidthInterpolation).default('linear').describe('Curve between adjacent widths.'),
 }).describe('Width stops alone produce a continuous linear ramp. For a staircase, set interpolation to step.');
 
-/** 宽度函数引用规则（`profile`）的校验 schema，校验已注册宽度函数名称及可选 JSON 参数 */
+/** 宽度函数引用规则 */
 export const ProfileRibbonWidthSchema = strictObject({
   /** 宽度函数策略判别字段 */
   kind: literal('profile').describe('Discriminator for registered width profiles.'),
@@ -82,7 +82,7 @@ export const ProfileRibbonWidthSchema = strictObject({
   params: JsonObjectSchema.optional().describe('JSON-safe profile parameters.'),
 }).describe('A registered width profile reference.');
 
-/** 固定宽度规则（`fixed`）的校验 schema，使整条流带沿中心线保持恒定非负宽度 */
+/** 固定流带宽度规则 */
 export const FixedRibbonWidthSchema = strictObject({
   /** 固定宽度策略判别字段 */
   kind: literal('fixed').describe('Fixed width discriminator.'),
@@ -90,7 +90,7 @@ export const FixedRibbonWidthSchema = strictObject({
   value: NonNegativeNumberSchema.describe('Constant ribbon width.'),
 });
 
-/** 首尾渐变宽度规则（`taper`）的校验 schema，沿中心线弧长在起点与终点宽度之间插值过渡 */
+/** 首尾渐变流带宽度规则 */
 export const TaperRibbonWidthSchema = strictObject({
   /** 首尾渐变宽度策略判别字段 */
   kind: literal('taper').describe('Endpoint taper discriminator.'),
@@ -105,7 +105,7 @@ export const TaperRibbonWidthSchema = strictObject({
   interpolation: zodEnum(RibbonTaperInterpolation).default('linear').describe('Width interpolation along arc length.'),
 });
 
-/** 流带宽度规则的判别联合 schema，按 `kind` 区分 `fixed`、`taper`、`stops` 与 `profile` 四种互斥策略 */
+/** 流带宽度规则配置 */
 export const RibbonWidthSchema = discriminatedUnion('kind', [
   FixedRibbonWidthSchema,
   TaperRibbonWidthSchema,
@@ -113,10 +113,19 @@ export const RibbonWidthSchema = discriminatedUnion('kind', [
   ProfileRibbonWidthSchema,
 ]);
 
-/**
- * 流带端面截面轴向的校验 schema
- * @description 接受角度数值（单位为度，`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]` 或不引用命名原点的极坐标对象
- */
+/** 不允许命名原点的极坐标流带方向 */
+const RibbonPolarDirectionSchema: ZodType<RibbonPolarDirection, RibbonPolarDirection> = strictObject({
+  /** 极坐标原点，仅支持二维坐标向量或嵌套极坐标方向，省略时默认为 `[0, 0]` */
+  origin: union([Vector2Schema, lazy(() => RibbonPolarDirectionSchema)])
+    .optional()
+    .describe('Cartesian origin [x, y] or nested polar direction; defaults to [0, 0]. Named origins are not allowed.'),
+  /** 屏幕坐标系中自 +x 轴顺时针起算的角度（度） */
+  angle: number().describe('Degrees clockwise from +x in screen coordinates.'),
+  /** 极径长度（用户单位） */
+  radius: number().describe('Radius or distance in user units.'),
+}).describe('Polar direction sugar converted to a vector before normalization; named origins are disallowed.');
+
+/** 流带端面截面轴向 */
 export const RibbonDirectionSchema = union([
   number().describe('Direction angle in degrees, where 0 points to the positive x axis.'),
   Vector2Schema.refine(([x, y]) => x !== 0 || y !== 0, {
@@ -124,22 +133,13 @@ export const RibbonDirectionSchema = union([
   }).describe(
     'Direction vector [x, y]; Position tuples share the same shape and are treated as vectors from the origin.',
   ),
-  PolarPositionSchema.superRefine((position, context) => {
-    let origin = position.origin;
-    const path: Array<string> = ['origin'];
-    while (origin !== undefined && typeof origin !== 'string' && 'origin' in origin) {
-      origin = origin.origin;
-      path.push('origin');
-    }
-    if (typeof origin === 'string')
-      context.addIssue({ code: 'custom', path, message: 'Ribbon direction cannot use a named origin.' });
-  }).describe('PolarPosition sugar converted to a vector before normalization.'),
+  RibbonPolarDirectionSchema,
 ]).describe('Endpoint section axis as an angle, Vector2/Position tuple, or PolarPosition sugar.') as ZodType<
   IRRibbonDirection,
   IRRibbonDirection
 >;
 
-/** 流带起点或终点端面配置的校验 schema，包含端帽边界标签、截面轴向与端帽样式 */
+/** 流带端面与端帽配置 */
 export const RibbonEndpointSchema = strictObject({
   /** 附着在最终端帽边界上的可选边界标签 */
   label: BoundaryLabelSchema.optional().describe('Label attached to the final endpoint cap boundary.'),
@@ -159,7 +159,7 @@ export const RibbonEndpointSchema = strictObject({
   ),
 }).describe('Endpoint-local ribbon properties such as section direction and cap.');
 
-/** 固定数量采样策略（`fixed`）的校验 schema，将横截面基础采样数限定在 2 到 512 的整数范围内 */
+/** 固定数量流带采样策略 */
 export const RibbonFixedSamplingSchema = strictObject({
   /** 固定采样策略判别字段 */
   kind: literal('fixed').describe('Use a fixed number of cross-section samples.'),
@@ -171,7 +171,7 @@ export const RibbonFixedSamplingSchema = strictObject({
     .describe('Number of cross-section samples used to approximate the ribbon polygon.'),
 }).describe('Fixed ribbon sampling strategy.');
 
-/** 长度自适应采样策略（`adaptive`）的校验 schema，按中心线弧长与目标段长估算基础采样数并限制上限 */
+/** 长度自适应流带采样策略 */
 export const RibbonAdaptiveSamplingSchema = strictObject({
   /** 自适应采样策略判别字段 */
   kind: literal('adaptive').describe('Choose a sample count from path length and tolerance.'),
@@ -184,7 +184,7 @@ export const RibbonAdaptiveSamplingSchema = strictObject({
   maxSamples: number().int().min(2).max(512).default(512).describe('Optional upper bound for generated samples.'),
 }).describe('Length-aware adaptive ribbon sampling strategy.');
 
-/** 流带基础采样策略的判别联合 schema，按 `kind` 区分固定采样与自适应采样；控制点等几何特征点会额外保留 */
+/** 流带基础采样策略 */
 export const RibbonSamplingSchema = discriminatedUnion('kind', [
   RibbonFixedSamplingSchema,
   RibbonAdaptiveSamplingSchema,
@@ -192,7 +192,7 @@ export const RibbonSamplingSchema = discriminatedUnion('kind', [
   'Ribbon boundary sampling strategy; additional feature points are preserved independently of the base sample count.',
 );
 
-/** 流带中心线标签的校验 schema，基于路径标签移除中断与间隙选项，并增加带内/带外放置位置 `placement` */
+/** 流带中心线标签配置 */
 export const RibbonLabelSchema = PathLabelSchema.omit({ interrupt: true, gap: true }).extend({
   /** 标签相对于流带轮廓的放置位置；省略时按 `'outside'` 处理，设为 `'inside'` 且未指定 `side` 时默认居中 */
   placement: zodEnum(RibbonLabelPlacement)
@@ -204,7 +204,7 @@ export const RibbonLabelSchema = PathLabelSchema.omit({ interrupt: true, gap: tr
 
 const DEFAULT_RIBBON_ENDPOINT = RibbonEndpointSchema.parse({});
 
-/** 中心线模式（`centerline`）流带选项的校验 schema，根据中心线与宽度、对齐、采样和端面规则生成流带轮廓 */
+/** 中心线模式流带选项 */
 export const CenterlineRibbonPathOptionsSchema = strictObject({
   /** 沿流带中心线放置的单个或多个标签；端帽标签需配置在 `start.label` 或 `end.label` 中 */
   label: union([RibbonLabelSchema, array(RibbonLabelSchema).min(1)])
@@ -249,10 +249,10 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
   align: zodEnum(RibbonAlignment).default('center').describe('Width distribution relative to the centerline.'),
 });
 
-/** 复用 Core 的 `StepSchema` 校验，并将静态输入输出类型收窄为公开 JSON 步骤类型 `IRStep` */
+/** 边界模式流带路径步骤 */
 const RibbonBoundaryStepSchema = StepSchema as ZodType<IRStep, IRStep>;
 
-/** 边界模式（`boundary`）流带选项的校验 schema，直接采用作者提供的上下两条开放边界步骤闭合形成流带 */
+/** 边界模式流带选项 */
 export const BoundaryRibbonPathOptionsSchema = strictObject({
   /** 构造模式标识，固定为 `'boundary'` */
   mode: literal('boundary').describe('Preserve authored upper and lower curves.'),
@@ -262,7 +262,7 @@ export const BoundaryRibbonPathOptionsSchema = strictObject({
   lower: array(RibbonBoundaryStepSchema).min(2).describe('Open lower boundary steps.'),
 });
 
-/** 流带路径选项的判别联合 schema，按 `mode` 区分 `centerline` 与 `boundary` 两种构造模式 */
+/** 流带路径模式选项 */
 export const RibbonPathOptionsSchema = discriminatedUnion('mode', [
   CenterlineRibbonPathOptionsSchema,
   BoundaryRibbonPathOptionsSchema,

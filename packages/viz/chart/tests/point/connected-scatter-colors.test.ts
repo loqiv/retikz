@@ -82,7 +82,7 @@ const render = (properties: Record<string, unknown> = {}, series = true, extras:
   const all = descendants(
     materialize(
       lowerPlotWithLineage(
-        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: palette, series: palette } } },
+        { ...plot, defaultPlot: { ...plot.defaultPlot, palette: { categorical: palette } } },
         { rows },
         { layout: { width: 480, height: 320 }, environment: {} },
       ).children,
@@ -217,4 +217,80 @@ it('显式标记继承 muted 不透明度且可覆盖', () => {
       path => (typeof path.style?.opacity === 'object' ? path.style.opacity.stroke : undefined) === 0.9,
     ),
   ).toBe(true);
+});
+
+it('colorMode=mark 遇到外部同名比例尺时自动分配无冲突 scale 标识并保持图例一致', () => {
+  const source = ConnectedScatterChartSchema.parse({
+    namespace: 'chart',
+    type: 'point',
+    data: { reference: 'rows' },
+    recipe: {
+      chartType: 'connected-scatter',
+      encodings: {
+        x: 'x',
+        y: 'y',
+        order: 'order',
+        series: { field: 'series', scale: { operation: { type: 'ordinal', name: 'series', range: palette } } },
+      },
+      properties: { colorMode: 'mark' },
+    },
+    plotExtension: {
+      scales: [
+        { type: 'linear', name: 'series.point' },
+        { type: 'linear', name: 'series.path' },
+      ],
+    },
+  });
+  const plot = resolveChartContent(source, {
+    theme: DEFAULT_CANONICAL_THEME,
+    recipe: connectedScatterChartDefinition,
+    chartThemeDefinitions: [],
+    runtime,
+  }).plot;
+
+  expect(plot.scales.map(scale => scale.name)).toEqual(
+    expect.arrayContaining(['series.point', 'series.path', 'series.point:1', 'series.path:1']),
+  );
+  expect(plot.marks[0]).toMatchObject({
+    type: 'path',
+    encodings: { stroke: { field: 'series', scale: 'series.path:1' } },
+  });
+  expect(plot.marks[1]).toMatchObject({
+    type: 'point',
+    encodings: { color: { field: 'series', scale: 'series.point:1' } },
+  });
+});
+
+it('colorMode=mark 遇到非 ordinal 序列比例尺时返回带精确路径的结构化错误', () => {
+  const source = ConnectedScatterChartSchema.parse({
+    namespace: 'chart',
+    type: 'point',
+    data: { reference: 'rows' },
+    recipe: {
+      chartType: 'connected-scatter',
+      encodings: {
+        x: 'x',
+        y: 'y',
+        order: 'order',
+        series: 'series',
+      },
+      properties: { colorMode: 'mark' },
+    },
+    plotExtension: {
+      scales: [{ type: 'linear', name: '__chart.connected-scatter.scale.series' }],
+    },
+  });
+
+  expect(() =>
+    resolveChartContent(source, {
+      theme: DEFAULT_CANONICAL_THEME,
+      recipe: connectedScatterChartDefinition,
+      chartThemeDefinitions: [],
+      runtime,
+    }),
+  ).toThrowError(
+    expect.objectContaining({
+      details: expect.objectContaining({ path: ['recipe', 'encodings', 'series', 'scale'] }),
+    }),
+  );
 });

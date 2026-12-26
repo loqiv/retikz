@@ -1434,12 +1434,24 @@ const nestedObjectSchema = (
   );
   if (matches.length === 1) return matches[0];
 
+  // 多个对象分支仅在必填/可选性上区分时（如 outAngle/inAngle 或 preset/offsetX），优先唯一匹配成员可选性的分支
+  const exactOptionality = matches.filter(schema =>
+    members.every(member => {
+      const field = schema.shape[member.name];
+      if (!field) return member.type === 'never' || member.type === 'undefined';
+      const isOptional = field instanceof z.ZodOptional || field instanceof z.ZodDefault;
+      return Boolean(member.optional) === isOptional;
+    }),
+  );
+  if (exactOptionality.length === 1) return exactOptionality[0];
+
   // 只查询联合分支的共享字段时，同一字段实例保证说明与默认值一致
+  const candidates = exactOptionality.length > 0 ? exactOptionality : matches;
   if (
-    matches.length > 1 &&
-    members.every(member => matches.every(branch => branch.shape[member.name] === matches[0].shape[member.name]))
+    candidates.length > 1 &&
+    members.every(member => candidates.every(branch => branch.shape[member.name] === candidates[0].shape[member.name]))
   )
-    return matches[0];
+    return candidates[0];
 
   return undefined;
 };

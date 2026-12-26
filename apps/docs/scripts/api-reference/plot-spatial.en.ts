@@ -7,11 +7,15 @@ const translations: Partial<Record<string, string>> = {
   'PlotScale 组件的 React 作者属性': 'React authoring props for the PlotScale component',
   '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向':
     'Bound position dimension; in polar coordinates `x` is angular and `y` is radial',
+  '绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向，自定义坐标系可绑定任意角色名':
+    'Bound position dimension; in polar coordinates `x` is angular and `y` is radial, and custom coordinates can bind any role name',
   '位置留白；分类比例尺保留类别域并压缩输出范围':
     'Position padding; categorical scales retain their category domain and compress the output range',
   '是否反转输出映射方向；省略或 `false` 时保持原方向':
     'Whether to reverse the output mapping direction; keeps the original direction when omitted or `false`',
   对数底数: 'Logarithm base',
+  幂次指数: 'Power exponent',
+  幂次位置比例尺: 'Power position scale',
   '显式数值或时间定义域；省略时从绑定数据推断':
     'Explicit numeric or temporal domain; inferred from bound data when omitted',
   '单值定义域的展开跨度；省略时按比例尺类型默认处理':
@@ -20,6 +24,17 @@ const translations: Partial<Record<string, string>> = {
   线性区宽度常数: 'Width constant of the linear region',
   对称对数位置比例尺: 'Symmetric logarithmic position scale',
   '除 `log` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log` and `symlog`',
+  '除 `log`、`pow` 与 `symlog` 外的连续位置比例尺': 'Continuous position scale other than `log`, `pow`, and `symlog`',
+  自定义比例尺类型名: 'Custom scale type name',
+  可选自定义定义域: 'Optional custom domain',
+  可选自定义值域: 'Optional custom range',
+  '透传给自定义 `ScaleDefinition.paramsSchema` 的 JSON 参数':
+    'JSON parameters passed through to the custom `ScaleDefinition.paramsSchema`',
+  作者侧内置的位置比例尺类型: 'Built-in position scale types supported by the authoring API',
+  '声明某个坐标维度所用的位置比例尺输入（支持内置与自定义比例尺及自定义坐标角色）':
+    'Input declaring the position scale for a coordinate dimension, supporting built-in and custom scales as well as custom coordinate roles',
+  '位置比例尺可配置的坐标维度（内置 `x` / `y` 或自定义坐标系角色名）':
+    'Coordinate dimensions configurable for position scales (built-in `x` / `y` or custom coordinate role names)',
   首尾留白在范围两端的分配比例: 'Distribution ratio of outer padding between the two range ends',
   '显式分类定义域优先。省略时按字段 `order` 排序，未指定排序时按首次出现顺序去重':
     'An explicit domain wins. Otherwise use the field `order`, then distinct categories in order of first appearance.',
@@ -62,12 +77,12 @@ const translations: Partial<Record<string, string>> = {
   '阈值分箱色阶比例尺 IR，按自定义升序断点切分颜色档位':
     'Threshold binned color scale IR partitioning colors by custom ascending breakpoints',
   '时间比例尺 IR，映射毫秒时间戳': 'Time scale IR mapping millisecond timestamps',
-  '归一化位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一形态':
-    'Normalized position scale interface exposing a uniform shape for continuous, band, and point scales to projectors and guides',
-  '统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`':
-    'Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales',
-  '分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）；反映最新 `setRange` 结果':
-    'Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call',
+  '归一化只读位置比例尺接口，使连续、带状与点比例尺对坐标投影和引导组件暴露统一不可变形态':
+    'Normalized read-only position scale interface exposing a uniform immutable shape for continuous, band, and point scales to projectors and guides',
+  '统一封装带宽、离散步长与刻度生成；连续比例尺与点比例尺的 `bandwidth` 恒为 `0`。范围变更通过内部重建产生新实例，绝不原地修改已发布比例尺':
+    'Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales. Range updates rebuild a new instance internally and never mutate published scales in place',
+  '分类带宽（连续或点比例尺为 `0`，带状比例尺为单个类别宽度）':
+    'Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales)',
   '将数据值映射为角色输出坐标（连续比例尺直接映射，band 取带宽中心，point 取点位）；非法值返回 `NaN`':
     'Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values',
   '返回当前输入定义域；连续比例尺返回 `[min, max]`，分类比例尺返回类别序列':
@@ -75,9 +90,6 @@ const translations: Partial<Record<string, string>> = {
   '返回当前实际生效的输出范围 `[start, end]`（已应用 `reverse`）':
     'Returns the effective output range `[start, end]` after applying `reverse`',
   '返回当前输出范围 `[start, end]`': 'Returns the current output range `[start, end]`',
-  '按逻辑布局范围 `[start, end]` 更新比例尺输出范围；若比例尺启用 `reverse` 则内部自动翻转':
-    'Updates the scale output range from a logical layout range `[start, end]`, automatically flipping it when `reverse` is enabled',
-  '更新比例尺输出范围 `[start, end]`': 'Updates the scale output range `[start, end]`',
   '指定 role 的逻辑布局范围覆盖（未应用目标比例尺 `reverse`）；用于 scaffold track 与 placement 约束传递角色范围':
     'Logical layout range overrides per role (before applying the target scale’s `reverse`), used by scaffold tracks and placement containment',
   '当前值域下的离散刻度步长；连续比例尺为 `0`': 'Discrete tick step under the current range; `0` for continuous scales',
@@ -149,15 +161,11 @@ const translations: Partial<Record<string, string>> = {
     'Normalized position scale shared by continuous, band, and point mappings for projectors and guides',
   '把「band 起点 vs 中心」「bandwidth 是否为 0」「类别 vs 数值刻度」收进一层；\n  下游（projector / guide / bar）只认 coordinate + bandwidth + ticks，不各自分支 scale 类型。\n  连续 scale 使用 bandwidth=0 + coordinate=scale(value)，与 band / point scale 对齐到同一接口':
     'Unifies band centers, bandwidth, and categorical or numeric ticks. Projectors, guides, and bars consume coordinate, bandwidth, and ticks without branching on the scale type. Continuous scales use bandwidth=0 and coordinate=scale(value).',
-  'band 宽（连续 / point = 0；band = scale.bandwidth()）；getter 反映 setRange 后的最新值':
-    'Band width: zero for continuous and point scales; the getter reflects the latest setRange call',
   '数据值 → 坐标（连续=scale(value)；band=band 中心；point=点位）；非法值返回 NaN，调用方据此跳过':
     'Maps a data value to a coordinate: continuous output, band center, or point position; invalid values return NaN for the caller to skip',
   '当前输入域；连续 scale 返回 [min, max]，分类 scale 返回类别序列':
     'Current input domain: [min, max] for continuous scales or an ordered category sequence',
   '当前 range [start, end]（屏幕坐标，y 可能倒置）': 'Current screen-coordinate range [start, end]; y may be reversed',
-  '设置 range（显式 range 的 scale 由 expand 决定是否调用）':
-    'Sets the range; expand determines whether this is called for scales with an explicit range',
   '最终 range 下的离散刻度间距（band / point 为正 step；continuous 为 0）':
     'Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales',
   'guide 标签格式化用的刻度值族；自定义 scale 可省略并保留原 tick 标签':
@@ -186,8 +194,8 @@ const translations: Partial<Record<string, string>> = {
   密采样闭合轮廓投影: 'Densely sampled closed contour projection',
   '原始角色值经各角色位置比例尺映射；支持角色空间位置调整时必须提供':
     'Maps raw role values through their position scales; required when role-space placement adjustments are supported',
-  '角色空间边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整':
-    'Coordinate boundary metrics required for role-space containment; when omitted, adjustments requiring automatic containment are unsupported',
+  '角色空间位置调整边界约束所需的坐标边界度量；未提供时不支持要求自动约束的位置调整':
+    'Coordinate boundary metrics required for role-space adjustment containment; when omitted, adjustments requiring automatic containment are unsupported',
   '二维通道投影便捷方法，委托 `projectRoles`；不适用时返回 `null`':
     'Convenience 2D channel projection delegating to `projectRoles`; returns `null` when inapplicable',
   '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元\n将各角色的尺度输出区间投影为可绘制单元几何':
@@ -222,8 +230,6 @@ const translations: Partial<Record<string, string>> = {
   '图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费':
     'Legend reservation area; built-in coordinates narrow the plot area accordingly, while custom coordinates may consume it as needed',
   运行时坐标帧能力契约: 'Capability contract for runtime coordinate frames',
-  '内置坐标系与自定义注册坐标系均满足此接口；内置帧可附带专属字段并由类型守卫收窄。\n  编译阶段构造一次，供图元、引导组件与定位器共享；遇到非有限输入时投影返回 `null`':
-    'Satisfied by both built-in and custom registered coordinates; built-in frames may carry specialized fields narrowed by type guards. Constructed once during compilation and shared by marks, guides, and locators; projection returns `null` for non-finite inputs',
   '将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元':
     'Optional projection from an orthogonal unit to drawable geometry; enables interval marks when provided',
   '`createCoordinateFrame` 的可选运行时能力配置':
@@ -247,7 +253,8 @@ const translations: Partial<Record<string, string>> = {
     'Custom coordinate configuration whose projection behavior is supplied by a runtime `CoordinateDefinition`',
   '一维极坐标圆周坐标系配置（polar1D）': 'One-dimensional polar circular coordinate configuration (polar1D)',
   '二维极坐标系配置（polar2D）': 'Two-dimensional polar coordinate configuration (polar2D)',
-  位置角色重复或注册类型冲突: 'Position roles are duplicated or conflict with an existing registered type',
+  '位置角色重复、`maxAxisReservePasses` 非正整数或注册类型冲突':
+    'Position roles are duplicated, `maxAxisReservePasses` is not a positive integer, or the registered type conflicts',
   '`<Plot coordinate>` 入口形态：字符串简写、内置对象配置或自定义坐标配置':
     '`<Plot coordinate>` input: string shorthand, built-in object configuration, or custom coordinate configuration',
   'registry 内部使用的宽类型': 'Wide type used by the registry',
@@ -259,12 +266,8 @@ const translations: Partial<Record<string, string>> = {
     'Optional scale binding with its generic type erased; narrow the operation with the schema before invocation',
   '不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse':
     'Definitions have different schema types; the registry only needs to extract type and parse operations',
-  '正交 cell（scale 输出空间的一段 primary 带 × 一段 secondary 区间）':
-    'Orthogonal cell: a primary band multiplied by a secondary interval in scale output space',
-  '区间类 mark（interval / sector / rect）的坐标系无关描述：cartesian primary=x 像素带 [lo,hi]、\n  secondary=y 像素 [base,value]；polar primary=角度带 [start°,end°]、secondary=半径 [inner,outer]。\n  frame.projectCell 把它投影成 CellGeometry。区间端点不要求有序（投影方各自处理方向 / swap）':
-    'Coordinate-independent input for interval, sector, and rectangle marks. Cartesian primary is an x pixel band and secondary a y interval; polar primary is an angular band in degrees and secondary a radial interval. frame.projectCell projects it to CellGeometry. Endpoints need not be ordered; each projection handles direction.',
-  '按位置角色记录的输出区间；各坐标系只读取自己声明的 roles':
-    'Output intervals indexed by position role; each coordinate reads only its declared roles',
+  '坐标系无关的正交单元，按位置角色记录比例尺输出空间中的区间（端点不要求有序），供 `projectCell` 投影为 `CellGeometry`':
+    'Coordinate-independent orthogonal cell mapping position roles to scale-output intervals (endpoints need not be ordered), projected to `CellGeometry` by `projectCell`',
   'frame 投影 cell 的产物：闭式快路（rect / sector）⊕ contour 兜底（判别 union）':
     'Projected cell geometry: closed-form rectangles or sectors, or a contour',
   'cartesian → rect（轴对齐矩形）、polar → sector（环楔），皆 O(1) 闭式参数；曲线 / 自定义 frame\n  经自身投影把四边密采样成 contour 顶点环。mark 侧据 kind 统一装配 core Node（rect→rectangle、sector→sector、\n  contour→contour shape），不再按坐标系分叉':
@@ -324,7 +327,6 @@ const translations: Partial<Record<string, string>> = {
     'Optional binding between operation fields and position roles; defaults to fields with the same names as the roles',
   "完整 coordinate operation schema；必须含非空 z.literal('type') 供 registry 提取注册键":
     'Complete coordinate operation schema with a nonempty literal type field used as the registry key',
-  '坐标系 definition.resolve 的共享上下文': 'Shared context for coordinate definition.resolve',
   '这里暴露的是坐标系无关的能力：画布尺寸、数据取值、scale 解析、guide 下沉与 provenance。\n  definition 不应该绕过这些 helper 另建平行数据 / scale 语义':
     'Provides coordinate-independent capabilities: canvas dimensions, data access, scale resolution, guide lowering, and provenance. Definitions should use these helpers to preserve shared data and scale semantics.',
   '校验 interval / area 等依赖 baseline 的 mark 是否可安全使用当前 scale 类型（type 串，含自定义）':
@@ -359,14 +361,11 @@ const translations: Partial<Record<string, string>> = {
     'Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range',
   'provenance 上下文，透传给 guide 下沉以保留诊断来源':
     'Provenance context passed into guide lowering to retain diagnostic sources',
-  '解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver':
-    'Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers',
+  '解析轴 / 网格候选刻度': 'Resolves candidate axis and grid ticks',
   '读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud':
     'Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly',
   '解析某个定位角色的 scale operation；未指定 scaleName 时按数据推导默认 scale（含自定义 type）':
     'Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types',
-  '按 guide density 从候选刻度中筛出可见刻度；由 resolve 层注入':
-    'Filters candidate ticks by guide density; injected by the resolve layer',
   '指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band':
     'Final range for a role, allowing scaffold tracks to map local roles into their track band',
   '已解析的外部数据行；高级坐标系可按需读取完整数据': 'Resolved external data rows available to advanced coordinates',
@@ -447,8 +446,8 @@ const translations: Partial<Record<string, string>> = {
   '按 Definition 契约读取已精确解析的 coordinate operation 的位置 scale 名称':
     'Reads position scale names from an already parsed coordinate operation according to its definition',
   '解析坐标系 registry': 'Resolves the coordinate registry',
-  '内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。\n  返回值是一次 lowering 使用的完整 registry，后续通过 coordinate.type 找到 definition，再由该 definition.schema parse\n  operation，并调用 definition.resolve 得到运行时 frame':
-    'Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one lowering pass: coordinate.type selects a definition, its schema parses the operation, and resolve produces the runtime frame.',
+  '内置坐标系总是先注册；用户自定义 definition 不能覆盖内置 type，也不能彼此重复。\n  返回值是一次编译使用的完整 registry，后续通过 coordinate.type 找到 definition，经由 definition.schema 解析\n  operation，并由 `resolve/coordinate` 编排 `layout` 与 `createFrame` 得到运行时坐标帧':
+    'Built-ins are registered first. Custom definitions cannot replace built-in types or duplicate each other. The returned registry is used for one compile pass: `coordinate.type` selects a definition, `definition.schema` parses the operation, and `resolve/coordinate` orchestrates `layout` and `createFrame` to construct the runtime coordinate frame.',
   坐标定义及其位置角色和可选绑定钩子: 'Coordinate definition with its roles and optional binding hooks',
   已按该定义解析的坐标操作: 'Coordinate operation already parsed by this definition',
   当前定义角色上的具名比例尺绑定: 'Named scale bindings for the roles of the current definition',
@@ -510,10 +509,10 @@ const translations: Partial<Record<string, string>> = {
     'Whether screen-axis monotone curves (`monotoneX` / `monotoneY`) are supported; falls back to `linear` when `false`',
   '是否支持闭合或基线闭合的 `PathMark`（`closed: true`、`closure` 或 `encodings.closure.baseline`）':
     'Whether closed or baseline-closed `PathMark` paths (`closed: true`, `closure`, or `encodings.closure.baseline`) are supported',
-  '校验并规范化单元级 `properties.projection`；未提供时传入 `projection` 将报错':
-    'Validate and normalize cell-level `properties.projection`; passing `projection` raises an error when omitted',
-  '校验并规范化线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
-    'Validate and normalize segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
+  '解析并校验单元级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Parse and validate cell-level `properties.projection`; passing `projection` raises an error when omitted',
+  '解析并校验线段/轨迹级 `properties.projection`；未提供时传入 `projection` 将报错':
+    'Parse and validate segment/polyline-level `properties.projection`; passing `projection` raises an error when omitted',
   '当前坐标系接受并已校验的单元投影覆盖参数（含静态 `properties.projection` 与伴生通道逐行覆盖）':
     'Validated cell projection overrides accepted by the active coordinate system (including static `properties.projection` and per-row companion channel overrides)',
   'Polar2D 单元投影覆盖配置': 'Polar2D cell projection override options',
@@ -541,6 +540,576 @@ const translations: Partial<Record<string, string>> = {
     'Cell projection overrides: built-in coordinate cell projection options or an open JSON object for custom coordinates',
   '线段与轨迹投影覆盖配置：内置坐标系线段投影选项或自定义坐标系开放 JSON 对象':
     'Segment and polyline projection overrides: built-in coordinate segment projection options or an open JSON object for custom coordinates',
+  '内置 `PositionEncodingSchema` 接受从 `x` 开始的连续角色（`x`、`x/y`、`x/y/z`）；\n角色是否被当前坐标系支持由 `definition.roles` 在 lowering 阶段校验':
+    'Built-in `PositionEncodingSchema` accepts contiguous roles starting from `x` (`x`, `x/y`, `x/y/z`). Whether a role is supported by the active coordinate system is validated against `definition.roles` during lowering.',
+  数学映射在位置坐标轴上被消费时的几何与刻度策略:
+    'Geometry and tick consumption policy when a mathematical scale mapping drives a positional axis',
+  映射在位置空间中的连续性: 'Continuity of the mapping in positional space',
+  '是否允许 interval 或闭合面积使用零基线': 'Whether interval marks or closed areas may use a zero baseline',
+  轴刻度的测量类型: 'Measurement type used for axis ticks',
+  在半径平方空间处理留白: 'Applies domain padding in squared-radius space',
+  '发散色阶比例尺 IR，以中点为基准向高低两侧连续渐变':
+    'Diverging color scale IR interpolating continuously from a midpoint toward low and high ends',
+  '分位数分箱比例尺 IR，按样本分位数等量切分档位并映射离散输出':
+    'Quantile binned scale IR partitioning samples into equal-count quantile bins mapped to discrete outputs',
+  '等宽分箱比例尺 IR，按值域等宽切分档位并映射离散输出':
+    'Quantize binned scale IR partitioning the domain into equal-width bins mapped to discrete outputs',
+  '顺序色阶比例尺 IR，将连续数值单向渐变映射到色带':
+    'Sequential color scale IR interpolating continuous numeric values monotonically along a color ramp',
+  '阈值分箱比例尺 IR，按固定升序断点切分档位并映射离散输出':
+    'Threshold binned scale IR partitioning inputs by ascending breakpoints mapped to discrete outputs',
+  坐标系位置维度角色: 'Coordinate positional dimension role',
+  '第一维度位置角色（笛卡尔水平轴或极坐标角向）':
+    'First positional dimension role (Cartesian horizontal axis or polar angle)',
+  '第二维度位置角色（笛卡尔竖直轴或极坐标径向）':
+    'Second positional dimension role (Cartesian vertical axis or polar radius)',
+  第三维度位置角色: 'Third positional dimension role',
+  坐标系位置维度角色取值: 'Coordinate positional dimension role value',
+  判断字符串是否为有效的位置维度角色: 'Checks whether a string is a valid positional dimension role',
+  '坐标单元投影得到的 Core 节点几何描述': 'Core node geometry produced by projecting a coordinate cell',
+  '语义锚点（供数据点锚点与定位器使用）；省略时等于 `position`':
+    'Semantic anchor used by datum anchors and locators; defaults to `position` when omitted',
+  '透传给 Core 节点顶层的圆角半径（若已写入 `shape.params` 则省略）':
+    'Corner radius forwarded to the top-level Core node (omitted when already encoded in `shape.params`)',
+  '可选节点最小尺寸布局（如闭式矩形宽高或等宽高标量）':
+    'Optional minimum node size layout (such as closed-form rectangle width/height or uniform scalar size)',
+  '写入 Core IRNode.position 的基准位置': 'Base position written to Core `IRNode.position`',
+  '目标 Core 节点形状；省略时使用 Core 默认矩形':
+    'Target Core node shape; defaults to Core’s default rectangle when omitted',
+  '作者声明的节点圆角半径（用户坐标单位）；由投影方按产出几何形态消费':
+    'Authored corner radius in user units; consumed by the projector according to the emitted geometry',
+  '基于通用 `CoordinateFrame` 下沉角色坐标轴的统一入口，依赖 `frame.roleScales` 与 `frame.projectRoles`':
+    'Unified entry for lowering role axes from a generic `CoordinateFrame`, using `frame.roleScales` and `frame.projectRoles`',
+  '在已有坐标帧上直接下沉网格图层（可选）；未提供或返回 `undefined` 时由管线回退到完整坐标解析':
+    'Optional fast path to lower grid layers directly from an existing coordinate frame; falls back to full coordinate resolution when omitted or returning `undefined`',
+  '原始角色值经各角色位置比例尺映射；支持角色空间位置调整与默认单元采样时必须提供':
+    'Maps raw role values through their position scales; required for role-space placement adjustments and default cell sampling',
+  '当前坐标系绘图区背景与边框的 Core 节点几何描述；省略且 `supportsPlotArea !== false` 时回退为 `plotArea` 轴对齐矩形':
+    'Core node geometry for the plot-area background and border; falls back to the axis-aligned `plotArea` rectangle when omitted and `supportsPlotArea !== false`',
+  '将正交单元闭式或自定义投影为 Core 节点几何（可选），用于覆写默认多点采样多边形兜底':
+    'Optional closed-form or custom projection from an orthogonal cell to Core node geometry, overriding the default sampled-polygon fallback',
+  '退化或不可渲染单元返回 `null`': 'Returns `null` for degenerate or unrenderable cells',
+  '已映射角色值投影为屏幕坐标；支持角色空间位置调整与默认单元采样时必须提供':
+    'Projects mapped role values to screen coordinates; required for role-space placement adjustments and default cell sampling',
+  '各角色的位置比例尺（可选），供引导组件与区间图元构造使用':
+    'Optional position scales by role used by guides and interval mark construction',
+  '是否支持区间单元投影；显式设为 `false` 时关闭二维默认多点采样兜底':
+    'Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback',
+  '省略时，具备 `projectCell` 或二维 `projectMappedRoles` 的坐标帧自动支持单元投影':
+    'When omitted, frames with `projectCell` or 2D `projectMappedRoles` automatically support cell projection',
+  '在已有坐标帧上直接下沉网格图层的快速入口；未提供或返回 `undefined` 时回退完整坐标解析':
+    'Optional fast path to lower grid layers directly from an existing frame; falls back to full coordinate resolution when omitted or returning `undefined`',
+  '原始角色值经位置比例尺映射；支持角色空间位置调整与默认单元采样时须与 `projectMappedRoles` 一同提供':
+    'Maps raw role values through position scales; provide together with `projectMappedRoles` for role-space placement adjustments and default cell sampling',
+  '当前坐标系绘图区背景与边框的 Core 节点几何描述；省略时默认绘制 `plotArea` 轴对齐矩形':
+    'Core node geometry for the plot-area background and border; defaults to the axis-aligned `plotArea` rectangle when omitted',
+  '正交单元到 Core 节点几何的闭式或自定义投影覆写；省略时对二维 `projectMappedRoles` 坐标帧启用默认多点采样兜底':
+    'Optional closed-form or custom cell projection override; when omitted, 2D frames with `projectMappedRoles` use the default sampled-polygon fallback',
+  '已映射角色值投影到屏幕；支持角色空间位置调整与默认单元采样时须与 `mapRoles` 一同提供':
+    'Projects mapped role values to the screen; provide together with `mapRoles` for role-space placement adjustments and default cell sampling',
+  '各角色位置比例尺，供引导组件与区间图元构造使用；省略表示该坐标系不绘制坐标轴':
+    'Position scales by role for guides and interval marks; omission disables axis drawing',
+  '是否支持正交单元投影；显式设为 `false` 时关闭二维默认多点采样兜底':
+    'Whether orthogonal cell projection is supported; set to `false` to disable the 2D sampled-polygon fallback',
+  在已有坐标帧上直接下沉网格图层时提供的上下文:
+    'Context passed when lowering grid layers directly from an existing coordinate frame',
+  需要下沉网格的坐标轴引导配置列表: 'Axis guides whose grids should be lowered',
+  可选的角色引导范围覆盖: 'Optional role guide range overrides',
+  当前作用域内的图元列表: 'Marks in the current coordinate scope',
+  可选数据来源追踪上下文: 'Optional provenance tracking context',
+  '曲线边默认细分插值点数（不含起止端点）':
+    'Default number of interior subdivision sample points along a curved edge (excluding endpoints)',
+  判断坐标帧是否支持正交单元投影: 'Checks whether a coordinate frame supports orthogonal cell projection',
+  '坐标帧显式提供 `projectCell` 时返回 `true`；否则在未显式禁用 `supportsCellProjection: false` 且为具备 `projectMappedRoles` 的二维坐标帧时，启用默认多点采样多边形兜底':
+    'Returns `true` when `projectCell` is provided, or when `supportsCellProjection` is not `false` and the frame is 2D with `projectMappedRoles` (enabling the default sampled-polygon fallback)',
+  '是否可通过 `projectCoordinateCell` 将 `CoordinateCell` 投影为 `CellGeometry`':
+    'Whether `CoordinateCell` can be projected into `CellGeometry` via `projectCoordinateCell`',
+  '将正交单元投影为 Core 节点几何描述': 'Projects an orthogonal cell into Core node geometry',
+  "优先调用坐标帧自带的闭式或自定义 `projectCell`；未提供时，对满足 `canProjectCell` 的二维坐标帧使用 `densifyCellContour` 按四边采样生成闭合 `contour` 多边形（`connection: 'straight'` 直连四角并透传 `cornerRadius`，`connection: 'coordinate'` 按 `DEFAULT_CURVE_SAMPLES` 沿边采样并在逻辑角点按折线弧长退让生成圆角）":
+    "Prefers the frame's closed-form or custom `projectCell`; otherwise, for 2D frames satisfying `canProjectCell`, samples the four edges via `densifyCellContour` into a closed `contour` polygon (`connection: 'straight'` connects the four corners directly and forwards `cornerRadius`; `connection: 'coordinate'` samples edges using `DEFAULT_CURVE_SAMPLES` and fillets the logical corners by arc-length retreat)",
+  当前运行时坐标帧: 'Active runtime coordinate frame',
+  角色输出空间中的正交单元: 'Orthogonal cell in role output space',
+  '可选的连接模式、坐标系投影覆盖与圆角参数':
+    'Optional connection mode, coordinate projection overrides, and corner radius',
+  '投影后的 Core 节点几何描述；单元退化或不可渲染时返回 `null`':
+    'Projected Core node geometry, or `null` when the cell is degenerate or unrenderable',
+  '当坐标帧不支持单元投影或 `cell` 缺少所需角色区间时抛出':
+    'Throws when the frame does not support cell projection or `cell` is missing required role intervals',
+  '按需声明比例尺、分段投影、路径闭合、单元投影与网格下沉等能力':
+    'Declare optional role scales, split/segment/polyline projection, closed-path capabilities, cell projection, and grid lowering',
+  '外层轴溢出收敛的最大轮数（提供时注册阶段即校验须为有限正整数）；仅在提供 `refineAxisReserve` 时生效，省略时默认 `3`':
+    'Maximum outer axis-overflow convergence passes (validated eagerly at registration as a finite positive integer when provided); applies only when `refineAxisReserve` is provided, defaulting to `3`',
+  '泛型擦除后的可选轴溢出收敛回算钩子；调用前必须先用 `schema` 收窄 `operation`':
+    'Optional axis-overflow reserve refinement hook with generic type erased; narrow `operation` with `schema` before invocation',
+  在已有坐标帧上直接下沉坐标轴图层时提供的上下文:
+    'Context provided when lowering axis layers directly on an existing coordinate frame',
+  '按角色覆盖的自定义刻度（如区间边界推导出的刻度）':
+    'Custom ticks overridden per role (for example, ticks derived from interval bounds)',
+  引导标签与标题使用的基础字号: 'Base font size used for guide labels and titles',
+  '可选的角色引导范围覆盖；空对象表示回退布局范围，省略时沿用当前比例尺范围':
+    'Optional role guide range overrides; an empty object falls back to layout ranges, and omission uses the active scale ranges',
+  需要下沉的坐标轴引导配置列表: 'Axis guides to lower',
+  坐标轴标题与刻度标签之间的固定间距: 'Fixed spacing between axis titles and tick labels',
+  '当前 Plot 入口作用域绑定的 Core 文本块逻辑尺寸测量器':
+    'Core logical text-block size measurer bound to the active Plot entry scope',
+  '外层轴溢出收敛轮次传给 `CoordinateDefinition.refineAxisReserve` 的上下文':
+    'Context passed to `CoordinateDefinition.refineAxisReserve` during each outer axis-overflow convergence pass',
+  '当前轮次下沉得到的坐标轴图层（与 `guides` 一一对应，空轴为 `null`）':
+    'Axis layers lowered in the current pass (aligned one-to-one with `guides`, with `null` for empty axes)',
+  按角色覆盖的自定义刻度: 'Custom ticks overridden per role',
+  当前轮次已解析的坐标帧: 'Coordinate frame resolved in the current pass',
+  当前轮次参与布局的坐标轴配置列表: 'Axis guides participating in layout for the current pass',
+  当前轮次已解析的绘图区: 'Plot area resolved in the current pass',
+  解析轴候选刻度: 'Resolves candidate axis ticks',
+  '按 guide density 从候选刻度中筛出可见刻度': 'Filters candidate ticks into visible ticks by guide density',
+  'Core 文本块逻辑尺寸测量器': 'Core logical text-block size measurer',
+  '根据当前轮次已下沉的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛':
+    'Computes additional four-sided reserve from the current pass’s lowered axes; returns `null` when converged',
+  '将 coordinate operation 单遍解析为运行时 `frame` 与 `plotArea`':
+    'Resolves a coordinate operation in a single pass into a runtime `frame` and `plotArea`',
+  '当前 plot 内参与初始留白估算的 axis guide（只读）':
+    'Read-only axis guides in the current plot used for initial reserve estimation',
+  '暴露坐标系无关的画布尺寸、预留边距、数据收集、比例尺解析与刻度求解能力':
+    'Exposes coordinate-agnostic canvas dimensions, reserved margins, data collection, scale resolution, and tick resolution helpers',
+  '合并图例、布局装饰与外层轴溢出收敛后的四边预留；内置坐标系将其叠加到绘图区留白，自定义坐标系可按需消费':
+    'Combined four-sided reserve from legends, layout decorations, and outer axis-overflow convergence; built-in coordinates add it to plot-area margins, and custom coordinates may consume it as needed',
+  '按定位角色收集 mark 通道原始值；`includeBaseline` 用于需要把 baseline 纳入连续域的值轴':
+    'Collects raw mark channel values by position role; `includeBaseline` includes baseline values in continuous value domains',
+  '校验当前作用域内依赖 baseline 的图元（如 interval / area）是否可安全使用指定 scale 类型':
+    'Checks whether baseline-dependent marks in the active scope (such as intervals and areas) can safely use the specified scale type',
+  '这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，\n  roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 plotArea。内置坐标系和\n  自定义坐标系都应通过这个对象进入 registry，避免内置白名单与扩展补丁接口分叉':
+    'The sole registration unit for coordinate extensions: `schema` validates JSON coordinate operations, `roles` defines required mark position channels, and `resolve` turns a JSON operation into a runtime frame and `plotArea`. Both built-in and custom coordinates enter the registry through this contract to avoid split built-in/custom paths',
+  '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 与通用曲轴回退忽略该覆盖':
+    'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` and generic curved-axis fallback ignore this override',
+  '传入非空局部映射（如 `{ x: [...] }`）时未列角色回退布局范围，空对象全部回退布局范围，省略时沿用当前比例尺范围；刻度位置仍由当前映射比例尺决定，`polar1D` 忽略该覆盖':
+    'Partial overrides (such as `{ x: [...] }`) fall back to layout ranges for omitted roles, an empty object falls back to layout ranges for all roles, and omission uses active scale ranges; tick positions still use active mapping scales, and `polar1D` ignores this override',
+  '在已有坐标帧上直接下沉坐标轴图层（可选）': 'Optional frame-level axis lowering',
+  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位（供外层 `refineAxisReserve` 按下标对齐消费）；省略时回退通用曲轴下沉':
+    'Must return an array aligned one-to-one with `context.guides` in original order, keeping `null` slots for empty axes (so outer `refineAxisReserve` matches by index); falls back to generic curved axes when omitted',
+  '在已有坐标帧上直接下沉网格图层（可选）': 'Optional frame-level grid lowering',
+  '省略时，若作者显式开启并派发到当前帧的 `guide.grid` 将报错（主题默认网格不会触发报错）':
+    'When omitted, an author-explicit `guide.grid` dispatched to this frame throws (theme-default grids do not throw)',
+  '在已有坐标帧上直接下沉坐标轴图层的可选能力；须按 `guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴':
+    'Optional capability to lower axis layers directly on the frame; must return an array aligned one-to-one with `guides` keeping `null` for empty axes, falling back to generic curved axes when omitted',
+  '在已有坐标帧上直接下沉网格图层的可选能力；省略时若作者显式开启并派发到当前帧的 `guide.grid` 将报错':
+    'Optional capability to lower grid layers directly on the frame; throws when omitted and an author-explicit `guide.grid` dispatches to this frame',
+  '仅包含空间求解产物：`frame` 负责图元投影与可选轴/网格下沉，`plotArea` 供布局、裁切与定位器使用':
+    'Contains only spatial resolution outputs: `frame` handles mark projection and optional axis/grid lowering, and `plotArea` feeds layout, clipping, and locators',
+  'mark、guide 与 locator 共用的运行时坐标帧': 'Runtime coordinate frame shared by marks, guides, and locators',
+  创建运行时坐标帧: 'Creates a runtime coordinate frame',
+  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选投影与引导能力；未声明的能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional projection and guide capabilities from `options`; undeclared capabilities remain unavailable and fail explicitly when required',
+  '可选的坐标帧能力配置，详见 `CoordinateFrameOptions`':
+    'Optional coordinate frame capability configuration; see `CoordinateFrameOptions`',
+  '供图元、引导组件与定位器共用的坐标帧': 'Coordinate frame shared by marks, guides, and locators',
+  '坐标空间中的二维几何曲线（不耦合 Core Path/Scope，供轴基线与网格线共享）':
+    '2D geometric curve in coordinate space (decoupled from Core Path/Scope and shared by axis baselines and grid lines)',
+  折线或直线段: 'Polyline or straight segment',
+  '有序屏幕顶点序列（至少 2 个有限点）': 'Ordered screen-space vertices (at least 2 finite points)',
+  '是否闭合回连首点；省略为 `false`': 'Whether to connect the last vertex back to the first; defaults to `false`',
+  完整圆周: 'Complete circle',
+  圆心屏幕坐标: 'Screen coordinates of the circle center',
+  '圆周半径（正有限数）': 'Circle radius (positive finite number)',
+  圆弧段: 'Circular arc segment',
+  '圆弧半径（正有限数）': 'Arc radius (positive finite number)',
+  '起始角度（度，屏幕 `0° = +x`，顺时针向 `+y`）': 'Start angle in degrees (screen `0° = +x`, clockwise toward `+y`)',
+  '终止角度（度）': 'End angle in degrees',
+  坐标轴基线布局: 'Axis baseline layout',
+  轴基线几何曲线: 'Geometric curve of the axis baseline',
+  '可选端点箭头样式（复用 Core `IRPathArrow` 值原子；仅支持箭头的坐标系产出）':
+    'Optional endpoint arrow style (reusing Core `IRPathArrow` value atom; emitted only by coordinates that support arrows)',
+  单个形状刻度标记的几何位姿: 'Geometric pose of a single shaped tick mark',
+  刻度基点屏幕坐标: 'Screen coordinates of the tick anchor point',
+  指向刻度外侧的屏幕单位法向量: 'Screen-space unit normal pointing outward along the tick',
+  沿坐标轴方向的屏幕单位切向量: 'Screen-space unit tangent along the axis direction',
+  '单个已排布的坐标轴文本项（供刻度标签与轴标题共享，同时服务溢出收敛与下沉）':
+    'Positioned axis text item shared by tick labels and axis titles for both overflow convergence and lowering',
+  '文本内容（复用 Core `IRTextBlock` 值原子）': 'Text content (reusing Core `IRTextBlock` value atom)',
+  文本锚点屏幕坐标: 'Screen coordinates of the text anchor',
+  '未旋转文本块逻辑尺寸（复用 Core `TextBlockMetrics`；由布局阶段测定，供溢出收敛直接复用）':
+    'Unrotated logical text-block metrics (reusing Core `TextBlockMetrics`; measured during layout and reused directly by overflow convergence)',
+  '顺时针旋转角度（度）；省略表示 `0°`': 'Clockwise rotation angle in degrees; defaults to `0°`',
+  '文本水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按居中处理':
+    'Horizontal text alignment (reusing Core `NodeTextAlign` value atom); defaults to center',
+  '可选样式覆写；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承':
+    'Optional style override; inherits from the corresponding `IRPlotAxisGuide` part during lowering when omitted',
+  '单条坐标轴的纯领域几何布局结果（不含 Core Scope/Node/Path 与溯源字段）':
+    'Pure domain geometric layout for a single axis (excluding Core Scope/Node/Path and provenance fields)',
+  '坐标轴基线布局；关闭基线或无基线时省略': 'Axis baseline layout; omitted when the axis line is disabled or absent',
+  '线段刻度集合（每项为 `[起点, 终点]` 屏幕坐标）':
+    'Line tick segments (each item is a `[start, end]` pair in screen coordinates)',
+  '形状刻度位姿集合（由下沉阶段按 `guide.ticks.mark` 实例化）':
+    'Shaped tick poses instantiated from `guide.ticks.mark` during lowering',
+  '已完成旋转、避让与边界处理的刻度标签布局列表':
+    'Tick label layouts after rotation, collision avoidance, and boundary handling',
+  '已定位的坐标轴标题布局；未声明标题时省略': 'Positioned axis title layout; omitted when no title is declared',
+  '坐标轴几何布局上下文（不含溯源等下沉期字段）':
+    'Axis geometric layout context (excluding lowering-time fields such as provenance)',
+  待布局的坐标轴引导配置列表: 'Axis guide configurations to lay out',
+  可选的角色视觉跨度范围覆盖: 'Optional visual span range overrides per role',
+  '显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围；刻度位置仍由当前映射比例尺决定':
+    'Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to the coordinate system’s own layout ranges; tick positions still come from the active mapping scales',
+  单条网格线的几何投影上下文: 'Geometric projection context for a single grid line',
+  网格线对应的坐标位置角色: 'Coordinate position role of the grid line',
+  网格线在该角色输出空间中的投影坐标值: 'Projected coordinate value of the grid line in the role’s output space',
+  '显式给出的角色以该范围决定网格跨度，未列角色或省略整个对象时沿用当前坐标系自身布局范围':
+    'Listed roles use these ranges for grid span, while omitted roles or an omitted object fall back to the coordinate system’s own layout ranges',
+  '坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格曲线，不产出 Core IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs pure domain axis layouts and grid curves without Core IR)',
+  '将坐标位置角色映射为轴/网格批量判重使用的规范角色名（可选）':
+    'Maps a coordinate position role to the canonical role name used for axis/grid duplicate checks (optional)',
+  '例如极坐标将 `x` / `y` 分别映射为 `angular` / `radial`；省略时直接使用原位置角色名':
+    'For example, polar coordinates map `x` / `y` to `angular` / `radial`; uses the raw role name when omitted',
+  '按当前坐标系几何计算坐标轴布局（可选）': 'Computes axis layouts in the active coordinate geometry (optional)',
+  '须按 `context.guides` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
+    'Must return an array matching `context.guides` length and order, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
+  '将单条网格线投影为几何曲线（可选）': 'Projects a single grid line as a geometric curve (optional)',
+  '返回 `null` 表示该位置无可绘网格线；省略时，若作者显式启用并派发到当前帧的 `guide.grid` 将 fail-loud':
+    'Returns `null` when no drawable grid line exists at this coordinate; when omitted, an author-explicit `guide.grid` dispatched to this frame fails loudly',
+  '内置坐标系与自定义注册坐标系均实现此统一纯空间接口；每轮布局收敛构造独立不可变帧，收敛后的最终帧供图元、引导几何、位置调整与定位器共享；遇到非有限输入时投影返回 `null`':
+    'Unified pure-spatial contract implemented by both built-in and custom registered coordinates; each layout convergence pass constructs an independent immutable frame, and the converged final frame is shared by marks, guide geometry, position adjustments, and locators; projection returns `null` for non-finite inputs',
+  '通用曲轴沿当前角色的刻度采样，其他角色固定在各自的首个刻度，缺少对应比例尺时取零。省略此表时不绘制通用曲轴':
+    'Generic curved axes sample ticks along the active role while anchoring other roles at their first tick (or zero if no scale exists); omitting this table disables generic curved axes',
+  '`frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，可选 `guides` 提供坐标轴布局与网格曲线投影能力':
+    '`frame` provides pure spatial projection, `plotArea` feeds layout, clipping, and locators, and optional `guides` provides axis layout and grid curve projection',
+  'mark、位置调整与定位器共用的纯空间坐标帧':
+    'Pure spatial coordinate frame shared by marks, position adjustments, and locators',
+  '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，显式网格按无网格能力报错':
+    'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout and fails on explicit grid requests',
+  当前轮次已解析的纯空间坐标帧: 'Pure spatial coordinate frame resolved in the current pass',
+  '当前轮次计算出的坐标轴布局结果（与 `guides` 一一对应，空轴为 `null`）':
+    'Axis layouts computed in the current pass (aligned one-to-one with `guides`, with `null` for empty axes)',
+  '根据当前轮次已布局的坐标轴计算还需追加的四边留白；返回 `null` 表示已收敛':
+    'Computes additional four-sided reserve from the current pass’s laid-out axes; returns `null` when converged',
+  '将 coordinate operation 单遍解析为运行时 `frame`、`plotArea` 与可选 `guides` 几何能力':
+    'Resolves a coordinate operation in a single pass into a runtime `frame`, `plotArea`, and optional `guides` geometry capability',
+  '保留注册的真实 `type`，当 `roles.length === 2` 时自动将 `project` 委托给 `projectRoles([x, y])`（否则返回 `null`），并按 `options` 挂载可选空间投影能力；未声明的能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type`, delegates `project` to `projectRoles([x, y])` when `roles.length === 2` (otherwise returns `null`), and attaches optional spatial projection capabilities from `options`; undeclared capabilities remain unavailable and fail explicitly when required',
+  '可选的坐标帧空间能力配置，详见 `CoordinateFrameOptions`':
+    'Optional spatial capability configuration for the coordinate frame; see `CoordinateFrameOptions`',
+  '供图元、引导几何、位置调整与定位器共用的纯空间坐标帧':
+    'Pure spatial coordinate frame shared by marks, guide geometry, position adjustments, and locators',
+  '文本块中心屏幕坐标（与 Core 节点默认居中定位一致）':
+    'Screen coordinates of the text-block center (matching Core’s default centered node placement)',
+  "文本块内水平对齐方式（复用 Core `NodeTextAlign` 值原子）；省略按 `'center'` 处理":
+    "Horizontal alignment within the text block (reusing Core `NodeTextAlign` value atom); defaults to `'center'` when omitted",
+  '可选样式覆写（不含 `textAlign`，对齐统一由顶层 `textAlign` 表达）；省略时由下沉阶段从对应 `IRPlotAxisGuide` 部件继承':
+    'Optional style override (excluding `textAlign`, which is expressed solely by the top-level `textAlign` field); inherits from the corresponding `IRPlotAxisGuide` part during lowering when omitted',
+  待规范化的坐标位置角色: 'Coordinate position role to normalize',
+  批量位置唯一性校验使用的规范角色名: 'Canonical role name used for batch placement uniqueness validation',
+  '坐标轴几何布局上下文（含轴配置列表、字号、测量器与可选跨度覆盖）':
+    'Axis geometric layout context (containing guides, font size, text measurer, and optional span overrides)',
+  '与 `context.guides` 等长且一一对应的轴布局数组，空轴位置为 `null`':
+    'Axis layout array aligned one-to-one with `context.guides`, with `null` slots for empty axes',
+  '轴基线二维几何路径命令（复用 Core `PathCommand` 纯几何原语）':
+    '2D geometric path commands for the axis baseline (reusing Core `PathCommand` primitives)',
+  '坐标系提供的空间引导几何能力（仅产出纯领域轴布局与网格路径命令，不产出 Core 场景树 IR）':
+    'Spatial guide geometry capability provided by a coordinate system (outputs pure domain axis layouts and grid path commands without Core scene-tree IR)',
+  '将单条网格线投影为 Core `PathCommand` 二维几何路径（可选）':
+    'Projects a single grid line into Core `PathCommand` 2D geometry (optional)',
+  '设为 `null` 表示该坐标系显式不绘制网格（如一维直线轴），在刻度解析前静默跳过；省略（`undefined`）时，满足 `canProjectSegment` 的二维坐标系自动启用正交参数采样拟合兜底，一维或三维及以上坐标系在作者显式启用 `guide.grid` 时 fail-loud；提供函数时返回 `null` 表示该位置无可绘网格线':
+    'Set to `null` to opt out of grid lines before tick resolution (such as 1D straight axes); when omitted (`undefined`), 2D coordinates satisfying `canProjectSegment` automatically fall back to orthogonal parameter sampling and curve fitting, while 1D or 3D+ coordinates fail loudly when `guide.grid` is author-explicit; a callback returning `null` skips that individual line',
+  '单条网格线的角色、输出空间投影坐标与可选跨度覆盖':
+    'Role, projected output-space coordinate, and optional span overrides for a single grid line',
+  '网格线二维几何路径命令；该位置无可绘网格线时返回 `null`':
+    '2D geometric path commands for the grid line, or `null` when no drawable line exists at this coordinate',
+  '是否支持任意维度映射空间线段与折线投影（含二维默认正交网格兜底）；显式设为 `false` 时关闭默认采样拟合兜底':
+    'Whether arbitrary-dimensional mapped-space segment and polyline projection (including 2D default orthogonal grids) is supported; set to `false` to disable the default sampling-and-fitting fallback',
+  '省略时，具备 `projectSegment` 或 `projectMappedRoles` 的坐标帧自动支持默认线段/折线投影':
+    'When omitted, frames with `projectSegment` or `projectMappedRoles` automatically support default segment/polyline projection',
+  '沿坐标几何连接两个已映射角色端点并输出 Core `PathCommand` 曲线（可选），用于覆写默认采样拟合；无法投影时返回 `null`':
+    'Connects two mapped role endpoints along coordinate geometry as Core `PathCommand` curves (optional), overriding default sampling and fitting; returns `null` when projection fails',
+  '沿坐标几何投影有序映射角色顶点序列并输出 Core `PathCommand` 曲线（可选），支持闭合回连与坐标系专属投影覆盖；退化或不可投影时返回 `null`':
+    'Projects an ordered sequence of mapped role vertices along coordinate geometry as Core `PathCommand` curves (optional), supporting closure and coordinate-specific overrides; returns `null` when degenerate or unprojectable',
+  坐标曲线采样与拟合选项: 'Options for coordinate curve sampling and fitting',
+  '起止端点之间的内部采样点数（`0` 到 `4096` 之间的整数）':
+    'Number of interior sample points between endpoints (integer between `0` and `4096`)',
+  "采样点列的拟合策略：`'smooth'` 在非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链、共线时折叠为单段 `line`；`'polyline'` 直接输出折线 `line` 序列":
+    "Fitting strategy for sampled points: `'smooth'` fits non-collinear samples into centripetal Catmull-Rom `cubic` chains and collapses collinear monotonic samples into a single `line`; `'polyline'` emits `line` segments directly",
+  '是否按周期闭合环拟合（首尾使用循环切向并追加 `close` 命令）':
+    'Whether to fit as a periodic closed loop (wrapping endpoint tangents and appending `close`)',
+  '沿参数区间 `[0, 1]` 采样投影函数并生成 Core `PathCommand` 曲线序列':
+    'Samples a projection function over `[0, 1]` and generates Core `PathCommand` curves',
+  '遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；开放单调共线段自动折叠为单段 `line`，非共线段默认以向心 Catmull-Rom 拟合为 `cubic` 链':
+    'Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; collapses open monotonic collinear runs into a single `line` and otherwise fits centripetal Catmull-Rom `cubic` chains by default',
+  '接收归一化参数 `t ∈ [0, 1]` 并返回屏幕坐标或 `null` 的采样函数':
+    'Sampling callback receiving normalized parameter `t ∈ [0, 1]` and returning a screen point or `null`',
+  '可选内部采样数、拟合策略与周期闭合标志': 'Optional sample count, fitting strategy, and periodic closure flag',
+  'Core `PathCommand` 序列；无可绘几何时返回 `null`':
+    'Core `PathCommand` sequence, or `null` when no drawable geometry is produced',
+  '当 `options.samples` 不是 `0..4096` 范围内的整数时抛出':
+    'Throws when `options.samples` is not an integer between `0` and `4096`',
+  判断坐标帧是否支持任意维度映射空间线段投影:
+    'Checks whether a coordinate frame supports arbitrary-dimensional mapped-space segment projection',
+  '坐标帧显式提供 `projectSegment` 时返回 `true`；否则在未显式禁用 `supportsSegmentProjection: false` 且具备 `projectMappedRoles` 时启用默认参数采样与曲线拟合兜底':
+    'Returns `true` when `projectSegment` is provided, or when `supportsSegmentProjection` is not `false` and `projectMappedRoles` is available (enabling default parameter sampling and curve fitting)',
+  '是否可通过 `projectCoordinateSegment` 投影映射角色空间线段':
+    'Whether mapped role-space segments can be projected via `projectCoordinateSegment`',
+  '将任意维度映射角色空间线段 `from → to` 投影为 Core `PathCommand` 序列':
+    'Projects an arbitrary-dimensional mapped role-space segment `from → to` into Core `PathCommand` curves',
+  '优先调用坐标帧自带的闭式或自定义 `projectSegment`；未提供时对满足 `canProjectSegment` 的坐标帧执行线性参数插值采样，共线时自动折叠为单段 `line`，非共线时以向心 Catmull-Rom 拟合为平滑 `cubic` 链':
+    'Prefers the frame’s closed-form or custom `projectSegment`; otherwise linearly samples `projectMappedRoles`, collapsing collinear monotonic curves into a single `line` and fitting curved segments into smooth centripetal Catmull-Rom `cubic` chains',
+  '起点映射角色向量（长度须与 `frame.roles` 一致）': 'Start mapped role vector (length must match `frame.roles`)',
+  '终点映射角色向量（长度须与 `frame.roles` 一致）': 'End mapped role vector (length must match `frame.roles`)',
+  可选坐标系线段投影覆盖参数: 'Optional coordinate-specific segment projection override options',
+  '投影后的 Core `PathCommand` 序列；维度不匹配、端点不可投影或退化时返回 `null`':
+    'Projected Core `PathCommand` sequence, or `null` on dimension mismatch, unprojectable endpoints, or degenerate geometry',
+  当坐标帧不支持线段投影时抛出: 'Throws when the coordinate frame does not support segment projection',
+  判断坐标帧是否支持折线投影: 'Checks whether a coordinate frame supports polyline projection',
+  '坐标帧显式提供 `projectPolyline` 或满足 `canProjectSegment` 时返回 `true`':
+    'Returns `true` when `projectPolyline` is provided or `canProjectSegment` holds',
+  '是否可通过 `projectCoordinatePolyline` 投影有序映射角色顶点序列':
+    'Whether ordered mapped role vertices can be projected via `projectCoordinatePolyline`',
+  '将任意维度映射角色空间有序顶点序列投影为连续 Core `PathCommand` 序列':
+    'Projects an ordered sequence of arbitrary-dimensional mapped role vertices into continuous Core `PathCommand` curves',
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段委托 `projectCoordinateSegment` 并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise delegates each consecutive segment to `projectCoordinateSegment` and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  有序映射角色顶点序列: 'Ordered sequence of mapped role vertices',
+  可选闭合标志与坐标系投影覆盖参数: 'Optional closure flag and coordinate-specific projection override options',
+  '投影后的 Core `PathCommand` 序列；顶点不足 2 个或无可绘段时返回 `null`':
+    'Projected Core `PathCommand` sequence, or `null` when fewer than 2 vertices or no drawable segments exist',
+  当坐标帧不支持折线投影时抛出: 'Throws when the coordinate frame does not support polyline projection',
+  判断坐标系是否具备网格线投影能力: 'Checks whether a coordinate system can project grid lines',
+  '`guides.projectGridLine === null` 返回 `false`；提供函数时返回 `true`；省略时对满足 `canProjectSegment` 的二维坐标帧返回 `true`':
+    'Returns `false` when `guides.projectGridLine === null`, `true` when a callback is provided, and `true` when omitted on a 2D frame satisfying `canProjectSegment`',
+  可选的坐标系空间引导几何能力: 'Optional spatial guide geometry capability of the coordinate system',
+  '是否可通过 `projectCoordinateGridLine` 投影单条网格线':
+    'Whether individual grid lines can be projected via `projectCoordinateGridLine`',
+  '将单条网格线投影为 Core `PathCommand` 序列': 'Projects a single grid line into Core `PathCommand` curves',
+  '按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时直接调用；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`':
+    'Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback when provided; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise',
+  '网格线 Core `PathCommand` 序列；该位置无可绘网格线或缺少正交跨度时返回 `null`':
+    'Core `PathCommand` sequence for the grid line, or `null` when unprojectable or missing orthogonal span',
+  当坐标系不具备网格线投影能力时抛出: 'Throws when the coordinate system does not support grid line projection',
+  '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影，其余维度在作者显式启用网格时报错':
+    'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout, enables default orthogonal grid projection on 2D frames satisfying `canProjectSegment`, and fails on explicit grid requests in other dimensions',
+  '保留注册的真实 `type`，按 `options` 挂载可选空间投影能力；提供 `projectMappedRoles` 时自动获得任意维度默认曲线与二维默认单元采样兜底（可显式设为 `false` 关闭），其余未声明能力保持不可用并由消费方显式报错':
+    'Preserves the registered `type` and attaches optional spatial projection capabilities from `options`; providing `projectMappedRoles` automatically enables arbitrary-dimensional default curve projection and 2D default cell sampling (each opt-out via `false`), while other undeclared capabilities remain unavailable and fail explicitly when required',
+  "采样点列的拟合策略：`'smooth'` 在开放单调共线时折叠为单段 `line`、非共线时用向心 Catmull-Rom 拟合为 `cubic` 贝塞尔链；`'polyline'` 直接输出全部采样点的折线 `line` 序列":
+    "Fitting strategy for sampled points: `'smooth'` collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains; `'polyline'` emits `line` segments through all sampled points directly",
+  "遇中间非有限或 `null` 采样点时按连续有效段切分独立开放子路径而不跨空洞连弦；有效段不足 2 点或退化为单点时返回 `null`；`'smooth'` 模式下开放单调共线段自动折叠为单段 `line`，非共线段以向心 Catmull-Rom 拟合为 `cubic` 链":
+    "Splits interior non-finite or `null` samples into separate open subpaths without bridging gaps; returns `null` when no valid run has at least 2 distinct points; under `'smooth'`, collapses open monotonic collinear runs into a single `line` and fits non-collinear runs into centripetal Catmull-Rom `cubic` chains",
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段委托 `projectCoordinateSegment`（自动跳过经校验的零长度重复顶点）并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise delegates each consecutive segment to `projectCoordinateSegment` (skipping validated zero-length repeated vertices) and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  '按四级优先级调度：`guides.projectGridLine === null` 直接返回 `null`；提供函数时调用并包装非 `RetikzPlotError` 异常；省略时对满足 `canProjectSegment` 的二维坐标帧固定 `context.role` 并沿唯一正交角色跨度投影（优先继承 `frame.projectSegment`，循环正交角色自动周期闭合）；不支持时抛出 `RetikzPlotError`':
+    'Dispatches in 4-level precedence: returns `null` when `guides.projectGridLine === null`; invokes the callback and wraps non-`RetikzPlotError` exceptions; when omitted on a 2D frame satisfying `canProjectSegment`, holds `context.role` constant and projects along the orthogonal role span (preferring `frame.projectSegment` and auto-closing cyclic orthogonal roles); throws `RetikzPlotError` otherwise',
+  当坐标系不具备网格线投影能力或自定义回调抛错时抛出:
+    'Throws when the coordinate system does not support grid line projection or when the custom callback throws',
+  '当前 Plot 入口作用域绑定的 Core 无槽位文本块逻辑尺寸测量器；传入字体与排版字段须与布局产出的 `AxisTextLayout` 保持一致':
+    'Core slotless text-block logical size measurer bound to the Plot entry scope; font and typography inputs must stay consistent with the emitted `AxisTextLayout`',
+  "采样使用的两个互异正交位置角色顺序；省略时默认为 `['x', 'y']`":
+    "Order of two distinct orthogonal position roles used for sampling; defaults to `['x', 'y']` when omitted",
+  当坐标帧不支持线段投影或自定义投影回调抛错时抛出:
+    'Throws when the coordinate frame does not support segment projection or when a custom projection callback throws',
+  '优先调用坐标帧自带的 `projectPolyline`；未提供时逐段投影相邻非重合有效顶点并将各段首尾无缝拼接为连续子路径，`options.closed` 为 `true` 时闭合回连首点并追加 `close`':
+    'Prefers the frame’s `projectPolyline`; otherwise projects each consecutive pair of distinct valid vertices and stitches them into continuous subpaths, connecting the last vertex back to the first and appending `close` when `options.closed` is `true`',
+  当坐标帧不支持折线投影或自定义投影回调抛错时抛出:
+    'Throws when the coordinate frame does not support polyline projection or when a custom projection callback throws',
+  '当坐标帧不支持单元投影、`cell` 缺少所需角色区间，或自定义投影回调抛错时抛出':
+    'Throws when the coordinate frame does not support cell projection, `cell` is missing a required role interval, or a custom projection callback throws',
+  // ADR-038 Coordinate thin 2-stage contract & guides
+  '坐标系声明单个位置角色的领域语义策略（供基线收集、自动留白与初始范围推导消费）':
+    'Per-role domain policy declared by a coordinate system (consumed by baseline collection, automatic padding, and initial range derivation)',
+  '是否将闭合路径基线（如 area baseline / stack baseline）纳入该角色定义域并执行基线比例尺兼容校验':
+    'Whether closed-path baselines (such as area or stack baselines) contribute to this role’s domain and trigger baseline scale compatibility checks',
+  "该角色是否沿屏幕正交轴展开（`'x'` 或 `'y'`）；省略表示非笛卡尔屏幕轴（如极坐标角度或半径）":
+    "Whether this role runs along a Cartesian screen axis (`'x'` or `'y'`); omit for non-Cartesian axes such as polar angle or radius",
+  "该角色无显式 `range` 时逻辑输出范围的默认单调方向（省略默认为 `'increasing'`）":
+    "Default monotonic direction for this role’s logical output range when no explicit `range` is set (defaults to `'increasing'`)",
+  坐标系第一段几何布局产物基类型: 'Base type for stage 1 coordinate geometric layout outputs',
+  当前坐标系计算出的绘图区矩形: 'Plot-area rectangle computed by the current coordinate system',
+  坐标系解析结果: 'Coordinate resolution result',
+  '坐标系可在此基础上扩展专属几何状态（如极坐标 `center`/`outerRadius`、一维轴 `origin`/`angle`）并通过泛型 `TLayout` 类型安全地透传给 `createFrame` 与 `guides`':
+    'Coordinates may extend this base with specialized geometric state (such as polar `center`/`outerRadius` or 1D `origin`/`angle`) and forward it safely via `TLayout` to `createFrame` and `guides`',
+  '各位置角色的逻辑布局输出范围（未应用比例尺 `reverse` 与外部 `roleRangeOverrides`）':
+    'Logical layout output ranges by position role (before applying scale `reverse` or external `roleRangeOverrides`)',
+  '坐标系第一段几何布局回调 `layout` 接收的只读上下文':
+    'Read-only context passed to the stage 1 coordinate geometric `layout` callback',
+  画布逻辑尺寸: 'Logical canvas dimensions',
+  '用户传入的边距覆盖；坐标系按自身留白语义独立消费':
+    'User-supplied margin overrides consumed according to the coordinate system’s own margin semantics',
+  '合并图例、布局装饰与外层轴溢出收敛后的四边预留':
+    'Combined four-sided reserve from legends, layout decorations, and outer axis-overflow convergence',
+  'overlay / shared track 共享的目标 `plotArea` 覆盖':
+    'Shared target `plotArea` override for overlay or shared-track layouts',
+  '预建好的各角色比例尺与连续性信息（`initialRanges` 返回 `null` 的延迟角色此时省略）':
+    'Provisional per-role scales and continuity metadata (omitting deferred roles whose `initialRanges` returned `null`)',
+  '按当前预建比例尺预解析好的逐轴候选与可见刻度输入（无轴时为空数组，不额外触发 `ticks()`）':
+    'Pre-resolved candidate and visible tick inputs per axis from provisional scales (empty when there are no axes, avoiding unnecessary `ticks()` calls)',
+  'Core 无槽位文本块逻辑尺寸测量器': 'Core slotless logical text-block size measurer',
+  '坐标系第二段帧构造回调 `createFrame` 接收的只读上下文':
+    'Read-only context passed to the stage 2 coordinate `createFrame` callback',
+  '`layout` 产出的绘图区矩形': 'Plot-area rectangle produced by `layout`',
+  '应用逻辑布局范围与 `roleRangeOverrides` 后的最终不可变只读位置比例尺':
+    'Final immutable read-only position scales after applying logical layout ranges and `roleRangeOverrides`',
+  '应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）':
+    'Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)',
+  各角色位置比例尺的拓扑连续性: 'Topological continuity of each role’s position scale',
+  按最终不可变比例尺刷新后的逐轴候选与可见刻度输入:
+    'Per-axis candidate and visible tick inputs refreshed against the final immutable scales',
+  '由图元领域收集的按角色自定义刻度（如区间边界居中刻度）':
+    'Custom per-role ticks collected from marks (such as centered interval-bound ticks)',
+  '静态声明在 `CoordinateDefinition.guides` 上的坐标系引导定义':
+    'Static coordinate guide definition declared on `CoordinateDefinition.guides`',
+  坐标系操作配置类型: 'Coordinate operation configuration type',
+  '`layout` 产出的自定义布局状态类型': 'Custom layout state type produced by `layout`',
+  '将坐标位置角色映射为轴/网格批量判重使用的规范角色名（如极坐标 `x -> angular`、`y -> radial`）':
+    'Maps a coordinate position role to its canonical name for axis/grid duplicate checks (such as `x -> angular` and `y -> radial` in polar coordinates)',
+  '按当前坐标系布局状态与坐标帧计算各轴几何布局；须按 `context.axes` 原顺序返回等长数组':
+    'Computes geometric layouts for each axis from the active layout state and coordinate frame; must return an array aligned one-to-one with `context.axes`',
+  '将单条网格线投影为 Core `PathCommand`；设为 `null` 表示该坐标系显式不绘制网格':
+    'Projects a single grid line into Core `PathCommand` curves; set to `null` to explicitly disable grid rendering',
+  '`frame` 提供纯空间投影能力，`plotArea` 供布局、裁切与定位器使用，`logicalRanges` 供分面/多视图补算轴与网格复用，可选 `guides` 提供已绑定的轴布局与网格曲线投影能力':
+    '`frame` provides pure spatial projection, `plotArea` feeds layout, clipping, and locators, `logicalRanges` preserves logical spans for facet/multi-view guide reuse, and optional `guides` provides bound axis layout and grid projection',
+  '可选的坐标系专属空间引导几何能力；省略时轴布局回退通用曲轴，二维满足 `canProjectSegment` 的坐标系自动启用默认正交网格投影':
+    'Optional coordinate-specific spatial guide geometry capability; omitting it falls back to generic curved axes for axis layout and enables default orthogonal grid projection on 2D frames satisfying `canProjectSegment`',
+  '坐标系运行时定义（薄几何声明契约）': 'Runtime coordinate definition (thin geometric declaration contract)',
+  '仅声明位置角色策略、两段纯几何布局 `layout → createFrame` 与静态 `guides`；\n  数据收集、比例尺推导、不可变范围重建、刻度解析与轴溢出收敛统一由 `resolve/coordinate` 编排':
+    'Declares only per-role policies, two-stage pure geometric `layout → createFrame`, and static `guides`; data collection, scale derivation, immutable range rebuilding, tick resolution, and axis-overflow convergence are orchestrated centrally by `resolve/coordinate`',
+  '坐标系 schema 解析的操作类型': 'Operation type parsed by the coordinate schema',
+  '`layout` 返回并透传给 `createFrame` / `guides` 的布局状态类型':
+    'Layout state type returned by `layout` and forwarded to `createFrame` and `guides`',
+  '各位置角色的基线归属、屏幕轴语义与默认范围方向声明（可静态声明或按操作动态计算）':
+    'Per-role baseline inclusion, screen-axis semantics, and default range direction (declared statically or computed from the operation)',
+  '预建阶段各角色的初始数值范围；对某角色返回 `null` 表示延迟至 `layout` 返回该角色范围后再建尺':
+    'Provisional initial numeric ranges per role before `layout`; returning `null` for a role defers scale construction until `layout` returns its range',
+  '第一段纯几何布局：根据预建比例尺与逐轴刻度计算 `plotArea`、角色逻辑 `ranges` 与自定义布局状态':
+    'Stage 1 pure geometric layout: computes `plotArea`, logical `ranges`, and custom layout state from provisional scales and axis inputs',
+  '第二段纯空间帧构造：基于最终不可变比例尺与 `layout` 状态构造 `CoordinateFrame`':
+    'Stage 2 pure spatial frame builder: constructs `CoordinateFrame` from final immutable scales and `layout` state',
+  '可选的静态空间引导几何定义；由 `resolve` 层绑定 `operation`/`frame`/`layout` 产出 `CoordinateGuideCapability`':
+    'Optional static spatial guide geometry definition; bound by the `resolve` layer with `operation`, `frame`, and `layout` into a `CoordinateGuideCapability`',
+  'registry 内部使用的宽类型（同步擦除 `TOperation` 与 `TLayout` 逆变位）':
+    'Wide registry type erasing contravariant `TOperation` and `TLayout` positions',
+  'registry 需要存放不同操作与布局泛型的 definition；取出后由具体 schema parse 与布局结果配对调用':
+    'The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result',
+  泛型擦除后的角色策略声明: 'Type-erased role policy declaration',
+  泛型擦除后的预建初始范围声明: 'Type-erased provisional initial range declaration',
+  泛型擦除后的第一段纯几何布局钩子: 'Type-erased stage 1 pure geometric layout hook',
+  泛型擦除后的第二段纯空间帧构造钩子: 'Type-erased stage 2 pure spatial frame builder hook',
+  泛型擦除后的静态引导几何定义: 'Type-erased static guide geometry definition',
+  '定义一个坐标系 definition（自动推导操作类型与 `layout` 几何状态类型 `TLayout`）':
+    'Defines a coordinate system (inferring the operation type and `layout` geometric state type `TLayout`)',
+  '`layout` 返回并透传给 `createFrame` 与 `guides` 的自定义布局状态类型':
+    'Custom layout state type returned by `layout` and forwarded to `createFrame` and `guides`',
+  '坐标配置 Schema、位置角色、两段纯几何布局与可选引导定义':
+    'Coordinate schema, position roles, two-stage pure geometric layout, and optional guide definition',
+  // ADR-038 Guide Axis & Grid extensions
+  '单条坐标轴经 `resolve` 层预解析后的候选与可见刻度输入':
+    'Candidate and visible tick inputs pre-resolved for a single axis by the `resolve` layer',
+  当前坐标轴引导配置: 'Active axis guide configuration',
+  '经显式刻度、区间居中刻度或比例尺刻度解析得到的完整候选刻度集（未经 density 抽样）':
+    'Full candidate tick set resolved from explicit ticks, interval bounds, or the scale (before density sampling)',
+  '按 `guide.ticks.density` 抽样后的可见刻度集': 'Visible tick set after applying `guide.ticks.density` sampling',
+  '坐标轴几何布局上下文（不含溯源等下沉期字段；逐轴刻度与逻辑跨度已由 `resolve` 层预解析）':
+    'Axis geometric layout context (excluding lowering-time fields; per-axis ticks and logical spans are pre-resolved by `resolve`)',
+  已预解析候选与可见刻度的待布局坐标轴列表: 'Axes to lay out with pre-resolved candidate and visible ticks',
+  '坐标系在应用 `roleRangeOverrides` 前各角色的有效逻辑跨度（已含 `reverse` 方向）':
+    'Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)',
+  '显式给出的角色以该范围决定轴线跨度，未列角色或省略整个对象时沿用 `logicalRanges`；刻度位置仍由当前映射比例尺决定':
+    'Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales',
+  '传给 `CoordinateGuideDefinition.projectGridLine` 的扩展网格投影上下文（附带逻辑跨度基线）':
+    'Extended grid projection context passed to `CoordinateGuideDefinition.projectGridLine` (including baseline `logicalRanges`)',
+  '须按 `context.axes` 原顺序返回等长数组，空轴保留 `null` 槽位；省略时回退通用曲轴布局':
+    'Must return an array aligned one-to-one with `context.axes`, keeping `null` slots for empty axes; falls back to generic curved axis layout when omitted',
+  '坐标轴几何布局上下文（含预解析逐轴输入、逻辑跨度、字号、测量器与可选跨度覆盖）':
+    'Axis geometric layout context (containing pre-resolved axis inputs, logical spans, font size, text measurer, and optional span overrides)',
+  '与 `context.axes` 等长且一一对应的轴布局数组，空轴位置为 `null`':
+    'Axis layout array aligned one-to-one with `context.axes`, with `null` slots for empty axes',
+  // ADR-038 Position Adjustment bind -> { measure?, adjust } contract
+  'Mark 暴露给位置调整管线的稳定目标': 'Stable mark target exposed to the position adjustment pipeline',
+  '同一 Mark operation 内唯一且确定的目标键': 'Unique deterministic target key within a single mark operation',
+  目标对应的有效数据行: 'Valid data instance corresponding to this target',
+  '按 `frame.roles` 排列的原始角色值': 'Raw role values ordered by `frame.roles`',
+  '已完成 position scale 映射的位置调整目标': 'Position adjustment target after position scale mapping',
+  '按 frame roles 排列的映射值；原始角色无效时为 null':
+    'Mapped values ordered by frame roles, or `null` when raw role values are invalid',
+  '已完成 coordinate projection 的位置调整目标': 'Position adjustment target after coordinate projection',
+  '最终屏幕位置；映射或投影无效时为 null': 'Final screen position, or `null` when mapping or projection is invalid',
+  位置调整绑定期仅接收稳定拓扑上下文: 'Stable topological context passed during position adjustment binding',
+  当前坐标系声明的位置角色顺序: 'Position role order declared by the active coordinate system',
+  '角色空间位置调整的包络测量上下文（含当轮动态比例尺）':
+    'Envelope measurement context for role-space position adjustments (including per-pass active scales)',
+  映射值数组采用的位置角色顺序: 'Position role order of the mapped value arrays',
+  当轮各位置角色绑定的有效只读尺度: 'Active read-only scales bound to each position role for the current pass',
+  包含原始角色映射结果的待测量目标: 'Targets to measure containing their mapped role values',
+  当前绘图区宽度: 'Current plot-area width',
+  当前绘图区高度: 'Current plot-area height',
+  '角色空间位置调整的执行上下文（含当轮动态比例尺与前序串行输出目标）':
+    'Execution context for role-space position adjustments (including per-pass active scales and chained input targets)',
+  屏幕空间位置调整的执行上下文: 'Execution context for screen-space position adjustments',
+  数据目标采用的位置角色顺序: 'Position role order of the data targets',
+  包含屏幕投影位置的待调整目标: 'Targets to adjust containing their projected screen positions',
+  供调整算法查询视觉尺寸等信息的通道集合:
+    'Mark channels queried by adjustment algorithms for visual extents such as size',
+  'role-space adjust 返回的单个目标': 'Single target returned by role-space `adjust`',
+  与输入目标对应的稳定键: 'Stable key matching the input target',
+  '按角色顺序排列的调整后映射值；无有效位置时为 null':
+    'Adjusted mapped values ordered by role, or `null` when no valid position exists',
+  'screen-space adjust 返回的单个目标': 'Single target returned by screen-space `adjust`',
+  '调整后的屏幕坐标；无有效位置时为 null': 'Adjusted screen position, or `null` when no valid position exists',
+  'role-space adjustment 的保守偏移包络': 'Conservative offset envelope for a role-space position adjustment',
+  标识包络使用尺度输出后的角色坐标: 'Identifies that offsets are measured in post-scale role coordinates',
+  各角色向数值两侧可能产生的最大偏移: 'Maximum offsets per role toward lower and upper numeric directions',
+  向角色数值减小一侧的最大偏移量: 'Maximum offset toward decreasing role values',
+  向角色数值增大一侧的最大偏移量: 'Maximum offset toward increasing role values',
+  '绑定后的角色空间位置调整句柄；提供 `measure` 即声明参与 containment 收敛':
+    'Bound role-space position adjustment handle; providing `measure` opts into containment convergence',
+  '测量当轮角色坐标中调整可能产生的保守偏移范围；省略表示不参与 containment':
+    'Measures conservative role-space offset bounds for the current pass; omit to opt out of containment',
+  '计算目标的最终角色映射值，并按稳定键返回':
+    'Computes final adjusted mapped role values and returns them keyed by stable target key',
+  绑定后的屏幕空间位置调整句柄: 'Bound screen-space position adjustment handle',
+  '计算目标的最终屏幕位置，并按稳定键返回':
+    'Computes final adjusted screen positions and returns them keyed by stable target key',
+  在角色坐标空间调整位置的能力定义: 'Definition for a position adjustment operating in role coordinate space',
+  schema校验后用于绑定角色空间调整的操作类型:
+    'Operation type validated by the schema and used to bind the role-space adjustment',
+  'schema 校验后用于绑定角色空间调整的操作类型':
+    'Operation type validated by the schema and used to bind the role-space adjustment',
+  '位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致':
+    'Unique registration key matching the literal `kind` declared by `schema`',
+  '将调整安排在尺度映射之后、坐标投影之前':
+    'Schedules the adjustment after scale mapping and before coordinate projection',
+  '解析调整操作的 schema，其 `kind` 字段须与定义一致':
+    'Schema validating the adjustment operation, whose `kind` field must match the definition',
+  '结合稳定角色拓扑绑定当前操作，返回可选 `measure` 与 `adjust` 执行句柄':
+    'Binds the operation against stable role topology, returning optional `measure` and `adjust` handlers',
+  在屏幕坐标空间调整位置的能力定义: 'Definition for a position adjustment operating in screen coordinate space',
+  'schema 校验后用于绑定屏幕空间调整的操作类型':
+    'Operation type validated by the schema and used to bind the screen-space adjustment',
+  '将调整安排在坐标投影之后、图元生成之前':
+    'Schedules the adjustment after coordinate projection and before mark emission',
+  '结合稳定角色拓扑绑定当前操作，返回屏幕空间 `adjust` 执行句柄':
+    'Binds the operation against stable role topology, returning a screen-space `adjust` handler',
+  'Runtime Position Adjustment Definition；不进入 Plot IR':
+    'Runtime Position Adjustment Definition; never serialized into Plot IR',
+  '位移定义 schema 与绑定回调共享的操作类型':
+    'Operation type shared between the adjustment schema and its bind callback',
+  'Position Adjustment registry 内部宽类型': 'Wide internal type for the Position Adjustment registry',
+  位置调整唯一注册键: 'Unique registration key for the position adjustment',
+  决定调整发生在角色映射后还是屏幕投影后:
+    'Determines whether the adjustment runs after role mapping or after screen projection',
+  '解析调整操作的 schema': 'Schema validating the adjustment operation',
+  绑定角色空间位置调整句柄: 'Binds a role-space position adjustment handle',
+  绑定屏幕空间位置调整句柄: 'Binds a screen-space position adjustment handle',
+  定义角色空间的位置调整能力: 'Defines a role-space position adjustment capability',
+  位置调整的唯一注册名称: 'Unique registration key of the position adjustment',
+  '该空间的 schema 与绑定回调共同消费的操作类型':
+    'Operation type consumed by both the schema and bind callback in this space',
+  角色空间位置调整定义: 'Role-space position adjustment definition',
+  原样返回传入的角色空间位置调整定义: 'Returns the supplied role-space position adjustment definition unchanged',
+  定义屏幕空间的位置调整能力: 'Defines a screen-space position adjustment capability',
+  屏幕空间位置调整定义: 'Screen-space position adjustment definition',
+  原样返回传入的屏幕空间位置调整定义: 'Returns the supplied screen-space position adjustment definition unchanged',
+  定义角色空间或屏幕空间的位置调整能力: 'Defines a role-space or screen-space position adjustment capability',
+  '合并内置与自定义位置调整定义并建立按 `kind` 索引的注册表':
+    'Merges built-in and custom position adjustment definitions into a registry indexed by `kind`',
+  '自定义位置调整定义列表；省略时仅包含内置定义':
+    'Custom position adjustment definitions; omit to register only built-ins',
+  '按位置调整 `kind` 索引的完整注册表': 'Complete registry indexed by position adjustment `kind`',
+  '当自定义定义与内置或已有定义重复注册同一 `kind` 时抛出':
+    'Throws when a custom definition duplicates a built-in or previously registered `kind`',
 };
 const normalizedTranslations = new Map<string, string>();
 for (const [key, value] of Object.entries(translations)) {

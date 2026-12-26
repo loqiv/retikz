@@ -29,7 +29,7 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
 
 ### 连续数值与时间比例尺
 
-连续数值比例尺通过共享包装 <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={68}>continuousResolution</ApiSourceLink> 在映射、反查与重建三处同步执行域约束（例如开篇的对数示例 `domain: [1, 1000]` 通过正域检查后，若后续对 `map(0)` 或 `rebuild({ domain: [-1, 10] })` 调用，会分别返回 `undefined` 与立即抛错）：
+连续数值比例尺通过共享包装 <ApiSourceLink label="continuousResolution" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={69}>continuousResolution</ApiSourceLink> 在映射、反查与重建三处同步执行域约束（例如开篇的对数示例 `domain: [1, 1000]` 通过正域检查后，若后续对 `map(0)` 或 `rebuild({ domain: [-1, 10] })` 调用，会分别返回 `undefined` 与立即抛错）：
 
 | 比例尺类型 | 域约束与空样本回落                     | 关键内部细节                                                                       |
 | ---------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
 | `symlog`   | 任意有限数（穿过 0 平滑过渡）          | 接受正数 `constant` 控制线性过渡区宽度                                             |
 | `radial`   | 样本推断过滤 $x \ge 0$                 | 按面积线性比例映射半径，用于气泡/极坐标径向通道                                    |
 
-时间比例尺 <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={200}>timeDefinition</ApiSourceLink> 采用了**双轨内部实现**来兼顾时区稳定性与热循环性能：
+时间比例尺 <ApiSourceLink label="timeDefinition" path="packages/viz/data/src/scale/builtins/continuous.ts" startLine={201}>timeDefinition</ApiSourceLink> 采用了**双轨内部实现**来兼顾时区稳定性与热循环性能：
 
 - **单遍流式极值推断**：省略显式 `domain` 时，直接单遍遍历 `context.values` 调用 `coerceTimestamp` 求 `[min, max]`，不构造临时 `number[]` 中间数组；显式 `domain` 同时接受毫秒时间戳与 ISO 字符串。
 - **UTC 刻度 + 线性数值映射**：用 `d3ScaleUtc` 负责 `nice()` 对齐与跨时区一致的 `ticks()`，但把高频调用的 `map` 与 `invert` 交给内部同步域的 `d3ScaleLinear`——这样逐点映射只做纯数值运算，避免在每次 `map` 中反复创建 `Date` 对象。
@@ -69,17 +69,17 @@ description: 解析比例尺的两段校验入口、连续（含时间）、离�
   items={[
     {
       title: '计算内核总纲',
-      href: '/viz/data/engine',
+      url: '/viz/data/engine',
       description: '回到本组总纲，回顾静态变换链解析、纯同步算子与比例尺内核的协作边界。',
     },
     {
       title: '注册表与错误',
-      href: '/viz/data/foundation/registry',
+      url: '/viz/data/foundation/registry',
       description: '了解 resolveScaleRegistry 的只读缓存机制与 RetikzDataError 异常契约。',
     },
     {
       title: '自定义比例尺',
-      href: '/viz/data/scale/custom-scale',
+      url: '/viz/data/scale/custom-scale',
       description: '回到用户侧指南，查看如何用 defineScale 实现并注册自定义数学比例尺。',
     },
   ]}

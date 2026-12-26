@@ -1,23 +1,13 @@
 import type { CenteredBox } from '@retikz/math';
-import type { infer as ZodInfer } from 'zod';
-import { number, strictObject, enum as zodEnum } from 'zod';
 
 import type { BoundaryDefinition } from '../contract';
 import { defineBoundary } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
-import { BoundaryFit, BuiltinShape } from '../schemas';
+import type { BuiltinBoundaryParams } from '../schemas';
+import { BoundaryFit, BuiltinBoundaryParamsSchema, BuiltinShape } from '../schemas';
 import { boundsConnectionEnvelope } from '../shared';
 import { buildProviderRegistry } from './registry';
 import { ellipseShape, rectangleShape } from './shape';
-
-const builtinBoundaryParamsSchema = strictObject({
-  fit: zodEnum(BoundaryFit)
-    .default(BoundaryFit.Tight)
-    .describe('How the regular boundary fits the visual shape: shape-aware tight envelope or AABB bounds.'),
-  gap: number().default(0).describe('Signed user-unit gap added to the fitted radius or both half-axes.'),
-});
-
-type BuiltinBoundaryParams = ZodInfer<typeof builtinBoundaryParamsSchema>;
 
 /** 用指定半轴替换 rect 尺寸，并在 fit 后应用有符号 gap */
 const withGap = (
@@ -42,7 +32,7 @@ const withGap = (
 /** 圆形连接面：通过视觉外接矩形的外接圆复用 ellipse shape 几何 */
 const circleBoundary = defineBoundary({
   name: BuiltinShape.Circle,
-  paramsSchema: builtinBoundaryParamsSchema,
+  paramsSchema: BuiltinBoundaryParamsSchema,
   resolveRect: (context, params: BuiltinBoundaryParams) => {
     const base = params.fit === BoundaryFit.Tight ? context.computeConnectionEnvelope('circle') : context.visualRect;
     const halfAxes =
@@ -59,7 +49,7 @@ const circleBoundary = defineBoundary({
 /** 矩形连接面：直接复用 rectangle shape 的连接面实现 */
 const rectangleBoundary = defineBoundary({
   name: BuiltinShape.Rectangle,
-  paramsSchema: builtinBoundaryParamsSchema,
+  paramsSchema: BuiltinBoundaryParamsSchema,
   resolveRect: (context, params: BuiltinBoundaryParams) =>
     withGap(
       context.visualRect,
@@ -75,7 +65,7 @@ const rectangleBoundary = defineBoundary({
 /** 椭圆连接面：通过视觉外接矩形的外接椭圆复用 ellipse shape 几何 */
 const ellipseBoundary = defineBoundary({
   name: BuiltinShape.Ellipse,
-  paramsSchema: builtinBoundaryParamsSchema,
+  paramsSchema: BuiltinBoundaryParamsSchema,
   resolveRect: (context, params: BuiltinBoundaryParams) => {
     const base = params.fit === BoundaryFit.Tight ? context.computeConnectionEnvelope('ellipse') : context.visualRect;
     const halfAxes =

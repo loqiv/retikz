@@ -1,4 +1,5 @@
 import type { HydrationHandlers } from '../_hydration';
+import type { RenderWarning } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** 按注册序号叠加的交互事件处理器贡献项 */
@@ -33,6 +34,8 @@ export type InputRenderRuntimeConfig = Readonly<{
   }>;
   /** Canvas 逻辑显示尺寸配置，仅对 Canvas 渲染器生效 */
   canvas?: RenderRuntimeCanvasConfig;
+  /** 统一渲染降级告警回调（透传至 SVG / Canvas 后端） */
+  onWarn?: (warning: RenderWarning) => void;
 }>;
 
 const invalidRuntimeInput = (cause: unknown): never => {

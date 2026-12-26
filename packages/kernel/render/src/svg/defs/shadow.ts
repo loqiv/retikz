@@ -32,9 +32,6 @@ const stableShadowKey = (s: CanonicalDropShadow): string => {
 /** 根据阴影配置生成稳定的短哈希，用于拼接去重后的 SVG 滤镜 ID */
 export const shadowHash = (shadow: CanonicalDropShadow): string => hashKey(stableShadowKey(shadow));
 
-/** SVG feDropShadow 使用 Gaussian stdDeviation，内部保持单点映射便于后续校准 */
-const svgShadowStdDeviation = (s: CanonicalDropShadow): number => (s.blur ?? 0) / 2;
-
 /** 构建带指定 ID 的投影 `<filter>` 节点，合并外扩视口与引用图元的局部边界以防阴影被裁切 */
 export const buildShadowDefinition = (
   shadow: CanonicalDropShadow,
@@ -60,7 +57,7 @@ export const buildShadowDefinition = (
         attrs: compactSvgAttrs({
           dx: shadow.offsetX,
           dy: shadow.offsetY,
-          stdDeviation: svgShadowStdDeviation(shadow),
+          stdDeviation: (shadow.blur ?? 0) / 2,
           'flood-color': shadow.color,
           'flood-opacity': shadow.opacity,
         }),

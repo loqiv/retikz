@@ -36,3 +36,91 @@ export const BuiltinDataScale = {
 
 /** 内置通用标量映射类型取值 */
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
+
+/** 内置连续数值标量映射类型集合（含 `time`） */
+export const BUILTIN_CONTINUOUS_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Linear,
+  BuiltinDataScale.Log,
+  BuiltinDataScale.Pow,
+  BuiltinDataScale.Sqrt,
+  BuiltinDataScale.Symlog,
+  BuiltinDataScale.Radial,
+  BuiltinDataScale.Time,
+] as const);
+
+/** 内置连续数值标量映射类型 */
+export type BuiltinContinuousDataScale = (typeof BUILTIN_CONTINUOUS_DATA_SCALES)[number];
+
+/** 内置分类离散标量映射类型集合 */
+export const BUILTIN_CATEGORICAL_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Band,
+  BuiltinDataScale.Point,
+  BuiltinDataScale.Ordinal,
+] as const);
+
+/** 内置分类离散标量映射类型 */
+export type BuiltinCategoricalDataScale = (typeof BUILTIN_CATEGORICAL_DATA_SCALES)[number];
+
+/** 内置分档标量映射类型集合 */
+export const BUILTIN_BINNED_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Quantize,
+  BuiltinDataScale.Quantile,
+  BuiltinDataScale.Threshold,
+] as const);
+
+/** 内置分档标量映射类型 */
+export type BuiltinBinnedDataScale = (typeof BUILTIN_BINNED_DATA_SCALES)[number];
+
+/** 内置渐变插值标量映射类型集合 */
+export const BUILTIN_GRADIENT_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Sequential,
+  BuiltinDataScale.Diverging,
+] as const);
+
+/** 内置渐变插值标量映射类型 */
+export type BuiltinGradientDataScale = (typeof BUILTIN_GRADIENT_DATA_SCALES)[number];
+
+const BUILTIN_DATA_SCALE_SET: ReadonlySet<string> = new Set<string>(Object.values(BuiltinDataScale));
+const BUILTIN_CONTINUOUS_DATA_SCALE_SET: ReadonlySet<string> = new Set<string>(BUILTIN_CONTINUOUS_DATA_SCALES);
+const BUILTIN_CATEGORICAL_DATA_SCALE_SET: ReadonlySet<string> = new Set<string>(BUILTIN_CATEGORICAL_DATA_SCALES);
+const BUILTIN_BINNED_DATA_SCALE_SET: ReadonlySet<string> = new Set<string>(BUILTIN_BINNED_DATA_SCALES);
+const BUILTIN_GRADIENT_DATA_SCALE_SET: ReadonlySet<string> = new Set<string>(BUILTIN_GRADIENT_DATA_SCALES);
+
+/**
+ * 判断映射类型名是否为内置通用标量映射
+ * @param kind 待判断的映射类型名
+ * @returns 当 `kind` 属于 `BuiltinDataScale` 时返回 `true`
+ */
+export const isBuiltinDataScale = (kind: string): kind is BuiltinDataScale => BUILTIN_DATA_SCALE_SET.has(kind);
+
+/**
+ * 判断映射类型名是否为内置连续数值映射（含 `time`）
+ * @param kind 待判断的映射类型名
+ * @returns 当 `kind` 属于 `BUILTIN_CONTINUOUS_DATA_SCALES` 时返回 `true`
+ */
+export const isBuiltinContinuousDataScale = (kind: string): kind is BuiltinContinuousDataScale =>
+  BUILTIN_CONTINUOUS_DATA_SCALE_SET.has(kind);
+
+/**
+ * 判断映射类型名是否为内置分类离散映射
+ * @param kind 待判断的映射类型名
+ * @returns 当 `kind` 属于 `BUILTIN_CATEGORICAL_DATA_SCALES` 时返回 `true`
+ */
+export const isBuiltinCategoricalDataScale = (kind: string): kind is BuiltinCategoricalDataScale =>
+  BUILTIN_CATEGORICAL_DATA_SCALE_SET.has(kind);
+
+/**
+ * 判断映射类型名是否为内置分档映射
+ * @param kind 待判断的映射类型名
+ * @returns 当 `kind` 属于 `BUILTIN_BINNED_DATA_SCALES` 时返回 `true`
+ */
+export const isBuiltinBinnedDataScale = (kind: string): kind is BuiltinBinnedDataScale =>
+  BUILTIN_BINNED_DATA_SCALE_SET.has(kind);
+
+/**
+ * 判断映射类型名是否为内置渐变插值映射
+ * @param kind 待判断的映射类型名
+ * @returns 当 `kind` 属于 `BUILTIN_GRADIENT_DATA_SCALES` 时返回 `true`
+ */
+export const isBuiltinGradientDataScale = (kind: string): kind is BuiltinGradientDataScale =>
+  BUILTIN_GRADIENT_DATA_SCALE_SET.has(kind);

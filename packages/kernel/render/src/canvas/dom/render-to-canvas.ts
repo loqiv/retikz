@@ -28,12 +28,6 @@ const assertPositiveFinite = (name: string, value: number): void =>
       new RetikzRenderError(RetikzRenderErrorCode.Canvas, `renderToCanvas: ${name} must be a positive finite number.`),
   );
 
-const readCanvasComputedStyle = (canvas: HTMLCanvasElement): CSSStyleDeclaration | undefined => {
-  if (typeof getComputedStyle === 'undefined') return undefined;
-  if (typeof Element === 'undefined' || !(canvas instanceof Element)) return undefined;
-  return getComputedStyle(canvas);
-};
-
 /** 创建指定尺寸的离屏 2D 上下文；无 `document` 环境返回 `null` */
 const createOffscreenContext = (width: number, height: number): CanvasRenderingContext2D | null => {
   if (typeof document === 'undefined') return null;
@@ -100,8 +94,11 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     ),
   );
   const computedStyle =
-    options.defaultFontFamily === undefined || options.currentColor === undefined
-      ? readCanvasComputedStyle(canvas)
+    (options.defaultFontFamily === undefined || options.currentColor === undefined) &&
+    typeof getComputedStyle !== 'undefined' &&
+    typeof Element !== 'undefined' &&
+    canvas instanceof Element
+      ? getComputedStyle(canvas)
       : undefined;
   const resolvedFontFamily =
     options.defaultFontFamily ??

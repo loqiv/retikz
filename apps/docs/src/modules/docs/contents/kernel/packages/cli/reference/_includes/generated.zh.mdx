@@ -2,7 +2,7 @@
 
 ## 编译与导出
 
-#### <ApiSourceLink label={"prepareDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={189}>prepareDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"prepareDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={446}>prepareDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -10,11 +10,11 @@
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名       | 说明 |
-| ------ | -------- | ----------------- | ---- |
-| 参数   | `input`  | `unknown`         | —    |
-|        | `theme?` | `ThemeMode`       | —    |
-| 返回值 | —        | `PreparedDiagram` | —    |
+| 类别   | 名称              | 类型 / 签名                          | 说明 |
+| ------ | ----------------- | ------------------------------------ | ---- |
+| 参数   | `input`           | `unknown`                            | —    |
+|        | `themeOrOptions?` | `ThemeMode \| PrepareDiagramOptions` | —    |
+| 返回值 | —                 | `PreparedDiagram`                    | —    |
 
 </ApiTable>
 
@@ -23,7 +23,10 @@
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const prepareDiagram: (input: unknown, theme?: ThemeMode) => PreparedDiagram;
+export declare const prepareDiagram: (
+  input: unknown,
+  themeOrOptions?: ThemeMode | PrepareDiagramOptions,
+) => PreparedDiagram;
 ```
 
 </DocTab>
@@ -65,11 +68,11 @@ export declare const renderPrepared: ({ scene }: PreparedDiagram) => RenderedSvg
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名 | 说明 |
-| ------ | -------- | ----------- | ---- |
-| 参数   | `input`  | `unknown`   | —    |
-|        | `theme?` | `ThemeMode` | —    |
-| 返回值 | —        | `string`    | —    |
+| 类别   | 名称              | 类型 / 签名                          | 说明 |
+| ------ | ----------------- | ------------------------------------ | ---- |
+| 参数   | `input`           | `unknown`                            | —    |
+|        | `themeOrOptions?` | `ThemeMode \| PrepareDiagramOptions` | —    |
+| 返回值 | —                 | `string`                             | —    |
 
 </ApiTable>
 
@@ -78,14 +81,14 @@ export declare const renderPrepared: ({ scene }: PreparedDiagram) => RenderedSvg
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
+export declare const renderSvg: (input: unknown, themeOrOptions?: ThemeMode | PrepareDiagramOptions) => string;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"renderPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={27}>renderPng</ApiSourceLink>
+#### <ApiSourceLink label={"renderPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={30}>renderPng</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -95,7 +98,7 @@ export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
 
 | 类别   | 名称                       | 类型 / 签名            | 说明 |
 | ------ | -------------------------- | ---------------------- | ---- |
-| 参数   | `{ scene }`                | `PreparedDiagram`      | —    |
+| 参数   | `{ scene, theme }`         | `PreparedDiagram`      | —    |
 |        | `{ dpr = 1, background }?` | `PngOptions`           | —    |
 | 返回值 | —                          | `Promise<RenderedPng>` | —    |
 
@@ -107,7 +110,7 @@ export declare const renderSvg: (input: unknown, theme?: ThemeMode) => string;
 
 ```ts
 export declare const renderPng: (
-  { scene }: PreparedDiagram,
+  { scene, theme }: PreparedDiagram,
   { dpr = 1, background }?: PngOptions,
 ) => Promise<RenderedPng>;
 ```
@@ -116,7 +119,41 @@ export declare const renderPng: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PreparedDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={17}>PreparedDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"PrepareDiagramOptions"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={65}>PrepareDiagramOptions</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员             | 类型                                      | 默认值 | 说明                                                    |
+| ---------------- | ----------------------------------------- | ------ | ------------------------------------------------------- |
+| `contributions?` | `ReadonlyArray<CoreProviderContribution>` | —      | 附加到默认依赖解析之上的领域 provider contribution 列表 |
+| `definitions?`   | `CoreProviderDefinitions`                 | —      | 附加到默认注册表之上的自定义 Core 扩展定义              |
+| `lowerTex?`      | `TexLowerer`                              | —      | 可选的 TeX 公式下沉器                                   |
+| `theme?`         | `ThemeMode`                               | —      | 显式主题模式，优先于 IR 根 `theme.mode`                 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export interface PrepareDiagramOptions {
+  theme?: ThemeMode;
+  definitions?: CoreProviderDefinitions;
+  contributions?: ReadonlyArray<CoreProviderContribution>;
+  lowerTex?: TexLowerer;
+}
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"PreparedDiagram"} path={"packages/\_tooling/cli/src/core/prepare.ts"} startLine={77}>PreparedDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -182,7 +219,7 @@ export interface RenderedSvg {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RenderedPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={19}>RenderedPng</ApiSourceLink>
+#### <ApiSourceLink label={"RenderedPng"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={20}>RenderedPng</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -190,10 +227,11 @@ export interface RenderedSvg {
 
 <ApiTable>
 
-| 成员        | 类型          | 默认值 | 说明           |
-| ----------- | ------------- | ------ | -------------- |
-| `content`   | `Uint8Array`  | —      | PNG 二进制内容 |
-| `mediaType` | `'image/png'` | —      | 输出媒体类型   |
+| 成员        | 类型                | 默认值 | 说明                   |
+| ----------- | ------------------- | ------ | ---------------------- |
+| `content`   | `Uint8Array`        | —      | PNG 二进制内容         |
+| `mediaType` | `'image/png'`       | —      | 输出媒体类型           |
+| `warnings`  | `Array<Diagnostic>` | —      | 渲染阶段收集的降级告警 |
 
 </ApiTable>
 
@@ -205,6 +243,7 @@ export interface RenderedSvg {
 export interface RenderedPng {
   mediaType: 'image/png';
   content: Uint8Array;
+  warnings: Array<Diagnostic>;
 }
 ```
 
@@ -212,7 +251,7 @@ export interface RenderedPng {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PngOptions"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={8}>PngOptions</ApiSourceLink>
+#### <ApiSourceLink label={"PngOptions"} path={"packages/\_tooling/cli/src/core/render-png.ts"} startLine={9}>PngOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -255,7 +294,7 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 ## Schema 查询
 
-#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={207}>describeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={199}>describeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -263,25 +302,25 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称         | 类型 / 签名                                                  | 说明                                                                                         |
-| ---- | ------ | ------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 1    | 参数   | `packageId?` | `undefined`                                                  | 查询当前 CLI 支持的功能包目录<br />省略或传 `undefined` 时返回受支持的包目录                 |
-|      | 返回值 | —            | `Promise<SchemaPackagesResult>`                              | 包目录列表                                                                                   |
-| 2    | 参数   | `packageId`  | `string`                                                     | 查询指定功能包的可查询组件目录<br />包短名                                                   |
-|      |        | `name?`      | `undefined`                                                  | 省略或传 `undefined` 时返回该包可查询组件目录                                                |
-|      | 返回值 | —            | `Promise<SchemaCatalogResult>`                               | 该包的可查询组件目录                                                                         |
-| 3    | 参数   | `packageId`  | `string`                                                     | 按已安装功能包的公开目录查询指定组件的输入侧 JSON Schema，不从用户输入推导导出名<br />包短名 |
-|      |        | `name`       | `string`                                                     | 组件查询名                                                                                   |
-|      |        | `options?`   | `Readonly<{ depth?: number; path?: string }>`                | 作者属性路径与展开深度，默认一级，0 表示完整契约                                             |
-|      | 返回值 | —            | `Promise<SchemaDetailResult>`                                | 指定组件的 JSON Schema 描述                                                                  |
-| 4    | 参数   | `packageId`  | `string`                                                     | 一次加载同一组件的输入侧 JSON Schema，按多条作者属性路径返回独立视图<br />包短名             |
-|      |        | `name`       | `string`                                                     | 组件查询名                                                                                   |
-|      |        | `options`    | `Readonly<{ depth?: number; paths: ReadonlyArray<string> }>` | 作者属性路径列表与展开深度，默认一级，0 表示完整契约                                         |
-|      | 返回值 | —            | `Promise<SchemaPathsDetailResult>`                           | 按路径映射的组件 JSON Schema 描述                                                            |
-| 5    | 参数   | `packageId`  | `string`                                                     | 批量查询同一功能包内多个组件的输入侧 JSON Schema<br />包短名                                 |
-|      |        | `names`      | `readonly Array<string>`                                     | 组件查询名列表                                                                               |
-|      |        | `options?`   | `Readonly<{ depth?: number }>`                               | 展开深度，默认一级，0 表示完整契约                                                           |
-|      | 返回值 | —            | `Promise<SchemaBatchDetailResult>`                           | 按请求顺序返回的组件 JSON Schema 描述列表                                                    |
+| 重载 | 类别   | 名称         | 类型 / 签名                                                                        | 说明                                                                                         |
+| ---- | ------ | ------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1    | 参数   | `packageId?` | `undefined`                                                                        | 查询当前 CLI 支持的功能包目录<br />省略或传 `undefined` 时返回受支持的包目录                 |
+|      | 返回值 | —            | `Promise<SchemaPackagesResult>`                                                    | 包目录列表                                                                                   |
+| 2    | 参数   | `packageId`  | `string`                                                                           | 查询指定功能包的可查询组件目录<br />包短名                                                   |
+|      |        | `name?`      | `undefined`                                                                        | 省略或传 `undefined` 时返回该包可查询组件目录                                                |
+|      | 返回值 | —            | `Promise<SchemaCatalogResult>`                                                     | 该包的可查询组件目录                                                                         |
+| 3    | 参数   | `packageId`  | `string`                                                                           | 按已安装功能包的公开目录查询指定组件的输入侧 JSON Schema，不从用户输入推导导出名<br />包短名 |
+|      |        | `name`       | `string`                                                                           | 组件查询名                                                                                   |
+|      |        | `options?`   | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>`                | 作者属性路径与展开深度，默认一级，0 表示完整契约                                             |
+|      | 返回值 | —            | `Promise<SchemaDetailResult>`                                                      | 指定组件的 JSON Schema 描述                                                                  |
+| 4    | 参数   | `packageId`  | `string`                                                                           | 一次加载同一组件的输入侧 JSON Schema，按多条作者属性路径返回独立视图<br />包短名             |
+|      |        | `name`       | `string`                                                                           | 组件查询名                                                                                   |
+|      |        | `options`    | `Readonly<{`<br />`paths: ReadonlyArray<string>;`<br />`depth?: number;`<br />`}>` | 作者属性路径列表与展开深度，默认一级，0 表示完整契约                                         |
+|      | 返回值 | —            | `Promise<SchemaPathsDetailResult>`                                                 | 按路径映射的组件 JSON Schema 描述                                                            |
+| 5    | 参数   | `packageId`  | `string`                                                                           | 批量查询同一功能包内多个组件的输入侧 JSON Schema<br />包短名                                 |
+|      |        | `names`      | `ReadonlyArray<string>`                                                            | 组件查询名列表                                                                               |
+|      |        | `options?`   | `Readonly<{`<br />`depth?: number;`<br />`}>`                                      | 展开深度，默认一级，0 表示完整契约                                                           |
+|      | 返回值 | —            | `Promise<SchemaBatchDetailResult>`                                                 | 按请求顺序返回的组件 JSON Schema 描述列表                                                    |
 
 </ApiTable>
 
@@ -292,26 +331,28 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 ```ts
 (packageId?: undefined) => Promise<SchemaPackagesResult>
 (packageId: string, name?: undefined) => Promise<SchemaCatalogResult>
-(packageId: string, name: string, options?: Readonly<{ depth?: number; path?: string }>) => Promise<SchemaDetailResult>
-(packageId: string, name: string, options: Readonly<{ depth?: number; paths: ReadonlyArray<string> }>) => Promise<SchemaPathsDetailResult>
-(packageId: string, names: readonly Array<string>, options?: Readonly<{ depth?: number }>) => Promise<SchemaBatchDetailResult>
+(packageId: string, name: string, options?: Readonly<{ path?: string; depth?: number; }>) => Promise<SchemaDetailResult>
+(packageId: string, name: string, options: Readonly<{ paths: ReadonlyArray<string>; depth?: number; }>) => Promise<SchemaPathsDetailResult>
+(packageId: string, names: ReadonlyArray<string>, options?: Readonly<{ depth?: number; }>) => Promise<SchemaBatchDetailResult>
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaDescriptionResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={93}>SchemaDescriptionResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaDescriptionResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={94}>SchemaDescriptionResult</ApiSourceLink>
 
-<DocTabs defaultValue="packages">
+<DocTabs defaultValue="batch">
 
-<DocTab value="packages" label="属性 · 包目录">
+<DocTab value="batch" label="属性 · 批量组件契约">
 
 <ApiTable>
 
-| 成员       | 类型                          | 默认值 | 说明                      |
-| ---------- | ----------------------------- | ------ | ------------------------- |
-| `packages` | `Array<SchemaPackageSummary>` | —      | 当前 CLI 支持查询的包列表 |
+| 成员          | 类型                      | 默认值 | 说明                                 |
+| ------------- | ------------------------- | ------ | ------------------------------------ |
+| `packageName` | `string`                  | —      | 已解析的 npm 包名                    |
+| `schemas`     | `Array<SchemaBatchEntry>` | —      | 按请求顺序返回的组件 Schema 详情列表 |
+| `version`     | `string`                  | —      | 实际解析到的包版本                   |
 
 </ApiTable>
 
@@ -347,6 +388,18 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 </DocTab>
 
+<DocTab value="packages" label="属性 · 包目录">
+
+<ApiTable>
+
+| 成员       | 类型                          | 默认值 | 说明                      |
+| ---------- | ----------------------------- | ------ | ------------------------- |
+| `packages` | `Array<SchemaPackageSummary>` | —      | 当前 CLI 支持查询的包列表 |
+
+</ApiTable>
+
+</DocTab>
+
 <DocTab value="paths" label="属性 · 批量路径契约">
 
 <ApiTable>
@@ -363,20 +416,6 @@ export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 </DocTab>
 
-<DocTab value="batch" label="属性 · 批量组件契约">
-
-<ApiTable>
-
-| 成员          | 类型                      | 默认值 | 说明                                 |
-| ------------- | ------------------------- | ------ | ------------------------------------ |
-| `packageName` | `string`                  | —      | 已解析的 npm 包名                    |
-| `schemas`     | `Array<SchemaBatchEntry>` | —      | 按请求顺序返回的组件 Schema 详情列表 |
-| `version`     | `string`                  | —      | 实际解析到的包版本                   |
-
-</ApiTable>
-
-</DocTab>
-
 <DocTab value="definition" label="类型定义">
 
 ```ts
@@ -388,7 +427,7 @@ export type SchemaDescriptionResult =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPackagesResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={21}>SchemaPackagesResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPackagesResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={22}>SchemaPackagesResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -416,7 +455,7 @@ export interface SchemaPackagesResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPackageSummary"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={11}>SchemaPackageSummary</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPackageSummary"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={12}>SchemaPackageSummary</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -448,7 +487,7 @@ export interface SchemaPackageSummary {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaCatalogResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={35}>SchemaCatalogResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaCatalogResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={36}>SchemaCatalogResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -480,7 +519,7 @@ export interface SchemaCatalogResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaCatalogEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={27}>SchemaCatalogEntry</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaCatalogEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={28}>SchemaCatalogEntry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -510,7 +549,7 @@ export interface SchemaCatalogEntry {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={45}>SchemaDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={46}>SchemaDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -546,7 +585,7 @@ export interface SchemaDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaPathsDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={59}>SchemaPathsDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaPathsDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={60}>SchemaPathsDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -582,7 +621,7 @@ export interface SchemaPathsDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaBatchDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={83}>SchemaBatchDetailResult</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaBatchDetailResult"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={84}>SchemaBatchDetailResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -614,7 +653,7 @@ export interface SchemaBatchDetailResult {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SchemaBatchEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={73}>SchemaBatchEntry</ApiSourceLink>
+#### <ApiSourceLink label={"SchemaBatchEntry"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={74}>SchemaBatchEntry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

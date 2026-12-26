@@ -68,7 +68,7 @@ const OverlayPositionedPlacementSchema = strictObject({
   height: NonNegativeNumberSchema.optional().describe('Optional exact child slot height.'),
 }).describe('Positioned OverlayLayout placement.');
 
-/** 校验叠放子项的放置配置，支持对齐模式与坐标支点定位模式，省略时默认采用对齐模式 */
+/** 叠放布局子项放置配置 */
 export const OverlayPlacementSchema = discriminatedUnion('kind', [
   OverlayAlignedPlacementSchema,
   OverlayPositionedPlacementSchema,
@@ -100,13 +100,13 @@ const OverlayPositionedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
   ),
 }).describe('Sparse JSON-safe positioned item owned by OverlayLayout.');
 
-/** 校验叠放布局子项的放置模式、对齐覆写、放置后偏移、尺寸参与策略与堆叠层级 */
+/** 叠放布局子项配置 */
 export const OverlayLayoutItemSchema = union([
   OverlayAlignedLayoutItemSchema,
   OverlayPositionedLayoutItemSchema,
 ]).describe('Sparse JSON-safe item owned by OverlayLayout.');
 
-/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
+/** 叠放布局容器配置 */
 export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
@@ -174,7 +174,7 @@ const OverlayLayoutArtifactItemSchema = discriminatedUnion('placement', [
   OverlayPositionedArtifactItemSchema,
 ]).describe('OverlayLayout item placement artifact.');
 
-/** 校验叠放布局编译产物的完整结构，包含容器边界以及按作者顺序排列的子项定位信息 */
+/** 叠放布局观测产物 */
 export const OverlayLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an OverlayLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),

@@ -768,7 +768,6 @@ const shapeDescriptions: Record<string, string> = {
   endAngle: '终止角度，单位为度',
   sweepAngle: '有符号扫过角度；三个角度字段恰好指定两个',
   closed: '局部轮廓的闭合方式：开放、弦闭合或扇形闭合',
-  close: '圆弧的闭合方式：开放、弦闭合或扇形闭合',
   width: '矩形宽度',
   height: '矩形高度',
   side: '正方形边长',
@@ -801,7 +800,7 @@ for (const name of ['AxesSchema', 'SurfaceSchema']) {
   };
 }
 standardSchemaLocalizations.ArcSchema = shapeLocalization(
-  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle close',
+  'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type center radius startAngle endAngle sweepAngle closed',
 );
 standardSchemaLocalizations.CircleSchema = shapeLocalization(
   'id key meta paintOnly pointerEvents animations zIndex cornerRadius rotate scale label arrow marks style namespace type startAngle endAngle sweepAngle closed center radius diameter from to inset outset fit corner1 corner2 box',
@@ -835,6 +834,7 @@ standardSchemaLocalizations.SurfaceSchema = {
 standardSchemaLocalizations.ArcSchema = {
   descriptions: {
     ...standardSchemaLocalizations.ArcSchema.descriptions,
+    closed: '圆弧的闭合方式：开放、弦闭合或扇形闭合',
     ...Object.fromEntries(
       Object.entries(standardStrokeDescriptions)
         .filter(([key]) => key !== 'zIndex')

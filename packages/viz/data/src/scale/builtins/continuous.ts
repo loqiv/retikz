@@ -1,5 +1,6 @@
 import { PositiveNumberSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
+import type { NumericRange } from '@retikz/math';
 import {
   scaleLinear as d3ScaleLinear,
   scaleLog as d3ScaleLog,
@@ -9,7 +10,7 @@ import {
   scaleUtc as d3ScaleUtc,
 } from 'd3-scale';
 import type { ScaleContinuousNumeric as D3ScaleContinuousNumeric } from 'd3-scale';
-import { boolean, enum as zodEnum, number, strictObject } from 'zod';
+import { enum as zodEnum, number } from 'zod';
 
 import { RetikzDataError } from '../../error';
 import { FieldMeasurementType, coerceTimestamp } from '../../model';
@@ -17,19 +18,7 @@ import type { IRDataScalarValue } from '../../model';
 import { BuiltinDataScale } from '../constants';
 import { defineScale } from '../contract';
 import type { ScaleResolution } from '../contract';
-import { resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
-
-/** 连续数值比例尺共用的实例参数 Schema（`nice` 与 `clamp`） */
-const continuousParamsSchema = strictObject({
-  nice: boolean()
-    .default(false)
-    .describe(
-      'Round the input domain endpoints to convenient ticks; false leaves them unchanged. Independent of clamping.',
-    ),
-  clamp: boolean()
-    .default(false)
-    .describe('Limit out-of-domain inputs to the nearest endpoint. Does not round or extend the domain.'),
-});
+import { continuousParamsSchema, resolveNumericDomain, resolveNumericRange, resolveOutputRange } from './shared';
 
 const linearParamsSchema = continuousParamsSchema.extend({
   interpolation: zodEnum(['number', 'color']).default('number'),
@@ -47,7 +36,7 @@ const symlogParamsSchema = continuousParamsSchema.extend({ constant: PositiveNum
 const parseNumericRebuildDomain = (
   domain: ReadonlyArray<string | number | boolean>,
   valid: (value: number) => boolean,
-): [number, number] => {
+): NumericRange => {
   if (domain.length !== 2 || !isFiniteNumber(domain[0]) || !isFiniteNumber(domain[1]))
     throw new RetikzDataError('rebuilt domain must be a two-element finite numeric range');
   if (!valid(domain[0]) || !valid(domain[1]))
@@ -56,7 +45,7 @@ const parseNumericRebuildDomain = (
 };
 
 /** 校验并提取时间比例尺的二元时间戳域（支持毫秒时间戳与 ISO 时间字符串） */
-const parseTimeDomain = (domain: ReadonlyArray<IRDataScalarValue>, label: string): [number, number] => {
+const parseTimeDomain = (domain: ReadonlyArray<IRDataScalarValue>, label: string): NumericRange => {
   if (domain.length !== 2) throw new RetikzDataError(`${label} requires two temporal domain endpoints`);
   const start = coerceTimestamp(domain[0]);
   const end = coerceTimestamp(domain[1]);
@@ -203,7 +192,7 @@ export const timeDefinition = defineScale({
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: fieldType => fieldType !== FieldMeasurementType.Categorical,
   resolve: (context, params) => {
-    let domain: [number, number];
+    let domain: NumericRange;
     if (context.domain !== undefined) {
       domain = parseTimeDomain(context.domain, 'time scale');
     } else {
@@ -221,7 +210,10 @@ export const timeDefinition = defineScale({
     }
     const scale = d3ScaleUtc().domain(domain).range(resolveNumericRange(context)).clamp(params.clamp);
     if (params.nice) scale.nice();
-    const createResolution = (current: typeof scale, finalDomain = current.domain().map(Number)): ScaleResolution => {
+    const createResolution = (
+      current: typeof scale,
+      finalDomain: ReadonlyArray<number> = current.domain().map(Number),
+    ): ScaleResolution => {
       const numeric = d3ScaleLinear().domain(finalDomain).range(current.range()).clamp(current.clamp());
       return {
         map: value => {

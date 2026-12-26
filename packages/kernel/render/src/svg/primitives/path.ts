@@ -49,9 +49,6 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
   ];
 };
 
-const isPointEqual = (a: Position, b: Position): boolean =>
-  Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
-
 /** 将结构化路径命令序列转换为 SVG `<path>` 的 `d` 属性字符串；360° 整弧会自动拆成两段半弧以避免起终点重合退化 */
 export const buildPathD = (
   commands: ReadonlyArray<PathCommand>,
@@ -102,7 +99,10 @@ export const buildPathD = (
         if (!activeSubpath || cursor === null) {
           tokens.push(`M ${round(startPoint[0])} ${round(startPoint[1])}`);
           subpathStart = startPoint;
-        } else if (!isPointEqual(cursor, startPoint)) {
+        } else if (!(
+          Math.abs(cursor[0] - startPoint[0]) <= DEFAULT_EPSILON &&
+          Math.abs(cursor[1] - startPoint[1]) <= DEFAULT_EPSILON
+        )) {
           tokens.push(`L ${round(startPoint[0])} ${round(startPoint[1])}`);
         }
 

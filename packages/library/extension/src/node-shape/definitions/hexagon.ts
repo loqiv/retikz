@@ -19,7 +19,7 @@ const HexagonShapeParamsSchema = strictObject({
    * 左右两侧尖肩的水平深度（用户单位），绘制时会钳制在最终外接半宽以内
    * @default 12
    */
-  shoulderDepth: NonNegativeNumberSchema.optional().describe('Horizontal depth of each shoulder in user units.'),
+  shoulderDepth: NonNegativeNumberSchema.default(12).describe('Horizontal depth of each shoulder in user units.'),
   /** 所有拐角的统一圆角半径（用户单位），省略或为 `0` 时保持尖角 */
   cornerRadius: NonNegativeNumberSchema.optional().describe('Uniform corner radius in user units.'),
 });
@@ -30,17 +30,12 @@ const HexagonShapeParamsSchema = strictObject({
  */
 export type HexagonShapeParams = ZodInfer<typeof HexagonShapeParamsSchema>;
 
-const shoulderDepthOf = (params: HexagonShapeParams): number => params.shoulderDepth ?? 12;
-
-/** 将尖肩深度钳制在最终半宽以内，防止上下水平边反向交叉 */
-const effectiveShoulderDepth = (halfWidth: number, params: HexagonShapeParams): number =>
-  Math.min(halfWidth, shoulderDepthOf(params));
-
 /** 构造按最终外接半轴生成 6 个顺时针长六边形局部顶点的函数 */
 const hexagonVertices =
   (params: HexagonShapeParams) =>
   (halfWidth: number, halfHeight: number): Array<Position> => {
-    const shoulderDepth = effectiveShoulderDepth(halfWidth, params);
+    // 将尖肩深度钳制在最终半宽以内，防止上下水平边反向交叉
+    const shoulderDepth = Math.min(halfWidth, params.shoulderDepth);
     const innerX = halfWidth - shoulderDepth;
 
     return [
@@ -62,7 +57,7 @@ export const hexagonShapeDefinition = defineShape<HexagonShapeParams>({
   name: BuiltinExtensionShapeName.Hexagon,
   paramsSchema: HexagonShapeParamsSchema,
   computeCircumscribedGeometry: (innerHalfWidth, innerHalfHeight, params) => {
-    const sharp = { halfWidth: innerHalfWidth + shoulderDepthOf(params), halfHeight: innerHalfHeight };
+    const sharp = { halfWidth: innerHalfWidth + params.shoulderDepth, halfHeight: innerHalfHeight };
     return circumscribeRoundedPolygon(
       BuiltinExtensionShapeName.Hexagon,
       innerHalfWidth,
@@ -78,11 +73,14 @@ export const hexagonShapeDefinition = defineShape<HexagonShapeParams>({
   computeConnectionEnvelope: (bounds, kind, params) => polygonConnectionEnvelope(bounds, kind, hexagonVertices(params)),
   emit: (bounds, style, round, params) =>
     emitPolygon(bounds, style, round, params.cornerRadius, hexagonVertices(params)),
-  scaleParams: (params, scaleX, scaleY) => ({
-    ...params,
-    ...(params.shoulderDepth === undefined ? {} : { shoulderDepth: params.shoulderDepth * Math.sqrt(scaleX * scaleY) }),
-    ...(params.cornerRadius === undefined ? {} : { cornerRadius: params.cornerRadius * Math.sqrt(scaleX * scaleY) }),
-  }),
+  scaleParams: (params, scaleX, scaleY) => {
+    const factor = Math.sqrt(scaleX * scaleY);
+    return {
+      ...params,
+      shoulderDepth: params.shoulderDepth * factor,
+      ...(params.cornerRadius === undefined ? {} : { cornerRadius: params.cornerRadius * factor }),
+    };
+  },
 });
 
 /** 长六边形（`hexagon`）的静态 Core 依赖提供者，用于向 Core 注册 `hexagonShapeDefinition` */

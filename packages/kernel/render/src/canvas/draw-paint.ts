@@ -39,9 +39,10 @@ type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
 
 export const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
-  const warning: CanvasWarning = { feature, message };
-  if (options.warnUnsupported) {
-    options.warnUnsupported(warning);
+  const warning: CanvasWarning = { backend: 'canvas', feature, message };
+  const handler = options.onWarn ?? options.warnUnsupported;
+  if (handler) {
+    handler(warning);
     return;
   }
 
@@ -265,15 +266,6 @@ const resolvePaintStyle = (
   return undefined;
 };
 
-/** 取图片源的固有尺寸（HTMLImageElement 用 naturalWidth，其余回退 width/height） */
-const imageNaturalSize = (img: CanvasImageSource): { w: number; h: number } => {
-  const dimensions = img as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number };
-  return {
-    w: dimensions.naturalWidth || dimensions.width || 0,
-    h: dimensions.naturalHeight || dimensions.height || 0,
-  };
-};
-
 /** 按 `fit`（fill / contain / cover，默认 cover 居中）在当前路径裁剪区内绘制 image paint server */
 const fillImage = (
   state: CanvasDrawState,
@@ -301,7 +293,9 @@ const fillImage = (
     if (fillOpacity !== undefined) ctx.globalAlpha *= fillOpacity;
     if (fillRule !== undefined) ctx.clip(fillRule);
     else ctx.clip();
-    const { w: iw, h: ih } = imageNaturalSize(img);
+    const dimensions = img as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number };
+    const iw = dimensions.naturalWidth || dimensions.width || 0;
+    const ih = dimensions.naturalHeight || dimensions.height || 0;
     const fit = spec.fit ?? 'cover';
     if (fit === 'fill' || iw <= 0 || ih <= 0) {
       ctx.drawImage(img, bbox.x, bbox.y, bbox.width, bbox.height);

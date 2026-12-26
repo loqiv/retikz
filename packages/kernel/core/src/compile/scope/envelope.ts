@@ -73,13 +73,6 @@ const visitScopeCornerPoints = (
   }
 };
 
-/** 最小圆需要保留点集；不改变Math算法及输入顺序 */
-const collectScopeCornerPoints = (layouts: ReadonlyArray<CompiledReferenceGeometry>): Array<IRPosition> => {
-  const points: Array<IRPosition> = [];
-  visitScopeCornerPoints(layouts, (x, y) => points.push([x, y]));
-  return points;
-};
-
 /** 按声明顺序提取 Scope 角点极值，不改变外边界与旋转语义 */
 export const calculateScopeEnvelopeBounds = (
   layouts: ReadonlyArray<CompiledReferenceGeometry>,
@@ -138,7 +131,9 @@ export const layoutScopeEnvelope = (
 ): CompiledScopeGeometry => {
   let rect: CenteredBox;
   if (canon.envelope.kind === ScopeBoundingShape.Circle) {
-    const points = collectScopeCornerPoints(scopeLayouts);
+    // 最小圆需要保留点集；不改变 Math 算法及输入顺序
+    const points: Array<IRPosition> = [];
+    visitScopeCornerPoints(scopeLayouts, (x, y) => points.push([x, y]));
     const envelope = points.length === 0 ? undefined : circle.minimalEnclosing(points);
     rect = {
       x: envelope?.center[0] ?? 0,

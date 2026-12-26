@@ -111,6 +111,69 @@ const scaleDefaultsContextOf = (
 });
 
 describe('点 Chart 配方定义', () => {
+  it('条带图省略比例尺时默认将 x 解析为 point 离散尺度、y 解析为 linear 连续尺度', () => {
+    const source = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'strip',
+        encodings: { x: 'category', y: 'value' },
+        properties: { domainPadding: 10 },
+      },
+    });
+
+    const result = resolveChart(source, stripChartDefinition, stripRuntime);
+
+    expect(result.plot.scales).toEqual([
+      { type: 'point', name: '__chart.strip.scale.x' },
+      { type: 'linear', name: '__chart.strip.scale.y', domainPadding: 10 },
+    ]);
+    expect(result.plot.guides).toEqual([
+      { type: 'axis', dimension: 'x', grid: false },
+      { type: 'axis', dimension: 'y' },
+    ]);
+
+    const bandOnly = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'strip',
+        encodings: {
+          x: { field: 'category', scale: { operation: { type: 'band', name: 'category' } } },
+          y: 'value',
+        },
+      },
+    });
+    expect(resolveChart(bandOnly, stripChartDefinition, stripRuntime).plot.scales).toEqual([
+      { type: 'linear', name: '__chart.strip.scale.y' },
+      { type: 'band', name: 'category' },
+    ]);
+
+    const faceted = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'strip',
+        encodings: {
+          x: 'category',
+          y: 'value',
+          column: 'panel',
+          facet: { empty: 'drop' },
+        },
+      },
+    });
+    const facetedResult = resolveChart(faceted, stripChartDefinition, stripRuntime);
+    expect(facetedResult.plot.view).toBeDefined();
+    expect(facetedResult.plot.coordinate).toBeUndefined();
+    expect(facetedResult.plot.guides).toEqual([
+      { type: 'axis', dimension: 'x', grid: false },
+      { type: 'axis', dimension: 'y' },
+    ]);
+  });
+
   it('在没有角色或重复 Plot 默认值的情况下下沉条带抖动', () => {
     const source = StripChartSchema.parse({
       namespace: 'chart',
@@ -279,15 +342,9 @@ describe('点 Chart 配方定义', () => {
     const contribution = createStripChartProviderContribution([], {
       definitions: {
         scales: [customDiscreteScale],
-        channels: [
-          {
-            kind: 'position',
-            channel: 'custom-x',
-            role: 'x',
-            pick: () => 'category',
-            scales: { 'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true } },
-          },
-        ],
+        positionScalePolicies: {
+          'custom-discrete': { continuity: PositionScaleContinuity.Discrete, allowsBaseline: true },
+        },
       },
     });
     const source = StripChartSchema.parse({
@@ -734,15 +791,9 @@ describe('点 Chart 配方定义', () => {
       ...context,
       runtime: {
         ...runtime,
-        channels: [
-          {
-            kind: 'position',
-            channel: 'custom-x',
-            role: 'x',
-            pick: () => 'x',
-            scales: { 'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true } },
-          },
-        ],
+        positionScalePolicies: {
+          'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true },
+        },
       },
     });
 

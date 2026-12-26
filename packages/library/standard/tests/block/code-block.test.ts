@@ -1,6 +1,10 @@
-import type { IRScene } from '@retikz/core';
+import type { CompositeLayout, IRScene, LayoutChildHandle } from '@retikz/core';
 import {
   categoricalColorAt,
+  ChildSchema,
+  CompositeBaseSchema,
+  createCompositeInputBindings,
+  defineComposite,
   defineTheme,
   getDefaultCoreThemeColors,
   resolveCoreProviderDependencies,
@@ -14,7 +18,9 @@ import { literal, string } from 'zod';
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../src';
 import {
   CodeBlockFieldsSchema,
+  createBlockContent,
   createBlockHeader,
+  createBlockSection,
   createBlockTitle,
   createCodeBlockProviderContribution,
   defineCodeBlock,
@@ -247,5 +253,83 @@ describe('defineCodeBlock 与 createCodeBlockProviderContribution', () => {
       nodeId: 'bad-node',
     });
     expect(standardError?.cause).toBe(rootCause);
+  });
+
+  it('支持自定义 defineCodeBlock 返回 slots 并通过 transferChild 透传嵌入式子绘图 runtimeInput', () => {
+    const preparedLeaf = defineComposite({
+      namespace: 'fixture',
+      type: 'custom-slot-leaf',
+      schema: CompositeBaseSchema.extend({ namespace: literal('fixture'), type: literal('custom-slot-leaf') }),
+      prepare: (_, ctx) =>
+        ctx.getOrCreateChild('label', () => ({ type: 'node', position: [0, 0], text: String(ctx.runtimeInput) })),
+      layout: (child, request, ctx) => {
+        if (request.kind === 'contribution') {
+          const probe = ctx.tryMeasureChild(child, request.proposal, request.axis);
+          if (probe.kind === 'failed') return ctx.raise(probe.failure);
+          return { kind: 'contribution', contribution: probe.result };
+        }
+        const probe = ctx.tryLayoutChild(child, request.proposal);
+        if (probe.kind === 'failed') return ctx.raise(probe.failure);
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(probe.result),
+            placements: [{ layout: probe.result }],
+            outputInput: probe.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
+    });
+
+    const SlotBlockSchema = CodeBlockFieldsSchema.extend({
+      namespace: literal('acme'),
+      type: literal('slotBlock'),
+      embedded: ChildSchema,
+    });
+
+    const slotBlock = defineCodeBlock({
+      namespace: 'acme',
+      type: 'slotBlock',
+      schema: SlotBlockSchema,
+      compose: source => ({
+        children: [
+          createBlockHeader({ children: [createBlockTitle({ text: source.name })] }),
+          createBlockContent({
+            children: [createBlockSection({ title: 'Embedded', children: [source.embedded] })],
+          }),
+        ],
+        slots: [{ from: ['embedded'], to: ['children', 1, 'children', 0, 'children', 0] }],
+      }),
+    });
+
+    const options = resolveCoreProviderDependencies({
+      contributions: [createCodeBlockProviderContribution(slotBlock)],
+    });
+    const scene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          namespace: 'acme',
+          type: 'slotBlock',
+          name: 'Pipeline',
+          embedded: { namespace: 'fixture', type: 'custom-slot-leaf' },
+        },
+      ],
+    };
+    const result = compileTestResult(scene, {
+      ...options,
+      composites: [...(options.composites ?? []), preparedLeaf],
+      compositeInputs: createCompositeInputBindings(scene, [
+        { path: ['children', 0, 'embedded'], input: 'custom-slot-runtime' },
+      ]),
+    });
+
+    expect(textsOf(result.scene.primitives).flatMap(item => item.lines.map(line => line.text))).toContain(
+      'custom-slot-runtime',
+    );
   });
 });

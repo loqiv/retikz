@@ -70,15 +70,13 @@ const visitSchemaChildren = (
   }
 };
 
-/** 只有指向本子树的回边能随定义移动，不能把外部祖先或相邻下标误当成本地目标 */
-const isLocalPointer = (target: string, pointer: string) => target === pointer || target.startsWith(pointer + '/');
-
 /** 仅把投影生成的递归回边转成相对位置比较，不改写示例、默认值中的同名键 */
 const getBranchKey = (node: JsonSchemaObject, recursion: SchemaRecursion) => {
   const pointer = recursion.pointers.get(node);
   if (!pointer) return JSON.stringify(node);
+  // 只有指向本子树的回边能随定义移动，不能把外部祖先或相邻下标误当成本地目标
   return JSON.stringify(node, (_, value) =>
-    value?.$ref && recursion.edges.has(value) && isLocalPointer(value.$ref, pointer)
+    value?.$ref && recursion.edges.has(value) && (value.$ref === pointer || value.$ref.startsWith(pointer + '/'))
       ? { $ref: '@' + value.$ref.slice(pointer.length) }
       : value,
   );

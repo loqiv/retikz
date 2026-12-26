@@ -92,6 +92,7 @@ export function containerContext(
     canPatch: false,
     shouldCaptureArtifacts: false,
     theme: DEFAULT_CANONICAL_THEME,
+    defaults: {},
     transferChild: unsupported,
     bindChild: unsupported,
     provideContext: unsupported,

@@ -3,12 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { FlowDiagramSchema, FlowRoutingSchema } from '../../src/flow';
 
 describe('Flow 折弯编写', () => {
-  it('通过 JSON 保留省略的方向和不活动的编写字段', () => {
+  it('结构互斥区分对称弯曲与切线弯曲并拒绝混写参数族', () => {
     expect(FlowRoutingSchema.parse({ kind: 'bend' })).toEqual({ kind: 'bend' });
 
-    const authored = { kind: 'bend', bendDirection: 'right', bendAngle: 0, outAngle: 45, looseness: 2 };
+    const symmetric = { kind: 'bend', bendDirection: 'right', bendAngle: 0 };
+    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(symmetric)))).toEqual(symmetric);
 
-    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(authored)))).toEqual(authored);
+    const tangent = { kind: 'bend', outAngle: 45, looseness: 2 };
+    expect(FlowRoutingSchema.parse(JSON.parse(JSON.stringify(tangent)))).toEqual(tangent);
+
+    const mixed = { kind: 'bend', bendDirection: 'right', bendAngle: 0, outAngle: 45, looseness: 2 };
+    expect(FlowRoutingSchema.safeParse(mixed).success).toBe(false);
+    expect(FlowRoutingSchema.safeParse({ kind: 'bend', looseness: 2 }).success).toBe(false);
   });
 
   it.each([-180, 180, Infinity])('拒绝其场内无效的弯曲角度 %s', bendAngle => {
@@ -108,6 +114,36 @@ describe('Flow Source 的 schema', () => {
     expect(FlowDiagramSchema.parse(source)).toEqual({ ...source, position: [0, 0], groups: [], layouts: [] });
     expect(FlowDiagramSchema.safeParse({ ...source, nodes: [] }).success).toBe(false);
     expect(FlowDiagramSchema.safeParse({ ...source, children: [] }).success).toBe(false);
+  });
+
+  it('节点与 defaultFlow.node 完整支持 Core fillRule/lineCap/lineJoin 与 textWrap/textOverflow 原子字段', () => {
+    const parsed = FlowDiagramSchema.parse({
+      namespace: 'link',
+      type: 'flow',
+      defaultFlow: {
+        node: {
+          style: { fillRule: 'evenodd', lineCap: 'round', lineJoin: 'bevel' },
+          layout: { textWrap: 'nowrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+        },
+      },
+      nodes: [
+        {
+          id: 'item',
+          text: 'Atomic styling',
+          style: { fillRule: 'nonzero', lineCap: 'square', lineJoin: 'round' },
+          layout: { textWrap: 'wrap', textOverflow: { mode: 'clip', maxLines: 1 } },
+        },
+      ],
+      children: ['item'],
+    });
+
+    expect(parsed.defaultFlow?.node?.style).toEqual({ fillRule: 'evenodd', lineCap: 'round', lineJoin: 'bevel' });
+    expect(parsed.defaultFlow?.node?.layout).toEqual({
+      textWrap: 'nowrap',
+      textOverflow: { mode: 'ellipsis', maxLines: 2 },
+    });
+    expect(parsed.nodes[0].style).toEqual({ fillRule: 'nonzero', lineCap: 'square', lineJoin: 'round' });
+    expect(parsed.nodes[0].layout).toEqual({ textWrap: 'wrap', textOverflow: { mode: 'clip', maxLines: 1 } });
   });
 
   it('拒绝已移除的 Graph 规则、角色与状态字段', () => {
@@ -306,7 +342,7 @@ describe('Flow Source 的 schema', () => {
       namespace: 'link',
       type: 'flow',
       nodes: [{ id: 'entity', text: 'Entity' }],
-      groups: [],
+      groups: [{ id: 'g', children: ['entity'] }],
       layouts: [],
     },
     {
@@ -316,6 +352,22 @@ describe('Flow Source 的 schema', () => {
     },
   ])('拒绝非规范、空或无效的 Source 输入：%j', input => {
     expect(FlowDiagramSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('扁平 Flow 图可省略 children / groups / layouts，且支持空覆盖对象', () => {
+    const flat = FlowDiagramSchema.parse({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'a', text: 'A', style: {}, layout: {} },
+        { id: 'b', text: 'B' },
+      ],
+      edges: [{ source: 'a', target: 'b', style: {} }],
+      layout: {},
+    });
+    expect(flat.children).toBeUndefined();
+    expect(flat.groups).toEqual([]);
+    expect(flat.layouts).toEqual([]);
   });
 
   it.each([

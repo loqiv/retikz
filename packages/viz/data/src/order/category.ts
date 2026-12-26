@@ -1,4 +1,4 @@
-import { RetikzDataError } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../error';
 import type { IRDataFieldDefinition } from '../model';
 import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
@@ -19,7 +19,10 @@ export const assertFieldOrders = (
   for (const field of model) {
     if (typeof field.order === 'string' && !registry.has(field.order)) {
       throw new RetikzDataError(`data: field "${field.name}" references unknown order "${field.order}"`, {
+        code: RetikzDataErrorCode.ProviderUnknown,
         path: field.name,
+        providerKey: field.order,
+        available: [...registry.keys()].sort(),
       });
     }
   }
@@ -45,7 +48,13 @@ export const resolveCategoryDomain = (
   }
   const name = order ?? BuiltinCategoryOrderMode.Appearance;
   const definition = registry.get(name);
-  if (definition === undefined) throw new RetikzDataError(`data: unknown field order "${name}"`);
+  if (definition === undefined) {
+    throw new RetikzDataError(`data: unknown field order "${name}"`, {
+      code: RetikzDataErrorCode.ProviderUnknown,
+      providerKey: name,
+      available: [...registry.keys()].sort(),
+    });
+  }
   if (isBuiltinAppearanceOrder(definition) || categories.length <= 1) return categories;
   const context = { values: categories };
   const compare = prepareCategoryComparator(definition, context);

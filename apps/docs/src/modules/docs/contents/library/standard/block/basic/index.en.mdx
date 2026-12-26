@@ -183,14 +183,14 @@ console.log(svg);
 
 `BlockContent`, `BlockFooter`, and `BlockSection` can be omitted, repeated, or reordered, and accept arbitrary Core drawings alongside fields:
 
-| Part                              | Role                                               | Key defaults                                                                                                |
-| --------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Block`                           | Card container and accent theme                    | `color` defaults to `#2563eb`; `note` sits beside a direct header title aligned at the bottom               |
-| `BlockHeader`                     | Header row with optional `prefix` / `suffix` slots | Prefix uses 14px / 8px radius, suffix uses 12px / 4px radius, both on a 12%-opacity accent background       |
-| `BlockTitle` / `BlockDescription` | Primary heading and secondary text                 | Title defaults to 14px / 600 weight and single-line ellipsis when constrained; description wraps by default |
-| `BlockContent` / `BlockFooter`    | Body stack and action footer                       | Header bottom and Content top each use 6px padding (12px combined gap)                                      |
-| `BlockSection`                    | Named or untitled group                            | Supports `title`, `hideTitle`, `summary`, and `footnote` (12px gray note)                                   |
-| `BlockField`                      | Single-column or two-column text row               | `value` is required, `label` is optional; both accept strings or text config objects with `text`            |
+| Part                              | Role                                               | Key defaults                                                                                                                        |
+| --------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Block`                           | Card container and accent theme                    | `color` defaults to the active Core theme's first categorical color; `note` sits beside a direct header title aligned at the bottom |
+| `BlockHeader`                     | Header row with optional `prefix` / `suffix` slots | Prefix uses 14px / 8px radius, suffix uses 12px / 4px radius, both on a 12%-opacity accent background                               |
+| `BlockTitle` / `BlockDescription` | Primary heading and secondary text                 | Title defaults to 14px / 600 weight and single-line ellipsis when constrained; description wraps by default                         |
+| `BlockContent` / `BlockFooter`    | Body stack and action footer                       | Header bottom and Content top each use 6px padding (12px combined gap)                                                              |
+| `BlockSection`                    | Named or untitled group                            | Supports `title`, `hideTitle`, `summary`, and `footnote` (12px muted theme note)                                                    |
+| `BlockField`                      | Single-column or two-column text row               | `value` is required, `label` is optional; both accept strings or text config objects with `text`                                    |
 
 Six semantic presets pre-fill default titles on `BlockSection`: `BlockInputSection`, `BlockOutputSection`, `BlockLogicSection`, `BlockPropertySection`, `BlockMethodSection`, and `BlockConstructorSection`. Method and constructor sections default to stacked layout (`fieldDirection="column"`, increasing child gap from 4px to 6px); other sections default to a `1:2` two-column row after the 8px gap.
 
@@ -241,7 +241,7 @@ See the [Block API Reference](/library/standard/block/reference) for full signat
       name: 'Block.color',
       kind: 'property',
       type: 'CssColor',
-      defaultValue: "'#2563eb'",
+      defaultValue: 'theme.colors.categorical[0]',
       description: 'Accent color driving direct BlockHeader prefix/suffix text and 12%-opacity fills.',
     },
     {
@@ -277,7 +277,7 @@ See the [Block API Reference](/library/standard/block/reference) for full signat
       name: 'BlockSection.footnote',
       kind: 'property',
       type: 'string',
-      description: 'Secondary 12px gray note shown at the bottom of a BlockSection.',
+      description: 'Secondary 12px muted theme-colored note shown at the bottom of a BlockSection.',
     },
     {
       name: 'BlockField.anchorOutset',

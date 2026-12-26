@@ -27,29 +27,61 @@ const DEFAULT_BRANCH_LAYOUT = BranchLayoutIntentSchema.parse({});
 
 /** 校验分支图的节点与分支引用完整性，并按声明顺序稳定拓扑排序节点。`id` 重复、引用缺失、存在未引用节点、分支内重复或成环时抛出 `RetikzLaneError` */
 export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDiagram => {
-  const throwBranchResolveError = (message: string, path: Array<string | number>, topology = false): never => {
+  const throwBranchResolveError = (
+    message: string,
+    path: Array<string | number>,
+    topology = false,
+    extraDetails: Readonly<Record<string, unknown>> = {},
+  ): never => {
     throw new RetikzLaneError({
       code: topology ? RetikzLaneErrorCode.BranchTopologyInvalid : RetikzLaneErrorCode.BranchReferenceInvalid,
       message,
-      details: { stage: 'resolve', path },
+      details: { stage: 'resolve', path, ...extraDetails },
     });
   };
 
-  const byId = new Map(source.nodes.map(node => [node.id, node]));
-  if (byId.size !== source.nodes.length) throwBranchResolveError('Branch node ids must be unique.', ['nodes']);
+  const byId = new Map<string, (typeof source.nodes)[number]>();
+  source.nodes.forEach((node, index) => {
+    if (byId.has(node.id)) {
+      throwBranchResolveError(
+        `Branch node ids must be unique (duplicate '${node.id}').`,
+        ['nodes', index, 'id'],
+        false,
+        { relatedIds: [node.id] },
+      );
+    }
+    byId.set(node.id, node);
+  });
 
   const branches = new Set<string>();
   const used = new Set<string>();
   const edges = new Map(source.nodes.map(node => [node.id, new Set<string>()]));
   const indegree = new Map(source.nodes.map(node => [node.id, 0]));
+  const availableNodeIds = [...byId.keys()].sort();
   source.branches.forEach((branch, index) => {
-    if (branches.has(branch.id)) throwBranchResolveError('Branch ids must be unique.', ['branches', index, 'id']);
+    if (branches.has(branch.id)) {
+      throwBranchResolveError(
+        `Branch ids must be unique (duplicate '${branch.id}').`,
+        ['branches', index, 'id'],
+        false,
+        { relatedIds: [branch.id] },
+      );
+    }
     branches.add(branch.id);
     const members = new Set<string>();
     branch.nodes.forEach((id, memberIndex) => {
       const path = ['branches', index, 'nodes', memberIndex];
-      if (!byId.has(id)) throwBranchResolveError(`Unknown Branch node '${id}'.`, path);
-      if (members.has(id)) throwBranchResolveError(`Repeated node '${id}' in a branch.`, path, true);
+      if (!byId.has(id)) {
+        throwBranchResolveError(
+          `Unknown Branch node '${id}' (available: ${availableNodeIds.join(', ')}).`,
+          path,
+          false,
+          { relatedIds: [id], available: availableNodeIds },
+        );
+      }
+      if (members.has(id)) {
+        throwBranchResolveError(`Repeated node '${id}' in a branch.`, path, true, { relatedIds: [branch.id, id] });
+      }
       members.add(id);
       used.add(id);
       if (memberIndex > 0) {
@@ -63,10 +95,19 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
     });
   });
 
-  if (source.mainBranch !== undefined && !branches.has(source.mainBranch))
-    throwBranchResolveError('Unknown mainBranch.', ['mainBranch']);
+  if (source.mainBranch !== undefined && !branches.has(source.mainBranch)) {
+    const availableBranches = [...branches].sort();
+    throwBranchResolveError(
+      `Unknown mainBranch '${source.mainBranch}' (available: ${availableBranches.join(', ')}).`,
+      ['mainBranch'],
+      false,
+      { received: source.mainBranch, available: availableBranches },
+    );
+  }
   source.nodes.forEach((node, index) => {
-    if (!used.has(node.id)) throwBranchResolveError(`Unused Branch node '${node.id}'.`, ['nodes', index]);
+    if (!used.has(node.id)) {
+      throwBranchResolveError(`Unused Branch node '${node.id}'.`, ['nodes', index], false, { relatedIds: [node.id] });
+    }
   });
 
   const order: Array<string> = [];
@@ -74,7 +115,11 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
 
   while (remaining.size > 0) {
     const id = source.nodes.find(node => remaining.has(node.id) && indegree.get(node.id) === 0)?.id;
-    if (id === undefined) return throwBranchResolveError('Branch progression must be acyclic.', ['branches'], true);
+    if (id === undefined) {
+      return throwBranchResolveError('Branch progression must be acyclic.', ['branches'], true, {
+        relatedIds: [...remaining],
+      });
+    }
 
     remaining.delete(id);
     order.push(id);
