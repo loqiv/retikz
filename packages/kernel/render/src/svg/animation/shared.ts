@@ -8,7 +8,7 @@ import {
   sampleAnimationTrack,
 } from '../../_animation';
 
-/** 单帧归一化形态：offset∈[0,1] + 该通道 CSS 值（+ 可选段内 easing） */
+/** 单帧归一化动画数据，包含偏移位置、属性取值与可选段内缓动 */
 type ExpandedFrame = {
   /** 展开帧在单次轨道周期内的归一化位置 */
   offset: number;
@@ -18,25 +18,25 @@ type ExpandedFrame = {
   easing?: string;
 };
 
-/** 跳过原因（caller 据此 warn 并降级到 base） */
+/** 轨道跳过诊断结果，供上层告警并回退到静态渲染 */
 type ExpandSkip = {
   /** 当前轨道无法展开为 CSS 动画时的诊断原因 */
   skip: string;
 };
 
-/** track 展开结果：CSS 属性名 + 帧列表 + 可选 transform 支点 / 一次性 setup 属性 */
+/** 动画轨道的归一化展开结果，供 CSS 关键帧与 WAAPI 描述符共用 */
 export type ExpandedTrack = {
-  /** 落点 CSS 属性（opacity / fill / stroke / stroke-width / transform / stroke-dashoffset） */
+  /** 目标 CSS 属性名 */
   cssProperty: string;
-  /** 归一化帧（升序 offset） */
+  /** 按偏移量升序排列的归一化帧列表 */
   frames: Array<ExpandedFrame>;
-  /** transform 通道的支点（`transform-origin` 值，user 坐标 px），无法解析时省略 */
+  /** 变换通道的支点坐标字符串，无法解析时省略 */
   transformOrigin?: string;
-  /** 一次性需写到元素上的静态属性（pathDraw 的 pathLength / stroke-dasharray） */
+  /** 需要一次性写入元素的基础属性（如路径描边动画的 `pathLength` 与 `stroke-dasharray`） */
   setupAttrs?: Record<string, string | number>;
 };
 
-/** CSS 直属通道 → SVG/CSS 属性名（opacity / fill / stroke / stroke-width） */
+/** 将动画属性名映射为对应的 SVG 或 CSS 属性名 */
 const cssPropertyName = (property: IRAnimationTrack['property']): string => {
   switch (property) {
     case 'strokeWidth':
@@ -56,7 +56,7 @@ const cssPropertyName = (property: IRAnimationTrack['property']): string => {
 const easingToCss = (easing: IRAnimationTrack['easing']): string =>
   Array.isArray(easing) ? `cubic-bezier(${easing.join(', ')})` : (easing ?? 'linear');
 
-/** transform 通道单值 → SVG transform 函数串（绕 transform-origin 支点，故不在此带支点坐标） */
+/** 将变换通道的单个数值格式化为绕支点生效的 SVG 变换函数表达式 */
 export const transformValue = (property: AnimationTransformProperty, value: number): string => {
   switch (property) {
     case AnimationProperty.TranslateX:
@@ -74,11 +74,11 @@ export const transformValue = (property: AnimationTransformProperty, value: numb
   }
 };
 
-/** iterations → CSS animation-iteration-count 串（'infinite' 原样，数值转串，缺省 1） */
+/** 将重复次数格式化为 CSS `animation-iteration-count` 字符串，缺省为 `1` */
 export const iterationsToCss = (iterations: number | 'infinite' | undefined): string =>
   iterations === undefined ? '1' : iterations === 'infinite' ? 'infinite' : String(iterations);
 
-/** 将动画轨道展开为 CSS `@keyframes` 与 WAAPI 共用的归一化帧（含 css 直属、transform 支点与 pathDraw setup 属性）；不适用当前元素时返回 `{ skip }` 供上层告警跳过 */
+/** 将动画轨道展开为归一化帧序列；不适用于当前图元时返回跳过原因 */
 export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): ExpandedTrack | ExpandSkip => {
   const reason = animationSkipReason(prim, track);
   if (reason !== undefined) return { skip: reason };
@@ -106,7 +106,7 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
   }
 
   if (track.property === AnimationProperty.PathDraw) {
-    // stroke-dashoffset 1→0 揭示（value 0..1 → offset 1-value），pathLength=1 归一化弧长
+    // 归一化弧长 pathLength=1 下，进度 0 到 1 对应 stroke-dashoffset 从 1 递减到 0
     return {
       cssProperty: 'stroke-dashoffset',
       frames: sampleAnimationTrack(track).map(frame => ({

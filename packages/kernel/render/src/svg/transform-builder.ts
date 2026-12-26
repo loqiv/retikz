@@ -2,13 +2,7 @@ import type { Transform } from '@retikz/core';
 
 import { defaultRound } from './utils';
 
-/**
- * 将结构化变换列表转换为 SVG `transform` 属性字符串
- * @description 按数组顺序拼接；缩放省略 `y` 时等比取 `x`，旋转省略中心时绕原点
- * @param transforms 结构化变换列表
- * @param round 可选的数值取整函数；默认位置与角度保留 2 位小数，缩放倍率保留原精度
- * @returns SVG `transform` 属性值；输入为空或 `undefined` 时返回 `undefined`
- */
+/** 将结构化变换列表按顺序拼接为 SVG `transform` 属性字符串；输入为空时返回 `undefined` */
 export const buildTransform = (
   transforms: ReadonlyArray<Transform> | undefined,
   round?: (n: number) => number,

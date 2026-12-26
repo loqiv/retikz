@@ -6,21 +6,21 @@ import type { SvgDocumentOptions } from './builders';
 import { shareSvgPaths } from './share-paths';
 import type { SvgNode, SvgStyle } from './types';
 
-/** 转义 attribute 值里的 XML 特殊字符（`&` 必须先转，避免二次转义） */
+/** 转义 SVG 属性值中的 XML 特殊字符（先转 `&` 以避免二次转义） */
 const escapeAttr = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-/** 转义文本内容里的 XML 特殊字符 */
+/** 转义文本内容中的 XML 特殊字符 */
 const escapeText = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** inline style 对象 → `"k:v;k2:v2"`（键已是 CSS kebab 拼写，逐字拼） */
+/** 将内联样式对象序列化为 CSS 声明字符串 */
 const serializeStyle = (style: SvgStyle): string =>
   Object.entries(style)
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => `${k}:${String(v)}`)
     .join(';');
 
-/** attrs 对象 → ` key="value"` 串（值逐字吐，本就是 SVG 真名，零名字转换） */
+/** 将节点属性与内联样式序列化为带前导空格的 SVG 标签属性片段 */
 const serializeAttrs = (node: SvgNode): string => {
   const parts: Array<string> = [];
 
@@ -52,7 +52,11 @@ const serializeNode = (node: SvgNode | string): string => {
 
 /** `renderToSvgString` 的配置项，包含文档构建配置与根 `<svg>` 显示尺寸 */
 export type RenderToStringOptions = SvgDocumentOptions & {
-  /** 为独立 SVG 文件共享重复的匿名填充路径；缺省关闭，以保留客户端水合所需的节点结构 */
+  /**
+   * 是否在独立导出的 SVG 中抽取并复用重复的匿名填充路径
+   * @description 开启后会以 `<defs>` 与 `<use>` 精简体积，但会改变 DOM 结构，不适用于需要客户端水合的场景
+   * @default false
+   */
   reusePaths?: boolean;
   /**
    * 根 `<svg>` 的显示宽度
@@ -77,10 +81,10 @@ const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => 
 });
 
 /**
- * 将场景序列化为完整的 SVG 字符串（适用于 SSR 与构建期导出）
- * @description 相同场景配合相同 `idPrefix` 生成确定性一致的 SVG 标记，可直接用于客户端水合
+ * 将场景序列化为完整的 SVG 字符串，适用于服务端渲染与静态文件导出
+ * @description 相同场景配合相同 `idPrefix` 会生成确定性一致的 SVG 标记，可直接用于客户端水合
  * @param scene 待序列化的场景对象
- * @param options ID 前缀、显示尺寸、字体与动画等配置
+ * @param options ID 前缀、显示尺寸、路径复用、字体与动画等配置
  * @returns 完整的 `<svg>...</svg>` 字符串
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {

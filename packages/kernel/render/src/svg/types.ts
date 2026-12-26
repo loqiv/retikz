@@ -1,18 +1,16 @@
 import type { PropertiesHyphen, SvgPropertiesHyphen } from 'csstype';
 
 /**
- * SVG 结构 / 几何属性表（手工维护，用 SVG 真实拼写）
- * @description 键名一律用 SVG 真名：几何 / defs 属性裸 SVG 本就是 camelCase（`viewBox` / `patternUnits` /
- *   `gradientUnits`...），故照写。`data-*` 是水合挂点（如 `data-retikz-id`）
+ * SVG 结构与几何属性映射表
+ * @description 属性名均采用原生 SVG 规范拼写（含 `viewBox`、`patternUnits`、`data-*` 等）
  */
 export type SvgStructuralAttrs = {
-  /** 元素 id（clipPath / paint server / filter 等被 `url(#id)` 引用） */
+  /** 元素标识符，供裁剪路径、填充资源与滤镜等通过 `url(#id)` 引用 */
   id?: string;
-  /** CSS class（动画播放：load track 的 `@keyframes` 经 class 挂到元素） */
+  /** CSS 类名，用于挂载自动播放动画样式 */
   class?: string;
-  /** 归一化弧长（pathDraw 动画：`pathLength=1` 让 stroke-dasharray/offset 按 0..1 揭示） */
+  /** 归一化路径长度，用于按 0 到 1 的比例控制路径描边动画 */
   pathLength?: number | string;
-  // —— 基本几何 ——
   /** 元素的横向位置，按对应 SVG 元素的坐标语义解释 */
   x?: number | string;
   /** 元素的纵向位置，按对应 SVG 元素的坐标语义解释 */
@@ -39,7 +37,6 @@ export type SvgStructuralAttrs = {
   points?: string;
   /** 作用于元素及其内容的 SVG 变换序列 */
   transform?: string;
-  // —— 通用结构 ——
   /** 按 x、y、宽、高顺序描述的局部可见坐标范围 */
   viewBox?: string;
   /** 视框映射到视口时的对齐与宽高比策略 */
@@ -50,7 +47,6 @@ export type SvgStructuralAttrs = {
   href?: string;
   /** 渐变色标在渐变轴上的位置，可用数值或百分比 */
   offset?: number | string;
-  // —— gradient ——
   /** 线段或线性渐变起点的横坐标 */
   x1?: number | string;
   /** 线段或线性渐变起点的纵坐标 */
@@ -63,30 +59,25 @@ export type SvgStructuralAttrs = {
   gradientUnits?: string;
   /** 额外作用于渐变坐标系的变换 */
   gradientTransform?: string;
-  // —— pattern ——
   /** 图案平铺位置与尺寸采用的坐标系 */
   patternUnits?: string;
   /** 图案单元内部几何采用的坐标系 */
   patternContentUnits?: string;
   /** 额外作用于图案坐标系的变换 */
   patternTransform?: string;
-  // —— filter / feDropShadow ——
-  /** filter region 坐标系（`userSpaceOnUse` 取 viewBox 区域，避免默认 objectBoundingBox 裁掉投影） */
+  /** 滤镜作用区域采用的坐标系 */
   filterUnits?: string;
   /** 文本相对横向位移或滤镜的横向偏移 */
   dx?: number | string;
   /** 滤镜高斯模糊的标准差 */
   stdDeviation?: number | string;
-  /** 水合挂点：builder 从 Scene 稳定 id 写入 `data-retikz-id`（命中定位 / per-id 动画用） */
+  /** 自定义数据属性，用于承载水合挂点与图元标识 */
   [k: `data-${string}`]: string | number | undefined;
 };
 
 /**
- * SVG 呈现属性表（kebab SVG 真名，值放宽到 `string | number`）
- * @description 手工小表（retikz 实际只用 ~20 个）。**不直接用 `csstype` 的 `SvgPropertiesHyphen` 作值类型**：
- *   csstype 把 SVG 呈现属性按 CSS 语义收得过死——`font-size` 等不收纯 number（SVG attribute 接受数字）、
- *   `dominant-baseline` 不含 SVG 专有值 `text-before-edge` / `text-after-edge`。故手工放宽，强类型靠 builder
- *   读 Scene 那端守。`csstype` 仍用于 `SvgStyle`（inline style）
+ * SVG 呈现属性映射表
+ * @description 属性名采用连字符形式的原生 SVG 呈现属性拼写，数值类属性同时接受数字与长度字符串
  */
 export type SvgPresentationAttrs = {
   /** 填充颜色、资源引用或 none */
@@ -135,25 +126,24 @@ export type SvgPresentationAttrs = {
   'stop-opacity'?: number | string;
   /** 应用到当前元素的裁剪路径资源引用 */
   'clip-path'?: string;
-  /** drop shadow 滤镜引用（`url(#shadowId)`，指向去重注册的 `<filter><feDropShadow></filter>`） */
+  /** 应用到当前元素的滤镜资源引用（如 `url(#...)`） */
   filter?: string;
-  /** feDropShadow flood-color（阴影颜色） */
+  /** 投影滤镜的阴影颜色 */
   'flood-color'?: string;
-  /** feDropShadow flood-opacity（阴影不透明度，相乘到有效 alpha） */
+  /** 投影滤镜的阴影不透明度 */
   'flood-opacity'?: number | string;
 };
 
-/** `SvgNode.attrs` 类型：呈现属性（kebab SVG 真名）+ 手工结构表 */
+/** SVG 节点的完整属性表，合并结构几何属性与呈现属性 */
 export type SvgAttrs = SvgStructuralAttrs & SvgPresentationAttrs;
 
 /**
- * `SvgNode.style` 类型：仅承载含 `var()` 的颜色值（SVG attribute 不解析 CSS var，必须落 inline style）
- * @description 键用 CSS kebab 拼写（`fill` / `stroke`）；标准 CSS 属性走 `PropertiesHyphen`，SVG 呈现属性
- *   （`fill` / `stroke`）走 `SvgPropertiesHyphen`
+ * SVG 节点的内联样式表
+ * @description 键名采用连字符形式的 CSS 拼写，用于承载含 `var(...)` 的颜色值或混合模式等内联样式
  */
 export type SvgStyle = PropertiesHyphen & Partial<SvgPropertiesHyphen>;
 
-/** retikz 实际产出的 SVG 标签集（窄联合，让 builder 笔误编译期暴露） */
+/** SVG 描述树支持的标签名称联合 */
 export type SvgTag =
   | 'svg'
   | 'defs'
@@ -178,18 +168,16 @@ export type SvgTag =
   | 'feDropShadow';
 
 /**
- * framework-neutral SVG 描述节点（`@retikz/render/svg` 的核心产物）
- * @description 公开但非持久化：第三方框架 adapter（Vue / Svelte / Solid）消费它，受 semver 约束；但它不是
- *   IR，不写盘、不进 core。`attrs` 的 key 一律用 SVG 真名（呈现属性 kebab、结构属性规范拼写），于是字符串 /
- *   Vanilla / 多框架逐字输出零转换，唯有 React 需把呈现属性 kebab→camelCase
+ * 与前端框架无关的 SVG 描述节点
+ * @description 属性键采用原生 SVG 规范拼写，便于直接序列化为 SVG 字符串或由各类宿主适配器渲染为 DOM 节点
  */
 export type SvgNode = {
-  /** 标签名 */
+  /** SVG 元素标签名 */
   tag: SvgTag;
-  /** 属性（键 = SVG 真名） */
+  /** 元素属性表，键名为原生 SVG 属性拼写 */
   attrs: SvgAttrs;
-  /** inline style（仅含 `var()` 的颜色值） */
+  /** 内联样式表，用于承载含 `var(...)` 的颜色或混合模式等样式 */
   style?: SvgStyle;
-  /** 子节点（`string` 给 tspan / 文本内容） */
+  /** 子节点列表，字符串成员表示文本内容 */
   children?: Array<SvgNode | string>;
 };

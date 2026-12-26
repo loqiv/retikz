@@ -29,13 +29,13 @@ const stableShadowKey = (s: CanonicalDropShadow): string => {
   return parts.join('|');
 };
 
-/** CanonicalDropShadow → 短 hash（嵌入 SVG filter id 用） */
+/** 根据阴影配置生成稳定的短哈希，用于拼接去重后的 SVG 滤镜 ID */
 export const shadowHash = (shadow: CanonicalDropShadow): string => hashKey(stableShadowKey(shadow));
 
 /** SVG feDropShadow 使用 Gaussian stdDeviation，内部保持单点映射便于后续校准 */
 const svgShadowStdDeviation = (s: CanonicalDropShadow): number => (s.blur ?? 0) / 2;
 
-/** 局部绘制边界已包含描边和投影，另保留外扩的画布范围以覆盖退化直线等图元。 */
+/** 构建带指定 ID 的投影 `<filter>` 节点，合并外扩视口与引用图元的局部边界以防阴影被裁切 */
 export const buildShadowDefinition = (
   shadow: CanonicalDropShadow,
   id: string,

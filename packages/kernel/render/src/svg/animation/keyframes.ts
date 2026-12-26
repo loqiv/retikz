@@ -17,7 +17,7 @@ import { expandTrack, iterationsToCss, transformValue } from './shared';
 import type { WaapiDescriptor } from './waapi';
 import { buildWaapiDescriptor } from './waapi';
 
-/** 百分比保留至多 4 位小数（offset 升序、确定性） */
+/** 将 0 到 1 的偏移量格式化为至多保留 4 位小数的百分比字符串 */
 const pct = (offset: number): string => `${Math.round(offset * 1e6) / 1e4}%`;
 
 /** 将展开轨道转换为 CSS 关键帧规则 */
@@ -31,7 +31,7 @@ const buildKeyframesRule = (name: string, expanded: ExpandedTrack): string => {
   return `@keyframes ${name}{${blocks}}`;
 };
 
-/** track timing → CSS `animation` shorthand（不含 name；name duration easing delay iter dir fill） */
+/** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
 const shorthandTiming = (track: IRAnimationTrack): string =>
   [
     `${track.duration}ms`,
@@ -42,7 +42,7 @@ const shorthandTiming = (track: IRAnimationTrack): string =>
     track.fill ?? 'forwards',
   ].join(' ');
 
-/** scene 根 viewBox track + 静态 layout → transform 帧（把取景 [x,y,w,h] 折算成 group transform） */
+/** 将场景镜头 `viewBox` 动画轨道换算为等效的分组变换帧序列 */
 const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): ExpandedTrack | undefined => {
   const frames: ExpandedTrack['frames'] = [];
   for (const kf of sampleAnimationTrack(track)) {
@@ -58,10 +58,10 @@ const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): Ex
   return { cssProperty: 'transform', frames, transformOrigin: '0px 0px' };
 };
 
-/** 合并 class 属性（保留既有） */
+/** 向已有类名列表追加新类名 */
 const mergeClass = (existing: string | undefined, added: string): string => (existing ? `${existing} ${added}` : added);
 
-/** 给 SvgNode 叠加属性（过滤 undefined） */
+/** 合并节点的已有属性与新增属性，忽略值为 `undefined` 的字段 */
 const addAttrs = (node: SvgNode, attrs: SvgAttrs): SvgNode => {
   const merged: SvgAttrs = mergeDefinedProperties([node.attrs, attrs]);
   return { ...node, attrs: merged };
@@ -69,28 +69,25 @@ const addAttrs = (node: SvgNode, attrs: SvgAttrs): SvgNode => {
 
 /** SVG 动画收集器选项 */
 type SvgAnimationOptions = {
-  /** 资源 id 前缀（keyframes / class 名共用，确保确定性 + 多实例隔离） */
+  /** 资源与样式名称前缀，用于保证确定性输出与多实例隔离 */
   idPrefix: string;
-  /** 降级诊断告警；缺省 console.warn */
+  /** 动画降级告警回调，省略时输出到 `console.warn` */
   onWarn?: (message: string) => void;
-  /**
-   * 静态截帧时刻（毫秒）；给定时收集器不 emit `@keyframes` / WAAPI，而是把各 track 在该时刻的求值结果
-   * **烘焙成静态属性 / transform**（定格一帧）。SSR 海报帧 / 缩略图 / 截图用。复用 `evaluateTrack` 引擎
-   */
+  /** 静态截帧时刻（毫秒）；指定后直接烘焙该时刻的静态属性与变换，不生成动画规则 */
   snapshotAt?: number;
 };
 
-/** per-document 动画收集器 */
+/** 单文档级 SVG 动画收集器 */
 type SvgAnimationCollector = {
-  /** 元素 prim → 装饰后的 SvgNode（挂 CSS 动画 class / WAAPI data；transform 通道包 `<g>`） */
+  /** 为图元节点附加 CSS 动画类名、交互动画数据属性或外层变换分组 */
   decorate: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
-  /** scene 根镜头：按 viewBox track 包裹一层（或多层）动画 `<g>` */
+  /** 按场景 `viewBox` 轨道为根节点列表包裹镜头变换分组 */
   wrapCamera: (children: Array<SvgNode>, scene: Scene) => Array<SvgNode>;
-  /** 汇总所有 `@keyframes` + class 规则成 `<style>`（无规则返回 undefined） */
+  /** 汇总全部 `@keyframes` 与类名规则生成 `<style>` 节点；无规则时返回 `undefined` */
   styleNode: () => SvgNode | undefined;
 };
 
-/** 创建 per-document 动画收集器（动画启用时由 document builder 注入 buildPrimitive） */
+/** 创建单文档级 SVG 动画收集器，按是否提供 `snapshotAt` 切换实时动画或静态截帧模式 */
 export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAnimationCollector => {
   const onWarn = options.onWarn ?? ((message: string) => console.warn(`[retikz/svg] ${message}`));
   const rules: Array<string> = [];
@@ -129,7 +126,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     let current = node;
 
-    // 1) 元素级通道（css 直属 + pathDraw）：load→class、交互→data；setup 属性写元素
+    // 元素级通道（直属 CSS 属性与 pathDraw）：自动播放写 class，交互触发写 data 属性
     const loadEntries: Array<string> = [];
     const descriptors: Array<WaapiDescriptor> = [];
     let setupAttrs: SvgAttrs = {};
@@ -209,10 +206,10 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
   const styleNode = (): SvgNode | undefined =>
     rules.length > 0 ? { tag: 'style', attrs: {}, children: [rules.join('')] } : undefined;
 
-  // ── 静态截帧模式（snapshotAt）：烘焙各 track 在该时刻的值为静态属性 / transform，不 emit 动画 ──
+  // 静态截帧模式：将各自动播放轨道在该时刻的取值烘焙为静态属性或变换，不生成动画规则
   const snapshotAt = options.snapshotAt;
 
-  // transform 通道单值 + 支点 → CSS transform inline style（与动画路径同口径：transform-box:view-box）
+  // 将变换通道的单帧取值与支点构造成内联样式，口径与实时动画保持一致
   const snapshotTransformStyle = (track: TransformAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
     const origin = calculateTransformOrigin(prim, track.origin);
     const style: SvgStyle = { transform: transformValue(track.property, value), 'transform-box': 'view-box' };
@@ -227,14 +224,14 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     let current = node;
 
-    // 1) 元素级通道（css 直属 + pathDraw）→ 静态属性（覆盖可能存在的 var() inline style）
+    // 元素级通道：将求值结果写入静态属性或内联样式，覆盖可能存在的 CSS 变量样式
     const staticAttrs: SvgAttrs = {};
     const clearedAttrs = new Set<'fill' | 'stroke'>();
     const staticStyle: SvgStyle = {};
     const clearedStyle = new Set<'fill' | 'stroke'>();
 
     for (const track of tracks) {
-      if (!isAutoplayTrigger(track)) continue; // 仅自动播 track 参与截帧，交互触发的留 base（settled）
+      if (!isAutoplayTrigger(track)) continue; // 仅自动播放轨道参与截帧，交互轨道保留静态原貌
       if (isTransformTrack(track) || track.property === 'viewBox') continue;
 
       const reason = animationSkipReason(prim, track);
@@ -244,7 +241,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
       }
 
       const result = evaluateTrack(track, snapshotAt);
-      if (!result) continue; // 该时刻 track 不活动 → 用 base
+      if (!result) continue; // 该时刻轨道未激活，保留静态原貌
       switch (track.property) {
         case 'fill':
         case 'stroke': {
@@ -278,7 +275,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
           staticAttrs['stroke-dashoffset'] = Number(result.value);
           break;
         case 'pathDraw':
-          // pathDraw：value 0..1 → stroke-dashoffset 1−value（pathLength=1 归一化）
+          // 归一化弧长 pathLength=1 下，0 到 1 的进度对应 stroke-dashoffset 从 1 递减到 0
           staticAttrs.pathLength = 1;
           staticAttrs['stroke-dasharray'] = 1;
           staticAttrs['stroke-dashoffset'] = 1 - Number(result.value);

@@ -9,11 +9,11 @@ import { compact } from '../utils';
 import { buildPrimitive } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 
-/** fit → SVG preserveAspectRatio（cover 为缺省） */
+/** 将图片适配模式映射为 SVG `preserveAspectRatio` 属性值，缺省为 `cover` */
 const fitToPAR = (fit: 'fill' | 'contain' | 'cover' | undefined): string =>
   fit === 'fill' ? 'none' : fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
 
-/** gradient stops → `<stop>` 子节点列表 */
+/** 将渐变色标列表转换为 `<stop>` 节点数组 */
 const buildStops = (stops: ReadonlyArray<{ offset: number; color: string; opacity?: number }>): Array<SvgNode> =>
   stops.map(s => ({
     tag: 'stop',
@@ -140,10 +140,7 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
   ],
 });
 
-/**
- * 一个 paint 资源 → SVG paint server SvgNode（gradient / pattern / image）
- * @description gradient / image 用 objectBoundingBox（随形状缩放）；pattern 用 userSpaceOnUse（tile 固定 user units）
- */
+/** 将填充资源构建为对应的 SVG 渐变或图案定义节点；渐变与图片使用对象包围盒坐标，图案瓦片使用用户坐标 */
 export const buildPaintDefinition = (
   resource: PaintResource,
   id: string,

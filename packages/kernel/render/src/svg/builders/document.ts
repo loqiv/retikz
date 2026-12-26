@@ -19,7 +19,7 @@ import type { SvgPrimitiveBuildContext } from './prim';
 import { buildPrimitive, buildPrimitiveNodes } from './prim';
 import { buildShadowDefinition, shadowHash } from './shadow-defs';
 
-/** `buildSvgDocument` 与 `buildSvgFragment` 的构建配置 */
+/** `buildSvgDocument` 的构建配置 */
 export type SvgDocumentOptions = {
   /**
    * 资源 ID 前缀，用于隔离同一页面中多个图表实例的 `<defs>` 资源与 `url(#...)` 引用
@@ -159,7 +159,7 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
       },
       shadowIdFor: (shadow, primitive) => {
         const id = `retikz-shadow-${safeIdPrefix}-${shadowHash(shadow)}`;
-        // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate。
+        // userSpaceOnUse 在图元自身的坐标系中求值，不能套用父组变换或椭圆的 SVG rotate
         const local = primitive.type === 'ellipse' && primitive.rotate ? { ...primitive, rotate: 0 } : primitive;
         const entry = shadows.get(id);
         if (entry) entry.primitives.push(local);
@@ -180,7 +180,7 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
   if (collector) prims = collector.wrapCamera(prims, scene);
   const definitionNodes: Array<SvgNode> = [];
   for (const build of definitions.values()) definitionNodes.push(build());
-  // 图案资源也可能引用同一投影，等它们展开后再合并所有引用处的局部绘制边界。
+  // 图案资源也可能引用同一投影，等它们展开后再合并所有引用处的局部绘制边界
   for (const [id, { shadow, primitives }] of shadows) {
     const local = calculateBoundsOfPrimitives(primitives, scene.resources);
     definitionNodes.push(buildShadowDefinition(shadow, id, scene.layout, local));
@@ -200,9 +200,9 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
 
 /**
  * 将场景构建为完整的 `<svg>` 描述树（含 `viewBox`、`<defs>` 与全部图元）
- * @description `width`、`height`、`className` 等宿主属性由上层适配器自行附加
+ * @description 返回的根节点不包含 `width`、`height` 或类名等宿主属性，由上层渲染器或序列化器按需补充
  * @param scene 待渲染的场景对象
- * @param options ID 前缀、字体与动画等构建配置
+ * @param options ID 前缀、字体、动画与性能追踪等构建配置
  * @returns 根 `<svg>` 描述节点
  */
 export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {

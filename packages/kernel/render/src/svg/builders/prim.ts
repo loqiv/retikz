@@ -11,10 +11,7 @@ import { shadowHash } from './shadow-defs';
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';
 type ShadowPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
 
-/**
- * builder 上下文——容器侧把「全 SVG 共享」的资源 id 回调向下传给 buildPrimitive
- * @description 资源缺省时回退裸 `url(#id)`（无实例前缀）；arrow marker 缺省不引用
- */
+/** 图元构建上下文，由文档容器注入共享资源引用与动画装饰回调；未提供引用解析器时回退到无前缀 `url(#id)` */
 export type SvgPrimitiveBuildContext = {
   /** 文档容器定位箭头后，复用普通图元绘制内容 */
   arrowContentFor?: (primitive: PathPrimitive) => Array<SvgNode>;
@@ -26,17 +23,17 @@ export type SvgPrimitiveBuildContext = {
   isResourceContent?: boolean;
   /** 资源使用处继承的播放宿主 */
   hostId?: string;
-  /** paint 资源 id → `url(#...)` 引用（加实例前缀避免跨实例撞）；缺省 `url(#id)` */
+  /** 将填充资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
   paintRefUrl?: (id: string) => string;
-  /** clip 资源 id → `url(#...)` 引用（GroupPrimitive.clipRef 物化用）；缺省 `url(#id)` */
+  /** 将裁剪资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
   clipRefUrl?: (id: string) => string;
   /** 按投影去重，登记使用该滤镜的局部图元 */
   shadowIdFor?: (shadow: CanonicalDropShadow, primitive: ShadowPrimitive) => string;
-  /** 动画装饰回调（document builder 在动画启用时注入）：给带 `animations` 的 prim 挂 CSS / WAAPI；缺省不装饰 */
+  /** 动画启用时为带动画轨道的图元附加样式类、交互数据或外层变换分组 */
   decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
 };
 
-/** Scene baseline 名 → SVG dominantBaseline 枚举（top/middle/bottom 对应三种边界基线） */
+/** 将场景文本基线枚举映射为 SVG `dominant-baseline` 属性值 */
 const baselineToDominant = (b: 'top' | 'middle' | 'bottom' | 'alphabetic'): DominantBaseline => {
   switch (b) {
     case 'top':
@@ -69,7 +66,7 @@ const paintToSvg = (
 const paintAttr = (value: string | undefined): string | undefined =>
   value === undefined || value.includes('var(') ? undefined : value;
 
-/** 合并 fill / stroke（PaintValue 解析出的 var 值）的 inline style */
+/** 合并含 CSS 变量的填充与描边内联样式 */
 const mergeFillStrokeStyle = (styleFill: string | undefined, styleStroke: string | undefined): SvgStyle | undefined => {
   const out: SvgStyle = {};
   if (styleFill !== undefined) out.fill = styleFill;
@@ -78,11 +75,11 @@ const mergeFillStrokeStyle = (styleFill: string | undefined, styleStroke: string
   return out.fill !== undefined || out.stroke !== undefined ? out : undefined;
 };
 
-/** text / tspan 专用：fill（含 var( 走 style）的 inline style */
+/** 为含 CSS 变量的文本填充色构造内联样式对象 */
 const fillOnlyStyle = (fill: string | undefined): SvgStyle | undefined =>
   fill !== undefined && fill.includes('var(') ? { fill } : undefined;
 
-/** 给 SvgNode 可选挂 style（仅在有值时写 style 字段，保持节点干净） */
+/** 仅在存在内联样式时为 SVG 节点附加 `style` 字段 */
 const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (style ? { ...node, style } : node);
 
 /** 将非 `normal` 的 `blendMode` 合并进几何图元 `style` 的 `mix-blend-mode`；省略或 `normal` 时原样返回 */
@@ -271,11 +268,7 @@ const isPathElementAnimation = (property: string): boolean =>
   property === AnimationProperty.Fill ||
   property === AnimationProperty.FillOpacity;
 
-/**
- * Scene primitive → `SvgNode`（含动画装饰）
- * @description 先建静态 base 节点（buildPrimRaw），再经 context.decorate 挂动画（CSS class / WAAPI data /
- *   transform wrapper `<g>`）；无 decorate（动画关闭或无 animations）时原样返回 base
- */
+/** 将单个场景图元构建为 SVG 描述节点，并在配置了装饰器时附加动画与箭头包装 */
 export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveBuildContext = {}): SvgNode => {
   context = context.forPrimitive?.(primitive) ?? context;
   let node = buildPrimRaw(primitive, context);
