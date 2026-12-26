@@ -1,10 +1,11 @@
 import type { Scene } from '@retikz/core';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 
 import { RenderTracePhase, RenderTraceUnit } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import { isRuntimeStructurallyEqual, prepareRuntimeConfig } from './_shared';
+import { prepareRuntimeConfig } from './_shared';
 import type { InputRenderRuntimeConfig } from './_shared';
 import { createBuiltinCanvasRenderer } from './canvas';
 import { isHostElement, RenderMode } from './renderer';
@@ -77,7 +78,7 @@ class RenderTargetController {
         !mounted &&
         this.options.backend === RenderMode.Svg &&
         this.options.expectedInitialScene !== undefined &&
-        (message.kind !== 'snapshot' || !isRuntimeStructurallyEqual(this.options.expectedInitialScene, message.scene))
+        (message.kind !== 'snapshot' || !isJsonStructurallyEqual(this.options.expectedInitialScene, message.scene))
       ) {
         throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
       }

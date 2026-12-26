@@ -79,7 +79,7 @@ export const buildSvgHydrationBinding = (input: {
   hasAnimations: boolean;
 }): SvgHydrationBinding | undefined => {
   const { host, snapshot, config, elements, hasAnimations } = input;
-  const handlers = mergeRenderHandlers(config);
+  const handlers = mergeRenderHandlers(config.handlerContributions);
   if (Object.keys(handlers).length === 0) return undefined;
 
   const scene = snapshot.scene;

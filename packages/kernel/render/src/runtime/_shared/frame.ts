@@ -1,6 +1,5 @@
 import type { GroupPrimitive, Scene, ScenePrimitive } from '@retikz/core';
-import type { PropertyPath } from '@retikz/foundation';
-import { readPropertyPath } from '@retikz/foundation';
+import { encodePropertyPath } from '@retikz/foundation';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
@@ -46,7 +45,7 @@ type SceneFrameState = {
   current: SceneRuntimeSnapshot | undefined;
 };
 
-const keyOf = (identity: SceneIdentity) => JSON.stringify(identity.path);
+const keyOf = (identity: SceneIdentity) => encodePropertyPath(identity.path);
 
 const rootKey = keyOf(SCENE_ROOT_IDENTITY);
 
@@ -154,10 +153,6 @@ const buildSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: 
   };
 };
 
-/** 按属性路径从场景快照中读取对应位置的图元 */
-export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
-  readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
-
 /** 判断图元是否可能从引用的填充、描边或内嵌箭头中携带动画 */
 export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean => {
   if (primitive.type === 'text' || primitive.type === 'group') return false;
@@ -187,7 +182,7 @@ class SceneFrameTransaction {
 
   constructor(
     private readonly frameState: SceneFrameState,
-    message: SceneCommit,
+    private readonly message: SceneCommit,
   ) {
     this.previous = frameState.current;
     this.oldRoots = frameState.roots;
@@ -201,7 +196,8 @@ class SceneFrameTransaction {
   }
 
   /** 应用消息并构造事务式候选帧句柄 */
-  build(message: SceneCommit): PreparedSceneFrame {
+  build(): PreparedSceneFrame {
+    const { message } = this;
     if (message.kind === 'snapshot') {
       this.roots = this.bind(this.scene.primitives, message.identities, rootKey);
     } else {
@@ -300,11 +296,10 @@ class SceneFrameTransaction {
     return this.orders.get(key)?.keys() ?? this.childrenOf(key).map(node => keyOf(node.binding.identity));
   }
 
-  private detach(key: string): FrameNode {
+  private detach(key: string): void {
     const location = this.requireLocation(key);
     this.getOrCreateSiblingOrder(location.parent).remove(key);
     this.dirtyAncestors(location.parent);
-    return location.node;
   }
 
   private insert(node: FrameNode, parent: string, before?: SceneIdentity): void {
@@ -337,7 +332,6 @@ class SceneFrameTransaction {
         }
         case 'remove': {
           const key = keyOf(patch.identity);
-          this.requireLocation(key);
           this.detach(key);
           this.forgetSubtree(key);
           break;
@@ -454,7 +448,7 @@ export class RenderSceneFrame {
     return this.state.current;
   }
 
-  /** 渲染器销毁时清空保留树与索引，会话交接时不调用 */
+  /** 渲染器销毁时清空保留树与索引 */
   clear(): void {
     this.state.locations.clear();
     this.state.paintUsers.clear();
@@ -476,6 +470,6 @@ export class RenderSceneFrame {
       throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeScenePatchRevisionMismatch, cause: message });
     }
 
-    return new SceneFrameTransaction(this.state, message).build(message);
+    return new SceneFrameTransaction(this.state, message).build();
   }
 }

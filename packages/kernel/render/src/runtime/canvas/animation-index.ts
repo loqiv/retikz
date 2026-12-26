@@ -1,5 +1,5 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
-import { encodePropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
@@ -9,7 +9,7 @@ import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import type { PrimitiveAnimationResolution } from '../../canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createSemanticOwnerPublicIdMap, primitiveAtPath, SceneIdentityMap } from '../_shared';
+import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, SceneRuntimeSnapshot } from '../_shared';
 
 /** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
@@ -247,7 +247,10 @@ export const prepareCandidateOccurrenceState = (input: {
     if (nextToken !== undefined) {
       clockStore.restartTimeline(nextToken, input.candidateTime);
       const node = input.nextSnapshot.topology.find(item => isSceneIdentityEqual(item.identity, change.identity));
-      const primitive = node === undefined ? undefined : primitiveAtPath(input.nextSnapshot, node.primitivePath);
+      const primitive =
+        node === undefined
+          ? undefined
+          : (readPropertyPath(input.nextSnapshot.scene, node.primitivePath) as ScenePrimitive | undefined);
       if (primitive === undefined) {
         throw new RetikzRenderError(
           RetikzRenderErrorCode.Runtime,
@@ -287,7 +290,7 @@ export const refreshOccurrenceTimelineEnds = (input: {
     if (token === undefined) continue;
     const active = clockStore.isActive(token);
     if (onlyActive && !active) continue;
-    const primitive = primitiveAtPath(snapshot, node.primitivePath);
+    const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
     if (primitive === undefined) continue;
 
     if (!onlyActive && (clockStore.isStopped(token) || clockStore.isPaused(token))) {

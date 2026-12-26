@@ -68,24 +68,22 @@ describe('Render 公开入口与错误契约', () => {
     });
 
     try {
-      const merged = mergeRenderHandlers({
-        handlerContributions: [
-          { registration: 2, handlers: { box: { click: () => order.push(2) } } },
-          {
-            registration: 0,
-            handlers: {
-              box: {
-                click: () => {
-                  order.push(0);
-                  throw failure;
-                },
-                doubleClick: undefined,
+      const merged = mergeRenderHandlers([
+        { registration: 2, handlers: { box: { click: () => order.push(2) } } },
+        {
+          registration: 0,
+          handlers: {
+            box: {
+              click: () => {
+                order.push(0);
+                throw failure;
               },
+              doubleClick: undefined,
             },
           },
-          { registration: 1, handlers: { box: { click: () => order.push(1) } } },
-        ],
-      });
+        },
+        { registration: 1, handlers: { box: { click: () => order.push(1) } } },
+      ]);
 
       expect('doubleClick' in merged.box).toBe(false);
       merged.box.click?.({} as Event, {} as render.HydrationContext);

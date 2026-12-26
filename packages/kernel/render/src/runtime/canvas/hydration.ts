@@ -1,5 +1,5 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { encodePropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import {
@@ -13,12 +13,7 @@ import type { HydrationContextBuilder, HydrationHandlers, HydrationTarget, Locat
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import { hitTest } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import {
-  createPublicIdPrimitivePathMap,
-  createSemanticOwnerPublicIdMap,
-  mergeRenderHandlers,
-  primitiveAtPath,
-} from '../_shared';
+import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, mergeRenderHandlers } from '../_shared';
 import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasAnimationState } from './animation-index';
 
@@ -100,7 +95,7 @@ export const buildCanvasHydrationBinding = (
   previousHitCache: CanvasHitCache | undefined,
 ): Readonly<{ binding: CanvasHydrationBinding | undefined; hitCache: CanvasHitCache | undefined }> => {
   const scene = snapshot.scene;
-  const userHandlers = mergeRenderHandlers(config);
+  const userHandlers = mergeRenderHandlers(config.handlerContributions);
   const tracksByPrimitive = animation === undefined ? undefined : prepareSceneContent(scene).primitiveTracksMap;
   if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
     return Object.freeze({
@@ -122,7 +117,7 @@ export const buildCanvasHydrationBinding = (
       ? userHandlers
       : mergeAnimationEventHandlers(userHandlers, visit => {
           for (const node of snapshot.topology) {
-            const primitive = primitiveAtPath(snapshot, node.primitivePath);
+            const primitive = readPropertyPath(snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
             if (primitive === undefined) continue;
             const tracks = tracksByPrimitive.get(primitive);
             if (tracks === undefined) continue;
@@ -132,7 +127,9 @@ export const buildCanvasHydrationBinding = (
               const path = node.primitivePath.slice(0, length);
               const parent = topologyByPath.get(encodePropertyPath(path))!;
               hostId =
-                parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
+                parent.publicId ??
+                publicIdByOwner.get(parent.semanticOwner) ??
+                (readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined)?.id;
             }
             visit(hostId, tracks);
           }

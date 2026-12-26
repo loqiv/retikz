@@ -1,10 +1,10 @@
 import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './frame';
 import { doesPrimitiveUsePaintContent } from './frame';
-import { isRuntimeStructurallyEqual } from './utils';
 
 /** 单个动画图元在相邻修订间的轨道变化记录 */
 type AnimationChange = Readonly<{
@@ -46,11 +46,11 @@ export const diffCommitAnimations = (
   frame.visitChanges((identity, before, after) => {
     const old = tracks(before, current);
     const candidate = tracks(after, next);
-    if ((!old?.length && !candidate?.length) || isRuntimeStructurallyEqual(old, candidate)) return;
+    if ((!old?.length && !candidate?.length) || isJsonStructurallyEqual(old, candidate)) return;
     changes.push({
       identity,
       removed: !candidate?.length,
     });
   }, changedPaints);
-  return { rootChanged: !isRuntimeStructurallyEqual(current.scene.animations, next.scene.animations), changes };
+  return { rootChanged: !isJsonStructurallyEqual(current.scene.animations, next.scene.animations), changes };
 };

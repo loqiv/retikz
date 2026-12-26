@@ -1,3 +1,4 @@
+import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit } from '@retikz/reconciler';
 
 import { hasSceneAnimations } from '../../_animation';
@@ -8,13 +9,7 @@ import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared'
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
-import {
-  diffCommitAnimations,
-  DisposableCleanupQueue,
-  isRuntimeStructurallyEqual,
-  runBestEffortCleanup,
-  SceneIdentityMap,
-} from '../_shared';
+import { diffCommitAnimations, DisposableCleanupQueue, runBestEffortCleanup, SceneIdentityMap } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { RendererReceipt, SvgRendererOptions } from '../renderer';
 import { RendererExecutor, RenderMountMode } from '../renderer';
@@ -111,7 +106,7 @@ class BuiltinSvgRenderer {
       !patch.patches.length &&
       !patch.root &&
       this.committed.snapshot &&
-      isRuntimeStructurallyEqual(config, this.committed.config)
+      isObjectPropertiesEqual(config, this.committed.config, { depth: 5 })
     ) {
       const before = this.committed.snapshot;
       return {
@@ -134,7 +129,7 @@ class BuiltinSvgRenderer {
       !this.committed.animation &&
       !this.committed.hydrationBinding &&
       this.committed.config &&
-      isRuntimeStructurallyEqual(this.committed.config, config) &&
+      isObjectPropertiesEqual(this.committed.config, config, { depth: 5 }) &&
       canUseEntityPatch(this.committed.snapshot)
     ) {
       const updates = preparePureAttributeUpdates({
@@ -169,7 +164,7 @@ class BuiltinSvgRenderer {
     }
 
     const entityPatch =
-      isRuntimeStructurallyEqual(config.animation, this.committed.animationConfig) &&
+      isJsonStructurallyEqual(config.animation, this.committed.animationConfig) &&
       config.width === this.committed.config?.width &&
       config.height === this.committed.config?.height &&
       canApplyEntityPatch(this.committed.snapshot, patch, snapshot)
@@ -241,7 +236,7 @@ class BuiltinSvgRenderer {
     let hydrationApplied = false;
     const replaceScene = patch === undefined;
     const preserveAnimation =
-      !replaceScene && isRuntimeStructurallyEqual(this.committed.animationConfig, config.animation);
+      !replaceScene && isJsonStructurallyEqual(this.committed.animationConfig, config.animation);
 
     return Object.freeze({
       commit: () => {

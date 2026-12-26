@@ -9,14 +9,6 @@ type SceneIdentityMapNode<TValue> = {
   entry?: Readonly<{ value: TValue }>;
 };
 
-/** 同一语义归属者的公开 ID 聚合状态 */
-type SemanticOwnerPublicIdState = {
-  /** 首次出现的公开 ID */
-  publicId: string;
-  /** 是否出现相互冲突的公开 ID */
-  ambiguous: boolean;
-};
-
 /** 基于前缀树维护路径唯一性与自动裁剪的场景身份值索引 */
 export class SceneIdentityMap<TValue> {
   private readonly root: SceneIdentityMapNode<TValue> = { children: new Map() };
@@ -93,23 +85,22 @@ export class SceneIdentityMap<TValue> {
 export const createSemanticOwnerPublicIdMap = (
   topology: ReadonlyArray<Readonly<{ semanticOwner: SceneIdentity; publicId?: string }>>,
 ): SceneIdentityMap<string> => {
-  const stateByOwner = new SceneIdentityMap<SemanticOwnerPublicIdState>();
-  const states: Array<readonly [SceneIdentity, SemanticOwnerPublicIdState]> = [];
+  const publicIdByOwner = new SceneIdentityMap<string>();
+  const ambiguous = new SceneIdentityMap<true>();
 
   for (const node of topology) {
-    if (node.publicId === undefined) continue;
+    if (node.publicId === undefined || ambiguous.get(node.semanticOwner)) continue;
 
-    const existing = stateByOwner.get(node.semanticOwner);
+    const existing = publicIdByOwner.get(node.semanticOwner);
     if (existing === undefined) {
-      const state = { publicId: node.publicId, ambiguous: false };
-      stateByOwner.set(node.semanticOwner, state);
-      states.push([node.semanticOwner, state]);
-    } else if (existing.publicId !== node.publicId) existing.ambiguous = true;
+      publicIdByOwner.set(node.semanticOwner, node.publicId);
+    } else if (existing !== node.publicId) {
+      publicIdByOwner.delete(node.semanticOwner);
+      ambiguous.set(node.semanticOwner, true);
+    }
   }
 
-  return new SceneIdentityMap(
-    states.flatMap(([identity, state]) => (state.ambiguous ? [] : ([[identity, state.publicId]] as const))),
-  );
+  return publicIdByOwner;
 };
 
 /** 按有效公开 ID 聚合拓扑中的全部图元属性路径 */
@@ -128,5 +119,5 @@ export const createPublicIdPrimitivePathMap = (
     pathsByPublicId.set(publicId, paths);
   }
 
-  return new Map(Array.from(pathsByPublicId, ([publicId, paths]) => [publicId, Object.freeze(paths)] as const));
+  return pathsByPublicId;
 };

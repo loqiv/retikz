@@ -195,12 +195,10 @@ export const Layout: FC<LayoutProps> = props => {
     const collected = jsxConversion!.handlers;
     if (handlers === undefined) return collected;
     if (collected === EMPTY_HYDRATION_HANDLERS) return handlers;
-    return mergeRenderHandlers({
-      handlerContributions: [
-        { registration: 0, handlers: collected },
-        { registration: 1, handlers },
-      ],
-    });
+    return mergeRenderHandlers([
+      { registration: 0, handlers: collected },
+      { registration: 1, handlers },
+    ]);
   }, [handlers, ir, jsxConversion]);
 
   const svgRef = useRef<SVGSVGElement>(null);

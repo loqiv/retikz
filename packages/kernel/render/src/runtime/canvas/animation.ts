@@ -1,4 +1,5 @@
-import type { Scene } from '@retikz/core';
+import type { Scene, ScenePrimitive } from '@retikz/core';
+import { readPropertyPath } from '@retikz/foundation';
 
 import {
   AnimationClock,
@@ -12,7 +13,7 @@ import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { renderToCanvas } from '../../canvas-dom';
-import { primitiveAtPath, runBestEffortCleanup } from '../_shared';
+import { runBestEffortCleanup } from '../_shared';
 import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererOptions } from '../renderer';
 import type {
@@ -90,7 +91,7 @@ class CanvasAnimationController implements CanvasAnimationState {
 
     for (const node of input.snapshot.topology) {
       const token = this.committed.occurrenceIndex.tokenByIdentity.get(node.identity);
-      const primitive = primitiveAtPath(input.snapshot, node.primitivePath);
+      const primitive = readPropertyPath(input.snapshot.scene, node.primitivePath) as ScenePrimitive | undefined;
       if (token !== undefined && primitive !== undefined)
         this.committed.timelineEndByToken.set(token, primitiveAnimationDurationMs(primitive, input.snapshot, false));
     }

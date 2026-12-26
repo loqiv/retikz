@@ -1,10 +1,10 @@
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { boundsRectsIntersect } from '@retikz/math';
 import type { SceneCommit } from '@retikz/reconciler';
 
 import { calculateDisplaySize, calculateMeetFit, getCanvasPixelRatio, prepareRuntimeSceneContent } from '../../_shared';
 import { renderToCanvas } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { isRuntimeStructurallyEqual } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererOptions } from '../renderer';
 import type { CanvasAnimationFrame } from './animation-index';
@@ -311,14 +311,14 @@ export const prepareCanvasBitmapStage = (input: PrepareCanvasBitmapStageInput): 
     host.width === targetSize.width &&
     host.height === targetSize.height;
   const hostStyle = readCanvasHostStyle(host);
-  const hostStyleStable = isRuntimeStructurallyEqual(currentHostStyle, hostStyle);
+  const hostStyleStable = isJsonStructurallyEqual(currentHostStyle, hostStyle);
   const reuseBitmap =
     patch?.patches.length === 0 &&
     patch.root === undefined &&
     currentBitmap !== undefined &&
     bitmapSizeStable &&
     currentSnapshot?.scene === snapshot.scene &&
-    isRuntimeStructurallyEqual(currentPaintConfig, config.animation) &&
+    isJsonStructurallyEqual(currentPaintConfig, config.animation) &&
     hostStyleStable;
 
   const displayUpdate =

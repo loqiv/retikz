@@ -1,3 +1,4 @@
+import { isJsonStructurallyEqual, isObjectPropertiesEqual } from '@retikz/foundation';
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
 import { hasSceneAnimations } from '../../_animation';
@@ -5,12 +6,7 @@ import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import {
-  diffCommitAnimations,
-  DisposableCleanupQueue,
-  isRuntimeStructurallyEqual,
-  runBestEffortCleanup,
-} from '../_shared';
+import { diffCommitAnimations, DisposableCleanupQueue, runBestEffortCleanup } from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererOptions, RendererReceipt } from '../renderer';
 import { RendererExecutor } from '../renderer';
@@ -98,13 +94,13 @@ class BuiltinCanvasRenderer {
       !patch.root &&
       this.committed.snapshot &&
       this.committed.bitmap &&
-      isRuntimeStructurallyEqual(this.committed.config, config)
+      isObjectPropertiesEqual(this.committed.config, config, { depth: 5 })
     ) {
       const size = calculateCanvasBitmapSize(snapshot, config, this.options);
       if (
         this.host.width === size.width &&
         this.host.height === size.height &&
-        isRuntimeStructurallyEqual(this.committed.hostStyle, readCanvasHostStyle(this.host))
+        isJsonStructurallyEqual(this.committed.hostStyle, readCanvasHostStyle(this.host))
       ) {
         const before = this.committed.snapshot;
         return {
@@ -129,7 +125,7 @@ class BuiltinCanvasRenderer {
         config.animation?.snapshotAt === undefined &&
         hasSceneAnimations(prepareRuntimeSceneContent(snapshot.scene)) &&
         !replaceScene &&
-        isRuntimeStructurallyEqual(this.committed.paintConfig, config.animation);
+        isJsonStructurallyEqual(this.committed.paintConfig, config.animation);
       const candidateTime = reuseAnimation
         ? this.committed.animation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
