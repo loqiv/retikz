@@ -17,13 +17,9 @@ const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
 export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: ScenePrimitive): number => {
   let visited = 1;
   const { context2d, resources } = inputRuntime;
-  const nextHostId = inputRuntime.options.isResourceContent
-    ? inputRuntime.options.hostId
-    : (inputPrimitive.id ?? inputRuntime.options.hostId);
+  const nextHostId = inputRuntime.isResourceContent ? inputRuntime.hostId : (inputPrimitive.id ?? inputRuntime.hostId);
   const runtime: CanvasDrawRuntime =
-    nextHostId === inputRuntime.options.hostId
-      ? inputRuntime
-      : { ...inputRuntime, options: { ...inputRuntime.options, hostId: nextHostId } };
+    nextHostId === inputRuntime.hostId ? inputRuntime : { ...inputRuntime, hostId: nextHostId };
   const { options } = runtime;
 
   let primitive = inputPrimitive;
@@ -31,7 +27,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
     const fillIsContext = typeof primitive.fill === 'object' && primitive.fill.kind === 'contextStroke';
     const strokeIsContext = typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke';
     if (fillIsContext || strokeIsContext) {
-      const resolvedContextStroke = options.contextStroke ?? options.currentColor ?? '#000';
+      const resolvedContextStroke = runtime.contextStroke ?? options.currentColor ?? '#000';
       primitive = {
         ...primitive,
         ...(fillIsContext ? { fill: resolvedContextStroke } : {}),
@@ -44,7 +40,7 @@ export const drawPrimitive = (inputRuntime: CanvasDrawRuntime, inputPrimitive: S
   try {
     // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
     if (primitive.animations !== undefined && primitive.animations.length > 0) {
-      const resolution = options.resolvePrimitiveAnimation?.(options.hostId);
+      const resolution = options.resolvePrimitiveAnimation?.(runtime.hostId);
       const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
       if (resolution?.mode !== 'skip' && primTime !== undefined) {
         primitive = applyPrimitiveAnimations(context2d, primitive, primTime, {

@@ -30,7 +30,8 @@ export const drawPathArrows = (runtime: CanvasDrawRuntime, primitive: PathPrimit
 
       const markerRuntime: CanvasDrawRuntime = {
         ...runtime,
-        options: { ...runtime.options, isResourceContent: true, contextStroke: primitive.stroke },
+        isResourceContent: true,
+        contextStroke: primitive.stroke,
       };
       for (const child of spec.marker) runtime.drawPrimitive(markerRuntime, child);
     } finally {

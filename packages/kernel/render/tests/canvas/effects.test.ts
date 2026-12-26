@@ -187,14 +187,16 @@ describe('[画布效果]阴影', () => {
     expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe(expected);
   });
 
-  it('shadow opacity + 动态色 → 先由宿主归一 CSS 颜色再烘焙 alpha', () => {
+  it('shadow opacity + 非静态色 → 无法静态解析时保留原色串', () => {
     const snaps: Array<{ key: string; value: unknown }> = [];
     const ctx = makeRecordingCtx(snaps);
-    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }), {
-      resolveCssColor: color => (color === 'var(--shadow)' ? '#ff8c00' : color),
-    });
+    drawScene(
+      ctx,
+      rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }),
+      {},
+    );
 
-    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(255, 140, 0, 0.25)');
+    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('var(--shadow)');
   });
 
   it('带端点箭头的 path + shadow → 箭头也在 shadow 状态下绘制（比无箭头多一次带阴影的 draw）', () => {

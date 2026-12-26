@@ -144,7 +144,7 @@ describe('Happy：drawScene({time}) 应用通道', () => {
     const warn = vi.fn();
     drawScene(ctx, scene([rect({ stroke: '#000', animations: reverse ? [dash, draw] : [draw, dash] })]), {
       time: 200,
-      warnUnsupported: warn,
+      onWarn: warn,
     });
     expect(ctx.calls.find(call => call.name === 'stroke')?.lineDashOffset).toBe(20);
     expect(warn).toHaveBeenCalledWith(
@@ -406,7 +406,7 @@ describe('降级', () => {
       ],
       duration: 400,
     };
-    drawScene(createCtx(), scene([rect({ animations: [draw] })]), { time: 200, warnUnsupported: warn });
+    drawScene(createCtx(), scene([rect({ animations: [draw] })]), { time: 200, onWarn: warn });
 
     expect(warn).toHaveBeenCalledWith(expect.objectContaining({ feature: 'animation' }));
   });
@@ -449,7 +449,7 @@ describe('降级', () => {
     ];
     drawScene(createCtx(), scene([{ type: 'group', animations: tracks, children: [rect()] }]), {
       time: 200,
-      warnUnsupported: warn,
+      onWarn: warn,
     });
     const messages = warn.mock.calls.map(call => String(call[0].message));
 

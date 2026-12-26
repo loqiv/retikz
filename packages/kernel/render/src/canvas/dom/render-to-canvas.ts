@@ -3,12 +3,7 @@ import type { Scene } from '@retikz/core';
 import { drawScene } from '..';
 import { getCanvasPixelRatio } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import {
-  assertCanvasPositiveNumber,
-  assertCanvasSceneLayout,
-  createCssColorNormalizer,
-  sceneFitMatrix,
-} from '../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../_shared';
 import type { DrawOptions } from '../_shared';
 
 /** 浏览器 `HTMLCanvasElement` 渲染选项 */
@@ -37,11 +32,6 @@ const createOffscreenContext = (width: number, height: number): CanvasRenderingC
 
   return el.getContext('2d');
 };
-
-/** 复用离屏画布将 CSS 颜色归一化为标准颜色串；无 `document` 环境原样返回 */
-const formatCssColorViaCanvas = createCssColorNormalizer(() =>
-  typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'),
-);
 
 /**
  * 将已编译的场景渲染到浏览器 `<canvas>` 元素
@@ -101,7 +91,6 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     defaultFontFamily: resolvedFontFamily,
     currentColor: resolvedCurrentColor,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
-    resolveCssColor: options.resolveCssColor ?? formatCssColorViaCanvas,
   };
   drawScene(context2d, scene, drawOptions);
 };

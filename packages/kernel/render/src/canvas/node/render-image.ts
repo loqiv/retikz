@@ -6,12 +6,7 @@ import type { Awaitable } from '@retikz/foundation';
 import { drawScene } from '..';
 import { getCanvasPixelRatio } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import {
-  assertCanvasPositiveNumber,
-  assertCanvasSceneLayout,
-  createCssColorNormalizer,
-  sceneFitMatrix,
-} from '../_shared';
+import { assertCanvasPositiveNumber, assertCanvasSceneLayout, sceneFitMatrix } from '../_shared';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
 const VALIDATION_TARGET = { owner: 'renderSceneToImage', code: RetikzRenderErrorCode.CanvasNode } as const;
@@ -109,8 +104,6 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
       options.createOffscreen ??
       ((width: number, height: number) =>
         canvasApi.createCanvas(Math.max(1, Math.ceil(width)), Math.max(1, Math.ceil(height))).getContext('2d')),
-    resolveCssColor:
-      options.resolveCssColor ?? createCssColorNormalizer(() => canvasApi.createCanvas(1, 1).getContext('2d')),
   });
 
   return encodeCanvas(canvas, format, options.quality);

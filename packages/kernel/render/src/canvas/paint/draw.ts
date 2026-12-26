@@ -11,7 +11,8 @@ import { parseStaticCssColor } from '@retikz/foundation';
 import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import type { CanvasDrawRuntime, CanvasFeature, CanvasWarning, SceneDrawOptions } from '../_shared';
+import type { RenderWarning, RenderWarningFeature } from '../../_shared';
+import type { CanvasDrawRuntime, DrawOptions } from '../_shared';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient';
 
 type ResourceMap = ReadonlyMap<string, SceneResource>;
@@ -19,11 +20,10 @@ type PaintedPrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'pa
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
 
-export const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
-  const warning: CanvasWarning = { backend: 'canvas', feature, message };
-  const handler = options.onWarn ?? options.warnUnsupported;
-  if (handler) {
-    handler(warning);
+export const warnUnsupported = (options: DrawOptions, feature: RenderWarningFeature, message: string): void => {
+  const warning: RenderWarning = { backend: 'canvas', feature, message };
+  if (options.onWarn) {
+    options.onWarn(warning);
     return;
   }
 
@@ -31,7 +31,7 @@ export const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeatur
 };
 
 /** 解析颜色串：将 `currentColor` 显式映射为 `DrawOptions.currentColor`（缺省或其余颜色原样返回） */
-export const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
+export const resolveColor = (color: string | undefined, options: DrawOptions): string | undefined =>
   color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
 
 export const withOpacity = (
@@ -82,21 +82,12 @@ const calculateCanvasShadowStyle = (
   };
 };
 
-/** 将独立 opacity 乘入静态颜色的 alpha；只有无法静态解析时才询问宿主 */
-const applyColorAlpha = (
-  color: string,
-  opacity: number | undefined,
-  resolveCssColor: ((color: string) => string) | undefined,
-): string => {
+/** 将独立 opacity 乘入静态颜色的 alpha；无法静态解析时保留原色串 */
+const applyColorAlpha = (color: string, opacity: number | undefined): string => {
   if (opacity === undefined || opacity >= 1) return color;
 
-  let parsed = parseStaticCssColor(color);
-  if (!parsed) {
-    const normalized = resolveCssColor?.(color);
-    if (normalized === undefined || normalized === color) return color;
-    parsed = parseStaticCssColor(normalized);
-    if (!parsed) return color;
-  }
+  const parsed = parseStaticCssColor(color);
+  if (!parsed) return color;
 
   const { r, g, b, a } = parsed;
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
@@ -106,7 +97,6 @@ const applyColorAlpha = (
 const withShadow = (
   context2d: CanvasRenderingContext2D,
   shadow: CanonicalDropShadow | undefined,
-  resolveCssColor: ((color: string) => string) | undefined,
   draw: () => void,
 ): void => {
   if (shadow === undefined) {
@@ -120,7 +110,7 @@ const withShadow = (
     context2d.shadowOffsetX = canvasShadow.offsetX;
     context2d.shadowOffsetY = canvasShadow.offsetY;
     context2d.shadowBlur = canvasShadow.blur;
-    context2d.shadowColor = applyColorAlpha(shadow.color, shadow.opacity, resolveCssColor);
+    context2d.shadowColor = applyColorAlpha(shadow.color, shadow.opacity);
     draw();
   } finally {
     context2d.restore();
@@ -145,9 +135,7 @@ const withBlend = (context2d: CanvasRenderingContext2D, blendMode: BlendMode | u
 
 export const withPaintEffects = (runtime: CanvasDrawRuntime, primitive: PaintedPrimitive, draw: () => void): void =>
   withBlend(runtime.context2d, primitive.blendMode, () =>
-    withShadow(runtime.context2d, primitive.shadow, runtime.options.resolveCssColor, () =>
-      withOpacity(runtime.context2d, primitive.opacity, draw),
-    ),
+    withShadow(runtime.context2d, primitive.shadow, () => withOpacity(runtime.context2d, primitive.opacity, draw)),
   );
 
 const hasAnimatedPaintRef = (
@@ -187,7 +175,7 @@ const hasAnimatedContent = (
 
 /** 在离屏画布渲染 motif tile 并构造重复 `CanvasPattern`；缺 `createOffscreen` 时返回 `undefined` 供上层告警 */
 const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): CanvasPattern | undefined => {
-  const { context2d, options, resources, tilePatternCache, drawPrimitive } = runtime;
+  const { context2d, options, drawPrimitive } = runtime;
   const off = options.createOffscreen?.(tile.size, tile.size) ?? null;
   if (off === null) return undefined;
   if (tile.background !== undefined) {
@@ -200,12 +188,11 @@ const buildPattern = (runtime: CanvasDrawRuntime, tile: CompiledPatternTile): Ca
 
   const motifColor = options.currentColor ?? '#000';
   const motifRuntime: CanvasDrawRuntime = {
+    ...runtime,
     context2d: off,
-    options: { ...options, isResourceContent: true, contextStroke: motifColor },
-    resources,
     gradientPatternCache: new Map(),
-    tilePatternCache,
-    drawPrimitive,
+    isResourceContent: true,
+    contextStroke: motifColor,
   };
 
   for (const prim of tile.motif) drawPrimitive(motifRuntime, prim);
@@ -233,7 +220,7 @@ const resolvePaintStyle = (
   if (resource !== undefined && resource.kind === 'paint' && 'tile' in resource) {
     const animated = hasAnimatedContent(resource.tile.motif, runtime.resources, new Set([paint.id]));
     const patternKey = animated
-      ? `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}\u0000${runtime.options.hostId ?? ''}`
+      ? `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}\u0000${runtime.hostId ?? ''}`
       : `${paint.id}\u0000${runtime.options.currentColor ?? '#000'}`;
     let pattern: CanvasPattern | undefined;
     if (runtime.tilePatternCache.has(patternKey)) {
@@ -322,8 +309,7 @@ export const fillCurrentPath = (runtime: CanvasDrawRuntime, primitive: PaintedPr
           bbox,
           fillOpacity,
           drawFill: () => context2d.fill(fillRule),
-          resolveStopColor: (color, opacity) =>
-            applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
+          resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? color, opacity),
           warn: message => warnUnsupported(options, 'paint', message),
         });
         return;
@@ -376,8 +362,7 @@ export const strokeCurrentPath = (runtime: CanvasDrawRuntime, primitive: Painted
         outset,
         cache: gradientPatternCache,
         cacheKey: stroke.id,
-        resolveStopColor: (color, opacity) =>
-          applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
+        resolveStopColor: (color, opacity) => applyColorAlpha(resolveColor(color, options) ?? color, opacity),
         warn: message => warnUnsupported(options, 'paint', message),
       });
     }

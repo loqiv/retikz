@@ -1,7 +1,7 @@
 import type { TextPrimitive } from '@retikz/core';
 
 import { firstLineDy } from '../../_shared';
-import type { SceneDrawOptions } from '../_shared';
+import type { DrawOptions } from '../_shared';
 import { resolveColor } from '../paint';
 
 type CanvasFontSpec = {
@@ -11,7 +11,7 @@ type CanvasFontSpec = {
   fontStyle?: string;
 };
 
-const buildFont = (spec: CanvasFontSpec, options: SceneDrawOptions): string => {
+const buildFont = (spec: CanvasFontSpec, options: DrawOptions): string => {
   const resolvedFontFamily =
     typeof spec.fontFamily === 'string' && spec.fontFamily.trim().length > 0
       ? spec.fontFamily
@@ -25,11 +25,7 @@ const buildFont = (spec: CanvasFontSpec, options: SceneDrawOptions): string => {
 };
 
 /** 在当前 Canvas 上下文中绘制多行文本图元，支持行级字号、字体、颜色与不透明度覆盖 */
-export const drawText = (
-  context2d: CanvasRenderingContext2D,
-  primitive: TextPrimitive,
-  options: SceneDrawOptions,
-): void => {
+export const drawText = (context2d: CanvasRenderingContext2D, primitive: TextPrimitive, options: DrawOptions): void => {
   context2d.font = buildFont(primitive, options);
   context2d.textAlign = primitive.align === 'middle' ? 'center' : primitive.align;
   context2d.textBaseline = primitive.baseline;

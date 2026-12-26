@@ -143,7 +143,7 @@ describe('drawScene 渐变描边', () => {
     };
 
     drawScene(context as unknown as CanvasRenderingContext2D, s, {
-      warnUnsupported: warning => warnings.push(warning.feature),
+      onWarn: warning => warnings.push(warning.feature),
     });
 
     expect(context.calls.some(call => call.name === 'createPattern')).toBe(false);
@@ -265,7 +265,7 @@ describe('drawScene 渐变描边', () => {
       primitive.width = 0;
 
       drawScene(context as unknown as CanvasRenderingContext2D, scene, {
-        warnUnsupported: warning => warnings.push(warning.feature),
+        onWarn: warning => warnings.push(warning.feature),
       });
 
       expect(context.calls.some(call => call.name.startsWith('create') && call.name.includes('Gradient'))).toBe(false);
@@ -286,7 +286,7 @@ describe('drawScene 渐变描边', () => {
         offscreenCalls += 1;
         return createSpyCanvasContext() as unknown as CanvasRenderingContext2D;
       },
-      warnUnsupported: warning => warnings.push(warning.feature),
+      onWarn: warning => warnings.push(warning.feature),
     });
 
     expect(offscreenCalls).toBe(0);
@@ -304,7 +304,7 @@ describe('drawScene 渐变描边', () => {
         offscreenCalls += 1;
         return createSpyCanvasContext() as unknown as CanvasRenderingContext2D;
       },
-      warnUnsupported: warning => warnings.push(warning.feature),
+      onWarn: warning => warnings.push(warning.feature),
     });
 
     expect(offscreenCalls).toBe(0);

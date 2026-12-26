@@ -1,13 +1,7 @@
 import type { PaintValue, ScenePrimitive, SceneResource } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import type { RenderWarning, RenderWarningFeature } from '../../_shared';
-
-/** Canvas 降级告警所涉及的功能类别 */
-export type CanvasFeature = RenderWarningFeature;
-
-/** Canvas renderer 降级告警（与 SVG 共享统一 `RenderWarning` 契约） */
-export type CanvasWarning = RenderWarning;
+import type { RenderWarning } from '../../_shared';
 
 /**
  * 单个图元的动画求值指示
@@ -31,10 +25,8 @@ export type PrimitiveAnimationResolution =
 export type DrawOptions = {
   /** 可选的性能追踪回调，在一次完整绘制后报告访问到的图元数量 */
   trace?: PerformanceTraceSink;
-  /** 接收渲染降级告警（统一契约，优先于 `warnUnsupported`）；省略时写入 `console.warn` */
+  /** 接收渲染降级告警；省略时写入 `console.warn` */
   onWarn?: (warning: RenderWarning) => void;
-  /** 接收不支持能力的诊断告警；省略时写入 `console.warn` */
-  warnUnsupported?: (warning: CanvasWarning) => void;
   /** 文本图元未指定字体族时使用的默认 CSS `font-family` */
   defaultFontFamily?: string;
   /**
@@ -53,11 +45,6 @@ export type DrawOptions = {
    */
   createOffscreen?: (width: number, height: number) => CanvasRenderingContext2D | null;
   /**
-   * 将无法静态解析的 CSS 颜色（如 CSS 变量或系统色）归一化为静态颜色的回调，用于合成独立透明度
-   * @description 省略或无法归一化时保留原色串
-   */
-  resolveCssColor?: (color: string) => string;
-  /**
    * 动画绘制时刻（毫秒）
    * @description 传入时绘制该时刻的动画帧；省略时绘制静态外观
    */
@@ -71,19 +58,24 @@ export type DrawOptions = {
   resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };
 
-/** 内部场景绘制选项，补充资源嵌套渲染时继承的宿主与描边上下文 */
-export type SceneDrawOptions = DrawOptions & {
-  hostId?: string;
-  isResourceContent?: boolean;
-  contextStroke?: PaintValue;
-};
-
-/** 单次 Canvas 绘制的共享运行时，组合只读上下文、递归绘制能力与可变 pattern 缓存 */
+/** 单次 Canvas 绘制的共享运行时，组合只读选项、递归宿主状态、绘制能力与可变 pattern 缓存 */
 export type CanvasDrawRuntime = {
+  /** 当前绘制目标的 Canvas 2D 绘图上下文 */
   context2d: CanvasRenderingContext2D;
-  options: SceneDrawOptions;
+  /** 本次绘制生效的公开绘制选项 */
+  options: DrawOptions;
+  /** 当前场景的资源只读索引表，按资源 ID 查找填充与裁剪定义 */
   resources: ReadonlyMap<string, SceneResource>;
+  /** 本次绘制内按纹理参数缓存的非均匀渐变描边 `CanvasPattern` 映射表 */
   gradientPatternCache: Map<string, CanvasPattern>;
+  /** 本次绘制内按资源 ID、配色与宿主缓存的图案瓦片 `CanvasPattern` 映射表；不可用时记为 `undefined` */
   tilePatternCache: Map<string, CanvasPattern | undefined>;
+  /** 递归绘制单个场景图元的入口，供图案瓦片与端头箭头复用完整渲染流程 */
   drawPrimitive: (runtime: CanvasDrawRuntime, primitive: ScenePrimitive) => void;
+  /** 当前图元或资源内容所属的宿主元素 ID，用于解析按元素隔离的动画时钟与动态图案缓存键 */
+  hostId?: string;
+  /** 是否正处于图案瓦片或箭头标头等资源内容绘制中；为 `true` 时不以局部图元 ID 覆盖宿主 `hostId` */
+  isResourceContent?: boolean;
+  /** 资源内容中最近宿主路径传递下来的描边值，供内部 `contextStroke` 继承 */
+  contextStroke?: PaintValue;
 };

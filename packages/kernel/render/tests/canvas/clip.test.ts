@@ -184,7 +184,7 @@ describe('drawScene clip 裁剪', () => {
     };
 
     drawScene(context as unknown as CanvasRenderingContext2D, s, {
-      warnUnsupported: w => warnings.push(w.feature),
+      onWarn: w => warnings.push(w.feature),
     });
 
     expect(context.calls.some(c => c.name === 'clip')).toBe(true);
