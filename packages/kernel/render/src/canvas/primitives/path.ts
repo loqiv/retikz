@@ -3,7 +3,7 @@ import { commandArcStart, commandArcSweep } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
 /** 把一条场景路径命令追加到当前 Canvas 路径，角度统一换算为弧度 */
-const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void => {
+const appendPathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void => {
   switch (command.kind) {
     case 'move':
       ctx.moveTo(command.to[0], command.to[1]);
@@ -57,7 +57,7 @@ const pathCommand = (ctx: CanvasRenderingContext2D, command: PathCommand): void 
 };
 
 /** 重建当前 Canvas 路径为矩形或圆角矩形（不执行填充与描边）；`cornerRadius` 省略时为 0，上限取宽高绝对值的一半 */
-export const roundedRectPath = (
+export const buildRectPath = (
   ctx: CanvasRenderingContext2D,
   rect: Readonly<{ x: number; y: number; width: number; height: number; cornerRadius?: number }>,
 ): void => {
@@ -83,8 +83,26 @@ export const roundedRectPath = (
   ctx.closePath();
 };
 
-/** 清空当前 Canvas 路径并依次重放命令；无活动子路径的弧先定位到声明起点 */
-export const buildPath = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray<PathCommand>): void => {
+/** 重建当前 Canvas 路径为椭圆（不执行填充与描边）；`includeRotation` 为 `true` 时直接将 `rotate` 写入椭圆旋转角 */
+export const buildEllipsePath = (
+  ctx: CanvasRenderingContext2D,
+  ellipse: Readonly<{ cx: number; cy: number; rx: number; ry: number; rotate?: number }>,
+  includeRotation = false,
+): void => {
+  ctx.beginPath();
+  ctx.ellipse(
+    ellipse.cx,
+    ellipse.cy,
+    ellipse.rx,
+    ellipse.ry,
+    includeRotation ? (ellipse.rotate ?? 0) * DEG_TO_RAD : 0,
+    0,
+    Math.PI * 2,
+  );
+};
+
+/** 清空当前 Canvas 路径并依次重放路径命令；无活动子路径的弧先定位到声明起点 */
+export const buildCommandPath = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray<PathCommand>): void => {
   ctx.beginPath();
   let activeSubpath = false;
 
@@ -94,7 +112,7 @@ export const buildPath = (ctx: CanvasRenderingContext2D, commands: ReadonlyArray
       ctx.moveTo(start[0], start[1]);
     }
 
-    pathCommand(ctx, command);
+    appendPathCommand(ctx, command);
     activeSubpath = command.kind !== 'close';
   }
 };
@@ -122,8 +140,17 @@ export const applyTransform = (ctx: CanvasRenderingContext2D, transform: Transfo
   }
 };
 
+/** 按顺序在当前 Canvas 变换上叠加一组变换 */
+export const applyTransforms = (
+  ctx: CanvasRenderingContext2D,
+  transforms: ReadonlyArray<Transform> | undefined,
+): void => {
+  if (transforms === undefined) return;
+  for (const transform of transforms) applyTransform(ctx, transform);
+};
+
 /** 用指定填充规则将裁剪路径与当前 Canvas 裁剪区域相交 */
 export const applyClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath): void => {
-  buildPath(ctx, path.commands);
+  buildCommandPath(ctx, path.commands);
   ctx.clip(path.fillRule);
 };

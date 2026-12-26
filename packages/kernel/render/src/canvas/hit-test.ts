@@ -1,9 +1,8 @@
 import { calculateArrowMarkerTransforms, calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
-import { DEG_TO_RAD } from '@retikz/math';
 
 import { getSceneResourceMap } from '../_shared';
-import { applyTransform, buildPath, roundedRectPath } from './_shared';
+import { applyTransforms, buildCommandPath, buildEllipsePath, buildRectPath } from './primitives';
 
 /** 命中测试坐标点（场景坐标系） */
 export type HitPoint = {
@@ -28,14 +27,13 @@ export type HitTestOptions = {
 const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boolean => {
   switch (prim.type) {
     case 'rect':
-      roundedRectPath(ctx, prim);
+      buildRectPath(ctx, prim);
       return true;
     case 'ellipse':
-      ctx.beginPath();
-      ctx.ellipse(prim.cx, prim.cy, prim.rx, prim.ry, (prim.rotate ?? 0) * DEG_TO_RAD, 0, Math.PI * 2);
+      buildEllipsePath(ctx, prim, true);
       return true;
     case 'path':
-      buildPath(ctx, prim.commands);
+      buildCommandPath(ctx, prim.commands);
       return true;
     case 'text': {
       const bounds = calculateSceneTextBounds(prim);
@@ -111,10 +109,10 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
     if (prim.type === 'group') {
       ctx.save();
       try {
-        for (const transform of prim.transforms ?? []) applyTransform(ctx, transform);
+        applyTransforms(ctx, prim.transforms);
         const resource = prim.clipRef !== undefined ? resourceMap.get(prim.clipRef) : undefined;
         if (resource?.kind === 'clip') {
-          buildPath(ctx, resource.path.commands);
+          buildCommandPath(ctx, resource.path.commands);
           if (!ctx.isPointInPath(point.x, point.y, resource.path.fillRule)) return null;
         }
 
@@ -140,8 +138,7 @@ export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions):
           if (!placement) return null;
           ctx.save();
           try {
-            for (const transform of calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth))
-              applyTransform(ctx, transform);
+            applyTransforms(ctx, calculateArrowMarkerTransforms(spec, placement, arrowStrokeWidth));
             for (let index = spec.marker.length - 1; index >= 0; index--) {
               const result = hitTestPrimitive(spec.marker[index], selfId, true);
               if (result !== null) return result;
