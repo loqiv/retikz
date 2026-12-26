@@ -11,7 +11,7 @@ import type {
   InputFlowLayoutLeaf,
 } from '../contract';
 import { measureFlowLayoutElement } from '../providers';
-import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowNode } from '../resolve';
+import type { CanonicalFlowElement, CanonicalFlowNode } from '../resolve';
 import { createFlowLayoutExecutionContext } from './layout-placement';
 
 /** 抛出可定位至对应约束字段的宽度不可满足错误 */
@@ -36,16 +36,16 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
 
 /** 求解设置了 `containerWidth: 'match-largest'` 的纵向线性容器，统一同级横向行或单行分组宽度，并为 `itemWidth: 'fill'` 行重测可拉伸实体。容器方向、子项结构或 `fill` 位置不满足约束时抛出 `RetikzLinkError` */
 export const allocateFlowContainerWidths = (
-  diagram: CanonicalFlowDiagram,
+  diagramElements: ReadonlyArray<CanonicalFlowElement>,
   input: InputFlowLayoutComputation,
   context: CompositeLayoutContext,
   remeasure: (node: CanonicalFlowNode, allocatedWidth: number) => InputFlowLayoutLeaf,
 ): InputFlowLayoutComputation => {
   const authored = new Map<string, CanonicalFlowElement>();
 
-  const collect = (elements: ReadonlyArray<CanonicalFlowElement>): boolean => {
+  const collect = (items: ReadonlyArray<CanonicalFlowElement>): boolean => {
     let found = false;
-    for (const element of elements) {
+    for (const element of items) {
       authored.set(element.id, element);
       if (
         element.type === 'layout' &&
@@ -59,7 +59,7 @@ export const allocateFlowContainerWidths = (
     return found;
   };
 
-  if (!collect(diagram.elements)) return input;
+  if (!collect(diagramElements)) return input;
 
   const allocatedRows = new Set<string>();
   const placement = createFlowLayoutExecutionContext(context, input);

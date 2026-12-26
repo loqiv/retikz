@@ -1,4 +1,11 @@
-import type { CompositeDefinition, CompositeLayoutContext, IRScope, LayoutChildHandle } from '@retikz/core';
+import type {
+  CompositeDefinition,
+  CompositeLayoutContext,
+  IRChild,
+  IRScope,
+  IRTransform,
+  LayoutChildHandle,
+} from '@retikz/core';
 import { RetikzCoreError } from '@retikz/core';
 import { intrinsicLayoutProposal } from '@retikz/layout';
 import type { Position } from '@retikz/math';
@@ -79,14 +86,14 @@ const materializationFailure = (
 /** 为绘图区探测失败提取最具体的输入路径与关联元素列表 */
 const drawingFailureContext = (
   diagram: CanonicalFlowDiagram,
-  drawing: IRScope,
+  drawingChildren: ReadonlyArray<IRChild>,
   context: CompositeLayoutContext,
 ): Readonly<{ path: ReadonlyArray<string | number>; relatedIds: ReadonlyArray<string> }> => {
   if (diagram.edges.length > 0) {
     if (diagram.edges.length > 1) {
-      const elementCount = drawing.children.length - diagram.edges.length;
+      const elementCount = drawingChildren.length - diagram.edges.length;
       if (elementCount >= 0) {
-        const elementChildren = drawing.children.slice(0, elementCount);
+        const elementChildren = drawingChildren.slice(0, elementCount);
         const elementsProbe = context.tryLayoutChild(
           context.getOrCreateChild('failure:base', () => ({ type: 'scope', children: elementChildren })),
           intrinsicLayoutProposal('natural'),
@@ -96,7 +103,7 @@ const drawingFailureContext = (
             const edgeProbe = context.tryLayoutChild(
               context.getOrCreateChild('failure:' + edgeIndex, () => ({
                 type: 'scope',
-                children: [...elementChildren, drawing.children[elementCount + edgeIndex]],
+                children: [...elementChildren, drawingChildren[elementCount + edgeIndex]],
               })),
               intrinsicLayoutProposal('natural'),
             );
@@ -129,7 +136,7 @@ const drawingFailureContext = (
 
 /** 在当前测量快照上执行布局回调，并提供带按快照缓存的端点与穿点查询能力 */
 const layoutMeasuredFlow = (
-  source: IRFlowDiagram,
+  transforms: ReadonlyArray<IRTransform> | undefined,
   measurement: FlowMeasurement,
   definition: FlowLayoutDefinition,
   context: CompositeLayoutContext,
@@ -149,7 +156,7 @@ const layoutMeasuredFlow = (
       const queryScope: IRScope = {
         type: 'scope',
         localNamespace: true,
-        ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
+        ...(transforms === undefined ? {} : { transforms: [...transforms] }),
         children: [materializeFlowElements(measurement, elements)],
       };
       queryLayout = selectDiagramPart(context, 'query:' + elementsKey, queryScope);
@@ -249,7 +256,7 @@ export const createLayoutFlowDiagram =
     assertFlowLayoutCapabilities(definition, diagram);
 
     const measurement = measureFlowDiagram(diagram, context, definition);
-    const output = layoutMeasuredFlow(source, measurement, definition, context);
+    const output = layoutMeasuredFlow(source.transforms, measurement, definition, context);
 
     const drawing = materializeFlowDrawing(measurement, output);
     let drawingProbe: LayoutChildHandle;
@@ -262,7 +269,7 @@ export const createLayoutFlowDiagram =
         'materialize',
         'Render-ready Flow drawing probe failed.',
         cause,
-        drawingFailureContext(diagram, drawing, context),
+        drawingFailureContext(diagram, drawing.children, context),
       );
     }
 
@@ -302,7 +309,7 @@ export type FlowOutput = LinkFoundationOutput<{
 /** 按 Flow 流程图选定布局输出路由诊断、外框作用域及可选 `FlowDiagramArtifact` */
 export const composeFlowDiagram: FlowComposite['compose'] = (source, { outputInput }, context) => {
   const { measurement, diagram, output, definition } = outputInput.data;
-  warnFlowRouteConflicts(measurement, output, context);
+  warnFlowRouteConflicts(measurement, output, (code, message, path) => context.warn(code, message, path));
   const foundation = buildLinkFoundation(outputInput.panel, context);
   let artifact: FlowDiagramArtifact | undefined;
   if (context.shouldCaptureArtifacts) {

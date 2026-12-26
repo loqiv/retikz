@@ -66,8 +66,8 @@ const createFallbackThemeScope = (theme: CanonicalTheme): FlowThemeScope => ({
   withTheme: override => createFallbackThemeScope(resolveTheme(theme, override, 'theme', resolveThemeRegistry())),
 });
 
-const registerId = (state: FlowResolveState, id: string, path: PropertyPath): void => {
-  if (state.ids.has(id)) {
+const registerId = (ids: Map<string, PropertyPath>, id: string, path: PropertyPath): void => {
+  if (ids.has(id)) {
     throw new RetikzLinkError({
       code: RetikzLinkErrorCode.FlowDuplicateId,
       message: `Flow id '${id}' is duplicated.`,
@@ -75,23 +75,23 @@ const registerId = (state: FlowResolveState, id: string, path: PropertyPath): vo
     });
   }
 
-  state.ids.set(id, path);
+  ids.set(id, path);
 };
 
 const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): void => {
   source.nodes.forEach((node, nodeIndex) => {
     const path: PropertyPath = ['nodes', nodeIndex];
-    registerId(state, node.id, path);
+    registerId(state.ids, node.id, path);
     state.nodes.set(node.id, node);
   });
   source.groups.forEach((group, groupIndex) => {
     const path: PropertyPath = ['groups', groupIndex];
-    registerId(state, group.id, path);
+    registerId(state.ids, group.id, path);
     state.groups.set(group.id, group);
   });
   source.layouts.forEach((layout, layoutIndex) => {
     const path: PropertyPath = ['layouts', layoutIndex];
-    registerId(state, layout.id, path);
+    registerId(state.ids, layout.id, path);
     state.layouts.set(layout.id, layout);
   });
 };
@@ -151,10 +151,10 @@ const registerChildren = (
   });
 };
 
-const assertAcyclicScopes = (source: FlowCatalogSource, state: FlowResolveState): void => {
+const assertAcyclicScopes = (state: FlowResolveState): void => {
   const visiting = new Set<string>();
   const visited = new Set<string>();
-  const scopes = [...source.groups, ...source.layouts];
+  const scopes = [...state.groups.values(), ...state.layouts.values()];
 
   const visitScope = (scope: IRFlowGroup | IRFlowLayout): void => {
     if (visited.has(scope.id)) return;
@@ -189,7 +189,7 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   source.layouts.forEach((layout, layoutIndex) => {
     registerChildren(state, layout.children, ['layouts', layoutIndex, 'children'], layout.id);
   });
-  assertAcyclicScopes(source, state);
+  assertAcyclicScopes(state);
 
   for (const [id, path] of state.ids) {
     if (!state.owners.has(id)) {
@@ -203,8 +203,12 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   }
 };
 
-const resolveNodeRecord = (source: IRFlowNode, path: PropertyPath, state: FlowResolveState): CanonicalFlowNode => {
-  const merged = mergeFlowNodeDefaults(state.defaults.node, {
+const resolveNodeRecord = (
+  source: IRFlowNode,
+  path: PropertyPath,
+  nodeDefaults: IRFlowDefaultsNode | undefined,
+): CanonicalFlowNode => {
+  const merged = mergeFlowNodeDefaults(nodeDefaults, {
     ...(source.shape === undefined ? {} : { shape: source.shape }),
     ...(source.cornerRadius === undefined ? {} : { cornerRadius: source.cornerRadius }),
     ...(source.style === undefined ? {} : { style: source.style }),
@@ -390,7 +394,7 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
 const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlowElement => {
   const node = state.nodes.get(id);
   const path = state.ids.get(id)!;
-  if (node !== undefined) return resolveNodeRecord(node, path, state);
+  if (node !== undefined) return resolveNodeRecord(node, path, state.defaults.node);
 
   const layoutSource = state.layouts.get(id);
   if (layoutSource !== undefined) {

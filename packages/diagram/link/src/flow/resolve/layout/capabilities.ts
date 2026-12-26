@@ -1,7 +1,8 @@
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type { FlowLayoutDefinition } from '../../contract';
+import type { IRFlowRouting } from '../../schemas';
 import { findCommonFlowScope } from '../../shared';
-import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../types';
+import type { CanonicalFlowDiagram, CanonicalFlowEdge, CanonicalFlowElement } from '../types';
 
 type CapabilityEvidence = Readonly<{
   name: string;
@@ -13,24 +14,24 @@ type ElementScopeIndex = Readonly<{
   elementsById: ReadonlyMap<string, CanonicalFlowElement>;
 }>;
 
-const indexElementScopes = (diagram: CanonicalFlowDiagram): ElementScopeIndex => {
+const indexElementScopes = (elements: ReadonlyArray<CanonicalFlowElement>): ElementScopeIndex => {
   const scopes = new Map<string, ReadonlyArray<string>>();
   const elementsById = new Map<string, CanonicalFlowElement>();
 
-  const visit = (elements: ReadonlyArray<CanonicalFlowElement>, ancestors: ReadonlyArray<string>): void => {
-    for (const element of elements) {
+  const visit = (items: ReadonlyArray<CanonicalFlowElement>, ancestors: ReadonlyArray<string>): void => {
+    for (const element of items) {
       scopes.set(element.id, ancestors);
       elementsById.set(element.id, element);
       if (element.type !== 'node') visit(element.elements, [...ancestors, element.id]);
     }
   };
 
-  visit(diagram.elements, []);
+  visit(elements, []);
 
   return { scopes, elementsById };
 };
 
-const hasDirectedCycle = (diagram: CanonicalFlowDiagram): boolean => {
+const hasDirectedCycle = (diagramEdges: ReadonlyArray<CanonicalFlowEdge>): boolean => {
   const edges = new Map<string, Array<string>>();
 
   const addEdge = (source: string, target: string): void => {
@@ -39,7 +40,7 @@ const hasDirectedCycle = (diagram: CanonicalFlowDiagram): boolean => {
     edges.set(source, targets);
   };
 
-  for (const edge of diagram.edges) {
+  for (const edge of diagramEdges) {
     const direction = edge.direction;
     if (direction === 'forward') addEdge(edge.source.source.id, edge.source.target.id);
     if (direction === 'reverse') addEdge(edge.source.target.id, edge.source.source.id);
@@ -73,12 +74,12 @@ const pushEvidence = (evidence: Array<CapabilityEvidence>, name: string, related
 };
 
 const inheritedRoutingForScope = (
-  diagram: CanonicalFlowDiagram,
+  rootRouting: IRFlowRouting | undefined,
   scopeId: string | undefined,
   sourceScopes: ReadonlyArray<string>,
   elementsById: ReadonlyMap<string, CanonicalFlowElement>,
 ) => {
-  if (scopeId === undefined) return diagram.routing;
+  if (scopeId === undefined) return rootRouting;
 
   const scopeIndex = sourceScopes.indexOf(scopeId);
 
@@ -87,7 +88,7 @@ const inheritedRoutingForScope = (
     if (element?.type === 'group' && element.routing !== undefined) return element.routing;
   }
 
-  return diagram.routing;
+  return rootRouting;
 };
 
 /** 根据规范 Flow 模型分析本次编译实际依赖的布局能力项与涉及元素 */
@@ -97,7 +98,7 @@ const deriveFlowLayoutCapabilities = (
 ): ReadonlyArray<CapabilityEvidence> => {
   const caps = definition.capabilities;
   const evidence: Array<CapabilityEvidence> = [];
-  const index = indexElementScopes(diagram);
+  const index = indexElementScopes(diagram.elements);
   if (!caps.compoundScopes) {
     const scopeIds = [...index.elementsById].filter(([, element]) => element.type !== 'node').map(([id]) => id);
     if (scopeIds.length > 0) pushEvidence(evidence, 'compoundScopes', scopeIds);
@@ -155,7 +156,7 @@ const deriveFlowLayoutCapabilities = (
     }
 
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
-    const scopeRouting = inheritedRoutingForScope(diagram, scopeId, sourceScopes, index.elementsById);
+    const scopeRouting = inheritedRoutingForScope(diagram.routing, scopeId, sourceScopes, index.elementsById);
     const routingKind = edge.routing?.kind ?? scopeRouting?.kind ?? definition.defaults.routing.kind;
     const routingCapability = caps.routing.find(item => item.kind === routingKind);
     if (routingCapability === undefined) {
@@ -180,7 +181,7 @@ const deriveFlowLayoutCapabilities = (
     const parallel = [...unorderedPairs.values()].find(item => item.count > 1);
     if (parallel !== undefined) pushEvidence(evidence, 'parallelRelations', parallel.relatedIds);
   }
-  if (!caps.cycles && hasDirectedCycle(diagram)) {
+  if (!caps.cycles && hasDirectedCycle(diagram.edges)) {
     pushEvidence(
       evidence,
       'cycles',

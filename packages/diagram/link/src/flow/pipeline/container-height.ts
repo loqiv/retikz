@@ -3,17 +3,17 @@ import type { CompositeLayoutContext } from '@retikz/core';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { InputFlowLayoutComputation, InputFlowLayoutElement } from '../contract';
 import { measureFlowLayoutElement } from '../providers';
-import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../resolve';
+import type { CanonicalFlowElement } from '../resolve';
 import { createFlowLayoutExecutionContext } from './layout-placement';
 
 /** 自内向外求解设置了 `containerHeight: 'match-largest'` 的横向线性容器，统一其直接分组高度并将多余垂直空间均分给内部纵向线性容器间距。用于非横向容器、含非分组子项或存在边界排除子项时抛出 `RetikzLinkError` */
 export const allocateFlowGroupHeights = (
-  diagram: CanonicalFlowDiagram,
+  diagramElements: ReadonlyArray<CanonicalFlowElement>,
   input: InputFlowLayoutComputation,
   context: CompositeLayoutContext,
 ): InputFlowLayoutComputation => {
-  const hasHeightConstraint = (elements: ReadonlyArray<CanonicalFlowElement>): boolean => {
-    for (const element of elements) {
+  const hasHeightConstraint = (items: ReadonlyArray<CanonicalFlowElement>): boolean => {
+    for (const element of items) {
       if (
         element.type === 'layout' &&
         element.source.kind === 'linear' &&
@@ -25,7 +25,7 @@ export const allocateFlowGroupHeights = (
     }
     return false;
   };
-  if (!hasHeightConstraint(diagram.elements)) return input;
+  if (!hasHeightConstraint(diagramElements)) return input;
 
   const placement = createFlowLayoutExecutionContext(context, input);
   // 沿单子项线性容器向下传递目标高度，仅在多子项纵向线性容器处扩展间距
@@ -92,5 +92,5 @@ export const allocateFlowGroupHeights = (
       };
     });
 
-  return { ...input, elements: visit(input.elements, diagram.elements) };
+  return { ...input, elements: visit(input.elements, diagramElements) };
 };

@@ -17,7 +17,6 @@ import type {
   FlowLayoutRoute,
   FlowLayoutSize,
   FlowSmoothRoute,
-  InputFlowLayoutComputation,
   InputFlowLayoutElement,
   InputFlowLayoutEdge,
 } from '../../contract';
@@ -49,26 +48,24 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
 
 /** 收集单条关系路由寻优时需参与避让的障碍包围盒（排除不可见布局容器及起止端点的祖先分组外框） */
 export const flowEdgeObstacles = (
-  input: InputFlowLayoutComputation,
+  elements: ReadonlyArray<InputFlowLayoutElement>,
   elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
   relation: InputFlowLayoutEdge,
 ): Array<Readonly<{ id: string; bounds: BoundsRect }>> => {
   const bounds = new Map(elementLayouts.map(element => [element.id, element.bounds]));
   const ancestors = new Set<string>();
 
-  const visitAncestors = (elements: ReadonlyArray<InputFlowLayoutElement>, path: ReadonlyArray<string>): void => {
-    for (const element of elements) {
+  const visitAncestors = (items: ReadonlyArray<InputFlowLayoutElement>, path: ReadonlyArray<string>): void => {
+    for (const element of items) {
       if (element.id === relation.source.id || element.id === relation.target.id)
         for (const id of path) ancestors.add(id);
       if (element.kind !== 'leaf') visitAncestors(element.elements, [...path, element.id]);
     }
   };
 
-  visitAncestors(input.elements, []);
-  const collect = (
-    elements: ReadonlyArray<InputFlowLayoutElement>,
-  ): Array<Readonly<{ id: string; bounds: BoundsRect }>> =>
-    elements.flatMap(element => {
+  visitAncestors(elements, []);
+  const collect = (items: ReadonlyArray<InputFlowLayoutElement>): Array<Readonly<{ id: string; bounds: BoundsRect }>> =>
+    items.flatMap(element => {
       const box = bounds.get(element.id)!;
       const obstacle =
         element.kind === 'leaf'
@@ -86,7 +83,7 @@ export const flowEdgeObstacles = (
       ];
     });
 
-  return collect(input.elements);
+  return collect(elements);
 };
 
 /** 检测穿点样条各曲线段与障碍物的接触情况，跨段合并连续接触区间后忽略首尾端点自身连接区 */
