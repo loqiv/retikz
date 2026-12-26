@@ -1,7 +1,6 @@
-import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 import type { Transform } from '@retikz/core';
 
-const defaultRound = createRound(DEFAULT_PRECISION);
+import { roundSvgCoordinate } from '../_shared';
 
 /** 将结构化变换列表按顺序拼接为 SVG `transform` 属性字符串；输入为空时返回 `undefined` */
 export const buildTransform = (
@@ -11,7 +10,7 @@ export const buildTransform = (
   if (!transforms || transforms.length === 0) return undefined;
 
   const tokens: Array<string> = [];
-  const roundCoordinate = round ?? defaultRound;
+  const roundCoordinate = round ?? roundSvgCoordinate;
 
   for (const t of transforms) {
     switch (t.kind) {
