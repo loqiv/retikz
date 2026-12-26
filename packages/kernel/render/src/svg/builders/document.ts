@@ -17,10 +17,10 @@ import type { PerformanceTraceSink } from '@retikz/foundation';
 import { evaluateTrack, isAutoplayTrigger } from '../../_animation';
 import { getSceneResourceMap, countScenePrimitiveOccurrences, RenderTracePhase, RenderTraceUnit } from '../../_shared';
 import { bakeCameraSnapshot, bakePrimitiveSnapshot, SvgAnimationCollector } from '../animation';
+import { buildPathD } from '../path-d-builder';
 import { buildTransform } from '../transform-builder';
 import type { SvgNode } from '../types';
 import { formatViewBox, toSafeSvgToken } from '../utils';
-import { buildClipDefinition } from './clip-defs';
 import { buildPaintDefinition } from './paint-defs';
 import type { SvgPrimitiveBuildContext } from './prim';
 import { buildPrimitive, buildPrimitiveNodes } from './prim';
@@ -55,31 +55,36 @@ export type SvgDocumentOptions = {
 class SvgDefinitionCollector {
   private readonly definitions = new Map<string, () => SvgNode>();
   private readonly shadows = new Map<string, { shadow: CanonicalDropShadow; primitives: Array<ScenePrimitive> }>();
+  private readonly animatedPatterns = new Map<string, boolean>();
 
   constructor(
     private readonly safeIdPrefix: string,
     private readonly resources: ReadonlyMap<string, SceneResource>,
   ) {}
 
-  /** 预登记场景中的全部裁剪路径资源 */
-  registerClips(): void {
-    for (const resource of this.resources.values()) {
-      if (resource.kind === 'clip') {
-        const id = this.clipIdFor(resource.id);
-        this.definitions.set(id, () => buildClipDefinition(resource, id));
-      }
+  /** 按需登记裁剪路径资源并返回 `url(#...)` 引用 */
+  clipRefUrl(resourceId: string): string {
+    const id = `retikz-clip-${this.safeIdPrefix}-${resourceId}`;
+    const resource = this.resources.get(resourceId);
+    if (resource?.kind === 'clip' && !this.definitions.has(id)) {
+      this.definitions.set(id, () => ({
+        tag: 'clipPath',
+        attrs: { id },
+        children: [
+          {
+            tag: 'path',
+            attrs: { d: buildPathD(resource.path.commands), 'clip-rule': resource.path.fillRule },
+          },
+        ],
+      }));
     }
+    return `url(#${id})`;
   }
 
-  /** 返回指定裁剪资源的 `url(#...)` 引用 */
-  clipRefUrl(id: string): string {
-    return `url(#${this.clipIdFor(id)})`;
-  }
-
-  /** 按需登记填充资源并返回带实例前缀的 `url(#...)` 引用 */
+  /** 按需登记填充资源并返回带实例前缀的 `url(#...)` 引用；含动画的图案按宿主隔离 */
   paintRefUrl(resourceId: string, suffix: string, resourceContext: () => SvgPrimitiveBuildContext): string {
     const resource = this.resources.get(resourceId);
-    const id = `retikz-paint-${this.safeIdPrefix}-${resourceId}${resource?.kind === 'paint' && 'tile' in resource ? suffix : ''}`;
+    const id = `retikz-paint-${this.safeIdPrefix}-${resourceId}${this.patternHasAnimations(resourceId) ? suffix : ''}`;
     if (resource?.kind === 'paint' && !this.definitions.has(id)) {
       this.definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
     }
@@ -109,8 +114,42 @@ class SvgDefinitionCollector {
     return definitionNodes.length ? { tag: 'defs', attrs: {}, children: definitionNodes } : undefined;
   }
 
-  private clipIdFor(id: string): string {
-    return `retikz-clip-${this.safeIdPrefix}-${id}`;
+  private patternHasAnimations(resourceId: string): boolean {
+    const cached = this.animatedPatterns.get(resourceId);
+    if (cached !== undefined) return cached;
+    const resource = this.resources.get(resourceId);
+    if (resource?.kind !== 'paint' || !('tile' in resource)) return false;
+    this.animatedPatterns.set(resourceId, false);
+    const has = resource.tile.motif.some(child => this.primitiveHasAnimations(child));
+    this.animatedPatterns.set(resourceId, has);
+    return has;
+  }
+
+  private primitiveHasAnimations(primitive: ScenePrimitive): boolean {
+    if (primitive.animations !== undefined && primitive.animations.length > 0) return true;
+    if (primitive.type === 'group') return primitive.children.some(child => this.primitiveHasAnimations(child));
+    if (primitive.type === 'text') return false;
+    if (
+      typeof primitive.fill === 'object' &&
+      primitive.fill.kind === 'resourceRef' &&
+      this.patternHasAnimations(primitive.fill.id)
+    ) {
+      return true;
+    }
+    if (
+      typeof primitive.stroke === 'object' &&
+      primitive.stroke.kind === 'resourceRef' &&
+      this.patternHasAnimations(primitive.stroke.id)
+    ) {
+      return true;
+    }
+    if (primitive.type === 'path') {
+      return (
+        (primitive.arrowStart?.marker.some(child => this.primitiveHasAnimations(child)) ?? false) ||
+        (primitive.arrowEnd?.marker.some(child => this.primitiveHasAnimations(child)) ?? false)
+      );
+    }
+    return false;
   }
 }
 
@@ -219,7 +258,6 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
     return ctx;
   };
   const context = contextFor();
-  defsCollector.registerClips();
   let prims = buildPrimitiveNodes(scene.primitives, context);
   if (snapshotAt !== undefined) prims = bakeCameraSnapshot(prims, scene, snapshotAt);
   else if (collector !== undefined) prims = collector.wrapCamera(prims, scene);
