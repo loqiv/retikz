@@ -2,6 +2,8 @@ import type { AnimationControls } from '../../_animation';
 import { toDomEventType } from '../../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
+import type { WaapiTriggerBindingContext } from './waapi-triggers';
+import { bindEventTrigger, bindVisibleTrigger } from './waapi-triggers';
 
 /** WAAPI 接管前元素原有的内联变换样式快照 */
 type WaapiStyleBase = Readonly<{
@@ -29,15 +31,10 @@ type WaapiStyleOwnership = {
   disposed: boolean;
 };
 
-type WaapiTriggerBindingContext = {
-  pendingObservers: Set<IntersectionObserver>;
-  pendingListenerCleanups: Set<() => void>;
-  hasCleanupStarted: () => boolean;
-  isBindingActive: () => boolean;
-  retainAnimation: (animation: Animation) => boolean;
-  markCleanupIncomplete: () => void;
-  disposeResources: () => void;
-};
+type WaapiSuspension = Readonly<{
+  pause: () => void;
+  resume: () => void;
+}>;
 
 const waapiStyleOwnerships = new WeakMap<SVGElement, WaapiStyleOwnership>();
 
@@ -45,11 +42,6 @@ const waapiBindingSetupFailures = new WeakMap<
   RetikzRenderError,
   Readonly<{ cause: unknown; controls: AnimationControls }>
 >();
-
-type WaapiSuspension = Readonly<{
-  pause: () => void;
-  resume: () => void;
-}>;
 
 const waapiSuspendHandlers = new WeakMap<AnimationControls, () => WaapiSuspension>();
 
@@ -68,18 +60,6 @@ const createWaapiBindingSetupError = (
   waapiBindingSetupFailures.set(error, Object.freeze({ cause, controls }));
 
   return error;
-};
-
-/** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
-export const resolveWaapiTriggerElement = (element: Element): Element => {
-  const ownerId = element.getAttribute('data-retikz-animation-owner');
-  if (ownerId === null) return element;
-
-  return (
-    Array.from(element.closest('svg')?.querySelectorAll('[data-retikz-id]') ?? []).find(
-      candidate => candidate.getAttribute('data-retikz-id') === ownerId,
-    ) ?? element
-  );
 };
 
 const applyTransformOriginOwnership = (
@@ -154,125 +134,120 @@ const buildKeyframeOptions = (descriptor: WaapiDescriptor): KeyframeAnimationOpt
   fill: descriptor.timing.fill as FillMode,
 });
 
-const bindVisibleTrigger = (
-  triggerElement: Element,
-  animate: () => Animation | undefined,
-  ctx: WaapiTriggerBindingContext,
-): void => {
-  let consumed = false;
-  let registrationInProgress = true;
+/** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
+export const resolveWaapiTriggerElement = (element: Element): Element => {
+  const ownerId = element.getAttribute('data-retikz-animation-owner');
+  if (ownerId === null) return element;
 
-  // observer 注册返回后重新读取同步消费与 cleanup 状态
-  const shouldReleaseObserver = (): boolean => consumed || ctx.hasCleanupStarted();
-  const observer = new IntersectionObserver(entries => {
-    if (consumed || !ctx.isBindingActive()) return;
-
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-
-      consumed = true;
-      const animation = animate();
-      if (animation && !ctx.retainAnimation(animation)) return;
-      if (!ctx.isBindingActive()) return;
-
-      observer.disconnect();
-      if (!registrationInProgress) ctx.pendingObservers.delete(observer);
-      return;
-    }
-  });
-  ctx.pendingObservers.add(observer);
-
-  try {
-    observer.observe(triggerElement);
-  } finally {
-    registrationInProgress = false;
-  }
-
-  if (shouldReleaseObserver()) {
-    ctx.pendingObservers.add(observer);
-    if (ctx.hasCleanupStarted()) ctx.markCleanupIncomplete();
-    observer.disconnect();
-    ctx.pendingObservers.delete(observer);
-  }
+  return (
+    Array.from(element.closest('svg')?.querySelectorAll('[data-retikz-id]') ?? []).find(
+      candidate => candidate.getAttribute('data-retikz-id') === ownerId,
+    ) ?? element
+  );
 };
 
-const bindEventTrigger = (
-  triggerElement: Element,
-  eventName: string,
-  animate: () => Animation | undefined,
-  ctx: WaapiTriggerBindingContext,
-): void => {
-  // 复用单个 Animation：每次事件 cancel + play 从头重播，避免每次触发新建并无界堆积
-  let animation: Animation | undefined;
+/** 管理单组 WAAPI 动画绑定的资源集合、门控状态与可重试释放生命周期 */
+class WaapiBinding {
+  readonly controls: AnimationControls;
 
-  const handler = (): void => {
-    if (!ctx.isBindingActive()) return;
-    if (animation) {
-      animation.cancel();
-      if (!ctx.isBindingActive()) return;
+  private readonly animations: Array<Animation> = [];
+  private readonly pendingAnimations = new Set<Animation>();
+  private readonly pendingObservers = new Set<IntersectionObserver>();
+  private readonly pendingListenerCleanups = new Set<() => void>();
+  private readonly styleOwner = {};
+  private readonly ownedStyles = new Map<SVGElement, WaapiStyleOwnership>();
+  private cleanupStarted = false;
+  private cleanupInProgress = false;
+  private cleanupComplete = false;
 
-      animation.play();
-      return;
+  get time(): number {
+    const first = this.animations[0] as Animation | undefined;
+    return Number(first?.currentTime ?? 0);
+  }
+
+  get isRunning(): boolean {
+    return !this.cleanupStarted && this.animations.some(animation => animation.playState === 'running');
+  }
+
+  constructor(private readonly isEnabled: () => boolean) {
+    const binding = this;
+    this.controls = Object.freeze({
+      play: () => this.play(),
+      pause: () => this.pause(),
+      seek: timeMs => this.seek(timeMs),
+      dispose: () => this.dispose(),
+      get time() {
+        return binding.time;
+      },
+      get isRunning() {
+        return binding.isRunning;
+      },
+    });
+  }
+
+  /** 解析并绑定一组元素上的 WAAPI 交互动画描述符 */
+  bind(elements: ReadonlyArray<Element>): void {
+    const hasIO = typeof IntersectionObserver !== 'undefined';
+    const triggerContext = this.createTriggerContext();
+
+    try {
+      elements.forEach(element => {
+        if (this.cleanupStarted) return;
+
+        const raw = element.getAttribute('data-retikz-anim');
+        if (!raw) return;
+
+        let descriptors: Array<WaapiDescriptor>;
+        try {
+          descriptors = JSON.parse(raw) as Array<WaapiDescriptor>;
+        } catch {
+          return;
+        }
+
+        const triggerElement = resolveWaapiTriggerElement(element);
+
+        for (const descriptor of descriptors) {
+          if (this.hasCleanupStarted()) break;
+
+          applyTransformOriginOwnership(element, descriptor.transformOrigin, this.styleOwner, this.ownedStyles);
+
+          const timing = buildKeyframeOptions(descriptor);
+          const animate = (): Animation | undefined =>
+            (element as unknown as { animate?: (keyframes: unknown, options: unknown) => Animation }).animate?.(
+              descriptor.keyframes,
+              timing,
+            );
+          const { trigger } = descriptor;
+
+          if (trigger === 'manual') {
+            const animation = animate();
+            if (animation && this.retainAnimation(animation)) animation.pause();
+          } else if (trigger === 'visible' && hasIO) {
+            bindVisibleTrigger(triggerElement, animate, triggerContext);
+          } else if (typeof trigger === 'object') {
+            bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate, triggerContext);
+          }
+        }
+      });
+    } catch (cause) {
+      try {
+        this.dispose();
+      } catch (cleanupCause) {
+        throw createWaapiBindingSetupError(cause, cleanupCause, this.controls);
+      }
+
+      throw cause;
     }
 
-    const created = animate();
-    if (created && ctx.retainAnimation(created)) animation = created;
-  };
-
-  const cleanup = () => triggerElement.removeEventListener(eventName, handler);
-  ctx.pendingListenerCleanups.add(cleanup);
-
-  try {
-    triggerElement.addEventListener(eventName, handler);
-  } catch (cause) {
-    ctx.pendingListenerCleanups.add(cleanup);
-    if (ctx.hasCleanupStarted()) ctx.markCleanupIncomplete();
-    throw cause;
+    waapiSuspendHandlers.set(this.controls, () => this.createSuspension());
   }
 
-  if (ctx.hasCleanupStarted()) {
-    ctx.markCleanupIncomplete();
-    ctx.pendingListenerCleanups.add(cleanup);
-    ctx.disposeResources();
-  }
-};
+  /** 释放已创建动画、观察器、事件监听及样式归属，失败时保留未释放项供重试 */
+  dispose(): void {
+    if (this.cleanupComplete || this.cleanupInProgress) return;
 
-/** 判断指定内联样式属性当前是否由 WAAPI 动画绑定接管 */
-export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): boolean =>
-  (key === 'transform-origin' || key === 'transformOrigin' || key === 'transform-box' || key === 'transformBox') &&
-  waapiStyleOwnerships.has(element);
-
-/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定；门控控制事件与可见性触发，供渲染器在提交与回滚间原子切换所有权 */
-export const bindWaapiDescriptorElements = (
-  elements: ReadonlyArray<Element>,
-  isEnabled: () => boolean,
-): AnimationControls => {
-  const animations: Array<Animation> = [];
-  const pendingAnimations = new Set<Animation>();
-  const pendingObservers = new Set<IntersectionObserver>();
-  const pendingListenerCleanups = new Set<() => void>();
-  const styleOwner = {};
-  const ownedStyles = new Map<SVGElement, WaapiStyleOwnership>();
-  const hasIO = typeof IntersectionObserver !== 'undefined';
-  let cleanupStarted = false;
-  let cleanupInProgress = false;
-  let cleanupComplete = false;
-
-  // 外部注册或回调返回后重新读取 cleanup 状态
-  const hasCleanupStarted = (): boolean => cleanupStarted;
-
-  // 外部 gate 回调返回后重新读取 cleanup gate
-  const isBindingActive = (): boolean => {
-    if (cleanupStarted) return false;
-    const enabled = isEnabled();
-    return enabled && !cleanupStarted;
-  };
-
-  const disposeResources = (): void => {
-    if (cleanupComplete || cleanupInProgress) return;
-
-    cleanupStarted = true;
-    cleanupInProgress = true;
+    this.cleanupStarted = true;
+    this.cleanupInProgress = true;
 
     try {
       const failures: Array<unknown> = [];
@@ -284,166 +259,137 @@ export const bindWaapiDescriptorElements = (
         }
       };
 
-      for (const animation of [...pendingAnimations]) {
+      for (const animation of [...this.pendingAnimations]) {
         attempt(() => {
           animation.cancel();
-          pendingAnimations.delete(animation);
+          this.pendingAnimations.delete(animation);
         });
       }
 
-      for (const observer of [...pendingObservers]) {
+      for (const observer of [...this.pendingObservers]) {
         attempt(() => {
           observer.disconnect();
-          pendingObservers.delete(observer);
+          this.pendingObservers.delete(observer);
         });
       }
 
-      for (const cleanup of [...pendingListenerCleanups]) {
+      for (const cleanup of [...this.pendingListenerCleanups]) {
         attempt(() => {
           cleanup();
-          pendingListenerCleanups.delete(cleanup);
+          this.pendingListenerCleanups.delete(cleanup);
         });
       }
 
-      for (const [element, ownership] of [...ownedStyles]) {
-        attempt(() => releaseOwnedStyle(element, ownership, ownedStyles));
+      for (const [element, ownership] of [...this.ownedStyles]) {
+        attempt(() => releaseOwnedStyle(element, ownership, this.ownedStyles));
       }
 
       if (failures.length > 0) throw failures[0];
 
-      cleanupComplete = true;
+      this.cleanupComplete = true;
     } finally {
-      cleanupInProgress = false;
+      this.cleanupInProgress = false;
     }
-  };
+  }
+
+  private play(): void {
+    for (const animation of this.animations) {
+      if (this.cleanupStarted) return;
+      animation.play();
+    }
+  }
+
+  private pause(): void {
+    for (const animation of this.animations) {
+      if (this.cleanupStarted) return;
+      animation.pause();
+    }
+  }
+
+  private seek(timeMs: number): void {
+    for (const animation of this.animations) {
+      if (this.cleanupStarted) return;
+      animation.currentTime = timeMs;
+    }
+  }
+
+  // 外部注册或回调返回后重新读取 cleanup 状态
+  private hasCleanupStarted(): boolean {
+    return this.cleanupStarted;
+  }
+
+  // 外部 gate 回调返回后重新读取 cleanup gate
+  private isBindingActive(): boolean {
+    if (this.cleanupStarted) return false;
+    const { isEnabled } = this;
+    const enabled = isEnabled();
+    return enabled && !this.cleanupStarted;
+  }
 
   // 接管外部刚创建的 animation，并在 gate 已失活时立即转入可重试清理
-  const retainAnimation = (animation: Animation): boolean => {
-    pendingAnimations.add(animation);
-    if (isBindingActive()) {
-      animations.push(animation);
+  private retainAnimation(animation: Animation): boolean {
+    this.pendingAnimations.add(animation);
+    if (this.isBindingActive()) {
+      this.animations.push(animation);
       return true;
     }
 
-    if (cleanupStarted) {
-      cleanupComplete = false;
-      disposeResources();
+    if (this.cleanupStarted) {
+      this.cleanupComplete = false;
+      this.dispose();
       return false;
     }
 
     animation.cancel();
-    pendingAnimations.delete(animation);
+    this.pendingAnimations.delete(animation);
 
     return false;
-  };
-
-  const triggerContext: WaapiTriggerBindingContext = {
-    pendingObservers,
-    pendingListenerCleanups,
-    hasCleanupStarted,
-    isBindingActive,
-    retainAnimation,
-    markCleanupIncomplete: () => {
-      cleanupComplete = false;
-    },
-    disposeResources,
-  };
-
-  const controls: AnimationControls = Object.freeze({
-    play: () => {
-      for (const animation of animations) {
-        if (cleanupStarted) return;
-        animation.play();
-      }
-    },
-    pause: () => {
-      for (const animation of animations) {
-        if (cleanupStarted) return;
-        animation.pause();
-      }
-    },
-    seek: timeMs => {
-      for (const animation of animations) {
-        if (cleanupStarted) return;
-        animation.currentTime = timeMs;
-      }
-    },
-    dispose: disposeResources,
-    get time() {
-      const first = animations[0] as Animation | undefined;
-      return Number(first?.currentTime ?? 0);
-    },
-    get isRunning() {
-      return !cleanupStarted && animations.some(animation => animation.playState === 'running');
-    },
-  });
-
-  try {
-    elements.forEach(element => {
-      if (cleanupStarted) return;
-
-      const raw = element.getAttribute('data-retikz-anim');
-      if (!raw) return;
-
-      let descriptors: Array<WaapiDescriptor>;
-      try {
-        descriptors = JSON.parse(raw) as Array<WaapiDescriptor>;
-      } catch {
-        return;
-      }
-
-      const triggerElement = resolveWaapiTriggerElement(element);
-
-      for (const descriptor of descriptors) {
-        if (hasCleanupStarted()) break;
-
-        applyTransformOriginOwnership(element, descriptor.transformOrigin, styleOwner, ownedStyles);
-
-        const timing = buildKeyframeOptions(descriptor);
-        const animate = (): Animation | undefined =>
-          (element as unknown as { animate?: (keyframes: unknown, options: unknown) => Animation }).animate?.(
-            descriptor.keyframes,
-            timing,
-          );
-        const { trigger } = descriptor;
-
-        if (trigger === 'manual') {
-          const animation = animate();
-          if (animation && retainAnimation(animation)) animation.pause();
-        } else if (trigger === 'visible' && hasIO) {
-          bindVisibleTrigger(triggerElement, animate, triggerContext);
-        } else if (typeof trigger === 'object') {
-          bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate, triggerContext);
-        }
-      }
-    });
-  } catch (cause) {
-    try {
-      disposeResources();
-    } catch (cleanupCause) {
-      throw createWaapiBindingSetupError(cause, cleanupCause, controls);
-    }
-
-    throw cause;
   }
 
-  waapiSuspendHandlers.set(controls, () => {
-    const running = animations.filter(animation => animation.playState === 'running');
+  private createTriggerContext(): WaapiTriggerBindingContext {
+    return {
+      pendingObservers: this.pendingObservers,
+      pendingListenerCleanups: this.pendingListenerCleanups,
+      hasCleanupStarted: () => this.cleanupStarted,
+      isBindingActive: () => this.isBindingActive(),
+      retainAnimation: animation => this.retainAnimation(animation),
+      markCleanupIncomplete: () => {
+        this.cleanupComplete = false;
+      },
+      disposeResources: () => this.dispose(),
+    };
+  }
+
+  private createSuspension(): WaapiSuspension {
+    const running = this.animations.filter(animation => animation.playState === 'running');
     return Object.freeze({
       pause: () => {
-        for (const animation of animations) {
-          if (cleanupStarted) break;
+        for (const animation of this.animations) {
+          if (this.cleanupStarted) break;
           animation.pause();
         }
       },
       resume: () => {
-        if (cleanupStarted) return;
+        if (this.cleanupStarted) return;
         for (const animation of running) animation.play();
       },
     });
-  });
+  }
+}
 
-  return controls;
+/** 判断指定内联样式属性当前是否由 WAAPI 动画绑定接管 */
+export const isWaapiAnimationStyleOwned = (element: SVGElement, key: string): boolean =>
+  (key === 'transform-origin' || key === 'transformOrigin' || key === 'transform-box' || key === 'transformBox') &&
+  waapiStyleOwnerships.has(element);
+
+/** 为一组带动画描述符的元素创建受门控保护的 WAAPI 绑定；门控控制事件与可见性触发，供渲染器在提交与回滚间原子切换所有权 */
+export const bindWaapiDescriptorElements = (
+  elements: ReadonlyArray<Element>,
+  isEnabled: () => boolean,
+): AnimationControls => {
+  const binding = new WaapiBinding(isEnabled);
+  binding.bind(elements);
+  return binding.controls;
 };
 
 /** 预捕获 WAAPI 绑定中正在运行的动画，返回可分步执行的暂停与恢复句柄 */

@@ -35,39 +35,73 @@ const createCanvasVisibilitySetupError = (cause: unknown, cleanupCause: unknown)
   return error;
 };
 
-/** 若异常为可见性监听初始化双重失败则解包其中的原始错误 */
-export const unwrapCanvasVisibilitySetupCause = (cause: unknown): unknown =>
-  cause instanceof RetikzRenderError ? (canvasVisibilitySetupFailures.get(cause)?.cause ?? cause) : cause;
+/** 协调 Canvas 滚动/尺寸监听注册状态机与 `requestAnimationFrame` 节流激活循环 */
+class CanvasVisibilityBinding {
+  private readonly activated: Set<string>;
+  private readonly scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
+  private readonly resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
+  private readonly boundSchedule: () => void;
+  private readonly boundTeardown: () => void;
+  private scheduled: number | undefined;
+  private scheduleInProgress = false;
 
-/** 绑定可见性监听与 `requestAnimationFrame` 节流激活循环，支持注册期间同步重入清理的原子回收 */
-export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
-  const visibleIds = collectVisibleAnimationIds(context.scene);
-  if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
+  constructor(
+    private readonly context: VisibilityBindingContext,
+    private readonly visibleIds: ReadonlySet<string>,
+  ) {
+    this.activated = new Set(Array.from(visibleIds).filter(id => context.clockStore.isActive(id)));
+    this.boundSchedule = () => this.schedule();
+    this.boundTeardown = () => this.teardown();
+  }
 
-  const activated = new Set(Array.from(visibleIds).filter(id => context.clockStore.isActive(id)));
-  const scrollRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
-  const resizeRegistration: ListenerRegistration = { state: 'idle', cleanupRequested: false };
-  let scheduled: number | undefined;
-  let scheduleInProgress = false;
+  /** 注册滚动与窗口缩放监听并触发首轮可见性检测；注册期间若发生同步重入清理则原子回收 */
+  initialize(): void {
+    this.context.setVisibleTeardown(this.boundTeardown);
 
-  const activate = (): void => {
-    scheduled = undefined;
-    if (!context.canSchedule()) return;
+    try {
+      if (
+        !this.registerListener(this.scrollRegistration, () =>
+          window.addEventListener('scroll', this.boundSchedule, true),
+        )
+      ) {
+        return;
+      }
+      if (
+        !this.registerListener(this.resizeRegistration, () => window.addEventListener('resize', this.boundSchedule))
+      ) {
+        return;
+      }
+      this.schedule();
+    } catch (cause) {
+      try {
+        this.teardown();
+        this.context.clearVisibleTeardownIf(this.boundTeardown);
+      } catch (cleanupCause) {
+        throw createCanvasVisibilitySetupError(cause, cleanupCause);
+      }
+
+      throw cause;
+    }
+  }
+
+  private activate(): void {
+    this.scheduled = undefined;
+    if (!this.context.canSchedule()) return;
 
     let changed = false;
-    for (const id of visibleIds) {
-      if (activated.has(id) || !isAnimationIdVisible(context.host, context.scene, id)) continue;
+    for (const id of this.visibleIds) {
+      if (this.activated.has(id) || !isAnimationIdVisible(this.context.host, this.context.scene, id)) continue;
 
-      context.clockStore.restart(id, context.getClockTime());
-      activated.add(id);
+      this.context.clockStore.restart(id, this.context.getClockTime());
+      this.activated.add(id);
       changed = true;
     }
 
-    if (changed) context.onActivateChanged();
-  };
+    if (changed) this.context.onActivateChanged();
+  }
 
   // 清理 listener；注册尚未返回时先关闭发布资格，由注册方在返回后接管清理
-  const removeListener = (registration: ListenerRegistration, remove: () => void): void => {
+  private removeListener(registration: ListenerRegistration, remove: () => void): void {
     if (registration.state === 'idle') return;
     if (registration.state === 'registering') {
       registration.cleanupRequested = true;
@@ -77,27 +111,32 @@ export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext)
     remove();
     registration.state = 'idle';
     registration.cleanupRequested = false;
-  };
+  }
 
-  const teardown = (): void => {
+  private teardown(): void {
     runBestEffortCleanup([
-      () => removeListener(scrollRegistration, () => window.removeEventListener('scroll', schedule, true)),
-      () => removeListener(resizeRegistration, () => window.removeEventListener('resize', schedule)),
+      () =>
+        this.removeListener(this.scrollRegistration, () =>
+          window.removeEventListener('scroll', this.boundSchedule, true),
+        ),
+      () =>
+        this.removeListener(this.resizeRegistration, () => window.removeEventListener('resize', this.boundSchedule)),
       () => {
-        const frame = scheduled;
+        const frame = this.scheduled;
         if (frame === undefined) return;
 
         window.cancelAnimationFrame(frame);
-        if (scheduled === frame) scheduled = undefined;
+        if (this.scheduled === frame) this.scheduled = undefined;
       },
     ]);
-  };
+  }
 
   // 外部 listener 注册返回后重新读取 registration 与 visibility gate
-  const canPublishListener = (registration: ListenerRegistration): boolean =>
-    !registration.cleanupRequested && context.canSchedule();
+  private canPublishListener(registration: ListenerRegistration): boolean {
+    return !registration.cleanupRequested && this.context.canSchedule();
+  }
 
-  const registerListener = (registration: ListenerRegistration, register: () => void): boolean => {
+  private registerListener(registration: ListenerRegistration, register: () => void): boolean {
     registration.state = 'registering';
     registration.cleanupRequested = false;
 
@@ -109,66 +148,61 @@ export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext)
     }
 
     registration.state = 'registered';
-    if (canPublishListener(registration)) return true;
+    if (this.canPublishListener(registration)) return true;
 
-    context.setVisibleTeardown(teardown);
+    this.context.setVisibleTeardown(this.boundTeardown);
 
     try {
-      teardown();
-      context.clearVisibleTeardownIf(teardown);
+      this.teardown();
+      this.context.clearVisibleTeardownIf(this.boundTeardown);
     } catch (cause) {
-      context.markNotDisposed();
+      this.context.markNotDisposed();
       throw cause;
     }
 
     return false;
-  };
+  }
 
-  const schedule = (): void => {
-    if (!context.canSchedule() || scheduled !== undefined || scheduleInProgress) return;
+  private schedule(): void {
+    if (!this.context.canSchedule() || this.scheduled !== undefined || this.scheduleInProgress) return;
 
-    scheduleInProgress = true;
+    this.scheduleInProgress = true;
 
     try {
       const registration = { consumed: false, frame: undefined as number | undefined };
       const frame = window.requestAnimationFrame(() => {
         registration.consumed = true;
-        if (scheduled === registration.frame) scheduled = undefined;
-        activate();
+        if (this.scheduled === registration.frame) this.scheduled = undefined;
+        this.activate();
       });
       registration.frame = frame;
       if (registration.consumed) return;
 
-      scheduled = frame;
-      if (context.canSchedule()) return;
+      this.scheduled = frame;
+      if (this.context.canSchedule()) return;
 
       try {
         window.cancelAnimationFrame(frame);
-        if (scheduled === frame) scheduled = undefined;
+        if (this.scheduled === frame) this.scheduled = undefined;
       } catch (cause) {
-        context.setVisibleTeardown(teardown);
-        context.markNotDisposed();
+        this.context.setVisibleTeardown(this.boundTeardown);
+        this.context.markNotDisposed();
         throw cause;
       }
     } finally {
-      scheduleInProgress = false;
+      this.scheduleInProgress = false;
     }
-  };
-
-  context.setVisibleTeardown(teardown);
-
-  try {
-    if (!registerListener(scrollRegistration, () => window.addEventListener('scroll', schedule, true))) return;
-    if (!registerListener(resizeRegistration, () => window.addEventListener('resize', schedule))) return;
-    schedule();
-  } catch (cause) {
-    try {
-      teardown();
-      context.clearVisibleTeardownIf(teardown);
-    } catch (cleanupCause) {
-      throw createCanvasVisibilitySetupError(cause, cleanupCause);
-    }
-
-    throw cause;
   }
+}
+
+/** 若异常为可见性监听初始化双重失败则解包其中的原始错误 */
+export const unwrapCanvasVisibilitySetupCause = (cause: unknown): unknown =>
+  cause instanceof RetikzRenderError ? (canvasVisibilitySetupFailures.get(cause)?.cause ?? cause) : cause;
+
+/** 绑定可见性监听与 `requestAnimationFrame` 节流激活循环，支持注册期间同步重入清理的原子回收 */
+export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
+  const visibleIds = collectVisibleAnimationIds(context.scene);
+  if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
+
+  new CanvasVisibilityBinding(context, visibleIds).initialize();
 };
