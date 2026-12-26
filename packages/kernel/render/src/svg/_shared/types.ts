@@ -1,4 +1,16 @@
+import type { ValueOf } from '@retikz/foundation';
 import type { PropertiesHyphen, SvgPropertiesHyphen } from 'csstype';
+
+/** SVG 描述树与字符串的输出模式 */
+export const SvgOutputMode = {
+  /** 保留与客户端渲染器 1:1 对齐的 DOM 拓扑、水合挂点、交互能力与宿主样式隔离，适用于 SSR 水合与增量对账 */
+  Hydratable: 'hydratable',
+  /** 面向离线独立 SVG 文件输出，补齐 xmlns、省略继承默认值与无视觉描边、移除水合与运行时交互挂点、拍平分组、等价提升主字体并复用重复路径 */
+  Static: 'static',
+} as const;
+
+/** SVG 描述树与字符串的输出模式取值 */
+export type SvgOutputMode = ValueOf<typeof SvgOutputMode>;
 
 /**
  * SVG 结构与几何属性映射表
@@ -7,6 +19,8 @@ import type { PropertiesHyphen, SvgPropertiesHyphen } from 'csstype';
 export type SvgStructuralAttrs = {
   /** 元素标识符，供裁剪路径、填充资源与滤镜等通过 `url(#id)` 引用 */
   id?: string;
+  /** 独立 SVG 文档根元素的 XML 命名空间声明（静态字符串导出时写入） */
+  xmlns?: string;
   /** CSS 类名，用于挂载自动播放动画样式 */
   class?: string;
   /** 归一化路径长度，用于按 0 到 1 的比例控制路径描边动画 */

@@ -81,7 +81,7 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 1. **快照脱离与契约校验**：`snapshotLoweredTex()` 将结果做 JSON 深拷贝快照，确保 `width`、`height`、`depth` 及每条路径的 `strokeWidth` 均非负，且满足 `depth <= height`。违反约束会立即抛出 Core 契约错误，避免自定义 lowerer 污染布局。
 2. **基线定位与图元发出**：文本行布局把 `height - depth` 计为基线以上高度（ascent），把 `depth` 计为基线以下深度（descent），使公式与同行的普通文字在基线上自然对齐。随后 `emitTexPrimitive()` 将每条 `LoweredTexPath` 物化为 `PathPrimitive`（此时才把 `currentColor` 替换为宿主文字色、将路径透明度与宿主透明度相乘），再装入一个带平移 `[originX, baselineY - (height - depth)]` 的 `GroupPrimitive`。
 
-若路径提供 `transforms`，Core 在公式组内用子组摆放该轮廓，SVG 和 Canvas 共用这份几何。CLI 导出独立 SVG 时，如果复用能缩小文件，相同轮廓只写入一次 `<defs>`，每个 `<use>` 保留自己的颜色。使用 `renderToSvgString` 直接导出文件时可设置 `reusePaths: true`；需要客户端水合时保留默认值 `false`。
+若路径提供 `transforms`，Core 在公式组内用子组摆放该轮廓，SVG 和 Canvas 共用这份几何。CLI 导出独立 SVG 时，如果复用能缩小文件，相同轮廓只写入一次 `<defs>`，每个 `<use>` 保留自己的颜色。使用 `renderToSvgString` 直接导出独立文件时可设置 `mode: 'static'`（`SvgOutputMode.Static`）；需要客户端水合时保留默认值 `'hydratable'`。
 
 到达这一步，公式已经完全变成普通 Scene 图元，SVG 与 Canvas 渲染器无需任何公式特判逻辑。
 

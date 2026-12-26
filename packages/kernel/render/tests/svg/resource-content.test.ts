@@ -114,7 +114,7 @@ describe('资源中的基础图元', () => {
     };
     const svg = renderToSvgString(scene, { idPrefix: 'resource-test' });
     expect(svg).toContain('clip-path="url(#retikz-clip-resource-test-window)"');
-    expect(svg).toContain('>A</tspan>');
+    expect(svg).toContain('>A</text>');
   });
 });
 

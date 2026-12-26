@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { evaluateTrack } from '../../src/_animation';
 import { buildSvgDocument, renderToSvgString } from '../../src/svg';
-import type { SvgDocumentOptions, SvgNode } from '../../src/svg';
+import type { RenderWarning, SvgDocumentOptions, SvgNode } from '../../src/svg';
 
 /**
  * SVG 动画播放：load→CSS @keyframes（SSR 零 JS）+ 交互→WAAPI 描述；property→SVG 映射；camera→group transform；
@@ -67,7 +67,7 @@ const findTag = (nodes: Array<SvgNode | string>, tag: string): SvgNode | undefin
 
 const collectWarns = () => {
   const warnings: Array<string> = [];
-  return { onAnimationWarn: (m: string) => warnings.push(m), warnings };
+  return { onWarn: (warning: RenderWarning) => warnings.push(warning.message), warnings };
 };
 
 describe('Happy：load CSS + 交互 WAAPI + camera', () => {
@@ -603,7 +603,7 @@ describe('SVG 动画回归守卫（L-12 / B-04 / L-13 / L-15 / 退化镜头）',
 
     const nodes = buildSvgFragment(scene([arrowPath]), {
       idPrefix: 'arrow-anim',
-      onAnimationWarn: message => warnings.push(message),
+      onWarn: warning => warnings.push(warning.message),
     });
     const styleText = nodes.find(node => node.tag === 'style')?.children?.join('') ?? '';
     const group = nodes.find(node => node.tag === 'g');
@@ -649,8 +649,8 @@ describe('SVG 动画回归守卫（L-12 / B-04 / L-13 / L-15 / 退化镜头）',
     expect(snappedPath?.attrs.stroke).toBe('#ff0000');
     expect(snappedPath?.attrs['stroke-width']).toBe(4);
     expect(snappedArrowShape?.attrs.fill).toBe('#ff0000');
-    const startScale = /scale\(([0-9.]+)\s+([0-9.]+)\)/.exec(String(snappedStartArrow?.attrs.transform ?? ''));
-    const endScale = /scale\(([0-9.]+)\s+([0-9.]+)\)/.exec(String(snappedArrowGroup?.attrs.transform ?? ''));
+    const startScale = /scale\(([0-9.]+)(?:\s+([0-9.]+))?\)/.exec(String(snappedStartArrow?.attrs.transform ?? ''));
+    const endScale = /scale\(([0-9.]+)(?:\s+([0-9.]+))?\)/.exec(String(snappedArrowGroup?.attrs.transform ?? ''));
     expect(Number(startScale?.[1])).toBeGreaterThan(0);
     expect(Number(endScale?.[1])).toBeCloseTo(Number(startScale?.[1]) * 2, 3);
   });

@@ -6,7 +6,7 @@ import type { Position } from '@retikz/math';
 import { gradientLineFromAngle } from '../../_shared';
 import { compactSvgAttrs } from '../_shared';
 import type { SvgNode } from '../_shared';
-import { buildPrimitive } from '../primitives';
+import { buildPrimitive, buildTransform } from '../primitives';
 import type { SvgPrimitiveBuildContext } from '../primitives';
 
 /** 图片适配模式到 SVG `preserveAspectRatio` 属性值的映射表 */
@@ -127,7 +127,7 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
     width: tile.size,
     height: tile.size,
     patternUnits: 'userSpaceOnUse',
-    patternTransform: tile.rotation ? `rotate(${tile.rotation})` : undefined,
+    patternTransform: tile.rotation ? buildTransform([{ kind: 'rotate', degrees: tile.rotation }]) : undefined,
   }),
   children: [
     ...(tile.background === undefined

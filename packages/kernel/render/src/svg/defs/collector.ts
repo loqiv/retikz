@@ -1,6 +1,7 @@
 import { calculateBoundsOfPrimitives } from '@retikz/core';
 import type { CanonicalDropShadow, Scene, ScenePrimitive, SceneResource } from '@retikz/core';
 
+import { compactSvgAttrs } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPathD } from '../primitives';
 import type { SvgPrimitiveBuildContext } from '../primitives';
@@ -16,6 +17,7 @@ export class SvgDefinitionCollector {
   constructor(
     private readonly safeIdPrefix: string,
     private readonly resources: ReadonlyMap<string, SceneResource>,
+    private readonly isStatic = false,
   ) {}
 
   /** 按需登记裁剪路径资源并返回 `url(#...)` 引用 */
@@ -29,7 +31,10 @@ export class SvgDefinitionCollector {
         children: [
           {
             tag: 'path',
-            attrs: { d: buildPathD(resource.path.commands), 'clip-rule': resource.path.fillRule },
+            attrs: compactSvgAttrs({
+              d: buildPathD(resource.path.commands),
+              'clip-rule': this.isStatic && resource.path.fillRule === 'nonzero' ? undefined : resource.path.fillRule,
+            }),
           },
         ],
       }));

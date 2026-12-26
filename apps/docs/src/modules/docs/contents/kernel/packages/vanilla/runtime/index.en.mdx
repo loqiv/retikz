@@ -41,10 +41,11 @@ const svg = renderToSvg(compiled, {
 });
 ```
 
-Two details matter when calling `renderToSvg(scene, options?)`:
+Three details matter when calling `renderToSvg(scene, options?)`:
 
 - **Default resource prefix**: `output.idPrefix` defaults to `'r'`. Pass distinct prefixes when embedding multiple SVGs with `<defs>` resources in one HTML page, and keep the same `idPrefix` across SSR and client mounting.
-- **Animation and snapshots**: In browsers, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference; in Node, SSR, or other environments without `matchMedia`, omitting it resolves to `enabled: true` (pass `animation.enabled: false` or `animation.snapshotAt` in milliseconds to export a static frame). Extract nested option types via `NonNullable<RenderToSvgOptions['output']>` or `NonNullable<RenderToSvgOptions['animation']>`.
+- **Output mode (`output.mode`)**: Defaults to `'hydratable'` (preserving 1:1 DOM topology and `data-retikz-id` hooks for client hydration and incremental reconciliation). Pass `output: { mode: 'static' }` (matching `SvgOutputMode` exported by `@retikz/render/svg`; `@retikz/vanilla` does not re-export the enum) when exporting standalone `.svg` files to include `xmlns` and enable offline size optimizations.
+- **Animation and snapshots**: In the default `'hydratable'` mode, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference in browsers and resolves to `enabled: true` in Node/SSR without `matchMedia`. In `output.mode: 'static'`, omitting `animation.enabled` deterministically enables CSS autoplay by default regardless of host `prefers-reduced-motion`, while interactive/manual tracks degrade to base state. In both modes, `animation.enabled: false` disables animations and `animation.snapshotAt` (in milliseconds) always takes precedence to bake a static frame. Extract nested option types via `NonNullable<RenderToSvgOptions['output']>` or `NonNullable<RenderToSvgOptions['animation']>`.
 
 To emit PNG, JPEG, or WebP bitmaps in Node or build scripts, pass the same compiled `Scene` from `compileToScene()` (or `runtime.current.compilation.result.scene`) to `renderSceneToImage(scene, { width, height, format })` from `@retikz/render/canvas-node` (requires installing `@retikz/render` and optional peer `@napi-rs/canvas`; see [Canvas · Node image export](/kernel/packages/render/canvas)).
 

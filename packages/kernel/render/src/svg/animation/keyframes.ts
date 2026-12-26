@@ -14,6 +14,8 @@ type SvgAnimationCollectorOptions = {
   idPrefix: string;
   /** 动画降级告警回调，省略时输出到 `console.warn` */
   onWarn?: (message: string) => void;
+  /** 是否处于独立静态输出模式；开启后跳过需要运行时 WAAPI 绑定的交互/手动轨道并发出告警 */
+  isStatic?: boolean;
 };
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
@@ -47,6 +49,7 @@ const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): Ex
 export class SvgAnimationCollector {
   private readonly idPrefix: string;
   private readonly onWarn: (message: string) => void;
+  private readonly isStatic: boolean;
   private readonly rules: Array<string> = [];
   private readonly keyframeNames = new Map<string, string>();
   private readonly classNames = new Map<string, string>();
@@ -55,6 +58,7 @@ export class SvgAnimationCollector {
   constructor(options: SvgAnimationCollectorOptions) {
     this.idPrefix = toSafeSvgToken(options.idPrefix);
     this.onWarn = options.onWarn ?? defaultSvgAnimationWarn;
+    this.isStatic = options.isStatic === true;
   }
 
   /** 为图元节点附加 CSS 动画类名、交互动画数据属性或外层变换分组 */
@@ -62,6 +66,7 @@ export class SvgAnimationCollector {
     const tracks = prim.animations;
     if (!tracks || tracks.length === 0) return node;
 
+    const effectivePrim = this.isStatic ? { ...prim, animations: tracks.filter(isAutoplayTrigger) } : prim;
     let current = node;
 
     // 元素级通道（直属 CSS 属性与 pathDraw）：自动播放写 class，交互触发写 data 属性
@@ -71,8 +76,9 @@ export class SvgAnimationCollector {
 
     for (const track of tracks) {
       if (isTransformTrack(track)) continue;
+      if (this.shouldSkipStaticTrack(track)) continue;
 
-      const expanded = expandTrack(track, prim);
+      const expanded = expandTrack(track, effectivePrim);
       if ('skip' in expanded) {
         const { onWarn } = this;
         onWarn(`SVG animation: skipped track on "${track.property}" (${expanded.skip}); rendering base.`);
@@ -101,8 +107,9 @@ export class SvgAnimationCollector {
     for (let index = tracks.length - 1; index >= 0; index -= 1) {
       const track = tracks[index];
       if (!isTransformTrack(track)) continue;
+      if (this.shouldSkipStaticTrack(track)) continue;
 
-      const expanded = expandTrack(track, prim);
+      const expanded = expandTrack(track, effectivePrim);
       if ('skip' in expanded) {
         const { onWarn } = this;
         onWarn(`SVG animation: skipped track on "${track.property}" (${expanded.skip}); rendering base.`);
@@ -123,6 +130,7 @@ export class SvgAnimationCollector {
     for (let index = tracks.length - 1; index >= 0; index -= 1) {
       const track = tracks[index];
       if (track.property !== 'viewBox') continue;
+      if (this.shouldSkipStaticTrack(track)) continue;
 
       const expanded = expandCameraTrack(track, scene.layout);
       if (expanded === undefined) continue;
@@ -144,6 +152,15 @@ export class SvgAnimationCollector {
   /** 汇总全部 `@keyframes` 与类名规则生成 `<style>` 节点；无规则时返回 `undefined` */
   styleNode(): SvgNode | undefined {
     return this.rules.length > 0 ? { tag: 'style', attrs: {}, children: [this.rules.join('')] } : undefined;
+  }
+
+  private shouldSkipStaticTrack(track: IRAnimationTrack): boolean {
+    if (!this.isStatic || isAutoplayTrigger(track)) return false;
+    const { onWarn } = this;
+    onWarn(
+      `SVG animation: skipped interactive/manual track on "${track.property}" in static mode; rendering base.`,
+    );
+    return true;
   }
 
   private nextName(kind: 'k' | 'c'): string {
@@ -183,7 +200,7 @@ export class SvgAnimationCollector {
     track: IRAnimationTrack,
     ownerId: string | undefined,
   ): SvgNode {
-    const owner: SvgAttrs = ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};
+    const owner: SvgAttrs = !this.isStatic && ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};
     if (isAutoplayTrigger(track)) {
       const kf = this.registerKeyframes(expanded);
       const originRule = expanded.transformOrigin

@@ -1,21 +1,15 @@
 import type { Scene } from '@retikz/core';
 
 import { calculateDisplaySize } from '../_shared';
-import { toSafeSvgToken } from './_shared';
+import { SvgOutputMode } from './_shared';
 import type { SvgNode } from './_shared';
 import { buildSvgDocument } from './document';
 import type { SvgDocumentOptions } from './document';
 
-const SHAREABLE_PATH_FILL_ATTRS = new Set(['d', 'fill', 'fill-opacity', 'fill-rule', 'opacity']);
+const SVG_XMLNS = 'http://www.w3.org/2000/svg';
 
 /** `renderToSvgString` 的配置项，包含文档构建配置与根 `<svg>` 显示尺寸 */
 export type RenderToStringOptions = SvgDocumentOptions & {
-  /**
-   * 是否在独立导出的 SVG 中抽取并复用重复的匿名填充路径
-   * @description 开启后会以 `<defs>` 与 `<use>` 精简体积，但会改变 DOM 结构，不适用于需要客户端水合的场景
-   * @default false
-   */
-  reusePaths?: boolean;
   /**
    * 根 `<svg>` 的显示宽度
    * @description 省略时取 `Scene.layout.width`；仅指定宽或高时，另一轴按原图宽高比自动推导
@@ -26,56 +20,6 @@ export type RenderToStringOptions = SvgDocumentOptions & {
    * @description 省略时取 `Scene.layout.height`；仅指定宽或高时，另一轴按原图宽高比自动推导
    */
   height?: number;
-};
-
-/** 仅在独立导出的描述树中共享匿名填充路径；绘制属性留在实例，资源和动画节点不参与 */
-const shareSvgPaths = (root: SvgNode, idPrefix: string): void => {
-  const instances = new Map<string, Array<SvgNode>>();
-  const visit = (node: SvgNode): void => {
-    if (node.tag === 'svg' || node.tag === 'g') {
-      for (const child of node.children ?? []) {
-        if (typeof child !== 'string') visit(child);
-      }
-      return;
-    }
-    const { d } = node.attrs;
-    if (
-      node.tag !== 'path' ||
-      !d ||
-      node.children?.length ||
-      !Object.keys(node.attrs).every(key => SHAREABLE_PATH_FILL_ATTRS.has(key))
-    )
-      return;
-    if (node.style && !Object.keys(node.style).every(key => key === 'fill')) return;
-    const group = instances.get(d);
-    if (group) group.push(node);
-    else instances.set(d, [node]);
-  };
-  visit(root);
-
-  const prefix = toSafeSvgToken(idPrefix);
-  const children = root.children ?? [];
-  let defs = children.find((node): node is SvgNode => typeof node !== 'string' && node.tag === 'defs');
-  let index = 0;
-  for (const [d, nodes] of instances) {
-    if (nodes.length < 2) continue;
-    const id = `retikz-path-${prefix}-${index}`;
-    const saved = nodes.length * (`<path d="${d}" />`.length - `<use href="#${id}" />`.length);
-    if (saved <= `<path id="${id}" d="${d}" />`.length + (defs ? 0 : '<defs></defs>'.length)) continue;
-    if (!defs) {
-      defs = { tag: 'defs', attrs: {}, children: [] };
-      const first = children[0];
-      const afterStyle = typeof first === 'object' && first.tag === 'style';
-      children.splice(afterStyle ? 1 : 0, 0, defs);
-    }
-    (defs.children ??= []).push({ tag: 'path', attrs: { id, d } });
-    for (const node of nodes) {
-      node.tag = 'use';
-      delete node.attrs.d;
-      node.attrs.href = `#${id}`;
-    }
-    index++;
-  }
 };
 
 /** 转义 SVG 属性值中的 XML 特殊字符（先转 `&` 以避免二次转义） */
@@ -116,10 +60,10 @@ const serializeNode = (node: SvgNode | string): string => {
 };
 
 /**
- * 将场景序列化为完整的 SVG 字符串，适用于服务端渲染与静态文件导出
- * @description 相同场景配合相同 `idPrefix` 会生成确定性一致的 SVG 标记，可直接用于客户端水合
+ * 将场景序列化为完整的 SVG 字符串，适用于服务端渲染与独立静态文件导出
+ * @description 相同场景配合相同 `idPrefix` 会生成确定性一致的 SVG 标记；默认 `hydratable` 模式可用于客户端水合，`static` 模式自动写入 `xmlns` 并启用离线体积优化
  * @param scene 待序列化的场景对象
- * @param options ID 前缀、显示尺寸、路径复用、字体与动画等配置
+ * @param options ID 前缀、输出模式、显示尺寸、字体与动画等配置
  * @returns 完整的 `<svg>...</svg>` 字符串
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {
@@ -128,11 +72,11 @@ export const renderToSvgString = (scene: Scene, options: RenderToStringOptions):
   const root: SvgNode = {
     ...document,
     attrs: {
+      ...(options.mode === SvgOutputMode.Static ? { xmlns: SVG_XMLNS } : {}),
       ...document.attrs,
       width: size.width,
       height: size.height,
     },
   };
-  if (options.reusePaths) shareSvgPaths(root, options.idPrefix);
   return serializeNode(root);
 };

@@ -1338,3 +1338,83 @@ test('validate/render receipts include layout bounds, Node API accepts custom de
   expect(deepReceipt.errors[0]?.code).toBe('RECONCILER_COMPILE_ERROR');
   expect(deepReceipt.errors[0]?.message).toContain('COMPOSITE_NEST_TOO_DEEP');
 });
+
+test('CLI 静态 SVG 导出走 Static 模式：含唯一 xmlns、无 data-retikz-id、正净收益重复箭头复用且交互轨道产出 SVG_ANIMATION_WARN', () => {
+  const longArrow = {
+    shape: 'customLongArrow',
+    baseSize: 10,
+    refX: 8,
+    markerWidth: 6,
+    markerHeight: 6,
+    marker: [
+      {
+        type: 'path' as const,
+        commands: [
+          { kind: 'move' as const, to: [0, 0] as [number, number] },
+          ...Array.from({ length: 18 }, (_, i) => ({
+            kind: 'line' as const,
+            to: [i + 1, (i % 3) + 1] as [number, number],
+          })),
+          { kind: 'close' as const },
+        ],
+        fill: { kind: 'contextStroke' as const },
+        stroke: { kind: 'contextStroke' as const },
+        strokeWidth: 1,
+      },
+    ],
+  };
+  const prepared = prepareDiagram({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'node',
+        id: 'named-box',
+        position: [40, 40],
+        text: 'Hello',
+        animations: [
+          {
+            property: 'opacity',
+            duration: 200,
+            trigger: { onEvent: 'click' },
+            keyframes: [
+              { at: 0, value: 0.2 },
+              { at: 1, value: 1 },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  prepared.scene.primitives.push(
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [40, 0] },
+      ],
+      stroke: '#111',
+      arrowEnd: longArrow,
+    },
+    {
+      type: 'path',
+      commands: [
+        { kind: 'move', to: [0, 20] },
+        { kind: 'line', to: [40, 20] },
+      ],
+      stroke: '#00f',
+      arrowEnd: longArrow,
+    },
+  );
+
+  const rendered = renderPrepared(prepared);
+  expect(rendered.mediaType).toBe('image/svg+xml');
+  expect(rendered.content).toContain('xmlns="http://www.w3.org/2000/svg"');
+  expect((rendered.content.match(/xmlns=/g) ?? []).length).toBe(1);
+  expect(rendered.content).not.toContain('data-retikz-id=');
+  expect(rendered.content).not.toContain('data-retikz-anim=');
+  expect(rendered.content.match(/<use /g)).toHaveLength(2);
+  expect(rendered.warnings).toEqual([
+    expect.objectContaining({ code: 'SVG_ANIMATION_WARN', message: expect.any(String) }),
+  ]);
+});

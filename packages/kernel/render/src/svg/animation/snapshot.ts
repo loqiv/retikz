@@ -23,6 +23,10 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
   const tracks = prim.animations;
   if (!tracks || tracks.length === 0) return node;
 
+  const autoplayTracks = tracks.filter(track => isAutoplayTrigger(track));
+  if (autoplayTracks.length === 0) return node;
+  const effectivePrim: ScenePrimitive = { ...prim, animations: autoplayTracks };
+
   const { snapshotAt } = options;
   const onWarn = options.onWarn ?? defaultSvgAnimationWarn;
   let current = node;
@@ -33,11 +37,10 @@ export const bakePrimitiveSnapshot = (node: SvgNode, prim: ScenePrimitive, optio
   const staticStyle: SvgStyle = {};
   const clearedStyle = new Set<'fill' | 'stroke'>();
 
-  for (const track of tracks) {
-    if (!isAutoplayTrigger(track)) continue; // 仅自动播放轨道参与截帧，交互轨道保留静态原貌
+  for (const track of autoplayTracks) {
     if (isTransformTrack(track) || track.property === 'viewBox') continue;
 
-    const reason = animationSkipReason(prim, track);
+    const reason = animationSkipReason(effectivePrim, track);
     if (reason !== undefined) {
       onWarn(`SVG snapshot: ${reason}; rendering base.`);
       continue;

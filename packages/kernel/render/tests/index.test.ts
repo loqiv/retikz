@@ -15,6 +15,7 @@ import {
   renderToSvgString,
   RenderTracePhase as SvgTracePhase,
   RenderTraceUnit as SvgTraceUnit,
+  SvgOutputMode,
 } from '../src/svg';
 import { createSpyCanvasContext } from './helpers/canvas-context';
 import { compileTestResult } from './helpers/compilation';
@@ -45,6 +46,7 @@ describe('Render 公开入口与错误契约', () => {
     expect(canvasDom).toHaveProperty('renderToCanvas');
     expect(svg).toHaveProperty('buildSvgDocument');
     expect(svg).toHaveProperty('renderToSvgString');
+    expect(svg).toHaveProperty('SvgOutputMode', SvgOutputMode);
     expect(svg).not.toHaveProperty('buildPrimitive');
     expect(svg).not.toHaveProperty('buildPathD');
   });
@@ -317,7 +319,7 @@ describe('SVG 与 Canvas 跨后端语义一致性', () => {
     ).scene;
 
     expect(renderToSvgString(compiled, { idPrefix: 'math' })).not.toContain('<use ');
-    const sharedSvg = renderToSvgString(compiled, { idPrefix: 'math', reusePaths: true });
+    const sharedSvg = renderToSvgString(compiled, { idPrefix: 'math', mode: SvgOutputMode.Static });
     expect(sharedSvg.match(/<use /g)).toHaveLength(3);
     expect(sharedSvg.match(/C 100 720/g)).toHaveLength(1);
     expect(sharedSvg).toContain('scale(0.00354 -0.00354)');

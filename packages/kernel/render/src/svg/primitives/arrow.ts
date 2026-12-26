@@ -2,8 +2,14 @@ import { AnimationProperty, calculateArrowMarkerTransforms, getPathArrowPlacemen
 import type { IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
 
 import { evaluateTrack, isAutoplayTrigger } from '../../_animation';
+import { compactSvgAttrs } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildTransform } from './transform';
+
+type ColorAnimationTrack = Extract<
+  IRAnimationTrack,
+  { property: typeof AnimationProperty.Fill | typeof AnimationProperty.Stroke }
+>;
 
 /** 路径端头箭头构建配置 */
 export type PathArrowBuildOptions = {
@@ -11,6 +17,8 @@ export type PathArrowBuildOptions = {
   contextStroke?: PaintValue;
   /** 是否启用实时动画投影 */
   animate: boolean;
+  /** 是否处于独立静态输出模式；开启后仅向箭头投影自动播放描边轨道，避免交互轨道产生重复告警 */
+  isStatic?: boolean;
   /** 静态截帧时刻（毫秒）；指定后优先按该时刻求值描边颜色与线宽 */
   snapshotAt?: number;
   /** 将标头内单个子图元构建为 SVG 节点的回调 */
@@ -38,10 +46,13 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
     }
   }
 
-  // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元
-  const liveStrokeTracks: Array<IRAnimationTrack> =
+  // 实时动画时将路径的 stroke 动画同步投影到使用 contextStroke 的箭头图元；静态模式仅投影自动播放轨道
+  const liveStrokeTracks: Array<ColorAnimationTrack> =
     options.snapshotAt === undefined && options.animate && primitive.animations?.length
-      ? primitive.animations.filter(track => track.property === AnimationProperty.Stroke)
+      ? primitive.animations.filter(
+          (track): track is ColorAnimationTrack =>
+            track.property === AnimationProperty.Stroke && (!options.isStatic || isAutoplayTrigger(track)),
+        )
       : [];
 
   const syncArrowAnimations = (child: ScenePrimitive): ScenePrimitive => {
@@ -51,7 +62,7 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
     const inherited: Array<IRAnimationTrack> = [];
     if (typeof child.fill === 'object' && child.fill.kind === 'contextStroke') {
       for (const track of liveStrokeTracks) {
-        inherited.push({ ...track, property: AnimationProperty.Fill } as IRAnimationTrack);
+        inherited.push({ ...track, property: AnimationProperty.Fill });
       }
     }
     if (typeof child.stroke === 'object' && child.stroke.kind === 'contextStroke') {
@@ -70,10 +81,10 @@ export const buildPathArrowNodes = (primitive: PathPrimitive, options: PathArrow
     if (!placement) continue;
     children.push({
       tag: 'g',
-      attrs: {
-        transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth), n => n),
-        ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
-      },
+      attrs: compactSvgAttrs({
+        transform: buildTransform(calculateArrowMarkerTransforms(spec, placement, effectiveStrokeWidth)),
+        opacity: spec.opacity === 1 ? undefined : spec.opacity,
+      }),
       children: spec.marker.map(child =>
         options.buildMarkerNode(syncArrowAnimations(child), effectiveStroke ?? 'none'),
       ),

@@ -2,7 +2,7 @@ import type { CompiledArrowEnd, PathPrimitive, Scene, ScenePrimitive, SceneResou
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../src/svg';
-import { buildSvgDocument, renderToSvgString } from '../../src/svg';
+import { buildSvgDocument, renderToSvgString, SvgOutputMode } from '../../src/svg';
 
 const sceneOf = (primitives: Scene['primitives'], resources?: Scene['resources']): Scene => ({
   animations: [],
@@ -40,16 +40,18 @@ const findChild = (element: SvgNode, type: string): SvgNode => {
 };
 
 describe('renderToSvgString 序列化与尺寸推导', () => {
-  it('共享不能节省字节或路径带有宿主身份、描边时保留原标记', () => {
+  it('静态模式下共享不能节省字节或路径带有非共享特性时保留原标记，带纯色描边的重复长路径参与共享', () => {
     const small: PathPrimitive = { type: 'path', fill: 'blue', commands: [{ kind: 'move', to: [1, 2] }] };
     const large: PathPrimitive = {
       ...small,
       commands: Array.from({ length: 40 }, (_, i) => ({ kind: 'line', to: [i, i + 1] })),
     };
-    const scene = sceneOf([small, small, large, { ...large, id: 'named' }, { ...large, stroke: 'green' }]);
-    expect(renderToSvgString(scene, { idPrefix: 'math', reusePaths: true })).toBe(
-      renderToSvgString(scene, { idPrefix: 'math' }),
-    );
+    const scene = sceneOf([small, small, large, { ...large, stroke: 'green' }]);
+    const staticSvg = renderToSvgString(scene, { idPrefix: 'math', mode: SvgOutputMode.Static });
+    expect(staticSvg).toContain('xmlns="http://www.w3.org/2000/svg"');
+    expect(staticSvg.match(/<use /g)).toHaveLength(2);
+    expect(staticSvg).toContain('stroke="green"');
+    expect(staticSvg.match(/d="M 1 2"/g)).toHaveLength(2);
   });
 
   it.each([

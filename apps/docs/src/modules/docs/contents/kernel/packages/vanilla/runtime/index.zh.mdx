@@ -41,10 +41,11 @@ const svg = renderToSvg(compiled, {
 });
 ```
 
-使用 `renderToSvg(scene, options?)` 时注意两点：
+使用 `renderToSvg(scene, options?)` 时注意三点：
 
 - **默认资源前缀**：`output.idPrefix` 缺省为 `'r'`。在同一 HTML 页面里嵌入多张包含 `<defs>` 资源的 SVG 时，应指定互不相同的前缀；SSR 输出与客户端挂载应使用同一个 `idPrefix`。
-- **动画与截帧**：在浏览器环境中，省略 `animation.enabled` 会按系统 `prefers-reduced-motion` 偏好决定是否开启动画；在 Node / SSR 等无 `matchMedia` 环境中，省略时默认按 `enabled: true` 处理（若希望静态导出动画初始或指定帧，请显式传入 `animation.enabled: false` 或 `animation.snapshotAt` 毫秒时刻）。如需单独引用子配置类型，可直接写 `NonNullable<RenderToSvgOptions['output']>` 或 `NonNullable<RenderToSvgOptions['animation']>`。
+- **输出模式**（`output.mode`）：缺省为 `'hydratable'`（保留与客户端水合和增量对账 1:1 对齐的 DOM 拓扑与 `data-retikz-id`）；导出离线独立 `.svg` 文件时可传入 `output: { mode: 'static' }`（取值对应 `@retikz/render/svg` 导出的 `SvgOutputMode`，`@retikz/vanilla` 不重导出该枚举），自动补齐 `xmlns` 并启用离线体积优化。
+- **动画与截帧**：在默认 `'hydratable'` 模式下，浏览器中省略 `animation.enabled` 会按系统 `prefers-reduced-motion` 偏好决定是否开启动画，而在 Node / SSR 等无 `matchMedia` 环境中默认按 `enabled: true` 处理；在 `output.mode: 'static'` 下，省略 `animation.enabled` 时跨环境统一默认启用 CSS 自动播放（不依赖宿主 `prefers-reduced-motion`）以保证导出确定性，交互/手动轨道在离线静态文件中降级为静态原貌。两种模式下显式传入 `animation.enabled: false` 均可关闭动画，指定 `animation.snapshotAt` 毫秒时刻则始终优先烘焙静态截帧。如需单独引用子配置类型，可直接写 `NonNullable<RenderToSvgOptions['output']>` 或 `NonNullable<RenderToSvgOptions['animation']>`。
 
 如果需要在 Node 或构建脚本中导出 PNG / JPEG / WebP 位图，可以直接把 `compileToScene()`（或 `runtime.current.compilation.result.scene`）产出的同一份 `Scene` 传给 `@retikz/render/canvas-node` 的 `renderSceneToImage(scene, { width, height, format })`（需安装 `@retikz/render` 与可选依赖 `@napi-rs/canvas`，详见 [Canvas · Node 图片导出](/kernel/packages/render/canvas)）。
 

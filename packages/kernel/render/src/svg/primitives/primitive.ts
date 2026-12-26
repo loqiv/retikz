@@ -1,74 +1,33 @@
-import type {
-  CanonicalDropShadow,
-  IRAnimationTrack,
-  PaintValue,
-  PathPrimitive,
-  ScenePrimitive,
-  TextPrimitive,
-} from '@retikz/core';
+import type { IRAnimationTrack, PaintValue, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
+import { parseStaticCssColor } from '@retikz/foundation';
 
-import { firstLineDy } from '../../_shared';
-import { compactSvgAttrs } from '../_shared';
+import { compactSvgAttrs, SvgOutputMode } from '../_shared';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../_shared';
 import { buildPathD } from './path';
+import type { ShapePrimitive, SvgPrimitiveBuildContext } from './shared';
+import { collectActiveAnimationState, hasCssVar, STROKE_ANIMATION_PROPERTIES, withStyle } from './shared';
+import { buildTextNode } from './text';
 import { buildTransform } from './transform';
 
-type ShapePrimitive = Extract<ScenePrimitive, { type: 'rect' | 'ellipse' | 'path' }>;
+export type { SvgPrimitiveBuildContext } from './shared';
 
-/** 图元构建上下文，由文档容器注入共享资源引用与动画装饰回调；未提供引用解析器时回退到无前缀 `url(#id)` */
-export type SvgPrimitiveBuildContext = {
-  /** 文档容器定位箭头后，复用普通图元绘制内容 */
-  arrowContentFor?: (primitive: PathPrimitive) => Array<SvgNode>;
-  /** 资源局部绘制上下文中最近路径的描边 */
-  contextStroke?: PaintValue;
-  /** 解析主树图元所属的宿主上下文 */
-  forPrimitive?: (primitive: ScenePrimitive) => SvgPrimitiveBuildContext;
-  /** 资源内容不将局部身份写入宿主 DOM 索引 */
-  isResourceContent?: boolean;
-  /** 资源使用处继承的播放宿主 */
-  hostId?: string;
-  /** 将填充资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
-  paintRefUrl?: (id: string) => string;
-  /** 将裁剪资源 ID 解析为带实例前缀的 `url(#...)` 引用；省略时回退到无前缀引用 */
-  clipRefUrl?: (id: string) => string;
-  /** 按投影去重，登记使用该滤镜的局部图元 */
-  shadowIdFor?: (shadow: CanonicalDropShadow, primitive: ShapePrimitive) => string;
-  /** 动画启用时为带动画轨道的图元附加样式类、交互数据或外层变换分组 */
-  decorate?: (node: SvgNode, prim: ScenePrimitive) => SvgNode;
-};
-
-const DOMINANT_BASELINES = {
-  top: 'text-before-edge',
-  middle: 'central',
-  bottom: 'text-after-edge',
-  alphabetic: 'alphabetic',
-} as const;
-
+/** 带箭头路径中需留在内层 `<path>` 上执行的动画属性集合（描边集合扩展 `Fill` / `FillOpacity`） */
 const PATH_ELEMENT_ANIMATION_PROPERTIES: ReadonlySet<AnimationProperty> = new Set([
-  AnimationProperty.PathDraw,
-  AnimationProperty.DashOffset,
-  AnimationProperty.Stroke,
-  AnimationProperty.StrokeWidth,
-  AnimationProperty.StrokeOpacity,
+  ...STROKE_ANIMATION_PROPERTIES,
   AnimationProperty.Fill,
   AnimationProperty.FillOpacity,
 ]);
 
-/** 仅在存在内联样式时为 SVG 节点附加 `style` 字段 */
-const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (style ? { ...node, style } : node);
-
-/** 将 `PaintValue` 映射为 SVG 属性或 inline style；含 `var(` 的颜色走 style，资源引用转为 `url(#...)`，`contextStroke` 转为 `context-stroke` */
-const paintToSvg = (
-  paint: PaintValue | undefined,
-  paintRefUrl: (id: string) => string,
-): { attr: string | undefined; stylePaint: string | undefined } => {
-  if (paint === undefined) return { attr: undefined, stylePaint: undefined };
-  if (typeof paint === 'string') {
-    return paint.includes('var(') ? { attr: undefined, stylePaint: paint } : { attr: paint, stylePaint: undefined };
+/** 从可能被动画变换 `<g>` 包装的装饰结果中定位最终的 `<text>` 节点 */
+const unwrapDecoratedTextNode = (node: SvgNode): SvgNode => {
+  let current = node;
+  while (current.tag === 'g' && current.children?.length === 1) {
+    const only = current.children[0];
+    if (typeof only === 'string') break;
+    current = only;
   }
-  if (paint.kind === 'resourceRef') return { attr: paintRefUrl(paint.id), stylePaint: undefined };
-  return { attr: 'context-stroke', stylePaint: undefined };
+  return current;
 };
 
 /** 收集 `rect` / `ellipse` / `path` 共用的填充、描边、混合模式与外层不透明度/投影滤镜 */
@@ -76,13 +35,41 @@ const buildShapeAppearance = (
   primitive: ShapePrimitive,
   context: SvgPrimitiveBuildContext,
 ): { attrs: SvgAttrs; style: SvgStyle | undefined; opacity: number | undefined; filter: string | undefined } => {
+  const isStatic = context.mode === SvgOutputMode.Static;
+  const activeAnimationState = collectActiveAnimationState(primitive.animations, context);
+  const { liveProperties } = activeAnimationState;
   const paintRefUrl = context.paintRefUrl ?? ((id: string) => `url(#${id})`);
   const bindPaint = (paint: PaintValue | undefined): PaintValue | undefined =>
     typeof paint === 'object' && paint.kind === 'contextStroke' && context.contextStroke !== undefined
       ? context.contextStroke
       : paint;
-  const fill = paintToSvg(bindPaint(primitive.fill), paintRefUrl);
-  const stroke = paintToSvg(bindPaint(primitive.stroke), paintRefUrl);
+  const paintToSvg = (paint: PaintValue | undefined): { attr: string | undefined; stylePaint: string | undefined } => {
+    if (paint === undefined) return { attr: undefined, stylePaint: undefined };
+    if (typeof paint === 'string') {
+      return hasCssVar(paint) ? { attr: undefined, stylePaint: paint } : { attr: paint, stylePaint: undefined };
+    }
+    if (paint.kind === 'resourceRef') return { attr: paintRefUrl(paint.id), stylePaint: undefined };
+    return { attr: 'context-stroke', stylePaint: undefined };
+  };
+
+  const fill = paintToSvg(bindPaint(primitive.fill));
+  const rawStroke = bindPaint(primitive.stroke);
+  const isInvisibleStaticStroke =
+    isStatic &&
+    !activeAnimationState.hasStroke &&
+    rawStroke !== undefined &&
+    rawStroke !== 'none' &&
+    (primitive.strokeOpacity === 0 ||
+      (primitive.strokeWidth !== undefined && primitive.strokeWidth <= 0) ||
+      (typeof rawStroke === 'string' && parseStaticCssColor(rawStroke)?.a === 0));
+  // hydratable 仅对显式 stroke="none" 裁剪附属 stroke-*（未设 stroke 时保留显式附属属性以守恒宿主描边继承）；static 对未设/none/无视觉描边整组裁剪
+  const shouldStripStrokeAttrs =
+    !activeAnimationState.hasStroke &&
+    (rawStroke === 'none' || (isStatic && (rawStroke === undefined || isInvisibleStaticStroke)));
+  const stroke = shouldStripStrokeAttrs
+    ? { attr: !isStatic && rawStroke === 'none' ? 'none' : undefined, stylePaint: undefined }
+    : paintToSvg(rawStroke);
+
   const style: SvgStyle = {};
   if (fill.stylePaint !== undefined) style.fill = fill.stylePaint;
   if (stroke.stylePaint !== undefined) style.stroke = stroke.stylePaint;
@@ -93,72 +80,45 @@ const buildShapeAppearance = (
   return {
     attrs: {
       fill: fill.stylePaint === undefined ? (fill.attr ?? 'none') : undefined,
-      'fill-opacity': primitive.fillOpacity,
-      'fill-rule': primitive.type === 'path' ? primitive.fillRule : undefined,
+      'fill-opacity':
+        isStatic && primitive.fillOpacity === 1 && !liveProperties.has(AnimationProperty.FillOpacity)
+          ? undefined
+          : primitive.fillOpacity,
+      'fill-rule':
+        primitive.type === 'path'
+          ? isStatic && primitive.fillRule === 'nonzero'
+            ? undefined
+            : primitive.fillRule
+          : undefined,
       stroke: stroke.attr,
-      'stroke-opacity': primitive.strokeOpacity,
-      'stroke-width': primitive.strokeWidth,
-      'stroke-dasharray': primitive.dashPattern?.join(' '),
-      'stroke-dashoffset': primitive.dashOffset,
-      'stroke-linecap': primitive.lineCap,
-      'stroke-linejoin': primitive.lineJoin,
+      'stroke-opacity': shouldStripStrokeAttrs
+        ? undefined
+        : isStatic && primitive.strokeOpacity === 1 && !liveProperties.has(AnimationProperty.StrokeOpacity)
+          ? undefined
+          : primitive.strokeOpacity,
+      'stroke-width': shouldStripStrokeAttrs
+        ? undefined
+        : isStatic && primitive.strokeWidth === 1 && !liveProperties.has(AnimationProperty.StrokeWidth)
+          ? undefined
+          : primitive.strokeWidth,
+      'stroke-dasharray': shouldStripStrokeAttrs ? undefined : primitive.dashPattern?.join(' '),
+      'stroke-dashoffset': shouldStripStrokeAttrs ? undefined : primitive.dashOffset,
+      'stroke-linecap': shouldStripStrokeAttrs
+        ? undefined
+        : isStatic && primitive.lineCap === 'butt'
+          ? undefined
+          : primitive.lineCap,
+      'stroke-linejoin': shouldStripStrokeAttrs
+        ? undefined
+        : isStatic && primitive.lineJoin === 'miter'
+          ? undefined
+          : primitive.lineJoin,
     },
     style: Object.keys(style).length > 0 ? style : undefined,
-    opacity: primitive.opacity,
+    opacity: primitive.opacity === 1 && !liveProperties.has(AnimationProperty.Opacity) ? undefined : primitive.opacity,
     filter:
       primitive.shadow && context.shadowIdFor ? `url(#${context.shadowIdFor(primitive.shadow, primitive)})` : undefined,
   };
-};
-
-/** 构建多行 `<text>` 及子 `<tspan>` 描述节点；含 `var(` 的文本填充色改走内联 style */
-const buildTextNode = (primitive: TextPrimitive, elementId: string | undefined): SvgNode => {
-  const paintAttr = (value: string | undefined): string | undefined =>
-    value === undefined || value.includes('var(') ? undefined : value;
-  const fillOnlyStyle = (fill: string | undefined): SvgStyle | undefined =>
-    fill !== undefined && fill.includes('var(') ? { fill } : undefined;
-  // 多行块整体垂直对齐：首行 dy 由 firstLineDy 据 baseline 推算（与 Canvas 共用），其余行逐行 lineHeight
-  const firstDy = firstLineDy(primitive);
-  const children: Array<SvgNode> = primitive.lines.map((line, i) =>
-    withStyle(
-      {
-        tag: 'tspan',
-        attrs: compactSvgAttrs({
-          x: primitive.x,
-          dy: i === 0 ? firstDy : primitive.lineHeight,
-          fill: paintAttr(line.fill),
-          // 浏览器对 <tspan> 不应用 opacity（非渲染组），用 fill-opacity 才能真正生效（Canvas 端经 globalAlpha 等效）
-          'fill-opacity': line.opacity,
-          'font-size': line.fontSize,
-          'font-family': line.fontFamily,
-          'font-weight': line.fontWeight,
-          'font-style': line.fontStyle,
-        }),
-        children: [line.text],
-      },
-      fillOnlyStyle(line.fill),
-    ),
-  );
-
-  return withStyle(
-    {
-      tag: 'text',
-      attrs: compactSvgAttrs({
-        'data-retikz-id': elementId,
-        x: primitive.x,
-        y: primitive.y,
-        'font-size': primitive.fontSize,
-        'font-family': primitive.fontFamily,
-        'font-weight': primitive.fontWeight,
-        'font-style': primitive.fontStyle,
-        'text-anchor': primitive.align,
-        'dominant-baseline': DOMINANT_BASELINES[primitive.baseline],
-        fill: paintAttr(primitive.fill),
-        opacity: primitive.opacity,
-      }),
-      children,
-    },
-    fillOnlyStyle(primitive.fill),
-  );
 };
 
 /** 构建 `<path>` 节点；带端头箭头时以 `<g>` 包装并把路径专属轨道与外层组轨道分离 */
@@ -167,6 +127,7 @@ const buildPathNode = (
   context: SvgPrimitiveBuildContext,
   elementId: string | undefined,
 ): { node: SvgNode; animations: Array<IRAnimationTrack> | undefined } => {
+  const isStatic = context.mode === SvgOutputMode.Static;
   const { attrs, style, opacity, filter } = buildShapeAppearance(primitive, context);
   const arrowContentFor = primitive.arrowStart || primitive.arrowEnd ? context.arrowContentFor : undefined;
 
@@ -193,14 +154,14 @@ const buildPathNode = (
   const pathTracks = primitive.animations?.filter(track => PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const groupTracks = primitive.animations?.filter(track => !PATH_ELEMENT_ANIMATION_PROPERTIES.has(track.property));
   const pathOwnerId = context.isResourceContent ? context.hostId : (primitive.id ?? context.hostId);
-  // 外层 <g> 接管了 data-retikz-id，内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
+  // 外层 <g> 接管了 data-retikz-id，水合模式下内层动画路径必须保留 data-retikz-animation-owner 以供按 id 控制与 WAAPI 定位
   const innerPath = withStyle(
     {
       tag: 'path',
       attrs: compactSvgAttrs({
         d: buildPathD(primitive.commands),
         ...attrs,
-        'data-retikz-animation-owner': pathTracks?.length ? pathOwnerId : undefined,
+        'data-retikz-animation-owner': !isStatic && pathTracks?.length ? pathOwnerId : undefined,
       }),
     },
     style,
@@ -231,9 +192,11 @@ const buildPathNode = (
 /** 将单个场景图元构建为 SVG 描述节点，并在配置了装饰器时附加动画与箭头包装 */
 export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveBuildContext = {}): SvgNode => {
   context = context.forPrimitive?.(primitive) ?? context;
-  const elementId = context.isResourceContent ? undefined : primitive.id;
+  const isStatic = context.mode === SvgOutputMode.Static;
+  const elementId = isStatic || context.isResourceContent ? undefined : primitive.id;
   let node: SvgNode;
   let animations = primitive.animations;
+  let textFontInfo: Readonly<{ hoistableFontFamily: string | undefined; blocksAutoHoist: boolean }> | undefined;
 
   switch (primitive.type) {
     case 'rect': {
@@ -248,8 +211,7 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
             width: primitive.width,
             height: primitive.height,
             ...attrs,
-            rx: primitive.cornerRadius,
-            ry: primitive.cornerRadius,
+            rx: primitive.cornerRadius ? primitive.cornerRadius : undefined,
             opacity,
             filter,
           }),
@@ -269,7 +231,9 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
             cy: primitive.cy,
             rx: primitive.rx,
             ry: primitive.ry,
-            transform: primitive.rotate ? `rotate(${primitive.rotate} ${primitive.cx} ${primitive.cy})` : undefined,
+            transform: primitive.rotate
+              ? buildTransform([{ kind: 'rotate', degrees: primitive.rotate, cx: primitive.cx, cy: primitive.cy }])
+              : undefined,
             ...attrs,
             opacity,
             filter,
@@ -279,9 +243,12 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
       );
       break;
     }
-    case 'text':
-      node = buildTextNode(primitive, elementId);
+    case 'text': {
+      const builtText = buildTextNode(primitive, context, elementId);
+      node = builtText.node;
+      textFontInfo = builtText;
       break;
+    }
     case 'path': {
       const built = buildPathNode(primitive, context, elementId);
       node = built.node;
@@ -304,7 +271,12 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
   }
 
   const hasAnimations = animations !== undefined && animations.length > 0;
-  if (hasAnimations && context.hostId !== undefined && (context.isResourceContent || primitive.id === undefined)) {
+  if (
+    !isStatic &&
+    hasAnimations &&
+    context.hostId !== undefined &&
+    (context.isResourceContent || primitive.id === undefined)
+  ) {
     node.attrs['data-retikz-animation-owner'] = context.hostId;
   }
   const decorated =
@@ -316,6 +288,13 @@ export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveB
         })
       : node;
   if (primitive.pointerEvents === 'none') decorated.attrs['pointer-events'] = 'none';
+  if (textFontInfo !== undefined && context.onTextFont !== undefined) {
+    context.onTextFont(
+      unwrapDecoratedTextNode(decorated),
+      textFontInfo.hoistableFontFamily,
+      textFontInfo.blocksAutoHoist,
+    );
+  }
 
   return decorated;
 };

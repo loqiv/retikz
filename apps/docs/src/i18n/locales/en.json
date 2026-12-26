@@ -71,6 +71,7 @@
     "homeTitle": "The Foundation for AI-Native Graphics",
     "homeDescription": "Build composable declarative graphics with React, JavaScript, or JSON, from nodes and paths to layout and rendering.",
     "principles": "Architecture",
+    "changelogV06": "v0.6",
     "changelogV05": "v0.5",
     "changelogV04": "v0.4",
     "changelogV03": "v0.3",
