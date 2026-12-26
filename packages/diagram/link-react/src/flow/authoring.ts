@@ -7,7 +7,7 @@ import type {
 } from '@retikz/link-vanilla/flow';
 import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
-import type { FC, ReactElement, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
 import type { LinkLayoutHostProps } from '../_link';
@@ -16,7 +16,7 @@ import { RetikzLinkReactError, RetikzLinkReactErrorCode } from '../errors';
 import type { FlowEdgeItem, FlowEdgesProps } from './FlowEdges';
 import type { FlowGroupProps } from './FlowGroup';
 import type { FlowLayoutProps } from './FlowLayout';
-import type { FlowNodeItem, FlowNodesProps } from './FlowNodes';
+import type { FlowNodesProps } from './FlowNodes';
 
 /** Flow JSX 声明标记组件的种类标识 */
 type FlowMarkerKind = 'node' | 'nodes' | 'group' | 'layout' | 'edge' | 'edges';
@@ -28,11 +28,6 @@ type FlowMarkerKind = 'node' | 'nodes' | 'group' | 'layout' | 'edge' | 'edges';
 export type FlowMarkerComponent<TProps> = FC<TProps> & {
   /** 供收集器识别该声明标记语义类别的静态字段 */
   flowMarkerKind: FlowMarkerKind;
-};
-
-const markerKindOf = (element: ReactElement): FlowMarkerKind | undefined => {
-  if (typeof element.type !== 'function') return undefined;
-  return (element.type as Partial<FlowMarkerComponent<unknown>>).flowMarkerKind;
 };
 
 const invalidChild = (label: string, child: ReactNode, reason: string): never => {
@@ -74,16 +69,6 @@ const registerFlowCollectionMarker = (
   if (isComplete) state.hasCompleteDeclaration = true;
 };
 
-/** 将 `<FlowNodes>` 单项（字符串简写或完整对象）展开为 `InputFlowNode` */
-const flowNodeInputOf = (nodeItem: FlowNodeItem): InputFlowNode =>
-  typeof nodeItem === 'string' ? { id: nodeItem, text: nodeItem } : nodeItem;
-
-/** 将 `<FlowEdges>` 单项（起止元组简写或完整对象）展开为 `InputFlowEdge` */
-const flowEdgeInputOf = (edgeItem: FlowEdgeItem): InputFlowEdge => {
-  const isFlowEdgeTuple = (item: FlowEdgeItem): item is readonly [string, string] => Array.isArray(item);
-  return isFlowEdgeTuple(edgeItem) ? { source: edgeItem[0], target: edgeItem[1] } : edgeItem;
-};
-
 const collectFlowElements = (
   children: ReactNode,
   label: string,
@@ -111,7 +96,11 @@ const collectFlowElements = (
 
   visitLinkChildren(children, child => {
     if (!isValidElement(child)) return invalidChild(label, child, 'non-element-child');
-    switch (markerKindOf(child)) {
+    const markerKind =
+      typeof child.type === 'function'
+        ? (child.type as Partial<FlowMarkerComponent<unknown>>).flowMarkerKind
+        : undefined;
+    switch (markerKind) {
       case 'node': {
         registerFlowCollectionMarker(nodeMarkerState, false, label, child, 'complete-nodes-conflict');
         const node = child.props as InputFlowNode;
@@ -124,7 +113,7 @@ const collectFlowElements = (
         registerFlowCollectionMarker(nodeMarkerState, complete, label, child, 'complete-nodes-conflict');
 
         for (const nodeItem of items) {
-          const node = flowNodeInputOf(nodeItem);
+          const node: InputFlowNode = typeof nodeItem === 'string' ? { id: nodeItem, text: nodeItem } : nodeItem;
           nodes.push(node);
           childIds.push(node.id);
         }
@@ -159,7 +148,12 @@ const collectFlowElements = (
         if (!allowEdges) invalidChild(label, child, 'edge-outside-root');
         const { items, complete = false } = child.props as FlowEdgesProps;
         registerFlowCollectionMarker(edgeMarkerState, complete, label, child, 'complete-edges-conflict');
-        edges.push(...items.map(flowEdgeInputOf));
+        const isFlowEdgeTuple = (item: FlowEdgeItem): item is readonly [string, string] => Array.isArray(item);
+        edges.push(
+          ...items.map(edgeItem =>
+            isFlowEdgeTuple(edgeItem) ? { source: edgeItem[0], target: edgeItem[1] } : edgeItem,
+          ),
+        );
         return;
       }
       default:

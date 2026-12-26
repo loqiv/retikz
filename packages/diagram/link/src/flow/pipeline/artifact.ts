@@ -3,13 +3,7 @@ import type { BoundsRect, Position } from '@retikz/math';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { FlowLayoutOutput } from '../contract';
 import type { CanonicalFlowEdge, CanonicalFlowElement } from '../resolve';
-import type {
-  FlowArtifactBounds,
-  FlowDiagramArtifact,
-  FlowEdgeArtifact,
-  FlowElementArtifact,
-  FlowRouteArtifact,
-} from '../schemas';
+import type { FlowDiagramArtifact, FlowEdgeArtifact, FlowElementArtifact, FlowRouteArtifact } from '../schemas';
 
 /** 组装渲染器无关 `FlowDiagramArtifact` 所需的几何、元素、边与布局输出 */
 type FlowDiagramArtifactOptions = Readonly<{
@@ -28,15 +22,6 @@ const translateBounds = (bounds: Readonly<BoundsRect>, offset: Readonly<Position
   y: bounds.y + offset[1],
   width: bounds.width,
   height: bounds.height,
-});
-
-const translateArtifactBounds = (
-  allocationBounds: Readonly<BoundsRect>,
-  visualBounds: Readonly<BoundsRect>,
-  offset: Readonly<Position>,
-): FlowArtifactBounds => ({
-  allocationBounds: translateBounds(allocationBounds, offset),
-  visualBounds: translateBounds(visualBounds, offset),
 });
 
 const artifactElements = (
@@ -119,7 +104,10 @@ export const createFlowDiagramArtifact = (options: FlowDiagramArtifactOptions): 
   const boundsById = new Map(options.output.elements.map(element => [element.id, element.bounds]));
   return {
     layout: { definition: options.definitionName },
-    frame: translateArtifactBounds(options.frameAllocationBounds, options.frameVisualBounds, [0, 0]),
+    frame: {
+      allocationBounds: translateBounds(options.frameAllocationBounds, [0, 0]),
+      visualBounds: translateBounds(options.frameVisualBounds, [0, 0]),
+    },
     regions: options.regions,
     elements: artifactElements(options.elements, boundsById, options.drawingOffset),
     edges: artifactEdges(options.edges, options.output, options.drawingOffset),
