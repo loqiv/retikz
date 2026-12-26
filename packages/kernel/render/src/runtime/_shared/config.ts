@@ -1,6 +1,6 @@
-import type { HydrationHandlers } from '../_hydration';
-import type { RenderWarning } from '../_shared';
-import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import type { HydrationHandlers } from '../../_hydration';
+import type { RenderWarning } from '../../_shared';
+import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 
 /** 按注册序号叠加的交互事件处理器贡献项 */
 export type RenderHandlerContribution = Readonly<{

@@ -1,4 +1,4 @@
-import type { SceneRuntimeSnapshot } from '../scene-frame';
+import type { SceneRuntimeSnapshot } from '../_shared';
 
 /** 按资源地址从渲染器生命周期图片缓存中读取已就绪图像 */
 export type CanvasImageResolver = (href: string) => CanvasImageSource | null;

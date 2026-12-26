@@ -7,10 +7,9 @@ import { evaluateTrack, isAutoplayTrigger, isTransformTrack, sampleAnimationTrac
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
-import type { InputRenderRuntimeConfig } from '../config';
+import { SceneIdentityMap } from '../_shared';
+import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import type { SvgRendererImmutableOptions } from '../renderer';
-import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { SceneIdentityMap } from '../shared';
 
 /** SVG 用相对子树根的路径定位图元；根路径为空 */
 export type SvgSubtreeNode = Pick<SceneBinding, 'identity'> & Readonly<{ primitivePath: PropertyPath }>;

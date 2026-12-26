@@ -6,8 +6,8 @@ import { expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { createBuiltinRenderer, createRenderTarget } from '../../src/runtime';
+import { RenderSceneFrame } from '../../src/runtime/_shared';
 import { getRendererExecutor } from '../../src/runtime/renderer';
-import { RenderSceneFrame } from '../../src/runtime/scene-frame';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 
 it('分页组件局部替换、重排和失败后的重试保持完整编译画面与未变身份', () => {

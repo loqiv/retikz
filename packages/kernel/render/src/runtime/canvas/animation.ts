@@ -11,15 +11,16 @@ import type { AnimationControls } from '../../_animation';
 import { noopAnimationControls } from '../../_hydration';
 import type { HydrationAnimationControls } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
-import type { PrimitiveAnimationResolution } from '../../canvas';
 import { renderToCanvas } from '../../canvas-dom';
-import type { InputRenderRuntimeConfig } from '../config';
+import { primitiveAtPath, runBestEffortCleanup } from '../_shared';
+import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererImmutableOptions } from '../renderer';
-import type { SceneAnimationDescriptorDiff } from '../runtime-options';
-import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { primitiveAtPath } from '../scene-frame';
-import { runBestEffortCleanup } from '../shared';
-import type { CanvasAnimationOccurrenceIndex } from './animation-index';
+import type {
+  CanvasAnimationCandidate,
+  CanvasAnimationFrame,
+  CanvasAnimationOccurrenceIndex,
+  CanvasAnimationState,
+} from './animation-index';
 import {
   computeAnimationEnvelopeEnd,
   createCanvasAnimationCommitRecoveryError,
@@ -27,50 +28,11 @@ import {
   createCanvasAnimationSetupError,
   prepareCandidateOccurrenceState,
   primitiveAnimationDurationMs,
-  recoverCanvasAnimationCommitFailure,
-  recoverCanvasAnimationSetupFailure,
   refreshOccurrenceTimelineEnds,
   resolveWithClockStore,
 } from './animation-index';
 import type { CanvasImageResolver } from './images';
 import { bindCanvasVisibilityListeners, unwrapCanvasVisibilitySetupCause } from './visibility';
-
-export { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure };
-
-/** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
-export type CanvasAnimationFrame = Readonly<{
-  /** 图元 ID 已替换为渲染器私有令牌的场景对象 */
-  scene: Scene;
-  /** 将全局时钟时刻换算为场景根时间线时刻 */
-  resolveRootAnimationTime: (time: number) => number;
-  /** 按图元私有令牌解析当前帧的动画求值方式 */
-  resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
-}>;
-
-/** Canvas 动画候选帧在位图准备与提交之间共享的状态 */
-type CanvasAnimationCandidate = CanvasAnimationFrame &
-  Readonly<{
-    /** 发布候选时钟存储与场景，并返回事务回滚函数 */
-    commit: () => () => void;
-  }>;
-
-/** 已提交 Canvas 动画的时钟、逐图元控制器与重绘生命周期 */
-export type CanvasAnimationState = Readonly<{
-  /** 全场景共享的主动画控制器 */
-  controls: AnimationControls;
-  /** 按公开图元 ID 创建水合动画控制器，供进入与离开事件复用目标语义 */
-  createHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
-  /** 构造不触碰已提交状态的候选场景与时钟存储 */
-  stage: (snapshot: SceneRuntimeSnapshot, diff: SceneAnimationDescriptorDiff) => CanvasAnimationCandidate;
-  /** 按当前时钟状态重绘已提交场景 */
-  renderFrame: () => void;
-  /** 在候选提交期间暂挂旧控制器，并返回其原先是否处于运行态 */
-  suspend: () => boolean;
-  /** 回滚时恢复旧控制器的监听与运行状态 */
-  resume: (running: boolean) => void;
-  /** 释放动画时钟与可见性监听 */
-  dispose: () => void;
-}>;
 
 type CommittedAnimationSnapshot = {
   occurrenceIndex: CanvasAnimationOccurrenceIndex;
@@ -192,7 +154,7 @@ class CanvasAnimationController implements CanvasAnimationState {
     };
   }
 
-  stage(nextSnapshot: SceneRuntimeSnapshot, diff: SceneAnimationDescriptorDiff): CanvasAnimationCandidate {
+  stage(nextSnapshot: SceneRuntimeSnapshot, diff: AnimationDiff): CanvasAnimationCandidate {
     const candidate = prepareCandidateOccurrenceState({
       nextSnapshot,
       diff,

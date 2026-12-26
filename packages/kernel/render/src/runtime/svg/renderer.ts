@@ -8,12 +8,16 @@ import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
-import type { InputRenderRuntimeConfig } from '../config';
+import {
+  diffCommitAnimations,
+  DisposableCleanupQueue,
+  isRuntimeStructurallyEqual,
+  runBestEffortCleanup,
+  SceneIdentityMap,
+} from '../_shared';
+import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { RendererReceipt, SvgRenderer, SvgRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';
-import { diffCommitAnimations } from '../runtime-options';
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import { DisposableCleanupQueue, isRuntimeStructurallyEqual, runBestEffortCleanup, SceneIdentityMap } from '../shared';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
 import {

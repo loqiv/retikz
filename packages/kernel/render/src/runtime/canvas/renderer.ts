@@ -5,18 +5,18 @@ import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { InputRenderRuntimeConfig } from '../config';
+import {
+  diffCommitAnimations,
+  DisposableCleanupQueue,
+  isRuntimeStructurallyEqual,
+  runBestEffortCleanup,
+} from '../_shared';
+import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRenderer, CanvasRendererImmutableOptions, RendererReceipt } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';
-import { diffCommitAnimations } from '../runtime-options';
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import { DisposableCleanupQueue, isRuntimeStructurallyEqual, runBestEffortCleanup } from '../shared';
-import type { CanvasAnimationState } from './animation';
-import {
-  createCanvasAnimation,
-  recoverCanvasAnimationCommitFailure,
-  recoverCanvasAnimationSetupFailure,
-} from './animation';
+import { createCanvasAnimation } from './animation';
+import { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure } from './animation-index';
+import type { CanvasAnimationState } from './animation-index';
 import {
   calculateCanvasBitmapSize,
   createBitmap,

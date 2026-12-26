@@ -5,12 +5,11 @@ import type { ReconcilerCommitTarget } from '@retikz/reconciler';
 import type { AnimationControls } from '../_animation';
 import { RenderTracePhase, RenderTraceUnit } from '../_shared';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
+import { isRuntimeStructurallyEqual, prepareRuntimeConfig } from './_shared';
+import type { InputRenderRuntimeConfig } from './_shared';
 import { createBuiltinCanvasRenderer } from './canvas';
-import { prepareRuntimeConfig } from './config';
-import type { InputRenderRuntimeConfig } from './config';
 import { getRendererExecutor, isRenderer, isSvgHost, isCanvasHost } from './renderer';
 import type { Renderer, RendererFactory, RendererRead, InputRendererFactory } from './renderer';
-import { isRuntimeStructurallyEqual } from './shared';
 import { createBuiltinSvgRenderer } from './svg';
 
 const leaseOwners = new WeakMap<RenderLease, object>();

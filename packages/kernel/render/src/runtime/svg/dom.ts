@@ -1,5 +1,5 @@
 import type { SvgNode } from '../../svg';
-import { runBestEffortCleanup } from '../shared';
+import { runBestEffortCleanup } from '../_shared';
 import { isWaapiAnimationStyleOwned } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';

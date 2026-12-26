@@ -3,9 +3,8 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../_animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
-import type { InputRenderRuntimeConfig } from './config';
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
-import { RenderSceneFrame } from './scene-frame';
+import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from './_shared';
+import { RenderSceneFrame } from './_shared';
 
 /** 渲染器支持的增量更新能力等级 */
 export const RendererCapability = {

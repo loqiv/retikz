@@ -4,10 +4,8 @@ import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
-import type { InputRenderRuntimeConfig } from '../config';
+import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
 import type { SvgRendererImmutableOptions } from '../renderer';
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import type { SceneIdentityMap } from '../shared';
 import type { MutationJournal } from './dom';
 import { createSvgElement, reconcileElement } from './dom';
 import { buildSubtreeDescriptor, indexSubtreeElements, svgPatchSubtree } from './subtree-index';

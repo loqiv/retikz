@@ -4,8 +4,8 @@ import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import { SceneIdentityMap } from '../shared';
+import { SceneIdentityMap } from '../_shared';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
 export type CanvasBounds = Readonly<BoundsRect>;

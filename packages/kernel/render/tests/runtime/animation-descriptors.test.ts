@@ -2,9 +2,9 @@ import type { ScenePrimitive, IRAnimationTrack } from '@retikz/core';
 import { createSceneIdentity } from '@retikz/reconciler';
 import { expect, it } from 'vitest';
 
+import { prepareSceneContent } from '../../src/_shared';
 import type { SceneRuntimeSnapshot } from '../../src/runtime';
-import { diffCommitAnimations, occurrenceAnimationTracks } from '../../src/runtime/runtime-options';
-import { RenderSceneFrame } from '../../src/runtime/scene-frame';
+import { diffCommitAnimations, RenderSceneFrame } from '../../src/runtime/_shared';
 
 it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用快照', () => {
   const track = (duration: number): IRAnimationTrack => ({
@@ -77,8 +77,10 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
   });
   const current = snapshot(0, 100);
   const next = snapshot(1, 200);
-  expect(occurrenceAnimationTracks(group, current)).toEqual([track(25)]);
-  expect(children.map(child => occurrenceAnimationTracks(child, current))).toEqual([[track(100)], [track(100)]]);
+  const tracksOf = (primitive: ScenePrimitive, target: SceneRuntimeSnapshot) =>
+    prepareSceneContent(target.scene).primitiveTracksMap.get(primitive) ?? [];
+  expect(tracksOf(group, current)).toEqual([track(25)]);
+  expect(children.map(child => tracksOf(child, current))).toEqual([[track(100)], [track(100)]]);
   const frame = new RenderSceneFrame();
   frame.prepare({ kind: 'snapshot', revision: 0, identities: current.topology, scene: current.scene }).commit();
   const message = {
@@ -89,18 +91,12 @@ it('共享 Pattern 的动画按使用处归属，资源更新和回滚不串用�
     root: { resources: next.scene.resources },
   };
   const candidate = frame.prepare(message);
-  expect(diffCommitAnimations(current, candidate.snapshot, message, candidate).occurrences).toEqual(
+  expect(diffCommitAnimations(current, candidate.snapshot, message, candidate).changes).toEqual(
     childIdentities.map(identity => ({ identity, kind: 'changed' })),
   );
-  expect(children.map(child => occurrenceAnimationTracks(child, next))).toEqual([[track(200)], [track(200)]]);
+  expect(children.map(child => tracksOf(child, next))).toEqual([[track(200)], [track(200)]]);
   candidate.commit();
-  expect(children.map(child => occurrenceAnimationTracks(child, frame.snapshot!))).toEqual([
-    [track(200)],
-    [track(200)],
-  ]);
+  expect(children.map(child => tracksOf(child, frame.snapshot!))).toEqual([[track(200)], [track(200)]]);
   candidate.rollback();
-  expect(children.map(child => occurrenceAnimationTracks(child, frame.snapshot!))).toEqual([
-    [track(100)],
-    [track(100)],
-  ]);
+  expect(children.map(child => tracksOf(child, frame.snapshot!))).toEqual([[track(100)], [track(100)]]);
 });

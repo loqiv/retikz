@@ -3,7 +3,7 @@ import type { Scene } from '@retikz/core';
 import type { IdClockStore } from '../../_animation';
 import { collectVisibleAnimationIds, isAnimationIdVisible } from '../../_hydration';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { runBestEffortCleanup } from '../shared';
+import { runBestEffortCleanup } from '../_shared';
 
 type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 

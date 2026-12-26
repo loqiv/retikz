@@ -1,11 +1,8 @@
 import type { SceneIdentity } from '@retikz/reconciler';
 
 import type { AnimationControls } from '../../_animation';
-import type { SceneAnimationDescriptorDiff } from '../runtime-options';
-import { SceneAnimationOccurrenceChangeKind } from '../runtime-options';
-import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { runBestEffortCleanup, SceneIdentityMap } from '../shared';
-import type { DisposableCleanupQueue } from '../shared';
+import { runBestEffortCleanup, SceneIdentityMap } from '../_shared';
+import type { AnimationDiff, DisposableCleanupQueue, SceneRuntimeSnapshot } from '../_shared';
 import {
   bindWaapiDescriptorElements,
   prepareWaapiSuspension,
@@ -51,7 +48,7 @@ type CreateSvgAnimationStateInput = Readonly<{
   host: SVGSVGElement;
   snapshot: SceneRuntimeSnapshot;
   elements: SceneIdentityMap<SVGElement>;
-  diff: SceneAnimationDescriptorDiff;
+  diff: AnimationDiff;
   previous: SvgAnimationState | undefined;
   preserve: boolean;
   cleanupQueue: DisposableCleanupQueue<AnimationControls>;
@@ -248,9 +245,7 @@ export const createSvgAnimationState = (
   const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
   const grouped = groupSvgWaapiElements(host, snapshot, elements);
   const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
-  const changeByIdentity = new SceneIdentityMap(
-    diff.occurrences.map(change => [change.identity, change.kind] as const),
-  );
+  const changedIdentities = new SceneIdentityMap(diff.changes.map(change => [change.identity, true] as const));
   const created: Array<SvgAnimationControl> = [];
 
   try {
@@ -260,8 +255,7 @@ export const createSvgAnimationState = (
       if (
         preserve &&
         existing !== undefined &&
-        (changeByIdentity.get(group.identity) ?? SceneAnimationOccurrenceChangeKind.Unchanged) ===
-          SceneAnimationOccurrenceChangeKind.Unchanged &&
+        changedIdentities.get(group.identity) === undefined &&
         canReuseAnimationControl(existing, group.elements)
       ) {
         reusedControls.add(existing);

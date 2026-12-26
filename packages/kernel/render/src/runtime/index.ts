@@ -1,5 +1,10 @@
-export type { InputRenderRuntimeConfig, RenderHandlerContribution, RenderRuntimeCanvasConfig } from './config';
-export { mergeRenderHandlers } from './handlers';
+export { mergeRenderHandlers } from './_shared';
+export type {
+  InputRenderRuntimeConfig,
+  RenderHandlerContribution,
+  RenderRuntimeCanvasConfig,
+  SceneRuntimeSnapshot,
+} from './_shared';
 export { RendererCapability, defineRenderer, isRenderer } from './renderer';
 export type {
   CanvasRenderer,
@@ -20,5 +25,4 @@ export type {
   SvgRenderer,
   SvgRendererImmutableOptions,
 } from './renderer';
-export type { SceneRuntimeSnapshot } from './scene-frame';
 export * from './target';

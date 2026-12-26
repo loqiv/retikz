@@ -6,10 +6,13 @@ import type {
   HydrationTarget,
   Locate,
 } from '../../_hydration';
-import type { InputRenderRuntimeConfig } from '../config';
-import { mergeRenderHandlers } from '../handlers';
-import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../shared';
+import {
+  createPublicIdPrimitivePathMap,
+  createSemanticOwnerPublicIdMap,
+  mergeRenderHandlers,
+  SceneIdentityMap,
+} from '../_shared';
+import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 import { groupSvgWaapiElements } from './animation';
 
 /** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */

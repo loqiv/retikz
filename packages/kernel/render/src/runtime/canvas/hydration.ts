@@ -13,12 +13,14 @@ import type { HydrationContextBuilder, HydrationHandlers, HydrationTarget, Locat
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import { hitTest } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import type { InputRenderRuntimeConfig } from '../config';
-import { mergeRenderHandlers } from '../handlers';
-import type { SceneRuntimeSnapshot } from '../scene-frame';
-import { primitiveAtPath } from '../scene-frame';
-import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap } from '../shared';
-import type { CanvasAnimationState } from './animation';
+import {
+  createPublicIdPrimitivePathMap,
+  createSemanticOwnerPublicIdMap,
+  mergeRenderHandlers,
+  primitiveAtPath,
+} from '../_shared';
+import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
+import type { CanvasAnimationState } from './animation-index';
 
 /** Canvas 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
 export type CanvasHydrationBinding = Readonly<{

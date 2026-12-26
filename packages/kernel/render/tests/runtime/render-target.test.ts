@@ -16,7 +16,7 @@ import {
 } from '../../src';
 import type { InputRenderRuntimeConfig, RendererFactory, RendererRead, RendererReceipt } from '../../src';
 import { isRetikzRenderError } from '../../src/error';
-import { prepareRuntimeConfig } from '../../src/runtime/config';
+import { prepareRuntimeConfig } from '../../src/runtime/_shared';
 
 const scene = (text: string): IRScene => ({
   version: 1,

@@ -1,4 +1,4 @@
-import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../_hydration';
+import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../../_hydration';
 import type { InputRenderRuntimeConfig } from './config';
 
 /** 隔离事件回调抛出的异常，并交由宿主全局错误出口异步上报 */
