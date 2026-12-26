@@ -717,4 +717,56 @@ describe('SVG 动画回归守卫（L-12 / B-04 / L-13 / L-15 / 退化镜头）',
     expect(live).not.toContain('Infinity');
     expect(snap).not.toContain('Infinity');
   });
+
+  it('相同动画去重：完全一致的 load 轨道复用同一 @keyframes 与 class', () => {
+    const out = buildSvgFragment(
+      scene([
+        rect({ x: 0, animations: [FADE] }),
+        rect({ x: 20, animations: [FADE] }),
+        rect({ x: 40, animations: [FADE] }),
+      ]),
+      { idPrefix: 'dedup' },
+    );
+    const css = String(findTag(out, 'style')?.children?.[0] ?? '');
+    const rects = out.filter(node => node.tag === 'rect');
+
+    expect(css.match(/@keyframes /g)).toHaveLength(1);
+    expect(css.match(/\.retikz-dedup-c\d+\{/g)).toHaveLength(1);
+    expect(rects).toHaveLength(3);
+    expect(new Set(rects.map(node => node.attrs.class)).size).toBe(1);
+  });
+
+  it('错峰动画去重：同帧体不同 delay 复用同一 @keyframes 并生成各自 class', () => {
+    const out = buildSvgFragment(
+      scene([
+        rect({ x: 0, animations: [{ ...FADE, delay: 0 }] }),
+        rect({ x: 20, animations: [{ ...FADE, delay: 200 }] }),
+      ]),
+      { idPrefix: 'stagger' },
+    );
+    const css = String(findTag(out, 'style')?.children?.[0] ?? '');
+    const rects = out.filter(node => node.tag === 'rect');
+
+    expect(css.match(/@keyframes /g)).toHaveLength(1);
+    expect(css.match(/\.retikz-stagger-c\d+\{/g)).toHaveLength(2);
+    expect(rects[0].attrs.class).not.toBe(rects[1].attrs.class);
+  });
+
+  it('变换动画去重：不同坐标的 transform 复用 @keyframes 且保持各自 transform-origin，同支点时 class 一并复用', () => {
+    const out = buildSvgFragment(
+      scene([
+        rect({ x: 0, y: 0, animations: [GROW_UP] }),
+        rect({ x: 30, y: 0, animations: [GROW_UP] }),
+        rect({ x: 0, y: 0, animations: [GROW_UP] }),
+      ]),
+      { idPrefix: 'tf-dedup' },
+    );
+    const css = String(findTag(out, 'style')?.children?.[0] ?? '');
+    const wrappers = out.filter(node => node.tag === 'g');
+
+    expect(css.match(/@keyframes /g)).toHaveLength(1);
+    expect(css.match(/\.retikz-tf-dedup-c\d+\{/g)).toHaveLength(2);
+    expect(wrappers[0].attrs.class).not.toBe(wrappers[1].attrs.class);
+    expect(wrappers[0].attrs.class).toBe(wrappers[2].attrs.class);
+  });
 });

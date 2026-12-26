@@ -16,19 +16,14 @@ type SvgAnimationCollectorOptions = {
   onWarn?: (message: string) => void;
 };
 
-/** 将 0 到 1 的偏移量格式化为至多保留 4 位小数的百分比字符串 */
-const pct = (offset: number): string => `${Math.round(offset * 1e6) / 1e4}%`;
-
-/** 将展开轨道转换为 CSS 关键帧规则 */
-const buildKeyframesRule = (name: string, expanded: ExpandedTrack): string => {
-  const blocks = expanded.frames
+/** 将展开轨道序列化为 CSS `@keyframes` 规则体内容 */
+const buildKeyframesBody = (expanded: ExpandedTrack): string =>
+  expanded.frames
     .map(frame => {
       const timing = frame.easing ? `;animation-timing-function:${frame.easing}` : '';
-      return `${pct(frame.offset)}{${expanded.cssProperty}:${frame.value}${timing}}`;
+      return `${Math.round(frame.offset * 1e6) / 1e4}%{${expanded.cssProperty}:${frame.value}${timing}}`;
     })
     .join('');
-  return `@keyframes ${name}{${blocks}}`;
-};
 
 /** 将轨道时序字段格式化为 CSS `animation` 简写参数（不含关键帧名称） */
 const shorthandTiming = (track: IRAnimationTrack): string =>
@@ -57,14 +52,13 @@ const expandCameraTrack = (track: IRAnimationTrack, layout: Scene['layout']): Ex
   return { cssProperty: 'transform', frames, transformOrigin: '0px 0px' };
 };
 
-/** 向已有类名列表追加新类名 */
-const mergeClass = (existing: string | undefined, added: string): string => (existing ? `${existing} ${added}` : added);
-
-/** 单文档级实时 SVG 动画收集器，负责收集 CSS `@keyframes` 规则与交互动画描述符 */
+/** 单文档级实时 SVG 动画收集器，负责收集并去重 CSS `@keyframes` 规则与交互动画描述符 */
 export class SvgAnimationCollector {
   private readonly idPrefix: string;
   private readonly onWarn: (message: string) => void;
   private readonly rules: Array<string> = [];
+  private readonly keyframeNames = new Map<string, string>();
+  private readonly classNames = new Map<string, string>();
   private seq = 0;
 
   constructor(options: SvgAnimationCollectorOptions) {
@@ -96,8 +90,7 @@ export class SvgAnimationCollector {
 
       if (expanded.setupAttrs) setupAttrs = { ...setupAttrs, ...expanded.setupAttrs };
       if (isAutoplayTrigger(track)) {
-        const kf = this.nextName('k');
-        this.rules.push(buildKeyframesRule(kf, expanded));
+        const kf = this.registerKeyframes(expanded);
         loadEntries.push(`${kf} ${shorthandTiming(track)}`);
       } else {
         descriptors.push(buildWaapiDescriptor(expanded, track));
@@ -106,9 +99,8 @@ export class SvgAnimationCollector {
 
     const nodeAttrs: SvgAttrs = { ...setupAttrs };
     if (loadEntries.length > 0) {
-      const cls = this.nextName('c');
-      this.rules.push(`.${cls}{animation:${loadEntries.join(',')}}`);
-      nodeAttrs.class = mergeClass(current.attrs.class, cls);
+      const cls = this.registerClass(`animation:${loadEntries.join(',')}`);
+      nodeAttrs.class = current.attrs.class ? `${current.attrs.class} ${cls}` : cls;
     }
 
     if (descriptors.length > 0) nodeAttrs['data-retikz-anim'] = JSON.stringify(descriptors);
@@ -144,11 +136,9 @@ export class SvgAnimationCollector {
       const expanded = expandCameraTrack(track, scene.layout);
       if (expanded === undefined) continue;
       if (isAutoplayTrigger(track)) {
-        const kf = this.nextName('k');
-        this.rules.push(buildKeyframesRule(kf, expanded));
-        const cls = this.nextName('c');
-        this.rules.push(
-          `.${cls}{transform-box:view-box;transform-origin:0 0;animation:${kf} ${shorthandTiming(track)}}`,
+        const kf = this.registerKeyframes(expanded);
+        const cls = this.registerClass(
+          `transform-box:view-box;transform-origin:0 0;animation:${kf} ${shorthandTiming(track)}`,
         );
         current = [{ tag: 'g', attrs: { class: cls }, children: current }];
       } else {
@@ -169,6 +159,27 @@ export class SvgAnimationCollector {
     return `retikz-${this.idPrefix}-${kind}${this.seq++}`;
   }
 
+  private registerKeyframes(expanded: ExpandedTrack): string {
+    const body = buildKeyframesBody(expanded);
+    const existing = this.keyframeNames.get(body);
+    if (existing !== undefined) return existing;
+
+    const name = this.nextName('k');
+    this.keyframeNames.set(body, name);
+    this.rules.push(`@keyframes ${name}{${body}}`);
+    return name;
+  }
+
+  private registerClass(declaration: string): string {
+    const existing = this.classNames.get(declaration);
+    if (existing !== undefined) return existing;
+
+    const name = this.nextName('c');
+    this.classNames.set(declaration, name);
+    this.rules.push(`.${name}{${declaration}}`);
+    return name;
+  }
+
   // 为每条 transform 轨道包一层 <g>（load 走 CSS class，交互走 WAAPI data），并写入 data-retikz-animation-owner 供按 id 控制定位
   private wrapTransform(
     current: SvgNode,
@@ -178,13 +189,11 @@ export class SvgAnimationCollector {
   ): SvgNode {
     const owner: SvgAttrs = ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};
     if (isAutoplayTrigger(track)) {
-      const kf = this.nextName('k');
-      this.rules.push(buildKeyframesRule(kf, expanded));
-      const cls = this.nextName('c');
+      const kf = this.registerKeyframes(expanded);
       const originRule = expanded.transformOrigin
         ? `transform-box:view-box;transform-origin:${expanded.transformOrigin};`
         : '';
-      this.rules.push(`.${cls}{${originRule}animation:${kf} ${shorthandTiming(track)}}`);
+      const cls = this.registerClass(`${originRule}animation:${kf} ${shorthandTiming(track)}`);
 
       return { tag: 'g', attrs: { class: cls, ...owner }, children: [current] };
     }
