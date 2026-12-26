@@ -1,6 +1,6 @@
 import type { IRAnimationTrack } from '@retikz/core';
 import { AnimationModeProvider, Layout, Node } from '@retikz/react';
-import type { AnimationControls } from '@retikz/render/animation';
+import type { AnimationControls } from '@retikz/render';
 import type { FC } from 'react';
 import { useRef } from 'react';
 

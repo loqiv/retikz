@@ -4,7 +4,7 @@ import { strictObject, array, number, string } from 'zod';
 import { AnimationTrackSchema } from './animation';
 import { ElementParticipationSchema } from './participation';
 
-/** 校验可绘制元素的标识、元数据、动画与同级堆叠次序 */
+/** 可绘制元素公共实例属性 */
 export const DrawableInstanceSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   id: NonBlankStringSchema.optional().describe('Stable reference ID for the emitted primitive.'),

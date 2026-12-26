@@ -2,9 +2,8 @@ import { createCompositeInputBindings, resolveCompositeInputScope, safeThrownDet
 import type { IRScene, CompositeArtifact } from '@retikz/core';
 import { isObjectPropertiesEqual, RetikzError } from '@retikz/foundation';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
-import type { AnimationControls } from '@retikz/render/animation';
-import type { InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render/runtime';
-import { mergeRenderHandlers } from '@retikz/render/runtime';
+import { mergeRenderHandlers } from '@retikz/render';
+import type { AnimationControls, InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render';
 import type {
   InputScene,
   LayerReconcilerOptions,

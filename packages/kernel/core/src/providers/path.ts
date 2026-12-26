@@ -21,8 +21,6 @@ export const strokePath: PathDefinition<IRPathBase, PathLayoutPart<'stroke'>> = 
 /** 内置 path provider 注册项 */
 export const BUILTIN_PATHS: ReadonlyMap<string, AnyPathDefinition> = new Map([[strokePath.name, strokePath]]);
 
-const keyOfPath = (definition: AnyPathDefinition): string => definition.name;
-
 /**
  * 构建路径（path）定义注册表（内置描边路径先注册，自定义路径后注册）
  * @param paths 可选的自定义路径定义列表
@@ -34,5 +32,5 @@ export const resolvePathRegistry = (paths?: ReadonlyArray<AnyPathDefinition>): R
     capability: 'path',
     builtins: BUILTIN_PATHS,
     custom: paths,
-    keyOf: keyOfPath,
+    keyOf: definition => definition.name,
   });

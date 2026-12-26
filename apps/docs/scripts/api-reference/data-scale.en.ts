@@ -95,6 +95,30 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   映射实例参数的JSON对象类型: 'JSON object type of scale instance parameters',
   '映射实例参数的 JSON 对象类型': 'JSON object type of scale instance parameters',
   内置通用标量映射类型: 'Built-in scalar scale types',
+  '内置连续数值标量映射类型集合（含 `time`）': 'Built-in continuous numeric scalar scale kinds (including `time`)',
+  内置连续数值标量映射类型: 'Built-in continuous numeric scalar scale kind',
+  内置分类离散标量映射类型集合: 'Built-in categorical discrete scalar scale kinds',
+  内置分类离散标量映射类型: 'Built-in categorical discrete scalar scale kind',
+  内置分档标量映射类型集合: 'Built-in binned scalar scale kinds',
+  内置分档标量映射类型: 'Built-in binned scalar scale kind',
+  内置渐变插值标量映射类型集合: 'Built-in gradient interpolating scalar scale kinds',
+  内置渐变插值标量映射类型: 'Built-in gradient interpolating scalar scale kind',
+  判断映射类型名是否为内置通用标量映射: 'Checks whether a scale kind is a built-in scalar scale',
+  '判断映射类型名是否为内置连续数值映射（含 `time`）':
+    'Checks whether a scale kind is a built-in continuous numeric scale (including `time`)',
+  判断映射类型名是否为内置分类离散映射: 'Checks whether a scale kind is a built-in categorical discrete scale',
+  判断映射类型名是否为内置分档映射: 'Checks whether a scale kind is a built-in binned scale',
+  判断映射类型名是否为内置渐变插值映射: 'Checks whether a scale kind is a built-in gradient interpolating scale',
+  待判断的映射类型名: 'Scale kind name to check',
+  '当 `kind` 属于 `BuiltinDataScale` 时返回 `true`': 'Returns `true` when `kind` belongs to `BuiltinDataScale`',
+  '当 `kind` 属于 `BUILTIN_CONTINUOUS_DATA_SCALES` 时返回 `true`':
+    'Returns `true` when `kind` belongs to `BUILTIN_CONTINUOUS_DATA_SCALES`',
+  '当 `kind` 属于 `BUILTIN_CATEGORICAL_DATA_SCALES` 时返回 `true`':
+    'Returns `true` when `kind` belongs to `BUILTIN_CATEGORICAL_DATA_SCALES`',
+  '当 `kind` 属于 `BUILTIN_BINNED_DATA_SCALES` 时返回 `true`':
+    'Returns `true` when `kind` belongs to `BUILTIN_BINNED_DATA_SCALES`',
+  '当 `kind` 属于 `BUILTIN_GRADIENT_DATA_SCALES` 时返回 `true`':
+    'Returns `true` when `kind` belongs to `BUILTIN_GRADIENT_DATA_SCALES`',
 };
 const missing = new Set<string>();
 

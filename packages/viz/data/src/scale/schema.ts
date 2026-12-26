@@ -4,10 +4,10 @@ import type { input } from 'zod';
 
 import { ScalarValueSchema } from '../model';
 
-/** 数值或字符串输出范围；同一映射不混合输出类型 */
+/** 比例尺输出值域 */
 export const ScaleRangeSchema = union([array(number()).min(1), array(string()).min(1)]);
 
-/** 校验宿主无关的标量映射声明，专有参数由对应注册定义解析 */
+/** 数据比例尺操作配置 */
 export const ScaleOperationSchema = strictObject({
   kind: NonBlankStringSchema.describe('Registered scale kind'),
   domain: array(ScalarValueSchema)

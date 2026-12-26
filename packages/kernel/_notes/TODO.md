@@ -12,3 +12,4 @@
 - TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
 - TODO-自定义Scope包络: 评估是否将 ScopeBoundingShape 从闭合枚举扩展为支持自定义包络计算契约
 - TODO-模板字面量类型与Schema收窄: 下版本协作 Viz（Table / Plot）与 Schematic（Diagram）评估用 TS 模板字面量类型与 Zod `templateLiteral` 收窄结构化字符串契约，包括 Table / Plot 主题默认层来源路径（按 `kind` 判别绑定 `path` 格式并精简 `superRefine`）、`PlotLocator['resolve']` 地址类型，以及 Table 边框图内部键与 Flow 布局能力证据名；避开 Zod v4 `templateLiteral` 忽略 `number().positive()` 与拼接非锚定正则（如 `NonBlankStringSchema`）的限制，保持 `RelativeFontSizeSchema` 与开放语法校验不变。
+- TODO-主题语义色与跨包字体样式合并统一: 下版本协作 Library（Standard）、Diagram（Link / Lane）与 Viz（Plot / Chart / Table）统一设计主题与样式文本契约，明确 Core 原子 IR 是否及如何消费 `CanonicalTheme` 语义色 / 分类色与明暗底色，并统一全仓字体与文本样式覆盖合并语义（消除同包及跨包逐字段合并与整对象替换分裂）。

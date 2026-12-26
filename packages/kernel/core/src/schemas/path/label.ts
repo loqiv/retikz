@@ -29,7 +29,7 @@ export const PathLabelPosition = {
 /** path-like 路径标签沿段的位置关键字取值 */
 export type PathLabelPosition = ValueOf<typeof PathLabelPosition>;
 
-/** 校验附着于路径类宿主、由中心线采样确定位置的文本标签 */
+/** 附着于路径的文本标签配置 */
 export const PathLabelSchema = strictObject({
   ...createLabelVisualStyleShape({
     textColor: 'Label text color; falls back to label defaults, path color, then currentColor.',

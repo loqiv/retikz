@@ -124,7 +124,7 @@ describe('buildPlotIR 组成适配器表面', () => {
           defaultView: 'events',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 'ops',
               coordinate: { type: 'cartesian2D' },
               sharedRoles: ['x'],
@@ -136,7 +136,7 @@ describe('buildPlotIR 组成适配器表面', () => {
     );
 
     expect(spec.view?.arrangements?.[0]).toMatchObject({
-      kind: 'tracks',
+      kind: 'track',
       coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
     });
     expect(() => PlotSchema.parse(spec)).not.toThrow();

@@ -6,6 +6,7 @@ import {
   resolveCategoryDomain,
   resolveFieldOrderRegistry,
   RetikzDataError,
+  RetikzDataErrorCode,
 } from '../../src';
 
 describe('分类域排序', () => {
@@ -74,7 +75,12 @@ describe('分类域排序', () => {
     expect(() => assertFieldOrders([{ name: 'tier', order: 'unknown-order' }])).toThrow(
       expect.objectContaining({
         name: 'RetikzDataError',
-        details: { path: 'tier' },
+        code: RetikzDataErrorCode.ProviderUnknown,
+        details: expect.objectContaining({
+          path: 'tier',
+          providerKey: 'unknown-order',
+          available: expect.arrayContaining(['appearance', 'ascending', 'descending']),
+        }),
       }),
     );
   });

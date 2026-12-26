@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AnimationTrackSchema, SceneSchema } from '../../src/schemas';
+import { AnimationProperty, AnimationTrackSchema, AnimationTransformProperty, SceneSchema } from '../../src/schemas';
 
 describe('动画关键帧的作者顺序', () => {
   it('接受相同时间的多帧，并保持该时刻的作者顺序', () => {
@@ -31,6 +31,12 @@ describe('动画关键帧的作者顺序', () => {
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ['keyframes'] }));
   });
+});
+
+it('AnimationProperty 组合包含全部 AnimationTransformProperty 成员', () => {
+  for (const [key, value] of Object.entries(AnimationTransformProperty)) {
+    expect(AnimationProperty[key as keyof typeof AnimationTransformProperty]).toBe(value);
+  }
 });
 
 it('解析时只冻结输出的根动画数组，不冻结作者传入的数组', () => {

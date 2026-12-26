@@ -1,76 +1,50 @@
-import type { DataRecord } from '@retikz/data';
-import type { Position } from '@retikz/math';
+import type { DataRecord, DataView } from '@retikz/data';
 
-import type {
-  CoordinateFrame,
-  PlotFieldCollector,
-  IntervalContext,
-  MarkInstance,
-  InputMarkInstance,
-} from '../../contract';
-import { cellGeometryAnchor } from '../../contract';
+import type { InputMarkInstance } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { cellAnchor, createFieldCollector, intervalCellGeometry, roleAnchor } from '../../providers';
-import type { IRPlotMark } from '../../schemas';
-import { PlotMark } from '../../schemas';
-import type { MarkOperationResolution, MarkResolveContext } from './types';
+import type { IRPlotMark, PlotMark } from '../../schemas';
+import { collectMarkFields, createFieldCollector } from './fields';
 
-/** 返回内置图元对应的行为定义 */
-const getMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMarkDefinition =>
-  context.registry[mark.type];
+/** 单个图元及其当前可见数据行的 lowering 视图 */
+export type MarkDataView = {
+  /** Source marks 数组中的稳定序号 */
+  markIndex: number;
+  /** 当前 scope 消费的 mark operation */
+  mark: IRPlotMark;
+  /** 当前作用域的完整数据行与字段模型 */
+  dataView: DataView;
+};
+
+/** 图元领域解析器使用的内置行为定义表上下文 */
+export type MarkResolveContext = {
+  /** provider 层的内置图元行为定义 */
+  registry: Readonly<Record<PlotMark, AnyMarkDefinition>>;
+};
+
+/** 已与行为定义配对的图元操作 */
+export type MarkOperationResolution = {
+  /** 与 operation type 对应的 lowering definition */
+  definition: AnyMarkDefinition;
+  /** 已类型化的 JSON 图元操作 */
+  operation: IRPlotMark;
+};
 
 /** 将已类型化的 Mark 与当前注册的行为定义配对 */
-export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => {
-  const definition = getMarkDefinition(mark, context);
-  return { definition, operation: mark };
-};
+export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => ({
+  definition: context.registry[mark.type],
+  operation: mark,
+});
 
-/** 通过已解析 mark definition 收集图元引用的源字段 */
-export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector, context: MarkResolveContext): void => {
-  const { definition, operation } = resolveMarkOperation(mark, context);
-  definition.collectFields?.(operation as never, fields);
-};
-
-/** 解析 datum 锚点所需的 mark capability，并复用 provider 提供的 cell / role 几何投影 */
-export const datumAnchor = (
-  mark: IRPlotMark,
-  instance: Extract<MarkInstance, { kind: 'row' }>,
-  frame: CoordinateFrame,
-  context: MarkResolveContext,
-  intervalContext?: IntervalContext,
-): Position | null => {
-  const { row } = instance;
-  const { definition, operation } = resolveMarkOperation(mark, context);
-  if (operation.type === PlotMark.Interval) {
-    const geometry = intervalCellGeometry(operation, row, frame, intervalContext);
-    return geometry === null ? null : cellGeometryAnchor(geometry);
-  }
-
-  if (definition.buildCell !== undefined) {
-    return cellAnchor(definition.buildCell(operation as never, instance, frame, intervalContext), frame);
-  }
-
-  const anchor = roleAnchor(operation, row, frame);
-  if (anchor === null || operation.type !== PlotMark.Point) return anchor;
-  const dx = operation.properties?.dx ?? 0;
-  const dy = operation.properties?.dy ?? 0;
-  return dx === 0 && dy === 0 ? anchor : [anchor[0] + dx, anchor[1] + dy];
-};
-
-/** 按 Definition 声明的有效字段消费者确定实例来源 */
-export const resolveMarkInstances = (
-  resolution: MarkOperationResolution,
-  rows: Array<DataRecord>,
-): InputMarkInstance => {
+/** 按图元有效字段消费者确定实例来源 */
+export const resolveMarkInstances = (mark: IRPlotMark, rows: Array<DataRecord>): InputMarkInstance => {
   const fields = new Set<string>();
-  resolution.definition.collectFields?.(resolution.operation as never, createFieldCollector(fields));
+  collectMarkFields(mark, createFieldCollector(fields));
   if (fields.size > 0) return { kind: 'rows', rows };
-  if ((resolution.operation.transforms?.length ?? 0) > 0)
+  if ((mark.transforms?.length ?? 0) > 0)
     throw new RetikzPlotError('Mark-local transforms require an effective field consumer');
   return { kind: 'single' };
 };
 
 /** 在数据变换准备阶段解析实例来源，不提前读取结果行 */
-export const isSingleMark = (mark: IRPlotMark, context: MarkResolveContext): boolean =>
-  resolveMarkInstances(resolveMarkOperation(mark, context), []).kind === 'single';
+export const isSingleMark = (mark: IRPlotMark): boolean => resolveMarkInstances(mark, []).kind === 'single';

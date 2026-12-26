@@ -3,9 +3,9 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import { DEG_TO_RAD } from '@retikz/math';
 
 import { RetikzPlotError } from '../../../../error';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH, guideTextMeasurementOf } from '../../../../shared';
-import { assertNonNegativeMargins } from '../../_shared';
-import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from './types';
+import type { PolarAngularLabel, PolarAngularLabelLayout, PolarLayout, PolarLayoutContext } from '../../../../geometry';
+import { assertNonNegativeMargins } from '../../../../geometry';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../../shared';
 
 /** 极坐标方向分量视为轴向的误差阈值 */
 const POLAR_AXIS_EPSILON = 1e-9;
@@ -44,7 +44,7 @@ export const layoutPolarAngularLabel = (
   const verticalSign = polarDirectionSign(vertical);
   const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
   const projectedVertical = verticalSign === 0 ? 0 : vertical;
-  const { width, height } = measure(guideTextMeasurementOf(label.text, label.style ?? {}, fontSize));
+  const { width, height } = measure(buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize));
   const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, width, height);
   const labelRadius = Math.max(0, outerRadius + direction * (radialOffset + support));
   const effectiveHorizontalSign = horizontalSign * direction;
@@ -52,6 +52,7 @@ export const layoutPolarAngularLabel = (
   return {
     position: [center[0] + projectedHorizontal * labelRadius, center[1] + projectedVertical * labelRadius],
     align: effectiveHorizontalSign < 0 ? 'end' : effectiveHorizontalSign > 0 ? 'start' : 'middle',
+    size: { width, height },
   };
 };
 
@@ -103,7 +104,7 @@ export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout 
     const projectedHorizontal = horizontalSign === 0 ? 0 : horizontal;
     const projectedVertical = verticalSign === 0 ? 0 : vertical;
     const { width: labelWidth, height: labelHeight } = measure(
-      guideTextMeasurementOf(label.text, label.style ?? {}, fontSize),
+      buildGuideTextMeasurement(label.text, label.style ?? {}, fontSize),
     );
     const support = polarLabelRadialSupport(projectedHorizontal, projectedVertical, labelWidth, labelHeight);
 

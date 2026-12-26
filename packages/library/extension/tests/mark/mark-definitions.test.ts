@@ -1,9 +1,14 @@
-import type { GroupPrimitive, IRPathMark, IRScene, MarkEmitContext, ScenePrimitive } from '@retikz/core';
+import type {
+  GroupPrimitive,
+  IRPathMark,
+  IRScene,
+  MarkDefinition,
+  MarkEmitContext,
+  ScenePrimitive,
+} from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import {
   extensionArrowDefinitions,
-  RetikzExtensionError,
-  RetikzExtensionErrorCode,
   BuiltinExtensionMarkName,
   asteriskMarkDefinition,
   breakMarkDefinition,
@@ -19,7 +24,9 @@ import {
   ticksMarkDefinition,
   triangleMarkDefinition,
 } from '@retikz/extension';
+import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 
 import { compileTestResult } from '../helpers/compilation';
 
@@ -48,6 +55,15 @@ const createContext = (params: Record<string, unknown> = {}): MarkEmitContext =>
   strokeWidth: 1.5,
   round: value => Math.round(value * 100) / 100,
 });
+
+const emitMark = (
+  definition: MarkDefinition,
+  params: Record<string, unknown> = {},
+  contextOverrides: Partial<MarkEmitContext> = {},
+): Array<ScenePrimitive> => {
+  const parsedParams = definition.paramsSchema ? definition.paramsSchema.parse(params) : params;
+  return [...definition.emit({ ...createContext(parsedParams), ...contextOverrides })];
+};
 
 describe('扩展可选路径标记定义', () => {
   it('全部 14 个标记与 Core 和 Extension 箭头零重名，可同时注册且正常编译', () => {
@@ -89,38 +105,38 @@ describe('扩展可选路径标记定义', () => {
   });
 
   it('oplus 与 otimes 支持默认空心和 params.filled 填充模式', () => {
-    const hollowOplus = [...oplusMarkDefinition.emit(createContext())];
+    const hollowOplus = emitMark(oplusMarkDefinition);
     expect(hollowOplus).toHaveLength(2);
     expect(hollowOplus[0]).toMatchObject({ type: 'ellipse', cx: 5, cy: 5, fill: 'none', stroke: '#1e293b' });
 
-    const filledOplus = [...oplusMarkDefinition.emit(createContext({ filled: true }))];
+    const filledOplus = emitMark(oplusMarkDefinition, { filled: true });
     expect(filledOplus[0]).toMatchObject({ type: 'ellipse', fill: '#38bdf8', stroke: '#1e293b' });
 
-    const filledOtimesFallback = [...otimesMarkDefinition.emit({ ...createContext({ filled: true }), fill: 'none' })];
+    const filledOtimesFallback = emitMark(otimesMarkDefinition, { filled: true }, { fill: 'none' });
     expect(filledOtimesFallback[0]).toMatchObject({ type: 'ellipse', fill: '#1e293b', stroke: '#1e293b' });
   });
 
   it('asterisk 支持 6 射线与 8 射线配置', () => {
-    const six = [...asteriskMarkDefinition.emit(createContext())];
+    const six = emitMark(asteriskMarkDefinition);
     expect(six).toHaveLength(1);
     expect(six[0]?.type === 'path' ? six[0].commands.filter(c => c.kind === 'move').length : 0).toBe(3);
 
-    const eight = [...asteriskMarkDefinition.emit(createContext({ rays: 8 }))];
+    const eight = emitMark(asteriskMarkDefinition, { rays: 8 });
     expect(eight[0]?.type === 'path' ? eight[0].commands.filter(c => c.kind === 'move').length : 0).toBe(4);
   });
 
   it('ticks 支持 count、angle 与 spacing 参数', () => {
-    const single = [...ticksMarkDefinition.emit(createContext())];
+    const single = emitMark(ticksMarkDefinition);
     expect(single[0]?.type === 'path' ? single[0].commands : []).toEqual([
       { kind: 'move', to: [5, 1] },
       { kind: 'line', to: [5, 9] },
     ]);
 
-    const triple = [...ticksMarkDefinition.emit(createContext({ count: 3, spacing: 2 }))];
+    const triple = emitMark(ticksMarkDefinition, { count: 3, spacing: 2 });
     const moves = triple[0]?.type === 'path' ? triple[0].commands.filter(c => c.kind === 'move') : [];
     expect(moves.map(c => c.to[0])).toEqual([3, 5, 7]);
 
-    const slanted = [...ticksMarkDefinition.emit(createContext({ angle: 30 }))];
+    const slanted = emitMark(ticksMarkDefinition, { angle: 30 });
     expect(slanted).toMatchObject([
       {
         type: 'path',
@@ -133,7 +149,7 @@ describe('扩展可选路径标记定义', () => {
   });
 
   it('chevrons 支持 1 到 3 个折角和 spacing', () => {
-    const one = [...chevronsMarkDefinition.emit(createContext({ count: 1 }))];
+    const one = emitMark(chevronsMarkDefinition, { count: 1 });
     expect(one).toMatchObject([
       {
         type: 'path',
@@ -144,10 +160,10 @@ describe('扩展可选路径标记定义', () => {
         ],
       },
     ]);
-    const defaultTwo = [...chevronsMarkDefinition.emit(createContext())];
+    const defaultTwo = emitMark(chevronsMarkDefinition);
     expect(defaultTwo[0]?.type === 'path' ? defaultTwo[0].commands.filter(c => c.kind === 'move').length : 0).toBe(2);
 
-    const three = [...chevronsMarkDefinition.emit(createContext({ count: 3, spacing: 2.5 }))];
+    const three = emitMark(chevronsMarkDefinition, { count: 3, spacing: 2.5 });
     expect(three).toMatchObject([
       {
         type: 'path',
@@ -166,7 +182,7 @@ describe('扩展可选路径标记定义', () => {
     { side: 'top', start: [0.75, 5], startAngle: 180 },
     { side: 'bottom', start: [9.25, 5], startAngle: 0 },
   ])('halfCircle 在 $side 侧填充半圆并绘制完整外环', ({ side, start, startAngle }) => {
-    expect([...halfCircleMarkDefinition.emit(createContext({ side }))]).toMatchObject([
+    expect(emitMark(halfCircleMarkDefinition, { side })).toMatchObject([
       {
         type: 'path',
         fill: '#38bdf8',
@@ -181,10 +197,10 @@ describe('扩展可选路径标记定义', () => {
   });
 
   it('breakMark 支持 wave 与 zigzag 两种风格', () => {
-    const wave = [...breakMarkDefinition.emit(createContext({ style: 'wave' }))];
+    const wave = emitMark(breakMarkDefinition, { style: 'wave' });
     expect(wave[0]?.type === 'path' ? wave[0].commands.some(c => c.kind === 'cubic') : false).toBe(true);
 
-    const zigzag = [...breakMarkDefinition.emit(createContext({ style: 'zigzag' }))];
+    const zigzag = emitMark(breakMarkDefinition, { style: 'zigzag' });
     expect(zigzag[0]?.type === 'path' ? zigzag[0].commands.some(c => c.kind === 'cubic') : false).toBe(false);
     expect(zigzag[0]?.type === 'path' ? zigzag[0].commands.filter(c => c.kind === 'move').length : 0).toBe(2);
   });
@@ -208,52 +224,35 @@ describe('扩展可选路径标记定义', () => {
     expect(bullseyeRing).toMatchObject({ type: 'ellipse', fill: 'none', stroke: '#dc2626' });
   });
 
-  it('无参 mark 拒绝未知 params 字段，带参 mark 拒绝非法值并抛出 AuthoringInvalid', () => {
-    const badCases: Array<{ invoke: () => void; markName: string; field?: string }> = [
-      { invoke: () => [...dashMarkDefinition.emit(createContext({ extra: true }))], markName: 'dash' },
-      { invoke: () => [...openStarMarkDefinition.emit(createContext({ rays: 5 }))], markName: 'openStar' },
-      { invoke: () => [...triangleMarkDefinition.emit(createContext({ foo: 1 }))], markName: 'triangle' },
-      { invoke: () => [...ticksMarkDefinition.emit(createContext({ count: 4 }))], markName: 'ticks', field: 'count' },
-      { invoke: () => [...ticksMarkDefinition.emit(createContext({ angle: 90 }))], markName: 'ticks', field: 'angle' },
-      {
-        invoke: () => [...ticksMarkDefinition.emit(createContext({ spacing: 0 }))],
-        markName: 'ticks',
-        field: 'spacing',
-      },
-      {
-        invoke: () => [...chevronsMarkDefinition.emit(createContext({ count: 0 }))],
-        markName: 'chevrons',
-        field: 'count',
-      },
-      {
-        invoke: () => [...asteriskMarkDefinition.emit(createContext({ rays: 5 }))],
-        markName: 'asterisk',
-        field: 'rays',
-      },
-      {
-        invoke: () => [...halfCircleMarkDefinition.emit(createContext({ side: 'center' }))],
-        markName: 'halfCircle',
-        field: 'side',
-      },
-      {
-        invoke: () => [...breakMarkDefinition.emit(createContext({ style: 'dot' }))],
-        markName: 'breakMark',
-        field: 'style',
-      },
+  it('无参 mark 拒绝未知 params 字段，带参 mark 经 Core paramsSchema 拒绝非法值并附带精确路径', () => {
+    const badCases: Array<{ definition: MarkDefinition; params: JsonObject; field?: string }> = [
+      { definition: dashMarkDefinition, params: { extra: true } },
+      { definition: openStarMarkDefinition, params: { rays: 5 } },
+      { definition: triangleMarkDefinition, params: { foo: 1 } },
+      { definition: ticksMarkDefinition, params: { count: 4 }, field: 'count' },
+      { definition: ticksMarkDefinition, params: { angle: 90 }, field: 'angle' },
+      { definition: ticksMarkDefinition, params: { spacing: 0 }, field: 'spacing' },
+      { definition: chevronsMarkDefinition, params: { count: 0 }, field: 'count' },
+      { definition: asteriskMarkDefinition, params: { rays: 5 }, field: 'rays' },
+      { definition: halfCircleMarkDefinition, params: { side: 'center' }, field: 'side' },
+      { definition: breakMarkDefinition, params: { style: 'dot' }, field: 'style' },
     ];
 
-    for (const { invoke, markName, field } of badCases) {
+    for (const { definition, params, field } of badCases) {
       let caught: unknown;
       try {
-        invoke();
+        compileTestResult(markScene([{ position: 0.5, shape: definition.name, params }]), {
+          marks: [definition],
+        });
       } catch (error) {
         caught = error;
       }
-      expect(caught).toBeInstanceOf(RetikzExtensionError);
-      const err = caught as RetikzExtensionError;
-      expect(err.code).toBe(RetikzExtensionErrorCode.AuthoringInvalid);
-      expect(err.message).toContain(markName);
+      expect(caught).toBeInstanceOf(Error);
+      const err = caught as Error & { cause?: unknown };
+      expect(err.message).toContain(definition.name);
+      expect(err.message).toContain('marks[0].params');
       if (field !== undefined) expect(err.message).toContain(`.${field}`);
+      expect(err.cause).toBeInstanceOf(ZodError);
     }
   });
 });

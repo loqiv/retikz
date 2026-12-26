@@ -1,100 +1,95 @@
-import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
-import { readFieldPath } from '@retikz/data';
+import type { IRFont, NodeLabelPlacement } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
-import { isFiniteNumber } from '@retikz/math';
-import type { ZodType } from 'zod';
 
-import type { LabelChannelDefinition, LabelHost } from '../../../contract';
-import { channelField, channelScale, defineLabelChannel } from '../../../contract';
+import type { AnyChannelDefinition } from '../../../contract';
+import { ChannelTarget, defineChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { OPACITY_MIN, resolveNumericChannel } from '../_shared';
-import { createColorChannelDefinition } from './paint';
+import type { PlotNodeLabelPositionValue, PlotPathLabelPositionValue } from '../../../schemas';
+import {
+  parsePlotFontWeight,
+  parsePlotNodeLabelPlacement,
+  parsePlotNodeLabelPosition,
+  parsePlotPathLabelPosition,
+  parsePositiveFontSize,
+} from '../../../schemas';
 
-type LabelValueValidator = (value: unknown) => JsonValue | undefined;
-
-const schemaValidatorOf =
-  (schema: ZodType): LabelValueValidator =>
-  value => {
-    const parsed = schema.safeParse(value);
-    return parsed.success && parsed.data !== undefined ? (parsed.data as JsonValue) : undefined;
+const deliverFontLeaf =
+  <TKey extends keyof IRFont>(leaf: TKey) =>
+  (label: { font?: IRFont }, value: JsonValue): void => {
+    label.font = { ...label.font, [leaf]: value };
   };
 
-const VALID_NODE_PLACEMENTS: ReadonlySet<string> = new Set(['inside', 'outside']);
-
-/** 创建复用 Core 值约束的标签叶子通道 */
-const labelChannel = (
-  target: string,
-  validators: Partial<Record<LabelHost, LabelValueValidator>>,
-  mapping: 'direct' | 'number' | 'color' | 'opacity' = 'direct',
-): LabelChannelDefinition =>
-  defineLabelChannel({
-    channel: `label.${target}`,
-    hosts: Object.keys(validators) as Array<LabelHost>,
-    resolve: (context, binding, host, mark) => {
-      const field = channelField(binding);
-      if (mapping === 'direct' && channelScale(binding) !== undefined)
-        throw new RetikzPlotError(`Label ${target} only accepts a field binding`);
-      // 标签行级告警由 resolve 层携带准确 labelIndex 统一上报，此处剥离 diagnostics 防止重复计数
-      const silentContext = context.diagnostics === undefined ? context : { ...context, diagnostics: undefined };
-      const numeric =
-        mapping === 'opacity' || (mapping === 'number' && channelScale(binding) !== undefined)
-          ? resolveNumericChannel(
-              silentContext,
-              binding,
-              `label.${target}`,
-              mapping === 'opacity' ? { range: [OPACITY_MIN, 1], clamp: true } : {},
-            )
-          : undefined;
-      const color =
-        mapping === 'color'
-          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(
-              silentContext,
-              mark,
-            )
-          : undefined;
-      const validate = validators[host]!;
-      return {
-        resolver: row => {
-          const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : readFieldPath(row, field);
-          if (value === undefined || value === null) return undefined;
-          return validate(value);
-        },
-      };
+/** 仅面向附属标签宿主的内置视觉通道（复用统一 `defineChannel` 契约，不带 `label.` 前缀） */
+export const LABEL_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
+  defineChannel<JsonValue>({
+    channel: 'font.size',
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        const numeric = ctx.mapping.numeric();
+        return {
+          evaluate: row => {
+            const value = numeric.evaluate(row);
+            return value === undefined ? undefined : parsePositiveFontSize(value);
+          },
+        };
+      }
+      return ctx.mapping.direct({ parse: parsePositiveFontSize });
     },
-    deliver: (label, value) => {
-      if (target.startsWith('font.')) {
-        label.font = { ...label.font, [target.slice(5)]: value };
-      } else Object.assign(label, { [target]: value });
+    deliver: {
+      nodeLabel: deliverFontLeaf('size'),
+      pathLabel: deliverFontLeaf('size'),
     },
-  });
-
-const common = (validator: LabelValueValidator): Record<LabelHost, LabelValueValidator> => ({
-  node: validator,
-  geometry: validator,
-});
-
-/** 内置标签通道，与扩展共用统一注册和宿主校验 */
-export const LABEL_CHANNELS: ReadonlyArray<LabelChannelDefinition> = [
-  labelChannel(
-    'font.size',
-    common(value => (isFiniteNumber(value) && value > 0 ? value : undefined)),
-    'number',
-  ),
-  labelChannel('font.weight', common(schemaValidatorOf(FontSchema.shape.weight)), 'number'),
-  labelChannel('textColor', common(schemaValidatorOf(NodeLabelSchema.shape.textColor)), 'color'),
-  labelChannel(
-    'opacity',
-    common(value => (isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined)),
-    'opacity',
-  ),
-  labelChannel('position', {
-    node: schemaValidatorOf(NodeLabelSchema.shape.position),
-    geometry: schemaValidatorOf(PathLabelSchema.shape.position),
   }),
-  labelChannel('placement', {
-    node: value => (typeof value === 'string' && VALID_NODE_PLACEMENTS.has(value) ? value : undefined),
+  defineChannel<JsonValue>({
+    channel: 'font.weight',
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        const numeric = ctx.mapping.numeric();
+        return {
+          evaluate: row => {
+            const value = numeric.evaluate(row);
+            return value === undefined ? undefined : parsePlotFontWeight(value);
+          },
+        };
+      }
+      return ctx.mapping.direct({ parse: parsePlotFontWeight });
+    },
+    deliver: {
+      nodeLabel: deliverFontLeaf('weight'),
+      pathLabel: deliverFontLeaf('weight'),
+    },
   }),
-  labelChannel('rotate', {
-    node: schemaValidatorOf(NodeLabelSchema.shape.rotate),
+  defineChannel<JsonValue>({
+    channel: 'position',
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        throw new RetikzPlotError('Label position only accepts a field binding');
+      }
+      const parsePosition: (value: unknown) => JsonValue | undefined =
+        ctx.target === ChannelTarget.NodeLabel ? parsePlotNodeLabelPosition : parsePlotPathLabelPosition;
+      return ctx.mapping.direct({ parse: parsePosition });
+    },
+    deliver: {
+      nodeLabel: (label, value) => {
+        label.position = value as PlotNodeLabelPositionValue;
+      },
+      pathLabel: (label, value) => {
+        label.position = value as PlotPathLabelPositionValue;
+      },
+    },
+  }),
+  defineChannel<NodeLabelPlacement>({
+    channel: 'placement',
+    bind: ctx => {
+      if (ctx.scale !== undefined) {
+        throw new RetikzPlotError('Label placement only accepts a field binding');
+      }
+      return ctx.mapping.direct({ parse: parsePlotNodeLabelPlacement });
+    },
+    deliver: {
+      nodeLabel: (label, value) => {
+        label.placement = value;
+      },
+    },
   }),
 ];

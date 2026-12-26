@@ -13,14 +13,19 @@ export type StrokeTargetStep = Exclude<
   | { kind: 'smooth' }
 >;
 
+/** 不具备普通 `to` 目标的几何形状 step kind 集合 */
+export const STROKE_SHAPE_STEP_KINDS: ReadonlySet<string> = new Set([
+  'cycle',
+  'rectangle',
+  'arc',
+  'circlePath',
+  'ellipsePath',
+  'smooth',
+]);
+
 /** 判断 step 是否具有普通 `to` 目标 */
 export const isStrokeTargetStep = (canon: CanonicalPathStep): canon is StrokeTargetStep =>
-  canon.kind !== 'cycle' &&
-  canon.kind !== 'arc' &&
-  canon.kind !== 'circlePath' &&
-  canon.kind !== 'ellipsePath' &&
-  canon.kind !== 'rectangle' &&
-  canon.kind !== 'smooth';
+  !STROKE_SHAPE_STEP_KINDS.has(canon.kind);
 
 type ResolvablePositionOrTarget = IRTarget | EvaluablePosition | string | undefined;
 

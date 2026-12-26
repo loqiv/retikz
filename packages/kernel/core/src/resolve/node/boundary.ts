@@ -2,6 +2,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
 import type { IRBoundary } from '../../schemas';
 import { parseProviderPayload } from '../provider';
+import { resolveNodeShapePreset } from './shape';
 import type { CanonicalNodeBoundary, NodeBoundaryResolveContext } from './types';
 
 /**
@@ -41,18 +42,19 @@ export const resolveNodeBoundary = (
     };
   }
 
-  const shapeDef = context.shapeRegistry.get(type);
+  const resolvedShape = resolveNodeShapePreset(boundary, context.shapeRegistry);
+  const shapeDef = context.shapeRegistry.get(resolvedShape.type);
   if (shapeDef !== undefined) {
     return {
-      name: type,
+      name: resolvedShape.type,
       definition: shapeDef,
       params: parseProviderPayload({
         capability: 'shape',
-        providerName: type,
+        providerName: resolvedShape.type,
         irPath: paramsPath,
         payloadName: 'params',
         schema: shapeDef.paramsSchema,
-        value: rawParams,
+        value: resolvedShape.params,
       }),
       isShape: true,
     };

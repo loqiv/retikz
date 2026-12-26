@@ -73,16 +73,20 @@ const rules: Array<SliceRule> = [
   },
   { owners: 'node', paths: 'style.fill.shape style.stroke.shape', schemas: 'PatternShapeName' },
   { owners: 'node', paths: 'style.fill.stops.* style.stroke.stops.*', schemas: 'GradientStop' },
-  { owners: 'node', paths: 'style.fill.lineStyleCycle style.stroke.lineStyleCycle', schemas: 'PatternLineStyleCycle' },
   {
     owners: 'node',
-    paths: 'style.fill.lineStyleCycle.overrides.* style.stroke.lineStyleCycle.overrides.*',
+    paths: 'style.fill.params.lineStyleCycle style.stroke.params.lineStyleCycle',
+    schemas: 'PatternLineStyleCycle',
+  },
+  {
+    owners: 'node',
+    paths: 'style.fill.params.lineStyleCycle.overrides.* style.stroke.params.lineStyleCycle.overrides.*',
     schemas: 'PatternLineStyleOverride',
   },
   {
     owners: 'node',
     paths:
-      'style.fill.horizontalStyle style.fill.verticalStyle style.fill.lineStyleCycle.overrides.*.style style.stroke.horizontalStyle style.stroke.verticalStyle',
+      'style.fill.params.horizontalStyle style.fill.params.verticalStyle style.fill.params.lineStyleCycle.overrides.*.style style.stroke.params.horizontalStyle style.stroke.params.verticalStyle',
     schemas: 'PatternLineStyle',
   },
   {

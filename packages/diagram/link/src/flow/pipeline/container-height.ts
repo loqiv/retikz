@@ -42,7 +42,8 @@ export const allocateFlowGroupHeights = (
       const childHeight = measureFlowLayoutElement(child, input, placement.placeLayout).height;
       return { ...element, elements: [distributeHeight(child, childHeight + extra)] };
     }
-    if (!['down', 'up'].includes(element.placement.direction) || element.elements.length < 2) return element;
+    if ((element.placement.direction !== 'down' && element.placement.direction !== 'up') || element.elements.length < 2)
+      return element;
 
     return {
       ...element,

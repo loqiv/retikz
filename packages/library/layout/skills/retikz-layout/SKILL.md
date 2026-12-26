@@ -32,6 +32,6 @@ Set node `layout.minimumSize:{width,height}` for a fixed panel and `style.fill` 
 
 For nesting, put a container where the parent expects a child, not directly in the parent's item array. For example, `group('grid', [{kind:'grid',child:group('flex',items,{wrap:'wrap'})}], {columns:[fixed(330)]})` gives the row a finite width. A scene's `viewBox` alone does not allocate a slot.
 
-Only for advanced constraints or errors: [placement](references/placement.md) covers distribution, baselines, implicit cells and track overrides. [Nested example](examples/showcase.json) · [Catalog](manifest.json). Query only missing fields on their owner, e.g. `retikz schema layout grid --path children.column --json`.
+The recipes above already cover standard `flex`, `grid`, `overlay`, `track` and nested layouts—**write the scene and render directly** without reading extra files or running `retikz schema` to double-check fields already shown. Only on validation errors or advanced edge cases, read [placement](references/placement.md) or query the missing field (e.g. `retikz schema layout grid --path children.column --json`).
 
 For JavaScript hosts, see [host integration](references/host.md) for registration, runtime guides and artifact capture.

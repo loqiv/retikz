@@ -328,3 +328,153 @@ it('紧凑标签的冲突评分使用最终发布的预留框', () => {
   );
   expect(collision.score[2]).toBeGreaterThan(0);
 });
+
+it('允许自定义正交布局返回多折绕障折线与自定义回边通道，不绑定内置 layered 候选', () => {
+  const source = input();
+  const configured: InputFlowLayoutComputation = {
+    ...source,
+    edges: [{ ...source.edges[0], routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.75 } }],
+  };
+  const multiBendProvider = {
+    ...layeredFlowLayoutDefinition,
+    name: 'custom-detour-orthogonal',
+    layout: () => ({
+      elements,
+      edges: [
+        {
+          source: { id: 'a' },
+          target: { id: 'b' },
+          route: {
+            kind: 'orthogonal' as const,
+            cornerRadius: 8,
+            turnPosition: 0.75 as const,
+            points: [
+              [10, 10],
+              [10, 220],
+              [155, 220],
+              [155, 170],
+              [210, 170],
+            ] as Array<[number, number]>,
+          },
+        },
+      ],
+    }),
+  };
+
+  expect(() => executeFlowLayout(multiBendProvider, configured)).not.toThrow();
+
+  const feedbackConfigured: InputFlowLayoutComputation = {
+    ...source,
+    edges: [
+      {
+        ...source.edges[0],
+        direction: 'reverse',
+        routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.5 },
+      },
+    ],
+  };
+  const customFeedbackProvider = {
+    ...layeredFlowLayoutDefinition,
+    name: 'custom-feedback-orthogonal',
+    layout: () => ({
+      elements,
+      edges: [
+        {
+          source: { id: 'a' },
+          target: { id: 'b' },
+          route: {
+            kind: 'orthogonal' as const,
+            cornerRadius: 8,
+            turnPosition: 0.5 as const,
+            points: [
+              [10, 10],
+              [280, 10],
+              [280, 170],
+              [210, 170],
+            ] as Array<[number, number]>,
+          },
+        },
+      ],
+    }),
+  };
+
+  expect(() => executeFlowLayout(customFeedbackProvider, feedbackConfigured)).not.toThrow();
+});
+
+it('assertRecordedPlacements 对 placeLayout 平移产生的浮点误差使用容差比较', () => {
+  const layoutInput: InputFlowLayoutComputation = {
+    layout: { direction: 'right', nodeGap: 24, rankGap: 32, routing: { kind: 'straight' } },
+    elements: [
+      {
+        kind: 'layout',
+        id: 'row',
+        layout: { direction: 'right', nodeGap: 24, rankGap: 32, routing: { kind: 'straight' } },
+        placement: { kind: 'linear', direction: 'right', gap: 10, align: 'start' },
+        elements: [
+          { kind: 'leaf', id: 'n1', size: { width: 20, height: 20 }, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
+          { kind: 'leaf', id: 'n2', size: { width: 20, height: 20 }, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
+        ],
+      },
+    ],
+    edges: [],
+  };
+
+  const shiftedProvider = {
+    ...layeredFlowLayoutDefinition,
+    name: 'float-shift-layout',
+    layout: (
+      computation: InputFlowLayoutComputation,
+      context: Parameters<typeof layeredFlowLayoutDefinition.layout>[1],
+    ) => {
+      const container = computation.elements[0];
+      if (container.kind !== 'layout') throw new Error('Expected layout container');
+      const placed = context.placeLayout({
+        layout: { id: container.id, ...container.placement },
+        elements: container.elements.map(child => ({
+          id: child.id,
+          size: child.kind === 'leaf' ? child.size : { width: 0, height: 0 },
+          margin: child.kind === 'leaf' ? child.margin : { top: 0, right: 0, bottom: 0, left: 0 },
+        })),
+      });
+      const offsetX = 0.1 + 0.2;
+      const offsetY = 100.3;
+      return {
+        elements: [
+          {
+            id: container.id,
+            bounds: {
+              x: placed.bounds.x + offsetX,
+              y: placed.bounds.y + offsetY,
+              width: placed.bounds.width,
+              height: placed.bounds.height,
+            },
+          },
+          ...placed.elements.map(child => ({
+            id: child.id,
+            bounds: {
+              x: child.bounds.x + 0.3, // 与 0.1 + 0.2 存在 IEEE-754 末位舍入差
+              y: child.bounds.y + offsetY,
+              width: child.bounds.width,
+              height: child.bounds.height,
+            },
+          })),
+        ],
+        edges: [],
+      };
+    },
+  };
+
+  expect(() =>
+    executeFlowLayout(shiftedProvider, layoutInput, {
+      resolveEndpoint: () => [0, 0],
+      resolveRoutePoints: () => [],
+      placeLayout: () => ({
+        bounds: { x: 0, y: 0, width: 50, height: 20 },
+        elements: [
+          { id: 'n1', bounds: { x: 0, y: 0, width: 20, height: 20 } },
+          { id: 'n2', bounds: { x: 30, y: 0, width: 20, height: 20 } },
+        ],
+      }),
+    }),
+  ).not.toThrow();
+});

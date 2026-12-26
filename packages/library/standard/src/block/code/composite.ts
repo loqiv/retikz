@@ -57,13 +57,17 @@ export const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
         };
         const accentColor = codeBlockTokens.accentColor;
         const resolvedColor = source.color ?? (typeof accentColor === 'string' ? accentColor : undefined);
-        return context.getOrCreateChild('code', () =>
-          createBlock({
+        const composed = definition.compose(source, { theme, codeBlockTokens });
+        const children = 'children' in composed ? composed.children : composed;
+        const slots = 'children' in composed ? composed.slots : undefined;
+        return context.getOrCreateChild('code', () => {
+          const block = createBlock({
             ...pickBlockSurface(source),
             ...(resolvedColor === undefined ? {} : { color: resolvedColor }),
-            children: [...definition.compose(source, { theme, codeBlockTokens })],
-          }),
-        );
+            children: [...children],
+          });
+          return slots !== undefined && slots.length > 0 ? context.transferChild(block, slots) : block;
+        });
       } catch (cause) {
         throw wrapCodeBlockComposeError(definition.namespace, definition.type, source.id, cause);
       }

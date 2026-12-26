@@ -233,7 +233,24 @@ describe('变换与算子 schema 自定义约束', () => {
     expect(DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', count: 5, step: 2 } }).success).toBe(
       false,
     );
+    expect(DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', step: 2, nice: false } }).success).toBe(
+      false,
+    );
+    expect(
+      DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', thresholds: [10], nice: true } }).success,
+    ).toBe(false);
     expect(DataTransformSchema.safeParse({ kind: 'bin', params: { field: 'v', extent: [10, 5] } }).success).toBe(false);
+
+    expect(
+      DataTransformSchema.safeParse({ kind: 'jitter', params: { axis: 'y', xField: 'x', amount: 1 } }).success,
+    ).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({ kind: 'jitter', params: { axis: 'x', yField: 'y', amount: 1 } }).success,
+    ).toBe(false);
+    expect(DataTransformSchema.safeParse({ kind: 'jitter', params: { yField: 'y', amount: 1 } }).success).toBe(false);
+    expect(
+      DataTransformSchema.safeParse({ kind: 'jitter', params: { axis: 'both', xField: 'x', yField: 'y' } }).success,
+    ).toBe(true);
 
     for (const field of ['value', 'binStart', 'binEnd', 'binCount']) {
       expect(() => DataTransformSchema.parse({ kind: 'bin', params: { field: 'value', groupBy: [field] } })).toThrow(

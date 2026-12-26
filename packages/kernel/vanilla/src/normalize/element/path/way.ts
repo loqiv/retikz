@@ -43,6 +43,10 @@ export const DrawWay = {
 /** 路径 `way` 简写关键字取值 */
 export type DrawWay = ValueOf<typeof DrawWay>;
 
+const VIA_DRAW_WAYS: ReadonlySet<unknown> = new Set([DrawWay.Hv, DrawWay.Vh, DrawWay.Hvh, DrawWay.Vhv]);
+
+const TARGET_FOLLOWED_WAY_OPERATIONS: ReadonlySet<string> = new Set(['via', 'curve', 'cubic', 'bend']);
+
 /** way 折角算子字面量类型 */
 export type WayVia = typeof DrawWay.Hv | typeof DrawWay.Vh | typeof DrawWay.Hvh | typeof DrawWay.Vhv;
 
@@ -191,8 +195,6 @@ export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAx
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 
-const normalizeLabel = (label: WayLabel): IRPathLabel => (typeof label === 'string' ? { text: label } : label);
-
 /**
  * 统一路径语法的位置适配契约，适配器只做结构转换，不执行几何或数据求值
  * @template TTarget 目标点类型
@@ -208,6 +210,8 @@ export type WayTargetAdapter<TTarget, TControl, TAxisTarget> = {
   axisTarget: (value: TAxisTarget | string) => TAxisTarget;
 };
 
+type DistributeOmit<TValue, TKey extends PropertyKey> = TValue extends unknown ? Omit<TValue, TKey> : never;
+
 /**
  * 保留领域位置类型的路径解析步骤，其余字段与 Core IR 步骤一致
  * @template TTarget 目标点类型
@@ -222,7 +226,7 @@ export type WayParsedStep<TTarget, TControl, TAxisTarget> =
   | (Omit<Extract<IRFoldStep, { via: '-|-' | '|-|' }>, 'to'> & { to: TTarget })
   | (Omit<IRCurveStep, 'to' | 'control'> & { to: TTarget; control: TControl })
   | (Omit<IRCubicStep, 'to' | 'control1' | 'control2'> & { to: TTarget; control1: TControl; control2: TControl })
-  | (Omit<IRBendStep, 'to'> & { to: TTarget })
+  | (DistributeOmit<IRBendStep, 'to'> & { to: TTarget })
   | IRArcStep
   | IRCirclePathStep
   | IREllipsePathStep
@@ -262,7 +266,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   };
   const operator = (item: Item): string | undefined => {
     if (item === DrawWay.Cycle) return 'cycle';
-    if (item === DrawWay.Hv || item === DrawWay.Vh || item === DrawWay.Hvh || item === DrawWay.Vhv) return 'via';
+    if (VIA_DRAW_WAYS.has(item)) return 'via';
     if (typeof item !== 'object' || item === null || Array.isArray(item)) return undefined;
     const names: Array<string> = [];
     for (const key of WAY_OPERATOR_KEYS) {
@@ -285,7 +289,8 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     if (operation === 'label') {
       if (pendingLabel !== undefined)
         throwWayParseError(`label operator at index ${index} cannot directly follow another label operator`);
-      pendingLabel = normalizeLabel((item as WayLabelOperator).label);
+      const rawLabel = (item as WayLabelOperator).label;
+      pendingLabel = typeof rawLabel === 'string' ? { text: rawLabel } : rawLabel;
       continue;
     }
     const label = pendingLabel === undefined ? {} : { label: pendingLabel };
@@ -293,7 +298,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
       if (pendingLabel !== undefined)
         throwWayParseError(`cycle step cannot carry a label (label operator at index ${index - 1})`);
       output.push({ type: 'step', kind: 'cycle' });
-    } else if (operation === 'via' || operation === 'curve' || operation === 'cubic' || operation === 'bend') {
+    } else if (operation !== undefined && TARGET_FOLLOWED_WAY_OPERATIONS.has(operation)) {
       const atEnd = index + 1 >= way.length;
       if (atEnd || operator(way[index + 1]) !== undefined) {
         const name =

@@ -1,3 +1,4 @@
+import type { NumericRange } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRDataRegressionMethod } from './schema';
@@ -23,7 +24,7 @@ export type DataRegressionModel = Readonly<{
 /** 单组回归拟合请求的附加选项 */
 export type DataRegressionFitOptions = Readonly<{
   /** 当前分组最终采用的预测区间 `[min, max]` */
-  extent?: readonly [number, number];
+  extent?: NumericRange;
 }>;
 
 /**
@@ -37,7 +38,7 @@ export type DataRegressionDefinition<TOperation = IRDataRegressionMethod, TKind 
   /** 精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致 */
   schema: ZodType<TOperation, IRDataRegressionMethod & { kind: NoInfer<TKind> }>;
   /** 校验预测区间是否满足方法专有定义域约束 */
-  assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: TOperation, extent: NumericRange) => void;
 };
 
 /** 回归注册表保存的参数类型擦除定义，调用前须先经自身 `schema` 校验 */
@@ -47,7 +48,7 @@ export type AnyDataRegressionDefinition = {
   /** 精确参数校验 Schema */
   schema: ZodType;
   /** 校验预测区间是否满足当前回归方法的定义域约束 */
-  assertExtent?: (operation: never, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: never, extent: NumericRange) => void;
 };
 
 /** 经语义解析并绑定定义的单个回归算子 */
@@ -84,7 +85,7 @@ export type DataRegressionResolution = Readonly<{
   /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */
   fit: (pairs: ReadonlyArray<DataRegressionPair>, options?: DataRegressionFitOptions) => DataRegressionModel;
   /** 校验预测区间是否合法 */
-  assertExtent: (extent: readonly [number, number]) => void;
+  assertExtent: (extent: NumericRange) => void;
 }>;
 
 /**

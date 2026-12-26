@@ -1,3 +1,4 @@
+import { categoricalColorAt, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, normalizeScene, scene, renderToSvg } from '@retikz/vanilla';
@@ -233,36 +234,46 @@ it('packageBlock 与 moduleBlock 支持跨卡字段连线并渲染紫色后缀',
   });
   const compiled = compileToScene(source).scene;
   const svg = renderToSvg(compiled);
-  for (const text of ['@retikz/core', 'Package', 'shape', 'Module', 'Shape', 'HexagonShape', '#7c3aed']) {
+  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
+  for (const text of [
+    '@retikz/core',
+    'Package',
+    'shape',
+    'Module',
+    'Shape',
+    'HexagonShape',
+    categoricalColorAt(lightCategorical, 7),
+  ]) {
     expect(svg).toContain(text);
   }
   expect(compiled.primitives.at(-1)).toMatchObject({ type: 'path', commands: [{ kind: 'move' }, { kind: 'line' }] });
 });
 
 it('objectBlock / typeBlock / classBlock / instanceBlock 正常归一化、自动收集依赖并渲染默认颜色', () => {
+  const lightCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
   const cases = [
     {
       input: objectBlock({ name: 'config', attributes: [{ name: 'debug', value: true }] }),
       label: 'Object',
-      color: '#2563eb',
+      color: categoricalColorAt(lightCategorical, 0),
       content: 'true',
     },
     {
       input: typeBlock({ name: 'Result', definition: 'Ok | Err' }),
       label: 'Type',
-      color: '#2563eb',
+      color: categoricalColorAt(lightCategorical, 0),
       content: 'Ok | Err',
     },
     {
       input: classBlock({ name: 'Store', templates: ['T'], attributes: [{ name: 'size', type: 'number' }] }),
       label: 'Class',
-      color: '#15803d',
+      color: categoricalColorAt(lightCategorical, 2),
       content: 'size',
     },
     {
       input: instanceBlock({ name: 'store', className: 'Store', constructors: [{ params: ['cap'] }] }),
       label: 'Instance',
-      color: '#15803d',
+      color: categoricalColorAt(lightCategorical, 2),
       content: '(cap)',
     },
   ] as const;

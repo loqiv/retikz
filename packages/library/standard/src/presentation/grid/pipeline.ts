@@ -23,12 +23,6 @@ type GridLineBounds = GridBounds & {
   lineMaxY: number;
 };
 
-/** 使用非负取模判断格点序号是否命中主网格线周期；无序号的补入边界线返回 `false` */
-const isMajorLine = (index: number | undefined, major: CanonicalGridLine['major']): boolean => {
-  if (major === undefined || index === undefined) return false;
-  return (((index - major.offset) % major.every) + major.every) % major.every === 0;
-};
-
 /** 创建单条网格线的核心直线路径，并拆分 `zIndex` 与描边样式 */
 const createGridLinePath = (from: Position, to: Position, style: IRStandardPathStrokeStyle | undefined): IRPath => {
   const { zIndex, ...appearance } = style ?? {};
@@ -60,10 +54,16 @@ const appendGridLines = (
     includeBoundary: line.includeBoundary,
   });
 
+  const { major } = line;
   lattice.forEach(item => {
     const from: Position = isVertical ? [item.value, bounds.lineMinY] : [bounds.lineMinX, item.value];
     const to: Position = isVertical ? [item.value, bounds.lineMaxY] : [bounds.lineMaxX, item.value];
-    const resolvedStyle = isMajorLine(item.index, line.major) ? { ...line.style, ...line.major?.style } : line.style;
+    const resolvedStyle =
+      major !== undefined &&
+      item.index !== undefined &&
+      (((item.index - major.offset) % major.every) + major.every) % major.every === 0
+        ? { ...line.style, ...major.style }
+        : line.style;
     paths.push(createGridLinePath(from, to, resolvedStyle));
   });
 };

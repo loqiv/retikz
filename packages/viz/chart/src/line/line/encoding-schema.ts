@@ -11,7 +11,7 @@ import {
   hasValidChartFacet,
 } from '../../_chart/schemas';
 
-/** 折线图的精确字段映射 schema */
+/** 折线图字段编码映射 */
 export const LineChartEncodingsSchema = strictObject({
   x: createChartPositionEncodingSchema('x', 'Line'),
   y: createChartPositionEncodingSchema('y', 'Line'),

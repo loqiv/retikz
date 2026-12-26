@@ -1,11 +1,16 @@
 import type { CanonicalTheme } from '@retikz/core';
+import { categoricalColorAt } from '@retikz/core';
 
 import type { PlotThemeDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { buildNeutralPlotDefaults, getNeutralAxisRules, resolvePlotThemeRegistry } from '../../providers';
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';
+
+/** 从分类调色板按序号循环取色，供编译期默认颜色分配与图例共享 */
+export const paletteColorAt = (palette: ReadonlyArray<string>, index: number): string =>
+  categoricalColorAt(palette, index);
 
 type DefaultsLayer = Readonly<{
   kind: PlotThemeLayerKind;
@@ -14,30 +19,13 @@ type DefaultsLayer = Readonly<{
   rules?: ReadonlyArray<IRPlotAxisRule>;
 }>;
 
-const sourceRecordsOf = (layers: ReadonlyArray<DefaultsLayer>) =>
-  layers.map(layer => ({
-    kind: layer.kind,
-    path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
-  }));
-
-const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
-  layers.flatMap(layer =>
-    (layer.rules ?? []).map((rule, index) => ({
-      kind: layer.kind,
-      sourcePath: layer.path,
-      path: layer.path + '/plotRules/' + index,
-      rule,
-    })),
-  );
-
 /**
  * 依次按中性主题基线、命名的 Plot 主题定义与 Plot 自身默认配置级联解析最终视觉默认值与检查记录
  * @param canonicalTheme 当前生效的 Core 规范化主题
  * @param input Plot 节点上直接声明的 `defaultPlot` 与 `plotRules`
  * @param plotThemeDefinitions 可选的命名 Plot 主题定义列表
  * @returns 包含最终默认值、生效层级记录、坐标轴规则记录与完整调色板的解析结果
- * @throws {RetikzPlotError} 当 `canonicalTheme.name` 未在 `plotThemeDefinitions` 中注册，或主题解析回调抛出异常时抛出
+ * @throws {RetikzPlotError} 当 `plotThemeDefinitions` 存在重名定义、`canonicalTheme.name` 未注册或主题解析回调抛出异常时抛出
  */
 export const resolvePlotTheme = (
   canonicalTheme: CanonicalTheme,
@@ -48,7 +36,11 @@ export const resolvePlotTheme = (
   const definitions = resolvePlotThemeRegistry(plotThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
-    throw new RetikzPlotError("Plot theme '" + name + "' is not registered.");
+    const available = [...definitions.keys()].sort();
+    throw new RetikzPlotError("Plot theme '" + name + "' is not registered.", {
+      code: RetikzPlotErrorCode.ProviderUnknown,
+      details: { providerKey: name, available },
+    });
   }
 
   const layers: Array<DefaultsLayer> = [
@@ -90,7 +82,6 @@ export const resolvePlotTheme = (
   if (
     palette === undefined ||
     palette.categorical === undefined ||
-    palette.series === undefined ||
     palette.sequential === undefined ||
     palette.diverging === undefined ||
     palette.shape === undefined
@@ -101,15 +92,27 @@ export const resolvePlotTheme = (
   return {
     ...(name === undefined ? {} : { name }),
     mode,
-    defaults,
-    layers: sourceRecordsOf(layers),
-    rules: ruleSourcesOf(layers),
-    palette: {
-      categorical: [...palette.categorical],
-      series: [...palette.series],
-      sequential: palette.sequential,
-      diverging: palette.diverging,
-      shape: [...palette.shape],
+    defaults: {
+      ...defaults,
+      palette: {
+        categorical: [...palette.categorical],
+        sequential: palette.sequential,
+        diverging: palette.diverging,
+        shape: [...palette.shape],
+      },
     },
+    layers: layers.map(layer => ({
+      kind: layer.kind,
+      path: layer.path,
+      ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
+    })),
+    rules: layers.flatMap(layer =>
+      (layer.rules ?? []).map((rule, index) => ({
+        kind: layer.kind,
+        sourcePath: layer.path,
+        path: layer.path + '/plotRules/' + index,
+        rule,
+      })),
+    ),
   };
 };

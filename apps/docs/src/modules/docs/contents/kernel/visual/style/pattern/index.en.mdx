@@ -100,11 +100,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## Choose a motif
 
-| shape | Motif                                        | Useful options                                   |
-| ----- | -------------------------------------------- | ------------------------------------------------ |
-| lines | Horizontal lines; rotation produces hatching | strokeWidth, dashes, lineStyleCycle              |
-| dots  | Circles                                      | radius sets the dot radius; defaults to size / 5 |
-| grid  | Horizontal and vertical lines                | horizontalStyle, verticalStyle                   |
+| shape | Motif                                        | Useful options                                            |
+| ----- | -------------------------------------------- | --------------------------------------------------------- |
+| lines | Horizontal lines; rotation produces hatching | strokeWidth, dashes, `params.lineStyleCycle`              |
+| dots  | Circles                                      | `params.radius` sets the dot radius; defaults to size / 5 |
+| grid  | Horizontal and vertical lines                | `params.horizontalStyle`, `params.verticalStyle`          |
 
 <ComponentPreview files="pattern-builtins" size="sm" />
 
@@ -112,11 +112,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## Directional grids and line cycles
 
-Directional grid settings override the base line style for the corresponding direction.
+Directional grid settings live under `params.horizontalStyle` and `params.verticalStyle`, overriding the base line style for the corresponding direction.
 
 <ComponentPreview files="pattern-directional-grid" size="sm" />
 
-For lines, `lineStyleCycle` repeats styles across adjacent lines. `period` is an integer from 2 through 512. Override indices start at zero, must be unique, and must be less than period. The final tile size is size × period, while spacing remains size. Grid and dots do not consume this cycle.
+For lines, `params.lineStyleCycle` repeats styles across adjacent lines. `period` is an integer from 2 through 512. Override indices start at zero, must be unique, and must be less than period. The final tile size is size × period, while spacing remains size. Each built-in shape validates only its own `params` branch.
 
 <ComponentPreview files="pattern-line-cycle" size="sm" />
 

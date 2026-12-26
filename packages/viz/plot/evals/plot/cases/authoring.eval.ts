@@ -195,7 +195,7 @@ export const pairs: Array<[PlotCase, PlotCase]> = [
   [
     {
       id: 'P17',
-      task: stylesTask + '将整图的系列默认色板设为只有 #0f766e 一种颜色。',
+      task: stylesTask + '将整图的默认分类色板设为只有 #0f766e 一种颜色。',
       expected: {
         ...base,
         id: 'summary',
@@ -203,7 +203,7 @@ export const pairs: Array<[PlotCase, PlotCase]> = [
         height: 240,
         coordinate: cartesian,
         scales: [],
-        defaultPlot: { palette: { series: ['#0f766e'] } },
+        defaultPlot: { palette: { categorical: ['#0f766e'] } },
         marks: [point],
       },
     },

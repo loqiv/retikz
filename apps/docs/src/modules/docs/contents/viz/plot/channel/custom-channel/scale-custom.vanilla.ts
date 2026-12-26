@@ -2,7 +2,7 @@ import type { IRPlot } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
 
 import { scaleCustomRows } from './scale-custom.data';
-import { brandColorScale, easePositionScale, easePositionChannel } from './scale-custom.definition';
+import { brandColorScale, easePositionScale, easePositionScalePolicies } from './scale-custom.definition';
 
 const spec: IRPlot = {
   namespace: 'plot',
@@ -34,6 +34,9 @@ export const svg = renderPlot(
   { points: scaleCustomRows },
   {
     layout: { width: 420, height: 260 },
-    definitions: { scales: [easePositionScale, brandColorScale], channels: [easePositionChannel] },
+    definitions: {
+      scales: [easePositionScale, brandColorScale],
+      positionScalePolicies: easePositionScalePolicies,
+    },
   },
 );

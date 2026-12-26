@@ -1,4 +1,4 @@
-import type { ElementHandlers, HydrationHandlers } from '@retikz/render/hydration';
+import type { ElementHandlers, HydrationHandlers } from '@retikz/render';
 import type { AnyInputEmbed, AnyInputEmbedAdapter, InputChild, InputScene } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 import type { ReactNode, ReactElement } from 'react';

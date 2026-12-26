@@ -17,7 +17,7 @@ export const PairMeasureOperationKind = {
 /** 配对度量操作类型取值 */
 export type PairMeasureOperationKind = ValueOf<typeof PairMeasureOperationKind>;
 
-/** 从选中端点行映射字段的配置 */
+/** 关系端点选择与字段投影配置 */
 export const EndpointProjectionSchema = strictObject({
   selector: SelectorOperationSchema.describe('Selector choosing the endpoint source row'),
   fields: record(NonBlankStringSchema, NonBlankStringSchema)
@@ -27,7 +27,7 @@ export const EndpointProjectionSchema = strictObject({
     ),
 }).describe('Relation endpoint projection: selects one row per group and maps source fields to endpoint output fields');
 
-/** 从选中的两端行派生差值与文本字段的子算子配置 */
+/** 端点配对度量操作配置 */
 export const PairMeasureOperationSchema = union([
   strictObject({
     kind: literal(PairMeasureOperationKind.Difference).describe(
@@ -42,7 +42,7 @@ export const PairMeasureOperationSchema = union([
   }).describe('Difference pair measure operation'),
 ]).describe('Pair measure operation computed from selected source and target rows');
 
-/** 按组选择 source / target 并生成配对结果行的变换配置 */
+/** 关系派生变换参数 */
 export const RelateParamsSchema = strictObject({
   groupBy: GroupBySchema,
   source: EndpointProjectionSchema.describe('Source endpoint selector and field projection'),
@@ -55,7 +55,7 @@ export const RelateParamsSchema = strictObject({
   'Relate transform: select source and target rows per group and emit relation rows with projected endpoint fields',
 );
 
-/** RelateTransformSchema 的完整变换操作契约 */
+/** 关系派生变换配置 */
 export const RelateTransformSchema = createTransformSchema(BuiltinDataTransform.Relate, RelateParamsSchema).describe(
   'RelateTransform operation',
 );

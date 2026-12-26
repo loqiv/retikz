@@ -1,30 +1,85 @@
-import { isWaapiAnimationStyleOwned } from '../../animation/binding';
 import type { SvgNode } from '../../svg';
+import { runBestEffortCleanup } from '../shared';
+import { isWaapiAnimationStyleOwned } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/** SVG 原地 commit 的可逆 mutation journal */
-export type MutationJournal = Readonly<{
-  mutate: (apply: () => void, undo: () => void) => void;
-  rollback: () => void;
+/** `reconcileElement` 的可选控制项 */
+type ReconcileElementOptions = Readonly<{
+  preserveExternalAttributes?: boolean;
+  previouslyOwnedAttributes?: ReadonlySet<string>;
+  previouslyOwnedStyles?: ReadonlySet<string>;
+  reconcileChildren?: boolean;
 }>;
 
-/** 创建按执行逆序恢复 DOM mutation 的 journal */
-export const createMutationJournal = (): MutationJournal => {
-  const undoActions: Array<() => void> = [];
-  return Object.freeze({
-    mutate: (apply, undo) => {
-      undoActions.push(undo);
-      apply();
-    },
-    rollback: () => {
-      for (let index = undoActions.length - 1; index >= 0; index -= 1) undoActions[index]();
-      undoActions.length = 0;
-    },
-  });
+/** 为单个由渲染器托管的属性记录可逆更新 */
+const reconcileAttribute = (
+  element: SVGElement,
+  key: string,
+  value: string | undefined,
+  journal: MutationJournal,
+): void => {
+  const previous = element.getAttribute(key);
+  if (previous === value || (previous === null && value === undefined)) return;
+
+  journal.mutate(
+    () => (value === undefined ? element.removeAttribute(key) : element.setAttribute(key, value)),
+    () => (previous === null ? element.removeAttribute(key) : element.setAttribute(key, previous)),
+  );
 };
 
-/** 从 SvgNode descriptor 创建尚未接入 身份索引 的 SVG subtree */
+/** 为单个由渲染器托管的内联样式属性记录可逆更新 */
+const reconcileStyle = (
+  element: SVGElement,
+  key: string,
+  value: string | undefined,
+  journal: MutationJournal,
+): void => {
+  const previous = element.style.getPropertyValue(key);
+  if (previous === (value ?? '')) return;
+
+  journal.mutate(
+    () => (value === undefined ? element.style.removeProperty(key) : element.style.setProperty(key, value)),
+    () => (previous.length === 0 ? element.style.removeProperty(key) : element.style.setProperty(key, previous)),
+  );
+};
+
+/** 提取描述节点在非身份对账路径下使用的稳定匹配键 */
+const descriptorKey = (node: SvgNode): string | undefined => {
+  const publicId = node.attrs['data-retikz-id'];
+  if (publicId !== undefined) return `public:${String(publicId)}`;
+  return node.attrs.id === undefined ? undefined : `id:${node.attrs.id}`;
+};
+
+/** 提取既有 SVG 元素在非身份对账路径下使用的稳定匹配键 */
+const elementKey = (element: Element): string | undefined => {
+  const publicId = element.getAttribute('data-retikz-id');
+  if (publicId !== null) return `public:${publicId}`;
+
+  const id = element.getAttribute('id');
+
+  return id === null ? undefined : `id:${id}`;
+};
+
+/** SVG 原地提交使用的可逆 DOM 变更日志；回滚时按逆序尽力撤销全部变更并重抛首个错误 */
+export class MutationJournal {
+  private readonly undoActions: Array<() => void> = [];
+
+  /** 先登记撤销回调再执行变更，确保中途失败仍可回滚 */
+  mutate(apply: () => void, undo: () => void): void {
+    this.undoActions.push(undo);
+    apply();
+  }
+
+  /** 按执行逆序撤销所有已记录的变更并清空日志 */
+  rollback(): void {
+    const pending = [...this.undoActions].reverse();
+    this.undoActions.length = 0;
+    runBestEffortCleanup(pending);
+  }
+}
+
+/** 根据 SVG 描述节点创建尚未写入身份索引的 DOM 子树 */
 export const createSvgElement = (document: Document, node: SvgNode): SVGElement => {
   const element = document.createElementNS(SVG_NAMESPACE, node.tag);
 
@@ -43,56 +98,7 @@ export const createSvgElement = (document: Document, node: SvgNode): SVGElement 
   return element;
 };
 
-/** 对单个 renderer-owned attribute 记录可逆更新 */
-const reconcileAttribute = (
-  element: SVGElement,
-  key: string,
-  value: string | undefined,
-  journal: MutationJournal,
-): void => {
-  const previous = element.getAttribute(key);
-  if (previous === value || (previous === null && value === undefined)) return;
-
-  journal.mutate(
-    () => (value === undefined ? element.removeAttribute(key) : element.setAttribute(key, value)),
-    () => (previous === null ? element.removeAttribute(key) : element.setAttribute(key, previous)),
-  );
-};
-
-/** 对单个 renderer-owned inline style 记录可逆更新 */
-const reconcileStyle = (
-  element: SVGElement,
-  key: string,
-  value: string | undefined,
-  journal: MutationJournal,
-): void => {
-  const previous = element.style.getPropertyValue(key);
-  if (previous === (value ?? '')) return;
-
-  journal.mutate(
-    () => (value === undefined ? element.style.removeProperty(key) : element.style.setProperty(key, value)),
-    () => (previous.length === 0 ? element.style.removeProperty(key) : element.style.setProperty(key, previous)),
-  );
-};
-
-/** 提取 descriptor 在非 identity reconcile 路径使用的稳定候选 key */
-const descriptorKey = (node: SvgNode): string | undefined => {
-  const publicId = node.attrs['data-retikz-id'];
-  if (publicId !== undefined) return `public:${String(publicId)}`;
-  return node.attrs.id === undefined ? undefined : `id:${node.attrs.id}`;
-};
-
-/** 提取既有 SVG element 在非 identity reconcile 路径使用的稳定候选 key */
-const elementKey = (element: Element): string | undefined => {
-  const publicId = element.getAttribute('data-retikz-id');
-  if (publicId !== null) return `public:${publicId}`;
-
-  const id = element.getAttribute('id');
-
-  return id === null ? undefined : `id:${id}`;
-};
-
-/** 在 parent 后缀 children 中定位与 descriptor tag/key 匹配的复用候选 */
+/** 在父节点的后缀子元素中查找与描述节点标签和匹配键一致的复用候选 */
 export const findElementCandidate = (parent: SVGElement, start: number, node: SvgNode): SVGElement | undefined => {
   const key = descriptorKey(node);
   const children = parent.childNodes;
@@ -107,16 +113,19 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
   return undefined;
 };
 
-/** 把 descriptor 原地 reconcile 到既有元素并记录所有可逆变更 */
+/** 将描述节点原地同步到既有 SVG 元素，并将全部变更记录到日志以便回滚 */
 export const reconcileElement = (
   element: SVGElement,
   node: SvgNode,
   journal: MutationJournal,
-  preserveExternalAttributes: boolean,
-  previouslyOwnedAttributes: ReadonlySet<string> = new Set(),
-  previouslyOwnedStyles: ReadonlySet<string> = new Set(),
-  reconcileChildren = true,
+  options: ReconcileElementOptions = {},
 ): void => {
+  const {
+    preserveExternalAttributes = false,
+    previouslyOwnedAttributes = new Set<string>(),
+    previouslyOwnedStyles = new Set<string>(),
+    reconcileChildren = true,
+  } = options;
   const nextAttributes = new Map(
     Object.entries(node.attrs)
       .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
@@ -204,7 +213,7 @@ export const reconcileElement = (
       );
     }
 
-    reconcileElement(candidate, desired, journal, false);
+    reconcileElement(candidate, desired, journal);
   }
 
   while (element.childNodes.length > desiredChildren.length) {

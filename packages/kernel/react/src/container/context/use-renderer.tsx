@@ -1,4 +1,4 @@
-import type { RenderMode } from '@retikz/render/runtime';
+import type { RenderMode } from '@retikz/render';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext } from 'react';
 

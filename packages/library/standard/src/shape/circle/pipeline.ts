@@ -40,12 +40,9 @@ export const lowerCircle = (source: IRCircle): IRPath => {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: center },
-      {
-        type: 'step',
-        kind: 'circlePath',
-        radius,
-        ...(angles ? { ...angles, closed: source.closed ?? ShapeCloseMode.Chord } : {}),
-      },
+      angles
+        ? { type: 'step', kind: 'circlePath', radius, ...angles, closed: source.closed ?? ShapeCloseMode.Chord }
+        : { type: 'step', kind: 'circlePath', radius },
     ],
   };
 };

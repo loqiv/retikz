@@ -5,7 +5,7 @@ import { LegendSchema, SurfaceSchema } from '@retikz/standard/presentation';
 import { enum as zodEnum, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-/** Diagram 外框的基础字段契约，供实例 `frame` 与主题默认值片段复用 */
+/** Lane 外框基础字段配置 */
 export const LaneFrameBaseSchema = strictObject({
   legendPosition: zodEnum(Side).optional().describe('Physical side where the explicit Legend is docked.'),
   legendAlign: zodEnum([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End])
@@ -33,10 +33,10 @@ export const LaneFrameBaseSchema = strictObject({
   overflow: SurfaceSchema.shape.overflow.unwrap().optional().describe('Standard Surface content overflow policy.'),
 });
 
-/** 校验 Diagram 实例外框覆盖配置（含图例停靠、区域间距与 Surface 样式），至少包含一项字段 */
-export const LaneFrameSchema = LaneFrameBaseSchema.refine(value => Object.keys(value).length > 0, {
-  message: 'Diagram frame must contain at least one field.',
-}).describe('Diagram instance-level arrangement, spacing, and Surface overrides.');
+/** Lane 实例外框配置 */
+export const LaneFrameSchema = LaneFrameBaseSchema.describe(
+  'Diagram instance-level arrangement, spacing, and Surface overrides.',
+);
 
 /** 可 JSON 序列化的 Diagram 外框覆盖配置 */
 export type IRLaneFrame = ZodInfer<typeof LaneFrameSchema>;
@@ -48,35 +48,33 @@ export const createLaneArtifactBoundsSchema = (drawing: string) =>
     visualBounds: LayoutArtifactRectSchema.describe(`Conservative visual rectangle in ${drawing}-local coordinates.`),
   });
 
-/** 校验图示标题或说明区域的块级文本样式覆盖 */
+/** Lane 展示区文本样式配置 */
 const LanePresentationTextStyleSchema = strictObject({
   textColor: NodeSchema.shape.style.unwrap().shape.textColor,
   font: NodeSchema.shape.style.unwrap().shape.font,
   opacity: GraphicElementOpacitySchema.shape.opacity,
 }).describe('Block-level style overrides for one Diagram presentation text region.');
 
-/** 校验图示标题或说明区域的块级文本排版覆盖 */
+/** Lane 展示区文本排版配置 */
 const LanePresentationTextLayoutSchema = strictObject({
   textAlign: NodeSchema.shape.layout.unwrap().shape.textAlign,
   lineHeight: NodeSchema.shape.layout.unwrap().shape.lineHeight,
   maxTextWidth: NodeSchema.shape.layout.unwrap().shape.maxTextWidth,
 }).describe('Block-level layout overrides for one Diagram presentation text region.');
 
-/** 校验图示标题或说明文本区，包含内容与可选的块级样式及排版覆盖 */
+/** Lane 标题或说明文本区配置 */
 export const LanePresentationTextSchema = strictObject({
   text: TextBlockSchema.describe('Required Core TextBlock used as the presentation region content.'),
   style: LanePresentationTextStyleSchema.optional().describe('Optional text region style overrides.'),
   layout: LanePresentationTextLayoutSchema.optional().describe('Optional text region layout overrides.'),
 }).describe('Diagram presentation text region with content and block-level formatting.');
 
-/** 校验图示展示区配置（标题、说明与显式图例），至少包含一个区域 */
+/** Lane 展示区配置（标题、说明、图例） */
 export const LanePresentationSchema = strictObject({
   title: LanePresentationTextSchema.optional().describe('Optional title text region.'),
   description: LanePresentationTextSchema.optional().describe('Optional description text region.'),
   legend: LegendSchema.optional().describe('Optional explicit Standard Legend shown beside the drawing core.'),
-})
-  .refine(value => Object.keys(value).length > 0, { message: 'Diagram presentation must contain at least one region.' })
-  .describe('Diagram presentation regions outside a concrete drawing core.');
+}).describe('Diagram presentation regions outside a concrete drawing core.');
 
 /** 可 JSON 序列化的图示文本区配置（标题或说明） */
 export type IRLanePresentationText = ZodInfer<typeof LanePresentationTextSchema>;

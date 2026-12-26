@@ -36,9 +36,9 @@ export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & 
   row?: InputPlotFacetDimension;
   /** 列方向分面字段名或完整维度配置 */
   column?: InputPlotFacetDimension;
-  /** 分面模板对应的坐标视图 ID */
+  /** 显式指定的分面逻辑坐标视图 ID；缺省使用分面 `id` */
   view?: string;
-  /** 每个分面面板使用的坐标系配置 */
+  /** 分面排列拥有的坐标系配置；缺省继承 Plot 坐标系 */
   coordinate?: IRPlotCoordinateOperation;
   /** 生成分面面板时的视图 ID 模板 */
   viewIdTemplate?: string;
@@ -50,8 +50,8 @@ export type InputPlotScaffold = Omit<SharedScaffold, 'kind' | 'coordinate'> & {
   coordinate?: SharedScaffold['coordinate'];
   /** 当前轨道排列的间距配置 */
   spacing?: PlotView['spacing'];
-  /** 当前轨道排列的比例尺、坐标轴与网格合并解析策略 */
-  resolve?: PlotView['resolve'];
+  /** 当前轨道排列的比例尺、坐标轴与网格策略 */
+  policy?: PlotView['policy'];
 };
 
 /** 标记数组中可能提供位置轴绑定的字段；联合类型按成员判断 */

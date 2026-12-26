@@ -1,4 +1,4 @@
-import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render/animation';
+import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 

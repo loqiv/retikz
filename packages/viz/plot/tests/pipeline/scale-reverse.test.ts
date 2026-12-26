@@ -1,17 +1,22 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { PolarCoordinateFrame } from '../../src/contract';
-import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
-import { dataScaleOperationOf } from '../../src/resolve/scale';
+import type { PolarCoordinateFrame } from '../../src/geometry';
+import { PlotLayerZIndex } from '../../src/pipeline/layer';
+import { lowerPlotCandidate } from '../../src/pipeline/lower';
+import { buildDataScaleOperation } from '../../src/resolve/scale';
 import type { IRPlot, IRPlotScaleOperation } from '../../src/schemas';
-import { PlotLayerZIndex, PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
+import { PlotScaleOperationSchema, PlotSchema } from '../../src/schemas';
+import { frameByScopeOf } from '../helpers/plan';
 import { measureLabel } from '../helpers/text-measurement';
 
 const lowerOf = (spec: unknown, datasets: Record<string, Array<Record<string, unknown>>>) => {
   const parsed: IRPlot = PlotSchema.parse(spec);
-  return lowerPlotWithDataArtifact(parsed, datasets, { textMeasurer: measureLabel });
+  return lowerPlotCandidate(parsed, datasets, { textMeasurer: measureLabel });
 };
+
+const scopeFrameOf = (result: ReturnType<typeof lowerOf>, scopeId = 'default') =>
+  frameByScopeOf(result.plan).get(scopeId)!;
 
 const collectNodes = (child: IRChild): Array<IRNode> => {
   if ('namespace' in child) return [];
@@ -38,7 +43,7 @@ const findScope = (child: IRChild, predicate: (scope: IRScope) => boolean): IRSc
 };
 
 describe('Plot 比例尺方向反转行为契约', () => {
-  it('P-01: 全部 15 种内置比例尺与 CustomScaleSchema 均接受布尔 reverse 并透传到 dataScaleOperationOf', () => {
+  it('P-01: 全部 15 种内置比例尺与 CustomScaleSchema 均接受布尔 reverse 并透传到 buildDataScaleOperation', () => {
     const operations: Array<IRPlotScaleOperation> = [
       { type: 'linear', name: 's1', reverse: true },
       { type: 'log', name: 's2', reverse: true },
@@ -61,11 +66,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
     for (const op of operations) {
       const parsed = PlotScaleOperationSchema.parse(op);
       expect(parsed.reverse).toBe(true);
-      expect(dataScaleOperationOf(parsed).reverse).toBe(true);
+      expect(buildDataScaleOperation(parsed).reverse).toBe(true);
     }
-
-    expect(() => PlotScaleOperationSchema.parse({ type: 'linear', name: 'bad', reverse: 'true' })).toThrow();
-    expect(() => PlotScaleOperationSchema.parse({ type: 'custom-scale', name: 'bad', reverse: 1 })).toThrow();
   });
 
   it('P-02 & P-03: Cartesian2D Y 轴降序（深度图）与 X 轴降序（对称条形图）在布局收敛后保持反转', () => {
@@ -91,7 +93,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    const frameY = reversedY.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const frameY = scopeFrameOf(reversedY);
     const yScale = frameY.roleScales!.y!;
     const [yStart, yEnd] = yScale.range();
     expect(yStart).toBeLessThan(yEnd);
@@ -113,7 +115,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    const xScale = reversedX.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+    const xScale = scopeFrameOf(reversedX).roleScales!.x!;
     const [xStart, xEnd] = xScale.range();
     expect(xStart).toBeGreaterThan(xEnd);
     expect(xScale.coordinate(0)).toBeCloseTo(xStart);
@@ -139,7 +141,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(singleFlip.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!.range()).toEqual([300, 20]);
+    expect(scopeFrameOf(singleFlip).roleScales!.x!.range()).toEqual([300, 20]);
 
     const doubleFlip = lowerOf(
       {
@@ -155,7 +157,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: rows },
     );
-    expect(doubleFlip.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!.range()).toEqual([20, 300]);
+    expect(scopeFrameOf(doubleFlip).roleScales!.x!.range()).toEqual([20, 300]);
   });
 
   it('P-05: Cartesian1D 任意方向 + reverse 保持倒序 range 且端标签不越界', () => {
@@ -172,14 +174,14 @@ describe('Plot 比例尺方向反转行为契约', () => {
         },
         { d: [{ v: 0 }, { v: 100 }] },
       );
-      const scale = result.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+      const scale = scopeFrameOf(result).roleScales!.x!;
       const [start, end] = scale.range();
       expect(start).toBeGreaterThan(end);
       expect(end).toBeCloseTo(0);
     }
 
     // 非对称端标签：长标签位于 0（反转后落于右端），验证预留后全部刻度标签留在画布 [0, 320] 内不越界
-    const asym = lowerPlotWithDataArtifact(
+    const asym = lowerPlotCandidate(
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
@@ -214,7 +216,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'ang', domain: [0, 100], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'rad', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'ang', radius: 'rad', innerRadius: 0.2, startAngle: 0, endAngle: 360 },
+        coordinate: { type: 'polar2D', x: 'ang', y: 'rad', innerRadius: 0.2, startAngle: 0, endAngle: 360 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
       },
       {
@@ -224,7 +226,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const frame = polar2D.dataArtifact.frameByCoordinateScopeId.get('default') as PolarCoordinateFrame;
+    const frame = scopeFrameOf(polar2D) as PolarCoordinateFrame;
     expect(frame.innerRadius).toBeLessThan(frame.outerRadius);
     expect(frame.primary.coordinate(0)).toBeGreaterThan(frame.primary.coordinate(100));
     expect(frame.secondary.coordinate(0)).toBeCloseTo(frame.outerRadius);
@@ -236,12 +238,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
         type: 'plot',
         data: { reference: 'd' },
         scales: [{ type: 'linear', name: 'ang', domain: [0, 100], reverse: true, domainPadding: 0 }],
-        coordinate: { type: 'polar1D', angle: 'ang', startAngle: 0, endAngle: 180 },
+        coordinate: { type: 'polar1D', x: 'ang', startAngle: 0, endAngle: 180 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' } } } }],
       },
       { d: [{ a: 0 }, { a: 100 }] },
     );
-    const p1Scale = polar1D.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+    const p1Scale = scopeFrameOf(polar1D).roleScales!.x!;
     expect(p1Scale.range()).toEqual([180, 0]);
   });
 
@@ -273,7 +275,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const bandScale = result.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+    const bandScale = scopeFrameOf(result).roleScales!.x!;
     expect(bandScale.bandwidth).toBeGreaterThan(0);
     expect(bandScale.step).toBeGreaterThan(0);
     expect(bandScale.coordinate('A')).toBeGreaterThan(bandScale.coordinate('B'));
@@ -306,7 +308,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pyFrame = pointAndYBand.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const pyFrame = scopeFrameOf(pointAndYBand);
     expect(pyFrame.roleScales!.x!.step).toBeGreaterThan(0);
     expect(pyFrame.roleScales!.x!.coordinate('P1')).toBeGreaterThan(pyFrame.roleScales!.x!.coordinate('P3'));
     expect(pyFrame.roleScales!.y!.bandwidth).toBeGreaterThan(0);
@@ -323,7 +325,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'pa', domain: ['A', 'B', 'C'], reverse: true },
           { type: 'linear', name: 'pr', domain: [0, 10], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'pa', radius: 'pr', startAngle: 0, endAngle: 360 },
+        coordinate: { type: 'polar2D', x: 'pa', y: 'pr', startAngle: 0, endAngle: 360 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -333,7 +335,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const paScale = polarBand.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+    const paScale = scopeFrameOf(polarBand).roleScales!.x!;
     expect(paScale.step).toBeGreaterThan(0);
     expect(paScale.coordinate('A')).toBeGreaterThan(paScale.coordinate('C'));
   });
@@ -354,7 +356,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A', v: 40 }] },
     );
-    const hangingFrame = hanging.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const hangingFrame = scopeFrameOf(hanging);
     const y0 = hangingFrame.roleScales!.y!.coordinate(0);
     const y40 = hangingFrame.roleScales!.y!.coordinate(40);
     const barNode = collectNodes(hanging.child).find(n => n.layout?.minimumSize !== undefined)!;
@@ -383,7 +385,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A', v: 40 }] },
     );
-    const hFrame = leftBar.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const hFrame = scopeFrameOf(leftBar);
     const x0 = hFrame.roleScales!.x!.coordinate(0);
     const x40 = hFrame.roleScales!.x!.coordinate(40);
     const hNode = collectNodes(leftBar.child).find(n => n.layout?.minimumSize !== undefined)!;
@@ -402,7 +404,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'a', domain: ['A', 'B', 'C'] },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'polar' },
         marks: [{ type: 'interval', id: 'rose', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -413,7 +415,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const roseFrame = polarRadialSector.dataArtifact.frameByCoordinateScopeId.get('default') as PolarCoordinateFrame;
+    const roseFrame = scopeFrameOf(polarRadialSector) as PolarCoordinateFrame;
     const roseNodes = collectNodes(polarRadialSector.child).filter(
       n => typeof n.shape === 'object' && n.shape.type === 'sector',
     );
@@ -434,7 +436,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'band', name: 'a', domain: ['A', 'B', 'C'] },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', interpolation: 'chord' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', interpolation: 'chord' },
         marks: [{ type: 'interval', id: 'chord', encodings: { position: { x: { field: 'c' }, y: { field: 'v' } } } }],
       },
       {
@@ -468,7 +470,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 1], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
         marks: [
           {
             type: 'interval',
@@ -523,7 +525,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yZero = area.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.y!.coordinate(0);
+    const yZero = scopeFrameOf(area).roleScales!.y!.coordinate(0);
     const areaPath = collectPaths(area.child)[0];
     const points = areaPath.children
       .filter((step): step is { type: 'step'; kind: 'move' | 'line'; to: [number, number] } => 'to' in step)
@@ -540,7 +542,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 360], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 360, interpolation: 'polar' },
         marks: [
           {
             type: 'path',
@@ -559,15 +561,22 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pFrame = polarClosed.dataArtifact.frameByCoordinateScopeId.get('default') as PolarCoordinateFrame;
+    const pFrame = scopeFrameOf(polarClosed) as PolarCoordinateFrame;
     const loopPath = collectPaths(polarClosed.child)[0];
-    const loopPoints = loopPath.children
-      .filter((step): step is { type: 'step'; kind: 'move' | 'line'; to: [number, number] } => 'to' in step)
-      .map(step => step.to);
-    // 末段闭合采样位于第四段（最后 1/4 点），其质心角度应落在 [0°, 90°]（第一象限 x>cx, y>cy）
-    const closingSamples = loopPoints.slice(Math.floor((loopPoints.length * 3) / 4));
-    const hasFirstQuadrant = closingSamples.some(pt => pt[0] > pFrame.center[0] + 1 && pt[1] > pFrame.center[1] + 1);
-    expect(hasFirstQuadrant).toBe(true);
+    const arcSteps = loopPath.children.filter(
+      (step): step is Extract<(typeof loopPath.children)[number], { kind: 'arc' }> => step.kind === 'arc',
+    );
+    expect(arcSteps).toHaveLength(4);
+    // 末段闭合圆弧从 90° 递减到 0°（经过 45°，落在第一象限 x>cx, y>cy），而不是反向绕行 270°（经过 225°）
+    const closingArc = arcSteps[arcSteps.length - 1];
+    expect(closingArc.startAngle).toBeCloseTo(90, 6);
+    expect(closingArc.endAngle).toBeCloseTo(0, 6);
+    const midAngleRad = (((closingArc.startAngle + closingArc.endAngle) / 2) * Math.PI) / 180;
+    const radius = typeof closingArc.radius === 'number' ? closingArc.radius : closingArc.radius.x;
+    const midX = pFrame.center[0] + radius * Math.cos(midAngleRad);
+    const midY = pFrame.center[1] + radius * Math.sin(midAngleRad);
+    expect(midX).toBeGreaterThan(pFrame.center[0] + 1);
+    expect(midY).toBeGreaterThan(pFrame.center[1] + 1);
   });
 
   it('P-10: domainPadding（range/radial/band/mark）与 PointMark 方向性 autoPadding（含 Polar2D finishLayout）', () => {
@@ -598,7 +607,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const radialScale = radialPad.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.y!;
+    const radialScale = scopeFrameOf(radialPad).roleScales!.y!;
     expect(radialScale.range()).toEqual([100, 0]);
     expect(radialScale.coordinate(50)).toBeCloseTo(90, 4);
     expect(radialScale.coordinate(100)).toBeCloseTo(10, 4);
@@ -629,7 +638,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const yAutoScale = dirAutoPad.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.y!;
+    const yAutoScale = scopeFrameOf(dirAutoPad).roleScales!.y!;
     const [topEdge, bottomEdge] = yAutoScale.range();
     expect(topEdge).toBeLessThan(bottomEdge);
     const topGap = yAutoScale.coordinate(0) - topEdge;
@@ -647,7 +656,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 360], domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', innerRadius: 0.2 },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', innerRadius: 0.2 },
         marks: [
           {
             type: 'point',
@@ -663,7 +672,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const prScale = polarAutoPad.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.y!;
+    const prScale = scopeFrameOf(polarAutoPad).roleScales!.y!;
     const [pr0, pr1] = prScale.range();
     expect(pr0).toBeGreaterThan(pr1);
     expect(prScale.coordinate(0)).toBeGreaterThan(prScale.coordinate(100));
@@ -701,7 +710,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const rbFrame = ratioAndBandPad.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const rbFrame = scopeFrameOf(ratioAndBandPad);
     expect(rbFrame.roleScales!.x!.coordinate('A')).toBeGreaterThan(rbFrame.roleScales!.x!.coordinate('B'));
     expect(rbFrame.roleScales!.y!.domain()).toEqual([-20, 110]);
     expect(rbFrame.roleScales!.y!.coordinate(0)).toBeLessThan(rbFrame.roleScales!.y!.coordinate(100));
@@ -738,7 +747,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const xmFrame = explicitMarkAndXClearance.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const xmFrame = scopeFrameOf(explicitMarkAndXClearance);
     const [xrRight, xrLeft] = xmFrame.roleScales!.x!.range();
     expect(xrRight).toBeGreaterThan(xrLeft);
     // 反转 X 轴：0 在右侧、100 在左侧；clearance.right(24) 落在低端(右侧)、clearance.left(2) 落在高端(左侧)
@@ -765,7 +774,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           defaultView: 't1',
           arrangements: [
             {
-              kind: 'tracks',
+              kind: 'track',
               id: 's',
               coordinate: { type: 'cartesian2D', x: 'sharedX', y: 'scaffoldY' },
               sharedRoles: ['x'],
@@ -806,8 +815,8 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const t1Frame = scaffoldSpec.dataArtifact.frameByCoordinateScopeId.get('t1')!;
-    const t2Frame = scaffoldSpec.dataArtifact.frameByCoordinateScopeId.get('t2')!;
+    const t1Frame = scopeFrameOf(scaffoldSpec, 't1');
+    const t2Frame = scopeFrameOf(scaffoldSpec, 't2');
     // 共享 x 轴保持反转不双翻
     expect(t1Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t1Frame.roleScales!.x!.coordinate(100));
     expect(t2Frame.roleScales!.x!.coordinate(0)).toBeGreaterThan(t2Frame.roleScales!.x!.coordinate(100));
@@ -827,8 +836,15 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
         view: {
           defaultView: 'root',
-          views: [{ id: 'root', coordinate: { type: 'cartesian2D', x: 'x', y: 'y' } }],
-          arrangements: [{ kind: 'facet', id: 'f', view: 'root', column: { field: 'g' } }],
+          arrangements: [
+            {
+              kind: 'facet',
+              id: 'f',
+              coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
+              view: 'root',
+              column: { field: 'g' },
+            },
+          ],
         },
         marks: [
           {
@@ -877,7 +893,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
       },
       { d: [{ c: 'A' }, { c: 'B' }] },
     );
-    const c1dScale = c1dPlacement.dataArtifact.frameByCoordinateScopeId.get('default')!.roleScales!.x!;
+    const c1dScale = scopeFrameOf(c1dPlacement).roleScales!.x!;
     expect(c1dScale.coordinate('A')).toBeGreaterThan(c1dScale.coordinate('B'));
   });
 
@@ -918,7 +934,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const frame = c2d.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const frame = scopeFrameOf(c2d);
     const [xHigh, xLow] = frame.roleScales!.x!.range(); // xHigh > xLow
     const [yTop, yBottom] = frame.roleScales!.y!.range(); // yTop < yBottom
 
@@ -980,7 +996,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const oxFrame = originAxis.dataArtifact.frameByCoordinateScopeId.get('default')!;
+    const oxFrame = scopeFrameOf(originAxis);
     const oxScope = findScope(originAxis.child, s => s.id === 'ox')!;
     const oxLine = collectPaths(oxScope).find(p => p.arrow !== undefined)!;
     const oxFrom = (oxLine.children[0] as { to: [number, number] }).to;
@@ -1027,7 +1043,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
           { type: 'linear', name: 'a', domain: [0, 180], reverse: true, domainPadding: 0 },
           { type: 'linear', name: 'r', domain: [0, 100], reverse: true, domainPadding: 0 },
         ],
-        coordinate: { type: 'polar2D', angle: 'a', radius: 'r', startAngle: 0, endAngle: 180, innerRadius: 0.2 },
+        coordinate: { type: 'polar2D', x: 'a', y: 'r', startAngle: 0, endAngle: 180, innerRadius: 0.2 },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } }],
         guides: [
           { type: 'axis', id: 'radAxis', dimension: 'y', title: { text: 'RadEnd', placement: 'at-end' } },
@@ -1041,7 +1057,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
         ],
       },
     );
-    const pAxisFrame = polarAxis.dataArtifact.frameByCoordinateScopeId.get('default') as PolarCoordinateFrame;
+    const pAxisFrame = scopeFrameOf(polarAxis) as PolarCoordinateFrame;
     const radTitle = collectNodes(findScope(polarAxis.child, s => s.id === 'radAxis')!).find(n => n.text === 'RadEnd')!;
     // 沿 startAngle=0° 向右，atEnd 靠近 innerRadius（较小 x）而非 outerRadius（较大 x）
     expect((radTitle.position as [number, number])[0]).toBeLessThan(

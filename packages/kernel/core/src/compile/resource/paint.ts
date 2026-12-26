@@ -22,6 +22,8 @@ import { formatResourceId, serializeResourceContent, createSceneResourceStore } 
 import { encodePathCommandSequence } from './path';
 import { recordCanonicalRegistrar } from './registration';
 
+const SIMPLE_STROKE_PATH_KEYS: ReadonlySet<string> = new Set(['commands', 'stroke', 'strokeWidth', 'type']);
+
 /** 路径图元复用命令专用序列化，其余字段保留完整 JSON 内容语义 */
 const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   if (primitive.type !== 'path') return serializeResourceContent(primitive);
@@ -29,7 +31,7 @@ const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   // ⚡常用描边路径直接输出有序字段；任何其它字段都进入完整序列化，避免遗漏扩展内容
   if (
     (primitive.stroke === undefined || typeof primitive.stroke === 'string') &&
-    keys.every(key => key === 'commands' || key === 'stroke' || key === 'strokeWidth' || key === 'type')
+    keys.every(key => SIMPLE_STROKE_PATH_KEYS.has(key))
   ) {
     return `{"commands":[${encodePathCommandSequence(primitive.commands)}]${primitive.stroke === undefined ? '' : `,"stroke":${JSON.stringify(primitive.stroke)}`}${primitive.strokeWidth === undefined ? '' : `,"strokeWidth":${JSON.stringify(primitive.strokeWidth)}`},"type":"path"}`;
   }
@@ -48,10 +50,6 @@ const serializePatternPrimitive = (primitive: ScenePrimitive): string => {
   }
   return `{${fields.join(',')}}`;
 };
-
-/** 图案外层字段固定，逐图元处理而不重复遍历完整声明 */
-const serializePatternTile = (tile: CompiledPatternTile): string =>
-  `{${tile.background === undefined ? '' : `"background":${JSON.stringify(tile.background)},`}"motif":[${tile.motif.map(serializePatternPrimitive).join(',')}]${tile.rotation === undefined ? '' : `,"rotation":${JSON.stringify(tile.rotation)}`},"size":${JSON.stringify(tile.size)}}`;
 
 /** 登记已解析的绘制资源，普通颜色直接返回 */
 export type RegisterPaint = (paint: InputPaintResolution | undefined) => PaintValue | undefined;
@@ -74,7 +72,7 @@ const emitPatternTile = (
 ): CompiledPatternTile => {
   const {
     spec,
-    pattern: { definition, size, style, fill },
+    pattern: { definition, size, params, style, fill, resolveLineStyle },
   } = resolution;
   const allowed = new Set<string>();
   const bind: RegisterPaint = paint => {
@@ -85,18 +83,14 @@ const emitPatternTile = (
   const bindLine = (line: PatternLineResolution): CanonicalPatternLineStyle => ({ ...line, stroke: bind(line.stroke) });
   const context: PatternEmitContext = {
     size,
-    ...bindLine(style.base),
+    ...bindLine(style),
     fill: bind(fill),
     fillRule: spec.fillRule,
     ...resolveGraphicOpacity(spec.opacity),
-    radius: spec.radius,
+    params,
+    resolveLineStyle: override => bindLine(resolveLineStyle(override)),
     round,
   };
-  if (spec.background !== undefined) context.background = spec.background;
-  if (style.horizontalStyle !== undefined) context.horizontalStyle = bindLine(style.horizontalStyle);
-  if (style.verticalStyle !== undefined) context.verticalStyle = bindLine(style.verticalStyle);
-  if (style.lineStyleCycle !== undefined)
-    context.lineStyleCycle = { period: style.lineStyleCycle.period, styles: style.lineStyleCycle.styles.map(bindLine) };
   let emitted: PatternEmitOutput;
 
   try {
@@ -192,7 +186,9 @@ export const createPaintRegistry = (round: (n: number) => number): PaintRegistry
     const id = formatResourceId(
       'paint',
       // ⚡复用登记缓存键的规范声明，图元仍走完整内容序列化，不改变字段或摘要语义
-      'tile' in resource ? `{"spec":${specKey},"tile":${serializePatternTile(resource.tile)}}` : `{"spec":${specKey}}`,
+      'tile' in resource
+        ? `{"spec":${specKey},"tile":{${resource.tile.background === undefined ? '' : `"background":${JSON.stringify(resource.tile.background)},`}"motif":[${resource.tile.motif.map(serializePatternPrimitive).join(',')}]${resource.tile.rotation === undefined ? '' : `,"rotation":${JSON.stringify(resource.tile.rotation)}`},"size":${JSON.stringify(resource.tile.size)}}}`
+        : `{"spec":${specKey}}`,
     );
     resource.id = id;
     const reference = importResource(resource);

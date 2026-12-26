@@ -1,20 +1,23 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Render 后端物化与 会话更新的 trace 阶段词汇 */
+/** 渲染后端与会话提交的性能追踪环节 */
 export const RenderTracePhase = {
-  /** 完整 Scene 的后端提交 */
+  /** 完整场景渲染提交 */
   Commit: 'commit',
-  /** renderer 的增量或全量更新 */
+  /** 增量或全量场景更新 */
   Update: 'update',
 } as const;
 
-/** Render trace 阶段名称 */
+/** 渲染性能追踪环节名称 */
 export type RenderTracePhase = ValueOf<typeof RenderTracePhase>;
 
-/** Render 后端工作量计数单位 */
+/** 渲染性能追踪的工作量计数单位 */
 export const RenderTraceUnit = {
-  /** 后端处理的 Scene 图元 */
+  /** 后端处理的场景图元 */
   ScenePrimitive: 'scene-primitive',
+  /** 运行时单次场景变更提交 */
+  SceneChange: 'scene-change',
 } as const;
 
+/** 渲染性能追踪计数单位名称 */
 export type RenderTraceUnit = ValueOf<typeof RenderTraceUnit>;

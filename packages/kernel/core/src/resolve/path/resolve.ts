@@ -14,7 +14,6 @@ import {
 import { resolvePaint } from '../resource';
 import { mergePathStyle, resolveContextualColor, resolveDropShadow, resolveGraphicOpacity } from '../style';
 import { createTextBlockResolver, resolveTextLineColors } from '../text';
-import type { LabelTextColorSource } from '../text';
 import { resolvePathDefinition, resolveStrokePathProviders } from './provider';
 import type {
   CanonicalPath,
@@ -44,6 +43,15 @@ const LABEL_POSITION: Record<PathLabelPosition, number> = {
   'very-near-end': 0.875,
   'at-end': 1,
 };
+
+/**
+ * 将路径标签位置关键字或数值折算为沿线比例
+ * @description 覆盖全部 7 种 `PathLabelPosition` 关键字；传入数值时不做校验或截断原样透传（持久化合法范围由 `PathLabelSchema` 约束），省略或传入 `undefined` 时默认返回 `0.5`
+ * @param position 可选路径标签位置关键字或数值比例
+ * @returns 沿线位置比例
+ */
+export const pathLabelPositionRatioOf = (position?: PathLabelPosition | number): number =>
+  position === undefined ? 0.5 : typeof position === 'number' ? position : LABEL_POSITION[position];
 
 /** 判断 Path 是否为内置 Stroke 宿主 */
 const isBuiltinStrokePath = (path: PathColorSource): boolean =>
@@ -122,12 +130,7 @@ const canonicalizeLabelPlacement = <TLabel extends PathLabelGeometryOptions>(
     ...label,
     positionMode,
     positionGeometry: label.positionGeometry ?? (positionMode === 'step' ? 'original' : 'rounded'),
-    position:
-      label.position === undefined
-        ? 0.5
-        : typeof label.position === 'number'
-          ? label.position
-          : LABEL_POSITION[label.position],
+    position: pathLabelPositionRatioOf(label.position),
     side,
     distance: label.distance ?? 4,
     keepUpright: label.keepUpright ?? true,
@@ -198,6 +201,7 @@ const canonicalizeStep = (
 
   if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
   if (step.kind === 'bend') {
+    if ('outAngle' in step || 'inAngle' in step) return { ...step, label };
     return {
       ...step,
       label,
@@ -207,19 +211,12 @@ const canonicalizeStep = (
   }
 
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') {
-    return { ...step, label, closed: step.closed ?? 'chord' };
+    if ('startAngle' in step) return { ...step, label, closed: step.closed ?? 'chord' };
+    return { ...step, label, closed: step.closed ?? 'closed' };
   }
 
   return { ...step, label };
 };
-
-/** 按原顺序补齐每个路径步骤的默认值 */
-const canonicalizeSteps = (
-  steps: ReadonlyArray<StepColorSource> | undefined,
-  canAutomaticallyInterrupt: boolean,
-  resolveText: ReturnType<typeof createLabelTextResolver>,
-): Array<CanonicalPathStep> | undefined =>
-  steps?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, resolveText));
 
 /** 合入路径样式并展开步骤、标签与阴影默认值，填充和描边资源随后解析 */
 const canonicalizePath = (
@@ -247,7 +244,7 @@ const canonicalizePath = (
     fillOpacity: 1,
     strokeOpacity: 1,
     ...resolveGraphicOpacity(opacity),
-    children: canonicalizeSteps(children, canAutomaticallyInterrupt, resolveText),
+    children: children?.map(step => canonicalizeStep(step, canAutomaticallyInterrupt, resolveText)),
     marks: marks?.map(mark => {
       const positionMode = mark.positionMode ?? DEFAULT_MARK_POSITION_MODE;
       return {
@@ -275,17 +272,6 @@ const resolvePathPaint = (
 ): Exclude<IRPaintValue, number> | undefined =>
   typeof value === 'number' ? resolveContextualColor(value, { masterColor, mode: context.mode, fieldPath }) : value;
 
-/** 逐行解析路径标签的数值颜色 */
-const resolvePathLabelText = (
-  text: IRPathLabel['text'],
-  masterColor: string | undefined,
-  mode: PathResolveContext['mode'],
-  fieldPath: PropertyPath,
-): LabelTextColorSource =>
-  Array.isArray(text)
-    ? text.map((line, index) => resolveTextLineColors(line, masterColor, mode, [...fieldPath, index]))
-    : text;
-
 /** 确定路径标签的文字主色，并据此解析行级与片段颜色 */
 export const resolvePathLabelColors = (
   label: IRPathLabel,
@@ -307,7 +293,9 @@ export const resolvePathLabelColors = (
   return {
     ...source,
     ...(resolvedTextColor === undefined ? {} : { textColor: resolvedTextColor }),
-    text: resolvePathLabelText(text, textMaster, mode, [...fieldPath, 'text']),
+    text: Array.isArray(text)
+      ? text.map((line, index) => resolveTextLineColors(line, textMaster, mode, [...fieldPath, 'text', index]))
+      : text,
   };
 };
 

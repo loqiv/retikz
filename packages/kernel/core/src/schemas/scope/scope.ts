@@ -32,12 +32,12 @@ export const ScopeBoundingShape = {
 /** scope 包络形状名联合（'rectangle' | 'circle'） */
 export type ScopeBoundingShape = ValueOf<typeof ScopeBoundingShape>;
 
-/** Scope 锚点对齐的父坐标系目标 */
+/** 作用域锚点对齐目标 */
 export const ScopePositionTargetSchema = union([PositionSchema, NodeTargetSchema]).describe(
   'Parent-frame Cartesian point or previously resolved Node, Coordinate, or Scope target.',
 );
 
-/** 将变换后的 Scope 自身锚点对齐到目标 */
+/** 作用域锚点对齐定位配置 */
 export const ScopeAnchorPositionSchema = strictObject({
   kind: literal('anchor'),
   target: ScopePositionTargetSchema.describe('Alignment target resolved in the parent coordinate frame.'),
@@ -46,12 +46,12 @@ export const ScopeAnchorPositionSchema = strictObject({
   ),
 }).describe('Align a transformed scope point to a parent-frame target.');
 
-/** Scope 原点位置或最终锚点对齐 */
+/** 作用域原点或锚点定位配置 */
 export const ScopePositionSchema = union([PositionSchema, ScopeAnchorPositionSchema]).describe(
   'Parent-frame origin position applied outside local transforms, or final transformed-envelope anchor alignment.',
 );
 
-/** 校验容器变换、样式继承、命名空间与最终放置等作用域属性 */
+/** 作用域容器属性配置 */
 export const ScopePropertiesSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   theme: ThemeSchema.optional().describe('Sparse Theme override inherited by this Scope descendants.'),
@@ -87,7 +87,7 @@ export const ScopePropertiesSchema = strictObject({
   ...ElementParticipationSchema.shape,
 });
 
-/** 递归校验分组容器及其子项，保留局部变换与级联样式描述 */
+/** 作用域容器配置 */
 export const ScopeSchema = strictObject({
   type: literal('scope').describe('Discriminator marking this child as a scope container.'),
   ...ScopePropertiesSchema.shape,

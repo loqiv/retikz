@@ -64,9 +64,7 @@ export const resolveChartEncodingScales = <
     if (
       expected.family === 'position' &&
       resolvePositionScalePolicy(source.type, {
-        registry: context.runtime.scales,
-        channels: context.runtime.channels,
-        role: expected.positionRole,
+        positionScalePolicies: context.runtime.positionScalePolicies,
       }) === undefined
     ) {
       throw invalidEncoding(`Chart scale is incompatible with encoding "${consumer.slot}"`, path);
@@ -148,7 +146,16 @@ export const resolveChartEncodingScales = <
     if (mapping === undefined) continue;
 
     const scale = mappingScaleOf(context.encodings[consumer.slot]);
-    if (scale === undefined) continue;
+    if (scale === undefined) {
+      const scaleConsumer = consumer.scale;
+      if (scaleConsumer?.positionRole === undefined && scaleConsumer?.recipeFallback !== undefined) {
+        directEncodings[consumer.slot] = {
+          ...mapping,
+          scale: scaleConsumer.recipeFallback.name,
+        } satisfies CanonicalChartFieldMapping;
+      }
+      continue;
+    }
 
     const path = [...mappingPathOf(consumer.slot), 'scale'];
     let name: string;

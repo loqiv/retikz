@@ -1,6 +1,6 @@
 {/* Generated reference. Do not edit manually. */}
 
-## Definitions and registration
+## Built-in vocabularies and guards
 
 #### <ApiSourceLink label={"BuiltinDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={4}>BuiltinDataScale</ApiSourceLink>
 
@@ -26,7 +26,275 @@ export const BuiltinDataScale = {
 export type BuiltinDataScale = ValueOf<typeof BuiltinDataScale>;
 ```
 
-#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={65}>InputScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"BUILTIN_CONTINUOUS_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={41}>BUILTIN_CONTINUOUS_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_CONTINUOUS_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Linear,
+  BuiltinDataScale.Log,
+  BuiltinDataScale.Pow,
+  BuiltinDataScale.Sqrt,
+  BuiltinDataScale.Symlog,
+  BuiltinDataScale.Radial,
+  BuiltinDataScale.Time,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinContinuousDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={52}>BuiltinContinuousDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="Expanded type">
+
+```ts
+export type BuiltinContinuousDataScale = 'linear' | 'log' | 'pow' | 'radial' | 'sqrt' | 'symlog' | 'time';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type BuiltinContinuousDataScale = (typeof BUILTIN_CONTINUOUS_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_CATEGORICAL_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={55}>BUILTIN_CATEGORICAL_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_CATEGORICAL_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Band,
+  BuiltinDataScale.Point,
+  BuiltinDataScale.Ordinal,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinCategoricalDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={62}>BuiltinCategoricalDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="Expanded type">
+
+```ts
+export type BuiltinCategoricalDataScale = 'band' | 'ordinal' | 'point';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type BuiltinCategoricalDataScale = (typeof BUILTIN_CATEGORICAL_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_BINNED_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={65}>BUILTIN_BINNED_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_BINNED_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Quantize,
+  BuiltinDataScale.Quantile,
+  BuiltinDataScale.Threshold,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinBinnedDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={72}>BuiltinBinnedDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="Expanded type">
+
+```ts
+export type BuiltinBinnedDataScale = 'quantile' | 'quantize' | 'threshold';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type BuiltinBinnedDataScale = (typeof BUILTIN_BINNED_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"BUILTIN_GRADIENT_DATA_SCALES"} path={"packages/viz/data/src/scale/constants.ts"} startLine={75}>BUILTIN_GRADIENT_DATA_SCALES</ApiSourceLink>
+
+```ts
+export const BUILTIN_GRADIENT_DATA_SCALES = Object.freeze([
+  BuiltinDataScale.Sequential,
+  BuiltinDataScale.Diverging,
+] as const);
+```
+
+#### <ApiSourceLink label={"BuiltinGradientDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={81}>BuiltinGradientDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="expanded">
+
+<DocTab value="expanded" label="Expanded type">
+
+```ts
+export type BuiltinGradientDataScale = 'diverging' | 'sequential';
+```
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export type BuiltinGradientDataScale = (typeof BUILTIN_GRADIENT_DATA_SCALES)[number];
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={94}>isBuiltinDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name   | Type / signature           | Description                                              |
+| ---------- | ------ | -------------------------- | -------------------------------------------------------- |
+| Parameters | `kind` | `string`                   | Scale kind name to check                                 |
+| Returns    | —      | `kind is BuiltinDataScale` | Returns `true` when `kind` belongs to `BuiltinDataScale` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isBuiltinDataScale: (kind: string) => kind is BuiltinDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinContinuousDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={101}>isBuiltinContinuousDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name   | Type / signature                     | Description                                                            |
+| ---------- | ------ | ------------------------------------ | ---------------------------------------------------------------------- |
+| Parameters | `kind` | `string`                             | Scale kind name to check                                               |
+| Returns    | —      | `kind is BuiltinContinuousDataScale` | Returns `true` when `kind` belongs to `BUILTIN_CONTINUOUS_DATA_SCALES` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isBuiltinContinuousDataScale: (kind: string) => kind is BuiltinContinuousDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinCategoricalDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={109}>isBuiltinCategoricalDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name   | Type / signature                      | Description                                                             |
+| ---------- | ------ | ------------------------------------- | ----------------------------------------------------------------------- |
+| Parameters | `kind` | `string`                              | Scale kind name to check                                                |
+| Returns    | —      | `kind is BuiltinCategoricalDataScale` | Returns `true` when `kind` belongs to `BUILTIN_CATEGORICAL_DATA_SCALES` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isBuiltinCategoricalDataScale: (kind: string) => kind is BuiltinCategoricalDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinBinnedDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={117}>isBuiltinBinnedDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name   | Type / signature                 | Description                                                        |
+| ---------- | ------ | -------------------------------- | ------------------------------------------------------------------ |
+| Parameters | `kind` | `string`                         | Scale kind name to check                                           |
+| Returns    | —      | `kind is BuiltinBinnedDataScale` | Returns `true` when `kind` belongs to `BUILTIN_BINNED_DATA_SCALES` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isBuiltinBinnedDataScale: (kind: string) => kind is BuiltinBinnedDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isBuiltinGradientDataScale"} path={"packages/viz/data/src/scale/constants.ts"} startLine={125}>isBuiltinGradientDataScale</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name   | Type / signature                   | Description                                                          |
+| ---------- | ------ | ---------------------------------- | -------------------------------------------------------------------- |
+| Parameters | `kind` | `string`                           | Scale kind name to check                                             |
+| Returns    | —      | `kind is BuiltinGradientDataScale` | Returns `true` when `kind` belongs to `BUILTIN_GRADIENT_DATA_SCALES` |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isBuiltinGradientDataScale: (kind: string) => kind is BuiltinGradientDataScale;
+```
+
+</DocTab>
+
+</DocTabs>
+
+## Definitions and registration
+
+#### <ApiSourceLink label={"InputScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={66}>InputScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -61,7 +329,7 @@ export type InputScaleDefinition<TParams extends JsonObject> = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={77}>ScaleDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleDefinition"} path={"packages/viz/data/src/scale/contract.ts"} startLine={78}>ScaleDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -90,7 +358,7 @@ export type ScaleDefinition = InputScaleDefinition<JsonObject>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={85}>defineScale</ApiSourceLink>
+#### <ApiSourceLink label={"defineScale"} path={"packages/viz/data/src/scale/contract.ts"} startLine={86}>defineScale</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -229,7 +497,7 @@ export declare const resolveScale: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={43}>ScaleResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolveContext"} path={"packages/viz/data/src/scale/contract.ts"} startLine={44}>ScaleResolveContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -267,7 +535,7 @@ export type ScaleResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={21}>ScaleResolution</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleResolution"} path={"packages/viz/data/src/scale/contract.ts"} startLine={22}>ScaleResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -311,13 +579,13 @@ export type ScaleResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={8}>ScaleValue</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleValue"} path={"packages/viz/data/src/scale/contract.ts"} startLine={9}>ScaleValue</ApiSourceLink>
 
 ```ts
 export type ScaleValue = number | string;
 ```
 
-#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={11}>ScaleRebuildOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ScaleRebuildOptions"} path={"packages/viz/data/src/scale/contract.ts"} startLine={12}>ScaleRebuildOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -325,11 +593,11 @@ export type ScaleValue = number | string;
 
 <ApiTable>
 
-| Member    | Type                                                                                             | Default | Description                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clamp?`  | `boolean`                                                                                        | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
-| `domain?` | `readonly [`<br />`number,`<br />`number`<br />`] \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
-| `range?`  | `readonly [`<br />`number,`<br />`number`<br />`]`                                               | —       | Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range                                 |
+| Member    | Type                                                         | Default | Description                                                                                                                                             |
+| --------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clamp?`  | `boolean`                                                    | —       | Replacement clamping; omitted values retain the current setting                                                                                         |
+| `domain?` | `NumericRange \| ReadonlyArray<string \| number \| boolean>` | —       | Replaces the input domain (a two-element numeric range for continuous scales or a category array for discrete scales); omits to keep the current domain |
+| `range?`  | `NumericRange`                                               | —       | Replacement range (applied literally without implicitly re-applying `reverse`); omitted values retain the current range                                 |
 
 </ApiTable>
 
@@ -339,8 +607,8 @@ export type ScaleValue = number | string;
 
 ```ts
 export type ScaleRebuildOptions = {
-  domain?: readonly [number, number] | ReadonlyArray<string | number | boolean>;
-  range?: readonly [number, number];
+  domain?: NumericRange | ReadonlyArray<string | number | boolean>;
+  range?: NumericRange;
   clamp?: boolean;
 };
 ```

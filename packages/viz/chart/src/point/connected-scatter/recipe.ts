@@ -1,6 +1,8 @@
 import { BuiltinDataScale } from '@retikz/data';
-import type { IRPlotGuide } from '@retikz/plot';
-import { OrdinalScaleSchema, PlotGuide, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
+import { resolveUniqueId } from '@retikz/foundation';
+import type { JsonObject } from '@retikz/foundation';
+import type { IRPlotGuide, IRPlotOrdinalScale, IRPlotScaleOperation } from '@retikz/plot';
+import { OrdinalScaleSchema, PlotGuide, PlotMark } from '@retikz/plot';
 
 import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
@@ -23,6 +25,9 @@ import { ConnectedScatterChartSchema } from './schema';
 
 const DEFAULT_RANGE_INDEX = OrdinalScaleSchema.shape.rangeIndex.unwrap().parse({});
 
+const isOrdinalScale = (scale: IRPlotScaleOperation): scale is IRPlotOrdinalScale =>
+  scale.type === BuiltinDataScale.Ordinal;
+
 /** Connected Scatter exact schema、调度与消费检查共用的 encoding 顺序 */
 const connectedScatterChartEncodingSlots = ['x', 'y', 'order', 'series', 'row', 'column', 'facet'] as const;
 
@@ -31,6 +36,18 @@ const markPropertySlots = ['point', 'path', 'colorMode'] as const;
 const propertySlots = [...markPropertySlots, 'domainPadding', 'autoPadding'] as const;
 
 const seriesScaleName = chartRecipeId(PointChartType.ConnectedScatter, 'scale.series');
+
+const resolveMarkColorScaleNames = (
+  baseName: string,
+  occupied: ReadonlySet<string>,
+): Readonly<{ pointScale: string; pathScale: string }> => {
+  const taken = new Set(occupied);
+  const pointScale = resolveUniqueId(`${baseName}.point`, taken);
+  taken.add(pointScale);
+  const pathScale = resolveUniqueId(`${baseName}.path`, taken);
+
+  return { pointScale, pathScale };
+};
 
 const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatterChartEncodingSlots)[number]>> = [
   ...pointPositionFieldConsumersOf(PointChartType.ConnectedScatter),
@@ -61,7 +78,26 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
   resolveEncodings: context => {
     const resolution = resolveChartEncodingMappings(context, connectedScatterChartEncodingSlots, consumers);
     const spatial = chartSpatialResolutionOf(PointChartType.ConnectedScatter, context.encodings);
-    return spatial === undefined ? resolution : { ...resolution, spatial };
+    let encodings = resolution.encodings;
+
+    if (
+      getConnectedScatterColorMode(context.source.recipe.properties) === 'mark' &&
+      Object.hasOwn(encodings, 'series')
+    ) {
+      const series = encodings.series as JsonObject;
+      const baseName = typeof series.scale === 'string' ? series.scale : seriesScaleName;
+      const occupied = new Set<string>([
+        chartRecipeId(PointChartType.ConnectedScatter, 'scale.x'),
+        chartRecipeId(PointChartType.ConnectedScatter, 'scale.y'),
+        seriesScaleName,
+        ...resolution.scales.map(scale => scale.name),
+        ...(resolution.extensionScales ?? context.source.plotExtension?.scales ?? []).map(scale => scale.name),
+      ]);
+      const { pointScale, pathScale } = resolveMarkColorScaleNames(baseName, occupied);
+      encodings = { ...encodings, series: { ...series, pointScale, pathScale } };
+    }
+
+    return { ...resolution, encodings, ...(spatial === undefined ? {} : { spatial }) };
   },
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
@@ -90,34 +126,36 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     )
       return scales;
 
-    const series = context.encodings.encodings.series;
-    const name =
-      typeof series === 'string' ? seriesScaleName : ((series as { scale?: string }).scale ?? seriesScaleName);
+    const series = context.encodings.encodings.series as
+      | { scale?: string; pointScale?: string; pathScale?: string }
+      | string
+      | undefined;
+    const name = typeof series === 'string' ? seriesScaleName : (series?.scale ?? seriesScaleName);
     const original = scales.find(scale => scale.name === name);
-    if (original === undefined || !isBuiltinScaleOperation(original) || original.type !== BuiltinDataScale.Ordinal) {
+    if (original === undefined || !isOrdinalScale(original)) {
       throw new RetikzChartError({
         code: RetikzChartErrorCode.ResolvePlotInvalid,
         message: 'Connected Scatter mark colors require an ordinal series scale',
+        details: { path: ['recipe', 'encodings', 'series', 'scale'] },
       });
     }
 
     const step = original.rangeIndex?.step ?? DEFAULT_RANGE_INDEX.step;
     const offset = original.rangeIndex?.offset ?? DEFAULT_RANGE_INDEX.offset;
-
-    for (const role of ['point', 'path']) {
-      if (scales.some(scale => scale.name === `${name}.${role}`)) {
-        throw new RetikzChartError({
-          code: RetikzChartErrorCode.ResolvePlotInvalid,
-          message: `Connected Scatter generated scale name is occupied: ${name}.${role}`,
-        });
-      }
-    }
+    const occupied = new Set(scales.map(scale => scale.name));
+    const fallbackNames = resolveMarkColorScaleNames(name, occupied);
+    const pointScale =
+      typeof series === 'object' && typeof series.pointScale === 'string'
+        ? series.pointScale
+        : fallbackNames.pointScale;
+    const pathScale =
+      typeof series === 'object' && typeof series.pathScale === 'string' ? series.pathScale : fallbackNames.pathScale;
 
     return [
       ...scales,
-      ...(['point', 'path'] as const).map((role, index) => ({
+      ...([pointScale, pathScale] as const).map((scaleName, index) => ({
         ...original,
-        name: `${name}.${role}`,
+        name: scaleName,
         rangeIndex: {
           step: step * 2,
           offset: offset + index * step,

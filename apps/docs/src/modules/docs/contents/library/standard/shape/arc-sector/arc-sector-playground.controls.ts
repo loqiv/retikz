@@ -142,7 +142,7 @@ export const previewControlContract = {
     'Arc.radius',
     'Arc.startAngle',
     'Arc.endAngle',
-    'Arc.close',
+    'Arc.closed',
     'Sector.radius',
     'Sector.innerRadius',
     'Sector.startAngle',

@@ -72,11 +72,18 @@ export const resolveLaneFoundation = (
       explicitFrame?.legendAlign !== undefined ||
       explicitFrame?.drawingLegendGap !== undefined)
   ) {
+    const field =
+      explicitFrame.legendPosition !== undefined
+        ? 'legendPosition'
+        : explicitFrame.legendAlign !== undefined
+          ? 'legendAlign'
+          : 'drawingLegendGap';
     throw new RetikzLaneError({
       code: RetikzLaneErrorCode.ResolveInvalid,
       message: 'Diagram Frame Legend placement requires an explicit Presentation Legend.',
       details: {
         capability: 'lane-foundation',
+        path: ['frame', field],
         reason: 'Legend position, alignment, and drawing gap are invalid without a Presentation Legend.',
       },
     });

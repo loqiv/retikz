@@ -174,7 +174,7 @@ Contentless cells retain backgrounds, borders, padding, and reference regions. T
 
 `defaultCell.style` supplies the shared cell appearance; each cell can override individual fields.
 
-Font fields merge individually. `opacity.fill` affects only the background; `opacity` affects the whole cell. Use `fill: 'none'` to hide the background or `stroke: 'none'` to hide the border. Defaults are no border or rounding, gray / 0.14 backgrounds, and gray / 0.4 for Map keys.
+Font fields merge individually. `opacity.fill` affects only the background; `opacity` affects the whole cell. Use `fill: 'none'` to hide the background or `stroke: 'none'` to hide the border. Defaults are no border or rounding, `currentColor` / 0.14 backgrounds, and `currentColor` / 0.4 for Map keys.
 
 <ComponentPreview
   files={['array-styles', 'array-styles.preview.tsx']}

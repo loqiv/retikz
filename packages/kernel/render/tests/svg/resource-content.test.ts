@@ -2,8 +2,8 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AnimationControls } from '../../src/animation';
-import { bindWaapiDescriptorElements } from '../../src/animation/binding';
+import type { AnimationControls } from '../../src/_animation';
+import { bindWaapiDescriptorElements } from '../../src/runtime/svg/waapi';
 import { renderToSvgString } from '../../src/svg';
 
 const bindWaapiDescriptors = (root: Element): AnimationControls =>
@@ -116,6 +116,108 @@ describe('资源中的基础图元', () => {
     expect(svg).toContain('clip-path="url(#retikz-clip-resource-test-window)"');
     expect(svg).toContain('>A</tspan>');
   });
+});
+
+it('纯静态 Pattern 在多个具名宿主间共享单个 <pattern> 定义，嵌套含动画的 Pattern 仍按宿主隔离', () => {
+  const staticScene: Scene = {
+    animations: [],
+    layout: { x: 0, y: 0, width: 100, height: 100 },
+    primitives: ['A', 'B', 'C'].map(id => ({
+      type: 'rect',
+      id,
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      fill: { kind: 'resourceRef', id: 'dots' },
+    })),
+    resources: {
+      paints: [
+        {
+          kind: 'paint',
+          id: 'dots',
+          spec: { kind: 'pattern', shape: 'dots' },
+          tile: {
+            size: 10,
+            motif: [{ type: 'rect', x: 0, y: 0, width: 2, height: 2, fill: 'red' }],
+          },
+        },
+      ],
+      clips: [],
+    },
+  };
+  const staticRoot = document.createElement('div');
+  staticRoot.innerHTML = renderToSvgString(staticScene, { idPrefix: 'shared' });
+  const staticPatterns = staticRoot.querySelectorAll('defs > pattern');
+  expect(staticPatterns).toHaveLength(1);
+  expect(staticPatterns[0].getAttribute('id')).toBe('retikz-paint-shared-dots');
+  for (const id of ['A', 'B', 'C']) {
+    expect(staticRoot.querySelector(`[data-retikz-id="${id}"]`)?.getAttribute('fill')).toBe(
+      'url(#retikz-paint-shared-dots)',
+    );
+  }
+
+  const nestedAnimatedScene: Scene = {
+    animations: [],
+    layout: { x: 0, y: 0, width: 100, height: 100 },
+    primitives: ['A', 'B'].map(id => ({
+      type: 'rect',
+      id,
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      fill: { kind: 'resourceRef', id: 'outer' },
+    })),
+    resources: {
+      paints: [
+        {
+          kind: 'paint',
+          id: 'outer',
+          spec: { kind: 'pattern', shape: 'grid' },
+          tile: {
+            size: 10,
+            motif: [{ type: 'rect', x: 0, y: 0, width: 4, height: 4, fill: { kind: 'resourceRef', id: 'inner' } }],
+          },
+        },
+        {
+          kind: 'paint',
+          id: 'inner',
+          spec: { kind: 'pattern', shape: 'dots' },
+          tile: {
+            size: 4,
+            motif: [
+              {
+                type: 'rect',
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 2,
+                fill: 'blue',
+                animations: [
+                  {
+                    property: 'opacity',
+                    duration: 100,
+                    trigger: { onEvent: 'click' },
+                    keyframes: [
+                      { at: 0, value: 0 },
+                      { at: 1, value: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+      clips: [],
+    },
+  };
+  const nestedSvg = renderToSvgString(nestedAnimatedScene, { idPrefix: 'nested' });
+  expect(nestedSvg).toContain('id="retikz-paint-nested-outer-host-A"');
+  expect(nestedSvg).toContain('id="retikz-paint-nested-outer-host-B"');
+  expect(nestedSvg).toContain('id="retikz-paint-nested-inner-host-A"');
+  expect(nestedSvg).toContain('id="retikz-paint-nested-inner-host-B"');
 });
 
 it('隔离 Pattern 播放所属模块并将本地 ID 保留在 DOM 宿主索引之外', () => {

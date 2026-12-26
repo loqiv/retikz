@@ -16,7 +16,7 @@ declarations are delegated to `@retikz/plot-vanilla`, which owns the
 TypeScript-only `InputPlot*` contracts and the unified `InputEmbed` adapter.
 Data never enters the IR — it is injected at compile time via `createPlotCompositeDefinitions`.
 Runtime plot mark lineage can be collected through `<Plot lineage={...} onLineage={...} />` or the
-`resolvePlotLineage(props)` helper. Lineage is returned to the host only; it is not written into
+`compilePlotLineageFromProps(props, options)` helper. Lineage is returned to the host only; it is not written into
 `IRPlot` or Scene metadata.
 
 `<Plot>` is a complete standalone host by default: it creates one `Layout` and one renderer output
@@ -24,7 +24,7 @@ without author boilerplate. Inside an outer `Layout`, the same component contrib
 Scope/composite. Plot dimensions and panel fields remain valid embedded inputs, while standalone-only
 `className`, `style`, `renderer`, and Core `themeDefinitions` belong on the outer `Layout`; embedded usage
 rejects those own props, including explicit `undefined`, instead of silently ignoring them. Runtime
-`lineage`, `hostLineageMetadata`, and `onLineage` are also standalone-only and must be omitted when
+`lineage` and `onLineage` are also standalone-only and must be omitted when
 embedded. The outer Layout's effective Theme is inherited by the embedded Plot.
 
 `PlotThemeProvider` injects Plot-owned style definitions into a standalone React subtree. Pair it

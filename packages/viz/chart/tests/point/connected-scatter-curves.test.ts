@@ -47,7 +47,7 @@ describe('连接的散点连接曲线', () => {
   it('仅为排序后各序列内部的缺口生成独立描边，保留曲线与观测点', () => {
     const plot = plotOf({ curve: 'catmullRom', connectNulls: { stroke: '#ff0000', strokeWidth: 4 } });
     const path = plot.marks[0];
-    if (path.type !== 'path' || path.encodings.position === undefined) throw new Error('Expected path mark');
+    if (path.type !== 'path') throw new Error('Expected path mark');
 
     path.encodings.series = 'group';
     const datasets = {

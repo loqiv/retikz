@@ -76,7 +76,7 @@ test('doctor advertises delivered formats and CLI version; schema uses resolvabl
   }
   expect(doctor.packages).toEqual(['core', 'extension', 'layout', 'standard']);
 
-  const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0'])).data;
+  const { schema } = (await cli(['schema', 'core', 'scene', '--depth', '0', '--no-limit'])).data;
   assert.ok(schema.properties.children);
   assert.ok(Object.keys(schema.$defs).length);
   const refs = [...JSON.stringify(schema).matchAll(/"\$ref":"([^"]+)"/g)];
@@ -139,11 +139,15 @@ test('extension provider schema, authoring, resolution and geometry errors are i
   const ribbon = { ...path, kind: 'ribbon' };
   const width = { kind: 'fixed', value: 10 };
   for (const [child, code] of [
-    [{ type: 'node', shape: 'star' }, 'IR_SCHEMA'],
+    [{ type: 'node', shape: 'star' }, 'IR_TYPE'],
     [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
-    [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_SCHEMA'],
+    [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_TYPE'],
     [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
-    [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'EXTENSION_AUTHORING_INVALID'],
+    [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'IR_SCHEMA'],
+    [
+      { ...ribbon, kindOptions: { width, end: { cap: { name: 'arc', params: { center: [0, 0], radius: -1 } } } } },
+      'EXTENSION_AUTHORING_INVALID',
+    ],
     [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
     [{ ...ribbon, kindOptions: { width, start: { direction: 0 } } }, 'EXTENSION_GEOMETRY_INVALID'],
   ] as const) {
@@ -256,7 +260,7 @@ test('default output is the receipt data as one compact JSON line', async () => 
   }
 });
 
-test('oversized schemas keep a complete redirect and a bounded terminal diagnostic in either format', async () => {
+test('oversized schemas are guarded on both TTY and non-TTY unless --no-limit is passed', async () => {
   for (const flags of [[], ['--json']]) {
     const args = ['schema', 'layout', 'grid', '--depth', '0', ...flags];
     let output = '';
@@ -270,19 +274,27 @@ test('oversized schemas keep a complete redirect and a bounded terminal diagnost
         error += text;
       },
     };
-    expect(await run(args, io)).toBe(0);
+    // Both non-TTY pipes (agent hosts) and interactive TTYs enforce the 32,000-char guard by default.
+    for (const stdoutIsTTY of [false, true]) {
+      output = '';
+      error = '';
+      expect(await run(args, { ...io, stdoutIsTTY })).toBe(2);
+      if (flags.length) {
+        expect(JSON.parse(output)).toMatchObject({ ok: false, errors: [{ code: 'ARGUMENT' }] });
+        expect(JSON.parse(output)).not.toHaveProperty('data');
+      } else {
+        expect(output).toBe('');
+        expect(error).toContain('--no-limit');
+      }
+    }
+    // Explicit --no-limit unlocks the full response.
+    output = '';
+    error = '';
+    expect(await run([...args, '--no-limit'], io)).toBe(0);
     const full = JSON.parse(output);
     expect((full.data ?? full).schema.properties.columns).toBeDefined();
-    output = '';
-    expect(await run(args, { ...io, stdoutIsTTY: true })).toBe(2);
-    if (flags.length) {
-      expect(JSON.parse(output)).toMatchObject({ ok: false, errors: [{ code: 'ARGUMENT' }] });
-      expect(JSON.parse(output)).not.toHaveProperty('data');
-    } else {
-      expect(output).toBe('');
-      expect(error).toContain('--path');
-    }
   }
+  await cli(['validate', '-', '--no-limit'], 2, '{}');
 });
 
 test('schema path selects author fields and depth counts visible property levels', async () => {
@@ -342,11 +354,14 @@ test('label variants share the field structure but retain their own descriptions
     const receipt = await cli(['schema', 'core', name, '--path', 'children.children.label']);
     expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(8_000);
     const view = receipt.data.schema;
-    const variants = [0, 2, 10].map(index => {
-      const branch = view.anyOf[index];
-      return branch.$ref ? view.$defs[branch.$ref.slice('#/$defs/'.length)] : branch;
-    });
-    expect(variants.map(variant => variant.description)).toEqual([
+    const resolvedBranches = view.anyOf.map(
+      (branch: { $ref?: string; description?: string; allOf?: Array<{ $ref?: string }> }) =>
+        branch.$ref ? view.$defs[branch.$ref.slice('#/$defs/'.length)] : branch,
+    );
+    const variants = ['host centerline', 'folded segment', 'generated curve'].map(keyword =>
+      resolvedBranches.find((variant: { description?: string }) => variant.description?.includes(keyword)),
+    );
+    expect(variants.map(variant => variant?.description)).toEqual([
       expect.stringContaining('host centerline'),
       expect.stringContaining('folded segment'),
       expect.stringContaining('generated curve'),
@@ -1158,7 +1173,7 @@ test('schema supports batch property paths and batch component queries via CLI a
 
   const singleNode = (await cli(['schema', 'core', 'node', '--depth', '2'])).data;
   const singlePath = (await cli(['schema', 'core', 'path', '--depth', '2'])).data;
-  const batchComponents = (await cli(['schema', 'core', 'node', 'path', '--depth', '2'])).data;
+  const batchComponents = (await cli(['schema', 'core', 'node', 'path', '--depth', '2', '--no-limit'])).data;
   expect(batchComponents).toEqual({
     packageName: singleNode.packageName,
     version: singleNode.version,
@@ -1199,4 +1214,127 @@ test('schema supports batch property paths and batch component queries via CLI a
     code: RetikzCliErrorCode.Argument,
     details: { exitCode: 2, receiptCode: 'ARGUMENT' },
   });
+});
+
+test('second-stage composite ZodError preserves JSON Pointer path & schema hint, non-JSON stderr prints hints, and TeX warnings advise --tex', async () => {
+  // 1. Second-stage layout composite validation returns exact JSON Pointer + retikz schema hint.
+  const badFlex = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ namespace: 'layout', type: 'flex', direction: 'diagonal', children: [] }],
+  });
+  const receipt = await cli(['validate', '-'], 3, badFlex);
+  expect(receipt.errors[0]).toMatchObject({
+    code: 'IR_SCHEMA',
+    path: '/children/0/direction',
+    hint: expect.stringContaining('retikz schema layout flex --path direction'),
+  });
+
+  // 2. Non-JSON stderr prints the actionable hint.
+  const { run: runCommand } = await import('../src/run.js');
+  let stderr = '';
+  const code = await runCommand(['validate', '-'], {
+    stdin: Readable.from([badFlex]),
+    stdout: () => {},
+    stderr: chunk => {
+      stderr += chunk;
+    },
+  });
+  expect(code).toBe(3);
+  expect(stderr).toContain('/children/0/direction');
+  expect(stderr).toContain('retikz schema layout flex --path direction');
+
+  // 3. Explicit TeX segment without --tex attaches a --tex CLI hint on TEX_LOWERER_MISSING.
+  const texScene = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ type: 'node', position: [0, 0], text: [{ segments: [{ tex: 'x^2' }] }] }],
+  });
+  const texReceipt = await cli(['validate', '-'], 0, texScene);
+  expect(texReceipt.warnings).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        code: 'TEX_LOWERER_MISSING',
+        hint: expect.stringContaining('--tex'),
+      }),
+    ]),
+  );
+
+  // 4. renderPng collects canvas unsupported warnings without leaking to console.warn.
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const imgScene = prepareDiagram({
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          type: 'node',
+          position: [0, 0],
+          style: { fill: { kind: 'image', href: 'https://example.com/demo.png' } },
+        },
+      ],
+    });
+    const png = await renderPng(imgScene);
+    expect(png.warnings.length).toBeGreaterThan(0);
+    expect(png.warnings[0]?.code).toBe('CANVAS_PAINT_WARN');
+    expect(warnSpy).not.toHaveBeenCalled();
+  } finally {
+    warnSpy.mockRestore();
+  }
+});
+
+test('validate/render receipts include layout bounds, Node API accepts custom definitions, and reconciler depth overflow exits 3', async () => {
+  const { defineMark } = await import('@retikz/core');
+
+  // 1. validate receipt includes compiled scene layout bounds.
+  const simple = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [{ type: 'node', position: [10, 20], text: 'Box' }],
+  });
+  const receipt = await cli(['validate', '-'], 0, simple);
+  expect(receipt.data.layout).toMatchObject({
+    x: expect.any(Number),
+    y: expect.any(Number),
+    width: expect.any(Number),
+    height: expect.any(Number),
+  });
+  expect(receipt.data.layout.width).toBeGreaterThan(0);
+
+  // 2. Node API prepareDiagram / renderSvg accept custom definitions on top of built-ins.
+  const customMark = defineMark({
+    name: 'customBadge',
+    emit: () => [{ type: 'ellipse', cx: 5, cy: 5, rx: 3, ry: 3, fill: '#22c55e' }],
+  });
+  const svg = renderSvg(
+    {
+      type: 'scene',
+      version: 1,
+      children: [
+        {
+          type: 'path',
+          children: [
+            { type: 'step', kind: 'move', to: [0, 0] },
+            { type: 'step', kind: 'line', to: [60, 0] },
+          ],
+          marks: [{ position: 0.5, shape: 'customBadge' }],
+        },
+      ],
+    },
+    { definitions: { marks: [customMark] } },
+  );
+  expect(svg).toContain('#22c55e');
+
+  // 3. Reconciler composite nesting overflow (RetikzReconcilerError) classifies as exit 3 input error.
+  let nested: Record<string, unknown> = { type: 'node', position: [0, 0], text: 'leaf' };
+  for (let i = 0; i < 40; i++) {
+    nested = { namespace: 'layout', type: 'flex', children: [{ kind: 'flex', child: nested }] };
+  }
+  const deepReceipt = await cli(
+    ['validate', '-'],
+    3,
+    JSON.stringify({ type: 'scene', version: 1, children: [nested] }),
+  );
+  expect(deepReceipt.errors[0]?.code).toBe('RECONCILER_COMPILE_ERROR');
+  expect(deepReceipt.errors[0]?.message).toContain('COMPOSITE_NEST_TOO_DEEP');
 });

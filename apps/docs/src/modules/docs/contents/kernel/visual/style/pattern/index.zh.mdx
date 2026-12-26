@@ -100,11 +100,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## 选择重复单元
 
-| shape | 图案                        | 常用配置                             |
-| ----- | --------------------------- | ------------------------------------ |
-| lines | 水平线；rotation 可变为斜线 | strokeWidth、虚线、lineStyleCycle    |
-| dots  | 圆点                        | radius 指定点半径；省略时为 size / 5 |
-| grid  | 横线与竖线                  | horizontalStyle、verticalStyle       |
+| shape | 图案                        | 常用配置                                         |
+| ----- | --------------------------- | ------------------------------------------------ |
+| lines | 水平线；rotation 可变为斜线 | strokeWidth、虚线、`params.lineStyleCycle`       |
+| dots  | 圆点                        | `params.radius` 指定点半径；省略时为 size / 5    |
+| grid  | 横线与竖线                  | `params.horizontalStyle`、`params.verticalStyle` |
 
 <ComponentPreview files="pattern-builtins" size="sm" />
 
@@ -112,11 +112,11 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ## 网格与周期线条
 
-网格的方向配置在顶层线型上覆盖，只改变相应方向。
+网格的方向配置写在 `params.horizontalStyle` 与 `params.verticalStyle` 中，在顶层线型上覆盖，只改变相应方向。
 
 <ComponentPreview files="pattern-directional-grid" size="sm" />
 
-lines 的 `lineStyleCycle` 按相邻线条循环：`period` 为 2–512 的整数，覆盖项的 `index` 从 0 开始、不可重复且必须小于 period。最终重复单元边长为 size × period，线条间距仍为 size。grid 和 dots 不消费此周期配置。
+lines 的 `params.lineStyleCycle` 按相邻线条循环：`period` 为 2–512 的整数，覆盖项的 `index` 从 0 开始、不可重复且必须小于 period。最终重复单元边长为 size × period，线条间距仍为 size。各内置图案的专属参数由各自的 `params` 分支强类型约束，不支持跨图案混写。
 
 <ComponentPreview files="pattern-line-cycle" size="sm" />
 

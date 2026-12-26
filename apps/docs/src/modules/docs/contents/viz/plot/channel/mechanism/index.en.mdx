@@ -21,32 +21,33 @@ Suppose `amount` contains `[0, 25, 100]`, with no explicit scale. `size` uses do
 
 ## Registration and lookup
 
-Plot lowering creates a channel registry containing built-in definitions for color, size, shape, and other properties. The `size` definition has kind node: its resolver is `resolveSizeChannel`, its legend form is `size`, and its delivery function converts radius to a node layout property. Definition functions stay in the runtime, outside IR.
+Plot lowering creates a 1:1 visual channel registry containing built-in definitions for color, size, shape, opacity, and labels. The `size` definition declares `deliver.node`: its binding entry is `bind`, its legend form is `size`, and its node writer converts radius to a node layout property. Definition functions stay in the runtime, outside IR.
 
-The registry keeps a name index and a complete definition list because legends and marks answer different questions.
+The registry indexes every channel uniquely by name and serves both legends and mark resolution.
 
-A legend configured with `channel: 'size'` already knows which channel it describes. It looks up size by name and reads `legend: 'size'` to choose differently sized symbols. Values and radius ranges come from the descriptor produced during resolution; the legend does not need to execute node delivery functions.
+A legend configured with `channel: 'size'` already knows which channel it describes. It looks up `size` by name and reads `legend: 'size'` to choose differently sized symbols. Values and radius ranges come from the descriptor produced during resolution; the legend does not need to execute node writers.
 
-A point can bind size, shape, and opacity at the same time, requiring several definitions. The current implementation traverses the complete list, filters by the kinds supported by the mark, and lets each definition read its own binding. Definitions without a binding produce no result; applicable definitions produce separate delivery entries for size, shape, opacity, and other properties.
+A point can bind `size`, `shape`, and `opacity` at the same time, requiring several definitions. Resolution traverses the registry, matches definitions against the mark's Core host (`node` or `path`), extracts each binding, and resolves only the bound channels into pure semantic `MarkChannels` (`values`, `descriptors`, `scopeStyle`, etc.) alongside unbound host delivery descriptors `bindings`, which `pipeline/lower/mark` binds and invokes during lowering.
 
-`opacity` illustrates why a built-in name can have different kinds. Users express the same property, but points write it to nodes and lines write it to paths. The built-in implementation therefore keeps two definitions with the same name:
+`opacity` illustrates cross-host sharing. Users express the same property across points, lines, and labels, so a single definition declares multiple `deliver` host writers:
 
-| Definition       | Consumer              | Delivery target              |
-| ---------------- | --------------------- | ---------------------------- |
-| `opacity / node` | Point / Interval mark | Node `style.opacity.overall` |
-| `opacity / path` | Path / Link mark      | Path `style.opacity.overall` |
+| Host key                        | Consumer              | Delivery target              |
+| ------------------------------- | --------------------- | ---------------------------- |
+| `deliver.node`                  | Point / Interval mark | Node `style.opacity.overall` |
+| `deliver.path`                  | Path / Link mark      | Path `style.opacity.overall` |
+| `deliver.nodeLabel / pathLabel` | Node / Path labels    | Label `opacity`              |
 
-Point marks select the node definition, while path marks select the path definition; both are not applied to the same point. Both definitions declare `legend: 'ramp'`, so legends can read the form by name without knowing whether the data becomes points or lines. The name index keeps the first definition for that lookup; the complete list preserves both so one delivery target does not overwrite the other. This arrangement applies to built-ins; custom channels still cannot duplicate a name.
+All built-in and custom channels share the same 1:1 registration rule without duplicate channel names.
 
 <ComponentPreview
   files="channel-registry"
   hideCode
   type="illustration"
   size="lg"
-  caption="Top: lookup by channel name. Bottom: select delivery kinds. Both opacity entries remain in the full list."
+  caption="Channels register uniquely by name and declare host writers under deliver for nodes, paths, and labels."
 />
 
-After registration, mark resolution traverses applicable definitions and reads the size binding from `encodings.size`. Built-in targets live directly on `encodings`, while custom extension channels live under `encodings.channels`; unregistered or unconsumed targets fail. Fixed size comes from `properties.size`.
+After registration, mark resolution reads the size binding from `encodings.size`. Built-in targets live directly on `encodings`, while custom extension channels live under `encodings.channels` (and `encodings.label.channels`); unregistered or unsupported-host targets fail. Fixed size is applied directly from `properties.size` during mark lowering without passing through channel resolution.
 
 <ComponentAlert
   type="tip"
@@ -56,15 +57,15 @@ After registration, mark resolution traverses applicable definitions and reads t
 
 ## Binding resolution
 
-Each mark receives its own data view: `rows` contains its current data and `model` describes the fields. The resolution context also provides scale, category-order, and color-scheme resolution. Channels use these inputs to prepare a mapping without modifying the data.
+Each mark receives its own data view: `dataView.rows` contains its current data and `dataView.model` describes the fields. The resolve layer pre-resolves the field binding and optional named scale, and exposes scale, category-order, and color-scheme helpers under `ctx.mapping`. Channels use these inputs to prepare a mapping without modifying the data.
 
-A definition receives the data context and current mark together through `resolve(context, mark)`. It reads the binding and prepares the mapping, or returns `undefined` when there is no applicable binding.
+A definition receives the prepared `ChannelBindingContext` through `bind(context)`, returning a per-row `evaluate` function and optional `descriptor`.
 
-For `size`, resolution determines the field, domain, and square-root scale, then returns `resolver(row)`. Each point uses that function to read its row value and calculate a radius. These are two distinct tasks: preparing a mapping for the current mark, then applying it to each row. The per-row calculation does not need to prepare the scale again.
+For `size`, binding determines the field, domain, and square-root scale, then returns `evaluate(row)`. Each point uses that function to read its row value and calculate a radius. These are two distinct tasks: preparing a mapping for the current mark, then applying it to each row. The per-row calculation does not need to prepare the scale again.
 
-`resolveSizeChannel` reads the mark's `size` binding. Field mode requires continuous, non-negative data. Without an explicit scale, it creates a square-root scale with domain `[0, largest positive value]` and range `[2, 20]`; an explicitly referenced scale may use any compatible mathematical definition that produces finite non-negative radii. Constant mode returns the supplied radius directly, bypassing scales.
+The `size` channel's `bind` builds its mapping through `ctx.mapping.numeric`. Field mode requires continuous, non-negative data. Without an explicit scale, it creates a square-root scale with domain `[0, largest positive value]` and range `[2, 20]`; an explicitly referenced scale may use any compatible mathematical definition that produces finite non-negative radii. Constant mode returns the supplied radius directly, bypassing scales.
 
-Field mode returns both a per-row resolver and a legend descriptor containing the field, scale name, domain, and range. When no domain is authored and the data has no positive values, the mapping stays at the lower range bound. A non-continuous field or invalid scale configuration raises an error, whereas row-level missing, non-finite, or negative values return `undefined`, record an aggregated warning, and fall back to `properties.size` or the default radius.
+Field mode returns both a per-row `evaluate` function and a legend `descriptor` containing the field, scale name, domain, and range. When no domain is authored and the data has no positive values, the mapping stays at the lower range bound. A non-continuous field or invalid scale configuration raises an error, whereas row-level missing, non-finite, or negative values return `undefined`, allowing the resolve layer to record an aggregated warning while delivery falls back to `properties.size` or the default radius.
 
 | Object being traced | Current contents                     | Consumer        |
 | ------------------- | ------------------------------------ | --------------- |
@@ -73,24 +74,26 @@ Field mode returns both a per-row resolver and a legend descriptor containing th
 | Mapping descriptor  | `domain: [0, 100]`, `range: [2, 20]` | Size legend     |
 | Node property       | `layout.minimumSize: 11 × √2`        | Circle layout   |
 
-Resolution is not a global cache. Legend collection, layout measurement, and final mark generation may all invoke resolution logic. A resolver must not depend on running only once or modify its input data during evaluation.
+Resolution is not a global cache. Legend collection, layout measurement, and final mark generation may all invoke binding logic. An `evaluate` function must not depend on running only once or modify its input data during evaluation.
 
 ## Consumption and delivery
 
-A mark definition declares supported channel kinds through `channelKinds`. Point marks consume `mark / scope / node`; path marks consume `mark / scope / path`. Resolution filters definitions by this set before invoking them, so a channel need not check every mark name. If the set is omitted, this stage does not filter by kind; consumption still depends on the mark implementation.
+During resolution, marks resolve channels for their Core host (`'node'` or `'path'`): the resolve layer outputs only pure semantic `MarkChannels` plus unbound `bindings`, and `bindMarkChannelDeliveries` in the lowering pipeline attaches each binding to its definition's `deliver[host]` writer. Channels never need to switch on mark names.
 
-| Kind    | Resolution output            | Use                                                                   |
-| ------- | ---------------------------- | --------------------------------------------------------------------- |
-| `mark`  | `values` and `defaults`      | The mark interprets them, such as color for point fill or line stroke |
-| `node`  | Per-row resolver and deliver | Write a row's value to a newly created node                           |
-| `path`  | Resolver and deliver         | The mark selects a row and writes properties to a generated path      |
-| `scope` | Shared value and deliver     | Write layer properties or defaults after a Scope layer is generated   |
+| Delivery shape                  | Resolution (`resolve/channel`)                       | Bound delivery (`pipeline/lower/mark`)      | Use                                                                     |
+| ------------------------------- | ---------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| Omitted `deliver`               | `channels.values`                                    | —                                           | Semantic channel interpreted by the mark (e.g. color to fill or stroke) |
+| `deliver.node`                  | `channels.values` + `bindings.mark` (`host: 'node'`) | `nodeDeliveries`                            | Overwrite node properties on top of static baselines for each row       |
+| `deliver.path`                  | `channels.values` + `bindings.mark` (`host: 'path'`) | `pathDeliveries`                            | Overwrite generated path properties for each segment row                |
+| `deliver.nodeLabel / pathLabel` | `bindings.labels`                                    | `nodeLabelDeliveries / pathLabelDeliveries` | Write Core node or path label properties by label index                 |
 
-The point mark evaluates each drawable row, then calls `deliver(node, value, context)`. For a default circular point, the `size` delivery function converts radius 11 to `layout.minimumSize = 11 × √2` for the underlying circle layout. It does not write the radius directly as width or height. With no extra padding, minimumSize, or scale overrides, the final circle radius is 11.
+Unencoded shared static styles (such as fixed `strokeWidth` or `opacity`) are hoisted to `IRScope.defaults.style` during mark lowering rather than routed through the channel registry.
 
-Size delivery applies only to `pointGlyph`; text nodes do not use this branch. When a row resolves to `undefined`, the point is still rendered using `properties.size` or the default point radius rather than being dropped; only missing or unmappable positions skip the datum.
+The point mark writes static baseline properties first, then evaluates each drawable row and calls `deliver.node(node, value, context)`. For a default circular point, the `size` writer converts radius 11 to `layout.minimumSize = 11 × √2` for the underlying circle layout. It does not write the radius directly as width or height. With no extra padding, minimumSize, or scale overrides, the final circle radius is 11.
 
-Paths need not correspond one-to-one with data rows. A line path can contain multiple rows; its implementation uses the first row of each path segment to evaluate path-level channels. This does not assign a separate opacity to every vertex. Scope delivery runs after mark lowering returns a Scope, rather than once per row.
+When a `size` row resolves to `undefined`, the write is skipped so `properties.size` or the default point radius naturally remains; only missing or unmappable positions skip the datum.
+
+Paths need not correspond one-to-one with data rows. A line path can contain multiple rows; its implementation uses the first row of each path segment to evaluate path-level channels. This does not assign a separate opacity to every vertex.
 
 <ComponentAlert
   type="tip"
@@ -104,7 +107,7 @@ Positions need scale inference and coordinate projection, so they have a separat
 
 Plot position encodings use `x / y / z`. Polar coordinates change how these roles are interpreted without introducing `angle / radius` aliases. The `size` channel controls size and does not participate in position-role projection.
 
-Legends follow another path. `collectChannelDescriptors` collects descriptors using each mark's data view, and `buildLegendLayers` selects a mapping by channel and optional scale name. For `size`, the descriptor carries the square-root scale's domain and radius range. The legend uses them to generate differently sized symbols instead of inferring data from node dimensions. When a channel has multiple distinct mappings, the legend's `scale` selects one. Duplicate descriptors for the same size scale must also agree.
+Legends follow another path. `collectChannelDescriptors` collects descriptors using each mark's data view, `compileLegends` selects a mapping by channel and optional scale name into a domain-pure `CompiledLegend`, and `emitCompiledLegendScope` lowers it to Standard Legend IR. For `size`, the descriptor carries the square-root scale's domain and radius range. The legend uses them to generate differently sized symbols instead of inferring data from node dimensions. When a channel has multiple distinct mappings, the legend's `scale` selects one. Duplicate descriptors for the same size scale must also agree.
 
 A field-bound `size` returns a descriptor and can produce a size legend. A constant returns only a fixed radius, with no descriptor or data range for a legend. Explicitly requesting a size legend without a descriptor fails during lowering.
 
@@ -114,7 +117,7 @@ The diagram connects the stages to searchable implementation names. Arrows indic
 
 <ComponentPreview files="channel-pipeline" hideCode type="flow" size="sm" />
 
-Start with `resolveChannelRegistry` to see definitions combined, then follow `resolveMarkChannels` to see results dispatched by kind. Read node delivery in `lowerPoint`, followed by the legend branch in `collectChannelDescriptors` and `buildLegendLayers`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
+Start with `resolveChannelRegistry` to see 1:1 definitions combined, then follow `resolveMarkChannelResolution` to see how pure semantic `channels` and unbound `bindings` are produced (legends, auto-padding, and position adjustments reuse the cached `getOrCreateMarkChannelResolution` / `getMarkChannels` results on the compile plan). Next read `bindMarkChannelDeliveries` in `pipeline/lower/mark/delivery.ts` and node delivery in `lowerCompiledPointMark`, followed by the legend branch in `collectChannelDescriptors`, `compileLegends`, and `emitCompiledLegendScope`. For positions, start separately at `resolveCoordinateFrame`; reading the entire Plot lowering function is not a prerequisite.
 
 ## Further reading
 

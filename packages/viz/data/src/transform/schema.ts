@@ -15,7 +15,7 @@ import { RelateTransformSchema } from './relation/schema';
 import { SelectTransformSchema, SortTransformSchema } from './row/schema';
 import { SmoothTransformSchema } from './trend/schema';
 
-/** 校验按 kind 区分的内置数据变换操作 */
+/** 内置数据变换操作 */
 export const BuiltinTransformSchema = discriminatedUnion('kind', [
   SortTransformSchema,
   SummarizeTransformSchema,
@@ -34,7 +34,7 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
 /** 内置变换保留 `kind` 集合，用于拦截自定义变换占用内置名称 */
 const BUILTIN_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
 
-/** 校验带 JSON 参数的自定义数据变换操作 */
+/** 自定义数据变换配置 */
 export const CustomDataTransformSchema = strictObject({
   kind: createOpenStringSchema(BuiltinDataTransform)
     .refine(kind => !BUILTIN_TRANSFORM_KINDS.has(kind), {
@@ -44,18 +44,18 @@ export const CustomDataTransformSchema = strictObject({
   params: record(string(), JsonValueSchema).describe('JSON object containing custom transform parameters'),
 }).describe('Custom transform operation with JSON parameters');
 
-/** 校验内置或自定义的数据变换声明 */
+/** 数据变换操作配置 */
 export const DataTransformSchema = union([BuiltinTransformSchema, CustomDataTransformSchema]).describe(
   'One row transformation. In summarize, select and annotate, groupBy names the independent group keys. Summarize emits metric rows; select keeps only chosen rows; annotate keeps every row, including unselected ones, and broadcasts metrics or a representative’s value or rank through selectors. Use select.params.selector for a custom row selector; its kind is not a transform kind.',
 );
 
-/** 校验数据变换的稀疏执行策略，继承完成后缺省回落至内置模式 */
+/** 数据变换执行策略配置 */
 export const DataExecutionSchema = strictObject({
   mode: zodEnum(['builtin', 'external', 'hybrid']).optional().describe('Stage execution policy after inheritance'),
   external: NonBlankStringSchema.optional().describe('Named runtime external provider'),
 }).describe('Sparse data execution configuration');
 
-/** 校验包含变换操作与可选执行策略的独立声明包装 */
+/** 带执行策略的数据变换声明 */
 export const DataTransformDeclarationSchema = strictObject({
   operation: DataTransformSchema.describe('Data operation independent of execution policy'),
   dataExecution: DataExecutionSchema.optional().describe('Execution overrides for this declaration'),

@@ -14,9 +14,11 @@ const Demo: FC = () => (
           size: 8,
           color: '#2563eb',
           background: '#eff6ff',
-          lineStyleCycle: {
-            period: 5,
-            overrides: [{ index: 0, style: { strokeWidth: 3 } }],
+          params: {
+            lineStyleCycle: {
+              period: 5,
+              overrides: [{ index: 0, style: { strokeWidth: 3 } }],
+            },
           },
         },
         stroke: '#2563eb',
@@ -33,12 +35,14 @@ const Demo: FC = () => (
           size: 8,
           color: '#7c3aed',
           background: '#faf5ff',
-          lineStyleCycle: {
-            period: 3,
-            overrides: [
-              { index: 1, style: { dotted: true, lineCap: 'round' } },
-              { index: 2, style: { dashed: true, color: '#c026d3' } },
-            ],
+          params: {
+            lineStyleCycle: {
+              period: 3,
+              overrides: [
+                { index: 1, style: { dotted: true, lineCap: 'round' } },
+                { index: 2, style: { dashed: true, color: '#c026d3' } },
+              ],
+            },
           },
         },
         stroke: '#7c3aed',

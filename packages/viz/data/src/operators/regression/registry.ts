@@ -12,34 +12,19 @@ import type {
 import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, BUILTIN_DATA_REGRESSIONS } from './definitions';
 import type { IRDataRegressionMethod } from './schema';
 
-/** 统一包装回归执行过程中的异常，附带当前方法信息与错误码；已附带方法信息的同类错误直接透传 */
-const throwRegressionError = (method: IRDataRegressionMethod, cause: unknown): never => {
-  if (cause instanceof RetikzDataError && cause.details.regressionMethod !== undefined) throw cause;
-
-  throw new RetikzDataError(
-    `data: regression "${method.kind}" failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
-    { cause, regressionMethod: method, ...(cause instanceof RetikzDataError ? { code: cause.code } : {}) },
-  );
-};
-
 /** 同步执行回归回调并在异常边界附带当前方法信息与错误码 */
 const regressionBoundary = <T>(method: IRDataRegressionMethod, action: () => T): T => {
   try {
     return action();
   } catch (cause) {
-    return throwRegressionError(method, cause);
+    if (cause instanceof RetikzDataError && cause.details.regressionMethod !== undefined) throw cause;
+
+    throw new RetikzDataError(
+      `data: regression "${method.kind}" failed${cause instanceof RetikzDataError ? `: ${cause.message}` : ''}`,
+      { cause, regressionMethod: method, ...(cause instanceof RetikzDataError ? { code: cause.code } : {}) },
+    );
   }
 };
-
-/** 包装回归模型的 `predict` 方法，在预测抛错或返回非有限数值时抛出带方法信息的 `RetikzDataError` */
-const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressionModel): DataRegressionModel => ({
-  predict: x =>
-    regressionBoundary(method, () => {
-      const value = model.predict(x);
-      if (!Number.isFinite(value)) throw new RetikzDataError('data: regression produced a non-finite prediction');
-      return value;
-    }),
-});
 
 /**
  * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
@@ -88,7 +73,14 @@ export const fitRegressionOperator = (
   regressionBoundary(operator.operation, () => {
     if (options.extent !== undefined) operator.definition.assertExtent?.(operator.operation as never, options.extent);
     const model = implementation.fit(pairs, operator.operation as never);
-    return wrapRegressionModel(operator.operation, model);
+    return {
+      predict: x =>
+        regressionBoundary(operator.operation, () => {
+          const value = model.predict(x);
+          if (!Number.isFinite(value)) throw new RetikzDataError('data: regression produced a non-finite prediction');
+          return value;
+        }),
+    };
   });
 
 /**

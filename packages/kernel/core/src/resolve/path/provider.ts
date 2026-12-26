@@ -46,10 +46,17 @@ export const resolvePathDefinition = (
 };
 
 /** 绑定箭头定义，确定外观、有效尺寸及端点接触与收缩参数 */
-const resolveArrowMark = (mark: MarkColorSource, context: PathResolveContext): CanonicalPathArrow => {
+const resolveArrowMark = (
+  mark: MarkColorSource,
+  context: PathResolveContext,
+  side: 'start' | 'end',
+): CanonicalPathArrow => {
   const shape = mark.shape ?? DEFAULT_ARROW_SHAPE;
   const definition = requireProviderDefinition(context.arrowRegistry, shape);
-  const shared = resolveMarkStyle(mark, definition, context);
+  const shared = resolveMarkStyle(mark, definition, context, {
+    capability: 'arrow',
+    irPath: [...(context.irPath ?? []), 'arrow', side],
+  });
   const { mark: canonicalMark, geometry: sharedGeometry } = shared;
   const { baseSize, resolvedLength, resolvedWidth } = sharedGeometry;
   const tipX = definition.tipX ?? baseSize;
@@ -101,8 +108,12 @@ const resolveEndpointArrowProviders = (
 ): ReadonlyMap<IRArrowStyle, CanonicalPathArrow> => {
   // 按端点声明对象索引的箭头解析结果
   const resolutionMap = new Map<IRArrowStyle, CanonicalPathArrow>();
-  for (const endpoint of [arrow?.start, arrow?.end])
-    if (endpoint !== undefined) resolutionMap.set(endpoint, resolveArrowMark(endpoint, context));
+  for (const [side, endpoint] of [
+    ['start', arrow?.start],
+    ['end', arrow?.end],
+  ] as const) {
+    if (endpoint !== undefined) resolutionMap.set(endpoint, resolveArrowMark(endpoint, context, side));
+  }
   return resolutionMap;
 };
 
@@ -132,7 +143,13 @@ export const resolveStrokePathProviders = <TResolution extends PathResolution>(
         RetikzCoreErrorCode.Provider,
         `Unknown provider '${shape}' at ${formatPropertyPath(context.irPath ?? [])}.marks[${index}].shape; available: ${[...(context.markRegistry?.keys() ?? [])].sort().join(', ') || '(none registered)'}.`,
       );
-    markMap.set(placement, resolveMarkStyle(placement, definition, context));
+    markMap.set(
+      placement,
+      resolveMarkStyle(placement, definition, context, {
+        capability: 'mark',
+        irPath: [...(context.irPath ?? []), 'marks', index],
+      }),
+    );
   }
   return {
     ...resolution,

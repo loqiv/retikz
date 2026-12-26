@@ -4,6 +4,7 @@ import {
   ellipticCapsuleShapeDefinition,
   hexagonShapeDefinition,
   parallelogramShapeDefinition,
+  starShapeDefinition,
   trapezoidShapeDefinition,
 } from '@retikz/extension';
 import type { JsonObject } from '@retikz/foundation';
@@ -12,15 +13,17 @@ import { describe, expect, it } from 'vitest';
 
 const identity = (value: number): number => value;
 
+const parse = (definition: ShapeDefinition, params: JsonObject): JsonObject => definition.paramsSchema.parse(params);
+
 const pathOf = (definition: ShapeDefinition, rect: CenteredBox, params: JsonObject): PathPrimitive => {
-  const primitive = [...definition.emit(rect, {}, identity, params)][0];
+  const primitive = [...definition.emit(rect, {}, identity, parse(definition, params))][0];
   if (primitive.type !== 'path') throw new Error(`Expected '${definition.name}' to emit one path`);
   return primitive;
 };
 
 describe('扩展容器形状几何形状', () => {
   it('从选定的短边外接并发射梯形', () => {
-    expect(trapezoidShapeDefinition.computeCircumscribedGeometry(36, 20, {})).toEqual({
+    expect(trapezoidShapeDefinition.computeCircumscribedGeometry(36, 20, parse(trapezoidShapeDefinition, {}))).toEqual({
       halfWidth: 50,
       halfHeight: 20,
     });
@@ -32,7 +35,7 @@ describe('扩展容器形状几何形状', () => {
       { kind: 'close' },
     ]);
 
-    const rightParams = { shortSide: 'right', shortSideRatio: 0.5 } as const;
+    const rightParams = parse(trapezoidShapeDefinition, { shortSide: 'right', shortSideRatio: 0.5 });
 
     expect(trapezoidShapeDefinition.computeCircumscribedGeometry(20, 10, rightParams)).toEqual({
       halfWidth: 20,
@@ -46,26 +49,40 @@ describe('扩展容器形状几何形状', () => {
       { kind: 'close' },
     ]);
     expect(
-      trapezoidShapeDefinition.computeCircumscribedGeometry(20, 10, { shortSide: 'bottom', shortSideRatio: 0.5 }),
+      trapezoidShapeDefinition.computeCircumscribedGeometry(
+        20,
+        10,
+        parse(trapezoidShapeDefinition, { shortSide: 'bottom', shortSideRatio: 0.5 }),
+      ),
     ).toEqual({
       halfWidth: 40,
       halfHeight: 10,
     });
     expect(
-      trapezoidShapeDefinition.computeCircumscribedGeometry(20, 10, { shortSide: 'left', shortSideRatio: 0.5 }),
+      trapezoidShapeDefinition.computeCircumscribedGeometry(
+        20,
+        10,
+        parse(trapezoidShapeDefinition, { shortSide: 'left', shortSideRatio: 0.5 }),
+      ),
     ).toEqual({
       halfWidth: 20,
       halfHeight: 20,
     });
-    expect(trapezoidShapeDefinition.computeCircumscribedGeometry(20, 10, { shortSideRatio: 1 })).toEqual({
+    expect(
+      trapezoidShapeDefinition.computeCircumscribedGeometry(
+        20,
+        10,
+        parse(trapezoidShapeDefinition, { shortSideRatio: 1 }),
+      ),
+    ).toEqual({
       halfWidth: 20,
       halfHeight: 10,
     });
   });
 
   it('镜像平行四边形倾斜方向并退化 90 度为矩形', () => {
-    const right = { slantAngle: 45, slantDirection: 'right' } as const;
-    const left = { slantAngle: 45, slantDirection: 'left' } as const;
+    const right = parse(parallelogramShapeDefinition, { slantAngle: 45, slantDirection: 'right' });
+    const left = parse(parallelogramShapeDefinition, { slantAngle: 45, slantDirection: 'left' });
 
     expect(parallelogramShapeDefinition.computeCircumscribedGeometry(20, 10, right)).toEqual({
       halfWidth: 40,
@@ -85,18 +102,26 @@ describe('扩展容器形状几何形状', () => {
       { kind: 'line', to: [-20, 10] },
       { kind: 'close' },
     ]);
-    expect(parallelogramShapeDefinition.computeCircumscribedGeometry(20, 10, { slantAngle: 90 })).toEqual({
+    expect(
+      parallelogramShapeDefinition.computeCircumscribedGeometry(
+        20,
+        10,
+        parse(parallelogramShapeDefinition, { slantAngle: 90 }),
+      ),
+    ).toEqual({
       halfWidth: 20,
       halfHeight: 10,
     });
   });
 
   it('使用独立于细长六边形宽度的固定 12 单位肩部深度', () => {
-    expect(hexagonShapeDefinition.computeCircumscribedGeometry(20, 10, {})).toEqual({
+    expect(hexagonShapeDefinition.computeCircumscribedGeometry(20, 10, parse(hexagonShapeDefinition, {}))).toEqual({
       halfWidth: 32,
       halfHeight: 10,
     });
-    expect(hexagonShapeDefinition.computeCircumscribedGeometry(20, 10, { shoulderDepth: 8 })).toEqual({
+    expect(
+      hexagonShapeDefinition.computeCircumscribedGeometry(20, 10, parse(hexagonShapeDefinition, { shoulderDepth: 8 })),
+    ).toEqual({
       halfWidth: 28,
       halfHeight: 10,
     });
@@ -123,7 +148,10 @@ describe('扩展容器形状几何形状', () => {
   });
 
   it('发射一个垂直圆柱体作为一个外部轮廓加上一个盖子分隔子路径', () => {
-    expect(cylinderShapeDefinition.computeCircumscribedGeometry(20, 10, {})).toEqual({ halfWidth: 20, halfHeight: 18 });
+    expect(cylinderShapeDefinition.computeCircumscribedGeometry(20, 10, parse(cylinderShapeDefinition, {}))).toEqual({
+      halfWidth: 20,
+      halfHeight: 18,
+    });
     expect(pathOf(cylinderShapeDefinition, { x: 0, y: 0, width: 40, height: 36 }, {}).commands).toEqual([
       { kind: 'move', to: [-20, -10] },
       { kind: 'ellipseArc', center: [0, -10], radiusX: 20, radiusY: 8, startAngle: 180, endAngle: 360 },
@@ -194,7 +222,9 @@ describe('扩展容器形状几何形状', () => {
   });
 
   it('发射垂直椭圆形胶囊作为一个封闭的外部轮廓，没有盖子分隔器', () => {
-    expect(ellipticCapsuleShapeDefinition.computeCircumscribedGeometry(20, 10, {})).toEqual({
+    expect(
+      ellipticCapsuleShapeDefinition.computeCircumscribedGeometry(20, 10, parse(ellipticCapsuleShapeDefinition, {})),
+    ).toEqual({
       halfWidth: 20,
       halfHeight: 18,
     });
@@ -249,8 +279,8 @@ describe('扩展容器形状几何形状', () => {
   });
 
   it('扩展圆角多边形形状，直到其内容角保留在最终轮廓内', () => {
-    const sharp = trapezoidShapeDefinition.computeCircumscribedGeometry(36, 20, {});
-    const roundedParams = { cornerRadius: 10 };
+    const sharp = trapezoidShapeDefinition.computeCircumscribedGeometry(36, 20, parse(trapezoidShapeDefinition, {}));
+    const roundedParams = parse(trapezoidShapeDefinition, { cornerRadius: 10 });
     const rounded = trapezoidShapeDefinition.computeCircumscribedGeometry(36, 20, roundedParams);
 
     expect(rounded.halfWidth).toBeGreaterThan(sharp.halfWidth);
@@ -271,41 +301,71 @@ describe('扩展容器形状几何形状', () => {
   });
 
   it('使用最终轮廓作为方向边界点', () => {
-    expect(trapezoidShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 100, height: 40 }, [100, 0], {})).toEqual(
-      [43, 0],
-    );
     expect(
-      parallelogramShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 80, height: 20 }, [100, 0], {
-        slantAngle: 45,
-        slantDirection: 'right',
-      }),
+      trapezoidShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 100, height: 40 },
+        [100, 0],
+        parse(trapezoidShapeDefinition, {}),
+      ),
+    ).toEqual([43, 0]);
+    expect(
+      parallelogramShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 80, height: 20 },
+        [100, 0],
+        parse(parallelogramShapeDefinition, { slantAngle: 45, slantDirection: 'right' }),
+      ),
     ).toEqual([30, 0]);
-    expect(hexagonShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 80, height: 20 }, [100, 0], {})).toEqual([
-      40, 0,
-    ]);
-    expect(cylinderShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 40, height: 36 }, [0, -100], {})).toEqual([
-      0, -18,
-    ]);
-    const cylinder = { x: 0, y: 0, width: 40, height: 36 };
-    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 25], {})).toEqual([20, 5]);
-    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 50], {})).toEqual([20, 10]);
     expect(
-      ellipticCapsuleShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 40, height: 36 }, [0, -100], {}),
+      hexagonShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 80, height: 20 },
+        [100, 0],
+        parse(hexagonShapeDefinition, {}),
+      ),
+    ).toEqual([40, 0]);
+    expect(
+      cylinderShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 40, height: 36 },
+        [0, -100],
+        parse(cylinderShapeDefinition, {}),
+      ),
+    ).toEqual([0, -18]);
+    const cylinder = { x: 0, y: 0, width: 40, height: 36 };
+    const defaultCylinder = parse(cylinderShapeDefinition, {});
+    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 25], defaultCylinder)).toEqual([20, 5]);
+    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 50], defaultCylinder)).toEqual([20, 10]);
+    expect(
+      ellipticCapsuleShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 40, height: 36 },
+        [0, -100],
+        parse(ellipticCapsuleShapeDefinition, {}),
+      ),
     ).toEqual([0, -18]);
     expect(
-      trapezoidShapeDefinition.computeConnectionEnvelope?.({ x: 0, y: 0, width: 100, height: 40 }, 'rectangle', {}),
+      trapezoidShapeDefinition.computeConnectionEnvelope?.(
+        { x: 0, y: 0, width: 100, height: 40 },
+        'rectangle',
+        parse(trapezoidShapeDefinition, {}),
+      ),
     ).toEqual({ halfWidth: 50, halfHeight: 20 });
     expect(
-      cylinderShapeDefinition.computeConnectionEnvelope?.({ x: 0, y: 0, width: 40, height: 36 }, 'rectangle', {}),
+      cylinderShapeDefinition.computeConnectionEnvelope?.(
+        { x: 0, y: 0, width: 40, height: 36 },
+        'rectangle',
+        defaultCylinder,
+      ),
     ).toEqual({ halfWidth: 20, halfHeight: 18 });
     expect(
-      cylinderShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 40, height: 36 }, [0, -100], { capDepth: 0 }),
+      cylinderShapeDefinition.computeBoundaryPoint(
+        { x: 0, y: 0, width: 40, height: 36 },
+        [0, -100],
+        parse(cylinderShapeDefinition, { capDepth: 0 }),
+      ),
     ).toEqual([0, -18]);
 
     const rotated = cylinderShapeDefinition.computeBoundaryPoint(
       { x: 0, y: 0, width: 40, height: 36, rotate: Math.PI / 2 },
       [100, 0],
-      {},
+      defaultCylinder,
     );
 
     expect(rotated[0]).toBeCloseTo(18);
@@ -344,10 +404,32 @@ describe('扩展容器形状几何形状', () => {
     expect(() => ellipticCapsuleShapeDefinition.paramsSchema.parse({ unknown: true })).toThrow();
     expect(() => trapezoidShapeDefinition.paramsSchema.parse({ unknown: true })).toThrow();
     expect(() =>
-      trapezoidShapeDefinition.computeCircumscribedGeometry(10, 10, { shortSideRatio: Number.MIN_VALUE }),
+      trapezoidShapeDefinition.computeCircumscribedGeometry(
+        10,
+        10,
+        parse(trapezoidShapeDefinition, { shortSideRatio: Number.MIN_VALUE }),
+      ),
     ).toThrowError(expect.objectContaining({ code: 'EXTENSION_GEOMETRY_INVALID' }));
     expect(() =>
-      parallelogramShapeDefinition.computeCircumscribedGeometry(10, 10, { slantAngle: Number.MIN_VALUE }),
+      parallelogramShapeDefinition.computeCircumscribedGeometry(
+        10,
+        10,
+        parse(parallelogramShapeDefinition, { slantAngle: Number.MIN_VALUE }),
+      ),
     ).toThrowError(expect.objectContaining({ code: 'EXTENSION_GEOMETRY_INVALID' }));
+  });
+
+  it('在 paramsSchema 解析结果中物化所有内置形状默认值', () => {
+    expect(hexagonShapeDefinition.paramsSchema.parse({})).toEqual({ shoulderDepth: 12 });
+    expect(parallelogramShapeDefinition.paramsSchema.parse({})).toEqual({ slantDirection: 'right', slantAngle: 70 });
+    expect(cylinderShapeDefinition.paramsSchema.parse({})).toEqual({ axis: 'vertical', capDepth: 8 });
+    expect(ellipticCapsuleShapeDefinition.paramsSchema.parse({})).toEqual({ axis: 'vertical', capDepth: 8 });
+    expect(trapezoidShapeDefinition.paramsSchema.parse({})).toEqual({ shortSide: 'top', shortSideRatio: 0.72 });
+    expect(starShapeDefinition.paramsSchema.parse({ points: 5, innerRadius: 8, outerRadius: 16 })).toEqual({
+      points: 5,
+      innerRadius: 8,
+      outerRadius: 16,
+      rotate: 0,
+    });
   });
 });

@@ -4,11 +4,7 @@ import { literal, never, union } from 'zod';
 
 import { BoundaryRibbonPathOptionsSchema, CenterlineRibbonPathOptionsSchema } from './schema';
 
-/**
- * 完整流带路径（`kind: 'ribbon'`）的 IR 校验 schema
- * @description 按构造模式联动约束 `children` 与顶层 `label`：`centerline` 模式要求提供 `children` 作为中心线，
- * `boundary` 模式禁止传入 `children`；两种模式均不在路径顶层接受 `label`（中心线标签需写在 `kindOptions.label` 中）
- */
+/** 流带路径配置 */
 export const RibbonPathSchema = union([
   PathSchema.extend({
     kind: literal('ribbon'),

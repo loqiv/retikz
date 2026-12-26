@@ -1,6 +1,6 @@
 import { createReadonlyMap } from '@retikz/foundation';
 
-import { RetikzDataError } from '../error';
+import { RetikzDataError, RetikzDataErrorCode } from '../error';
 
 /** 构造带内置只读缓存的语义定义注册表解析函数；省略自定义项时复用只读内置快照 */
 export const createDefinitionRegistryResolver = <TDefinition>(options: {
@@ -18,7 +18,12 @@ export const createDefinitionRegistryResolver = <TDefinition>(options: {
     const registry = new Map(builtinRegistry);
     for (const definition of custom) {
       const key = options.getKey(definition);
-      if (registry.has(key)) throw new RetikzDataError(options.formatDuplicateError(key));
+      if (registry.has(key)) {
+        throw new RetikzDataError(options.formatDuplicateError(key), {
+          code: RetikzDataErrorCode.ProviderDuplicate,
+          providerKey: key,
+        });
+      }
       registry.set(key, definition);
     }
 
@@ -35,7 +40,12 @@ export const indexImplementations = <TImplementation extends { definition: { kin
 
   for (const implementation of [...builtins, ...custom]) {
     const { kind } = implementation.definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
+    if (registry.has(kind)) {
+      throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`, {
+        code: RetikzDataErrorCode.ProviderDuplicate,
+        providerKey: kind,
+      });
+    }
     registry.set(kind, implementation);
   }
 
@@ -55,10 +65,18 @@ export const buildImplementationRegistry = <
   for (const implementation of implementations) {
     const { kind } = implementation.definition;
     if (definitions.get(kind) !== implementation.definition) {
-      throw new RetikzDataError(`data: implementation "${kind}" must reference the registered semantic Definition`);
+      throw new RetikzDataError(`data: implementation "${kind}" must reference the registered semantic Definition`, {
+        code: RetikzDataErrorCode.ProviderUnknown,
+        providerKey: kind,
+      });
     }
 
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
+    if (registry.has(kind)) {
+      throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`, {
+        code: RetikzDataErrorCode.ProviderDuplicate,
+        providerKey: kind,
+      });
+    }
 
     registry.set(kind, implementation);
   }

@@ -14,7 +14,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           id="ops"
           sharedRoles={['x']}
           spacing={{ trackGap: 24, axisGap: 8, labelGap: 6 }}
-          resolve={{ grid: { x: 'all', y: 'all' } }}
+          policy={{ grid: { x: 'all', y: 'all' } }}
         >
           <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} />
           <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
@@ -39,12 +39,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
           spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
-          resolve: { grid: { x: 'all', y: 'all' } },
+          policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', view: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
             { id: 'load', view: 'load', band: { role: 'y', start: 0.58, end: 1 } },
@@ -85,11 +85,11 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view?.arrangements?.[0]).toMatchObject({
-      kind: 'tracks',
+      kind: 'track',
       coordinate: {
         type: 'polar2D',
-        angle: '__angle',
-        radius: '__radius',
+        x: '__x',
+        y: '__y',
       },
     });
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -115,7 +115,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           sharedRoles: ['x'],
           tracks: [
@@ -144,7 +144,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
           id="sales"
           row={{ field: 'channel', order: ['online', 'store'] }}
           column={{ field: 'region', order: ['north', 'south', 'west'] }}
-          resolve={{ scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } }}
+          policy={{ scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } }}
           header={{ row: true, column: true }}
           spacing={{ panelGap: 24, axisGap: 8, labelGap: 6 }}
         />
@@ -162,28 +162,27 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
 
     expect(spec.coordinate).toBeUndefined();
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
           header: { row: true, column: true },
           spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
-          resolve: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
+          policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
         },
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'salesPanel' },
-      { type: 'point', coordinateView: 'salesPanel' },
+      { type: 'path', coordinateView: 'sales' },
+      { type: 'point', coordinateView: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'salesPanel' },
-      { type: 'axis', dimension: 'y', coordinateView: 'salesPanel', grid: true },
+      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
+      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -201,17 +200,23 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view).toMatchObject({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
-      arrangements: [{ kind: 'facet', id: 'sales', view: 'salesPanel', column: { field: 'region' } }],
+      defaultView: 'sales',
+      arrangements: [
+        {
+          kind: 'facet',
+          id: 'sales',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
+          column: { field: 'region' },
+        },
+      ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'salesPanel' },
-      { type: 'point', coordinateView: 'salesPanel' },
+      { type: 'path', coordinateView: 'sales' },
+      { type: 'point', coordinateView: 'sales' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', dimension: 'x', coordinateView: 'salesPanel' },
-      { type: 'axis', dimension: 'y', coordinateView: 'salesPanel', grid: true },
+      { type: 'axis', dimension: 'x', coordinateView: 'sales' },
+      { type: 'axis', dimension: 'y', coordinateView: 'sales', grid: true },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -235,13 +240,12 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
     );
 
     expect(spec.view).toMatchObject({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D', x: '__x', y: '__y' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           row: [
             { field: 'region', order: ['north', 'south'] },
             { field: 'channel', order: ['online', 'store'] },
@@ -250,7 +254,7 @@ describe('buildPlotIR alpha.14 拓扑结合糖', () => {
         },
       ],
     });
-    expect(spec.marks).toMatchObject([{ type: 'path', coordinateView: 'salesPanel' }]);
+    expect(spec.marks).toMatchObject([{ type: 'path', coordinateView: 'sales' }]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
 

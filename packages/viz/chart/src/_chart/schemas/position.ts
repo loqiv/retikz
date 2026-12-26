@@ -21,7 +21,7 @@ import {
   createChartScaleBindingSchema,
 } from './encoding';
 
-/** Chart 位置通道允许使用的尺度 operation */
+/** 图表位置通道比例尺操作 */
 const ChartPositionScaleOperationSchema = union([
   LinearScaleSchema,
   BandScaleSchema,
@@ -35,15 +35,15 @@ const ChartPositionScaleOperationSchema = union([
   CustomScaleSchema,
 ]).describe('Chart position scale operation');
 
-/** Chart 位置通道的尺度绑定 */
+/** 图表位置通道比例尺绑定 */
 export const ChartPositionScaleBindingSchema = createChartScaleBindingSchema(ChartPositionScaleOperationSchema);
 
-/** Chart 分面维度字段映射 */
+/** 图表分面维度字段映射 */
 export const ChartPartitionEncodingSchema = union([NonBlankStringSchema, PlotPartitionDimensionsSchema]).describe(
   'Chart facet partition field mapping',
 );
 
-/** Chart 配方默认 guide（坐标轴、网格线、图例）的稀疏开关 schema */
+/** 图表配方默认引导元素开关 */
 export const ChartRecipeGuidesSchema = strictObject({
   axis: boolean().optional().describe('Whether the recipe generates default axis guides'),
   grid: boolean().optional().describe('Whether generated axis guides include grid lines'),

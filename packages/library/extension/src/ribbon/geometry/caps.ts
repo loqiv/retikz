@@ -41,12 +41,31 @@ type InputEndpointCapResolution = Readonly<{
 export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEndpointGeometry => {
   const { endpoint, section, cap, registry, round } = input;
   const definition = registry.get(cap.name);
-  if (definition === undefined)
+  if (definition === undefined) {
+    const available = [...registry.keys()].sort();
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.ResolveInvalid,
-      message: `Unknown Ribbon cap '${cap.name}' at ${endpoint}.cap.`,
-      details: { endpoint, name: cap.name },
+      message: `Unknown Ribbon cap '${cap.name}' at ${endpoint}.cap (available: ${available.join(', ')}).`,
+      details: { endpoint, name: cap.name, path: `${endpoint}.cap`, available },
     });
+  }
+
+  const parsedParams = definition.paramsSchema.safeParse(cap.params ?? {});
+  if (!parsedParams.success) {
+    const issues = parsedParams.error.issues.map(issue => {
+      const subPath = issue.path.map(String).join('.');
+      const fullPath = subPath.length > 0 ? `${endpoint}.cap.params.${subPath}` : `${endpoint}.cap.params`;
+      return { path: fullPath, message: issue.message };
+    });
+    const firstIssue = issues.at(0);
+    const issuePath = firstIssue?.path ?? `${endpoint}.cap.params`;
+    throw new RetikzExtensionError({
+      code: RetikzExtensionErrorCode.AuthoringInvalid,
+      message: `Ribbon ${endpoint} cap '${cap.name}' params are invalid at ${issuePath}${firstIssue === undefined ? '' : `: ${firstIssue.message}`}`,
+      details: { endpoint, name: cap.name, path: issuePath, issues },
+      cause: parsedParams.error,
+    });
+  }
 
   const center: IRPosition = [(section.left[0] + section.right[0]) / 2, (section.left[1] + section.right[1]) / 2];
   const sectionAxis = section.axis;
@@ -55,13 +74,13 @@ export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEnd
   if ((endpoint === 'start' && dot > 0) || (endpoint === 'end' && dot < 0)) outward = [-outward[0], -outward[1]];
 
   try {
-    const params = definition.paramsSchema.parse(cap.params ?? {});
+    const params = parsedParams.data;
     const geometry = definition.resolve({ endpoint, center, sectionAxis, outward, width: section.width, params });
     if (!Number.isFinite(geometry.extension))
       throw new RetikzExtensionError({
         code: RetikzExtensionErrorCode.GeometryInvalid,
         message: 'Ribbon cap extension must be finite.',
-        details: {},
+        details: { endpoint, name: cap.name, path: `${endpoint}.cap` },
       });
 
     const shift = (position: IRPosition): IRPosition => [
@@ -88,7 +107,7 @@ export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEnd
       throw new RetikzExtensionError({
         code: RetikzExtensionErrorCode.GeometryInvalid,
         message: 'Ribbon cap must be a single open chain joining its side points.',
-        details: {},
+        details: { endpoint, name: cap.name, path: `${endpoint}.cap` },
       });
     }
 
@@ -102,7 +121,7 @@ export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEnd
           throw new RetikzExtensionError({
             code: RetikzExtensionErrorCode.GeometryInvalid,
             message: 'Ribbon cap arc is disconnected.',
-            details: {},
+            details: { endpoint, name: cap.name, path: `${endpoint}.cap` },
           });
       }
 
@@ -111,6 +130,7 @@ export const resolveEndpointCap = (input: InputEndpointCapResolution): RibbonEnd
 
     return { center, outward, left, right, commands };
   } catch (cause) {
+    if (cause instanceof RetikzExtensionError) throw cause;
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
       message: `Ribbon ${endpoint} cap '${cap.name}' failed at ${endpoint}.cap: ${cause instanceof Error ? cause.message : String(cause)}`,

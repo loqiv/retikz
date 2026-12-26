@@ -1,12 +1,6 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
-import type {
-  IRPlot,
-  PlotsLoweringOptions,
-  PlotHostLineageMetadata,
-  PlotLineageOptions,
-  PlotLineageRun,
-} from '@retikz/plot';
+import type { IRPlot, PlotsLoweringOptions, PlotLineageOptions, PlotLineageRun } from '@retikz/plot';
 import { preparePlotLineageData, readPreparedPlotLineage } from '@retikz/plot';
 import { scene, embed, compileToScene, renderToSvg } from '@retikz/vanilla';
 
@@ -26,8 +20,6 @@ export type PlotRenderOptions = PlotsLoweringOptions &
   PlotRenderThemeOptions & {
     /** 图元血缘开关；缺省或显式为 `false` 时仅返回 SVG 字符串 */
     lineage?: false;
-    /** 宿主元数据仅在血缘模式下可用 */
-    hostLineageMetadata?: never;
   };
 
 /** `renderPlot` 图元血缘模式选项 */
@@ -35,8 +27,6 @@ export type PlotRenderLineageOptions = PlotsLoweringOptions &
   PlotRenderThemeOptions & {
     /** 图元血缘采集配置；传入对象时返回 SVG 字符串与运行时血缘产物 */
     lineage: PlotLineageOptions;
-    /** 宿主侧查询、AI 与权限元数据，透传行为由 `lineage.hostMetadata` 控制 */
-    hostLineageMetadata?: PlotHostLineageMetadata;
   };
 
 /** `renderPlot` 图元血缘模式返回值 */

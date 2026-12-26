@@ -5,7 +5,7 @@ import { array, literal, number, strictObject } from 'zod';
 
 import { PathClipCommandSchema } from './command-schema';
 
-/** 校验以圆心坐标与正半径描述的圆形裁剪区域 */
+/** 圆形裁剪区域配置 */
 export const CircleClipSchema = strictObject({
   kind: literal('circle').describe('Discriminator for circular clip regions.'),
   params: strictObject({
@@ -15,7 +15,7 @@ export const CircleClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Circular clip region.');
 
-/** 校验以中心坐标与两个正半轴描述的椭圆裁剪区域 */
+/** 椭圆裁剪区域配置 */
 export const EllipseClipSchema = strictObject({
   kind: literal('ellipse').describe('Discriminator for elliptical clip regions.'),
   params: strictObject({
@@ -26,7 +26,7 @@ export const EllipseClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Elliptical clip region.');
 
-/** 校验至少包含三个顶点的多边形裁剪区域 */
+/** 多边形裁剪区域配置 */
 export const PolygonClipSchema = strictObject({
   kind: literal('polygon').describe('Discriminator for polygon clip regions.'),
   params: strictObject({
@@ -34,7 +34,7 @@ export const PolygonClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Polygon clip region.');
 
-/** 校验由非空结构化路径命令与可选填充规则定义的路径裁剪区域 */
+/** 自定义路径裁剪区域配置 */
 export const PathClipSchema = strictObject({
   kind: literal('path').describe('Discriminator for path clip regions.'),
   params: strictObject({
@@ -43,7 +43,7 @@ export const PathClipSchema = strictObject({
   }).describe('Parameters owned by this clip kind.'),
 }).describe('Path clip region.');
 
-/** 校验包含非空子裁剪列表与可选填充规则的复合裁剪区域，子项由当前 Core 裁剪注册表解析 */
+/** 复合裁剪区域配置 */
 export const CompoundClipSchema = strictObject({
   kind: literal('compound').describe('Discriminator for compound clip regions.'),
   params: strictObject({

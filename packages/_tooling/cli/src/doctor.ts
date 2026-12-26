@@ -1,3 +1,4 @@
+import { CLI_RUNTIME_PACKAGE_NAMES } from './core/packages.js';
 import { installedPackage, supportedPackageNames } from './core/registry.js';
 import { loadTex } from './tex.js';
 
@@ -21,18 +22,9 @@ export const inspectRuntime = async () => {
     // 缺包或本机二进制不能加载，不影响 SVG
   }
 
-  const names = [
-    '@retikz/cli',
-    '@retikz/core',
-    '@retikz/extension',
-    '@retikz/layout',
-    '@retikz/standard',
-    '@retikz/reconciler',
-    '@retikz/render',
-  ];
   return {
     node: process.version,
-    versions: Object.fromEntries(names.map(name => [name, installedPackage(name).version])),
+    versions: Object.fromEntries(CLI_RUNTIME_PACKAGE_NAMES.map(name => [name, installedPackage(name).version])),
     packages: supportedPackageNames(),
     formats: nativeCanvas ? ['svg', 'png'] : ['svg'],
     measurer,

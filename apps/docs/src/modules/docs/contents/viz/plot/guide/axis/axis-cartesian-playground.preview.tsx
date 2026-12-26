@@ -29,7 +29,8 @@ const buildTicks = (values: AxisCartesianPlaygroundValues) => {
     values.markKind === 'line'
       ? ({ kind: 'line', length: 6 } as const)
       : ({
-          kind: values.markKind,
+          kind: 'shape',
+          shape: values.markKind === 'triangle' ? { type: 'polygon', params: { sides: 3 } } : 'circle',
           size: 6,
           orientation: 'inward',
           fill: '#334155',

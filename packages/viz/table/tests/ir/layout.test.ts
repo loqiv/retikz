@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 
 import {
   TableAutoTrackSizeSchema,
   TableFixedTrackSizeSchema,
   TableFractionTrackSizeSchema,
   TableLayoutSchema,
+  TableLineBorderSchema,
   TableMinmaxTrackSizeSchema,
   TableNoBorderSchema,
   TableTrackOverridesSchema,
@@ -13,13 +15,22 @@ import {
 } from '../../src';
 
 describe('Table 布局 schema', () => {
-  it('保留有限整数边界优先级，而不强加安全整数边界', () => {
-    for (const priority of [-1e100, -1, 0, 1, 1e100]) {
+  it('边框优先级要求安全整数并在 JSON Schema 中暴露为 integer', () => {
+    for (const priority of [Number.MIN_SAFE_INTEGER, -1, 0, 1, Number.MAX_SAFE_INTEGER]) {
       expect(TableNoBorderSchema.parse({ kind: 'none', priority }).priority).toBe(priority);
     }
     for (const priority of [0.5, Number.MIN_VALUE, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(TableNoBorderSchema.safeParse({ kind: 'none', priority }).success).toBe(false);
     }
+
+    const noBorderJson = toJSONSchema(TableNoBorderSchema) as {
+      properties?: { priority?: { type?: string } };
+    };
+    const lineBorderJson = toJSONSchema(TableLineBorderSchema) as {
+      properties?: { priority?: { type?: string } };
+    };
+    expect(noBorderJson.properties?.priority?.type).toBe('integer');
+    expect(lineBorderJson.properties?.priority?.type).toBe('integer');
   });
 
   it('往返 alpha.2 轨道大小、间隙和边框默认值，而不实现默认值', () => {

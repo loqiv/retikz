@@ -162,9 +162,9 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
     recipe: eraseChartRecipeDefinition(input.recipe),
     chartThemeDefinitions: Object.freeze([...(input.chartThemeDefinitions ?? [])]),
     runtimeDefinitions: Object.freeze({
-      ...(input.lowerOptions?.definitions?.channels === undefined
+      ...(input.lowerOptions?.definitions?.positionScalePolicies === undefined
         ? {}
-        : { channels: input.lowerOptions.definitions.channels }),
+        : { positionScalePolicies: input.lowerOptions.definitions.positionScalePolicies }),
       ...(input.lowerOptions?.definitions?.coordinates === undefined
         ? {}
         : { coordinates: input.lowerOptions.definitions.coordinates }),

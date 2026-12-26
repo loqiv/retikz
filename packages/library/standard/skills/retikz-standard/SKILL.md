@@ -5,7 +5,7 @@ description: Draw measured outlines, grids, axes, legends, data structures, bran
 
 # Standard drawings
 
-Supply dimensions, data or named fields. Let each component build its own geometry, labels and connections. Place **whole** components; skip unrequested decoration. The CLI registers them already.
+Supply dimensions, data or named fields; let components compute geometry, labels and edges. CLI registers all components automatically.
 
 ```js
 const part = (type, props) => ({ namespace: 'standard', type, ...props });
@@ -18,12 +18,12 @@ const scene = {
 };
 ```
 
-Use `at` for a grid, axes, legend, surface, data structure or whole card. These accept `position` directly. For outlines use their own geometric coordinates. Write `JSON.stringify(scene)` as UTF-8. Omit viewBox for automatic bounds. Use only the matching recipe:
+Use `at` for grids, axes, legends, surfaces, collections and cards; outlines use their own coordinates. Omit `viewBox` for auto bounds. Read **only** the matching reference(s) in one turn (skip `manifest.json` and `examples/*.json`):
 
-- [Outlines](references/shapes.md): dimensions → rectangle, circle, ellipse, polygon, star, arc, sector.
-- [Guides](references/presentation.md): spacing → grid, axes; samples → legend; one framed child → surface.
-- [Collections](references/collections.md): JSON → array, map, matrix, queue, stack; branches → tree, chain.
-- [Cards](references/cards.md): record → block with header, sections, aligned fields and footer.
-- [Code](references/entities.md): declarations and values → ready-made entity cards.
+- [Outlines](references/shapes.md): rectangle, circle, ellipse, polygon, star, arc, sector.
+- [Guides](references/presentation.md): grid, axes, legend, surface.
+- [Collections](references/collections.md): array, map, matrix, queue, stack, tree, chain.
+- [Cards](references/cards.md): custom record/manifest cards → generic `block` with header, sections, fields and footer.
+- [Code](references/entities.md): code declarations and values → prefer ready-made entity cards (`packageBlock`, `moduleBlock`, `typeBlock`, `classBlock`, `functionBlock`, `objectBlock`, `instanceBlock`, `logicBlock`) over generic `block`.
 
-Use the recipe's shared defaults for legibility, not per-item decoration. Render first; query only missing fields, e.g. `retikz schema standard arc --path close --json`. [Names](manifest.json) · [Non-CLI hosts](references/host.md).
+Render directly from the recipe; query `retikz schema` (e.g. `retikz schema standard arc --path closed --json`) only on validation errors or missing fields. [Non-CLI hosts](references/host.md).

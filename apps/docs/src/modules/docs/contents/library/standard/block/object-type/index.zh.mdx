@@ -3,7 +3,7 @@ title: Object / Type · 对象与类型
 description: 用 ObjectBlock 表达具体对象值快照，用 TypeBlock 表达类型别名、联合类型或接口结构。
 ---
 
-`ObjectBlock` 与 `TypeBlock` 均采用蓝色主题（`#2563eb`），分别面向运行期对象值快照与静态类型契约。两者共享泛型参数、属性与方法分区，以及显式 `id` 字段连线能力。
+`ObjectBlock` 与 `TypeBlock` 均采用当前 Core 主题蓝色分类强调色（`categorical[0]`），分别面向运行期对象值快照与静态类型契约。两者共享泛型参数、属性与方法分区，以及显式 `id` 字段连线能力。
 
 ## 接入方式
 
@@ -171,7 +171,7 @@ console.log(svg);
 
 ### 分区排序、标题与字段连线
 
-- **分区排序与定制**：所有空分区自动省略不占位；用 `sectionOrder` 调整分区顺序，`sectionTitles` 覆写默认标题，`sectionFootnotes` 添加 12px 灰色附注，`sectionFieldDirections` 切换单个分区的 `'row'` / `'column'` 方向。
+- **分区排序与定制**：所有空分区自动省略不占位；用 `sectionOrder` 调整分区顺序，`sectionTitles` 覆写默认标题，`sectionFootnotes` 添加 12px 弱化主题色附注，`sectionFieldDirections` 切换单个分区的 `'row'` / `'column'` 方向。
 - **标题显隐**：省略 `hiddenSectionTitles` 时，默认隐藏 `templates` 标题；传 `true` 隐藏全部，传 `false` 显示全部，传分区名数组则只隐藏指定分区。
 - **字段与分区连线**：用 `sectionIds={{ attributes: 'fields' }}` 给整个分区设 `id`，或给单行属性设 `{ id: 'type-size', name: 'size', type: 'number' }` 后使用 `anchor: 'in'` / `'out'` 连接字段首行中线；调整 `sectionOrder` 不会改变显式 `id`。
 

@@ -27,12 +27,12 @@ const spec = PlotSchema.parse({
     { name: 'y', type: 'linear' },
   ],
   marks: [{ type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'sales' } } } }],
-  defaultPlot: { palette: { series: ['#0f766e'] } },
+  defaultPlot: { palette: { categorical: ['#0f766e'] } },
 });
 const svg = renderPlot(spec, { orders: rows });
 ```
 
-Both points use the green in `defaultPlot.palette.series`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render. The package root no longer exports `INTERPOLATOR_BY_COLOR_SCHEME`, `lowerPoint` or `safeExtent`. The compiler handles point marks and empty domains internally.
+Both points use the green in `defaultPlot.palette.categorical`. Change this palette to style just this plot. Explicit paints and field bindings take precedence. Supply custom interpolators through `colorSchemes` for each render. The package root no longer exports `INTERPOLATOR_BY_COLOR_SCHEME`, `lowerPoint` or `safeExtent`. The compiler handles point marks and empty domains internally.
 
 ## Render asynchronously or reuse prepared data
 
@@ -64,7 +64,7 @@ const panel = (
 );
 ```
 
-Put `className`, `style` and `renderer` on `Layout`. Pass theme definitions through `Layout`’s `compile.themeDefinitions`. Remove these four props and `lineage`, `hostLineageMetadata` and `onLineage` from the embedded `Plot`. Even an explicit `undefined` fails. A standalone plot delivers new lineage events before calling `onLineage` after a successful client commit. Changing only the observer delivers the lineage to the new observer without replaying events to `data.sink`. Server rendering sends no notifications.
+Put `className`, `style` and `renderer` on `Layout`. Pass theme definitions through `Layout`’s `compile.themeDefinitions`. Remove these four props, `lineage` and `onLineage` from the embedded `Plot`. Even an explicit `undefined` fails. A standalone plot delivers new lineage events before calling `onLineage` after a successful client commit. Changing only the observer delivers the lineage to the new observer without replaying events to `data.sink`. Server rendering sends no notifications.
 
 If `lineage.data.sink` throws, delivery stops for that batch. The remaining events are never retried. React keeps the committed chart, skips that `onLineage` call and logs a warning in development. In Vanilla, `renderPlot` throws a `RetikzDataError` and `renderPlotAsync` rejects with one. An existing `RetikzDataError` passes through unchanged. Other errors are available as `cause`.
 
@@ -81,14 +81,14 @@ Indices refer to transformed rows. Omit the mark index to search the first layer
 
 ## Root spec reference
 
-#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={154}>PlotSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={163}>PlotSchema</ApiSourceLink>
 
 <ZodSchema name="PlotSchema" />
 
-#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={23}>PlotDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={108}>PlotDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema name="PlotDataExecutionSchema" />
 
-#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={17}>PlotScopedDataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScopedDataExecutionSchema"} path={"packages/viz/plot/src/schemas/plot/schema.ts"} startLine={102}>PlotScopedDataExecutionSchema</ApiSourceLink>
 
 <ZodSchema name="PlotScopedDataExecutionSchema" />

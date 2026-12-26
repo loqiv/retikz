@@ -1,6 +1,6 @@
 import type { IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
 import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
-import type { PatternLineResolution, PatternStyleResolution, InputPaintResolution } from './types';
+import type { PatternLineResolution, InputPaintResolution } from './types';
 
 type BindStroke = (paint: IRPaintValue | undefined, color: string) => InputPaintResolution | undefined;
 
@@ -23,7 +23,7 @@ const lineStyleInputOf = (spec: IRPatternPaint): IRPatternLineStyle => ({
 });
 
 /** 在基础线型上应用局部覆盖；显式提供虚线相关字段时重新解析虚线，解析为空则清除继承值 */
-const resolvePatternLineStyle = (
+export const resolvePatternLineStyle = (
   base: PatternLineResolution,
   override: IRPatternLineStyle,
   bindStroke: BindStroke,
@@ -49,39 +49,14 @@ const resolvePatternLineStyle = (
   return resolved;
 };
 
-/** 解析图案基础线型，并据此补齐水平、垂直及周期内每项的线型 */
-export const resolvePatternStyle = (
+/** 解析图案顶层基础线型 */
+export const resolvePatternBaseStyle = (
   spec: IRPatternPaint,
   defaultColor: string,
   bindStroke: BindStroke,
-): PatternStyleResolution => {
-  const baseInput = lineStyleInputOf(spec);
-  const base = resolvePatternLineStyle(
+): PatternLineResolution =>
+  resolvePatternLineStyle(
     { color: defaultColor, strokeOpacity: resolveGraphicOpacity(spec.opacity).strokeOpacity },
-    baseInput,
+    lineStyleInputOf(spec),
     bindStroke,
   );
-  const resolved: PatternStyleResolution = { base };
-
-  if (spec.horizontalStyle !== undefined) {
-    resolved.horizontalStyle = resolvePatternLineStyle(base, spec.horizontalStyle, bindStroke);
-  }
-
-  if (spec.verticalStyle !== undefined) {
-    resolved.verticalStyle = resolvePatternLineStyle(base, spec.verticalStyle, bindStroke);
-  }
-
-  if (spec.lineStyleCycle !== undefined) {
-    const cycle = spec.lineStyleCycle;
-    const overridesByIndex = new Map(cycle.overrides.map(override => [override.index, override.style]));
-    resolved.lineStyleCycle = {
-      period: cycle.period,
-      styles: Array.from({ length: cycle.period }, (_, index) => {
-        const override = overridesByIndex.get(index);
-        return override === undefined ? base : resolvePatternLineStyle(base, override, bindStroke);
-      }),
-    };
-  }
-
-  return resolved;
-};

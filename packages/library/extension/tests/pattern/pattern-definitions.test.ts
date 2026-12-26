@@ -72,19 +72,15 @@ describe('扩展可选填充图案定义', () => {
     }
   });
 
-  it('background 存在时在 motif 底层优先输出 tileSize × tileSize 背景矩形', () => {
+  it('background 统一写入 tile.background，motif 保持纯纹样图元不重复输出背景矩形', () => {
     const withoutBg = firstPatternResource(patternScene({ shape: 'bricks', size: 8 }));
+    expect(withoutBg.tile.background).toBeUndefined();
     expect(withoutBg.tile.motif[0]?.type).toBe('path');
 
     const withBg = firstPatternResource(patternScene({ shape: 'bricks', size: 8, background: '#f8fafc' }));
-    expect(withBg.tile.motif[0]).toEqual({
-      type: 'rect',
-      x: 0,
-      y: 0,
-      width: 16,
-      height: 16,
-      fill: '#f8fafc',
-    });
+    expect(withBg.tile.background).toBe('#f8fafc');
+    expect(withBg.tile.motif).toHaveLength(1);
+    expect(withBg.tile.motif[0]?.type).toBe('path');
   });
 
   it('填充型与线框型图案正确继承样式通道并遵守 round 精度', () => {
@@ -92,7 +88,7 @@ describe('扩展可选填充图案定义', () => {
       patternScene({
         shape: 'staggeredDots',
         size: 12,
-        radius: 2.5,
+        params: { radius: 2.5 },
         fill: '#0ea5e9',
         stroke: '#0369a1',
         strokeWidth: 1,
@@ -131,6 +127,8 @@ describe('扩展可选填充图案定义', () => {
     const ctx: PatternEmitContext = {
       size: 10,
       color: '#000',
+      params: {},
+      resolveLineStyle: override => ({ color: override.color ?? '#000' }),
       round: value => Math.round(value * 10) / 10,
     };
     const starOutput = starsPatternDefinition.emit(ctx);
@@ -210,8 +208,8 @@ describe('扩展可选填充图案定义', () => {
       expect(triPath.commands).toContainEqual({ kind: 'line', to: [3, 12] });
     }
 
-    // crosses 响应 radius 控制半臂长
-    const crosses = firstPatternResource(patternScene({ shape: 'crosses', size: 10, radius: 3 }));
+    // crosses 响应 params.radius 控制半臂长
+    const crosses = firstPatternResource(patternScene({ shape: 'crosses', size: 10, params: { radius: 3 } }));
     const crossPath = crosses.tile.motif[0];
     expect(crossPath.type).toBe('path');
     if (crossPath.type === 'path') {

@@ -52,17 +52,16 @@ export const lastNonNullSlotIndex = (slots: ReadonlyArray<unknown>): number => {
   return -1;
 };
 
-/** 判断单条轨道在无内容贡献时是否仍具有显式非内容宽度语义（如固定宽、比例或固定下限） */
-const hasExplicitNonContentTrack = (track: IRLayoutTrackSize): boolean =>
-  track.kind === 'fixed' ||
-  track.kind === 'fraction' ||
-  (track.kind === 'minmax' && (track.min.kind === 'fixed' || track.max.kind === 'fraction'));
-
 /** 计算在当前显式轨道与条目槽位下，尾部保留的有效轨道数（忽略尾部无内容且无显式非内容语义的纯 content 空轨） */
 const activeTrackCountOf = (trackDefs: ReadonlyArray<IRLayoutTrackSize>, maxNonNullSlotCount: number): number => {
   let count = maxNonNullSlotCount;
   for (let index = trackDefs.length - 1; index >= maxNonNullSlotCount; index -= 1) {
-    if (hasExplicitNonContentTrack(trackDefs[index])) {
+    const track = trackDefs[index];
+    if (
+      track.kind === 'fixed' ||
+      track.kind === 'fraction' ||
+      (track.kind === 'minmax' && (track.min.kind === 'fixed' || track.max.kind === 'fraction'))
+    ) {
       count = index + 1;
       break;
     }
@@ -119,12 +118,6 @@ export const positionTracks = (
     cursor += size + gap;
     return track;
   });
-};
-
-/** 计算条目水平方向外边距总和 */
-const marginXOf = (item: MeasuredTrackItem): number => {
-  const margin = item.margin;
-  return compensatedLayoutSum([margin.left, margin.right]);
 };
 
 /** 在单组或多组扁平轨道上统一执行有限水平预算下的比例份额求解 */
@@ -188,9 +181,10 @@ const solveRows = (options: InputTrackWidths): TrackWidths => {
     if (availableMainSize !== undefined) {
       const fixed = compensatedLayoutSum([
         gaps,
-        ...itemIndexes.map(
-          index => marginXOf(items[index]) + Math.max(0, trackWidthsByItem[index].length - 1) * slotGap,
-        ),
+        ...itemIndexes.map(index => {
+          const { left, right } = items[index].margin;
+          return compensatedLayoutSum([left, right]) + Math.max(0, trackWidthsByItem[index].length - 1) * slotGap;
+        }),
       ]);
       solveMultiGroupFractions(
         itemIndexes.map(index => {

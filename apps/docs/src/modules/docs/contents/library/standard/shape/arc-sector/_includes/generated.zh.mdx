@@ -2,42 +2,87 @@
 
 **组件声明**
 
-#### <ApiSourceLink label={"Arc"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={26}>Arc</ApiSourceLink> / <ApiSourceLink label={"ArcProps"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={14}>ArcProps</ApiSourceLink>
+#### <ApiSourceLink label={"Arc"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={25}>Arc</ApiSourceLink> / <ApiSourceLink label={"ArcProps"} path={"packages/library/standard-react/src/shape/Arc.tsx"} startLine={13}>ArcProps</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+支持单一数值半径（圆弧）或 `{ x, y }` 双半轴（椭圆弧），通过 `closed` 控制开放弧、弦闭合或扇形闭合，并支持附着路径标注与宿主交互事件
 
-<DocTab value="members" label="属性">
+合并 `@retikz/standard-vanilla/shape` 的 `InputArc` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
+
+**公共属性**
 
 <ApiTable>
 
-| 成员              | 类型                                       | 默认值   | 说明                                                                                         |
-| ----------------- | ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputArc['animations']`                   | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
-| `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —        | 起末端箭头配置                                                                               |
-| `center`          | `InputTarget`                              | —        | 形状中心，坐标形式由几何分支决定                                                             |
-| `close?`          | `"chord" \| "open" \| "sector"`            | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                                                       |
-| `cornerRadius?`   | `number`                                   | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
-| `endAngle?`       | `number`                                   | —        | 终止角度，单位为度                                                                           |
-| `id?`             | `string`                                   | —        | 显式路径身份                                                                                 |
-| `label?`          | `InputArc['label']`                        | —        | 附着于路径的标签                                                                             |
-| `marks?`          | `InputArc['marks']`                        | —        | 沿路径按归一化位置放置的标记                                                                 |
-| `meta?`           | `Record<string, JsonValue>`                | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
-| `onClick?`        | `HydrationHandler`                         | —        | 单击该图元（DOM `click`）                                                                    |
-| `onDoubleClick?`  | `HydrationHandler`                         | —        | 双击该图元（DOM `dblclick`）                                                                 |
-| `onPointerDown?`  | `HydrationHandler`                         | —        | 指针在该图元上按下（DOM `pointerdown`）                                                      |
-| `onPointerEnter?` | `HydrationHandler`                         | —        | 指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）                  |
-| `onPointerLeave?` | `HydrationHandler`                         | —        | 指针离开该图元（由 `pointermove` + 命中 id 状态机合成）                                      |
-| `onPointerMove?`  | `HydrationHandler`                         | —        | 指针在该图元上移动（DOM `pointermove`）                                                      |
-| `onPointerUp?`    | `HydrationHandler`                         | —        | 指针在该图元上抬起（DOM `pointerup`）                                                        |
-| `onRightClick?`   | `HydrationHandler`                         | —        | 右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()` |
-| `onWheel?`        | `HydrationHandler`                         | —        | 在该图元上滚轮（DOM `wheel`）                                                                |
-| `radius`          | `number \| { x: number; y: number; }`      | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                                                 |
-| `rotate?`         | `number`                                   | —        | 绕图形包络中心旋转的角度                                                                     |
-| `scale?`          | `number \| { x: number; y: number; }`      | —        | 绕图形包络中心缩放                                                                           |
-| `startAngle?`     | `number`                                   | —        | 起始角度，单位为度                                                                           |
-| `style?`          | `InputArc['style']`                        | —        | 路径的稀疏视觉覆盖                                                                           |
-| `sweepAngle?`     | `number`                                   | —        | 有符号扫过角度；三个角度字段恰好指定两个                                                     |
-| `zIndex?`         | `number`                                   | —        | 同级图形的绘制层级，数值越大越靠上                                                           |
+| 成员                | 类型                                  | 默认值   | 说明                                                                                                        |
+| ------------------- | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `animations?`       | `ArcProps["animations"]`              | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                                          |
+| `arrow?`            | `InputPathArrow`                      | —        | 起末端箭头配置                                                                                              |
+| `center`            | `InputTarget`                         | —        | 形状中心，坐标形式由几何分支决定                                                                            |
+| `closed?`           | `"chord" \| "open" \| "sector"`       | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                                                                      |
+| `cornerRadius?`     | `number`                              | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                                              |
+| `id?`               | `string`                              | —        | 显式指定的图形路径标识，用于锚点引用、连线定位或事件关联                                                    |
+| `readonly itemKey?` | `string`                              | —        | —                                                                                                           |
+| `label?`            | `ArcProps["label"]`                   | —        | 附着于路径的标签                                                                                            |
+| `marks?`            | `ArcProps["marks"]`                   | —        | 沿路径按归一化位置放置的标记                                                                                |
+| `meta?`             | `Record<string, JsonValue>`           | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                                             |
+| `onClick?`          | `HydrationHandler`                    | —        | 单击该图元（对应 DOM `click`）                                                                              |
+| `onDoubleClick?`    | `HydrationHandler`                    | —        | 双击该图元（对应 DOM `dblclick`）                                                                           |
+| `onPointerDown?`    | `HydrationHandler`                    | —        | 指针在该图元上按下（对应 DOM `pointerdown`）                                                                |
+| `onPointerEnter?`   | `HydrationHandler`                    | —        | 指针进入该图元（由 `pointermove` 与命中 `id` 状态机合成，跨子元素不重复触发）                               |
+| `onPointerLeave?`   | `HydrationHandler`                    | —        | 指针离开该图元（由 `pointermove` 与命中 `id` 状态机合成）                                                   |
+| `onPointerMove?`    | `HydrationHandler`                    | —        | 指针在该图元上移动（对应 DOM `pointermove`）                                                                |
+| `onPointerUp?`      | `HydrationHandler`                    | —        | 指针在该图元上抬起（对应 DOM `pointerup`）                                                                  |
+| `onRightClick?`     | `HydrationHandler`                    | —        | 右键该图元（对应 DOM `contextmenu`）；默认不阻止浏览器菜单，如需禁用请在回调内调用 `event.preventDefault()` |
+| `onWheel?`          | `HydrationHandler`                    | —        | 在该图元上滚动滚轮（对应 DOM `wheel`）                                                                      |
+| `paintOnly?`        | `true`                                | —        | 为 true 时仅参与绘制，不计入布局包围盒与空间索引                                                            |
+| `pointerEvents?`    | `"none"`                              | —        | 指针命中行为，可设为 auto 或 none                                                                           |
+| `radius`            | `number \| { x: number; y: number; }` | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                                                                |
+| `rotate?`           | `number`                              | —        | 绕图形包络中心旋转的角度                                                                                    |
+| `scale?`            | `number \| { x: number; y: number; }` | —        | 绕图形包络中心缩放                                                                                          |
+| `style?`            | `ArcProps["style"]`                   | —        | 路径的稀疏视觉覆盖                                                                                          |
+| `zIndex?`           | `number`                              | —        | 同级图形的绘制层级，数值越大越靠上                                                                          |
+| `props` (参数)      | `P`                                   | —        | —                                                                                                           |
+| `context?` (参数)   | `any`                                 | —        | —                                                                                                           |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="start-end">
+
+<DocTab value="start-end" label="属性 · 起止角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `startAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="start-sweep" label="属性 · 起始角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `startAngle` | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="end-sweep" label="属性 · 终止角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
 
 </ApiTable>
 
@@ -50,7 +95,7 @@ export declare const Arc: {
   (props: ArcProps, context?: any): React.ReactNode;
 };
 
-export type ArcProps = InputArc &
+export type ArcProps = WithReactItemKey<InputArc> &
   HydrationEventProps & {
     id?: string;
   };
@@ -60,95 +105,22 @@ export type ArcProps = InputArc &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Sector"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={26}>Sector</ApiSourceLink> / <ApiSourceLink label={"SectorProps"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={14}>SectorProps</ApiSourceLink>
+#### <ApiSourceLink label={"Sector"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={25}>Sector</ApiSourceLink> / <ApiSourceLink label={"SectorProps"} path={"packages/library/standard-react/src/shape/Sector.tsx"} startLine={13}>SectorProps</ApiSourceLink>
 
-**公共属性**
+支持圆形与椭圆轮廓；省略 `innerRadius` 或取零值时绘制实心扇形，指定正值 `innerRadius` 时绘制环形扇区（此时 `center` 须为字面笛卡尔坐标），并支持附着路径标注与宿主交互事件
 
-<ApiTable>
+合并 `@retikz/standard-vanilla/shape` 的 `InputSector` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
 
-| 成员              | 类型                                       | 默认值 | 说明                                                                                         |
-| ----------------- | ------------------------------------------ | ------ | -------------------------------------------------------------------------------------------- |
-| `animations?`     | `InputSector['animations']`                | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承                                           |
-| `arrow?`          | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                                               |
-| `cornerRadius?`   | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制                               |
-| `endAngle?`       | `number`                                   | —      | 终止角度，单位为度                                                                           |
-| `id?`             | `string`                                   | —      | 显式路径身份                                                                                 |
-| `label?`          | `InputSector['label']`                     | —      | 附着于路径的标签                                                                             |
-| `marks?`          | `InputSector['marks']`                     | —      | 沿路径按归一化位置放置的标记                                                                 |
-| `meta?`           | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                                              |
-| `onClick?`        | `HydrationHandler`                         | —      | 单击该图元（DOM `click`）                                                                    |
-| `onDoubleClick?`  | `HydrationHandler`                         | —      | 双击该图元（DOM `dblclick`）                                                                 |
-| `onPointerDown?`  | `HydrationHandler`                         | —      | 指针在该图元上按下（DOM `pointerdown`）                                                      |
-| `onPointerEnter?` | `HydrationHandler`                         | —      | 指针进入该图元（由 `pointermove` + 命中 id 状态机合成，跨子元素不重复触发）                  |
-| `onPointerLeave?` | `HydrationHandler`                         | —      | 指针离开该图元（由 `pointermove` + 命中 id 状态机合成）                                      |
-| `onPointerMove?`  | `HydrationHandler`                         | —      | 指针在该图元上移动（DOM `pointermove`）                                                      |
-| `onPointerUp?`    | `HydrationHandler`                         | —      | 指针在该图元上抬起（DOM `pointerup`）                                                        |
-| `onRightClick?`   | `HydrationHandler`                         | —      | 右键该图元（DOM `contextmenu`）；默认不抑制浏览器菜单，handler 自行 `event.preventDefault()` |
-| `onWheel?`        | `HydrationHandler`                         | —      | 在该图元上滚轮（DOM `wheel`）                                                                |
-| `rotate?`         | `number`                                   | —      | 绕图形包络中心旋转的角度                                                                     |
-| `scale?`          | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                                                           |
-| `startAngle?`     | `number`                                   | —      | 起始角度，单位为度                                                                           |
-| `style?`          | `InputSector['style']`                     | —      | 路径的稀疏视觉覆盖                                                                           |
-| `sweepAngle?`     | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                                                     |
-| `zIndex?`         | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                                                           |
+<DocTabs defaultValue="members">
 
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
-<DocTabs defaultValue="innerRadius-0">
-
-<DocTab value="innerRadius-0" label="属性 · 圆形扇区">
+<DocTab value="members" label="属性">
 
 <ApiTable>
 
-| 成员           | 类型          | 默认值 | 说明                                         |
-| -------------- | ------------- | ------ | -------------------------------------------- |
-| `center`       | `InputTarget` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `0`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`      | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-1" label="属性 · 椭圆扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `InputTarget`               | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: 0; y: 0; }`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-2" label="属性 · 圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型               | 默认值 | 说明                                         |
-| -------------- | ------------------ | ------ | -------------------------------------------- |
-| `center`       | `[number, number]` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `number`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`           | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-3" label="属性 · 椭圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `[number, number]`          | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: number; y: number; }` | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
+| 成员              | 类型  | 默认值 | 说明 |
+| ----------------- | ----- | ------ | ---- |
+| `props` (参数)    | `P`   | —      | —    |
+| `context?` (参数) | `any` | —      | —    |
 
 </ApiTable>
 
@@ -161,7 +133,7 @@ export declare const Sector: {
   (props: SectorProps, context?: any): React.ReactNode;
 };
 
-export type SectorProps = InputSector &
+export type SectorProps = WithReactItemKey<InputSector> &
   HydrationEventProps & {
     id?: string;
   };
@@ -173,33 +145,132 @@ export type SectorProps = InputSector &
 
 **直接调用**
 
-#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={13}>InputArc</ApiSourceLink>
+#### <ApiSourceLink label={"arc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={34}>arc</ApiSourceLink>
+
+若 `input.id` 已指定，会同时作为该嵌入对象与最终编译路径的标识
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名            | 说明                                                     |
+| ------ | ------- | ---------------------- | -------------------------------------------------------- |
+| 参数   | `input` | `InputArc`             | 圆弧的中心目标、半径、角度、闭合方式、样式及可选标识配置 |
+| 返回值 | —       | `InputEmbed<InputArc>` | 可直接作为 Vanilla 场景子节点的圆弧嵌入对象              |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const arc: (input: InputArc) => InputEmbed<InputArc>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"sector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={34}>sector</ApiSourceLink>
+
+若 `input.id` 已指定，会同时作为该嵌入对象与最终编译路径的标识
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称    | 类型 / 签名               | 说明                                           |
+| ------ | ------- | ------------------------- | ---------------------------------------------- |
+| 参数   | `input` | `InputSector`             | 扇形的中心、内外半径、角度、样式及可选标识配置 |
+| 返回值 | —       | `InputEmbed<InputSector>` | 可直接作为 Vanilla 场景子节点的扇形嵌入对象    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const sector: (input: InputSector) => InputEmbed<InputSector>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"InputArc"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={14}>InputArc</ApiSourceLink>
+
+基于 `IRArc` 省略固定的 `namespace` 与 `type` 字段，并为中心目标 `center` 与路径箭头 `arrow` 开放 Vanilla 简写，供 `arc` 与 `arcInputEmbedAdapter` 使用
+
+**公共属性**
+
 <ApiTable>
 
-| 成员            | 类型                                       | 默认值   | 说明                                                           |
-| --------------- | ------------------------------------------ | -------- | -------------------------------------------------------------- |
-| `animations?`   | `InputArc["animations"]`                   | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
-| `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —        | 起末端箭头配置                                                 |
-| `center`        | `InputTarget`                              | —        | 形状中心，坐标形式由几何分支决定                               |
-| `close?`        | `"chord" \| "open" \| "sector"`            | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                         |
-| `cornerRadius?` | `number`                                   | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
-| `endAngle?`     | `number`                                   | —        | 终止角度，单位为度                                             |
-| `id?`           | `string`                                   | —        | 图形的可选引用身份                                             |
-| `label?`        | `InputArc["label"]`                        | —        | 附着于路径的标签                                               |
-| `marks?`        | `InputArc["marks"]`                        | —        | 沿路径按归一化位置放置的标记                                   |
-| `meta?`         | `Record<string, JsonValue>`                | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
-| `radius`        | `number \| { x: number; y: number; }`      | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                   |
-| `rotate?`       | `number`                                   | —        | 绕图形包络中心旋转的角度                                       |
-| `scale?`        | `number \| { x: number; y: number; }`      | —        | 绕图形包络中心缩放                                             |
-| `startAngle?`   | `number`                                   | —        | 起始角度，单位为度                                             |
-| `style?`        | `InputArc["style"]`                        | —        | 路径的稀疏视觉覆盖                                             |
-| `sweepAngle?`   | `number`                                   | —        | 有符号扫过角度；三个角度字段恰好指定两个                       |
-| `zIndex?`       | `number`                                   | —        | 同级图形的绘制层级，数值越大越靠上                             |
+| 成员             | 类型                                  | 默认值   | 说明                                                           |
+| ---------------- | ------------------------------------- | -------- | -------------------------------------------------------------- |
+| `animations?`    | `InputArc["animations"]`              | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `arrow?`         | `InputPathArrow`                      | —        | 起末端箭头配置                                                 |
+| `center`         | `InputTarget`                         | —        | 形状中心，坐标形式由几何分支决定                               |
+| `closed?`        | `"chord" \| "open" \| "sector"`       | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                         |
+| `cornerRadius?`  | `number`                              | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
+| `id?`            | `string`                              | —        | 图形的可选引用身份                                             |
+| `key?`           | `string`                              | —        | 同级子项的协调身份                                             |
+| `label?`         | `InputArc["label"]`                   | —        | 附着于路径的标签                                               |
+| `marks?`         | `InputArc["marks"]`                   | —        | 沿路径按归一化位置放置的标记                                   |
+| `meta?`          | `Record<string, JsonValue>`           | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
+| `paintOnly?`     | `true`                                | —        | 为 true 时仅参与绘制，不计入布局包围盒与空间索引               |
+| `pointerEvents?` | `"none"`                              | —        | 指针命中行为，可设为 auto 或 none                              |
+| `radius`         | `number \| { x: number; y: number; }` | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                   |
+| `rotate?`        | `number`                              | —        | 绕图形包络中心旋转的角度                                       |
+| `scale?`         | `number \| { x: number; y: number; }` | —        | 绕图形包络中心缩放                                             |
+| `style?`         | `InputArc["style"]`                   | —        | 路径的稀疏视觉覆盖                                             |
+| `zIndex?`        | `number`                              | —        | 同级图形的绘制层级，数值越大越靠上                             |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="start-end">
+
+<DocTab value="start-end" label="属性 · 起止角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `startAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="start-sweep" label="属性 · 起始角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `startAngle` | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="end-sweep" label="属性 · 终止角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
 
 </ApiTable>
 
@@ -215,144 +286,112 @@ export type InputArc = InputShape<IRArc>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={13}>InputSector</ApiSourceLink>
+#### <ApiSourceLink label={"InputSector"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={14}>InputSector</ApiSourceLink>
 
-**公共属性**
-
-<ApiTable>
-
-| 成员            | 类型                                       | 默认值 | 说明                                                           |
-| --------------- | ------------------------------------------ | ------ | -------------------------------------------------------------- |
-| `animations?`   | `InputSector["animations"]`                | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
-| `arrow?`        | `IRPath['arrow'] \| '->' \| '<-' \| '<->'` | —      | 起末端箭头配置                                                 |
-| `cornerRadius?` | `number`                                   | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
-| `endAngle?`     | `number`                                   | —      | 终止角度，单位为度                                             |
-| `id?`           | `string`                                   | —      | 图形的可选引用身份                                             |
-| `label?`        | `InputSector["label"]`                     | —      | 附着于路径的标签                                               |
-| `marks?`        | `InputSector["marks"]`                     | —      | 沿路径按归一化位置放置的标记                                   |
-| `meta?`         | `Record<string, JsonValue>`                | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
-| `rotate?`       | `number`                                   | —      | 绕图形包络中心旋转的角度                                       |
-| `scale?`        | `number \| { x: number; y: number; }`      | —      | 绕图形包络中心缩放                                             |
-| `startAngle?`   | `number`                                   | —      | 起始角度，单位为度                                             |
-| `style?`        | `InputSector["style"]`                     | —      | 路径的稀疏视觉覆盖                                             |
-| `sweepAngle?`   | `number`                                   | —      | 有符号扫过角度；三个角度字段恰好指定两个                       |
-| `zIndex?`       | `number`                                   | —      | 同级图形的绘制层级，数值越大越靠上                             |
-
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
-<DocTabs defaultValue="innerRadius-0">
-
-<DocTab value="innerRadius-0" label="属性 · 圆形扇区">
-
-<ApiTable>
-
-| 成员           | 类型          | 默认值 | 说明                                         |
-| -------------- | ------------- | ------ | -------------------------------------------- |
-| `center`       | `InputTarget` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `0`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`      | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-1" label="属性 · 椭圆扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `InputTarget`               | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: 0; y: 0; }`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-2" label="属性 · 圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型               | 默认值 | 说明                                         |
-| -------------- | ------------------ | ------ | -------------------------------------------- |
-| `center`       | `[number, number]` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `number`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`           | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="innerRadius-3" label="属性 · 椭圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `[number, number]`          | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: number; y: number; }` | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
+基于 `IRSector` 保留圆形、椭圆及实心与环形分支并省略固定的 `namespace` 与 `type` 字段，支持路径箭头 `arrow` 简写，并在实心扇形分支为 `center` 开放目标简写（环形分支保留字面坐标约束），供 `sector` 与 `sectorInputEmbedAdapter` 使用
 
 ```ts
 export type InputSector = InputShape<IRSector>;
 ```
 
-</DocTab>
+#### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={20}>arcInputEmbedAdapter</ApiSourceLink>
 
-</DocTabs>
-
-#### <ApiSourceLink label={"arcInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/arc.ts"} startLine={19}>arcInputEmbedAdapter</ApiSourceLink>
+在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准圆弧复合节点并自动附带圆弧编译所需的依赖提供器
 
 ```ts
-export declare const arcInputEmbedAdapter: InputEmbedAdapter<InputArc & { id?: string }>;
+export declare const arcInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputArc & { id?: string },
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
-#### <ApiSourceLink label={"sectorInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={19}>sectorInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"sectorInputEmbedAdapter"} path={"packages/library/standard-vanilla/src/shape/sector.ts"} startLine={20}>sectorInputEmbedAdapter</ApiSourceLink>
+
+在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准扇形复合节点并自动附带扇形编译所需的依赖提供器
 
 ```ts
-export declare const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { id?: string }>;
+export declare const sectorInputEmbedAdapter: {
+  kind: string;
+  lower: (
+    props: InputSector & { id?: string },
+    context: import('@retikz/vanilla').InputEmbedContext,
+  ) => import('@retikz/vanilla').InputEmbedContribution;
+};
 ```
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={43}>IRArc</ApiSourceLink>
+#### <ApiSourceLink label={"IRArc"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={69}>IRArc</ApiSourceLink> / <ApiSourceLink label={"ArcSchema"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={44}>ArcSchema</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员            | 类型                                  | 默认值   | 说明                                                           |
-| --------------- | ------------------------------------- | -------- | -------------------------------------------------------------- |
-| `animations?`   | `IRArc["animations"]`                 | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
-| `arrow?`        | `IRArc["arrow"]`                      | —        | 起末端箭头配置                                                 |
-| `center`        | `IRArc["center"]`                     | —        | 形状中心，坐标形式由几何分支决定                               |
-| `close?`        | `"chord" \| "open" \| "sector"`       | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                         |
-| `cornerRadius?` | `number`                              | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
-| `endAngle?`     | `number`                              | —        | 终止角度，单位为度                                             |
-| `id?`           | `string`                              | —        | 图形的可选引用身份                                             |
-| `label?`        | `IRArc["label"]`                      | —        | 附着于路径的标签                                               |
-| `marks?`        | `IRArc["marks"]`                      | —        | 沿路径按归一化位置放置的标记                                   |
-| `meta?`         | `Record<string, JsonValue>`           | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
-| `namespace`     | `"standard"`                          | —        | Standard 复合组件命名空间                                      |
-| `radius`        | `number \| { x: number; y: number; }` | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                   |
-| `rotate?`       | `number`                              | —        | 绕图形包络中心旋转的角度                                       |
-| `scale?`        | `number \| { x: number; y: number; }` | —        | 绕图形包络中心缩放                                             |
-| `startAngle?`   | `number`                              | —        | 起始角度，单位为度                                             |
-| `style?`        | `IRArc["style"]`                      | —        | 路径的稀疏视觉覆盖                                             |
-| `sweepAngle?`   | `number`                              | —        | 有符号扫过角度；三个角度字段恰好指定两个                       |
-| `type`          | `"arc"`                               | —        | 形状类型判别字段                                               |
-| `zIndex?`       | `number`                              | —        | 同级图形的绘制层级，数值越大越靠上                             |
+| 成员             | 类型                                             | 默认值   | 说明                                                           |
+| ---------------- | ------------------------------------------------ | -------- | -------------------------------------------------------------- |
+| `animations?`    | `ZodInput<typeof ArcSchema.shape["animations"]>` | —        | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
+| `arrow?`         | `ZodInput<typeof ArcSchema.shape["arrow"]>`      | —        | 起末端箭头配置                                                 |
+| `center`         | `ZodInput<typeof ArcSchema.shape["center"]>`     | —        | 形状中心，坐标形式由几何分支决定                               |
+| `closed?`        | `"chord" \| "open" \| "sector"`                  | `"open"` | 圆弧的闭合方式：开放、弦闭合或扇形闭合                         |
+| `cornerRadius?`  | `number`                                         | —        | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
+| `id?`            | `string`                                         | —        | 图形的可选引用身份                                             |
+| `key?`           | `string`                                         | —        | 同级子项的协调身份                                             |
+| `label?`         | `ZodInput<typeof ArcSchema.shape["label"]>`      | —        | 附着于路径的标签                                               |
+| `marks?`         | `ZodInput<typeof ArcSchema.shape["marks"]>`      | —        | 沿路径按归一化位置放置的标记                                   |
+| `meta?`          | `Record<string, JsonValue>`                      | —        | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
+| `namespace`      | `"standard"`                                     | —        | Standard 复合组件命名空间                                      |
+| `paintOnly?`     | `true`                                           | —        | 为 true 时仅参与绘制，不计入布局包围盒与空间索引               |
+| `pointerEvents?` | `"none"`                                         | —        | 指针命中行为，可设为 auto 或 none                              |
+| `radius`         | `number \| { x: number; y: number; }`            | —        | 用户坐标单位中的半径；椭圆可分别指定两轴半径                   |
+| `rotate?`        | `number`                                         | —        | 绕图形包络中心旋转的角度                                       |
+| `scale?`         | `number \| { x: number; y: number; }`            | —        | 绕图形包络中心缩放                                             |
+| `style?`         | `ZodInput<typeof ArcSchema.shape["style"]>`      | —        | 路径的稀疏视觉覆盖                                             |
+| `type`           | `"arc"`                                          | —        | 形状类型判别字段                                               |
+| `zIndex?`        | `number`                                         | —        | 同级图形的绘制层级，数值越大越靠上                             |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="start-end">
+
+<DocTab value="start-end" label="属性 · 起止角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `startAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="start-sweep" label="属性 · 起始角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `startAngle` | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="end-sweep" label="属性 · 终止角与扫角">
+
+<ApiTable>
+
+| 成员         | 类型     | 默认值 | 说明 |
+| ------------ | -------- | ------ | ---- |
+| `endAngle`   | `number` | —      | —    |
+| `sweepAngle` | `number` | —      | —    |
 
 </ApiTable>
 
@@ -366,116 +405,27 @@ export type IRArc = ZodInput<typeof ArcSchema>;
 
 </DocTab>
 
-</DocTabs>
-
-#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={83}>IRSector</ApiSourceLink>
-
-**公共属性**
-
-<ApiTable>
-
-| 成员            | 类型                                  | 默认值 | 说明                                                           |
-| --------------- | ------------------------------------- | ------ | -------------------------------------------------------------- |
-| `animations?`   | `IRSector["animations"]`              | —      | 作用于图形的声明式动画，不参与布局且不跨作用域继承             |
-| `arrow?`        | `IRSector["arrow"]`                   | —      | 起末端箭头配置                                                 |
-| `cornerRadius?` | `number`                              | —      | 几何圆角半径；矩形按短边长度的一半限制，折线按相邻线段长度限制 |
-| `endAngle?`     | `number`                              | —      | 终止角度，单位为度                                             |
-| `id?`           | `string`                              | —      | 图形的可选引用身份                                             |
-| `label?`        | `IRSector["label"]`                   | —      | 附着于路径的标签                                               |
-| `marks?`        | `IRSector["marks"]`                   | —      | 沿路径按归一化位置放置的标记                                   |
-| `meta?`         | `Record<string, JsonValue>`           | —      | 透传至 Scene 的 JSON 元数据，编译器不解释其内容                |
-| `namespace`     | `"standard"`                          | —      | Standard 复合组件命名空间                                      |
-| `rotate?`       | `number`                              | —      | 绕图形包络中心旋转的角度                                       |
-| `scale?`        | `number \| { x: number; y: number; }` | —      | 绕图形包络中心缩放                                             |
-| `startAngle?`   | `number`                              | —      | 起始角度，单位为度                                             |
-| `style?`        | `IRSector["style"]`                   | —      | 路径的稀疏视觉覆盖                                             |
-| `sweepAngle?`   | `number`                              | —      | 有符号扫过角度；三个角度字段恰好指定两个                       |
-| `type`          | `"sector"`                            | —      | 形状类型判别字段                                               |
-| `zIndex?`       | `number`                              | —      | 同级图形的绘制层级，数值越大越靠上                             |
-
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
-<DocTabs defaultValue="circular">
-
-<DocTab value="circular" label="属性 · 圆形扇区">
-
-<ApiTable>
-
-| 成员           | 类型                 | 默认值 | 说明                                         |
-| -------------- | -------------------- | ------ | -------------------------------------------- |
-| `center`       | `IRSector["center"]` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `0`                  | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`             | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="elliptical" label="属性 · 椭圆扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `IRSector["center"]`        | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: 0; y: 0; }`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="annular" label="属性 · 圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型               | 默认值 | 说明                                         |
-| -------------- | ------------------ | ------ | -------------------------------------------- |
-| `center`       | `[number, number]` | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `number`           | —      | 内半径，不得超过外半径                       |
-| `radius`       | `number`           | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="elliptical-annular" label="属性 · 椭圆环扇区">
-
-<ApiTable>
-
-| 成员           | 类型                        | 默认值 | 说明                                         |
-| -------------- | --------------------------- | ------ | -------------------------------------------- |
-| `center`       | `[number, number]`          | —      | 形状中心，坐标形式由几何分支决定             |
-| `innerRadius?` | `{ x: number; y: number; }` | —      | 内半径，不得超过外半径                       |
-| `radius`       | `{ x: number; y: number; }` | —      | 用户坐标单位中的半径；椭圆可分别指定两轴半径 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRSector = ZodInput<typeof SectorSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"ArcSchema"} path={"packages/library/standard/src/shape/arc/schema.ts"} startLine={20}>ArcSchema</ApiSourceLink>
+<DocTab value="schema" label="Schema">
 
 <ZodSchema name="ArcSchema" />
 
-#### <ApiSourceLink label={"SectorSchema"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={25}>SectorSchema</ApiSourceLink>
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRSector"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={85}>IRSector</ApiSourceLink>
+
+```ts
+export type IRSector = ZodInput<typeof SectorSchema> & RequiredShapeAngles;
+```
+
+#### <ApiSourceLink label={"SectorSchema"} path={"packages/library/standard/src/shape/sector/schema.ts"} startLine={35}>SectorSchema</ApiSourceLink>
 
 <ZodSchema name="SectorSchema" />
 
 **扩展定义与注册**
 
-#### <ApiSourceLink label={"arcDefinition"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={12}>arcDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"arcDefinition"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={13}>arcDefinition</ApiSourceLink>
 
 ```ts
 export const arcDefinition = defineComposite({
@@ -488,16 +438,16 @@ export const arcDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"arcProvider"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={33}>arcProvider</ApiSourceLink>
+#### <ApiSourceLink label={"arcProvider"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={34}>arcProvider</ApiSourceLink>
 
 ```ts
 export const arcProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({ capability: 'composite', namespace: 'standard', type: 'arc' }),
+  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardShapeType.Arc }),
   makeDefinition: () => arcDefinition,
 });
 ```
 
-#### <ApiSourceLink label={"sectorDefinition"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={12}>sectorDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"sectorDefinition"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={13}>sectorDefinition</ApiSourceLink>
 
 ```ts
 export const sectorDefinition = defineComposite({
@@ -510,18 +460,18 @@ export const sectorDefinition = defineComposite({
 });
 ```
 
-#### <ApiSourceLink label={"sectorProvider"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={33}>sectorProvider</ApiSourceLink>
+#### <ApiSourceLink label={"sectorProvider"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={34}>sectorProvider</ApiSourceLink>
 
 ```ts
 export const sectorProvider: CoreDependencyProvider = Object.freeze({
-  key: Object.freeze({ capability: 'composite', namespace: 'standard', type: 'sector' }),
+  key: Object.freeze({ capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardShapeType.Sector }),
   makeDefinition: () => sectorDefinition,
 });
 ```
 
 **执行与辅助契约**
 
-#### <ApiSourceLink label={"createArc"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={26}>createArc</ApiSourceLink>
+#### <ApiSourceLink label={"createArc"} path={"packages/library/standard/src/shape/arc/composite.ts"} startLine={27}>createArc</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -529,10 +479,10 @@ export const sectorProvider: CoreDependencyProvider = Object.freeze({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名              | 说明 |
-| ------ | ------- | ------------------------ | ---- |
-| 参数   | `input` | `ShapeProperties<IRArc>` | —    |
-| 返回值 | —       | `IRArc`                  | —    |
+| 类别   | 名称    | 类型 / 签名              | 说明                                            |
+| ------ | ------- | ------------------------ | ----------------------------------------------- |
+| 参数   | `input` | `ShapeProperties<IRArc>` | 省略 `namespace` 与 `type` 的圆弧几何与路径属性 |
+| 返回值 | —       | `IRArc`                  | 可直接用于 Core 编译的 `IRArc` 对象             |
 
 </ApiTable>
 
@@ -548,7 +498,7 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createSector"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={26}>createSector</ApiSourceLink>
+#### <ApiSourceLink label={"createSector"} path={"packages/library/standard/src/shape/sector/composite.ts"} startLine={27}>createSector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -556,10 +506,10 @@ export declare const createArc: (input: ShapeProperties<IRArc>) => IRArc;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                 | 说明 |
-| ------ | ------- | --------------------------- | ---- |
-| 参数   | `input` | `ShapeProperties<IRSector>` | —    |
-| 返回值 | —       | `IRSector`                  | —    |
+| 类别   | 名称    | 类型 / 签名                 | 说明                                            |
+| ------ | ------- | --------------------------- | ----------------------------------------------- |
+| 参数   | `input` | `ShapeProperties<IRSector>` | 省略 `namespace` 与 `type` 的扇形几何与路径属性 |
+| 返回值 | —       | `IRSector`                  | 可直接用于 Core 编译的 `IRSector` 对象          |
 
 </ApiTable>
 

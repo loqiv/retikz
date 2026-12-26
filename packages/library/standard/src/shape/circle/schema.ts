@@ -15,10 +15,7 @@ import {
   refineShapeBox,
 } from '../_shared';
 
-/**
- * 圆形按边界盒拟合时的适配策略 Schema（`'contain'` 取较短边内切，`'cover'` 取较长边覆盖）
- * @default 'contain'
- */
+/** 圆形边界盒拟合策略 */
 export const CircleFitSchema = zodEnum(['contain', 'cover'])
   .default('contain')
   .describe('Fit inside or cover the authored bounding box.');
@@ -43,10 +40,7 @@ const fitProperties = {
   fit: CircleFitSchema,
 };
 
-/**
- * 圆形的持久化 IR Schema
- * @description 支持五种互斥几何描述：圆心与半径、圆心与直径、直径两端点 `from` 与 `to`、对角点 `corner1` 与 `corner2`（可配 `inset`/`outset` 与 `fit`）以及边界盒 `box`（可配 `inset`/`outset` 与 `fit`）。省略所有角度字段时绘制完整圆形；在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项时绘制局部圆弧（屏幕坐标系下 `0` 度指向 `+x`，正向沿顺时针递增）
- */
+/** 圆形与圆弧图形配置 */
 export const CircleSchema = union([
   strictObject({
     ...properties,

@@ -32,7 +32,7 @@ export const enrichLayoutProbeError = (
   providerKey: string,
   occurrence: CompileOccurrenceLocator,
 ): LayoutProbeRecoverableError => {
-  const { detail, providerKey: errorProviderKey, occurrence: errorOccurrence } = error.details;
+  const { detail, providerKey: errorProviderKey, occurrence: errorOccurrence, irPath } = error.details;
   const resolvedOccurrence =
     errorOccurrence !== undefined && errorOccurrence.expansionPath.length >= occurrence.expansionPath.length
       ? errorOccurrence
@@ -46,5 +46,6 @@ export const enrichLayoutProbeError = (
     detail,
     providerKey: errorProviderKey ?? providerKey,
     occurrence: resolvedOccurrence,
+    ...(irPath === undefined ? {} : { irPath }),
   });
 };

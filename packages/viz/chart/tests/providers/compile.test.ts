@@ -192,6 +192,29 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('允许空的 Strip 数据视图，但在没有 Strip 提供者的情况下会失败', () => {
+    const minimal = StripChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'strip.minimal' },
+      recipe: { chartType: 'strip', encodings: { x: 'category', y: 'value' } },
+    });
+    const minimalResult = compileTestResult(
+      sceneOf(minimal),
+      resolveCoreProviderDependencies({
+        contributions: [
+          createStripChartProviderContribution(),
+          createPlotProviderContribution({
+            'strip.minimal': [
+              { category: 'A', value: 2 },
+              { category: 'B', value: 5 },
+            ],
+          }),
+          { roots: [pathClipProvider.key], providers: [pathClipProvider] },
+        ],
+      }),
+    );
+    expect(scenePrimitivesOfType(minimalResult.scene.primitives, 'ellipse')).toHaveLength(2);
+
     const source = StripChartSchema.parse({
       namespace: 'chart',
       type: 'point',

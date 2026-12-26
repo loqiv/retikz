@@ -9,7 +9,6 @@ import type {
 } from '@retikz/data';
 import type { JsonObject, NonEmptyReadonlyArray, ValueOf } from '@retikz/foundation';
 import type {
-  AnyChannelDefinition,
   AnyCoordinateDefinition,
   IRPlot,
   IRPlotCoordinateOperation,
@@ -18,6 +17,7 @@ import type {
   IRPlotMark,
   IRPlotPartitionDimension,
   IRPlotScaleOperation,
+  PositionScalePolicy,
 } from '@retikz/plot';
 import type { ZodType } from 'zod';
 
@@ -26,8 +26,8 @@ import type { ChartMarkBinding } from './mark';
 
 /** 编码解析阶段使用的 Definition 注册表 */
 export type ChartEncodingRuntime = Readonly<{
-  /** 位置通道的比例尺消费策略 */
-  channels?: ReadonlyArray<AnyChannelDefinition>;
+  /** 自定义数学映射在位置坐标轴上的消费策略 */
+  positionScalePolicies?: Readonly<Record<string, PositionScalePolicy>>;
   /** Data 与 Plot 变换定义注册表 */
   transforms: ReadonlyMap<string, AnyDataTransformDefinition>;
 

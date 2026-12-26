@@ -33,7 +33,7 @@ export const NodeTextColor = {
 
 export type NodeTextColor = ValueOf<typeof NodeTextColor>;
 
-/** 校验按边、轴或统一值指定的盒间距；具体边优先于轴，轴优先于统一值 */
+/** 按边、轴或统一值指定的盒间距 */
 export const BoxSpacingSchema = strictObject({
   default: NonNegativeNumberSchema.optional(),
   x: NonNegativeNumberSchema.optional(),
@@ -44,27 +44,27 @@ export const BoxSpacingSchema = strictObject({
   bottom: NonNegativeNumberSchema.optional(),
 }).describe('Each side uses its own value, then x (left/right) or y (top/bottom), then default.');
 
-/** 接受统一间距或按方向设置的间距 */
+/** 统一或分方向的盒间距值 */
 export const BoxSpacingValueSchema = union([
   NonNegativeNumberSchema.describe('Applies the same spacing to all four sides.'),
   BoxSpacingSchema,
 ]);
 
-/** 校验双轴缩放覆盖值；指定轴优先于统一倍率 */
+/** 按轴或统一倍率指定的缩放配置 */
 export const AxisScaleSchema = strictObject({
   default: PositiveNumberSchema.optional(),
   x: PositiveNumberSchema.optional(),
   y: PositiveNumberSchema.optional(),
 }).describe('Each axis uses its own scale factor, falling back to default.');
 
-/** 校验宽高覆盖值；单独指定的宽或高优先于统一尺寸 */
+/** 宽、高或统一尺寸配置 */
 export const BoxSizeSchema = strictObject({
   default: NonNegativeNumberSchema.optional(),
   width: NonNegativeNumberSchema.optional(),
   height: NonNegativeNumberSchema.optional(),
 }).describe('Width and height each fall back to default when omitted.');
 
-/** 校验节点可使用的坐标、相对定位及锚点对锚点定位方式 */
+/** 节点坐标与相对定位方式 */
 const NodePositionSchema = union([
   PositionSchema,
   PolarPositionSchema,
@@ -74,7 +74,7 @@ const NodePositionSchema = union([
   AnchorPositionSchema,
 ]);
 
-/** 校验节点描边及虚线快捷设置 */
+/** 节点边框描边与虚线样式 */
 export const NodeStrokeSchema = strictObject({
   ...GraphicStrokeSchema.shape,
   strokeWidth: GraphicStrokeSchema.shape.strokeWidth.describe(
@@ -87,7 +87,7 @@ export const NodeStrokeSchema = strictObject({
   dotted: boolean().optional(),
 }).describe('Node border stroke styles.');
 
-/** 节点实例视觉覆盖 */
+/** 节点视觉样式配置 */
 export const NodeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicFillSchema.shape,
@@ -113,7 +113,7 @@ export const NodeLayoutSchema = strictObject({
   margin: BoxSpacingValueSchema.optional().describe('Outer offset around the connection boundary.'),
 });
 
-/** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */
+/** 节点配置 */
 export const NodeSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('node'),
@@ -135,7 +135,7 @@ export const NodeSchema = strictObject({
   rotate: number().optional().describe('Rotation in degrees around the node center; positive is visually clockwise.'),
   text: TextBlockSchema.optional().describe('Text inside the node.'),
   cornerRadius: NonNegativeNumberSchema.optional().describe(
-    'Rectangle corner radius in user units. shape.params.cornerRadius takes precedence.',
+    'Corner radius in user units for rectangle, polygon, and diamond shapes. shape.params.cornerRadius takes precedence.',
   ),
   scale: union([PositiveNumberSchema.describe('Scales both axes equally.'), AxisScaleSchema])
     .optional()

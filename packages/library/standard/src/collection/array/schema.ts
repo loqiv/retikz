@@ -30,25 +30,25 @@ export const ArrayCellIdMode = CollectionCellIdMode;
 /** 数组直属单元格标识生成模式的取值联合类型 */
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
 
-/** 数组单元格的布局配置 schema，在通用单元格布局基础上额外支持按当前格内容自适应宽度的 `'content'` 模式 */
+/** 数组单元格布局配置 */
 const ArrayCellLayoutSchema = CellLayoutSchema.extend({
   width: union([CellLayoutSchema.shape.width.unwrap(), literal('content')])
     .optional()
     .describe('Fixed border-box width, shared maximum auto width, or this cell content width plus padding.'),
 });
 
-/** 数组单个单元格的校验 schema，使用支持 `'content'` 宽度模式的数组单元格布局配置 */
+/** 数组单个单元格配置 */
 const ArrayCellSchema = CellSchema.extend({
   layout: ArrayCellLayoutSchema.optional().describe('Sparse cell dimensions, padding and overflow overrides.'),
   style: CellStyleSchema.optional().describe('Sparse visual overrides for a Array or Map cell.'),
 });
 
-/** 数组全局默认单元格配置的校验 schema，用于为所有单元格统一提供默认样式与布局 */
+/** 数组全局默认单元格配置 */
 const ArrayCellDefaultSchema = ArrayCellSchema.pick({ style: true, layout: true }).describe(
   'Shared Array cell style and layout defaults.',
 );
 
-/** 数组单轴布局配置的校验 schema，定义不换行的排列方向（默认 `ArrayDirection.Row`）以及相邻单元格与索引带之间的净间距（默认 `2`） */
+/** 数组单轴布局配置 */
 export const ArrayLayoutSchema = strictObject({
   direction: zodEnum(ArrayDirection).default(ArrayDirection.Row).describe('Single-axis cell order without wrapping.'),
   gap: NonNegativeNumberSchema.default(2).describe('Distance between adjacent cells and the index strip.'),
@@ -89,7 +89,7 @@ const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.de
 
 const NON_BLANK_PATTERN = /\S/u;
 
-/** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
+/** 数组内容数据源联合配置 */
 const ArraySourcesSchema = union([
   ArrayBaseSchema.required({ items: true })
     .extend({
@@ -141,10 +141,7 @@ const ArraySourcesSchema = union([
   }),
 ]);
 
-/**
- * 数组复合组件完整 IR 的校验 schema
- * @description 支持 `items`、`data` 与 `skeleton` 三种互斥的内容入口，并额外校验：当 `cellIdMode` 为 `'index'` 时必须提供数组 `id`；当启用显式 `index.labels` 时，标签数量必须与直属单元格总数一致
- */
+/** 数组组件配置 */
 export const ArraySchema: typeof ArraySourcesSchema &
   ZodType<output<typeof ArraySourcesSchema> & ArrayIdentity, input<typeof ArraySourcesSchema>> =
   ArraySourcesSchema.refine(

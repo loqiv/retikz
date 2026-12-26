@@ -28,10 +28,6 @@ import {
 import { calculateExpandedBoundaryRect } from './projection';
 import type { BoundaryResolution, BoundaryState, BoundaryVisualResolution, CompiledBoundaryGeometry } from './types';
 
-/** 同一 layout 在局部 / 全局投影后尺寸可能不同，缓存 key 必须包含 rect 几何 */
-const formatConnectionEnvelopeCacheKey = (box: CenteredBox, kind: ConnectionEnvelopeKind): string =>
-  `${kind}:${box.x}:${box.y}:${box.width}:${box.height}:${box.rotate ?? 0}`;
-
 /** 校验 Shape definition 返回的安全包络 */
 const snapshotConnectionEnvelope = (
   shapeName: string,
@@ -65,7 +61,8 @@ const getOrCreateConnectionEnvelope = (
 ) => {
   const { definition, rect: visualRect, params } = visual;
   const { connectionEnvelopeCache, connectionEnvelopeWarnings, warn, irPath } = state;
-  const cacheKey = formatConnectionEnvelopeCacheKey(visualRect, kind);
+  // 同一 layout 在局部 / 全局投影后尺寸可能不同，缓存 key 必须包含 rect 几何
+  const cacheKey = `${kind}:${visualRect.x}:${visualRect.y}:${visualRect.width}:${visualRect.height}:${visualRect.rotate ?? 0}`;
   const cached = connectionEnvelopeCache?.get(cacheKey);
   if (cached !== undefined) return cached;
 
@@ -168,14 +165,6 @@ const snapshotOptionalProviderPosition = (
 export const calculateOuterBoundaryRect = (layout: Pick<CompiledBoundaryGeometry, 'geometry'>): CenteredBox =>
   calculateExpandedBoundaryRect(layout.geometry.rect, layout.geometry.margin);
 
-/** 从视觉形状绑定投影出连接面配置，不重新解析定义 */
-const shapeBoundaryResolutionOf = (layout: CompiledBoundaryGeometry): CanonicalNodeBoundary => ({
-  name: layout.shape.name,
-  definition: layout.shape.definition,
-  params: layout.shape.params,
-  isShape: true,
-});
-
 /** 连接面求值的可选绑定、外边距与诊断选项 */
 export type BoundaryEvaluateOptions = {
   /** 显式指定的连接面配置；省略时使用节点默认连接面 */
@@ -203,10 +192,15 @@ const localBoundaryGeometryOf = (layout: CompiledBoundaryGeometry): CompiledBoun
 /** 选取已绑定的连接面配置并结合布局几何求值 */
 const bindLayoutBoundary = (layout: CompiledBoundaryGeometry, options: BoundaryEvaluateOptions = {}) => {
   const { boundary, canonicalBoundary, warn, state } = options;
-  const resolution =
+  const resolution: CanonicalNodeBoundary | undefined =
     canonicalBoundary ??
     (boundary === 'shape'
-      ? shapeBoundaryResolutionOf(layout)
+      ? {
+          name: layout.shape.name,
+          definition: layout.shape.definition,
+          params: layout.shape.params,
+          isShape: true,
+        }
       : boundary === undefined ||
           (typeof boundary === 'string'
             ? boundary === layout.boundary.name

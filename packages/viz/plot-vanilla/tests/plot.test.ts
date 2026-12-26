@@ -137,11 +137,11 @@ describe('情节', () => {
       data: { reference: 'sales' },
       scales: [],
       coordinate: { type: 'cartesian2D' },
-      defaultPlot: { palette: { series: ['#2563eb'] } },
+      defaultPlot: { palette: { categorical: ['#2563eb'] } },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
 
-    expect(spec.defaultPlot).toEqual({ palette: { series: ['#2563eb'] } });
+    expect(spec.defaultPlot).toEqual({ palette: { categorical: ['#2563eb'] } });
   });
 
   it('plain IRPlot 透传 Axis rules', () => {
@@ -345,7 +345,7 @@ describe('情节', () => {
         views: [{ id: 'default', coordinate }],
         arrangements: [
           {
-            kind: 'tracks',
+            kind: 'track',
             id: 'a',
             coordinate,
             sharedRoles: ['x'],
@@ -381,7 +381,7 @@ describe('情节', () => {
           id: 'ops',
           sharedRoles: ['x'],
           spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
-          resolve: { grid: { x: 'all', y: 'all' } },
+          policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
             { id: 'load', band: { role: 'y', start: 0.58, end: 1 } },
@@ -406,12 +406,12 @@ describe('情节', () => {
       defaultView: 'incidents',
       arrangements: [
         {
-          kind: 'tracks',
+          kind: 'track',
           id: 'ops',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
           sharedRoles: ['x'],
           spacing: { trackGap: 24, axisGap: 8, labelGap: 6 },
-          resolve: { grid: { x: 'all', y: 'all' } },
+          policy: { grid: { x: 'all', y: 'all' } },
           tracks: [
             { id: 'incidents', view: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
             { id: 'load', view: 'load', band: { role: 'y', start: 0.58, end: 1 } },
@@ -444,7 +444,7 @@ describe('情节', () => {
           id: 'sales',
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
-          resolve: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
+          policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
           header: { row: true, column: true },
           spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
         },
@@ -456,24 +456,23 @@ describe('情节', () => {
     });
 
     expect(spec.view).toEqual({
-      defaultView: 'salesPanel',
-      views: [{ id: 'salesPanel', coordinate: { type: 'cartesian2D' } }],
+      defaultView: 'sales',
       arrangements: [
         {
           kind: 'facet',
           id: 'sales',
-          view: 'salesPanel',
+          coordinate: { type: 'cartesian2D' },
           row: { field: 'channel', order: ['online', 'store'] },
           column: { field: 'region', order: ['north', 'south', 'west'] },
           header: { row: true, column: true },
           spacing: { panelGap: 24, axisGap: 8, labelGap: 6 },
-          resolve: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
+          policy: { scale: { y: 'shared' }, axis: { x: 'outer', y: 'outer' }, grid: { x: 'local', y: 'local' } },
         },
       ],
     });
     expect(spec.scales).toEqual([]);
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'salesPanel' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'salesPanel', grid: true });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales', grid: true });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });

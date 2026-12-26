@@ -27,10 +27,7 @@ const properties = {
   closed: ShapeClosedSchema.optional().describe('Closure of a partial outline: open, chord, or sector.'),
 };
 
-/**
- * 椭圆的持久化 IR Schema
- * @description 支持四种互斥几何描述：中心与 `{ x, y }` 双半轴、中心与双轴直径 `diameterX` 与 `diameterY`、对角点 `corner1` 与 `corner2`（可配 `inset`/`outset`）以及边界盒 `box`（可配 `inset`/`outset`）。省略所有角度字段时绘制完整椭圆；在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项时绘制局部椭圆弧（屏幕坐标系下 `0` 度指向 `+x`，正向沿顺时针递增）
- */
+/** 椭圆与椭圆弧图形配置 */
 export const EllipseSchema = union([
   strictObject({
     ...properties,

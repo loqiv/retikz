@@ -99,6 +99,7 @@ export const drawApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> =
         title: { zh: '`@retikz/core`', en: '`@retikz/core`' },
         symbols: [
           'samplePathRoute',
+          'pathLabelPositionRatioOf',
           'resolvePathLabelPlacement',
           'PathLabelGeometryOptions',
           'PathPositionMode',

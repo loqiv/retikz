@@ -53,11 +53,13 @@ const screenShift = definePositionAdjustment({
   kind: 'screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
-  initialize: (operation, context) =>
-    context.targets.map(target => ({
-      key: target.key,
-      position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
-    })),
+  bind: operation => ({
+    adjust: context =>
+      context.targets.map(target => ({
+        key: target.key,
+        position: target.position === null ? null : [target.position[0] + operation.dx, target.position[1]],
+      })),
+  }),
 });
 
 const defaultPlot = {
@@ -85,19 +87,14 @@ const findSceneGroup = (primitives: Array<ScenePrimLike>, id: string): ScenePrim
 };
 
 describe('renderPlot 薄包装（SSR SVG 串）', () => {
-  it.each([false, true])('自定义位置字段在预准备血缘中保留所有图元，行采样 %s', sample => {
+  it.each([false, true])('自定义视觉通道在预准备血缘中保留所有图元，行采样 %s', sample => {
     const { lineage } = renderPlot(spec, data, {
-      definitions: {
-        channels: [
-          { kind: 'position', channel: 'custom-x', role: 'x', pick: () => ({ field: 'revenue', scale: 'x' }) },
-        ],
-      },
       lineage: { scaleMappings: true, ...(sample ? { rowValues: { fields: ['revenue'], maxRows: 1 } } : {}) },
     });
     expect(lineage.marks).toHaveLength(2);
     expect(lineage.scales?.find(scale => scale.name === 'x')?.channels?.map(channel => channel.field)).toEqual([
-      'revenue',
-      'revenue',
+      'month',
+      'month',
     ]);
   });
 
@@ -299,19 +296,16 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
 
       lineage: {
         scaleMappings: true,
-        layoutContext: true,
+        viewContext: true,
         rowValues: { maxRows: 1, fields: ['revenue'] },
-        hostMetadata: { query: true },
       },
-      hostLineageMetadata: { queryId: 'q-sales', datasetVersion: 'v1' },
     });
 
     expect(result.svg).toContain('<svg');
     expect(result.lineage.dataReference).toBe('sales');
-    expect(result.lineage.hostMetadata).toEqual({ queryId: 'q-sales', datasetVersion: 'v1' });
     expect(result.lineage.marks[0]?.rowValues).toEqual([{ revenue: 10 }]);
     expect(result.lineage.scales?.map(scale => scale.name)).toEqual(['x', 'y']);
-    expect(result.lineage.layout).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
+    expect(result.lineage.view).toMatchObject({ coordinateType: 'cartesian2D', hasView: false });
   });
 
   it('lineage=false 时保持原有 SVG 字符串返回值', () => {
@@ -397,7 +391,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
       type: 'plot',
       data: { reference: 'hours' },
       scales: [{ type: 'linear', name: 'a' }],
-      coordinate: { type: 'polar1D', angle: 'a', radius: 1, startAngle: 0, endAngle: 360 },
+      coordinate: { type: 'polar1D', x: 'a', radius: 1, startAngle: 0, endAngle: 360 },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'h' } } } }],
       guides: [{ type: 'axis', dimension: 'x' }],
     };

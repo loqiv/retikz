@@ -10,14 +10,7 @@ import type {
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
-import type {
-  IRPlot,
-  PlotsLoweringOptions,
-  PlotHostLineageMetadata,
-  PlotLineageOptions,
-  PlotLineageRun,
-  PreparedPlotData,
-} from '@retikz/plot';
+import type { IRPlot, PlotsLoweringOptions, PlotLineageOptions, PlotLineageRun, PreparedPlotData } from '@retikz/plot';
 import type {
   InputPlotCoordinate,
   InputPlotEmbed,
@@ -42,8 +35,6 @@ type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'>
 export type PlotLineageProps = {
   /** 与 `onLineage` 配合使用。省略时按默认设置采集，传 `false` 禁用 */
   lineage?: false | PlotLineageOptions;
-  /** 宿主侧查询、AI 或权限元数据 */
-  hostLineageMetadata?: PlotHostLineageMetadata;
   /** 客户端成功提交后接收血缘，同一请求和观察者仅通知一次。新采集的事件先交给 `data.sink`，服务端渲染不通知 */
   onLineage?: (lineage: PlotLineageRun) => void;
 };
@@ -57,7 +48,6 @@ const PLOT_STANDALONE_PROP_KEYS = [
   'renderer',
   'themeDefinitions',
   'lineage',
-  'hostLineageMetadata',
   'onLineage',
 ] as const satisfies ReadonlyArray<keyof PlotStandaloneProps>;
 
@@ -175,7 +165,6 @@ const PlotComponent: FC<PlotProps> = props => {
     renderer,
     themeDefinitions,
     lineage,
-    hostLineageMetadata,
     onLineage,
     // 面板 Scope 属性
     position,
@@ -332,9 +321,8 @@ const PlotComponent: FC<PlotProps> = props => {
       if (delivered) return;
       delivered = true;
       const run = readPreparedPlotLineage(authored.spec, prepared, {
-        ...authored.lowerOptions,
+        definitions: authored.lowerOptions.definitions,
         lineage: request,
-        hostLineageMetadata,
       });
       const sink = request.data?.sink;
       if (sink && pendingEvents) {
@@ -350,7 +338,7 @@ const PlotComponent: FC<PlotProps> = props => {
       }
       onLineage(run);
     };
-  }, [request, onLineage, prepared, pendingEvents, authored, hostLineageMetadata]);
+  }, [request, onLineage, prepared, pendingEvents, authored]);
   const content = useMemo<InputPlotEmbed>(
     () =>
       prepared === undefined || prepared === authored.preparedData
@@ -376,7 +364,7 @@ const PlotComponent: FC<PlotProps> = props => {
 
 /**
  * 独立渲染图表或嵌入外层 `<Layout>`
- * @description 嵌入时将 `className`、`style`、`renderer` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`hostLineageMetadata`、`onLineage`
+ * @description 嵌入时将 `className`、`style`、`renderer` 交给外层布局，将 `themeDefinitions` 放入外层 `compile`，移除 `lineage`、`onLineage`
  * @throws {RetikzPlotReactError} 嵌入时传入上述任一独立属性就会报错，即使值是 `undefined`
  */
 export const Plot = PlotComponent as ReactEmbeddableComponent<

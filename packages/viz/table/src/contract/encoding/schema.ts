@@ -6,9 +6,6 @@ import { array, discriminatedUnion, enum as zodEnum, literal, never, number, str
 
 import { TableVisualChannel } from '../../schemas';
 
-const areEdgesStrictlyIncreasing = (edges: ReadonlyArray<number>): boolean =>
-  edges.every((edge, index) => index === 0 || edge > edges[index - 1]);
-
 const TableLegendDescriptorBaseSchema = strictObject({
   encodingId: NonBlankStringSchema.describe('Owning Table visual encoding id.'),
   channel: zodEnum(TableVisualChannel).describe('Table Cell appearance channel described by this Legend.'),
@@ -20,7 +17,7 @@ const TableLegendDescriptorBaseSchema = strictObject({
   edges: array(number()).optional().describe('Optional strictly increasing threshold edges.'),
 });
 
-/** 校验一次表格视觉比例尺解析产生的可序列化图例描述 */
+/** 表格视觉编码图例描述 */
 export const TableLegendDescriptorSchema: ZodType<ZodInfer<typeof TableLegendDescriptorBaseSchema>> =
   discriminatedUnion('form', [
     TableLegendDescriptorBaseSchema.extend({
@@ -34,7 +31,10 @@ export const TableLegendDescriptorSchema: ZodType<ZodInfer<typeof TableLegendDes
     }),
   ])
     .superRefine((descriptor, context) => {
-      if (descriptor.edges !== undefined && !areEdgesStrictlyIncreasing(descriptor.edges)) {
+      if (
+        descriptor.edges !== undefined &&
+        !descriptor.edges.every((edge, index, edges) => index === 0 || edge > edges[index - 1])
+      ) {
         context.addIssue({ code: 'custom', path: ['edges'], message: 'edges must be strictly increasing' });
       }
 

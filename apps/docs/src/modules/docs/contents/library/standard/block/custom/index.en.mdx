@@ -39,7 +39,7 @@ export type ServiceSource = ZodInfer<typeof ServiceSchema>;
 </DocStep>
 <DocStep title="Declare tokens and composition with defineCodeBlock">
 
-Pass `namespace`, `type`, `schema`, optional `resolveTokens(theme)`, and `compose(source, context)` to `defineCodeBlock`. Return only the ordered inner `BlockHeader` / `BlockSection` / `BlockField` list; Standard creates the sole `Block` root and manages its size, position, and identity.
+Pass `namespace`, `type`, `schema`, optional `resolveTokens(theme)`, and `compose(source, context)` to `defineCodeBlock`. Return the ordered inner `BlockHeader` / `BlockSection` / `BlockField` list (or `{ children, slots }` to transfer embedded source drawings through `transferChild`); Standard creates the sole `Block` root and manages its size, position, and identity.
 
 ```ts
 import {

@@ -45,7 +45,8 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
       ),
     );
     let cursor = 0;
-    const nodes = input.nodes.map(node => {
+    const corridorProgress: Array<number> = [];
+    const nodes = input.nodes.map((node, index) => {
       const bounds = node.visualBounds;
       const start = vertical ? bounds.y : bounds.x;
       const size = vertical ? bounds.height : bounds.width;
@@ -55,11 +56,73 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
       const progress = reverse ? -cursor : cursor;
       const lane = lanes.get(node.id)!;
       const position: Position = vertical ? [centers[lane], progress] : [progress, centers[lane]];
-      cursor += after + input.layout.nodeGap;
+      const endCursor = cursor + after;
+      if (index < input.nodes.length - 1) {
+        const corridorDistance = endCursor + input.layout.nodeGap / 2;
+        corridorProgress.push(reverse ? -corridorDistance : corridorDistance);
+      }
+      cursor = endCursor + input.layout.nodeGap;
 
       return { id: node.id, position, lane };
     });
-    const byId = new Map(nodes.map(node => [node.id, node]));
+    const byId = new Map(nodes.map((node, index) => [node.id, { node, index }]));
+    const progressAxis = vertical ? 1 : 0;
+
+    const chooseBendProgress = (fromIndex: number, toIndex: number, fromLane: number, toLane: number): number => {
+      const midpoint = (nodes[fromIndex].position[progressAxis] + nodes[toIndex].position[progressAxis]) / 2;
+      let firstFromBlocker = toIndex;
+      let lastToBlocker = fromIndex;
+
+      for (let index = fromIndex + 1; index < toIndex; index += 1) {
+        const lane = nodes[index].lane;
+        if (lane === fromLane && firstFromBlocker === toIndex) firstFromBlocker = index;
+        if (lane === toLane) lastToBlocker = index;
+      }
+
+      const pickClosest = (minIndex: number, maxIndex: number): number => {
+        let best = corridorProgress[minIndex];
+        let bestDistance = Math.abs(best - midpoint);
+
+        for (let index = minIndex + 1; index <= maxIndex; index += 1) {
+          const candidate = corridorProgress[index];
+          const distance = Math.abs(candidate - midpoint);
+          if (distance < bestDistance) {
+            best = candidate;
+            bestDistance = distance;
+          }
+        }
+
+        return best;
+      };
+
+      const minCorridor = lastToBlocker;
+      const maxCorridor = firstFromBlocker - 1;
+      if (minCorridor <= maxCorridor) return pickClosest(minCorridor, maxCorridor);
+
+      let best = corridorProgress[fromIndex];
+      let bestHits = Number.POSITIVE_INFINITY;
+      let bestDistance = Number.POSITIVE_INFINITY;
+
+      for (let index = fromIndex; index < toIndex; index += 1) {
+        let hits = 0;
+
+        for (let nodeIndex = fromIndex + 1; nodeIndex < toIndex; nodeIndex += 1) {
+          const lane = nodes[nodeIndex].lane;
+          if ((nodeIndex <= index && lane === fromLane) || (nodeIndex > index && lane === toLane)) hits += 1;
+        }
+
+        const candidate = corridorProgress[index];
+        const distance = Math.abs(candidate - midpoint);
+        if (hits < bestHits || (hits === bestHits && distance < bestDistance)) {
+          best = candidate;
+          bestHits = hits;
+          bestDistance = distance;
+        }
+      }
+
+      return best;
+    };
+
     const seen = new Set<string>();
     const segments: Array<BranchLayoutSegmentOutput> = [];
 
@@ -71,20 +134,23 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
         if (seen.has(key)) continue;
 
         seen.add(key);
-        const from = byId.get(source)!;
-        const to = byId.get(target)!;
-        const middle = (from.position[vertical ? 1 : 0] + to.position[vertical ? 1 : 0]) / 2;
+        const fromEntry = byId.get(source)!;
+        const toEntry = byId.get(target)!;
+        const from = fromEntry.node;
+        const to = toEntry.node;
+        const bendProgress =
+          from.lane === to.lane ? 0 : chooseBendProgress(fromEntry.index, toEntry.index, from.lane, to.lane);
         const bends: Array<Position> =
           from.lane === to.lane
             ? []
             : vertical
               ? [
-                  [from.position[0], middle],
-                  [to.position[0], middle],
+                  [from.position[0], bendProgress],
+                  [to.position[0], bendProgress],
                 ]
               : [
-                  [middle, from.position[1]],
-                  [middle, to.position[1]],
+                  [bendProgress, from.position[1]],
+                  [bendProgress, to.position[1]],
                 ];
         segments.push({
           source,

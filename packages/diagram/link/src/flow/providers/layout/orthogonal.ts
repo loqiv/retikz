@@ -1,4 +1,4 @@
-import type { BoundsRect, Position } from '@retikz/math';
+import type { BoundsRect, NumericRange, Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type {
@@ -189,7 +189,7 @@ const obstacleIntervals = (
   box: Readonly<BoundsRect>,
   exemptStart = false,
   exemptEnd = false,
-): Array<readonly [number, number]> => {
+): Array<NumericRange> => {
   const intervals: Array<[number, number]> = [];
   let travelled = 0;
 

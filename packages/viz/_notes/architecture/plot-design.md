@@ -137,6 +137,8 @@ CoordinateSystem 定义一组 scale 如何组合为局部坐标空间。**坐标
 
 CoordinateSystem 应被 Scope 化：每个 coordinate scope 有自己的 local range、clip、guide、transform，也可以选择共享外层 scale 或 data。
 
+在几何投影机制上，0D 点、1D 曲线（轴基线、网格线、连接线段与数据折线）与 2D 区间面统一遵循「基于映射角色空间的通用参数采样（含曲线拟合）兜底 + 复用 Core 开放几何原语的坐标系按需闭式优化覆写」：不在 Plot 契约中为特定内置坐标系写死封闭几何枚举，所有坐标系、图元与空间引导共享同一投影契约，再由 `pipeline` 统一下沉为 Core IR。
+
 ### 3.6 Encoding
 
 Encoding 把字段、常量或派生值绑定到视觉通道。

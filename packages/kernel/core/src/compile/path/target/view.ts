@@ -29,10 +29,6 @@ export const isAutoBoundaryTarget = (target: IRTarget): boolean =>
 const isRelative = (t: IRTarget): t is IRRelativeTarget | IRRelativeAccumulateTarget =>
   !Array.isArray(t) && ('relative' in t || 'relativeAccumulate' in t);
 
-/** 在世界坐标系叠加节点目标的 offset */
-const addOffset = (base: IRPosition, offset: IRPosition | undefined): IRPosition =>
-  offset ? [base[0] + offset[0], base[1] + offset[1]] : base;
-
 /** 在编译阶段绑定路径目标，保留布局引用与来源 */
 export const bindPathTarget = (target: IRTarget, context: PositionTargetEvaluateContext): TargetResolution | null => {
   if (isRelative(target)) return null;
@@ -153,7 +149,7 @@ export const createPathTargetView = (
               state,
             })
           : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, state);
-      const global = addOffset(base, target.offset);
+      const global: IRPosition = target.offset ? [base[0] + target.offset[0], base[1] + target.offset[1]] : base;
 
       return transform === undefined ? global : inverseScopeTransform(global, transform);
     },

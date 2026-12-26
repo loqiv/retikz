@@ -10,7 +10,7 @@ import type { IROverlayLayoutItem } from './overlay';
 import { TrackLayoutArtifactSchema, TrackLayoutItemSchema } from './track';
 import type { IRTrackLayoutItem } from './track';
 
-/** 按 `kind` 判别校验 Flex、Grid、Overlay 或 Track 布局容器的编译观测产物 */
+/** 布局容器观测产物 */
 export const LayoutArtifactSchema = discriminatedUnion('kind', [
   FlexLayoutArtifactSchema,
   GridLayoutArtifactSchema,
@@ -18,7 +18,7 @@ export const LayoutArtifactSchema = discriminatedUnion('kind', [
   TrackLayoutArtifactSchema,
 ]).describe('Closed union of Layout compile artifact payloads.');
 
-/** 校验 Flex、Grid、Overlay 或 Track 布局容器接受的子项联合配置 */
+/** 布局容器子项联合配置 */
 export const LayoutItemSchema = union([
   FlexLayoutItemSchema,
   GridLayoutItemSchema,

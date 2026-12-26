@@ -12,24 +12,24 @@ import {
   createChartScaleBindingSchema,
 } from '../../_chart/schemas';
 
-/** Regression series 允许的 ordinal scale 绑定 */
+/** 回归图系列通道序数比例尺绑定 */
 export const RegressionSeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema).describe(
   'Regression series ordinal scale binding',
 );
 
-/** Regression x 位置字段映射 */
+/** 回归图水平位置字段映射 */
 export const RegressionXEncodingSchema = createChartPositionEncodingSchema('x', 'Regression');
 
-/** Regression y 位置字段映射 */
+/** 回归图垂直位置字段映射 */
 export const RegressionYEncodingSchema = createChartPositionEncodingSchema('y', 'Regression');
 
-/** Regression recipe-only series 直接字段映射 */
+/** 回归图系列字段映射 */
 export const RegressionSeriesEncodingSchema = union([
   NonBlankStringSchema,
   createChartDirectMappingSchema(RegressionSeriesScaleBindingSchema),
 ]).describe('Regression recipe-only direct series field mapping');
 
-/** Regression Chart 精确字段映射计划 */
+/** 回归图字段编码映射 */
 export const RegressionChartEncodingsSchema = strictObject({
   x: RegressionXEncodingSchema,
   y: RegressionYEncodingSchema,

@@ -1,5 +1,5 @@
 import type { AnyPositionAdjustmentDefinition } from '../../contract';
-import { RetikzPlotError } from '../../error';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { jitterPositionAdjustmentDefinition } from './jitter';
 
 /** 内置位置调整定义集合 */
@@ -21,7 +21,10 @@ export const resolvePositionAdjustmentRegistry = (
   for (const definition of [...BUILTIN_POSITION_ADJUSTMENTS, ...(custom ?? [])]) {
     const { kind } = definition;
     if (registry.has(kind)) {
-      throw new RetikzPlotError(`plot: duplicate position adjustment registration: "${kind}"`);
+      throw new RetikzPlotError(`plot: duplicate position adjustment registration: "${kind}"`, {
+        code: RetikzPlotErrorCode.ProviderDuplicate,
+        details: { providerKey: kind },
+      });
     }
 
     registry.set(kind, definition);

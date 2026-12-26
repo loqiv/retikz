@@ -3,8 +3,10 @@ import { ThemeMode } from '@retikz/core';
 import type { IRPlotDefaults } from '@retikz/plot';
 import { mergePlotDefaults } from '@retikz/plot';
 
-import type { ChartThemeDefinition, ChartThemeResolution } from '../contract';
+import { RetikzChartError, RetikzChartErrorCode } from '../../error';
+import type { ChartThemeDefinition, ChartThemeResolution, ChartThemeSource } from '../contract';
 import type { IRChartDefaults, IRChartSource } from '../schemas';
+import { ChartThemeSourceSchema } from '../schemas';
 
 /** 构造 Core mode 对应的 Chart Neutral defaults */
 const neutralChartDefaultsOf = (mode: ThemeMode): IRChartDefaults => {
@@ -60,7 +62,15 @@ const mergeChartDefaults = (
     presentation[slot] = {
       ...(current?.style === undefined && next?.style === undefined
         ? {}
-        : { style: { ...current?.style, ...next?.style } }),
+        : {
+            style: {
+              ...current?.style,
+              ...next?.style,
+              ...(current?.style?.font === undefined && next?.style?.font === undefined
+                ? {}
+                : { font: { ...current?.style?.font, ...next?.style?.font } }),
+            },
+          }),
       ...(current?.layout === undefined && next?.layout === undefined
         ? {}
         : { layout: { ...current?.layout, ...next?.layout } }),
@@ -90,8 +100,21 @@ export const resolveChartTheme = (
   let defaultPlot: IRPlotDefaults | undefined;
 
   for (const definition of context.chartThemeDefinitions) {
-    defaults = mergeChartDefaults(defaults, definition.defaults);
-    defaultPlot = mergePlotDefaults(defaultPlot, definition.defaultPlot);
+    let resolvedSource: ChartThemeSource;
+    try {
+      resolvedSource = ChartThemeSourceSchema.parse(definition.resolve(context.theme));
+    } catch (cause) {
+      if (cause instanceof RetikzChartError) throw cause;
+      throw new RetikzChartError({
+        code: RetikzChartErrorCode.ResolveInputInvalid,
+        message: `Chart theme "${definition.name}" resolution failed`,
+        details: { path: ['theme', 'name'], theme: definition.name },
+        cause,
+      });
+    }
+
+    defaults = mergeChartDefaults(defaults, resolvedSource.defaults);
+    defaultPlot = mergePlotDefaults(defaultPlot, resolvedSource.defaultPlot);
   }
 
   defaults = mergeChartDefaults(defaults, source.defaultChart);

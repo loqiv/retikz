@@ -28,9 +28,15 @@ export const resolveDropShadow = (shadow: ShadowPreset | IRDropShadow | undefine
     return SHADOW_PRESETS[shadow] ?? undefined;
   }
 
-  const { preset, ...explicit } = shadow;
-  const base = preset ? SHADOW_PRESETS[preset] : undefined;
-  const merged: Omit<IRDropShadow, 'preset'> = { ...(base ?? {}), ...explicit };
+  const base = 'preset' in shadow ? SHADOW_PRESETS[shadow.preset] : undefined;
+  const explicit: Partial<CanonicalDropShadow> =
+    'preset' in shadow
+      ? (({ preset: _preset, ...rest }) => {
+          void _preset;
+          return rest;
+        })(shadow)
+      : shadow;
+  const merged: Partial<CanonicalDropShadow> = { ...(base ?? {}), ...explicit };
 
   if (merged.offsetX === undefined || merged.offsetY === undefined) return undefined;
 

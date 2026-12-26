@@ -53,6 +53,7 @@ export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'IRCodeBlock',
       'CodeBlockDefinition',
       'CodeBlockComposeContext',
+      'CodeBlockComposeResult',
       'CodeBlockTokens',
       'defineCodeBlock',
       'createCodeBlockProviderContribution',

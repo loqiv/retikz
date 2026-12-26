@@ -8,7 +8,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 ## 图案
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={235}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={285}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -16,20 +16,20 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 <ApiTable>
 
-| 成员           | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
-| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —      | —    |
-| `color?`       | `string`                                                                                                                                                                                                                                                                              | —      | —    |
-| `dashed?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
-| `dashOffset?`  | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                                                                       | —      | —    |
-| `dotted?`      | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
-| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | —    |
-| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —      | —    |
-| `opacity?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `shadow?`      | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
-| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
-| `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —      | —    |
+| 成员           | 类型                                                                                                                                                                                                                           | 默认值 | 说明 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---- |
+| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"` | —      | —    |
+| `color?`       | `string`                                                                                                                                                                                                                       | —      | —    |
+| `dashed?`      | `false \| true`                                                                                                                                                                                                                | —      | —    |
+| `dashOffset?`  | `number`                                                                                                                                                                                                                       | —      | —    |
+| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                | —      | —    |
+| `dotted?`      | `false \| true`                                                                                                                                                                                                                | —      | —    |
+| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                | —      | —    |
+| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                | —      | —    |
+| `opacity?`     | `number`                                                                                                                                                                                                                       | —      | —    |
+| `shadow?`      | `IRPatternLineStyle["shadow"]`                                                                                                                                                                                                 | —      | —    |
+| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                 | —      | —    |
+| `strokeWidth?` | `number`                                                                                                                                                                                                                       | —      | —    |
 
 </ApiTable>
 
@@ -47,39 +47,86 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={238}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={334}>IRPatternPaint</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
+**公共属性**
 
 <ApiTable>
 
-| 成员               | 类型                                                                                                                                                                                                                                                                                  | 默认值 | 说明 |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---- |
-| `background?`      | `string`                                                                                                                                                                                                                                                                              | —      | —    |
-| `blendMode?`       | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"`                                                        | —      | —    |
-| `color?`           | `string`                                                                                                                                                                                                                                                                              | —      | —    |
-| `dashed?`          | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
-| `dashOffset?`      | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `dashPattern?`     | `Array<number>`                                                                                                                                                                                                                                                                       | —      | —    |
-| `dotted?`          | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
-| `fill?`            | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
-| `fillRule?`        | `"evenodd" \| "nonzero"`                                                                                                                                                                                                                                                              | —      | —    |
-| `horizontalStyle?` | `IRPatternLineStyle`                                                                                                                                                                                                                                                                  | —      | —    |
-| `kind`             | `"pattern"`                                                                                                                                                                                                                                                                           | —      | —    |
-| `lineCap?`         | `"butt" \| "round" \| "square"`                                                                                                                                                                                                                                                       | —      | —    |
-| `lineJoin?`        | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                                                                       | —      | —    |
-| `lineStyleCycle?`  | `{`<br />`period: number;`<br />`overrides: Array<{`<br />`index: number;`<br />`style: IRPatternLineStyle;`<br />`}>;`<br />`}`                                                                                                                                                      | —      | —    |
-| `opacity?`         | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                                                                              | —      | —    |
-| `radius?`          | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `rotation?`        | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `shadow?`          | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| { preset?: "2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
-| `shape`            | `OpenString<ValueOf<{ readonly Lines: 'lines'; readonly Dots: 'dots'; readonly Grid: 'grid'; }>>`                                                                                                                                                                                     | —      | —    |
-| `size?`            | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `stroke?`          | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
-| `strokeWidth?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `verticalStyle?`   | `IRPatternLineStyle`                                                                                                                                                                                                                                                                  | —      | —    |
+| 成员           | 类型                                                                                                                                                                                                                           | 默认值 | 说明 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---- |
+| `background?`  | `string`                                                                                                                                                                                                                       | —      | —    |
+| `blendMode?`   | `"color" \| "color-burn" \| "color-dodge" \| "darken" \| "difference" \| "exclusion" \| "hard-light" \| "hue" \| "lighten" \| "luminosity" \| "multiply" \| "normal" \| "overlay" \| "saturation" \| "screen" \| "soft-light"` | —      | —    |
+| `color?`       | `string`                                                                                                                                                                                                                       | —      | —    |
+| `dashed?`      | `false \| true`                                                                                                                                                                                                                | —      | —    |
+| `dashOffset?`  | `number`                                                                                                                                                                                                                       | —      | —    |
+| `dashPattern?` | `Array<number>`                                                                                                                                                                                                                | —      | —    |
+| `dotted?`      | `false \| true`                                                                                                                                                                                                                | —      | —    |
+| `fill?`        | `IRPaintValue`                                                                                                                                                                                                                 | —      | —    |
+| `fillRule?`    | `"evenodd" \| "nonzero"`                                                                                                                                                                                                       | —      | —    |
+| `kind`         | `"pattern"`                                                                                                                                                                                                                    | —      | —    |
+| `lineCap?`     | `"butt" \| "round" \| "square"`                                                                                                                                                                                                | —      | —    |
+| `lineJoin?`    | `"bevel" \| "miter" \| "round"`                                                                                                                                                                                                | —      | —    |
+| `opacity?`     | `number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; }`                                                                                                                       | —      | —    |
+| `rotation?`    | `number`                                                                                                                                                                                                                       | —      | —    |
+| `shadow?`      | `IRLinesPatternPaint['shadow']`                                                                                                                                                                                                | —      | —    |
+| `size?`        | `number`                                                                                                                                                                                                                       | —      | —    |
+| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                 | —      | —    |
+| `strokeWidth?` | `number`                                                                                                                                                                                                                       | —      | —    |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="custom">
+
+<DocTab value="custom" label="属性 · 自定义图案">
+
+<ApiTable>
+
+| 成员      | 类型         | 默认值 | 说明 |
+| --------- | ------------ | ------ | ---- |
+| `params?` | `JsonObject` | —      | —    |
+| `shape`   | `string`     | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="dots" label="属性 · 内置圆点">
+
+<ApiTable>
+
+| 成员      | 类型                              | 默认值 | 说明 |
+| --------- | --------------------------------- | ------ | ---- |
+| `params?` | `IRDotsPatternParams`             | —      | —    |
+| `shape`   | `typeof BuiltinPatternShape.Dots` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="grid" label="属性 · 内置网格">
+
+<ApiTable>
+
+| 成员      | 类型                              | 默认值 | 说明 |
+| --------- | --------------------------------- | ------ | ---- |
+| `params?` | `IRGridPatternParams`             | —      | —    |
+| `shape`   | `typeof BuiltinPatternShape.Grid` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="lines" label="属性 · 内置平行线">
+
+<ApiTable>
+
+| 成员      | 类型                               | 默认值 | 说明 |
+| --------- | ---------------------------------- | ------ | ---- |
+| `params?` | `IRLinesPatternParams`             | —      | —    |
+| `shape`   | `typeof BuiltinPatternShape.Lines` | —      | —    |
 
 </ApiTable>
 
@@ -88,28 +135,16 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
-  fill?: IRPaintValue;
-  stroke?: IRPaintValue;
-  horizontalStyle?: IRPatternLineStyle;
-  verticalStyle?: IRPatternLineStyle;
-  lineStyleCycle?: {
-    period: number;
-    overrides: Array<{
-      index: number;
-      style: IRPatternLineStyle;
-    }>;
-  };
-};
+export type IRPatternPaint = IRLinesPatternPaint | IRDotsPatternPaint | IRGridPatternPaint | IRCustomPatternPaint;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={89}>PatternDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"PatternDefinition"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={100}>PatternDefinition</ApiSourceLink>
 
-描述默认单元尺寸与局部重复图元生成逻辑；定义本身不进入 IR
+定义图案的默认单元尺寸、可选参数 Schema 与局部重复图元生成逻辑；定义本身不进入 IR
 
 <DocTabs defaultValue="members">
 
@@ -117,11 +152,12 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 
 <ApiTable>
 
-| 成员           | 类型                                                 | 默认值 | 说明                                                                                          |
-| -------------- | ---------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------- |
-| `defaultSize?` | `number`                                             | `8`    | `pattern.size` 省略时的默认尺寸（绘图坐标单位），必须为有限正数；最终周期可由 `emit` 结果改写 |
-| `emit`         | `(context: PatternEmitContext) => PatternEmitOutput` | —      | 生成局部单元坐标系内的重复图元                                                                |
-| `name`         | `string`                                             | —      | 图案名称，由 IR 图案填充的 `shape` 字段引用                                                   |
+| 成员            | 类型                                                                            | 默认值 | 说明                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultSize?`  | `number`                                                                        | `8`    | `pattern.size` 省略时的默认尺寸（绘图坐标单位），必须为有限正数；最终周期可由 `emit` 结果改写                                                       |
+| `emit`          | `(context: PatternEmitContext<Record<string, JsonValue>>) => PatternEmitOutput` | —      | 生成局部单元坐标系内的重复图元                                                                                                                      |
+| `name`          | `string`                                                                        | —      | 图案名称，由 IR 图案填充的 `shape` 字段引用                                                                                                         |
+| `paramsSchema?` | `PatternDefinition["paramsSchema"]`                                             | —      | 可选的图案专属参数 Schema<br />声明后在 resolve 阶段经 `parseProviderPayload` 解析校验并透传至 `context.params`；省略时仅接受省略或空 `params` 对象 |
 
 </ApiTable>
 
@@ -130,20 +166,16 @@ export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PatternDefinition = {
-  name: string;
-  defaultSize?: number;
-  emit: (context: PatternEmitContext) => PatternEmitOutput;
-};
+export type PatternDefinition = InputPatternDefinition<JsonObject>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternEmitContext"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={36}>PatternEmitContext</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitContext"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={32}>PatternEmitContext</ApiSourceLink>
 
-提供基础尺寸、基础样式、可选方向/周期样式与精度取整函数，供图案定义生成单元（tile）内的重复图元
+提供基础尺寸、基础样式、已校验专属参数、局部线型解析函数与精度取整函数，供图案定义生成单元（tile）内的重复图元
 
 <DocTabs defaultValue="members">
 
@@ -151,29 +183,27 @@ export type PatternDefinition = {
 
 <ApiTable>
 
-| 成员               | 类型                             | 默认值      | 说明                                                                                                                    |
-| ------------------ | -------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `background?`      | `string`                         | —           | 单元背景填充色（CSS 颜色字符串）；省略时背景透明                                                                        |
-| `blendMode?`       | `BlendMode`                      | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合                                                                 |
-| `color`            | `string`                         | —           | 图案主色（CSS 颜色字符串，默认 `'currentColor'`）                                                                       |
-| `dashOffset?`      | `number`                         | —           | 描边虚线起始偏移                                                                                                        |
-| `dashPattern?`     | `StrokeDashPattern`              | —           | 已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并）                                                   |
-| `fill?`            | `PaintValue`                     | —           | 填充绘制值（纯色、场景绘制资源引用或继承宿主描边）；省略表示不填充                                                      |
-| `fillOpacity?`     | `number`                         | `1`         | 填充不透明度，范围 `[0, 1]`                                                                                             |
-| `fillRule?`        | `PathFillRule`                   | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）                                                               |
-| `horizontalStyle?` | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析预设的横向线条样式                                                                                  |
-| `lineCap?`         | `PathLineCap`                    | —           | 描边端帽形状                                                                                                            |
-| `lineJoin?`        | `PathLineJoin`                   | —           | 描边拐角连接形状                                                                                                        |
-| `lineStyleCycle?`  | `CanonicalPatternLineStyleCycle` | —           | 已按索引展开并解析继承关系的线条样式周期                                                                                |
-| `opacity?`         | `number`                         | `1`         | 整体不透明度，范围 `[0, 1]`                                                                                             |
-| `radius?`          | `number`                         | —           | 圆点半径，不参与线型覆盖                                                                                                |
-| `round`            | `(n: number) => number`          | —           | 与当前编译共享的精度取整函数                                                                                            |
-| `shadow?`          | `CanonicalDropShadow`            | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影                                                          |
-| `size`             | `number`                         | —           | 解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖                              |
-| `stroke?`          | `PaintValue`                     | —           | 描边绘制值（纯色、场景绘制资源引用或继承宿主描边）                                                                      |
-| `strokeOpacity?`   | `number`                         | `1`         | 描边不透明度，范围 `[0, 1]`                                                                                             |
-| `strokeWidth?`     | `number`                         | —           | 图案线条描边宽度，与圆点半径相互独立<br />仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值 |
-| `verticalStyle?`   | `CanonicalPatternLineStyle`      | —           | 已继承基础字段并解析预设的纵向线条样式                                                                                  |
+| 成员               | 类型                                                          | 默认值      | 说明                                                                                                |
+| ------------------ | ------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| `TParams` (泛型)   | `extends Record<string, unknown> = JsonObject`                | —           | 经 `paramsSchema` 解析校验后的图案专属参数对象类型                                                  |
+| `blendMode?`       | `BlendMode`                                                   | `'normal'`  | 混合模式；省略或 `'normal'` 等价于普通 source-over 混合                                             |
+| `color`            | `string`                                                      | —           | 图案主色（CSS 颜色字符串，默认 `'currentColor'`）                                                   |
+| `dashOffset?`      | `number`                                                      | —           | 描边虚线起始偏移                                                                                    |
+| `dashPattern?`     | `StrokeDashPattern`                                           | —           | 已解析的描边虚线模式（已按显式值与 `dashed`/`dotted` 预设优先级合并）                               |
+| `fill?`            | `PaintValue`                                                  | —           | 填充绘制值（纯色、场景绘制资源引用或继承宿主描边）；省略表示不填充                                  |
+| `fillOpacity?`     | `number`                                                      | `1`         | 填充不透明度，范围 `[0, 1]`                                                                         |
+| `fillRule?`        | `PathFillRule`                                                | `'nonzero'` | 填充规则：`nonzero`（默认）/ `evenodd`（环形 / 孔洞场景）                                           |
+| `lineCap?`         | `PathLineCap`                                                 | —           | 描边端帽形状                                                                                        |
+| `lineJoin?`        | `PathLineJoin`                                                | —           | 描边拐角连接形状                                                                                    |
+| `opacity?`         | `number`                                                      | `1`         | 整体不透明度，范围 `[0, 1]`                                                                         |
+| `params`           | `TParams`                                                     | —           | 经 `paramsSchema` 校验后的图案专属参数                                                              |
+| `resolveLineStyle` | `(override: IRPatternLineStyle) => CanonicalPatternLineStyle` | —           | 相对当前基础线型解析局部线型覆盖（支持虚线简写优先级、相对色与嵌套绘制资源）                        |
+| `round`            | `(n: number) => number`                                       | —           | 与当前编译共享的精度取整函数                                                                        |
+| `shadow?`          | `CanonicalDropShadow`                                         | —           | 已解析的投影配置（预设已展开并与显式字段合并）；省略表示无投影                                      |
+| `size`             | `number`                                                      | —           | 解析后的基础尺寸或间距（绘图坐标单位）；最终单元周期可由 `PatternEmitResult.tileSize` 覆盖          |
+| `stroke?`          | `PaintValue`                                                  | —           | 描边绘制值（纯色、场景绘制资源引用或继承宿主描边）                                                  |
+| `strokeOpacity?`   | `number`                                                      | `1`         | 描边不透明度，范围 `[0, 1]`                                                                         |
+| `strokeWidth?`     | `number`                                                      | —           | 图案线条描边宽度<br />仅当用户在 `pattern.strokeWidth` 显式指定时存在；省略时由各图案自行决定默认值 |
 
 </ApiTable>
 
@@ -182,22 +212,19 @@ export type PatternDefinition = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type PatternEmitContext = Pick<
+export type PatternEmitContext<TParams extends Record<string, unknown> = JsonObject> = Pick<
   PathPrimitive,
   'stroke' | 'fill' | 'fillRule' | 'opacity' | 'fillOpacity' | 'strokeOpacity' | 'shadow' | 'blendMode'
 > & {
   size: number;
   color: string;
-  background?: string;
   strokeWidth?: number;
-  radius?: number;
   dashPattern?: StrokeDashPattern;
   dashOffset?: number;
   lineCap?: PathLineCap;
   lineJoin?: PathLineJoin;
-  horizontalStyle?: CanonicalPatternLineStyle;
-  verticalStyle?: CanonicalPatternLineStyle;
-  lineStyleCycle?: CanonicalPatternLineStyleCycle;
+  params: TParams;
+  resolveLineStyle: (override: IRPatternLineStyle) => CanonicalPatternLineStyle;
   round: (n: number) => number;
 };
 ```
@@ -206,13 +233,13 @@ export type PatternEmitContext = Pick<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={83}>PatternEmitOutput</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitOutput"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={73}>PatternEmitOutput</ApiSourceLink>
 
 ```ts
 export type PatternEmitOutput = Iterable<ScenePrimitive> | PatternEmitResult;
 ```
 
-#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={75}>PatternEmitResult</ApiSourceLink>
+#### <ApiSourceLink label={"PatternEmitResult"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={65}>PatternEmitResult</ApiSourceLink>
 
 用于实际重复周期不同于 `context.size` 的图案（如多线周期）；编译器会校验并写入最终场景单元
 
@@ -244,7 +271,7 @@ export type PatternEmitResult = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={30}>BuiltinPatternShape</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={31}>BuiltinPatternShape</ApiSourceLink>
 
 ```ts
 export const BuiltinPatternShape = {
@@ -256,7 +283,7 @@ export const BuiltinPatternShape = {
 export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 ```
 
-#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={107}>definePattern</ApiSourceLink>
+#### <ApiSourceLink label={"definePattern"} path={"packages/kernel/core/src/contract/pattern.ts"} startLine={109}>definePattern</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -264,11 +291,12 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名         | 说明                                                    |
-| ------ | ------------ | ------------------- | ------------------------------------------------------- |
-| 参数   | `definition` | `PatternDefinition` | 填充图案名称、默认尺寸与绘制回调                        |
-| 返回值 | —            | `PatternDefinition` | 原样返回图案定义                                        |
-| 错误   | —            | —                   | 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError` |
+| 类别   | 名称         | 类型 / 签名                                    | 说明                                                     |
+| ------ | ------------ | ---------------------------------------------- | -------------------------------------------------------- |
+| 泛型   | `TParams`    | `extends Record<string, unknown> = JsonObject` | 经 `paramsSchema` 解析校验后的图案专属参数对象类型       |
+| 参数   | `definition` | `InputPatternDefinition<TParams>`              | 填充图案名称、默认尺寸、可选参数 Schema 与绘制回调       |
+| 返回值 | —            | `PatternDefinition`                            | 原定义对象，类型转换为可存入注册表的 `PatternDefinition` |
+| 错误   | —            | —                                              | 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError`  |
 
 </ApiTable>
 
@@ -277,7 +305,9 @@ export type BuiltinPatternShape = ValueOf<typeof BuiltinPatternShape>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const definePattern: (definition: PatternDefinition) => PatternDefinition;
+export declare const definePattern: <TParams extends Record<string, unknown> = JsonObject>(
+  definition: InputPatternDefinition<TParams>,
+) => PatternDefinition;
 ```
 
 </DocTab>
@@ -286,22 +316,46 @@ export declare const definePattern: (definition: PatternDefinition) => PatternDe
 
 ## 投影
 
-#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={83}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={67}>DropShadowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDropShadow"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={95}>IRDropShadow</ApiSourceLink> / <ApiSourceLink label={"DropShadowSchema"} path={"packages/kernel/core/src/schemas/style/effects.ts"} startLine={90}>DropShadowSchema</ApiSourceLink>
 
-<DocTabs defaultValue="members">
+**公共属性**
 
-<DocTab value="members" label="属性">
+<ApiTable>
+
+| 成员       | 类型     | 默认值 | 说明 |
+| ---------- | -------- | ------ | ---- |
+| `blur?`    | `number` | —      | —    |
+| `color?`   | `string` | —      | —    |
+| `opacity?` | `number` | —      | —    |
+
+</ApiTable>
+
+公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
+
+<DocTabs defaultValue="preset">
+
+<DocTab value="preset" label="属性 · 预设投影">
 
 <ApiTable>
 
 | 成员       | 类型                                              | 默认值 | 说明 |
 | ---------- | ------------------------------------------------- | ------ | ---- |
-| `blur?`    | `number`                                          | —      | —    |
-| `color?`   | `string`                                          | —      | —    |
 | `offsetX?` | `number`                                          | —      | —    |
 | `offsetY?` | `number`                                          | —      | —    |
-| `opacity?` | `number`                                          | —      | —    |
-| `preset?`  | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —      | —    |
+| `preset`   | `"2xl" \| "lg" \| "md" \| "none" \| "sm" \| "xl"` | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="custom" label="属性 · 自定义偏移">
+
+<ApiTable>
+
+| 成员      | 类型     | 默认值 | 说明 |
+| --------- | -------- | ------ | ---- |
+| `offsetX` | `number` | —      | —    |
+| `offsetY` | `number` | —      | —    |
 
 </ApiTable>
 
@@ -378,7 +432,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={201}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={256}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternPaintSchema"
@@ -389,8 +443,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
     color: '图案颜色；默认 currentColor',
     background: '重复单元背景；省略时透明',
     size: '基础尺寸或间距；依次使用显式值、定义默认值、8，最终周期可由定义覆盖',
-    strokeWidth: 'motif 的描边宽度，独立于圆点半径',
-    radius: '圆点半径，省略时为 size / 5',
+    strokeWidth: 'motif 的描边宽度',
     fill: 'motif 填充，优先于主色',
     stroke: 'motif 描边，支持嵌套绘制资源',
     opacity: '整体或分通道不透明度',
@@ -398,51 +451,53 @@ export type BlendMode = ValueOf<typeof BlendMode>;
     shadow: 'motif 阴影',
     blendMode: 'motif 混合模式',
     rotation: '整个图案的旋转角度，单位为度',
-    horizontalStyle: '网格横向线条的局部覆盖',
-    verticalStyle: '网格纵向线条的局部覆盖',
-    lineStyleCycle: '相邻线条的稀疏重复样式周期',
+    params: '按图案类型强类型约束或由自定义 PatternDefinition.paramsSchema 校验的专属参数',
+    'params.radius': '圆点半径，省略时为 size / 5',
+    'params.horizontalStyle': '网格横向线条的局部覆盖',
+    'params.verticalStyle': '网格纵向线条的局部覆盖',
+    'params.lineStyleCycle': '相邻线条的稀疏重复样式周期',
     dashed: '虚线预设；显式 dashPattern 优先',
     dotted: '点线预设；dashPattern 和 dashed 优先',
     dashPattern: '显式虚线序列，优先于简写预设',
     dashOffset: '虚线起始偏移，单位为用户坐标单位',
     lineCap: '线条端点样式',
     lineJoin: '线条转角连接样式',
-    'horizontalStyle.color': '线条颜色覆盖',
-    'horizontalStyle.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
-    'horizontalStyle.dashed': '虚线预设；显式 dashPattern 优先',
-    'horizontalStyle.dotted': '点线预设；dashPattern 和 dashed 优先',
-    'horizontalStyle.dashPattern': '显式虚线序列，优先于简写预设',
-    'horizontalStyle.dashOffset': '虚线起始偏移，单位为用户坐标单位',
-    'horizontalStyle.lineCap': '线条端点样式',
-    'horizontalStyle.lineJoin': '线条转角连接样式',
-    'verticalStyle.color': '线条颜色覆盖',
-    'verticalStyle.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
-    'verticalStyle.dashed': '虚线预设；显式 dashPattern 优先',
-    'verticalStyle.dotted': '点线预设；dashPattern 和 dashed 优先',
-    'verticalStyle.dashPattern': '显式虚线序列，优先于简写预设',
-    'verticalStyle.dashOffset': '虚线起始偏移，单位为用户坐标单位',
-    'verticalStyle.lineCap': '线条端点样式',
-    'verticalStyle.lineJoin': '线条转角连接样式',
-    'lineStyleCycle.period': '每周期的相邻线条数量，整数 2..512',
-    'lineStyleCycle.overrides': '按零基索引给出的稀疏线型覆盖；至少一项',
-    'lineStyleCycle.overrides.index': '周期内零基索引，必须小于 period 且不可重复',
-    'lineStyleCycle.overrides.style': '此索引的局部线型覆盖',
-    'lineStyleCycle.overrides.style.color': '线条颜色覆盖',
-    'lineStyleCycle.overrides.style.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
-    'lineStyleCycle.overrides.style.dashed': '虚线预设；显式 dashPattern 优先',
-    'lineStyleCycle.overrides.style.dotted': '点线预设；dashPattern 和 dashed 优先',
-    'lineStyleCycle.overrides.style.dashPattern': '显式虚线序列，优先于简写预设',
-    'lineStyleCycle.overrides.style.dashOffset': '虚线起始偏移，单位为用户坐标单位',
-    'lineStyleCycle.overrides.style.lineCap': '线条端点样式',
-    'lineStyleCycle.overrides.style.lineJoin': '线条转角连接样式',
+    'params.horizontalStyle.color': '线条颜色覆盖',
+    'params.horizontalStyle.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
+    'params.horizontalStyle.dashed': '虚线预设；显式 dashPattern 优先',
+    'params.horizontalStyle.dotted': '点线预设；dashPattern 和 dashed 优先',
+    'params.horizontalStyle.dashPattern': '显式虚线序列，优先于简写预设',
+    'params.horizontalStyle.dashOffset': '虚线起始偏移，单位为用户坐标单位',
+    'params.horizontalStyle.lineCap': '线条端点样式',
+    'params.horizontalStyle.lineJoin': '线条转角连接样式',
+    'params.verticalStyle.color': '线条颜色覆盖',
+    'params.verticalStyle.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
+    'params.verticalStyle.dashed': '虚线预设；显式 dashPattern 优先',
+    'params.verticalStyle.dotted': '点线预设；dashPattern 和 dashed 优先',
+    'params.verticalStyle.dashPattern': '显式虚线序列，优先于简写预设',
+    'params.verticalStyle.dashOffset': '虚线起始偏移，单位为用户坐标单位',
+    'params.verticalStyle.lineCap': '线条端点样式',
+    'params.verticalStyle.lineJoin': '线条转角连接样式',
+    'params.lineStyleCycle.period': '每周期的相邻线条数量，整数 2..512',
+    'params.lineStyleCycle.overrides': '按零基索引给出的稀疏线型覆盖；至少一项',
+    'params.lineStyleCycle.overrides.index': '周期内零基索引，必须小于 period 且不可重复',
+    'params.lineStyleCycle.overrides.style': '此索引的局部线型覆盖',
+    'params.lineStyleCycle.overrides.style.color': '线条颜色覆盖',
+    'params.lineStyleCycle.overrides.style.strokeWidth': '非负线宽覆盖，单位为用户坐标单位',
+    'params.lineStyleCycle.overrides.style.dashed': '虚线预设；显式 dashPattern 优先',
+    'params.lineStyleCycle.overrides.style.dotted': '点线预设；dashPattern 和 dashed 优先',
+    'params.lineStyleCycle.overrides.style.dashPattern': '显式虚线序列，优先于简写预设',
+    'params.lineStyleCycle.overrides.style.dashOffset': '虚线起始偏移，单位为用户坐标单位',
+    'params.lineStyleCycle.overrides.style.lineCap': '线条端点样式',
+    'params.lineStyleCycle.overrides.style.lineJoin': '线条转角连接样式',
   }}
 />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={53}>PatternShapeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
 
 <ZodSchema name="PatternShapeNameSchema" description="内置或已注册的图案名称" />
 
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={157}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={152}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleSchema"
@@ -459,7 +514,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={160}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={155}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleOverrideSchema"
@@ -478,7 +533,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={166}>PatternLineStyleCycleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleCycleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleCycleSchema"

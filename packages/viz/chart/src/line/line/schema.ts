@@ -8,7 +8,7 @@ import { createChartSourceSchema, ChartRecipeGuidesSchema } from '../../_chart/s
 import { LineChartType } from '../constants';
 import { LineChartEncodingsSchema } from './encoding-schema';
 
-/** 折线图中观测点成员的常量视觉属性 schema */
+/** 折线图观测点视觉属性 */
 export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
   size: true,
   shape: true,
@@ -18,7 +18,7 @@ export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
   opacity: true,
 }).describe('Line Point constant properties without zIndex');
 
-/** 折线图中路径成员的常量视觉与连接属性 schema */
+/** 折线图路径视觉与连接属性 */
 export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
   curve: true,
   stroke: true,
@@ -40,7 +40,7 @@ export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
   })
   .describe('Line open Path constant properties');
 
-/** 折线图作者侧图元的成员属性 schema */
+/** 折线图图元成员属性 */
 const LineMarkPropertiesSchema = strictObject({
   /**
    * 观测点显示开关或常量外观；设为 `true` 或样式对象时显示观测点，`false` 时隐藏
@@ -54,10 +54,10 @@ const LineMarkPropertiesSchema = strictObject({
   path: LinePathPropertiesSchema.optional(),
 }).describe('Line member properties');
 
-/** 折线配方的属性 */
+/** 折线图配方视觉属性 */
 export const LineChartPropertiesSchema = LineMarkPropertiesSchema.describe('Line recipe properties');
 
-/** 折线标记的作者侧字段直接覆盖 */
+/** 折线图图元字段覆盖配置 */
 export const LineMarkEncodingsSchema = strictObject({
   /** 覆盖继承的 x 字段 */
   x: NonBlankStringSchema.optional(),
@@ -67,7 +67,7 @@ export const LineMarkEncodingsSchema = strictObject({
   order: NonBlankStringSchema.optional(),
 }).describe('Line authored mark direct encodings');
 
-/** 折线标记的作者侧载荷 */
+/** 折线图作者侧图元配置 */
 export const LineChartMarkSchema = strictObject({
   kind: literal(LineChartType.Line),
   override: boolean().optional(),
@@ -84,7 +84,7 @@ export const LineChartMarkSchema = strictObject({
   }).optional(),
 }).describe('Line Chart mark payload');
 
-/** 折线配方的封装结构 */
+/** 折线图配方配置 */
 export const LineChartRecipeSchema = strictObject({
   chartType: literal(LineChartType.Line),
   encodings: LineChartEncodingsSchema,
@@ -93,7 +93,7 @@ export const LineChartRecipeSchema = strictObject({
   marks: array(LineChartMarkSchema).optional(),
 }).describe('Line Chart recipe payload');
 
-/** 校验折线图精确输入结构的 schema */
+/** 折线图配置 */
 export const LineChartSchema = createChartSourceSchema(ChartType.Line, LineChartRecipeSchema).describe(
   'Line Chart Source IR',
 );

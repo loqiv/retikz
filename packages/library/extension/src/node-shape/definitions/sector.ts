@@ -30,6 +30,16 @@ import { number, strictObject } from 'zod';
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import { BuiltinExtensionShapeName } from '../constants';
 
+const SECTOR_ANCHOR_NAMES: ReadonlySet<string> = new Set([
+  'apex',
+  'center',
+  'centroid',
+  'outer-arc-mid',
+  'inner-arc-mid',
+  'start-edge-mid',
+  'end-edge-mid',
+]);
+
 const SectorShapeParamsSchema = strictObject({
   /** 内半径（用户单位）；为 `0` 时绘制实心饼状扇形，与 `outerRadius` 相等时退化为开放圆弧 */
   innerRadius: NonNegativeNumberSchema.describe(
@@ -241,15 +251,7 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
     return boundaryFromContour(segments, params.cornerRadius, originWorld, toward, fillets) ?? originWorld;
   },
   resolveAnchor: (rect, name: ShapeAnchorName, params) => {
-    if (
-      name !== 'apex' &&
-      name !== 'center' &&
-      name !== 'centroid' &&
-      name !== 'outer-arc-mid' &&
-      name !== 'inner-arc-mid' &&
-      name !== 'start-edge-mid' &&
-      name !== 'end-edge-mid'
-    ) {
+    if (!SECTOR_ANCHOR_NAMES.has(name)) {
       return undefined;
     }
     const geometry = calculateSectorGeometry(params);
@@ -270,6 +272,8 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
         return toWorld(rect, geometry.apexOffset, sectorPolarPoint((innerRadius + outerRadius) / 2, start));
       case 'end-edge-mid':
         return toWorld(rect, geometry.apexOffset, sectorPolarPoint((innerRadius + outerRadius) / 2, end));
+      default:
+        return undefined;
     }
   },
   computeConnectionEnvelope: boundsConnectionEnvelope,
