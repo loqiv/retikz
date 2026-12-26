@@ -37,6 +37,8 @@ type SvgAnimationBinding = SvgAnimationControl &
 export type SvgAnimationState = Readonly<{
   /** 聚合场景根与各图元控制器的公开动画控制器 */
   controls: AnimationControls;
+  /** 切换聚合句柄有效性；被新提交取代后失活，避免旧句柄误操作或释放已转交当前帧的复用子动画 */
+  setActive: (active: boolean) => void;
   /** 场景根镜头动画的控制句柄 */
   root?: SvgAnimationControl;
   /** 各动画图元的独立控制绑定列表 */
@@ -59,16 +61,17 @@ class SvgAnimationGroup {
   readonly controls: AnimationControls;
 
   private readonly childControls: ReadonlyArray<AnimationControls>;
+  private active = true;
   private cleanupStarted = false;
   private cleanupInProgress = false;
   private cleanupComplete = false;
 
   get time(): number {
-    return this.childControls[0]?.time ?? 0;
+    return this.active && !this.cleanupStarted ? (this.childControls[0]?.time ?? 0) : 0;
   }
 
   get isRunning(): boolean {
-    return !this.cleanupStarted && this.childControls.some(control => control.isRunning);
+    return this.active && !this.cleanupStarted && this.childControls.some(control => control.isRunning);
   }
 
   constructor(private readonly children: ReadonlyArray<SvgAnimationControl>) {
@@ -88,20 +91,24 @@ class SvgAnimationGroup {
     });
   }
 
+  setActive(active: boolean): void {
+    this.active = active;
+  }
+
   play(): void {
-    if (!this.cleanupStarted) this.childControls.forEach(control => control.play());
+    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.play());
   }
 
   pause(): void {
-    if (!this.cleanupStarted) this.childControls.forEach(control => control.pause());
+    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.pause());
   }
 
   seek(timeMs: number): void {
-    if (!this.cleanupStarted) this.childControls.forEach(control => control.seek(timeMs));
+    if (this.active && !this.cleanupStarted) this.childControls.forEach(control => control.seek(timeMs));
   }
 
   dispose(): void {
-    if (this.cleanupComplete || this.cleanupInProgress) return;
+    if (!this.active || this.cleanupComplete || this.cleanupInProgress) return;
 
     this.cleanupStarted = true;
     this.cleanupInProgress = true;
@@ -293,12 +300,20 @@ export const createSvgAnimationState = (
       bindings.length === previous.bindings.length &&
       bindings.every((binding, index) => binding.controls === previous.bindings[index]?.controls);
 
+    const state: SvgAnimationState = reuseAggregate
+      ? previous
+      : (() => {
+          const group = new SvgAnimationGroup(all);
+          return Object.freeze({
+            controls: group.controls,
+            setActive: (active: boolean) => group.setActive(active),
+            ...(root === undefined ? {} : { root }),
+            bindings,
+          });
+        })();
+
     return Object.freeze({
-      state: Object.freeze({
-        controls: reuseAggregate ? previous.controls : new SvgAnimationGroup(all).controls,
-        ...(root === undefined ? {} : { root }),
-        bindings,
-      }),
+      state,
       created: Object.freeze(created),
       retired: Object.freeze(retired),
     });

@@ -1,6 +1,6 @@
 import type { SvgNode } from '../../svg';
 import { runBestEffortCleanup } from '../_shared';
-import { isWaapiAnimationStyleOwned } from './waapi';
+import { isWaapiAnimationStyleOwned, prepareWaapiOwnedStyleBaseClaim } from './waapi';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -35,6 +35,11 @@ const reconcileStyle = (
   value: string | undefined,
   journal: MutationJournal,
 ): void => {
+  if (value !== undefined) {
+    const baseClaim = prepareWaapiOwnedStyleBaseClaim(element, key, value);
+    if (baseClaim !== undefined) journal.mutate(baseClaim.apply, baseClaim.undo);
+  }
+
   const previous = element.style.getPropertyValue(key);
   if (previous === (value ?? '')) return;
 

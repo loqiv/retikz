@@ -215,7 +215,8 @@ class BuiltinSvgRenderer {
     let animationTransition:
       | Readonly<{ created: ReadonlyArray<SvgAnimationControl>; retired: ReadonlyArray<SvgAnimationControl> }>
       | undefined;
-    const suspendedAnimation: Array<Readonly<{ control: SvgAnimationControl; resume: () => void }>> = [];
+    let deactivatedPreviousAnimation: SvgAnimationState | undefined;
+    const suspendedAnimation: Array<{ control: SvgAnimationControl; resume?: () => void }> = [];
     let hydration: HydrationController | undefined;
     let hydrationBinding: SvgHydrationBinding | undefined;
 
@@ -347,11 +348,18 @@ class BuiltinSvgRenderer {
         }
 
         for (const control of animationTransition?.retired ?? []) {
+          // 先登记恢复条目再关闭 gate，确保 prepareSuspend() 读取 playState 抛错时 rollback 仍会重新打开 gate
+          const entry: { control: SvgAnimationControl; resume?: () => void } = { control };
+          suspendedAnimation.push(entry);
           control.gate.enabled = false;
           const suspension = control.prepareSuspend();
-          // 在 pause 前登记 resume，即使 pause 中途抛错也能于 rollback 恢复原运行动画并重新开 gate
-          suspendedAnimation.push(Object.freeze({ control, resume: suspension.resume }));
+          entry.resume = suspension.resume;
           suspension.pause();
+        }
+
+        if (previous.animation !== undefined && previous.animation !== animation) {
+          deactivatedPreviousAnimation = previous.animation;
+          previous.animation.setActive(false);
         }
 
         Object.assign(this.committed, {
@@ -370,12 +378,19 @@ class BuiltinSvgRenderer {
         rolledBack = true;
         runBestEffortCleanup([
           disposeCandidateHydration,
+          () => {
+            if (animation !== undefined && animation !== previous.animation) animation.setActive(false);
+          },
           ...(animationTransition?.created.map(control => () => control.controls.dispose()) ?? []),
           () => journal?.rollback(),
           ...suspendedAnimation.map(suspended => () => {
             suspended.control.gate.enabled = true;
-            suspended.resume();
+            suspended.resume?.();
           }),
+          () => {
+            deactivatedPreviousAnimation?.setActive(true);
+            deactivatedPreviousAnimation = undefined;
+          },
           () => {
             Object.assign(this.committed, previous);
           },

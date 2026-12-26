@@ -26,46 +26,86 @@ export type SvgHydrationBinding = Readonly<{
 const createSvgAnimationControls = (
   root: Element,
   defaultId: string,
+  stoppedByElement: WeakMap<Element, Set<Animation>>,
   resolveAdditionalElements?: (id: string) => ReadonlyArray<Element>,
 ): HydrationAnimationControls => {
-  const animationsFor = (id: string): Array<Animation> => {
+  const animationsFor = (id: string, includeStopped: boolean): Array<readonly [Element, Animation]> => {
     const escaped = id.replace(/["\\]/g, '\\$&');
     const elements = new Set<Element>(
       root.querySelectorAll(`[data-retikz-id="${escaped}"],[data-retikz-animation-owner="${escaped}"]`),
     );
 
     for (const element of resolveAdditionalElements?.(id) ?? []) elements.add(element);
-    const out: Array<Animation> = [];
+    const seen = new Set<Animation>();
+    const out: Array<readonly [Element, Animation]> = [];
+    const append = (element: Element, animation: Animation): void => {
+      if (seen.has(animation)) return;
+      seen.add(animation);
+      out.push([element, animation]);
+    };
+
     elements.forEach(element => {
       const getAnimations = (element as Element & { getAnimations?: () => Array<Animation> }).getAnimations;
-      if (typeof getAnimations === 'function') out.push(...getAnimations.call(element));
+      if (typeof getAnimations === 'function') {
+        for (const animation of getAnimations.call(element)) append(element, animation);
+      }
+      if (includeStopped) {
+        for (const animation of stoppedByElement.get(element) ?? []) append(element, animation);
+      }
     });
 
     return out;
   };
 
-  const forEach = (id: string | undefined, fn: (animation: Animation) => void): void => {
-    for (const animation of animationsFor(id ?? defaultId)) {
+  const rememberStopped = (element: Element, animation: Animation): void => {
+    const remembered = stoppedByElement.get(element) ?? new Set<Animation>();
+    remembered.add(animation);
+    stoppedByElement.set(element, remembered);
+  };
+
+  const forgetStopped = (element: Element, animation: Animation): void => {
+    const remembered = stoppedByElement.get(element);
+    if (remembered === undefined) return;
+    remembered.delete(animation);
+    if (remembered.size === 0) stoppedByElement.delete(element);
+  };
+
+  const forEach = (
+    id: string | undefined,
+    includeStopped: boolean,
+    fn: (animation: Animation, element: Element) => void,
+  ): void => {
+    for (const [element, animation] of animationsFor(id ?? defaultId, includeStopped)) {
       try {
-        fn(animation);
+        fn(animation, element);
       } catch {
-        // infinite track 的 finish() 等会抛 InvalidStateError——逐个 try 隔离，不连累其余动画
+        // 隔离单个动画异常，避免影响其余命中动画
       }
     }
   };
 
   return {
-    play: id => forEach(id, animation => animation.play()),
-    pause: id => forEach(id, animation => animation.pause()),
+    play: id =>
+      forEach(id, true, (animation, element) => {
+        animation.play();
+        forgetStopped(element, animation);
+      }),
+    pause: id => forEach(id, false, animation => animation.pause()),
     restart: id =>
-      forEach(id, animation => {
+      forEach(id, true, (animation, element) => {
         animation.cancel();
         animation.play();
+        forgetStopped(element, animation);
       }),
-    stop: id => forEach(id, animation => animation.finish()),
+    stop: id =>
+      forEach(id, true, (animation, element) => {
+        rememberStopped(element, animation);
+        animation.cancel();
+      }),
     seek: (timeMs, id) =>
-      forEach(id, animation => {
+      forEach(id, true, (animation, element) => {
         animation.currentTime = timeMs;
+        forgetStopped(element, animation);
       }),
   };
 };
@@ -132,6 +172,8 @@ export const buildSvgHydrationBinding = (input: {
     return null;
   };
 
+  const stoppedByElement = new WeakMap<Element, Set<Animation>>();
+
   return Object.freeze({
     handlers,
     locate: event => {
@@ -146,7 +188,9 @@ export const buildSvgHydrationBinding = (input: {
       resolveElement: locateElement,
       resolvePoint: createLayoutPointProjector(host, scene.layout),
       makeAnimation: id =>
-        createSvgAnimationControls(host, id, publicId => [...(animationElementsByPublicId.get(publicId) ?? [])]),
+        createSvgAnimationControls(host, id, stoppedByElement, publicId => [
+          ...(animationElementsByPublicId.get(publicId) ?? []),
+        ]),
     }),
   });
 };

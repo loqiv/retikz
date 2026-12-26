@@ -757,19 +757,28 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     }
   });
 
-  it('SVG hydration context.animation 同步控制元素自身与 data-retikz-animation-owner，并隔离单个 finish 失败', () => {
+  it('SVG hydration context.animation 同步控制元素自身与 data-retikz-animation-owner，stop 恢复静止态且隔离单条失败', () => {
     const host = document.createElementNS(SVG_NAMESPACE, 'svg');
-    const makeFakeAnim = () => ({
-      play: vi.fn(),
-      pause: vi.fn(),
-      cancel: vi.fn(),
-      finish: vi.fn(),
-      currentTime: 0,
-    });
+    const makeFakeAnim = () => {
+      const anim = {
+        playState: 'running',
+        play: vi.fn(() => {
+          anim.playState = 'running';
+        }),
+        pause: vi.fn(() => {
+          anim.playState = 'paused';
+        }),
+        cancel: vi.fn(() => {
+          anim.playState = 'idle';
+        }),
+        currentTime: 0,
+      };
+      return anim;
+    };
     const ownAnim = makeFakeAnim();
     const throwingAnim = makeFakeAnim();
-    throwingAnim.finish = vi.fn(() => {
-      throw new Error('InvalidStateError');
+    throwingAnim.cancel = vi.fn(() => {
+      throw new Error('CancelFailed');
     });
     const secondAnim = makeFakeAnim();
     let captured: HydrationContext | undefined;
@@ -797,10 +806,12 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     });
 
     const element = host.querySelector('[data-retikz-id="n"]')!;
-    (element as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () => [ownAnim, throwingAnim];
+    (element as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () =>
+      [ownAnim, throwingAnim].filter(anim => anim.playState !== 'idle');
     const wrapper = document.createElementNS(SVG_NAMESPACE, 'g');
     wrapper.setAttribute('data-retikz-animation-owner', 'n');
-    (wrapper as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () => [secondAnim];
+    (wrapper as unknown as { getAnimations: () => Array<unknown> }).getAnimations = () =>
+      [secondAnim].filter(anim => anim.playState !== 'idle');
     host.appendChild(wrapper);
 
     element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -816,9 +827,23 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
     expect(ownAnim.currentTime).toBe(120);
     expect(secondAnim.currentTime).toBe(120);
 
+    // stop() 走 cancel() 恢复静止态；即使 getAnimations() 不再返回 idle 动画，后续 pause 不误激活，play 仍可恢复
     expect(() => captured!.animation.stop()).not.toThrow();
-    expect(throwingAnim.finish).toHaveBeenCalledTimes(1);
-    expect(secondAnim.finish).toHaveBeenCalledTimes(1);
+    expect(ownAnim.cancel).toHaveBeenCalledTimes(2);
+    expect(throwingAnim.cancel).toHaveBeenCalledTimes(2);
+    expect(secondAnim.cancel).toHaveBeenCalledTimes(2);
+    expect(ownAnim.playState).toBe('idle');
+    expect(secondAnim.playState).toBe('idle');
+
+    captured!.animation.pause();
+    expect(ownAnim.pause).not.toHaveBeenCalled();
+    expect(secondAnim.pause).not.toHaveBeenCalled();
+
+    captured!.animation.play();
+    expect(ownAnim.play).toHaveBeenCalledTimes(2);
+    expect(secondAnim.play).toHaveBeenCalledTimes(2);
+    expect(ownAnim.playState).toBe('running');
+    expect(secondAnim.playState).toBe('running');
 
     session.dispose();
   });
@@ -1052,6 +1077,351 @@ describe('SVG 动画 owner 双查与派生支点失效守卫（L-06）', () => {
       p1.dispose();
       expect(created[0].playState).toBe('paused');
       expect(created[1].playState).toBe('running');
+
+      executor.dispose();
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
+  });
+
+  it('F-02：WAAPI 旋转切换为静态截帧 snapshotAt 后，旧绑定释放不覆盖新截帧支点样式，rollback 可恢复原始基线', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const makeSnap = (revision: number, trigger: 'manual' | 'load', width: number): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 120, height: 60 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width,
+            height: 20,
+            fill: '#f00',
+            animations: [
+              {
+                property: 'rotate',
+                origin: 'center',
+                trigger,
+                duration: 200,
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 90 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: () => ({
+        playState: 'paused',
+        currentTime: 0,
+        play: vi.fn(),
+        pause: vi.fn(),
+        cancel: vi.fn(),
+      }),
+    });
+
+    try {
+      const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f02' });
+
+      const s0 = makeSnap(0, 'manual', 20);
+      const p0 = executor.prepare(snapshotMessage(s0), {});
+      p0.commit();
+      p0.dispose();
+      const wrapper = host.querySelector('g')!;
+      expect(wrapper.style.transformOrigin).toBe('10px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+
+      // 第一次切到 snapshotAt 并回滚：应恢复旧 WAAPI 支点，且不污染栈底空基线
+      const sRollback = makeSnap(1, 'load', 60);
+      const pRollback = executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(boxId, boxId, sRollback.scene.primitives[0])],
+        },
+        { animation: { snapshotAt: 100 } },
+      );
+      pRollback.commit();
+      expect(host.querySelector('g')).toBe(wrapper);
+      expect(wrapper.style.transformOrigin).toBe('30px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+
+      pRollback.rollback();
+      pRollback.dispose();
+      expect(wrapper.style.transformOrigin).toBe('10px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+
+      // 正式切到 snapshotAt 并释放旧 WAAPI：新截帧的 transformOrigin 与 transformBox 必须保持不变
+      const s1 = makeSnap(1, 'load', 80);
+      const p1 = executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(boxId, boxId, s1.scene.primitives[0])],
+        },
+        { animation: { snapshotAt: 100 } },
+      );
+      p1.commit();
+      expect(host.querySelector('g')).toBe(wrapper);
+      expect(wrapper.style.transformOrigin).toBe('40px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+
+      p1.dispose();
+      expect(wrapper.style.transformOrigin).toBe('40px 10px');
+      expect(wrapper.style.transformBox).toBe('view-box');
+      expect(isWaapiAnimationStyleOwned(wrapper, 'transform-origin')).toBe(false);
+
+      executor.dispose();
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
+  });
+
+  it('F-03：局部替换 SVG 动画后旧聚合句柄失活，不得暂停或释放当前帧复用的子动画，rollback 恢复旧句柄', () => {
+    const root = createSceneIdentity(['root']);
+    const idA = createSceneIdentity(['a']);
+    const idB = createSceneIdentity(['b']);
+    const makePrim = (id: string, x: number, duration: number): ScenePrimitive => ({
+      type: 'rect',
+      id,
+      x,
+      y: 0,
+      width: 20,
+      height: 20,
+      fill: '#ef4444',
+      animations: [
+        {
+          property: 'opacity',
+          duration,
+          trigger: 'manual',
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 1 },
+          ],
+        },
+      ],
+    });
+    const makeSnap = (revision: number, prims: Array<ScenePrimitive>): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: prims,
+      },
+      topology: prims.map((prim, index) => ({
+        identity: index === 0 ? idA : idB,
+        semanticOwner: index === 0 ? idA : idB,
+        parent: root,
+        primitivePath: ['primitives', index],
+        publicId: prim.id,
+      })),
+    });
+
+    const created: Array<{
+      duration: number;
+      playState: string;
+      currentTime: number;
+      play: ReturnType<typeof vi.fn>;
+      pause: ReturnType<typeof vi.fn>;
+      cancel: ReturnType<typeof vi.fn>;
+    }> = [];
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: (_kf: unknown, timing: KeyframeAnimationOptions) => {
+        const anim = {
+          duration: Number(timing.duration),
+          playState: 'running',
+          currentTime: 0,
+          play: vi.fn(() => {
+            anim.playState = 'running';
+          }),
+          pause: vi.fn(() => {
+            anim.playState = 'paused';
+          }),
+          cancel: vi.fn(() => {
+            anim.playState = 'idle';
+          }),
+        };
+        created.push(anim);
+        return anim;
+      },
+    });
+
+    try {
+      const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f03' });
+
+      const a = makePrim('a', 0, 200);
+      const b0 = makePrim('b', 40, 300);
+      const b1 = makePrim('b', 40, 600);
+
+      const p0 = executor.prepare(snapshotMessage(makeSnap(0, [a, b0])), {});
+      p0.commit();
+      p0.dispose();
+      const h0 = executor.read().animation!;
+      const animA = created[0];
+      h0.play();
+      expect(animA.playState).toBe('running');
+
+      // 局部更新 B 并回滚：H0 应重新生效，仍可控制 A
+      const pRollback = executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(idB, idB, b1)],
+        },
+        {},
+      );
+      pRollback.commit();
+      pRollback.rollback();
+      pRollback.dispose();
+
+      h0.seek(42);
+      expect(animA.currentTime).toBe(42);
+
+      // 正式提交 B -> B1：A 被复用，旧句柄 H0 失活，不得影响或释放 A
+      const p1 = executor.prepare(
+        {
+          kind: 'patch',
+          baseRevision: 0,
+          revision: 1,
+          patches: [updatePrimitive(idB, idB, b1)],
+        },
+        {},
+      );
+      p1.commit();
+      p1.dispose();
+      const h1 = executor.read().animation!;
+      expect(h1).not.toBe(h0);
+
+      animA.pause.mockClear();
+      animA.cancel.mockClear();
+      h0.pause();
+      h0.seek(99);
+      h0.dispose();
+      expect(animA.pause).not.toHaveBeenCalled();
+      expect(animA.cancel).not.toHaveBeenCalled();
+      expect(animA.currentTime).toBe(42);
+      expect(h0.isRunning).toBe(false);
+
+      // 新句柄 H1 仍正常控制复用的 A
+      h1.seek(75);
+      expect(animA.currentTime).toBe(75);
+
+      executor.dispose();
+      expect(animA.cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
+  });
+
+  it('F-07：prepareSuspend 读取 playState 抛错时，rollback 仍恢复旧控制器的 gate 与运行能力', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const makeSnap = (revision: number, fill: string): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill,
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+
+    let failPlayState = false;
+    const play = vi.fn();
+    const pause = vi.fn();
+    const cancel = vi.fn();
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: () => ({
+        get playState() {
+          if (failPlayState) throw new Error('playState read failed');
+          return 'running';
+        },
+        currentTime: 0,
+        play,
+        pause,
+        cancel,
+      }),
+    });
+
+    try {
+      const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'f07' });
+
+      const p0 = executor.prepare(snapshotMessage(makeSnap(0, '#f00')), {});
+      p0.commit();
+      p0.dispose();
+      const h0 = executor.read().animation!;
+
+      failPlayState = true;
+      const p1 = executor.prepare(snapshotMessage(makeSnap(1, '#0f0')), { animation: { snapshotAt: 50 } });
+      expect(() => p1.commit()).toThrow('playState read failed');
+
+      failPlayState = false;
+      p1.rollback();
+      p1.dispose();
+
+      // rollback 后 gate 必须重新打开，旧句柄仍可正常 play()
+      play.mockClear();
+      h0.play();
+      expect(play).toHaveBeenCalledTimes(1);
+      expect(h0.isRunning).toBe(true);
 
       executor.dispose();
     } finally {
