@@ -25,9 +25,6 @@ type InputCellVisualScaleResolution = Readonly<{
   encodingIndex?: number;
 }>;
 
-const normalizeZodIssuePath = (path: ReadonlyArray<PropertyKey>): PropertyPath =>
-  path.filter((segment): segment is string | number => typeof segment === 'string' || typeof segment === 'number');
-
 /** 校验视觉比例尺解析结果的结构不变量，并为求值函数添加确定性守卫 */
 const guardResolution = (name: string, resolution: CellVisualScaleResolution): CellVisualScaleResolution => {
   const domain = [...resolution.domain];
@@ -119,7 +116,12 @@ export const resolveCellVisualScale = (
     if (cause instanceof RetikzTableError) throw cause;
     if (cause instanceof ZodError) {
       const issues = cause.issues.map(issue => ({
-        path: [...basePath, ...normalizeZodIssuePath(issue.path)],
+        path: [
+          ...basePath,
+          ...issue.path.filter(
+            (segment): segment is string | number => typeof segment === 'string' || typeof segment === 'number',
+          ),
+        ],
         message: issue.message,
       }));
       const firstIssue = issues.at(0);

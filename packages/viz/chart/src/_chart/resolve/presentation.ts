@@ -22,13 +22,6 @@ const DEFAULT_POLAR_CHART_LAYOUT: CanonicalChartLayout = { width: 400, height: 5
 
 type TextSlot = 'title' | 'subtitle' | 'note' | 'source';
 
-/** 读取 Plot 默认视图实际使用的坐标系 */
-const defaultCoordinateTypeOf = (plot: IRPlot): string | undefined => {
-  if (plot.coordinate !== undefined) return plot.coordinate.type;
-  const viewRegistry = plot.view;
-  return resolvePlotViewCoordinates(viewRegistry).find(entry => entry.id === viewRegistry.defaultView)?.coordinate.type;
-};
-
 /** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
 const resolveLayoutForCoordinateType = (
   source: IRChartSource,
@@ -41,10 +34,6 @@ const resolveLayoutForCoordinateType = (
 
   return { ...defaults, ...source.layout };
 };
-
-/** 按最终坐标系补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
-const resolveChartLayout = (source: IRChartSource, plot: IRPlot): CanonicalChartLayout =>
-  resolveLayoutForCoordinateType(source, defaultCoordinateTypeOf(plot));
 
 /** 对已存在的 presentation 区域应用生成 defaults 与显式 Source */
 const textNodeOf = (
@@ -135,9 +124,18 @@ export const resolveChartPresentation = (
     background: source.background ?? defaults.background,
   });
 
+  let coordinateType: string | undefined;
+  if (plot.coordinate !== undefined) {
+    coordinateType = plot.coordinate.type;
+  } else {
+    const viewRegistry = plot.view;
+    coordinateType = resolvePlotViewCoordinates(viewRegistry).find(entry => entry.id === viewRegistry.defaultView)
+      ?.coordinate.type;
+  }
+
   return {
     surface,
-    layout: resolveChartLayout(source, plot),
+    layout: resolveLayoutForCoordinateType(source, coordinateType),
     slots: resolved.slots,
   };
 };

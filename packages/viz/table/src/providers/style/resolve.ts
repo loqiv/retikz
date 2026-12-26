@@ -92,13 +92,6 @@ export const mergeTableDefaults = (
   return pruneClearedRecords(result, true) as IRTableDefaults;
 };
 
-const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): ReadonlyArray<TableThemeDefaultsSource> =>
-  layers.map(layer => ({
-    kind: layer.kind,
-    path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
-  }));
-
 /**
  * 根据生效 Core 主题与已注入表格主题定义解析表格默认样式
  * @param canonicalTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
@@ -156,6 +149,10 @@ export const resolveTableThemeDefaults = (
     ...(name === undefined ? {} : { name }),
     mode,
     defaults,
-    layers: sourceRecordsOf(layers),
+    layers: layers.map(layer => ({
+      kind: layer.kind,
+      path: layer.path,
+      ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
+    })),
   };
 };

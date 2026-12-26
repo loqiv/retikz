@@ -34,15 +34,6 @@ export const TableBorderContributionOrigin = {
 /** 表格边框贡献来源类型 */
 export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributionOrigin>;
 
-/** 将单元格外观追溯路径映射为默认样式来源中的属性路径 */
-const defaultsPathOfAppearanceTrace = (
-  cell: ZodInfer<typeof TableCellManifestEntrySchema>,
-  tracePath: string,
-): Array<string> => {
-  const location = cell.location === 'columnHeader' ? 'columnHeader' : 'body';
-  return ['defaultCellStyle', location, ...tracePath.split('/').filter(Boolean)];
-};
-
 /** 校验单元格默认外观溯源指向实际生效的默认来源层 */
 const refineAppearanceDefaultsProvenance = (
   cell: ZodInfer<typeof TableCellManifestEntrySchema>,
@@ -53,7 +44,8 @@ const refineAppearanceDefaultsProvenance = (
 ): void => {
   if (trace.source.kind !== 'defaults') return;
 
-  const defaultsPath = defaultsPathOfAppearanceTrace(cell, trace.path);
+  const location = cell.location === 'columnHeader' ? 'columnHeader' : 'body';
+  const defaultsPath = ['defaultCellStyle', location, ...trace.path.split('/').filter(Boolean)];
   const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === trace.source.path) return;
 

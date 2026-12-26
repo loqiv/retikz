@@ -71,13 +71,6 @@ const assertConstraint = (constraint: TableSpanConstraint, trackCount: number): 
   assertFiniteNonnegative(constraint.requiredOuterSize, `span Cell "${label}" requiredOuterSize`);
 };
 
-/** 按跨度长度、起始下标与单元格标识确定跨度约束的处理顺序 */
-const compareConstraint = (a: TableSpanConstraint, b: TableSpanConstraint): number => {
-  if (a.length !== b.length) return a.length - b.length;
-  if (a.startIndex !== b.startIndex) return a.startIndex - b.startIndex;
-  return (a.cellId ?? '').localeCompare(b.cellId ?? '');
-};
-
 /** 将已解析轨道分类为不可增长、等额增长或按权重弹性增长候选 */
 const growthCandidateOf = (track: CanonicalTableTrackSize, index: number): SpanGrowthCandidate | undefined => {
   switch (track.kind) {
@@ -206,7 +199,11 @@ export const calculateTableSpanContributions = (input: InputTableSpanContributio
   const contributionSizes = [...collectTableTrackContributions(input.tracks.length, input.contributions)];
 
   input.constraints.forEach(constraint => assertConstraint(constraint, input.tracks.length));
-  const constraints = [...input.constraints].sort(compareConstraint);
+  const constraints = [...input.constraints].sort((a, b) => {
+    if (a.length !== b.length) return a.length - b.length;
+    if (a.startIndex !== b.startIndex) return a.startIndex - b.startIndex;
+    return (a.cellId ?? '').localeCompare(b.cellId ?? '');
+  });
   const unmet: Array<TableSpanUnmetSize> = [];
 
   constraints.forEach(constraint => {

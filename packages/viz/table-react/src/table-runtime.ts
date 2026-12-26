@@ -7,8 +7,6 @@ import { mapReactItemKey } from '@retikz/react';
 import type {
   IRManualTable,
   IRTable,
-  InputTableDetailColumn,
-  ManualTableOptions,
   PreparedTableData,
   TableLayoutManifest,
   TablesLoweringOptions,
@@ -76,6 +74,11 @@ const EMPTY_COMPOSITES: ReadonlyArray<AnyCompositeDefinition> = Object.freeze([]
 
 const EMPTY_DATASETS: Datasets = Object.freeze({});
 
+/** 两种声明入口都可以提供的表格根配置；不把宿主或数据准备选项写入 Source */
+const TABLE_ROOT_KEYS = ['id', 'layout', 'meta', 'rules', 'encodings', 'defaultTable'] as const satisfies ReadonlyArray<
+  keyof (DetailTableProps | ManualTableProps)
+>;
+
 /** 三个表格 React 组件共享的标准化运行时输入 */
 export type ReactTableRuntime = Readonly<{
   /** 表格作者输入或已构造的顶层表格 IR */
@@ -119,32 +122,13 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
   dataRegressionImplementations: props.dataRegressionImplementations,
 });
 
-/** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */
-const readDetailColumns = (props: DetailTableProps): Array<InputTableDetailColumn> =>
-  props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
-
-/** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
-const readManualStructure = (props: ManualTableProps): Pick<ManualTableOptions, 'rows' | 'rowKinds'> => {
-  if (props.rows === undefined) return buildManualStructure(props.children);
-
-  return {
-    rows: props.rows,
-    ...(props.rowKinds === undefined ? {} : { rowKinds: props.rowKinds }),
-  };
-};
-
-/** 两种声明入口都可以提供的表格根配置；不把宿主或数据准备选项写入 Source */
-const TABLE_ROOT_KEYS = ['id', 'layout', 'meta', 'rules', 'encodings', 'defaultTable'] as const satisfies ReadonlyArray<
-  keyof (DetailTableProps | ManualTableProps)
->;
-
 /** 提取 `<DetailTable>` / `<ManualTable>` 透传到 IR 的稳定身份 `key` */
 const resolvedTableKeyOf = (props: DetailTableProps | ManualTableProps): string | undefined =>
   mapReactItemKey(props).key;
 
 /** 从 `<DetailTable>` 属性构造无框架明细表格输入 */
 const buildDetailTableInput = (props: DetailTableProps): InputDetailTable => {
-  const columns = readDetailColumns(props);
+  const columns = props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
   const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Detail,
@@ -160,7 +144,13 @@ const buildDetailTableInput = (props: DetailTableProps): InputDetailTable => {
 
 /** 从 `<ManualTable>` 属性构造无框架手工表格输入 */
 const buildManualTableInput = (props: ManualTableProps): InputManualTable => {
-  const structure = readManualStructure(props);
+  const structure =
+    props.rows === undefined
+      ? buildManualStructure(props.children)
+      : {
+          rows: props.rows,
+          ...(props.rowKinds === undefined ? {} : { rowKinds: props.rowKinds }),
+        };
   const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Manual,

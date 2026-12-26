@@ -1,17 +1,6 @@
 import type { IRDetailTable, IRManualTable, IRTableDetailColumn } from '../../schemas';
 import { TABLE_NAMESPACE, TableCellPayloadKind, TableStructureKind, TableType } from '../../schemas';
-import type { DetailTableOptions, InputTableDetailColumn, ManualTableOptions } from './types';
-
-/** 将明细列的字符串列头规范化为标量值载荷 */
-const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn => {
-  const { header, ...fields } = column;
-  if (header === undefined) return fields;
-
-  return {
-    ...fields,
-    header: typeof header === 'string' ? { kind: TableCellPayloadKind.Value, value: header } : header,
-  };
-};
+import type { DetailTableOptions, ManualTableOptions } from './types';
 
 /**
  * 根据明细表格配置构造独立的明细表格 IR
@@ -30,7 +19,16 @@ export const createDetailTableIR = (options: DetailTableOptions): IRDetailTable 
     },
     structure: {
       kind: TableStructureKind.Detail,
-      columns: columns.map(buildDetailColumn),
+      columns: columns.map((column): IRTableDetailColumn => {
+        const { header: columnHeader, ...fields } = column;
+        if (columnHeader === undefined) return fields;
+
+        return {
+          ...fields,
+          header:
+            typeof columnHeader === 'string' ? { kind: TableCellPayloadKind.Value, value: columnHeader } : columnHeader,
+        };
+      }),
       ...(header === undefined ? {} : { header }),
     },
   };
