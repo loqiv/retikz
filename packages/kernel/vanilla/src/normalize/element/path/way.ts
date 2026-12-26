@@ -43,6 +43,10 @@ export const DrawWay = {
 /** 路径 `way` 简写关键字取值 */
 export type DrawWay = ValueOf<typeof DrawWay>;
 
+const VIA_DRAW_WAYS: ReadonlySet<unknown> = new Set([DrawWay.Hv, DrawWay.Vh, DrawWay.Hvh, DrawWay.Vhv]);
+
+const TARGET_FOLLOWED_WAY_OPERATIONS: ReadonlySet<string> = new Set(['via', 'curve', 'cubic', 'bend']);
+
 /** way 折角算子字面量类型 */
 export type WayVia = typeof DrawWay.Hv | typeof DrawWay.Vh | typeof DrawWay.Hvh | typeof DrawWay.Vhv;
 
@@ -264,7 +268,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   };
   const operator = (item: Item): string | undefined => {
     if (item === DrawWay.Cycle) return 'cycle';
-    if (item === DrawWay.Hv || item === DrawWay.Vh || item === DrawWay.Hvh || item === DrawWay.Vhv) return 'via';
+    if (VIA_DRAW_WAYS.has(item)) return 'via';
     if (typeof item !== 'object' || item === null || Array.isArray(item)) return undefined;
     const names: Array<string> = [];
     for (const key of WAY_OPERATOR_KEYS) {
@@ -295,7 +299,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
       if (pendingLabel !== undefined)
         throwWayParseError(`cycle step cannot carry a label (label operator at index ${index - 1})`);
       output.push({ type: 'step', kind: 'cycle' });
-    } else if (operation === 'via' || operation === 'curve' || operation === 'cubic' || operation === 'bend') {
+    } else if (operation !== undefined && TARGET_FOLLOWED_WAY_OPERATIONS.has(operation)) {
       const atEnd = index + 1 >= way.length;
       if (atEnd || operator(way[index + 1]) !== undefined) {
         const name =

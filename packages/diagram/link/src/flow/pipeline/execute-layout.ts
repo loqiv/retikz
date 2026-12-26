@@ -18,6 +18,13 @@ import {
   canonicalizeFlowLayoutOutput,
 } from './layout-output';
 
+const FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES: ReadonlySet<string> = new Set([
+  RetikzLinkErrorCode.FlowLayoutOutputInvalid,
+  RetikzLinkErrorCode.FlowMaterializationFailed,
+  RetikzLinkErrorCode.FlowBezierRouteUnavailable,
+  RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
+]);
+
 const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
   throw new RetikzLinkError({
     code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
@@ -91,14 +98,7 @@ export const executeFlowLayout = (
   try {
     callbackOutput = definition.layout(inputSnapshot, executionContext);
   } catch (cause) {
-    if (
-      cause instanceof RetikzLinkError &&
-      (cause.code === RetikzLinkErrorCode.FlowLayoutOutputInvalid ||
-        cause.code === RetikzLinkErrorCode.FlowMaterializationFailed ||
-        cause.code === RetikzLinkErrorCode.FlowBezierRouteUnavailable ||
-        cause.code === RetikzLinkErrorCode.FlowConstraintUnsatisfiable)
-    )
-      throw cause;
+    if (cause instanceof RetikzLinkError && FLOW_LAYOUT_PASSTHROUGH_ERROR_CODES.has(cause.code)) throw cause;
 
     return callbackFailed(definition, 'layout callback threw.', cause);
   }

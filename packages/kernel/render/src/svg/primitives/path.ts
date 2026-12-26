@@ -1,18 +1,11 @@
 import type { ArcPathCommand, EllipseArcPathCommand, PathCommand } from '@retikz/core';
-import {
-  commandArcPointAt,
-  commandArcStart,
-  commandArcSweep,
-  commandEndpoint,
-  createRound,
-  DEFAULT_PRECISION,
-} from '@retikz/core';
+import { commandArcPointAt, commandArcStart, commandArcSweep, commandEndpoint } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
+import { roundSvgCoordinate } from '../_shared';
 
-const defaultRound = createRound(DEFAULT_PRECISION);
+type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 
 /** 计算 SVG `<path>` `A` 命令的 `largeArc`（弧跨度绝对值 > 180° 时为 1）与 `sweep`（屏幕坐标顺时针为 1，逆时针为 0）标志 */
 const arcSvgFlags = (
@@ -62,7 +55,7 @@ const isPointEqual = (a: Position, b: Position): boolean =>
 /** 将结构化路径命令序列转换为 SVG `<path>` 的 `d` 属性字符串；360° 整弧会自动拆成两段半弧以避免起终点重合退化 */
 export const buildPathD = (
   commands: ReadonlyArray<PathCommand>,
-  round: (n: number) => number = defaultRound,
+  round: (n: number) => number = roundSvgCoordinate,
 ): string => {
   if (commands.length === 0) return '';
 

@@ -1,2 +1,2 @@
 export type { SvgAttrs, SvgNode, SvgPresentationAttrs, SvgStructuralAttrs, SvgStyle, SvgTag } from './types';
-export { compact, toSafeSvgToken } from './utils';
+export { compactSvgAttrs, roundSvgCoordinate, toSafeSvgToken } from './utils';

@@ -4,20 +4,16 @@ import { clamp, DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import type { Position } from '@retikz/math';
 
 import { gradientLineFromAngle } from '../../_shared';
-import { compact } from '../_shared';
+import { compactSvgAttrs } from '../_shared';
 import type { SvgNode } from '../_shared';
 import { buildPrimitive } from '../primitives';
 import type { SvgPrimitiveBuildContext } from '../primitives';
-
-/** 将图片适配模式映射为 SVG `preserveAspectRatio` 属性值，缺省为 `cover` */
-const fitToPAR = (fit: 'fill' | 'contain' | 'cover' | undefined): string =>
-  fit === 'fill' ? 'none' : fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice';
 
 /** 将渐变色标列表转换为 `<stop>` 节点数组 */
 const buildStops = (stops: ReadonlyArray<{ offset: number; color: string; opacity?: number }>): Array<SvgNode> =>
   stops.map(s => ({
     tag: 'stop',
-    attrs: compact({ offset: s.offset, 'stop-color': s.color, 'stop-opacity': s.opacity }),
+    attrs: compactSvgAttrs({ offset: s.offset, 'stop-color': s.color, 'stop-opacity': s.opacity }),
   }));
 
 type GradientStop = { offset: number; color: string; opacity?: number };
@@ -43,8 +39,6 @@ const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientSto
 
 type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parseStaticCssColor> };
 
-const channelToHex = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
-
 const interpolateParsedStops = (
   left: ParsedGradientStop,
   right: ParsedGradientStop,
@@ -64,7 +58,9 @@ const interpolateParsedStops = (
   const rightWeight = rightRgb.a * (right.opacity ?? 1) * localT;
   const alpha = leftWeight + rightWeight;
   const channel = (key: 'r' | 'g' | 'b') =>
-    channelToHex(alpha === 0 ? 0 : (255 * (leftRgb[key] * leftWeight + rightRgb[key] * rightWeight)) / alpha);
+    Math.round(alpha === 0 ? 0 : (255 * (leftRgb[key] * leftWeight + rightRgb[key] * rightWeight)) / alpha)
+      .toString(16)
+      .padStart(2, '0');
   return {
     color: `#${channel('r')}${channel('g')}${channel('b')}`,
     opacity: alpha === 1 ? opacity : alpha,
@@ -94,7 +90,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
     const sample = interpolateParsedStops(stops[stopIndex], stops[stopIndex + 1], offset);
     children[i] = {
       tag: 'path',
-      attrs: compact({
+      attrs: compactSvgAttrs({
         d: `M ${cx} ${cy} L ${x0} ${y0} L ${x1} ${y1} Z`,
         fill: sample.color,
         'fill-opacity': sample.opacity,
@@ -120,7 +116,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
 /** 将已解析 pattern tile 物化为 `userSpaceOnUse` 的 `<pattern>` 节点（含尺寸、唯一底色与可选旋转），并复用 `buildPrimitive` 物化 `tile.motif` */
 const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPrimitiveBuildContext): SvgNode => ({
   tag: 'pattern',
-  attrs: compact({
+  attrs: compactSvgAttrs({
     id,
     width: tile.size,
     height: tile.size,
@@ -181,7 +177,13 @@ export const buildPaintDefinition = (
         children: [
           {
             tag: 'image',
-            attrs: { href: spec.href, width: 1, height: 1, preserveAspectRatio: fitToPAR(spec.fit) },
+            attrs: {
+              href: spec.href,
+              width: 1,
+              height: 1,
+              preserveAspectRatio:
+                spec.fit === 'fill' ? 'none' : spec.fit === 'contain' ? 'xMidYMid meet' : 'xMidYMid slice',
+            },
           },
         ],
       };

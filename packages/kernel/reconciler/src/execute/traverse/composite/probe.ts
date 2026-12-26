@@ -43,6 +43,13 @@ import {
   freezeOccurrence,
   withCompileWarningOccurrence,
 } from '../../shared';
+
+const PROBE_UNRESOLVED_WARNING_CODES: ReadonlySet<string> = new Set([
+  BuiltinCompileWarningCode.UnresolvedNodeReference,
+  BuiltinCompileWarningCode.OffsetBaseUnresolved,
+  BuiltinCompileWarningCode.PolarOriginUnresolved,
+  BuiltinCompileWarningCode.AtTargetUnresolved,
+]);
 import type { CompositeElementDispatcher } from '../_shared';
 import { createTreePositionContext, createLayoutTargetResolver } from '../_shared';
 import { createPathResolveContext } from '../leaf';
@@ -343,12 +350,7 @@ export const evaluateCompositeLayout = (
 
 /** 检查探测阶段产生的未解析引用告警，命中时立即以编译错误中止当前试算 */
 export const checkProbeWarning = (key: string, occurrence: CompileOccurrenceLocator, warning: CompileWarning) => {
-  if (
-    warning.code === BuiltinCompileWarningCode.UnresolvedNodeReference ||
-    warning.code === BuiltinCompileWarningCode.OffsetBaseUnresolved ||
-    warning.code === BuiltinCompileWarningCode.PolarOriginUnresolved ||
-    warning.code === BuiltinCompileWarningCode.AtTargetUnresolved
-  ) {
+  if (PROBE_UNRESOLVED_WARNING_CODES.has(warning.code)) {
     throw new RetikzReconcilerError(
       RetikzReconcilerErrorCode.Compile,
       `Composite '${key}' at ${formatCompileOccurrence(occurrence)} cannot layout child with an unresolved reference: ${warning.message}`,

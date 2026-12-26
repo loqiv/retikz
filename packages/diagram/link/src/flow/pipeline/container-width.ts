@@ -78,7 +78,7 @@ export const allocateFlowContainerWidths = (
     if (
       row.kind !== 'layout' ||
       row.placement.kind !== 'linear' ||
-      !['left', 'right'].includes(row.placement.direction) ||
+      (row.placement.direction !== 'left' && row.placement.direction !== 'right') ||
       row.placement.excludeFromBounds?.length ||
       row.elements.some(child => child.kind !== 'leaf')
     ) {

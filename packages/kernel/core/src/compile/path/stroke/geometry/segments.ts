@@ -27,14 +27,11 @@ type SegmentStepLoweringContext = Pick<StrokeLoweringContext, 'targetView' | 'sc
   penOverride: IRPosition | null;
 };
 
+const STROKE_SEGMENT_STEP_KINDS: ReadonlySet<string> = new Set(['line', 'axis-line', 'curve', 'cubic', 'bend', 'fold']);
+
 /** 判断 step 是否属于普通 segment family */
 export const isStrokeSegmentStep = (canon: CanonicalPathStep): canon is StrokeSegmentStep =>
-  canon.kind === 'line' ||
-  canon.kind === 'axis-line' ||
-  canon.kind === 'curve' ||
-  canon.kind === 'cubic' ||
-  canon.kind === 'bend' ||
-  canon.kind === 'fold';
+  STROKE_SEGMENT_STEP_KINDS.has(canon.kind);
 
 /** 将普通 segment step 降级为路径命令，返回 `false` 表示 target clipping 失败且调用方应跳过整个路径 */
 export const lowerSegmentStep = (step: StrokeSegmentStep, context: SegmentStepLoweringContext): boolean => {

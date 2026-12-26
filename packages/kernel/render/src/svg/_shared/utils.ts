@@ -1,3 +1,4 @@
+import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 
 import type { SvgAttrs } from './types';
@@ -15,8 +16,12 @@ const hashToken = (value: string): string => {
   return (hash >>> 0).toString(36);
 };
 
+/** 路径与变换序列化共用的默认 SVG 坐标舍入函数 */
+export const roundSvgCoordinate = createRound(DEFAULT_PRECISION);
+
 /** 丢弃值为 `undefined` 的属性键，保证 `SvgNode.attrs` 仅包含实际出现的属性供序列化与断言依赖 */
-export const compact = (attrs: SvgAttrs): SvgAttrs => pickDefined(attrs, Object.keys(attrs) as Array<keyof SvgAttrs>);
+export const compactSvgAttrs = (attrs: SvgAttrs): SvgAttrs =>
+  pickDefined(attrs, Object.keys(attrs) as Array<keyof SvgAttrs>);
 
 /** 将外部前缀归一化为可用于 SVG id、fragment 引用与 CSS class 的安全 token；已合法前缀原样保留，含非法字符时以可读片段加哈希生成稳定结果 */
 export const toSafeSvgToken = (value: string): string => {

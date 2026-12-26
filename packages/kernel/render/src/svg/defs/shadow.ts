@@ -3,7 +3,7 @@ import type { CanonicalDropShadow } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
-import { compact } from '../_shared';
+import { compactSvgAttrs } from '../_shared';
 import type { SvgNode } from '../_shared';
 
 /** 将 shadow key 编码为稳定的 8 位十六进制 hash */
@@ -57,7 +57,7 @@ export const buildShadowDefinition = (
     children: [
       {
         tag: 'feDropShadow',
-        attrs: compact({
+        attrs: compactSvgAttrs({
           dx: shadow.offsetX,
           dy: shadow.offsetY,
           stdDeviation: svgShadowStdDeviation(shadow),
