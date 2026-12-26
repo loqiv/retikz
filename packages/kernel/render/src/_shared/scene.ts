@@ -82,19 +82,3 @@ export const visitSceneAnimations = (
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
 export const getSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
   runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
-
-/** 递归统计 Scene primitive occurrence，Group 本身与每个 child 都计一次 */
-export const countScenePrimitiveOccurrences = (primitives: ReadonlyArray<ScenePrimitive>): number => {
-  let count = 0;
-
-  const visit = (primitive: ScenePrimitive): void => {
-    count += 1;
-    if (primitive.type === 'group') {
-      for (const child of primitive.children) visit(child);
-    }
-  };
-
-  for (const primitive of primitives) visit(primitive);
-
-  return count;
-};

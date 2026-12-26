@@ -1,4 +1,3 @@
-import { hasSceneAnimations } from '../../_animation';
 import { HydrationController, createContextBuilder, createLayoutPointProjector } from '../../_hydration';
 import type {
   HydrationAnimationControls,
@@ -69,12 +68,14 @@ const createSvgAnimationControls = (
 };
 
 /** 构造与当前 SVG DOM、handlers 和动画控制器对应的绑定描述；无回调时返回 `undefined` */
-export const buildSvgHydrationBinding = (
-  host: SVGSVGElement,
-  snapshot: SceneRuntimeSnapshot,
-  config: InputRenderRuntimeConfig,
-  elements: SceneIdentityMap<SVGElement>,
-): SvgHydrationBinding | undefined => {
+export const buildSvgHydrationBinding = (input: {
+  host: SVGSVGElement;
+  snapshot: SceneRuntimeSnapshot;
+  config: InputRenderRuntimeConfig;
+  elements: SceneIdentityMap<SVGElement>;
+  hasAnimations: boolean;
+}): SvgHydrationBinding | undefined => {
+  const { host, snapshot, config, elements, hasAnimations } = input;
   const handlers = mergeRenderHandlers(config);
   if (Object.keys(handlers).length === 0) return undefined;
 
@@ -82,7 +83,7 @@ export const buildSvgHydrationBinding = (
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
-  const animationElementsByIdentity = hasSceneAnimations(scene)
+  const animationElementsByIdentity = hasAnimations
     ? new SceneIdentityMap(
         groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
           group => [group.identity, group.elements] as const,

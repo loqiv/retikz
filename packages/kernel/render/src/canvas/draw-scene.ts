@@ -8,13 +8,7 @@ import type { CompiledArrowEnd, PathArrowPlacement, Scene, ScenePrimitive, TextP
 import { DEG_TO_RAD } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import {
-  countScenePrimitiveOccurrences,
-  firstLineDy,
-  getSceneResourceMap,
-  RenderTracePhase,
-  RenderTraceUnit,
-} from '../_shared';
+import { firstLineDy, getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
 import { applyPrimitiveAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import type { CanvasDrawState, SceneDrawOptions } from './draw-paint';
@@ -151,7 +145,8 @@ const drawPathArrows = (state: CanvasDrawState, primitive: Extract<ScenePrimitiv
   }
 };
 
-const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): void => {
+const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): number => {
+  let visited = 1;
   const { ctx, resources } = inputState;
   const nextHostId = inputState.options.isResourceContent
     ? inputState.options.hostId
@@ -261,13 +256,15 @@ const drawPrim = (inputState: CanvasDrawState, inputPrimitive: ScenePrimitive): 
           if (clip !== undefined && clip.kind === 'clip') applyClip(ctx, clip.path);
         }
 
-        for (const child of prim.children) drawPrim(state, child);
+        for (const child of prim.children) visited += drawPrim(state, child);
         break;
       }
     }
   } finally {
     ctx.restore();
   }
+
+  return visited;
 };
 
 /**
@@ -291,20 +288,20 @@ export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, optio
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
+  let visited = 0;
   if (hasCamera) {
     context.save();
     try {
       applySceneCamera(context, scene, rootAnimationTime);
-      for (const primitive of scene.primitives) drawPrim(state, primitive);
+      for (const primitive of scene.primitives) visited += drawPrim(state, primitive);
     } finally {
       context.restore();
     }
   } else {
-    for (const primitive of scene.primitives) drawPrim(state, primitive);
+    for (const primitive of scene.primitives) visited += drawPrim(state, primitive);
   }
 
   if (options.trace !== undefined) {
-    const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
       options.trace({
         owner: 'kernel/render/canvas',

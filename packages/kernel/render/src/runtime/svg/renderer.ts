@@ -285,12 +285,9 @@ class BuiltinSvgRenderer {
           this.committed.elements = buildFullElementIndex(this.host, descriptor, snapshot, config);
         }
 
-        if (
-          entityPatch === undefined &&
-          config.animation?.enabled !== false &&
-          config.animation?.snapshotAt === undefined &&
-          hasSceneAnimations(snapshot.scene)
-        ) {
+        // entityPatch 仅用于已证实无动画、无资源的简单场景，直接短路避免触发全树 visitSceneContent
+        const sceneHasAnimations = entityPatch === undefined && hasSceneAnimations(snapshot.scene);
+        if (sceneHasAnimations && config.animation?.enabled !== false && config.animation?.snapshotAt === undefined) {
           const animationDiff = diffCommitAnimations(this.committed.snapshot, snapshot, patch, frame);
           const transition = createSvgAnimationState({
             host: this.host,
@@ -313,7 +310,13 @@ class BuiltinSvgRenderer {
           });
         }
 
-        hydrationBinding = buildSvgHydrationBinding(this.host, snapshot, config, this.committed.elements);
+        hydrationBinding = buildSvgHydrationBinding({
+          host: this.host,
+          snapshot,
+          config,
+          elements: this.committed.elements,
+          hasAnimations: sceneHasAnimations,
+        });
         hydrationApplied = true;
 
         try {

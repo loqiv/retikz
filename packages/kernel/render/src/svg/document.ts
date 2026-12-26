@@ -1,7 +1,7 @@
 import type { PaintValue, Scene, ScenePrimitive } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 
-import { countScenePrimitiveOccurrences, getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
+import { getSceneResourceMap, RenderTracePhase, RenderTraceUnit } from '../_shared';
 import type { RenderWarning } from '../_shared';
 import { toSafeSvgToken } from './_shared';
 import type { SvgNode } from './_shared';
@@ -37,8 +37,8 @@ export type SvgDocumentOptions = {
   trace?: PerformanceTraceSink;
 };
 
-/** 将场景构建为 SVG 内容节点列表（按 `<style>`、`<defs>`、场景图元顺序排布，不含外层 `<svg>`） */
-const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
+/** 将场景构建为 SVG 内容节点列表（按 `<style>`、`<defs>`、场景图元顺序排布，不含外层 `<svg>`），同时统计主树访问图元数 */
+const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): { children: Array<SvgNode>; visited: number } => {
   // 1. 准备资源收集器与动画模式（静态截帧优先，其次按 animate 开关收集实时动画）
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
   const defsCollector = new SvgDefinitionCollector(safeIdPrefix, getSceneResourceMap(scene));
@@ -59,7 +59,8 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
         ? (node: SvgNode, prim: ScenePrimitive) => animationCollector.decorate(node, prim)
         : undefined;
 
-  // 2. 构建图元树（按需向 defsCollector 与 animationCollector 登记资源和动画）
+  // 2. 构建图元树（按需向 defsCollector 与 animationCollector 登记资源和动画，并顺手累加主树访问计数）
+  let visited = 0;
   const contextFor = (
     hostId?: string,
     isResourceContent = false,
@@ -73,7 +74,10 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
       isResourceContent,
       forPrimitive: isResourceContent
         ? undefined
-        : primitive => (primitive.id === undefined || primitive.id === hostId ? ctx : contextFor(primitive.id)),
+        : primitive => {
+            visited += 1;
+            return primitive.id === undefined || primitive.id === hostId ? ctx : contextFor(primitive.id);
+          },
       decorate,
       clipRefUrl: id => defsCollector.clipRefUrl(id),
       paintRefUrl: resourceId => defsCollector.paintRefUrl(resourceId, suffix, resourceContext),
@@ -103,7 +107,7 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
   if (style) head.push(style);
   if (defs) head.push(defs);
 
-  return [...head, ...primitives];
+  return { children: [...head, ...primitives], visited };
 };
 
 /**
@@ -115,16 +119,16 @@ const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgN
  */
 export const buildSvgDocument = (scene: Scene, options: SvgDocumentOptions): SvgNode => {
   const { layout } = scene;
+  const { children, visited } = buildSvgFragment(scene, options);
   const document: SvgNode = {
     tag: 'svg',
     attrs: {
       viewBox: `${layout.x} ${layout.y} ${layout.width} ${layout.height}`,
       ...(options.defaultFontFamily ? { 'font-family': options.defaultFontFamily } : {}),
     },
-    children: buildSvgFragment(scene, options),
+    children,
   };
   if (options.trace !== undefined) {
-    const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {
       options.trace({
         owner: 'kernel/render/svg',
