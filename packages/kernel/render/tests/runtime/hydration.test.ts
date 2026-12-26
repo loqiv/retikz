@@ -894,4 +894,260 @@ describe('内置渲染器：SVG 与 Canvas 水合生命周期', () => {
       else Object.defineProperty(SVGElement.prototype, 'animate', previousAnimate);
     }
   });
+
+  it('F-13：SVG 合成 pointerLeave 的 context.element 保持指向旧元素，且变换包装层解包为真实 data-retikz-id 元素', () => {
+    const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+    let enterElementA: Element | null = null;
+    let leaveElementA: Element | null = null;
+    let leaveIdA: string | undefined;
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: () => ({ playState: 'paused', currentTime: 0, play: vi.fn(), pause: vi.fn(), cancel: vi.fn() }),
+    });
+
+    try {
+      const { session } = createSession('svg', host, {
+        ir: {
+          version: 1,
+          type: 'scene',
+          children: [
+            {
+              type: 'node',
+              id: 'a',
+              position: [0, 0],
+              text: 'A',
+              animations: [
+                {
+                  property: 'rotate',
+                  duration: 200,
+                  trigger: 'manual',
+                  keyframes: [
+                    { at: 0, value: 0 },
+                    { at: 1, value: 45 },
+                  ],
+                },
+              ],
+            },
+            { type: 'node', id: 'b', position: [80, 0], text: 'B' },
+          ],
+        },
+        config: {
+          handlerContributions: [
+            {
+              registration: 0,
+              handlers: {
+                a: {
+                  pointerEnter: (_e, ctx) => {
+                    enterElementA = ctx.element;
+                  },
+                  pointerLeave: (_e, ctx) => {
+                    leaveIdA = ctx.id;
+                    leaveElementA = ctx.element;
+                  },
+                },
+                b: { pointerEnter: () => undefined },
+              },
+            },
+          ],
+        },
+      });
+
+      const elA = host.querySelector('[data-retikz-id="a"]')!;
+      const elB = host.querySelector('[data-retikz-id="b"]')!;
+      elA.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+      expect(enterElementA).toBe(elA);
+
+      elB.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+      expect(leaveIdA).toBe('a');
+      expect(leaveElementA).toBe(elA);
+
+      session.dispose();
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
+  });
+
+  it('D-02：SVG 两个共享相同 publicId 的旋转动画 occurrence 各自绑定独立点击触发宿主', () => {
+    const root = createSceneIdentity(['root']);
+    const id1 = createSceneIdentity(['dup-1']);
+    const id2 = createSceneIdentity(['dup-2']);
+    const makeDup = (x: number) => ({
+      type: 'rect' as const,
+      id: 'dup',
+      x,
+      y: 0,
+      width: 20,
+      height: 20,
+      fill: '#ef4444',
+      animations: [
+        {
+          property: 'rotate' as const,
+          duration: 200,
+          trigger: { onEvent: 'click' } as const,
+          keyframes: [
+            { at: 0, value: 0 },
+            { at: 1, value: 90 },
+          ],
+        },
+      ],
+    });
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 100, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [makeDup(0), makeDup(50)],
+      },
+      topology: [
+        { identity: id1, semanticOwner: id1, parent: root, primitivePath: ['primitives', 0], publicId: 'dup' },
+        { identity: id2, semanticOwner: id2, parent: root, primitivePath: ['primitives', 1], publicId: 'dup' },
+      ],
+    };
+
+    const animatedTargets: Array<Element> = [];
+    const origAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value(this: Element) {
+        animatedTargets.push(this);
+        return { playState: 'running', currentTime: 0, play: vi.fn(), pause: vi.fn(), cancel: vi.fn() };
+      },
+    });
+
+    try {
+      const host = document.createElementNS(SVG_NAMESPACE, 'svg');
+      const executor = createBuiltinSvgRenderer(host, { idPrefix: 'd02' });
+      const mount = executor.prepare(snapshotMessage(snap), {});
+      mount.commit();
+      mount.dispose();
+
+      const rects = host.querySelectorAll('rect[data-retikz-id="dup"]');
+      const wrappers = host.querySelectorAll('g[data-retikz-anim]');
+      expect(rects).toHaveLength(2);
+      expect(wrappers).toHaveLength(2);
+
+      // 点击第二个 rect 应只触发第二个 wrapper，不串扰到第一个
+      rects[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(animatedTargets).toEqual([wrappers[1]]);
+
+      rects[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(animatedTargets).toEqual([wrappers[1], wrappers[0]]);
+
+      executor.dispose();
+    } finally {
+      if (origAnimate === undefined) Reflect.deleteProperty(Element.prototype, 'animate');
+      else Object.defineProperty(Element.prototype, 'animate', origAnimate);
+    }
+  });
+
+  it('D-03：跨 semanticOwner 的匿名子图元在具名组内继承 publicId，SVG 与 Canvas 均可命中触发并驱动动画', () => {
+    const root = createSceneIdentity(['root']);
+    const groupId = createSceneIdentity(['grp']);
+    const childId = createSceneIdentity(['grp', 'anon-child']);
+    const snap: SceneRuntimeSnapshot = {
+      revision: 0,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 60, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'group',
+            id: 'grp',
+            children: [
+              {
+                type: 'rect',
+                x: 0,
+                y: 0,
+                width: 40,
+                height: 30,
+                fill: '#22c55e',
+                animations: [
+                  {
+                    property: 'opacity',
+                    duration: 200,
+                    trigger: { onEvent: 'click' },
+                    keyframes: [
+                      { at: 0, value: 0 },
+                      { at: 1, value: 1 },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: groupId, semanticOwner: groupId, parent: root, primitivePath: ['primitives', 0], publicId: 'grp' },
+        {
+          identity: childId,
+          semanticOwner: childId,
+          parent: groupId,
+          primitivePath: ['primitives', 0, 'children', 0],
+        },
+      ],
+    };
+
+    // SVG 侧
+    const svgClick = vi.fn();
+    const svgHost = document.createElementNS(SVG_NAMESPACE, 'svg');
+    const svgExecutor = createBuiltinSvgRenderer(svgHost, { idPrefix: 'd03-svg' });
+    const svgMount = svgExecutor.prepare(snapshotMessage(snap), {
+      handlerContributions: [{ registration: 0, handlers: { grp: { click: svgClick } } }],
+    });
+    svgMount.commit();
+    svgMount.dispose();
+    svgHost.querySelector('rect')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(svgClick).toHaveBeenCalledTimes(1);
+    svgExecutor.dispose();
+
+    // Canvas 侧
+    const requestFrame = vi.fn(() => 1);
+    vi.stubGlobal('requestAnimationFrame', requestFrame);
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return new Proxy({ canvas: this, globalAlpha: 1 } as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => Reflect.set(target, key, value),
+      });
+    });
+    const canvasClick = vi.fn();
+    const canvasHost = document.createElement('canvas');
+    canvasHost.width = 60;
+    canvasHost.height = 40;
+    canvasHost.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 60,
+      height: 40,
+      right: 60,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    const canvasExecutor = createBuiltinCanvasRenderer(canvasHost, { idPrefix: 'd03-canvas', devicePixelRatio: 1 });
+    const canvasMount = canvasExecutor.prepare(snapshotMessage(snap), {
+      handlerContributions: [{ registration: 0, handlers: { grp: { click: canvasClick } } }],
+    });
+    canvasMount.commit();
+    canvasMount.dispose();
+    canvasHost.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 20, clientY: 15 }));
+    expect(canvasClick).toHaveBeenCalledTimes(1);
+    expect(requestFrame).toHaveBeenCalledTimes(1);
+    canvasExecutor.dispose();
+  });
 });

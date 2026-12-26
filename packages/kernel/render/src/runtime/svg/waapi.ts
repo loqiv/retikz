@@ -1,5 +1,6 @@
 import type { AnimationControls } from '../../_animation';
 import { toDomEventType } from '../../_hydration';
+import { getOwnerWindow, isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { WaapiDescriptor } from '../../svg/animation';
 import type { WaapiTriggerBindingContext } from './waapi-triggers';
@@ -77,7 +78,7 @@ const applyTransformOriginOwnership = (
   styleOwner: object,
   ownedStyles: Map<SVGElement, WaapiStyleOwnership>,
 ): void => {
-  if (!transformOrigin || !(element instanceof SVGElement)) return;
+  if (!transformOrigin || !isSvgElement(element)) return;
 
   let stack = waapiStyleStacks.get(element);
   if (stack === undefined) {
@@ -147,16 +148,37 @@ const releaseOwnedStyle = (
   if (stack.owners.length === 0) waapiStyleStacks.delete(element);
 };
 
+/** 在元素自身及其子树内查找匹配的 `[data-retikz-id]` 宿主（使重复 publicId 的包装分组各自绑定自身图元） */
+const findLocalRetikzIdElement = (scope: Element, id: string): Element | undefined => {
+  if (scope.getAttribute('data-retikz-id') === id) return scope;
+  for (const candidate of scope.querySelectorAll('[data-retikz-id]')) {
+    if (candidate.getAttribute('data-retikz-id') === id) return candidate;
+  }
+  return undefined;
+};
+
+/** 收集指定 SVG 根内按文档顺序首次出现的 `[data-retikz-id]` 宿主索引，避免为多个动画描述符重复扫描整棵 DOM */
+export const collectWaapiOwnersById = (root: Element): Map<string, Element> => {
+  const owners = new Map<string, Element>();
+  for (const candidate of root.querySelectorAll('[data-retikz-id]')) {
+    const id = candidate.getAttribute('data-retikz-id');
+    if (id !== null && !owners.has(id)) owners.set(id, candidate);
+  }
+  return owners;
+};
+
 /** 解析带动画描述符的元素实际挂载事件或可见性监听的触发宿主元素 */
-export const resolveWaapiTriggerElement = (element: Element): Element => {
+export const resolveWaapiTriggerElement = (element: Element, ownersById?: ReadonlyMap<string, Element>): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
 
-  return (
-    Array.from(element.closest('svg')?.querySelectorAll('[data-retikz-id]') ?? []).find(
-      candidate => candidate.getAttribute('data-retikz-id') === ownerId,
-    ) ?? element
-  );
+  const localTarget = findLocalRetikzIdElement(element, ownerId);
+  if (localTarget !== undefined) return localTarget;
+
+  if (ownersById !== undefined) return ownersById.get(ownerId) ?? element;
+
+  const svg = element.closest('svg');
+  return svg === null ? element : (collectWaapiOwnersById(svg).get(ownerId) ?? element);
 };
 
 /** 管理单组 WAAPI 动画绑定的资源集合、门控状态与可重试释放生命周期 */
@@ -199,9 +221,31 @@ class WaapiBinding {
   }
 
   /** 解析并绑定一组元素上的 WAAPI 交互动画描述符 */
-  bind(elements: ReadonlyArray<Element>): void {
-    const hasIO = typeof IntersectionObserver !== 'undefined';
+  bind(elements: ReadonlyArray<Element>, ownersById?: ReadonlyMap<string, Element>): void {
+    const ownerView = getOwnerWindow(elements[0]);
+    const ObserverCtor = ownerView?.IntersectionObserver;
+    const supportsIntersectionObserver = typeof ObserverCtor === 'function';
     const triggerContext = this.createTriggerContext();
+    let cachedOwnersBySvg: Map<Element, Map<string, Element>> | undefined;
+    const resolveTrigger = (element: Element): Element => {
+      const ownerId = element.getAttribute('data-retikz-animation-owner');
+      if (ownerId === null) return element;
+
+      const localTarget = findLocalRetikzIdElement(element, ownerId);
+      if (localTarget !== undefined) return localTarget;
+
+      if (ownersById !== undefined) return ownersById.get(ownerId) ?? element;
+
+      const svg = element.closest('svg');
+      if (svg === null) return element;
+      cachedOwnersBySvg ??= new Map();
+      let svgOwners = cachedOwnersBySvg.get(svg);
+      if (svgOwners === undefined) {
+        svgOwners = collectWaapiOwnersById(svg);
+        cachedOwnersBySvg.set(svg, svgOwners);
+      }
+      return svgOwners.get(ownerId) ?? element;
+    };
 
     try {
       elements.forEach(element => {
@@ -217,7 +261,7 @@ class WaapiBinding {
           return;
         }
 
-        const triggerElement = resolveWaapiTriggerElement(element);
+        const triggerElement = resolveTrigger(element);
 
         for (const descriptor of descriptors) {
           if (this.hasCleanupStarted()) break;
@@ -242,8 +286,8 @@ class WaapiBinding {
           if (trigger === 'manual') {
             const animation = animate();
             if (animation && this.retainAnimation(animation)) animation.pause();
-          } else if (trigger === 'visible' && hasIO) {
-            bindVisibleTrigger(triggerElement, animate, triggerContext);
+          } else if (trigger === 'visible' && supportsIntersectionObserver) {
+            bindVisibleTrigger(triggerElement, animate, triggerContext, ObserverCtor);
           } else if (typeof trigger === 'object') {
             bindEventTrigger(triggerElement, toDomEventType(trigger.onEvent), animate, triggerContext);
           }
@@ -428,9 +472,10 @@ export const prepareWaapiOwnedStyleBaseClaim = (
 export const bindWaapiDescriptorElements = (
   elements: ReadonlyArray<Element>,
   isEnabled: () => boolean,
+  ownersById?: ReadonlyMap<string, Element>,
 ): AnimationControls => {
   const binding = new WaapiBinding(isEnabled);
-  binding.bind(elements);
+  binding.bind(elements, ownersById);
   return binding.controls;
 };
 

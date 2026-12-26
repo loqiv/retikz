@@ -5,6 +5,7 @@ import type { BoundsRect } from '@retikz/math';
 import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
 
 import { evaluateTrack, isAutoplayTrigger, isTransformTrack, sampleAnimationTrack } from '../../_animation';
+import { isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
@@ -59,11 +60,7 @@ const unwrapPrimitiveContent = (
   for (let index = 0; index < wrapperCount; index += 1) {
     const childDescriptor = contentDescriptor.children?.[0];
     const childElement = contentElement.firstElementChild;
-    if (
-      childDescriptor === undefined ||
-      typeof childDescriptor === 'string' ||
-      !(childElement instanceof element.ownerDocument.defaultView!.SVGElement)
-    ) {
+    if (childDescriptor === undefined || typeof childDescriptor === 'string' || !isSvgElement(childElement, element)) {
       break;
     }
 
@@ -142,6 +139,7 @@ export const buildSubtreeDescriptor = (
   primitive: ScenePrimitive,
   animation: InputRenderRuntimeConfig['animation'],
   idPrefix: string,
+  onWarn?: InputRenderRuntimeConfig['onWarn'],
 ): SvgNode => {
   const descriptor = buildSvgDocument(
     {
@@ -154,6 +152,7 @@ export const buildSubtreeDescriptor = (
       idPrefix,
       animate: animation?.enabled,
       snapshotAt: animation?.snapshotAt,
+      ...(onWarn === undefined ? {} : { onWarn }),
     },
   );
   const child = descriptor.children?.at(-1);
@@ -177,7 +176,7 @@ export const buildFullElementIndex = (
   let contentElement: SVGElement = host;
   if (plan.wrappers.length > 0) {
     const outer = host.children[plan.head.length];
-    if (!(outer instanceof host.ownerDocument.defaultView!.SVGElement)) {
+    if (!isSvgElement(outer, host)) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper element is missing');
     }
 
@@ -185,7 +184,7 @@ export const buildFullElementIndex = (
 
     for (let index = 1; index < plan.wrappers.length; index += 1) {
       const child = contentElement.firstElementChild;
-      if (!(child instanceof host.ownerDocument.defaultView!.SVGElement)) {
+      if (!isSvgElement(child, host)) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper element chain is invalid');
       }
 
@@ -210,7 +209,7 @@ export const buildFullElementIndex = (
     const children = content.descriptor.children ?? [];
     primitive.children.forEach((child, index) => {
       const childElement = content.element.childNodes[index];
-      if (index >= children.length || !(childElement instanceof host.ownerDocument.defaultView!.SVGElement)) {
+      if (index >= children.length || !isSvgElement(childElement, host)) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
       }
 
@@ -226,7 +225,7 @@ export const buildFullElementIndex = (
   snapshot.scene.primitives.forEach((primitive, index) => {
     const primitiveDescriptor = plan.primitives[index];
     const element = contentElement.childNodes[index + (plan.wrappers.length === 0 ? plan.head.length : 0)];
-    if (!(element instanceof host.ownerDocument.defaultView!.SVGElement)) {
+    if (!isSvgElement(element, host)) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root topology element is missing');
     }
 
@@ -254,7 +253,7 @@ export const indexSubtreeElements = (
 
     primitive.children.forEach((child, index) => {
       const childElement = element.childNodes[index];
-      if (!(childElement instanceof element.ownerDocument.defaultView!.SVGElement)) {
+      if (!isSvgElement(childElement, element)) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG candidate group element is missing');
       }
 

@@ -1,4 +1,5 @@
 export * from './canvas-viewport';
+export * from './dom';
 export * from './geometry';
 export * from './paint';
 export * from './scene';

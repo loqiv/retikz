@@ -1,5 +1,6 @@
 import { isSceneIdentityEqual } from '@retikz/reconciler';
 
+import { isDomNode } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { RenderMode } from '../runtime';
 import type { HydrationContextBuilder, HydrationContext } from './context';
@@ -234,6 +235,9 @@ export class HydrationController {
   #disposeController(): void {
     this.isDisposed = true;
     this.lastTarget = null;
+    this.handlers = {};
+    this.locate = () => null;
+    this.buildContext = undefined;
 
     let failed = false;
     let firstCause: unknown;
@@ -347,8 +351,8 @@ export class HydrationController {
       const related = (event as MouseEvent).relatedTarget;
       const stillInside =
         related !== null &&
-        related instanceof Node &&
         hasContains(this.root) &&
+        isDomNode(related, this.root) &&
         (this.root === related || this.root.contains(related));
       if (!stillInside) leaveWhole(event);
     };

@@ -38,6 +38,7 @@ type CommittedAnimationSnapshot = {
   timelineEndByToken: Map<string, number | null>;
   consumedVisibleTokens: Set<string>;
   rootTimelineStart: number;
+  onWarn: InputRenderRuntimeConfig['onWarn'];
 };
 
 type CanvasAnimationControllerOptions = Readonly<{
@@ -45,6 +46,7 @@ type CanvasAnimationControllerOptions = Readonly<{
   snapshot: SceneRuntimeSnapshot;
   options: CanvasRendererOptions;
   getImage: CanvasImageResolver;
+  onWarn?: InputRenderRuntimeConfig['onWarn'];
 }>;
 
 /** 编排 Canvas 共享物理时钟、按 ID 虚拟时钟存储、可见性监听与事务生命周期 */
@@ -84,6 +86,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       timelineEndByToken: new Map<string, number | null>(),
       consumedVisibleTokens: new Set<string>(),
       rootTimelineStart: 0,
+      onWarn: input.onWarn,
     };
 
     for (const node of input.snapshot.topology) {
@@ -139,27 +142,36 @@ class CanvasAnimationController implements CanvasAnimationState {
     const defaultToken = this.committed.occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
     if (defaultToken === undefined) return noopAnimationControls;
 
-    const { clockStore } = this.committed;
-    const resolveTargets = (id: string | undefined): ReadonlyArray<string> =>
-      this.committed.occurrenceIndex.tokensByPublicId.get(id ?? publicId) ?? (id === undefined ? [publicId] : []);
+    const apply = (
+      id: string | undefined,
+      fn: (clockStore: IdClockStore, target: string) => void,
+      resume: boolean,
+    ): void => {
+      if (!this.isActive()) return;
+      const { clockStore, occurrenceIndex } = this.committed;
+      const targets = occurrenceIndex.tokensByPublicId.get(id ?? publicId);
+      if (targets === undefined || targets.length === 0) return;
 
-    const apply = (id: string | undefined, fn: (target: string) => void, resume: boolean): void => {
-      for (const target of resolveTargets(id)) fn(target);
+      for (const target of targets) fn(clockStore, target);
       if (resume) this.startActiveTimelines();
       else this.syncActiveTimelines();
       this.renderFrame();
     };
 
     return {
-      play: id => apply(id, target => clockStore.play(target, this.clock.time), true),
-      pause: id => apply(id, target => clockStore.pause(target, this.clock.time), false),
-      restart: id => apply(id, target => clockStore.restart(target, this.clock.time), true),
-      stop: id => apply(id, target => clockStore.stop(target), false),
-      seek: (timeMs, id) => apply(id, target => clockStore.seek(target, timeMs, this.clock.time), true),
+      play: id => apply(id, (clockStore, target) => clockStore.play(target, this.clock.time), true),
+      pause: id => apply(id, (clockStore, target) => clockStore.pause(target, this.clock.time), false),
+      restart: id => apply(id, (clockStore, target) => clockStore.restart(target, this.clock.time), true),
+      stop: id => apply(id, (clockStore, target) => clockStore.stop(target), false),
+      seek: (timeMs, id) => apply(id, (clockStore, target) => clockStore.seek(target, timeMs, this.clock.time), true),
     };
   }
 
-  stage(nextSnapshot: SceneRuntimeSnapshot, diff: AnimationDiff): CanvasAnimationCandidate {
+  stage(
+    nextSnapshot: SceneRuntimeSnapshot,
+    diff: AnimationDiff,
+    onWarn?: InputRenderRuntimeConfig['onWarn'],
+  ): CanvasAnimationCandidate {
     const candidate = prepareCandidateOccurrenceState({
       nextSnapshot,
       diff,
@@ -194,6 +206,7 @@ class CanvasAnimationController implements CanvasAnimationState {
           timelineEndByToken: candidate.timelineEndByToken,
           consumedVisibleTokens: candidate.consumedVisibleTokens,
           rootTimelineStart: candidate.rootTimelineStart,
+          onWarn,
         });
 
         const nextAutoplay = hasSceneAutoplayTrigger(this.committed.scene);
@@ -316,6 +329,7 @@ class CanvasAnimationController implements CanvasAnimationState {
       rootAnimationTime: Math.max(0, time - this.committed.rootTimelineStart),
       resolvePrimitiveAnimation: id => resolveWithClockStore(this.committed.clockStore, id, time),
       getImage: this.getImage,
+      ...(this.committed.onWarn === undefined ? {} : { onWarn: this.committed.onWarn }),
     });
   }
 
@@ -441,6 +455,7 @@ export const createCanvasAnimation = (
   animation: InputRenderRuntimeConfig['animation'],
   options: CanvasRendererOptions,
   getImage: CanvasImageResolver,
+  onWarn?: InputRenderRuntimeConfig['onWarn'],
 ): CanvasAnimationState | undefined => {
   if (
     animation?.enabled === false ||
@@ -450,7 +465,7 @@ export const createCanvasAnimation = (
     return undefined;
   }
 
-  const controller = new CanvasAnimationController({ host, snapshot, options, getImage });
+  const controller = new CanvasAnimationController({ host, snapshot, options, getImage, onWarn });
 
   try {
     controller.initialize();

@@ -1,3 +1,4 @@
+import { isSvgElement, isTextNode } from '../../_shared';
 import type { SvgNode } from '../../svg';
 import { runBestEffortCleanup } from '../_shared';
 import { isWaapiAnimationStyleOwned, prepareWaapiOwnedStyleBaseClaim } from './waapi';
@@ -110,8 +111,7 @@ export const findElementCandidate = (parent: SVGElement, start: number, node: Sv
 
   for (let index = start; index < children.length; index += 1) {
     const candidate = children[index];
-    if (!(candidate instanceof parent.ownerDocument.defaultView!.SVGElement) || candidate.localName !== node.tag)
-      continue;
+    if (!isSvgElement(candidate, parent) || candidate.localName !== node.tag) continue;
     if (key === undefined ? index === start : elementKey(candidate) === key) return candidate;
   }
 
@@ -178,7 +178,7 @@ export const reconcileElement = (
     const desired = desiredChildren[index];
     const current: Node | null = index < element.childNodes.length ? element.childNodes[index] : null;
     if (typeof desired === 'string') {
-      if (current instanceof element.ownerDocument.defaultView!.Text) {
+      if (isTextNode(current, element)) {
         if (current.data !== desired) {
           const previous = current.data;
           journal.mutate(
@@ -256,10 +256,7 @@ export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, r
     const actual = actualChildren[index];
     if (typeof child === 'string') return actual.nodeType === actual.TEXT_NODE && actual.textContent === child;
 
-    return (
-      actual instanceof element.ownerDocument.defaultView!.SVGElement &&
-      doesDescriptorMatchElement(actual, child, false)
-    );
+    return isSvgElement(actual, element) && doesDescriptorMatchElement(actual, child, false);
   });
 };
 

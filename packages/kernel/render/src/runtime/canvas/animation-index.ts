@@ -10,7 +10,7 @@ import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import type { PrimitiveAnimationResolution } from '../../canvas';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createSemanticOwnerPublicIdMap, SceneIdentityMap } from '../_shared';
-import type { AnimationDiff, SceneRuntimeSnapshot } from '../_shared';
+import type { AnimationDiff, InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
 
 /** Canvas 动画帧使用的私有标识化场景与逐图元时间解析器 */
 export type CanvasAnimationFrame = Readonly<{
@@ -36,7 +36,11 @@ export type CanvasAnimationState = Readonly<{
   /** 按公开图元 ID 创建水合动画控制器，供进入与离开事件复用目标语义 */
   createHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
   /** 构造不触碰已提交状态的候选场景与时钟存储 */
-  stage: (snapshot: SceneRuntimeSnapshot, diff: AnimationDiff) => CanvasAnimationCandidate;
+  stage: (
+    snapshot: SceneRuntimeSnapshot,
+    diff: AnimationDiff,
+    onWarn?: InputRenderRuntimeConfig['onWarn'],
+  ) => CanvasAnimationCandidate;
   /** 按当前时钟状态重绘已提交场景 */
   renderFrame: () => void;
   /** 在候选提交期间暂挂旧控制器，并返回其原先是否处于运行态 */
@@ -154,6 +158,7 @@ export const createCanvasAnimationOccurrenceIndex = (
   const tokenByIdentity = new SceneIdentityMap<string>();
   const liveTokens = new Set<string>();
   const tokenByPath = new Map<string, string>();
+  const topologyByPath = new Map<string, (typeof snapshot.topology)[number]>();
   const tokensByPublicId = new Map<string, Array<string>>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
 
@@ -162,26 +167,39 @@ export const createCanvasAnimationOccurrenceIndex = (
     if (!tokenByIdentity.set(node.identity, token))
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas animation topology has duplicate identity');
 
+    const encodedPath = encodePropertyPath(node.primitivePath);
     liveTokens.add(token);
-    tokenByPath.set(encodePropertyPath(node.primitivePath), token);
-    const publicId = node.publicId ?? publicIdByOwner.get(node.semanticOwner);
-    if (publicId !== undefined) {
-      const tokens = tokensByPublicId.get(publicId) ?? [];
-      tokens.push(token);
-      tokensByPublicId.set(publicId, tokens);
-    }
+    tokenByPath.set(encodedPath, token);
+    topologyByPath.set(encodedPath, node);
   }
 
-  const stamp = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
-    const token = tokenByPath.get(encodePropertyPath(path));
-    if (token === undefined)
+  const stamp = (
+    primitive: ScenePrimitive,
+    path: PropertyPath,
+    inheritedPublicId: string | undefined,
+  ): ScenePrimitive => {
+    const encodedPath = encodePropertyPath(path);
+    const token = tokenByPath.get(encodedPath);
+    const topology = topologyByPath.get(encodedPath);
+    if (token === undefined || topology === undefined)
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas animation topology is incomplete');
+
+    const effectivePublicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner) ?? inheritedPublicId;
+    if (effectivePublicId !== undefined) {
+      const tokens = tokensByPublicId.get(effectivePublicId) ?? [];
+      tokens.push(token);
+      tokensByPublicId.set(effectivePublicId, tokens);
+    }
 
     return {
       ...primitive,
       id: token,
       ...(primitive.type === 'group'
-        ? { children: primitive.children.map((child, index) => stamp(child, [...path, 'children', index])) }
+        ? {
+            children: primitive.children.map((child, index) =>
+              stamp(child, [...path, 'children', index], effectivePublicId),
+            ),
+          }
         : {}),
     };
   };
@@ -189,7 +207,9 @@ export const createCanvasAnimationOccurrenceIndex = (
   return Object.freeze({
     scene: prepareRuntimeSceneContent({
       ...snapshot.scene,
-      primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index])),
+      primitives: snapshot.scene.primitives.map((primitive, index) =>
+        stamp(primitive, ['primitives', index], undefined),
+      ),
     }),
     tokenByIdentity,
     liveTokens,

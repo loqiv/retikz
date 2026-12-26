@@ -171,6 +171,7 @@ export const preparePureAttributeUpdates = (input: {
       subtree.primitive,
       config.animation,
       options.idPrefix,
+      config.onWarn,
     );
     if (element.localName !== descriptor.tag) return undefined;
     updates.push({ element, descriptor, reconcileChildren: item.primitive.type !== 'group' });
@@ -216,6 +217,7 @@ export const prepareEntityPatchPlan = (input: {
       subtree.primitive,
       config.animation,
       options.idPrefix,
+      config.onWarn,
     );
     if (outputPatch.kind === 'insert') {
       const parent = elementFor(outputPatch.parent);

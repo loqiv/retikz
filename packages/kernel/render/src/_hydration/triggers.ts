@@ -1,6 +1,6 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
-import { calculateMeetFit, visitSceneAnimations } from '../_shared';
+import { calculateMeetFit, getOwnerWindow, visitSceneAnimations } from '../_shared';
 import type { ElementHandlers, HydrationHandlers, RetikzEvent } from './events';
 import { isRetikzEvent } from './events';
 import { calculateHydrationGeometry } from './geometry';
@@ -54,7 +54,8 @@ export const collectVisibleAnimationIds = (scene: Scene): Set<string> => {
 
 /** 判断某 id 的 Scene 聚合 bbox 投到宿主画布 client rect 后是否与 viewport 相交 */
 export const isAnimationIdVisible = (surface: Element, scene: Scene, id: string): boolean => {
-  if (typeof window === 'undefined') return false;
+  const view = getOwnerWindow(surface);
+  if (view === undefined) return false;
 
   const geometry = calculateHydrationGeometry(scene, id);
   if (!geometry) return false;
@@ -68,8 +69,9 @@ export const isAnimationIdVisible = (surface: Element, scene: Scene, id: string)
   const top = rect.top + offsetY + (geometry.bounds.y - layout.y) * scale;
   const right = left + geometry.bounds.width * scale;
   const bottom = top + geometry.bounds.height * scale;
-  const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const docEl = surface.ownerDocument.documentElement;
+  const viewportWidth = view.innerWidth || docEl.clientWidth;
+  const viewportHeight = view.innerHeight || docEl.clientHeight;
 
   return right >= 0 && bottom >= 0 && left <= viewportWidth && top <= viewportHeight;
 };

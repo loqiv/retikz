@@ -1,26 +1,19 @@
-import { HydrationController, createContextBuilder, createLayoutPointProjector } from '../../_hydration';
-import type {
-  HydrationAnimationControls,
-  HydrationContextBuilder,
-  HydrationHandlers,
-  HydrationTarget,
-  Locate,
-} from '../../_hydration';
+import { encodePropertyPath } from '@retikz/foundation';
+
+import { createContextBuilder, createLayoutPointProjector } from '../../_hydration';
+import type { HydrationAnimationControls, HydrationTarget } from '../../_hydration';
+import { isDomElement } from '../../_shared';
 import {
   createPublicIdPrimitivePathMap,
   createSemanticOwnerPublicIdMap,
   mergeRenderHandlers,
   SceneIdentityMap,
 } from '../_shared';
-import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
+import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
 import { groupSvgWaapiElements } from './animation';
 
 /** SVG 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
-export type SvgHydrationBinding = Readonly<{
-  handlers: HydrationHandlers;
-  locate: Locate;
-  buildContext: HydrationContextBuilder;
-}>;
+export type SvgHydrationBinding = RuntimeHydrationBinding;
 
 /** SVG per-id 动画控制：查 `[data-retikz-id]` + `[data-retikz-animation-owner]` 全部命中元素的 `getAnimations()` */
 const createSvgAnimationControls = (
@@ -126,6 +119,15 @@ export const buildSvgHydrationBinding = (input: {
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
+  const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
+  const resolveEffectivePublicId = (node: (typeof snapshot.topology)[number]): string | undefined => {
+    let publicId = node.publicId ?? publicIdByOwner.get(node.semanticOwner);
+    for (let length = node.primitivePath.length - 2; publicId === undefined && length > 0; length -= 2) {
+      const parent = topologyByPath.get(encodePropertyPath(node.primitivePath.slice(0, length)));
+      if (parent !== undefined) publicId = parent.publicId ?? publicIdByOwner.get(parent.semanticOwner);
+    }
+    return publicId;
+  };
   const animationElementsByIdentity = hasAnimations
     ? new SceneIdentityMap(
         groupSvgWaapiElements(host, snapshot.topology, elements).occurrences.map(
@@ -134,12 +136,13 @@ export const buildSvgHydrationBinding = (input: {
       )
     : undefined;
   const animationElementsByPublicId = new Map<string, Set<Element>>();
+  const firstElementByPublicId = new Map<string, Element>();
 
   for (const node of snapshot.topology) {
     const element = elements.get(node.identity);
     if (element === undefined) continue;
 
-    const publicId = node.publicId ?? publicIdByOwner.get(node.semanticOwner);
+    const publicId = resolveEffectivePublicId(node);
     targets.set(
       element,
       Object.freeze({
@@ -149,6 +152,7 @@ export const buildSvgHydrationBinding = (input: {
       }),
     );
     if (publicId !== undefined) {
+      if (!firstElementByPublicId.has(publicId)) firstElementByPublicId.set(publicId, element);
       const owned = animationElementsByPublicId.get(publicId) ?? new Set<Element>();
       owned.add(element);
 
@@ -159,9 +163,18 @@ export const buildSvgHydrationBinding = (input: {
     }
   }
 
+  /** 将动画外层包装 `<g>` 还原为内部带 `data-retikz-id` 的真实图元元素 */
+  const resolvePublicIdElement = (element: Element, publicId: string): Element => {
+    if (element.getAttribute('data-retikz-id') === publicId) return element;
+    for (const candidate of element.querySelectorAll('[data-retikz-id]')) {
+      if (candidate.getAttribute('data-retikz-id') === publicId) return candidate;
+    }
+    return element;
+  };
+
   // 从事件 target 上溯到会话拓扑已索引的 occurrence 元素
   const locateElement = (event: Event): Element | null => {
-    let element = event.target instanceof Element ? event.target : null;
+    let element = isDomElement(event.target, host) ? event.target : null;
 
     while (element !== null) {
       if (targets.has(element)) return element;
@@ -172,20 +185,29 @@ export const buildSvgHydrationBinding = (input: {
     return null;
   };
 
+  const lastMatchedElementById = new Map<string, Element>();
   const stoppedByElement = new WeakMap<Element, Set<Animation>>();
 
   return Object.freeze({
     handlers,
     locate: event => {
       const element = locateElement(event);
-      return element === null ? null : (targets.get(element) ?? null);
+      if (element === null) return null;
+      const target = targets.get(element) ?? null;
+      if (target?.publicId !== undefined) lastMatchedElementById.set(target.publicId, element);
+      return target;
     },
     buildContext: createContextBuilder({
       renderer: 'svg',
       root: host,
       scene,
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
-      resolveElement: locateElement,
+      resolveElement: (event, id) => {
+        const hit = locateElement(event);
+        if (hit !== null && targets.get(hit)?.publicId === id) return resolvePublicIdElement(hit, id);
+        const fallback = lastMatchedElementById.get(id) ?? firstElementByPublicId.get(id);
+        return fallback === undefined ? null : resolvePublicIdElement(fallback, id);
+      },
       resolvePoint: createLayoutPointProjector(host, scene.layout),
       makeAnimation: id =>
         createSvgAnimationControls(host, id, stoppedByElement, publicId => [
@@ -193,19 +215,4 @@ export const buildSvgHydrationBinding = (input: {
         ]),
     }),
   });
-};
-
-/** 首次存在回调时创建控制器，已有控制器时原地增量更新（空绑定清掉全部监听） */
-export const applySvgHydration = (
-  existing: HydrationController | undefined,
-  host: SVGSVGElement,
-  binding: SvgHydrationBinding | undefined,
-): HydrationController | undefined => {
-  if (existing !== undefined) {
-    existing.update(binding ?? { handlers: {} });
-    return existing;
-  }
-
-  if (binding === undefined) return undefined;
-  return new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, 'svg');
 };

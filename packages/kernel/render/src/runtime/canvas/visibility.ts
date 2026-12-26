@@ -2,6 +2,7 @@ import type { Scene } from '@retikz/core';
 
 import type { IdClockStore } from '../../_animation';
 import { collectVisibleAnimationIds, isAnimationIdVisible } from '../../_hydration';
+import { getOwnerWindow } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { runBestEffortCleanup } from '../_shared';
 
@@ -49,6 +50,7 @@ class CanvasVisibilityBinding {
   constructor(
     private readonly context: VisibilityBindingContext,
     private readonly visibleIds: ReadonlySet<string>,
+    private readonly view: Window & typeof globalThis,
   ) {
     this.activated = new Set(
       Array.from(visibleIds).filter(id => context.consumedVisibleTokens.has(id) || context.clockStore.isActive(id)),
@@ -64,13 +66,13 @@ class CanvasVisibilityBinding {
     try {
       if (
         !this.registerListener(this.scrollRegistration, () =>
-          window.addEventListener('scroll', this.boundSchedule, true),
+          this.view.addEventListener('scroll', this.boundSchedule, true),
         )
       ) {
         return;
       }
       if (
-        !this.registerListener(this.resizeRegistration, () => window.addEventListener('resize', this.boundSchedule))
+        !this.registerListener(this.resizeRegistration, () => this.view.addEventListener('resize', this.boundSchedule))
       ) {
         return;
       }
@@ -121,15 +123,15 @@ class CanvasVisibilityBinding {
     runBestEffortCleanup([
       () =>
         this.removeListener(this.scrollRegistration, () =>
-          window.removeEventListener('scroll', this.boundSchedule, true),
+          this.view.removeEventListener('scroll', this.boundSchedule, true),
         ),
       () =>
-        this.removeListener(this.resizeRegistration, () => window.removeEventListener('resize', this.boundSchedule)),
+        this.removeListener(this.resizeRegistration, () => this.view.removeEventListener('resize', this.boundSchedule)),
       () => {
         const frame = this.scheduled;
         if (frame === undefined) return;
 
-        window.cancelAnimationFrame(frame);
+        this.view.cancelAnimationFrame(frame);
         if (this.scheduled === frame) this.scheduled = undefined;
       },
     ]);
@@ -174,7 +176,7 @@ class CanvasVisibilityBinding {
 
     try {
       const registration = { consumed: false, frame: undefined as number | undefined };
-      const frame = window.requestAnimationFrame(() => {
+      const frame = this.view.requestAnimationFrame(() => {
         registration.consumed = true;
         if (this.scheduled === registration.frame) this.scheduled = undefined;
         this.activate();
@@ -186,7 +188,7 @@ class CanvasVisibilityBinding {
       if (this.context.canSchedule()) return;
 
       try {
-        window.cancelAnimationFrame(frame);
+        this.view.cancelAnimationFrame(frame);
         if (this.scheduled === frame) this.scheduled = undefined;
       } catch (cause) {
         this.context.setVisibleTeardown(this.boundTeardown);
@@ -206,7 +208,8 @@ export const unwrapCanvasVisibilitySetupCause = (cause: unknown): unknown =>
 /** 绑定可见性监听与 `requestAnimationFrame` 节流激活循环，支持注册期间同步重入清理的原子回收 */
 export const bindCanvasVisibilityListeners = (context: VisibilityBindingContext): void => {
   const visibleIds = collectVisibleAnimationIds(context.scene);
-  if (!context.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
+  const view = getOwnerWindow(context.host);
+  if (!context.canSchedule() || visibleIds.size === 0 || view === undefined) return;
 
-  new CanvasVisibilityBinding(context, visibleIds).initialize();
+  new CanvasVisibilityBinding(context, visibleIds, view).initialize();
 };

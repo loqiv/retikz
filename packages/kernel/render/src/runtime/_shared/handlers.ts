@@ -1,5 +1,46 @@
-import type { HydrationContext, HydrationHandler, HydrationHandlers } from '../../_hydration';
+import { HydrationController } from '../../_hydration';
+import type {
+  HydrationContext,
+  HydrationContextBuilder,
+  HydrationHandler,
+  HydrationHandlers,
+  HydrationUpdateInput,
+  Locate,
+} from '../../_hydration';
+import type { RenderMode } from '../renderer';
 import type { RenderHandlerContribution } from './config';
+
+/** 帧级纯水合绑定描述（不含 DOM 监听生命周期） */
+export type RuntimeHydrationBinding = Readonly<{
+  handlers: HydrationHandlers;
+  locate: Locate;
+  buildContext: HydrationContextBuilder;
+}>;
+
+const EMPTY_HYDRATION_LOCATE: Locate = () => null;
+
+/** 清空全部水合监听并释放旧场景、定位器与上下文闭包的空更新描述 */
+export const EMPTY_HYDRATION_UPDATE: HydrationUpdateInput = Object.freeze({
+  handlers: Object.freeze({}),
+  locate: EMPTY_HYDRATION_LOCATE,
+  buildContext: undefined,
+});
+
+/** 首次存在回调时创建控制器，已有控制器时原地增量更新（空绑定清空监听并释放旧闭包） */
+export const applyRuntimeHydration = (
+  existing: HydrationController | undefined,
+  host: EventTarget,
+  binding: RuntimeHydrationBinding | undefined,
+  renderer: RenderMode,
+): HydrationController | undefined => {
+  if (existing !== undefined) {
+    existing.update(binding ?? EMPTY_HYDRATION_UPDATE);
+    return existing;
+  }
+
+  if (binding === undefined) return undefined;
+  return new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, renderer);
+};
 
 /** 隔离事件回调抛出的异常，并交由宿主全局错误出口异步上报 */
 const reportHandlerError = (error: unknown): void => {

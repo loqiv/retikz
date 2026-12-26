@@ -3,26 +3,21 @@ import { encodePropertyPath, readPropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import {
-  HydrationController,
   createContextBuilder,
   createLayoutPointProjector,
   mergeAnimationEventHandlers,
   noopAnimationControls,
 } from '../../_hydration';
-import type { HydrationContextBuilder, HydrationHandlers, HydrationTarget, Locate } from '../../_hydration';
+import type { HydrationTarget, Locate } from '../../_hydration';
 import { prepareRuntimeSceneContent, prepareSceneContent } from '../../_shared';
 import { hitTest } from '../../canvas-dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap, mergeRenderHandlers } from '../_shared';
-import type { InputRenderRuntimeConfig, SceneRuntimeSnapshot } from '../_shared';
+import type { InputRenderRuntimeConfig, RuntimeHydrationBinding, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasAnimationState } from './animation-index';
 
 /** Canvas 帧对应的纯水合绑定描述（不含 DOM 监听生命周期） */
-export type CanvasHydrationBinding = Readonly<{
-  handlers: HydrationHandlers;
-  locate: Locate;
-  buildContext: HydrationContextBuilder;
-}>;
+export type CanvasHydrationBinding = RuntimeHydrationBinding;
 
 /** 与特定 `SceneRuntimeSnapshot` 绑定的命中场景与拓扑索引缓存（纯回调更新时直接复用） */
 export type CanvasHitCache = Readonly<{
@@ -40,20 +35,23 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
   const targets = new Map<string, HydrationTarget>();
 
-  const stamp = (primitive: ScenePrimitive, path: PropertyPath): ScenePrimitive => {
+  const stamp = (
+    primitive: ScenePrimitive,
+    path: PropertyPath,
+    inheritedPublicId: string | undefined,
+  ): ScenePrimitive => {
     const token = encodePropertyPath(path);
     const topology = topologyByPath.get(token);
     if (topology === undefined)
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'Canvas hydration topology is incomplete');
 
+    const effectivePublicId = topology.publicId ?? publicIdByOwner.get(topology.semanticOwner) ?? inheritedPublicId;
     targets.set(
       token,
       Object.freeze({
         identity: topology.identity,
         semanticOwner: topology.semanticOwner,
-        ...(topology.publicId === undefined && publicIdByOwner.get(topology.semanticOwner) === undefined
-          ? {}
-          : { publicId: topology.publicId ?? publicIdByOwner.get(topology.semanticOwner) }),
+        ...(effectivePublicId === undefined ? {} : { publicId: effectivePublicId }),
       }),
     );
 
@@ -61,14 +59,18 @@ const buildCanvasHitCache = (host: HTMLCanvasElement, snapshot: SceneRuntimeSnap
       ...primitive,
       id: token,
       ...(primitive.type === 'group'
-        ? { children: primitive.children.map((child, index) => stamp(child, [...path, 'children', index])) }
+        ? {
+            children: primitive.children.map((child, index) =>
+              stamp(child, [...path, 'children', index], effectivePublicId),
+            ),
+          }
         : {}),
     };
   };
 
   const hitScene = prepareRuntimeSceneContent({
     ...scene,
-    primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index])),
+    primitives: snapshot.scene.primitives.map((primitive, index) => stamp(primitive, ['primitives', index], undefined)),
   });
 
   const projectPoint = createLayoutPointProjector(host, scene.layout);
@@ -156,19 +158,4 @@ export const buildCanvasHydrationBinding = (
       }),
     }),
   });
-};
-
-/** 首次存在回调时创建控制器，已有控制器时原地增量更新（空绑定清掉全部监听） */
-export const applyCanvasHydration = (
-  existing: HydrationController | undefined,
-  host: HTMLCanvasElement,
-  binding: CanvasHydrationBinding | undefined,
-): HydrationController | undefined => {
-  if (existing !== undefined) {
-    existing.update(binding ?? { handlers: {} });
-    return existing;
-  }
-
-  if (binding === undefined) return undefined;
-  return new HydrationController(host, binding.handlers, binding.locate, binding.buildContext, 'canvas');
 };

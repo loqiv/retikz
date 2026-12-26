@@ -5,6 +5,7 @@ import { runBestEffortCleanup, SceneIdentityMap } from '../_shared';
 import type { AnimationDiff, DisposableCleanupQueue, SceneRuntimeSnapshot } from '../_shared';
 import {
   bindWaapiDescriptorElements,
+  collectWaapiOwnersById,
   prepareWaapiSuspension,
   recoverWaapiBindingSetupFailure,
   resolveWaapiTriggerElement,
@@ -16,22 +17,20 @@ export type SvgAnimationControl = Readonly<{
   controls: AnimationControls;
   /** 在事务切换期间预捕获运行态并返回暂停与恢复句柄 */
   prepareSuspend: () => Readonly<{ pause: () => void; resume: () => void }>;
-  /** 当前绑定对应的带动画描述属性的元素列表 */
-  elements: ReadonlyArray<Element>;
-  /** 绑定创建时各元素的 `data-retikz-anim` 签名，用于检测几何或布局派生变更 */
-  signatures: ReadonlyArray<string | null>;
-  /** 绑定创建时各元素解析出的触发宿主元素，用于检测宿主元素替换 */
-  triggerElements: ReadonlyArray<Element>;
+  /** 当前绑定对应的动画目标元素、描述符签名与触发宿主快照列表 */
+  targets: ReadonlyArray<
+    Readonly<{
+      /** 带 `data-retikz-anim` 属性的 SVG 元素 */
+      element: Element;
+      /** 绑定创建时的 `data-retikz-anim` 属性签名，用于检测几何或布局派生变更 */
+      signature: string | null;
+      /** 绑定创建时解析出的触发宿主元素，用于检测宿主元素替换 */
+      triggerElement: Element;
+    }>
+  >;
   /** 提交阶段原子切换启用状态的内部门控 */
   gate: { enabled: boolean };
 }>;
-
-/** 单个动画图元的 WAAPI 控制绑定 */
-type SvgAnimationBinding = SvgAnimationControl &
-  Readonly<{
-    /** 图元的稳定场景身份 */
-    identity: SceneIdentity;
-  }>;
 
 /** 已提交 SVG 动画的按身份分组控制集合 */
 export type SvgAnimationState = Readonly<{
@@ -42,7 +41,13 @@ export type SvgAnimationState = Readonly<{
   /** 场景根镜头动画的控制句柄 */
   root?: SvgAnimationControl;
   /** 各动画图元的独立控制绑定列表 */
-  bindings: ReadonlyArray<SvgAnimationBinding>;
+  bindings: ReadonlyArray<
+    SvgAnimationControl &
+      Readonly<{
+        /** 图元的稳定场景身份 */
+        identity: SceneIdentity;
+      }>
+  >;
 }>;
 
 /** 创建 SVG WAAPI 动画状态所需的输入参数 */
@@ -127,12 +132,13 @@ class SvgAnimationGroup {
 const createSvgAnimationControl = (
   elements: ReadonlyArray<Element>,
   cleanupQueue: DisposableCleanupQueue<AnimationControls>,
+  ownersById: ReadonlyMap<string, Element> | undefined,
 ): SvgAnimationControl => {
   const gate = { enabled: true };
   let raw: AnimationControls;
 
   try {
-    raw = bindWaapiDescriptorElements(elements, () => gate.enabled);
+    raw = bindWaapiDescriptorElements(elements, () => gate.enabled, ownersById);
   } catch (cause) {
     const setupFailure = recoverWaapiBindingSetupFailure(cause);
     if (setupFailure !== undefined) {
@@ -165,27 +171,36 @@ const createSvgAnimationControl = (
     },
   });
 
-  const signatures = Object.freeze(elements.map(element => element.getAttribute('data-retikz-anim')));
-  const triggerElements = Object.freeze(elements.map(resolveWaapiTriggerElement));
+  const targets = Object.freeze(
+    elements.map(element =>
+      Object.freeze({
+        element,
+        signature: element.getAttribute('data-retikz-anim'),
+        triggerElement: resolveWaapiTriggerElement(element, ownersById),
+      }),
+    ),
+  );
 
   return Object.freeze({
     controls,
     prepareSuspend: () => prepareWaapiSuspension(raw),
-    elements: Object.freeze([...elements]),
-    signatures,
-    triggerElements,
+    targets,
     gate,
   });
 };
 
 /** 判断新绑定是否仍指向完全相同的 DOM 元素、动画签名与触发宿主 */
-const canReuseAnimationControl = (existing: SvgAnimationControl, elements: ReadonlyArray<Element>): boolean =>
-  existing.elements.length === elements.length &&
-  existing.elements.every(
-    (element, index) =>
-      element === elements[index] &&
-      element.getAttribute('data-retikz-anim') === existing.signatures[index] &&
-      resolveWaapiTriggerElement(element) === existing.triggerElements[index],
+const canReuseAnimationControl = (
+  existing: SvgAnimationControl,
+  elements: ReadonlyArray<Element>,
+  ownersById: ReadonlyMap<string, Element> | undefined,
+): boolean =>
+  existing.targets.length === elements.length &&
+  existing.targets.every(
+    (target, index) =>
+      target.element === elements[index] &&
+      target.element.getAttribute('data-retikz-anim') === target.signature &&
+      resolveWaapiTriggerElement(target.element, ownersById) === target.triggerElement,
   );
 
 /** 按场景身份归并当前 SVG DOM 中带 `data-retikz-anim` 属性的元素 */
@@ -201,23 +216,38 @@ export const groupSvgWaapiElements = (
     ...(host.matches('[data-retikz-anim]') ? [host] : []),
     ...host.querySelectorAll('[data-retikz-anim]'),
   ];
+  const nodeByElement = new Map<Element, SceneOccurrence>();
+  const firstNodeByPublicId = new Map<string, SceneOccurrence>();
+  for (const node of topology) {
+    const occurrence = elements.get(node.identity);
+    if (occurrence === undefined) continue;
+    nodeByElement.set(occurrence, node);
+    if (node.publicId !== undefined && !firstNodeByPublicId.has(node.publicId)) {
+      firstNodeByPublicId.set(node.publicId, node);
+    }
+  }
+
   const grouped = new SceneIdentityMap<Array<Element>>();
   const root: Array<Element> = [];
 
   for (const descriptor of descriptors) {
-    let owner: Readonly<{ identity: SceneIdentity; element: SVGElement }> | undefined;
-
-    const resourceHost = descriptor.getAttribute('data-retikz-animation-owner');
-    for (const node of topology) {
-      const occurrence = elements.get(node.identity);
-      if (occurrence === undefined) continue;
-      if (resourceHost !== null && resourceHost === node.publicId) {
-        owner = { identity: node.identity, element: occurrence };
+    // 优先沿实际 DOM 包含关系向上定位最近 occurrence（避免重复 publicId 时错绑到首个节点）
+    let owner: SceneOccurrence | undefined;
+    let cursor: Element | null = descriptor;
+    while (cursor !== null) {
+      const matched = nodeByElement.get(cursor);
+      if (matched !== undefined) {
+        owner = matched;
         break;
       }
-      if (occurrence !== descriptor && !occurrence.contains(descriptor)) continue;
-      if (owner === undefined || owner.element.contains(occurrence))
-        owner = { identity: node.identity, element: occurrence };
+      if (cursor === host) break;
+      cursor = cursor.parentElement;
+    }
+
+    // 跨树资源（如 <defs> 内的 pattern/marker）不在 occurrence 子树内，回退按 animation-owner 归属
+    if (owner === undefined) {
+      const resourceHost = descriptor.getAttribute('data-retikz-animation-owner');
+      if (resourceHost !== null) owner = firstNodeByPublicId.get(resourceHost);
     }
 
     if (owner === undefined) {
@@ -251,6 +281,12 @@ export const createSvgAnimationState = (
 }> => {
   const { host, snapshot, elements, diff, previous, preserve, cleanupQueue } = input;
   const grouped = groupSvgWaapiElements(host, snapshot.topology, elements);
+  const hasAnimationOwner =
+    grouped.root.some(element => element.hasAttribute('data-retikz-animation-owner')) ||
+    grouped.occurrences.some(group =>
+      group.elements.some(element => element.hasAttribute('data-retikz-animation-owner')),
+    );
+  const ownersById = hasAnimationOwner ? collectWaapiOwnersById(host) : undefined;
   const previousByIdentity = new SceneIdentityMap(previous?.bindings.map(binding => [binding.identity, binding]) ?? []);
   const changedIdentities = new SceneIdentityMap(diff.changes.map(change => [change.identity, true] as const));
   const created: Array<SvgAnimationControl> = [];
@@ -263,13 +299,13 @@ export const createSvgAnimationState = (
         preserve &&
         existing !== undefined &&
         changedIdentities.get(group.identity) === undefined &&
-        canReuseAnimationControl(existing, group.elements)
+        canReuseAnimationControl(existing, group.elements, ownersById)
       ) {
         reusedControls.add(existing);
         return existing;
       }
 
-      const control = createSvgAnimationControl(group.elements, cleanupQueue);
+      const control = createSvgAnimationControl(group.elements, cleanupQueue, ownersById);
       created.push(control);
 
       return Object.freeze({ identity: group.identity, ...control });
@@ -279,11 +315,11 @@ export const createSvgAnimationState = (
       preserve &&
       !diff.rootChanged &&
       previous?.root !== undefined &&
-      canReuseAnimationControl(previous.root, grouped.root)
+      canReuseAnimationControl(previous.root, grouped.root, ownersById)
         ? previous.root
         : grouped.root.length === 0
           ? undefined
-          : createSvgAnimationControl(grouped.root, cleanupQueue);
+          : createSvgAnimationControl(grouped.root, cleanupQueue, ownersById);
     if (root !== undefined) {
       if (root === previous?.root) reusedControls.add(root);
       else created.push(root);

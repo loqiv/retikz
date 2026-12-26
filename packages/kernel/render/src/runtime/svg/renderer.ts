@@ -6,14 +6,21 @@ import { hasSceneAnimations } from '../../_animation';
 import type { AnimationControls } from '../../_animation';
 import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
-import { calculateDisplaySize, prepareRuntimeSceneContent } from '../../_shared';
+import { calculateDisplaySize, isSvgSvgElement, prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
-import { diffCommitAnimations, DisposableCleanupQueue, runBestEffortCleanup, SceneIdentityMap } from '../_shared';
+import {
+  applyRuntimeHydration,
+  diffCommitAnimations,
+  DisposableCleanupQueue,
+  EMPTY_HYDRATION_UPDATE,
+  runBestEffortCleanup,
+  SceneIdentityMap,
+} from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { RendererReceipt, SvgRendererOptions } from '../renderer';
-import { RendererExecutor, RenderMountMode } from '../renderer';
+import { RendererExecutor, RenderMode, RenderMountMode } from '../renderer';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
 import { createSvgAnimationState } from './animation';
 import {
@@ -25,7 +32,7 @@ import {
   reconcileElement,
 } from './dom';
 import type { SvgHydrationBinding } from './hydration';
-import { applySvgHydration, buildSvgHydrationBinding } from './hydration';
+import { buildSvgHydrationBinding } from './hydration';
 import type { ScenePatch } from './patch';
 import {
   applyEntityPatchPlan,
@@ -178,7 +185,7 @@ class BuiltinSvgRenderer {
       }
       if (isInitialMount && mountMode === RenderMountMode.Create && !this.host.hasChildNodes()) {
         const stagedHost = createSvgElement(this.host.ownerDocument, descriptor);
-        if (!(stagedHost instanceof this.host.ownerDocument.defaultView!.SVGSVGElement)) {
+        if (!isSvgSvgElement(stagedHost, this.host)) {
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
         }
 
@@ -336,7 +343,7 @@ class BuiltinSvgRenderer {
         hydrationApplied = true;
 
         try {
-          hydration = applySvgHydration(previous.hydration, this.host, hydrationBinding);
+          hydration = applyRuntimeHydration(previous.hydration, this.host, hydrationBinding, RenderMode.Svg);
         } catch (cause) {
           const setupFailure = recoverHydrationSetupFailure(cause);
           if (setupFailure !== undefined) {
@@ -398,7 +405,7 @@ class BuiltinSvgRenderer {
             if (!hydrationApplied || previous.hydration === undefined) return;
 
             try {
-              previous.hydration.update(previous.hydrationBinding ?? { handlers: {} });
+              previous.hydration.update(previous.hydrationBinding ?? EMPTY_HYDRATION_UPDATE);
             } catch (cause) {
               const setupFailure = recoverHydrationSetupFailure(cause);
               if (setupFailure !== undefined) throw setupFailure.cause;

@@ -4,6 +4,7 @@ import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneOccurrence } from '@retikz/reconciler';
 
 import { isTransformTrack } from '../../_animation';
+import { isSvgElement } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import type { InputRenderRuntimeConfig, SceneIdentityMap, SceneRuntimeSnapshot } from '../_shared';
@@ -58,7 +59,6 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
 
     topologyByPath ??= new Map(subtree.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
     const wrapperCount = animationWrapperCount(primitive.animations, config.animation, isTransformTrack);
-    const svgCtor = element.ownerDocument.defaultView!.SVGElement;
 
     let currentDescriptor = descriptor;
     let currentElement = element;
@@ -72,7 +72,7 @@ const reconcilePrimitiveSubtree = (input: ReconcilePrimitiveSubtreeInput): void 
 
       const existingChild = currentElement.firstChild;
       const canReuse =
-        existingChild instanceof svgCtor &&
+        isSvgElement(existingChild, element) &&
         !indexedElements.has(existingChild) &&
         existingChild.localName === nextDescriptor.tag;
       const nextElement = canReuse
@@ -205,9 +205,7 @@ export const reconcileFullIdentityDocument = (input: ReconcileFullIdentityDocume
     const parentElement = contentElement;
     const current = parentElement.childNodes[childIndex] ?? null;
     const reusedWrapper =
-      current instanceof host.ownerDocument.defaultView!.SVGElement &&
-      !indexedElements.has(current) &&
-      current.localName === wrapperDescriptor.tag;
+      isSvgElement(current, host) && !indexedElements.has(current) && current.localName === wrapperDescriptor.tag;
     const candidate = reusedWrapper
       ? current
       : createSvgElement(host.ownerDocument, { ...wrapperDescriptor, children: [] });

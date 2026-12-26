@@ -1902,4 +1902,148 @@ describe('Canvas 活动时钟边界守卫（L-19）', () => {
     expect([...candidate.timelineEndByToken.keys()]).toEqual([animToken]);
     expect(candidate.consumedVisibleTokens.has(staticToken)).toBe(false);
   });
+
+  it('D-07 & F-12：Canvas 捕获的按 ID 控制器跨提交后仍操作当前 committed 时钟，且实时帧透传最新 onWarn', () => {
+    const root = createSceneIdentity(['root']);
+    const boxId = createSceneIdentity(['box']);
+    const now = 0;
+    const frames: Array<FrameRequestCallback> = [];
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn((callback: FrameRequestCallback) => {
+        frames.push(callback);
+        return frames.length;
+      }),
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    const alphaValues: Array<number> = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const state = { canvas: this, globalAlpha: 1 };
+      const stack: Array<number> = [];
+      return new Proxy(state as unknown as CanvasRenderingContext2D, {
+        get: (target, key) => {
+          if (key === 'save') return () => stack.push(target.globalAlpha);
+          if (key === 'restore') return () => (target.globalAlpha = stack.pop() ?? 1);
+          if (key === 'isPointInPath') return () => true;
+          if (key === 'isPointInStroke') return () => false;
+          if (key in target) return Reflect.get(target, key);
+          return vi.fn();
+        },
+        set: (target, key, value) => {
+          if (key === 'globalAlpha' && typeof value === 'number') alphaValues.push(value);
+          return Reflect.set(target, key, value);
+        },
+      });
+    });
+
+    const makeSnap = (revision: number, fill: string): SceneRuntimeSnapshot => ({
+      revision,
+      root,
+      scene: {
+        layout: { x: 0, y: 0, width: 40, height: 40 },
+        resources: { paints: [], clips: [] },
+        animations: [],
+        primitives: [
+          {
+            type: 'rect',
+            id: 'box',
+            x: 0,
+            y: 0,
+            width: 20,
+            height: 20,
+            fill,
+            animations: [
+              {
+                property: 'opacity',
+                duration: 200,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+              {
+                property: 'pathDraw',
+                duration: 200,
+                trigger: 'manual',
+                keyframes: [
+                  { at: 0, value: 0 },
+                  { at: 1, value: 1 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      topology: [
+        { identity: boxId, semanticOwner: boxId, parent: root, primitivePath: ['primitives', 0], publicId: 'box' },
+      ],
+    });
+
+    const host = document.createElement('canvas');
+    host.width = 40;
+    host.height = 40;
+    host.getBoundingClientRect = () => ({
+      left: 0,
+      top: 0,
+      width: 40,
+      height: 40,
+      right: 40,
+      bottom: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    let capturedAnim: HydrationAnimationControls | undefined;
+    const warn1 = vi.fn();
+    const warn2 = vi.fn();
+    const executor = createBuiltinCanvasRenderer(host, { idPrefix: 'd07-f12', devicePixelRatio: 1 });
+
+    const p0 = executor.prepare(snapshotMessage(makeSnap(0, '#f00')), {
+      onWarn: warn1,
+      handlerContributions: [
+        {
+          registration: 0,
+          handlers: {
+            box: {
+              click: (_e, ctx) => {
+                capturedAnim = ctx.animation;
+              },
+            },
+          },
+        },
+      ],
+    });
+    p0.commit();
+    p0.dispose();
+
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 10, clientY: 10 }));
+    expect(capturedAnim).toBeDefined();
+
+    // 更新场景并更换 onWarn，复用动画控制器（会替换 committed.clockStore 与 committed.onWarn）
+    const s1 = makeSnap(1, '#0f0');
+    const p1 = executor.prepare(
+      {
+        kind: 'patch',
+        baseRevision: 0,
+        revision: 1,
+        patches: [updatePrimitive(boxId, boxId, s1.scene.primitives[0])],
+      },
+      { onWarn: warn2 },
+    );
+    p1.commit();
+    p1.dispose();
+
+    // 旧帧捕获的 capturedAnim 应作用于新 committed.clockStore，且实时帧把告警发往 warn2（不发给 warn1）
+    warn1.mockClear();
+    warn2.mockClear();
+    alphaValues.length = 0;
+    capturedAnim!.seek(100);
+    expect(alphaValues.some(value => Math.abs(value - 0.5) < 0.01)).toBe(true);
+    expect(warn1).not.toHaveBeenCalled();
+    expect(warn2).toHaveBeenCalled();
+
+    executor.dispose();
+  });
 });

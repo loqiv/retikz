@@ -6,10 +6,16 @@ import { recoverHydrationSetupFailure } from '../../_hydration';
 import type { HydrationController } from '../../_hydration';
 import { prepareRuntimeSceneContent } from '../../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { diffCommitAnimations, DisposableCleanupQueue, runBestEffortCleanup } from '../_shared';
+import {
+  applyRuntimeHydration,
+  diffCommitAnimations,
+  DisposableCleanupQueue,
+  EMPTY_HYDRATION_UPDATE,
+  runBestEffortCleanup,
+} from '../_shared';
 import type { InputRenderRuntimeConfig, PreparedSceneFrame, SceneRuntimeSnapshot } from '../_shared';
 import type { CanvasRendererOptions, RendererReceipt } from '../renderer';
-import { RendererExecutor } from '../renderer';
+import { RendererExecutor, RenderMode } from '../renderer';
 import { createCanvasAnimation } from './animation';
 import { recoverCanvasAnimationCommitFailure, recoverCanvasAnimationSetupFailure } from './animation-index';
 import type { CanvasAnimationState } from './animation-index';
@@ -25,7 +31,7 @@ import {
 import type { CanvasHostStyle } from './bitmap';
 import type { CanvasDisplayItem } from './display-list';
 import type { CanvasHitCache, CanvasHydrationBinding } from './hydration';
-import { applyCanvasHydration, buildCanvasHydrationBinding } from './hydration';
+import { buildCanvasHydrationBinding } from './hydration';
 import { CanvasImageLoader, collectCanvasImageHrefs } from './images';
 import type { CanvasImageResolver } from './images';
 
@@ -133,6 +139,7 @@ class BuiltinCanvasRenderer {
         ? this.committed.animation?.stage(
             snapshot,
             diffCommitAnimations(this.committed.snapshot?.scene, snapshot.scene, patch, frame),
+            config.onWarn,
           )
         : undefined;
 
@@ -209,7 +216,14 @@ class BuiltinCanvasRenderer {
           if (reuseAnimation) animation = previous.animation;
           else if (incrementalBitmap === undefined) {
             try {
-              animation = createCanvasAnimation(this.host, snapshot, config.animation, this.options, this.getImage);
+              animation = createCanvasAnimation(
+                this.host,
+                snapshot,
+                config.animation,
+                this.options,
+                this.getImage,
+                config.onWarn,
+              );
             } catch (cause) {
               const setupFailure = recoverCanvasAnimationSetupFailure(cause);
               if (setupFailure !== undefined) {
@@ -254,7 +268,7 @@ class BuiltinCanvasRenderer {
           hydrationApplied = true;
 
           try {
-            hydration = applyCanvasHydration(previous.hydration, this.host, hydrationBinding);
+            hydration = applyRuntimeHydration(previous.hydration, this.host, hydrationBinding, RenderMode.Canvas);
           } catch (cause) {
             const setupFailure = recoverHydrationSetupFailure(cause);
             if (setupFailure !== undefined) {
@@ -320,7 +334,7 @@ class BuiltinCanvasRenderer {
               if (!hydrationApplied || previous.hydration === undefined) return;
 
               try {
-                previous.hydration.update(previous.hydrationBinding ?? { handlers: {} });
+                previous.hydration.update(previous.hydrationBinding ?? EMPTY_HYDRATION_UPDATE);
               } catch (cause) {
                 const setupFailure = recoverHydrationSetupFailure(cause);
                 if (setupFailure !== undefined) throw setupFailure.cause;

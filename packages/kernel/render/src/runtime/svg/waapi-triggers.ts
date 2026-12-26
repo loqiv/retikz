@@ -14,13 +14,14 @@ export const bindVisibleTrigger = (
   triggerElement: Element,
   animate: () => Animation | undefined,
   ctx: WaapiTriggerBindingContext,
+  ObserverCtor: typeof IntersectionObserver = IntersectionObserver,
 ): void => {
   let consumed = false;
   let registrationInProgress = true;
 
   // observer 注册返回后重新读取同步消费与 cleanup 状态
   const shouldReleaseObserver = (): boolean => consumed || ctx.hasCleanupStarted();
-  const observer = new IntersectionObserver(entries => {
+  const observer = new ObserverCtor(entries => {
     if (consumed || !ctx.isBindingActive()) return;
 
     for (const entry of entries) {
