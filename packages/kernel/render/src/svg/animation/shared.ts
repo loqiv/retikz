@@ -1,5 +1,6 @@
 import type { AnimationTransformProperty, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
+import { mergeDefinedProperties } from '@retikz/foundation';
 
 import {
   animationSkipReason,
@@ -7,6 +8,7 @@ import {
   isTransformTrack,
   sampleAnimationTrack,
 } from '../../_animation';
+import type { SvgAttrs, SvgNode } from '../types';
 
 /** 单帧归一化动画数据，包含偏移位置、属性取值与可选段内缓动 */
 type ExpandedFrame = {
@@ -72,6 +74,17 @@ export const transformValue = (property: AnimationTransformProperty, value: numb
     case AnimationProperty.ScaleY:
       return `scale(1, ${value})`;
   }
+};
+
+/** 默认 SVG 动画降级告警输出 */
+export const defaultSvgAnimationWarn = (message: string): void => {
+  console.warn(`[retikz/svg] ${message}`);
+};
+
+/** 合并节点的已有属性与新增属性，忽略值为 `undefined` 的字段 */
+export const addSvgNodeAttrs = (node: SvgNode, attrs: SvgAttrs): SvgNode => {
+  const merged: SvgAttrs = mergeDefinedProperties([node.attrs, attrs]);
+  return { ...node, attrs: merged };
 };
 
 /** 将重复次数格式化为 CSS `animation-iteration-count` 字符串，缺省为 `1` */
