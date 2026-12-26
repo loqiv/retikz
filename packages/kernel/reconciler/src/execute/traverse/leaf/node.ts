@@ -2,6 +2,7 @@ import type {
   LayoutAlignmentGuide,
   IRNode,
   CanonicalNode,
+  CanonicalScopeInheritance,
   CompiledNode,
   NodeCompileContext,
   NodeResolveContext,
@@ -81,7 +82,7 @@ type NodeLayoutPublication = {
 /** 局部几何与最终布局使用同一名称、占位及辅助线发布逻辑 */
 const publishNodeLayout = (
   runtime: CompileRuntime,
-  ir: IRNode,
+  ir: Pick<IRNode, 'id' | 'aliasIds'>,
   nodeIrPath: PropertyPath,
   frame: SubtreeCompileRuntime,
   publication: NodeLayoutPublication,
@@ -132,13 +133,13 @@ const publishNodeLayout = (
 export const createNodeResolveContext = (
   runtime: CompileRuntime,
   irPath: PropertyPath,
-  context: SubtreeCompileContext,
+  inheritance: CanonicalScopeInheritance,
 ): NodeResolveContext => ({
   ...runtime.context.registries,
   ...runtime.context.layout,
   isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
-  scopeDefaults: context.inheritance.defaults,
-  mode: context.inheritance.theme.mode,
+  scopeDefaults: inheritance.defaults,
+  mode: inheritance.theme.mode,
   irPath,
   warn: (code, message, path = irPath) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path }),
 });
@@ -146,13 +147,13 @@ export const createNodeResolveContext = (
 /** 创建 Node 计算上下文，不选择缓存 */
 export const createNodeCompileContext = (
   runtime: CompileRuntime,
-  canon: CanonicalNode,
+  shape: CanonicalNode['shape'],
   irPath: PropertyPath,
-  context: SubtreeCompileContext,
+  context: Pick<SubtreeCompileContext, 'transformChains' | 'layout'>,
 ): NodeCompileContext => {
   const warn = (code: string, message: string, path: PropertyPath = irPath): void =>
     runtime.state.workspace.diagnosticCollector.collect({ code, message, path });
-  const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(canon.shape);
+  const boundaryState = runtime.state.workspace.boundaryStore.getOrCreateState(shape);
   boundaryState.warn = warn;
   boundaryState.irPath = irPath;
   return {
@@ -183,8 +184,8 @@ export const visitNode = (
   const nodeIrPath = createCompileChildPath(frame.context.pathPrefix, index);
   if (runtime.context.layoutOnly !== undefined) {
     if (ir.paintOnly || frame.context.paintOnly) return;
-    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
-    const context = createNodeCompileContext(runtime, canon, nodeIrPath, frame.context);
+    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context.inheritance));
+    const context = createNodeCompileContext(runtime, canon.shape, nodeIrPath, frame.context);
     const cached = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
     const { layout, alignmentGuides } = layoutNodeBody(canon, context, cached?.layout);
     const { textWidth: width, textHeight: height } = layout.content;
@@ -197,9 +198,9 @@ export const visitNode = (
     return;
   }
   const compileDirectly = () => {
-    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context));
+    const canon = resolveNode(ir, createNodeResolveContext(runtime, nodeIrPath, frame.context.inheritance));
     const measured = findNodeMeasurement(runtime, ir, frame.context.inheritance, frame.context.layout?.childProposal);
-    return compileNode(canon, createNodeCompileContext(runtime, canon, nodeIrPath, frame.context), measured);
+    return compileNode(canon, createNodeCompileContext(runtime, canon.shape, nodeIrPath, frame.context), measured);
   };
   // 生成 Node 按出现位置核对解析与编译记录；复用的产物仍由本轮装配
   const compiled = outputState.compositeDispatcher

@@ -36,14 +36,14 @@ const bodyInheritsNodeTextColor = (text: IRNode['text']): boolean => {
 };
 
 /** 判断正文、标签或引线中是否仍有内容需要节点文字色 */
-const hasNodeTextColorConsumer = (node: IRNode, labelDefault: IRNodeLabelDefault): boolean => {
+const hasNodeTextColorConsumer = (node: IRNode, defaultLabelTextColor: IRNodeLabelDefault['textColor']): boolean => {
   if (bodyInheritsNodeTextColor(node.text)) return true;
   if (node.label === undefined) return false;
 
   const labels = Array.isArray(node.label) ? node.label : [node.label];
 
   return labels.some(label => {
-    if (label.textColor !== undefined || labelDefault.textColor !== undefined) {
+    if (label.textColor !== undefined || defaultLabelTextColor !== undefined) {
       return false;
     }
 
@@ -82,12 +82,12 @@ const contrastingBlackOrWhite = (color: ParsedCssColor): '#000000' | '#ffffff' =
 /** 将节点的 auto-contrast 文字色解析为高对比度黑或白；仅对不透明纯色填充生效，其余警告回退 `currentColor`，无消费者时移除该配置 */
 export const resolveNodeTextColor = <TNode extends NodePrimaryColorSource>(
   node: TNode,
-  labelDefault: IRNodeLabelDefault,
+  defaultLabelTextColor: IRNodeLabelDefault['textColor'],
   warn: (code: string, message: string) => void,
 ): TNode => {
   if (node.style?.textColor !== NodeTextColor.Contrast) return node;
 
-  if (!hasNodeTextColorConsumer(node, labelDefault)) {
+  if (!hasNodeTextColorConsumer(node, defaultLabelTextColor)) {
     const style = { ...node.style };
     delete style.textColor;
     const resolved = { ...node, style };
@@ -238,7 +238,7 @@ const resolveNodeLabelColors = (
 /** 用自动对比色计算后的文字主色，解析正文、标签片段和引线的数值颜色 */
 export const resolveNodeDependentColors = (
   node: NodeLabelPrimaryColorSource,
-  labelDefault: IRNodeLabelDefault,
+  defaultLabelColor: IRNodeLabelDefault['color'],
   context: NodeResolveContext,
   labelWasArray: boolean,
 ): NodeColorSource => {
@@ -264,7 +264,7 @@ export const resolveNodeDependentColors = (
           label: label.map((item, index) =>
             resolveNodeLabelColors(
               item,
-              labelDefault.color ?? style?.color,
+              defaultLabelColor ?? style?.color,
               textMaster,
               context,
               labelWasArray ? [...context.irPath, 'label', index] : [...context.irPath, 'label'],

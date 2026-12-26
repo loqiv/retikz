@@ -11,6 +11,7 @@ import {
   PathPositionMode,
   PathMarkPlacementSchema,
 } from '../../schemas';
+import type { ThemeMode } from '../../shared';
 import { resolvePaint } from '../resource';
 import { mergePathStyle, resolveContextualColor, resolveDropShadow, resolveGraphicOpacity } from '../style';
 import { createTextBlockResolver, resolveTextLineColors } from '../text';
@@ -267,16 +268,16 @@ const canonicalizePath = (
 const resolvePathPaint = (
   value: IRPaintValue | undefined,
   masterColor: string | undefined,
-  context: PathResolveContext,
+  mode: ThemeMode,
   fieldPath: PropertyPath,
 ): Exclude<IRPaintValue, number> | undefined =>
-  typeof value === 'number' ? resolveContextualColor(value, { masterColor, mode: context.mode, fieldPath }) : value;
+  typeof value === 'number' ? resolveContextualColor(value, { masterColor, mode, fieldPath }) : value;
 
 /** 确定路径标签的文字主色，并据此解析行级与片段颜色 */
 export const resolvePathLabelColors = (
   label: IRPathLabel,
   masterColor: string | undefined,
-  mode: PathResolveContext['mode'],
+  mode: ThemeMode,
   fieldPath: PropertyPath,
 ): PathLabelColorSource => {
   const { textColor, text, ...source } = label;
@@ -303,7 +304,7 @@ export const resolvePathLabelColors = (
 const resolveStepLabelColors = (
   step: IRStep,
   masterColor: string | undefined,
-  context: PathResolveContext,
+  mode: ThemeMode,
   irPath: PropertyPath,
   index: number,
 ): StepColorSource => {
@@ -327,7 +328,7 @@ const resolveStepLabelColors = (
 
   return {
     ...step,
-    label: resolvePathLabelColors(label, masterColor, context.mode, [...irPath, 'children', index, 'label']),
+    label: resolvePathLabelColors(label, masterColor, mode, [...irPath, 'children', index, 'label']),
   };
 };
 
@@ -335,7 +336,7 @@ const resolveStepLabelColors = (
 const resolveMarkColors = (
   mark: IRMarkStyle,
   masterColor: string | undefined,
-  context: PathResolveContext,
+  mode: ThemeMode,
   fieldPath: PropertyPath,
 ): MarkColorSource => {
   const { color, fill, stroke, ...source } = mark;
@@ -344,7 +345,7 @@ const resolveMarkColors = (
       ? masterColor
       : resolveContextualColor(color, {
           masterColor,
-          mode: context.mode,
+          mode,
           fieldPath: [...fieldPath, 'color'],
         });
 
@@ -358,7 +359,7 @@ const resolveMarkColors = (
               ? stroke
               : resolveContextualColor(stroke, {
                   masterColor: resolvedColor,
-                  mode: context.mode,
+                  mode,
                   fieldPath: [...fieldPath, 'stroke'],
                 }),
         }),
@@ -371,7 +372,7 @@ const resolveMarkColors = (
               ? fill
               : resolveContextualColor(fill, {
                   masterColor: resolvedColor,
-                  mode: context.mode,
+                  mode,
                   fieldPath: [...fieldPath, 'fill'],
                 }),
         }),
@@ -381,7 +382,7 @@ const resolveMarkColors = (
 /** 解析路径、标签、箭头及沿线标记中的数值颜色 */
 const resolvePathContextualColors = (
   path: IRPathBase,
-  context: PathResolveContext,
+  mode: ThemeMode,
   irPath: PropertyPath,
   labelMasterColor: string | undefined,
   resolvedSteps?: PathColorSource['children'],
@@ -393,10 +394,8 @@ const resolvePathContextualColors = (
     label === undefined
       ? undefined
       : Array.isArray(label)
-        ? label.map((item, index) =>
-            resolvePathLabelColors(item, labelMasterColor, context.mode, [...irPath, 'label', index]),
-          )
-        : resolvePathLabelColors(label, labelMasterColor, context.mode, [...irPath, 'label']);
+        ? label.map((item, index) => resolvePathLabelColors(item, labelMasterColor, mode, [...irPath, 'label', index]))
+        : resolvePathLabelColors(label, labelMasterColor, mode, [...irPath, 'label']);
 
   return {
     ...source,
@@ -408,7 +407,7 @@ const resolvePathContextualColors = (
               ? {}
               : {
                   start: {
-                    ...resolveMarkColors(arrow.start, masterColor, context, [...irPath, 'arrow', 'start']),
+                    ...resolveMarkColors(arrow.start, masterColor, mode, [...irPath, 'arrow', 'start']),
                     endpointOverlap: arrow.start.endpointOverlap,
                   },
                 }),
@@ -416,7 +415,7 @@ const resolvePathContextualColors = (
               ? {}
               : {
                   end: {
-                    ...resolveMarkColors(arrow.end, masterColor, context, [...irPath, 'arrow', 'end']),
+                    ...resolveMarkColors(arrow.end, masterColor, mode, [...irPath, 'arrow', 'end']),
                     endpointOverlap: arrow.end.endpointOverlap,
                   },
                 }),
@@ -424,26 +423,24 @@ const resolvePathContextualColors = (
         }),
     style: {
       ...visual,
-      ...(fill === undefined
-        ? {}
-        : { fill: resolvePathPaint(fill, masterColor, context, [...irPath, 'style', 'fill']) }),
+      ...(fill === undefined ? {} : { fill: resolvePathPaint(fill, masterColor, mode, [...irPath, 'style', 'fill']) }),
       ...(stroke === undefined && masterColor === undefined
         ? {}
-        : { stroke: resolvePathPaint(stroke ?? masterColor, masterColor, context, [...irPath, 'style', 'stroke']) }),
+        : { stroke: resolvePathPaint(stroke ?? masterColor, masterColor, mode, [...irPath, 'style', 'stroke']) }),
     },
     ...(children === undefined
       ? {}
       : {
           children:
             resolvedSteps ??
-            children.map((step, index) => resolveStepLabelColors(step, labelMasterColor, context, irPath, index)),
+            children.map((step, index) => resolveStepLabelColors(step, labelMasterColor, mode, irPath, index)),
         }),
     ...(resolvedHostLabel === undefined ? {} : { label: resolvedHostLabel }),
     ...(marks === undefined
       ? {}
       : {
           marks: marks.map((item, index) => ({
-            ...resolveMarkColors(item, masterColor, context, [...irPath, 'marks', index]),
+            ...resolveMarkColors(item, masterColor, mode, [...irPath, 'marks', index]),
             position: item.position,
             rotate: item.rotate,
             positionMode: item.positionMode,
@@ -462,17 +459,17 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   const irPath = context.irPath ?? [];
   const labelDefault = context.scopeDefaults?.path?.label ?? {};
   const labelMasterColor = labelDefault.color ?? styled.style?.color;
-  const colorsResolved = resolvePathContextualColors(styled, context, irPath, labelMasterColor);
+  const colorsResolved = resolvePathContextualColors(styled, context.mode, irPath, labelMasterColor);
   const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && !hasPathFill(colorsResolved);
   assertPathEndpointOverlapHost(colorsResolved, irPath);
   // ⚡无填充的内置 Stroke 接受所有断线取值，不遍历步骤做必然通过的校验
   if (!canAutomaticallyInterrupt) assertPathLabelInterruptionPolicy(colorsResolved, irPath);
-  const pathDefinition = resolvePathDefinition(colorsResolved, context, irPath);
+  const pathDefinition = resolvePathDefinition(colorsResolved, context.pathRegistry, irPath);
   // ⚡内置描边 schema 不变换路径内容，直接复用已解析颜色的结果；自定义 schema 变换后再补解析
   const providerColorsResolved =
     pathDefinition.definition.schema === StrokePathSchema
       ? colorsResolved
-      : resolvePathContextualColors(pathDefinition.path, context, irPath, labelMasterColor);
+      : resolvePathContextualColors(pathDefinition.path, context.mode, irPath, labelMasterColor);
   const canonicalPath = canonicalizePath(providerColorsResolved, canAutomaticallyInterrupt, context);
   const paintContext = {
     mode: context.mode,

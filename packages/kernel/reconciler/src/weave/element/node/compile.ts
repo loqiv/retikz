@@ -127,7 +127,7 @@ export const executeWeaveNode = (
   // 1. 未命中解析阶段时才创建资源与诊断收集器
   if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, resolveInputs.child)) {
     observation = createWeaveObservation(runtime);
-    const resolveContext = createNodeResolveContext(observation.runtime, path, context);
+    const resolveContext = createNodeResolveContext(observation.runtime, path, context.inheritance);
     const defaults = resolveInputs.nodeDefaults?.style;
     // 仅填充变化且标签不依赖填充对比色时，解析本轮主体并沿用已确定化的标签
     const keepLabels =
@@ -190,10 +190,10 @@ export const executeWeaveNode = (
       : undefined;
   const compiled = runtime.state.execution.namespaceStack.observeReferences(observation.read, () =>
     measured !== undefined
-      ? compileNode(canon, createNodeCompileContext(observation.runtime, canon, path, context), measured)
+      ? compileNode(canon, createNodeCompileContext(observation.runtime, canon.shape, path, context), measured)
       : compileWeaveNode(
           canon,
-          createNodeCompileContext(observation.runtime, canon, path, context),
+          createNodeCompileContext(observation.runtime, canon.shape, path, context),
           reusable,
           referencesValid && canRetain,
           previousCompile && (previousCompile.resources.paints.length || previousCompile.resources.clips.length)

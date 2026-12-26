@@ -16,14 +16,14 @@ const pointOfTarget = (
 /** 优先获取目标的完整绑定；未提供绑定时读取坐标，参考点缺省时沿用局部点 */
 const bindTarget = (
   target: IRTarget,
-  context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
+  resolver: PathTargetResolver | undefined,
   scopeChain: ReadonlyArray<Transform>,
 ): TargetResolution => {
-  const bound = context.targetResolver?.bindTarget?.(target, scopeChain);
+  const bound = resolver?.bindTarget?.(target, scopeChain);
   if (bound !== null && bound !== undefined) return bound;
 
-  const point = pointOfTarget(target, context.targetResolver, scopeChain);
-  const referencePoint = context.targetResolver?.referencePointOfTarget?.(target, scopeChain) ?? point;
+  const point = pointOfTarget(target, resolver, scopeChain);
+  const referencePoint = resolver?.referencePointOfTarget?.(target, scopeChain) ?? point;
 
   return { target, point, referencePoint };
 };
@@ -55,7 +55,7 @@ const bindPathStepTargets = (
       }
     }
 
-    const binding = bindTarget(value, context, scopeChain);
+    const binding = bindTarget(value, resolver, scopeChain);
     targets.set(key, binding);
 
     return { value, binding };
@@ -100,7 +100,7 @@ const bindPathStepTargets = (
           }
         }
 
-        const binding = bindTarget(value, context, scopeChain);
+        const binding = bindTarget(value, resolver, scopeChain);
         targets.set(key, binding);
         const point = binding.point;
         if (point && (Array.isArray(target) || !('relative' in target))) smoothPrevious = point;

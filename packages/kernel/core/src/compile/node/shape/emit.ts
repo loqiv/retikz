@@ -10,7 +10,6 @@ import {
 } from '../../../resolve';
 import { snapshotScenePrimitives } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
-import type { CompiledNodeLayout } from '../types';
 
 /** 节点形状绘制使用的有效样式 */
 type NodeShapeProperties = Pick<
@@ -53,13 +52,13 @@ const toShapeStyle = (properties: NodeShapeProperties, registerPaint: RegisterPa
 
 /** 发出节点 shape 主体图元 */
 export const emitNodeShapePrimitives = (
-  layout: CompiledNodeLayout,
+  rect: CenteredBox,
   properties: NodeShapeProperties,
   shape: CanonicalNodeShape,
   round: Round,
   registerPaint: RegisterPaint,
 ): Array<ScenePrimitive> => {
-  const axisAlignedRect: CenteredBox = { ...layout.geometry.rect, rotate: 0 };
+  const axisAlignedRect: CenteredBox = { ...rect, rotate: 0 };
   const style = toShapeStyle(properties, registerPaint);
   const allowedResourceIds = new Set<string>();
   for (const paint of [style.fill, style.stroke]) {

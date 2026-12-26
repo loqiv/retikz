@@ -4,7 +4,7 @@ import { DEFAULT_EPSILON, DEG_TO_RAD } from '@retikz/math';
 import type { ScenePrimitive } from '../../../contract';
 import type { CanonicalNode, CanonicalNodeLabel } from '../../../resolve';
 import { emitTextBlock } from '../../text';
-import type { TextEmitContext } from '../../text';
+import type { CompiledTextBlockLayout, TextEmitContext } from '../../text';
 import type { CompiledNodeLayout, NodeCompileContext, NodeLabelLayout } from '../types';
 import { calculateNodeLabelBorderPoint, calculateNodeLabelCenter } from './layout';
 
@@ -100,22 +100,22 @@ const emitNodeLabelPinPrimitive = (
 
 /** 发出 label 正文图元 */
 const emitNodeLabelContentPrimitive = (
-  label: NodeLabelLayout,
+  lineLayout: CompiledTextBlockLayout,
   labelProperties: CanonicalNodeLabel,
-  properties: CanonicalNode,
+  hostOpacity: number | undefined,
   labelCenterPosition: Position,
   context: TextEmitContext,
 ): ScenePrimitive => {
   const [lx, ly] = labelCenterPosition;
   const children = emitTextBlock(
-    label.lineLayout,
+    lineLayout,
     {
       lines: labelProperties.text.lines,
       color: labelProperties.text.color,
-      opacity: labelProperties.opacity ?? properties.style.opacity,
+      opacity: labelProperties.opacity ?? hostOpacity,
       textAlign: labelProperties.text.textAlign,
     },
-    [lx - label.lineLayout.width / 2, ly - label.lineLayout.height / 2],
+    [lx - lineLayout.width / 2, ly - lineLayout.height / 2],
     context,
   );
   return children.length === 1 ? children[0] : { type: 'group', children };
@@ -142,7 +142,13 @@ export const emitNodeLabelPrimitives = (
   );
   if (pinPrimitive !== undefined) primitives.push(pinPrimitive);
 
-  const labelContent = emitNodeLabelContentPrimitive(label, labelProperties, properties, labelCenterPosition, context);
+  const labelContent = emitNodeLabelContentPrimitive(
+    label.lineLayout,
+    labelProperties,
+    properties.style.opacity,
+    labelCenterPosition,
+    context,
+  );
   const deg = label.rotateDeg;
   primitives.push(
     deg !== 0

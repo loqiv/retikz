@@ -78,7 +78,8 @@ export const emitNode = (
   const { overall } = layout;
   const { round, registerPaint } = context;
   const drawing = {
-    frame: prepared?.frame ?? emitNodeShapePrimitives(overall, canon.style, canon.shape, round, registerPaint),
+    frame:
+      prepared?.frame ?? emitNodeShapePrimitives(overall.geometry.rect, canon.style, canon.shape, round, registerPaint),
     content: prepared?.content ?? emitCompiledNodeText(overall, buildNodeTextStyle(canon), context),
     labels: (overall.labels ?? []).map(
       (_, index) => prepared?.labels?.[index]?.overall ?? emitNodeLabelPrimitives(overall, canon, index, context),

@@ -175,7 +175,7 @@ const compileCompositeLayout = (
   // 写入组件产物前，统一检查输出句柄和 replay 凭证的归属、重复使用及裁剪信息
   if (compositeArtifact !== undefined) frame.state.artifacts.push(compositeArtifact);
   const compileChildren = (outputs: typeof children, target: CompositeOutputTarget, offset = 0) => {
-    const prepared = preflightCompositeOutputs(context, outputs, owner);
+    const prepared = preflightCompositeOutputs(context.runtime, outputs, owner);
     compileCompositeOutputChildren(
       { execution: context, owner, compositeDepth: compositeDepth + 1, prepared },
       outputs,
